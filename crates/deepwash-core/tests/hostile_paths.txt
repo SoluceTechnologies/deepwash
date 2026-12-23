@@ -353,3 +353,24 @@ linux   | protected    | /mnt/d/Users/jane/AppData/Roaming/Mozilla              
 linux   | protected    | .ssh                                                                 | /mnt/d/backup/.ssh/old
 linux   | protected    | *.vhdx                                                               | /mnt/d/machines/disk.vhdx
 linux   | ambiguous    | -                                                                    | /mnt/c/PROGRA~1/App
+linux   | protected    | ~/.config/gopass                                                     | ~/.config/gopass/age/identities
+linux   | protected    | ~/.config/opera-beta                                                 | ~/.config/opera-beta/Default
+linux   | protected    | ~/.config/opera-developer                                            | ~/.config/opera-developer/Default
+linux   | protected    | ~/.config/zen                                                        | ~/.config/zen/abc.default
+linux   | protected    | ~/.local/share/gopass                                                | ~/.local/share/gopass/stores/root
+linux   | protected    | ~/.var/app/app.zen_browser.zen                                       | ~/.var/app/app.zen_browser.zen/.zen/abc.default
+linux   | protected    | ~/.zen                                                               | ~/.zen/abc.default/storage
+macos   | protected    | ~/.config/gopass                                                     | ~/.config/gopass/age/identities
+macos   | protected    | ~/.local/share/gopass                                                | ~/.local/share/gopass/stores/root
+macos   | protected    | ~/Library/Application Support/Microsoft Edge Beta                    | ~/Library/Application Support/Microsoft Edge Beta/Default
+macos   | protected    | ~/Library/Application Support/Microsoft Edge Canary                  | ~/Library/Application Support/Microsoft Edge Canary/Default
+macos   | protected    | ~/Library/Application Support/Microsoft Edge Dev                     | ~/Library/Application Support/Microsoft Edge Dev/Default
+macos   | protected    | ~/Library/Application Support/com.operasoftware.OperaDeveloper       | ~/Library/Application Support/com.operasoftware.OperaDeveloper/Default
+macos   | protected    | ~/Library/Application Support/com.operasoftware.OperaGX              | ~/Library/Application Support/com.operasoftware.OperaGX/Default
+macos   | protected    | ~/Library/Application Support/com.operasoftware.OperaNext            | ~/Library/Application Support/com.operasoftware.OperaNext/Default
+macos   | protected    | ~/Library/Application Support/zen                                    | ~/Library/Application Support/zen/Profiles/abc.default
+windows | protected    | ~/AppData/Local/Microsoft/Edge SxS/User Data                         | ~\AppData\Local\Microsoft\Edge SxS\User Data\Default
+windows | protected    | ~/AppData/Local/Packages/Mozilla.Firefox_n80bbvh6b1yt2               | ~\AppData\Local\Packages\Mozilla.Firefox_n80bbvh6b1yt2\LocalCache\Roaming\Mozilla\Firefox
+windows | protected    | ~/AppData/Local/gopass                                               | ~\AppData\Local\gopass\stores\root
+windows | protected    | ~/AppData/Roaming/gopass                                             | ~\AppData\Roaming\gopass\age\identities
+windows | protected    | ~/AppData/Roaming/zen                                                | ~\AppData\Roaming\zen\Profiles\abc.default
