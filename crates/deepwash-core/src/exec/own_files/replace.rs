@@ -1,7 +1,8 @@
-use std::fs::{self, OpenOptions, Permissions};
+use std::fs::{self, File, OpenOptions, Permissions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::OwnFileError;
 use super::boundary::check_is_own_file;
@@ -27,11 +28,28 @@ fn replace_behind_link(file: &Path, contents: &[u8]) -> io::Result<()> {
     if let Some(folder) = target.parent() {
         fs::create_dir_all(folder)?;
     }
-    let temporary = name_temporary_file(&target);
-    let written = write_new_file(&temporary, contents, permissions)
-        .and_then(|()| move_over(&temporary, &target));
+    write_then_move(
+        &name_temporary_file(&target),
+        &target,
+        contents,
+        permissions,
+    )
+}
+
+pub(super) fn write_then_move(
+    temporary: &Path,
+    target: &Path,
+    contents: &[u8],
+    permissions: Option<Permissions>,
+) -> io::Result<()> {
+    let new_file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(temporary)?;
+    let written =
+        fill_file(new_file, contents, permissions).and_then(|()| move_over(temporary, target));
     if written.is_err() {
-        discard(&temporary);
+        discard(temporary);
     }
     written
 }
@@ -54,22 +72,19 @@ fn read_permissions(file: &Path) -> io::Result<Option<Permissions>> {
 }
 
 fn name_temporary_file(target: &Path) -> PathBuf {
+    static NAMED_COUNT: AtomicU64 = AtomicU64::new(0);
+    let sequence = NAMED_COUNT.fetch_add(1, Ordering::Relaxed);
     let mut name = target.file_name().unwrap_or_default().to_os_string();
-    name.push(format!(".{}.tmp", process::id()));
+    name.push(format!(".{}.{sequence}.tmp", process::id()));
     target.with_file_name(name)
 }
 
-fn write_new_file(
-    file: &Path,
-    contents: &[u8],
-    permissions: Option<Permissions>,
-) -> io::Result<()> {
-    let mut new_file = OpenOptions::new().write(true).create_new(true).open(file)?;
+fn fill_file(mut file: File, contents: &[u8], permissions: Option<Permissions>) -> io::Result<()> {
     if let Some(permissions) = permissions {
-        new_file.set_permissions(permissions)?;
+        file.set_permissions(permissions)?;
     }
-    new_file.write_all(contents)?;
-    new_file.sync_all()
+    file.write_all(contents)?;
+    file.sync_all()
 }
 
 #[allow(
@@ -82,7 +97,7 @@ fn move_over(temporary: &Path, target: &Path) -> io::Result<()> {
 
 #[allow(
     clippy::disallowed_methods,
-    reason = "removes a temporary file of this module, left by a failed replacement"
+    reason = "removes the temporary file that the failed call just created"
 )]
 fn discard(temporary: &Path) {
     let _ = fs::remove_file(temporary);

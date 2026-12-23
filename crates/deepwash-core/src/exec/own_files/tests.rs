@@ -3,6 +3,7 @@ use std::path::Path;
 
 use tempfile::TempDir;
 
+use super::replace::write_then_move;
 use super::{OwnFileError, number_file, replace_file, rotate_files};
 use crate::test_dirs::make_dirs;
 
@@ -108,4 +109,17 @@ fn rotation_drops_only_the_oldest_file() {
     );
     assert_eq!(fs::read_to_string(number_file(&file, 1)).unwrap(), "d");
     assert_eq!(fs::read_to_string(number_file(&file, 2)).unwrap(), "c");
+}
+
+#[test]
+fn a_file_already_at_the_temporary_name_is_left_alone() {
+    let sandbox = TempDir::new().unwrap();
+    let temporary = sandbox.path().join("taken.tmp");
+    let target = sandbox.path().join("config.toml");
+    fs::write(&temporary, "someone else").unwrap();
+
+    assert!(write_then_move(&temporary, &target, b"new", None).is_err());
+
+    assert_eq!(fs::read_to_string(&temporary).unwrap(), "someone else");
+    assert!(!target.exists());
 }
