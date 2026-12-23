@@ -136,3 +136,19 @@ fn folder_with_subfolders_is_not_taken_for_a_file_with_several_names() {
     let entries = [(folder, link_count_of_a_folder_with_two_subfolders)];
     assert_eq!(total(&entries), (Size::Exact(SMALL), 0));
 }
+
+#[test]
+fn name_added_outside_during_the_walk_makes_the_file_shared() {
+    let file = describe_file(1, Some(SMALL));
+    for link_counts in [[Some(2), Some(3)], [Some(3), Some(2)]] {
+        let files = link_counts.map(|link_count| (file.clone(), link_count));
+        assert_eq!(total(&files), (Size::Exact(0), SMALL));
+    }
+}
+
+#[test]
+fn file_seen_under_more_names_than_declared_is_counted_once() {
+    let file = describe_file(1, Some(SMALL));
+    let files = [Some(2), Some(2), Some(2)].map(|link_count| (file.clone(), link_count));
+    assert_eq!(total(&files), (Size::Exact(SMALL), 0));
+}

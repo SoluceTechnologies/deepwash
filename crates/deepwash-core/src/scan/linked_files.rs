@@ -80,7 +80,7 @@ impl LinkedFiles {
         let mut table = lock(&self.small_tables[table_index]);
         let seen = table.entry(file.key).or_default();
         seen.allocated = seen.allocated.max(file.allocated);
-        seen.link_count = seen.link_count.or(file.link_count);
+        seen.link_count = seen.link_count.max(file.link_count);
         seen.names_seen += 1;
     }
 
