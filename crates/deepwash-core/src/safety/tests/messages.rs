@@ -1,54 +1,174 @@
+use std::collections::HashSet;
 use std::io;
+use std::mem::discriminant;
 use std::path::PathBuf;
 
 use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-#[test]
-fn a_refusal_says_what_why_and_what_to_do() {
-    let path = || PathBuf::from("/work/app/target");
-    for (refusal, expected) in [
-        (
-            Refusal::Protected {
-                path: path(),
-                folder: "/work".into(),
-                overlap: Overlap::Inside,
-            },
-            "'/work/app/target' is inside '/work', which Deepwash never removes",
-        ),
-        (
-            Refusal::Kept {
-                path: path(),
-                folder: "/work/app/target/data".into(),
-                overlap: Overlap::Holds,
-            },
-            "'/work/app/target' contains '/work/app/target/data', which is in your keep list. \
-             Remove it from 'keep' in the config file if it may go",
-        ),
-        (
-            Refusal::UnresolvedParent {
-                path: path(),
-                source: io::Error::other("denied"),
-            },
-            "the folder holding '/work/app/target' cannot be reached: denied. \
-             Check that it still exists and that you can open it",
-        ),
-        (
-            Refusal::Replaced { path: path() },
-            "'/work/app/target' is no longer what the scan found. Scan again to see its new content",
-        ),
-        (
-            Refusal::NoGuard {
-                path: path(),
-                tool: Tool::Purge,
-            },
-            "'/work/app/target' was left alone, because no check is registered for Purge. \
-             This is a defect in Deepwash, please report it",
-        ),
-    ] {
-        assert_eq!(refusal.to_string(), expected);
+const VARIANTS: usize = 27;
+const NOTHING_TO_DO: &str = "";
+
+fn name_expected_advice(refusal: &Refusal) -> &'static str {
+    match refusal {
+        Refusal::Gone { .. }
+        | Refusal::EngineObjectGone { .. }
+        | Refusal::NotAvailable { .. }
+        | Refusal::Guard { .. } => NOTHING_TO_DO,
+        Refusal::WrongTarget { .. } | Refusal::NoGuard { .. } => "please report it",
+        Refusal::NotAbsolute { .. } => "Give its full path",
+        Refusal::Traversal { .. } => "Give its full path without '..'",
+        Refusal::ControlCharacter { .. } => "Rename it, then scan again",
+        Refusal::AmbiguousName { .. } => "Rename it or give its ordinary path, then scan again",
+        Refusal::UnresolvedParent { .. } | Refusal::UnresolvedRoot { .. } => {
+            "Check that it still exists and that you can open it"
+        }
+        Refusal::Unreadable { .. } => "Check that you can open it",
+        Refusal::UnlistedLink { .. }
+        | Refusal::NotAFolder { .. }
+        | Refusal::UnexpectedState { .. } => "Scan again",
+        Refusal::Protected {
+            overlap: Overlap::Holds,
+            ..
+        } => "Choose folders inside it instead",
+        Refusal::Protected { .. } => "If it must go, remove it yourself",
+        Refusal::OtherShare { .. } => "Clean it on the computer that holds it",
+        Refusal::OutsideRoot { .. } => "Scan the folder that holds it",
+        Refusal::Replaced { .. } => "Scan again to see its new content",
+        Refusal::MountInside { .. } => "Unmount it first",
+        Refusal::NotOwner { .. } => "Ask its owner to remove it",
+        Refusal::UndeterminedOwner { .. } => "Check that you can read its permissions",
+        Refusal::UnknownKind { .. } => "Stop that program, then scan again",
+        Refusal::Kept { .. } => "Remove it from 'keep' in the config file if it may go",
+        Refusal::OutsideSandbox { .. } => "Unset it to work elsewhere",
+        Refusal::Running { .. } => "Stop it first, then scan again",
     }
+}
+
+fn list_refusals_about_a_path() -> Vec<Refusal> {
+    let path = || PathBuf::from("/work/app/target");
+    let source = || io::Error::other("denied");
+    vec![
+        Refusal::NotAbsolute { path: path() },
+        Refusal::Traversal { path: path() },
+        Refusal::ControlCharacter { path: path() },
+        Refusal::AmbiguousName {
+            path: path(),
+            problem: "has a problem",
+        },
+        Refusal::UnresolvedParent {
+            path: path(),
+            source: source(),
+        },
+        Refusal::Unreadable {
+            path: path(),
+            source: source(),
+        },
+        Refusal::Gone { path: path() },
+        Refusal::UnlistedLink { path: path() },
+        Refusal::OtherShare { path: path() },
+        Refusal::UnresolvedRoot {
+            root: path(),
+            source: source(),
+        },
+        Refusal::OutsideRoot {
+            path: path(),
+            root: "/work/other".into(),
+        },
+        Refusal::Replaced { path: path() },
+        Refusal::MountInside {
+            path: path(),
+            mount: "/work/app/target/disk".into(),
+        },
+        Refusal::NotOwner { path: path() },
+        Refusal::UndeterminedOwner { path: path() },
+        Refusal::UnknownKind { path: path() },
+        Refusal::NotAFolder { path: path() },
+        Refusal::NoGuard {
+            path: path(),
+            tool: Tool::Purge,
+        },
+    ]
+}
+
+fn list_refusals_with_an_overlap() -> Vec<Refusal> {
+    [
+        Overlap::Same,
+        Overlap::Inside,
+        Overlap::DirectlyInside,
+        Overlap::Holds,
+    ]
+    .into_iter()
+    .flat_map(|overlap| {
+        let path = PathBuf::from("/work/app/target");
+        let folder = PathBuf::from("/work");
+        [
+            Refusal::Protected {
+                path: path.clone(),
+                folder: folder.clone(),
+                overlap,
+            },
+            Refusal::Kept {
+                path,
+                folder,
+                overlap,
+            },
+        ]
+    })
+    .collect()
+}
+
+fn list_refusals_about_a_label() -> Vec<Refusal> {
+    let label = || "app".to_string();
+    let reason = || "a reason".to_string();
+    vec![
+        Refusal::NotAvailable {
+            label: label(),
+            reason: reason(),
+        },
+        Refusal::WrongTarget { label: label() },
+        Refusal::Guard {
+            label: label(),
+            reason: reason(),
+        },
+        Refusal::OutsideSandbox {
+            label: label(),
+            sandbox: "/sandbox".into(),
+        },
+        Refusal::Running { label: label() },
+        Refusal::EngineObjectGone { label: label() },
+        Refusal::UnexpectedState { label: label() },
+    ]
+}
+
+#[test]
+fn every_refusal_names_the_item_and_says_what_to_do() {
+    let mut refusals = list_refusals_about_a_path();
+    refusals.extend(list_refusals_with_an_overlap());
+    refusals.extend(list_refusals_about_a_label());
+    let variants: HashSet<_> = refusals.iter().map(discriminant).collect();
+    assert_eq!(variants.len(), VARIANTS);
+    for refusal in refusals {
+        let message = refusal.to_string();
+        assert!(message.contains("app"), "{message}");
+        let advice = name_expected_advice(&refusal);
+        assert!(message.ends_with(advice), "{message}");
+    }
+}
+
+#[test]
+fn a_refusal_is_a_readable_sentence() {
+    let refusal = Refusal::Protected {
+        path: "/work/app/target".into(),
+        folder: "/work".into(),
+        overlap: Overlap::Inside,
+    };
+    assert_eq!(
+        refusal.to_string(),
+        "'/work/app/target' is inside '/work', which Deepwash never removes. \
+         If it must go, remove it yourself"
+    );
 }
 
 #[test]

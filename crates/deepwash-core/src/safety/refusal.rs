@@ -15,13 +15,13 @@ pub enum Refusal {
         clean(.label)
     )]
     WrongTarget { label: String },
-    #[error("'{}' is not a full path. Deepwash only removes what it can locate exactly", show(.path))]
+    #[error("'{}' is not a full path. Deepwash only removes what it can locate exactly. Give its full path", show(.path))]
     NotAbsolute { path: PathBuf },
-    #[error("'{}' contains '..', so it may lead somewhere else", show(.path))]
+    #[error("'{}' contains '..', so it may lead somewhere else. Give its full path without '..'", show(.path))]
     Traversal { path: PathBuf },
     #[error("'{}' contains a control character. Rename it, then scan again", show(.path))]
     ControlCharacter { path: PathBuf },
-    #[error("'{}' {problem}, so Windows may read it as something else", show(.path))]
+    #[error("'{}' {problem}, so Windows may read it as something else. Rename it or give its ordinary path, then scan again", show(.path))]
     AmbiguousName {
         path: PathBuf,
         problem: &'static str,
@@ -40,7 +40,12 @@ pub enum Refusal {
         show(.path)
     )]
     UnlistedLink { path: PathBuf },
-    #[error("'{}' {overlap} '{}', which Deepwash never removes", show(.path), show(.folder))]
+    #[error(
+        "'{}' {overlap} '{}', which Deepwash never removes. {}",
+        show(.path),
+        show(.folder),
+        advise(*.overlap)
+    )]
     Protected {
         path: PathBuf,
         folder: PathBuf,
@@ -56,7 +61,7 @@ pub enum Refusal {
         show(.root)
     )]
     UnresolvedRoot { root: PathBuf, source: io::Error },
-    #[error("'{}' is not inside the scanned folder '{}'", show(.path), show(.root))]
+    #[error("'{}' is not inside the scanned folder '{}'. Scan the folder that holds it", show(.path), show(.root))]
     OutsideRoot { path: PathBuf, root: PathBuf },
     #[error("'{}' is no longer what the scan found. Scan again to see its new content", show(.path))]
     Replaced { path: PathBuf },
@@ -66,16 +71,16 @@ pub enum Refusal {
         show(.path)
     )]
     MountInside { path: PathBuf, mount: PathBuf },
-    #[error("'{}' belongs to another user", show(.path))]
+    #[error("'{}' belongs to another user. Ask its owner to remove it", show(.path))]
     NotOwner { path: PathBuf },
-    #[error("the owner of '{}' cannot be determined, so it may not be yours", show(.path))]
+    #[error("the owner of '{}' cannot be determined, so it may not be yours. Check that you can read its permissions", show(.path))]
     UndeterminedOwner { path: PathBuf },
     #[error(
-        "'{}' is neither an ordinary file, a folder nor a link, so another program may manage it",
+        "'{}' is neither an ordinary file, a folder nor a link, so another program may manage it. Stop that program, then scan again",
         show(.path)
     )]
     UnknownKind { path: PathBuf },
-    #[error("'{}' is not a folder, so it has no contents to empty", show(.path))]
+    #[error("'{}' is not a folder, so it has no contents to empty. Scan again", show(.path))]
     NotAFolder { path: PathBuf },
     #[error(
         "'{}' was left alone, because no check is registered for {tool:?}. This is a defect in Deepwash, please report it",
@@ -109,6 +114,15 @@ pub enum Refusal {
         clean(.label)
     )]
     UnexpectedState { label: String },
+}
+
+fn advise(overlap: Overlap) -> &'static str {
+    match overlap {
+        Overlap::Holds => "Choose folders inside it instead",
+        Overlap::Same | Overlap::Inside | Overlap::DirectlyInside => {
+            "If it must go, remove it yourself"
+        }
+    }
 }
 
 fn show(path: &Path) -> String {
