@@ -1,0 +1,38 @@
+use std::io;
+use std::path::PathBuf;
+
+use crate::exec::OwnFileError;
+
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error(
+        "'{}' cannot be read: {source}. Check that it is a file you can open",
+        .file.display()
+    )]
+    Unreadable { file: PathBuf, source: io::Error },
+    #[error("'{}' is not valid TOML. Correct it, then try again.\n{message}", .file.display())]
+    InvalidSyntax { file: PathBuf, message: String },
+    #[error("in '{}', '{key}' must be {expected}. Correct it, then try again", .file.display())]
+    InvalidValue {
+        file: PathBuf,
+        key: &'static str,
+        expected: &'static str,
+    },
+    #[error(
+        "'{}' in '{key}' of '{}' is not a full path. Write it in full, or start it with '~'",
+        .path.display(),
+        .file.display()
+    )]
+    RelativePath {
+        file: PathBuf,
+        key: &'static str,
+        path: PathBuf,
+    },
+    #[error(
+        "'{}' is not valid Unicode, so the config file cannot hold it. Rename it, or keep a folder above it",
+        .path.display()
+    )]
+    NotUnicode { path: PathBuf },
+    #[error(transparent)]
+    NotWritable(#[from] OwnFileError),
+}
