@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::fixtures::{GateOptions, TemporaryHome, link_to_folder};
 use super::random_paths::RandomNumbers;
@@ -24,11 +24,21 @@ fn grow_tree(home: &TemporaryHome) -> Vec<PathBuf> {
             }
         } else {
             fs::create_dir_all(&path).unwrap();
-            folders.push(path.clone());
         }
+        folders.push(path.clone());
         paths.push(path);
     }
     paths
+}
+
+fn goes_through_a_secret(path: &Path) -> bool {
+    let has_secret_name = path.iter().any(|name| name == ".ssh" || name == ".aws");
+    has_secret_name
+        || path
+            .ancestors()
+            .skip(1)
+            .filter_map(|folder| fs::read_link(folder).ok())
+            .any(|target| goes_through_a_secret(&target))
 }
 
 #[test]
@@ -41,6 +51,7 @@ fn whatever_the_tree_nothing_protected_or_kept_is_cleared() {
         ..GateOptions::default()
     });
     let mut cleared_paths = 0;
+    let mut paths_through_a_link = 0;
     for path in paths {
         let Ok(cleared) = gate.check(&home.describe(&path)) else {
             continue;
@@ -49,6 +60,8 @@ fn whatever_the_tree_nothing_protected_or_kept_is_cleared() {
             panic!("a path was expected");
         };
         cleared_paths += 1;
+        paths_through_a_link += usize::from(*real != path);
+        assert!(!goes_through_a_secret(&path), "{}", path.display());
         let relative = real.strip_prefix(&home.dirs.home).unwrap();
         assert!(relative.components().count() > 1, "{}", real.display());
         assert!(!relative.iter().any(|name| name == ".ssh" || name == ".aws"));
@@ -62,4 +75,5 @@ fn whatever_the_tree_nothing_protected_or_kept_is_cleared() {
         );
     }
     assert!(cleared_paths > 20, "{cleared_paths}");
+    assert!(paths_through_a_link > 10, "{paths_through_a_link}");
 }
