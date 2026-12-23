@@ -21,10 +21,14 @@ fn read_home_of(user: libc::uid_t, first_buffer_bytes: usize) -> io::Result<Opti
             Ok(home) => return Ok(home),
             Err(libc::EINTR) => {}
             Err(libc::ERANGE) if buffer_bytes < LARGEST_BUFFER_BYTES => buffer_bytes *= 2,
-            Err(libc::ENOENT | libc::ESRCH) => return Ok(None),
+            Err(code) if means_no_entry(code) => return Ok(None),
             Err(code) => return Err(io::Error::from_raw_os_error(code)),
         }
     }
+}
+
+fn means_no_entry(code: i32) -> bool {
+    matches!(code, libc::ENOENT | libc::ESRCH)
 }
 
 fn look_up_home(user: libc::uid_t, buffer_bytes: usize) -> Result<Option<PathBuf>, i32> {
