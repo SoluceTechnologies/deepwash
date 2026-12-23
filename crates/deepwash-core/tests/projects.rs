@@ -63,6 +63,7 @@ fn remove_preselected(dirs: &Dirs, plan: &Plan) -> Report {
     let (events, _receiver) = mpsc::channel();
     let guard = ProjectGuard {
         extra_names: Vec::new(),
+        recent_days: Config::default().recent_days,
         walker: start_walker(),
         cancel: CancelToken::new(),
     };

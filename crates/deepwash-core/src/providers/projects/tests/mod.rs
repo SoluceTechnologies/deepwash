@@ -4,6 +4,7 @@ mod fixtures;
 mod git;
 mod git_answers;
 mod guard;
+mod guard_doubts;
 mod hostile_names;
 mod installed_software;
 mod markers;

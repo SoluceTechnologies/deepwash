@@ -2,6 +2,7 @@ use std::io;
 use std::path::PathBuf;
 
 use super::candidate::Candidate;
+use super::doubt::Doubt;
 use super::git::GitAnswer;
 use super::place::REPOSITORY_MARK;
 use crate::platform::{Mounts, metadata};
@@ -31,6 +32,8 @@ pub enum Objection {
     InUse(String),
     #[error("the running programs could not be listed, so this project may be in use")]
     ProgramsUnknown,
+    #[error("{0}. Scan again")]
+    Doubtful(Doubt),
 }
 
 pub fn find_objection(candidate: &Candidate, answer: &GitAnswer) -> Option<Objection> {

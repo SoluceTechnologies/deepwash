@@ -2,8 +2,11 @@ use std::io;
 use std::path::Path;
 use std::slice;
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use super::candidate::Candidate;
+use super::contents::read_contents;
+use super::doubt::{Doubt, list_doubts_from_contents, list_known_doubts};
 use super::folder_listing::list_folder;
 use super::git::{GitAnswer, ask_git};
 use super::judge::ProgramsReader;
@@ -20,6 +23,7 @@ use crate::scan::Walker;
 
 pub struct ProjectGuard {
     pub extra_names: Vec<String>,
+    pub recent_days: u32,
     pub walker: Arc<Walker>,
     pub cancel: CancelToken,
 }
@@ -58,6 +62,9 @@ impl ProjectGuard {
             if let Some(objection) = find_objection(&candidate, &answer) {
                 return Err(objection);
             }
+            if item.preselected {
+                self.refuse_any_doubt(&candidate, &answer)?;
+            }
         }
         let programs = read_programs().ok_or(Objection::ProgramsUnknown)?;
         match programs.find_inside(&candidate.project) {
@@ -88,6 +95,20 @@ impl ProjectGuard {
         Ok(Some(Candidate::new(
             path, entry.meta, rule, &listing, place,
         )))
+    }
+
+    fn refuse_any_doubt(&self, candidate: &Candidate, answer: &GitAnswer) -> Result<(), Objection> {
+        let refuse_first = |doubts: Vec<Doubt>| match doubts.into_iter().next() {
+            Some(doubt) => Err(Objection::Doubtful(doubt)),
+            None => Ok(()),
+        };
+        refuse_first(list_known_doubts(candidate, answer))?;
+        let contents = read_contents(candidate, &self.walker, &self.cancel);
+        refuse_first(list_doubts_from_contents(
+            &contents,
+            SystemTime::now(),
+            self.recent_days,
+        ))
     }
 }
 
