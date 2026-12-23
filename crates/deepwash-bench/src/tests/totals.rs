@@ -1,0 +1,53 @@
+use std::fs;
+use std::path::Path;
+
+use super::sample_tree::{Entries, SampleTree};
+use crate::MIN_FILES;
+use crate::layout::UNREADABLE_FOLDER;
+
+#[test]
+fn file_count_is_exact() {
+    for files in [MIN_FILES, 3000] {
+        let tree = SampleTree::generate(files, 3);
+        let listed_files = tree
+            .list_entries()
+            .values()
+            .filter(|(file_type, _)| file_type.is_file())
+            .count() as u64;
+        let is_locked = cfg!(unix) && fs::read_dir(tree.root().join(UNREADABLE_FOLDER)).is_err();
+        let hidden_files = u64::from(is_locked);
+        assert_eq!(listed_files + hidden_files, files);
+    }
+}
+
+#[cfg(unix)]
+fn sum_allocated_bytes(root: &Path, entries: &Entries) -> u64 {
+    use std::os::unix::fs::MetadataExt;
+    let mut seen_files = std::collections::HashSet::new();
+    entries
+        .keys()
+        .map(|path| fs::symlink_metadata(root.join(path)).unwrap())
+        .filter(|metadata| metadata.is_dir() || seen_files.insert((metadata.dev(), metadata.ino())))
+        .map(|metadata| metadata.blocks() * 512)
+        .sum()
+}
+
+#[cfg(not(unix))]
+fn sum_allocated_bytes(root: &Path, entries: &Entries) -> u64 {
+    entries
+        .iter()
+        .filter(|(_, (file_type, _))| file_type.is_file())
+        .map(|(path, _)| fs::metadata(root.join(path)).unwrap().len())
+        .sum()
+}
+
+#[test]
+fn totals_cover_readable_entries() {
+    let tree = SampleTree::generate(2000, 4);
+    let entries = tree.list_entries();
+    assert_eq!(tree.truth.entries, entries.len() as u64);
+    assert_eq!(
+        tree.truth.allocated_bytes,
+        sum_allocated_bytes(tree.root(), &entries)
+    );
+}

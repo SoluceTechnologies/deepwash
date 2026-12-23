@@ -15,7 +15,6 @@ clap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
-# Only to set the modification time of a symbolic link, which std cannot do.
 [target.'cfg(unix)'.dependencies]
 rustix = { workspace = true, features = ["fs"] }
 
