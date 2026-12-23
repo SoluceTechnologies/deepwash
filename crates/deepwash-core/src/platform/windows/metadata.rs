@@ -1,0 +1,34 @@
+use std::io;
+use std::path::Path;
+
+use windows::Win32::Storage::FileSystem::{FILE_READ_ATTRIBUTES, READ_CONTROL};
+
+use super::handle::open_without_following;
+use super::identity::identify;
+use super::information::{
+    read_basic_information, read_identifiers, read_kind, read_standard_information,
+};
+use super::owner::is_owned_by_me;
+use super::times::to_system_time;
+use crate::platform::Meta;
+
+pub fn metadata(path: &Path) -> io::Result<Meta> {
+    let file = open_without_following(path, FILE_READ_ATTRIBUTES | READ_CONTROL)
+        .or_else(|_| open_without_following(path, FILE_READ_ATTRIBUTES))?;
+    let basic = read_basic_information(&file)?;
+    let standard = read_standard_information(&file)?;
+    let identifiers = read_identifiers(&file)?;
+    Ok(Meta {
+        identity: identify(
+            identifiers.VolumeSerialNumber,
+            identifiers.FileId,
+            basic.CreationTime,
+        )?,
+        kind: read_kind(&file, basic.FileAttributes)?,
+        allocated: u64::try_from(standard.AllocationSize).ok(),
+        len: standard.EndOfFile.cast_unsigned(),
+        links: Some(standard.NumberOfLinks.into()),
+        modified: to_system_time(basic.LastWriteTime),
+        owner_is_me: is_owned_by_me(&file),
+    })
+}

@@ -1,0 +1,69 @@
+use std::fs;
+use std::io;
+use std::os::unix::fs::MetadataExt;
+use std::path::Path;
+use std::sync::LazyLock;
+
+use rustix::process::geteuid;
+
+use crate::model::FileIdentity;
+use crate::platform::{DirEntryMeta, Kind, Meta};
+
+const BLOCK_BYTES: u64 = 512;
+
+static EFFECTIVE_USER: LazyLock<u32> = LazyLock::new(|| geteuid().as_raw());
+
+pub fn metadata(path: &Path) -> io::Result<Meta> {
+    describe(&fs::symlink_metadata(path)?)
+}
+
+pub fn read_dir_meta(
+    folder: &Path,
+    each: &mut dyn FnMut(io::Result<DirEntryMeta>),
+) -> io::Result<()> {
+    if !fs::symlink_metadata(folder)?.is_dir() {
+        return Err(io::ErrorKind::NotADirectory.into());
+    }
+    for entry in fs::read_dir(folder)? {
+        each(entry.and_then(|entry| describe_entry(&entry)));
+    }
+    Ok(())
+}
+
+fn describe_entry(entry: &fs::DirEntry) -> io::Result<DirEntryMeta> {
+    Ok(DirEntryMeta {
+        name: entry.file_name(),
+        meta: describe(&entry.metadata()?)?,
+    })
+}
+
+fn describe(metadata: &fs::Metadata) -> io::Result<Meta> {
+    Ok(Meta {
+        identity: FileIdentity {
+            volume: metadata.dev(),
+            file: metadata.ino().into(),
+            created: metadata.created().ok(),
+        },
+        kind: classify(metadata.file_type()),
+        allocated: Some(metadata.blocks().saturating_mul(BLOCK_BYTES)),
+        len: metadata.len(),
+        links: Some(metadata.nlink()),
+        modified: metadata.modified()?,
+        owner_is_me: Some(metadata.uid() == *EFFECTIVE_USER),
+    })
+}
+
+fn classify(file_type: fs::FileType) -> Kind {
+    if file_type.is_file() {
+        Kind::File
+    } else if file_type.is_dir() {
+        Kind::Dir
+    } else if file_type.is_symlink() {
+        Kind::Symlink
+    } else {
+        Kind::Other
+    }
+}
+
+#[cfg(test)]
+mod tests;
