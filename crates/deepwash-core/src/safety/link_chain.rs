@@ -2,6 +2,7 @@ use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::fs;
 use std::io;
+use std::iter;
 use std::path::{Component, Path, PathBuf};
 
 const LONGEST_CHAIN: usize = 64;
@@ -9,14 +10,27 @@ const LONGEST_CHAIN: usize = 64;
 pub(super) fn list_spellings(folder: &Path) -> io::Result<Vec<PathBuf>> {
     let mut spellings = vec![folder.to_path_buf()];
     let mut walk = LinkWalk::start(folder);
-    while let Some(spelling) = walk.follow_next_link()? {
+    while let Some(link) = walk.follow_next_link()? {
         if spellings.len() > LONGEST_CHAIN {
             return Err(io::Error::other("too many links lead to it"));
         }
-        spellings.push(spelling);
+        spellings.push(link.spelling);
     }
     spellings.push(walk.real_folder);
     Ok(spellings)
+}
+
+pub(super) fn list_links_to(path: &Path) -> Vec<PathBuf> {
+    let mut walk = LinkWalk::start(path);
+    iter::from_fn(|| walk.follow_next_link().ok().flatten())
+        .take(LONGEST_CHAIN)
+        .map(|link| link.path)
+        .collect()
+}
+
+struct FollowedLink {
+    path: PathBuf,
+    spelling: PathBuf,
 }
 
 enum Step {
@@ -38,7 +52,7 @@ impl LinkWalk {
         }
     }
 
-    fn follow_next_link(&mut self) -> io::Result<Option<PathBuf>> {
+    fn follow_next_link(&mut self) -> io::Result<Option<FollowedLink>> {
         while let Some(step) = self.remaining_steps.pop_front() {
             let Step::Enter(name) = step else {
                 take_step(&mut self.real_folder, &step);
@@ -53,7 +67,10 @@ impl LinkWalk {
             for step in list_steps(&fs::read_link(&entered)?).into_iter().rev() {
                 self.remaining_steps.push_front(step);
             }
-            return Ok(Some(spelling));
+            return Ok(Some(FollowedLink {
+                path: entered,
+                spelling,
+            }));
         }
         Ok(None)
     }

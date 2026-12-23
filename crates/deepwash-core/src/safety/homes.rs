@@ -4,34 +4,61 @@ use std::path::{Path, PathBuf};
 
 use super::GateError;
 use super::environment::AccountHomeLookup;
+use super::link_chain::list_links_to;
 use crate::platform::{Dirs, resolve_path};
 
-pub(super) fn resolve_home(dirs: &Dirs) -> Result<Dirs, GateError> {
+pub(super) struct Homes {
+    pub dirs: Dirs,
+    pub account_home: Option<PathBuf>,
+    pub entries: Vec<PathBuf>,
+}
+
+pub(super) fn find_homes(
+    dirs: &Dirs,
+    find_account_home: AccountHomeLookup,
+) -> Result<Homes, GateError> {
     let home = resolve_path(&dirs.home).map_err(|source| GateError::HomeNotReachable {
         folder: dirs.home.clone(),
         source,
     })?;
-    Ok(Dirs {
-        home,
-        ..dirs.clone()
+    let mut entries = list_links_to(&dirs.home);
+    entries.extend(list_home_entries(&home)?);
+    let found_home = look_up_account_home(find_account_home)?;
+    let account_home = found_home.as_deref().map(resolve_account_home);
+    let account_home = account_home.transpose()?.flatten();
+    entries.extend(found_home.iter().flat_map(|home| list_links_to(home)));
+    if let Some(other_home) = account_home.as_ref().filter(|other| **other != home) {
+        entries.extend(list_home_entries(other_home)?);
+    }
+    Ok(Homes {
+        dirs: Dirs {
+            home,
+            ..dirs.clone()
+        },
+        account_home,
+        entries,
     })
 }
 
-pub(super) fn resolve_account_home(
+pub(super) fn look_up_account_home(
     find_account_home: AccountHomeLookup,
 ) -> Result<Option<PathBuf>, GateError> {
     let found = find_account_home().map_err(|source| GateError::UnknownAccount { source })?;
-    let Some(folder) = found.filter(|folder| folder.is_absolute()) else {
-        return Ok(None);
-    };
-    match resolve_path(&folder) {
+    Ok(found.filter(|folder| folder.is_absolute()))
+}
+
+fn resolve_account_home(folder: &Path) -> Result<Option<PathBuf>, GateError> {
+    match resolve_path(folder) {
         Ok(home) => Ok(Some(home)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(source) => Err(GateError::HomeNotReachable { folder, source }),
+        Err(source) => Err(GateError::HomeNotReachable {
+            folder: folder.to_path_buf(),
+            source,
+        }),
     }
 }
 
-pub(super) fn list_home_entries(home: &Path) -> Result<Vec<PathBuf>, GateError> {
+fn list_home_entries(home: &Path) -> Result<Vec<PathBuf>, GateError> {
     let read_entries = || {
         fs::read_dir(home)?
             .map(|entry| Ok(entry?.path()))

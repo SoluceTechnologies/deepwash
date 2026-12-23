@@ -8,7 +8,7 @@ use super::checks::{
 use super::comparable_path::ComparablePath;
 use super::environment::{Environment, read_system_environment};
 use super::forbidden_folder::{ForbiddenFolder, Reach};
-use super::homes::{list_home_entries, resolve_account_home, resolve_home};
+use super::homes::find_homes;
 use super::link_names::LinkNames;
 use super::location::{Location, locate, locate_root};
 use super::protected::ProtectedPaths;
@@ -49,18 +49,14 @@ impl Gate {
                 message: error.to_string(),
             });
         }
-        let dirs = resolve_home(dirs)?;
-        let account_home = resolve_account_home(environment.find_account_home)?;
+        let homes = find_homes(dirs, environment.find_account_home)?;
         let mut protected = ProtectedPaths::plan(
             System::CURRENT,
-            &dirs,
-            account_home.as_deref(),
+            &homes.dirs,
+            homes.account_home.as_deref(),
             environment.variables,
         );
-        let other_home = account_home.iter().filter(|home| **home != dirs.home);
-        for home in other_home.chain([&dirs.home]) {
-            protected.add_home_entries(list_home_entries(home)?);
-        }
+        protected.add_home_entries(homes.entries);
         protected.learn_from_disk();
         Ok(Self {
             protected,
