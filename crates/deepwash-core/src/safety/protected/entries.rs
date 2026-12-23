@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::locator::EntryLocator;
-use super::tables::Tables;
+use super::tables::{Tables, VARIABLES_NAMING_FILES};
 use crate::platform::{Dirs, VariableLookup};
 use crate::safety::comparable_path::ComparablePath;
 use crate::safety::forbidden_folder::{ForbiddenFolder, Reach};
@@ -27,6 +27,10 @@ pub(super) fn list_protected_folders(
     for entry in tables.list_home_subtrees() {
         let places = locator.locate_in_homes(entry);
         folders.extend(places.map(|path| forbid(path, Reach::Subtree)));
+    }
+    for variable in VARIABLES_NAMING_FILES {
+        let files = locator.locate_named_files(variable);
+        folders.extend(files.map(|path| forbid(path, Reach::Subtree)));
     }
     for entry in tables.subtrees {
         let may_be_home = tables.administrator_homes.contains(entry);

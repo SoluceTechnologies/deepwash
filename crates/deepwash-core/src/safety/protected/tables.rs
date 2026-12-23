@@ -18,6 +18,14 @@ const VARIABLES_ON_EVERY_SYSTEM: &[MovedFolder] = &[
     (".gnupg", "GNUPGHOME"),
     (".docker", "DOCKER_CONFIG"),
     (".password-store", "PASSWORD_STORE_DIR"),
+    (".colima", "COLIMA_HOME"),
+    (".lima", "LIMA_HOME"),
+];
+
+pub(super) const VARIABLES_NAMING_FILES: &[&str] = &[
+    "KUBECONFIG",
+    "AWS_SHARED_CREDENTIALS_FILE",
+    "AWS_CONFIG_FILE",
 ];
 
 pub(in crate::safety) type MovedFolder = (&'static str, &'static str);

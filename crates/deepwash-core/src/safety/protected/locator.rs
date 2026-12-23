@@ -1,3 +1,4 @@
+use std::env;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -33,6 +34,23 @@ impl EntryLocator<'_> {
             .into_iter()
             .chain(self.locate_on_home_drives(entry))
             .chain(self.locate_moved(entry))
+    }
+
+    pub fn locate_named_files(&self, variable: &str) -> impl Iterator<Item = PathBuf> {
+        let value = (self.variables)(variable).unwrap_or_default();
+        let listed_files: Vec<_> = env::split_paths(&value).collect();
+        [value.into()]
+            .into_iter()
+            .chain(listed_files)
+            .flat_map(|file: PathBuf| self.expand_home(file))
+            .filter_map(|file| self.keep_full_path(file.into()))
+    }
+
+    fn expand_home(&self, file: PathBuf) -> Vec<PathBuf> {
+        match file.strip_prefix("~") {
+            Ok(rest) => self.homes.iter().map(|home| home.join(rest)).collect(),
+            Err(_) => vec![file],
+        }
     }
 
     fn locate_moved(&self, entry: &'static str) -> impl Iterator<Item = PathBuf> {

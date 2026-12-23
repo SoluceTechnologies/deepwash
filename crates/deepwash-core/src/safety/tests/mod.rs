@@ -12,6 +12,7 @@ mod hostile_paths;
 mod keep;
 mod links;
 mod messages;
+mod moved;
 mod random_paths;
 mod random_trees;
 mod sandbox;
