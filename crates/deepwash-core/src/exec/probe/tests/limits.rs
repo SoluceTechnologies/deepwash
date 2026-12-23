@@ -1,6 +1,7 @@
 use std::env;
+use std::fs::{self, File};
 use std::io::{self, Read, Write};
-use std::process::{self, Command};
+use std::process::{self, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -9,6 +10,8 @@ use crate::exec::probe::run::{Limits, run_within};
 use crate::exec::probe::{ProbeError, Program};
 
 const ROLE: &str = "DEEPWASH_TEST_PROGRAM";
+const HEARTBEATS: &str = "DEEPWASH_TEST_HEARTBEATS";
+const BETWEEN_HEARTBEATS: Duration = Duration::from_millis(10);
 const ONE_MEGABYTE: u64 = 1_000_000;
 const SHORT: Duration = Duration::from_millis(300);
 
@@ -16,7 +19,23 @@ const SHORT: Duration = Duration::from_millis(300);
 fn plays_the_program_that_the_other_tests_start() {
     match env::var(ROLE).as_deref() {
         Ok("sleeper") => thread::sleep(LONG_ENOUGH),
-        Ok("flooder") => while io::stdout().write_all(&[b'x'; 1000]).is_ok() {},
+        Ok("flooder") => flood_the_output(),
+        Ok("parent") => {
+            let mut child = play("child").stdout(Stdio::null()).spawn().unwrap();
+            while !fs::exists(env::var_os(HEARTBEATS).unwrap()).unwrap() {
+                thread::sleep(BETWEEN_HEARTBEATS);
+            }
+            flood_the_output();
+            child.wait().unwrap();
+        }
+        Ok("child") => {
+            let mut heartbeats = File::create(env::var_os(HEARTBEATS).unwrap()).unwrap();
+            let gives_up = Instant::now() + 2 * LONG_ENOUGH;
+            while Instant::now() < gives_up {
+                heartbeats.write_all(b"x").unwrap();
+                thread::sleep(BETWEEN_HEARTBEATS);
+            }
+        }
         Ok("reader") => {
             let mut input = Vec::new();
             io::stdin().read_to_end(&mut input).unwrap();
@@ -34,17 +53,25 @@ fn plays_the_program_that_the_other_tests_start() {
     }
 }
 
-fn start(role: &str, time: Duration) -> Result<String, ProbeError> {
+fn flood_the_output() {
+    while io::stdout().write_all(&[b'x'; 1000]).is_ok() {}
+}
+
+fn play(role: &str) -> Command {
     let mut command = Command::new(env::current_exe().unwrap());
     command
         .args(["--nocapture", "--exact"])
         .arg("exec::probe::tests::limits::plays_the_program_that_the_other_tests_start")
         .env(ROLE, role);
+    command
+}
+
+fn start(role: &str, time: Duration) -> Result<String, ProbeError> {
     let limits = Limits {
         time,
         output_bytes: ONE_MEGABYTE,
     };
-    run_within(Program::Git, command, &limits)
+    run_within(Program::Git, play(role), &limits)
         .map(|output| String::from_utf8_lossy(&output).into_owned())
 }
 
@@ -132,29 +159,30 @@ fn a_program_that_cannot_be_started_is_a_failure_without_a_code() {
     assert!(matches!(error, ProbeError::Failed { code: None, .. }));
 }
 
-#[cfg(unix)]
 #[test]
 fn processes_started_by_a_stopped_program_are_stopped_too() {
-    use rustix::process::{Pid, test_kill_process};
-
     let sandbox = tempfile::TempDir::new().unwrap();
-    let identifier_file = sandbox.path().join("identifier");
-    let mut command = Command::new("/bin/sh");
-    command
-        .args(["-c", "sleep 60 & echo $! > \"$1\"; wait", "sh"])
-        .arg(&identifier_file);
+    let heartbeats = sandbox.path().join("heartbeats");
+    let mut command = play("parent");
+    command.env(HEARTBEATS, &heartbeats);
     let limits = Limits {
-        time: Duration::from_secs(1),
+        time: LONG_ENOUGH,
         output_bytes: ONE_MEGABYTE,
     };
     let error = run_within(Program::Git, command, &limits).unwrap_err();
-    assert!(matches!(error, ProbeError::TooSlow { .. }));
+    assert!(
+        matches!(error, ProbeError::OutputTooLarge { .. }),
+        "{error}"
+    );
 
-    let identifier = std::fs::read_to_string(&identifier_file).unwrap();
-    let sleeper = Pid::from_raw(identifier.trim().parse().unwrap()).unwrap();
+    let count_heartbeats = || fs::metadata(&heartbeats).unwrap().len();
     let gives_up = Instant::now() + LONG_ENOUGH;
-    while test_kill_process(sleeper).is_ok() {
+    loop {
+        let counted = count_heartbeats();
+        thread::sleep(20 * BETWEEN_HEARTBEATS);
+        if count_heartbeats() == counted {
+            return;
+        }
         assert!(Instant::now() < gives_up, "the child is still running");
-        thread::sleep(Duration::from_millis(10));
     }
 }

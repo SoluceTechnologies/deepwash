@@ -5,8 +5,11 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::{ProbeError, Program};
+#[cfg(windows)]
+use crate::platform::Job;
 
 const LONGEST_MESSAGE: u64 = 2_000;
+const LONGEST_END: Duration = Duration::from_secs(1);
 const PAUSE_BETWEEN_CHECKS: Duration = Duration::from_millis(1);
 
 pub(super) struct Limits {
@@ -60,6 +63,8 @@ pub(super) fn run_within(
 
 struct RunningProgram {
     child: Child,
+    #[cfg(windows)]
+    job: Job,
     has_ended: bool,
 }
 
@@ -70,9 +75,13 @@ impl RunningProgram {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         #[cfg(unix)]
-        std::os::unix::process::CommandExt::process_group(command, 0);
+        let child = std::os::unix::process::CommandExt::process_group(command, 0).spawn()?;
+        #[cfg(windows)]
+        let (child, job) = Job::start(command)?;
         Ok(Self {
-            child: command.spawn()?,
+            child,
+            #[cfg(windows)]
+            job,
             has_ended: false,
         })
     }
@@ -100,8 +109,10 @@ impl RunningProgram {
             kill_process_group(Pid::from_child(&self.child), Signal::KILL)?;
         }
         #[cfg(windows)]
-        self.child.kill()?;
-        self.child.wait().map(drop)
+        self.job.stop()?;
+        let stopped = Instant::now();
+        self.wait_for_end(|| LONGEST_END.saturating_sub(stopped.elapsed()))
+            .map(drop)
     }
 }
 

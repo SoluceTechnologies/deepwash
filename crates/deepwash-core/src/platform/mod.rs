@@ -46,7 +46,7 @@ pub(crate) use self::unix::{
 };
 #[cfg(windows)]
 pub(crate) use self::windows::{
-    decode_raw_path, describe_open_file, encode_raw_path, list_open_folder, make_path_literal,
+    Job, decode_raw_path, describe_open_file, encode_raw_path, list_open_folder, make_path_literal,
     open_inside, read_account_home, restrict_file_to_owner, restrict_folder_to_owner,
 };
 
