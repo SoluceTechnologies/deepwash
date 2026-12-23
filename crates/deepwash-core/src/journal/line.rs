@@ -116,6 +116,7 @@ impl Line {
                 kind,
                 id,
                 refs,
+                ..
             } => {
                 self.engine = Some(engine.clone());
                 self.references = refs.clone();

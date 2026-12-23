@@ -1,92 +1,10 @@
-use std::cell::RefCell;
 use std::collections::HashMap;
-use std::time::Duration;
 
+use super::fake_engine::{FakeEngine, describe_object, list_objects};
 use super::fixtures::Workshop;
-use crate::exec::{EngineError, EngineOps};
 use crate::journal::Outcome;
-use crate::model::{DockerKind, Item, Size, Target};
+use crate::model::DockerKind;
 use crate::safety::LiveState;
-use crate::safety::tests::fixtures::describe_engine_object;
-
-#[derive(Default)]
-struct FakeEngine {
-    states: HashMap<String, LiveState>,
-    refused: Vec<String>,
-    calls: RefCell<Vec<String>>,
-}
-
-impl FakeEngine {
-    fn answer(&self, call: &str, name: &str) -> Result<(), EngineError> {
-        self.calls.borrow_mut().push(format!("{call} {name}"));
-        if self.refused.iter().any(|refused| refused == name) {
-            return Err(EngineError::Refused {
-                message: format!("{name} is in\u{1b} use"),
-            });
-        }
-        Ok(())
-    }
-
-    fn list_calls(&self) -> Vec<String> {
-        self.calls.borrow().clone()
-    }
-}
-
-impl EngineOps for FakeEngine {
-    fn container_state(&self, id: &str) -> Result<LiveState, EngineError> {
-        self.answer("state", id)?;
-        Ok(self.states.get(id).copied().unwrap_or(LiveState::Stopped))
-    }
-
-    fn remove_container(&self, id: &str, force: bool) -> Result<(), EngineError> {
-        assert!(!force, "a removal is never forced");
-        self.answer("container", id)
-    }
-
-    fn remove_image_ref(&self, reference: &str) -> Result<(), EngineError> {
-        self.answer("image", reference)
-    }
-
-    fn remove_volume(&self, name: &str) -> Result<(), EngineError> {
-        self.answer("volume", name)
-    }
-
-    fn remove_network(&self, id: &str) -> Result<(), EngineError> {
-        self.answer("network", id)
-    }
-
-    fn prune_cache(&self, unused_for: Duration) -> Result<u64, EngineError> {
-        let days = unused_for.as_secs() / 86_400;
-        self.answer("cache", &format!("unused for {days} days"))?;
-        Ok(1_234)
-    }
-
-    fn remove_build_records(&self) -> Result<(), EngineError> {
-        self.answer("records", "all")
-    }
-}
-
-fn describe_object(kind: DockerKind, name: &str, references: &[&str]) -> Item {
-    Item {
-        id: name.into(),
-        size: Size::Exact(100),
-        target: Target::Docker {
-            engine: "local".into(),
-            kind,
-            id: name.into(),
-            refs: references.iter().map(ToString::to_string).collect(),
-        },
-        ..describe_engine_object(kind)
-    }
-}
-
-fn list_objects(objects: &[(DockerKind, &str)]) -> Workshop {
-    let mut workshop = Workshop::new();
-    for (kind, name) in objects {
-        workshop.add_item(describe_object(*kind, name, &[]));
-    }
-    workshop
-}
 
 #[test]
 fn objects_go_one_by_one_in_the_order_of_the_plan() {
@@ -108,8 +26,10 @@ fn objects_go_one_by_one_in_the_order_of_the_plan() {
             "container web",
             "state database",
             "container database",
+            "find sha256:1",
             "image sha256:1",
             "network backend",
+            "find data",
             "volume data",
             "cache unused for 7 days",
             "records all",
@@ -175,7 +95,14 @@ fn every_tag_of_an_image_is_removed_and_an_image_without_tag_goes_by_identifier(
     workshop.apply_with_engine(&engine);
     assert_eq!(
         engine.list_calls(),
-        ["image app:1", "image app:latest", "image sha256:2"]
+        [
+            "find app:1",
+            "image app:1",
+            "find app:latest",
+            "image app:latest",
+            "find sha256:2",
+            "image sha256:2",
+        ]
     );
 }
 
@@ -195,7 +122,7 @@ fn an_image_that_lost_only_some_tags_is_a_failure_that_says_so() {
         "{reason}"
     );
     assert_eq!(applied.report.reported_bytes, 0);
-    assert_eq!(engine.list_calls(), ["image app:1", "image app:2"]);
+    assert_eq!(engine.list_removals(), ["image app:1", "image app:2"]);
 }
 
 #[test]

@@ -106,6 +106,7 @@ pub(super) fn make_image_item(id: &str) -> Item {
             kind: DockerKind::Image,
             id: "sha256:abc".to_string(),
             refs: vec!["app:latest".to_string()],
+            created: None,
         },
     );
     item.tool = Tool::Docker;

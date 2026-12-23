@@ -4,6 +4,8 @@ mod cancelling;
 mod choice;
 mod deep;
 mod engine;
+mod engine_changes;
+mod fake_engine;
 mod fixtures;
 mod journal;
 mod overlaps;

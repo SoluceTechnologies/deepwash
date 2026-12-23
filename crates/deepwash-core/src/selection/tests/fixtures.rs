@@ -14,6 +14,7 @@ pub fn build_item(id: &str) -> Item {
             kind: DockerKind::Image,
             id: id.into(),
             refs: Vec::new(),
+            created: None,
         },
         size: Size::Exact(1),
         risk: Risk::Safe,

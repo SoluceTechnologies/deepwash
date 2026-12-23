@@ -146,6 +146,7 @@ pub fn describe_engine_object(kind: DockerKind) -> Item {
         kind,
         id: "sha256:abc".into(),
         refs: vec!["app:latest".into()],
+        created: None,
     };
     make_item(Tool::Docker, target)
 }
