@@ -73,7 +73,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-All three must pass before a commit. The minimum Rust version is 1.90. CI also runs them on Linux, macOS and Windows, builds with the minimum version, and checks dependency licences and advisories.
+All three must pass before a commit. The minimum Rust version is 1.90. CI also runs them for Linux, macOS and Windows (macOS code is linted on a Linux machine, because macOS machines are scarce), builds with the minimum version, and checks dependency licences and advisories.
 
 ## Code style
 
