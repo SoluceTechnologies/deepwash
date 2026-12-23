@@ -11,21 +11,16 @@ fn is_protected(gate: &Gate, home: &TemporaryHome, path: &Path) -> bool {
 #[test]
 fn the_real_folder_behind_a_link_of_the_home_is_protected() {
     let home = TemporaryHome::new();
-    let documents = home.create_folder("../data/disk/Documents");
-    let inside = home.create_folder("../data/disk/Documents/app/target");
-    let beside = home.create_folder("../data/disk/build");
+    let documents = home.create_folder("projects/disk/Documents");
+    let inside = home.create_folder("projects/disk/Documents/app/target");
+    let beside = home.create_folder("projects/disk/build");
     link_to_folder(&documents, &home.path("Documents"));
     let gate = home.open_gate();
-    let real = |path: &Path| std::fs::canonicalize(path).unwrap();
-    assert!(is_protected(&gate, &home, &real(&documents)));
-    assert!(is_protected(
-        &gate,
-        &home,
-        real(&documents).parent().unwrap()
-    ));
+    assert!(is_protected(&gate, &home, &documents));
+    assert!(is_protected(&gate, &home, documents.parent().unwrap()));
     assert!(is_protected(&gate, &home, &home.path("Documents")));
-    assert!(!is_protected(&gate, &home, &real(&beside)));
-    assert!(!is_protected(&gate, &home, &real(&inside)));
+    assert!(!is_protected(&gate, &home, &beside));
+    assert!(!is_protected(&gate, &home, &inside));
 }
 
 #[test]
