@@ -62,3 +62,14 @@ fn a_link_is_not_mistaken_for_the_folder_it_leads_to() {
     assert_eq!(applied.report.removed, 2);
     assert!(std::fs::symlink_metadata(&link).is_err());
 }
+
+#[test]
+fn a_nested_folder_that_waited_for_another_one_is_still_recognised() {
+    let mut workshop = Workshop::with_projects(&["app", "first"]);
+    let nested = workshop.target("app").join("debug");
+    workshop.add_folder("nested", &nested);
+    workshop.plan.items[2].blocked_by = vec!["first".into()];
+    let applied = workshop.apply_everything();
+    let reason = applied.explain_skip("nested");
+    assert!(reason.contains("inside 'label of app'"), "{reason}");
+}
