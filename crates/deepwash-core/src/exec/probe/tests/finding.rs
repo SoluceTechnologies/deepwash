@@ -149,3 +149,29 @@ fn a_relative_folder_that_holds_a_real_program_is_ignored() {
     assert!(relative.join(NAME).is_file());
     assert_eq!(find(&[&relative], &elsewhere, &elsewhere), None);
 }
+
+#[test]
+fn without_a_folder_the_repository_around_the_current_folder_is_excluded() {
+    let folders = Folders::new();
+    let inside = folders.add_program("repository/bin");
+    let usual = folders.add_program("usual");
+    let current = folders.root.join("repository/packages/app");
+    fs::create_dir_all(&current).unwrap();
+    fs::create_dir(folders.root.join("repository/.git")).unwrap();
+    let surroundings = Surroundings::new(None, Some(&current));
+    assert_eq!(
+        find_program(NAME, &join(&[&inside, &usual]), &surroundings),
+        Some(usual.join(NAME))
+    );
+}
+
+#[test]
+fn a_current_folder_outside_every_repository_excludes_only_itself() {
+    let folders = Folders::new();
+    let usual = folders.add_program("usual");
+    let surroundings = Surroundings::new(None, Some(&folders.root));
+    assert_eq!(
+        find_program(NAME, &join(&[&usual]), &surroundings),
+        Some(usual.join(NAME))
+    );
+}

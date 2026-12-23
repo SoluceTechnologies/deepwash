@@ -14,10 +14,12 @@ pub(super) struct Surroundings {
 
 impl Surroundings {
     pub fn new(examined: Option<&Path>, current: Option<&Path>) -> Self {
-        Self {
-            examined: examined.map(|folder| find_repository(&resolve(folder))),
-            current: current.map(resolve),
-        }
+        let current = current.map(resolve);
+        let examined = match examined.map(resolve) {
+            Some(folder) => Some(find_repository(&folder).unwrap_or(folder)),
+            None => current.as_deref().and_then(find_repository),
+        };
+        Self { examined, current }
     }
 
     fn hold(&self, program: &Path) -> bool {
@@ -43,12 +45,11 @@ pub(super) fn find_program(
         })
 }
 
-fn find_repository(folder: &Path) -> PathBuf {
+fn find_repository(folder: &Path) -> Option<PathBuf> {
     folder
         .ancestors()
         .find(|ancestor| fs::symlink_metadata(ancestor.join(REPOSITORY_MARK)).is_ok())
-        .unwrap_or(folder)
-        .to_path_buf()
+        .map(Path::to_path_buf)
 }
 
 fn resolve(path: &Path) -> PathBuf {
