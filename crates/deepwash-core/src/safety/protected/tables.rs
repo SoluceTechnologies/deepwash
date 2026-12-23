@@ -23,6 +23,7 @@ const VARIABLES_ON_EVERY_SYSTEM: &[MovedFolder] = &[
 pub(in crate::safety) type MovedFolder = (&'static str, &'static str);
 
 pub(in crate::safety) struct Tables {
+    pub folders_of_homes: &'static [&'static str],
     pub exact: &'static [&'static str],
     pub subtrees: &'static [&'static str],
     pub open_inside_subtrees: &'static [&'static str],

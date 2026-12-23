@@ -1,7 +1,8 @@
 use super::tables::Tables;
 
 pub(super) const WINDOWS: Tables = Tables {
-    exact: &["C:/ProgramData", "C:/Users"],
+    folders_of_homes: &["C:/Users"],
+    exact: &["C:/ProgramData"],
     subtrees: &[
         "C:/Program Files",
         "C:/Program Files (Arm)",
@@ -31,6 +32,7 @@ pub(super) const WINDOWS: Tables = Tables {
         "AppData/Local/Microsoft/Edge/User Data",
         "AppData/Local/Microsoft/Vault",
         "AppData/Local/Vivaldi/User Data",
+        "AppData/Local/deepwash/log",
         "AppData/Local/wsl",
         "AppData/Roaming/Bitwarden",
         "AppData/Roaming/Microsoft/Credentials",
@@ -41,6 +43,7 @@ pub(super) const WINDOWS: Tables = Tables {
         "AppData/Roaming/Mozilla",
         "AppData/Roaming/Opera Software",
         "AppData/Roaming/Thunderbird",
+        "AppData/Roaming/deepwash",
         "AppData/Roaming/gnupg",
         "AppData/Roaming/librewolf",
     ],

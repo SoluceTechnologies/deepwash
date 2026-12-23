@@ -160,7 +160,7 @@ fn variables_only_add_protection() {
     ];
     let dirs = locate_usual_dirs(System::Windows, r"D:\Users\me");
     let plan = |variables: &[(&str, &str)]| {
-        ProtectedPaths::plan(System::Windows, &dirs, &|wanted| {
+        ProtectedPaths::plan(System::Windows, &dirs, Some(&dirs.home), &|wanted| {
             let found = variables.iter().find(|(name, _)| *name == wanted);
             found.map(|(_, value)| value.into())
         })
@@ -200,11 +200,12 @@ fn variables_only_add_protection() {
 #[test]
 fn moved_settings_folders_are_protected() {
     let dirs = locate_usual_dirs(System::Linux, "/home/me");
-    let protection = ProtectedPaths::plan(System::Linux, &dirs, &|name| match name {
-        "XDG_CONFIG_HOME" => Some("/data/settings".into()),
-        "GNUPGHOME" => Some("/data/keys".into()),
-        _ => None,
-    });
+    let protection =
+        ProtectedPaths::plan(System::Linux, &dirs, Some(&dirs.home), &|name| match name {
+            "XDG_CONFIG_HOME" => Some("/data/settings".into()),
+            "GNUPGHOME" => Some("/data/keys".into()),
+            _ => None,
+        });
     for path in [
         "/data/settings/google-chrome/Default",
         "/data/settings",

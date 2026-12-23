@@ -1,5 +1,4 @@
 use std::env;
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -8,7 +7,9 @@ use super::checks::{
     refuse_target,
 };
 use super::comparable_path::ComparablePath;
+use super::environment::{Environment, read_sandbox_variable};
 use super::forbidden_folder::{ForbiddenFolder, Reach};
+use super::homes::{resolve_account_home, resolve_home};
 use super::location::{Location, locate, locate_root};
 use super::protected::ProtectedPaths;
 use super::sandbox::locate_sandbox;
@@ -16,9 +17,7 @@ use super::system::System;
 use super::{Cleared, GateError, Guard, Refusal};
 use crate::config::Loaded;
 use crate::model::{Item, Target, Tool};
-use crate::platform::{Dirs, Mounts, VariableLookup, resolve_path};
-
-const SANDBOX_VARIABLE: &str = "DEEPWASH_SANDBOX";
+use crate::platform::{Dirs, Mounts, read_account_home};
 
 pub struct Gate {
     protected: ProtectedPaths,
@@ -30,32 +29,41 @@ pub struct Gate {
 
 impl Gate {
     pub fn new(dirs: &Dirs, loaded: &Loaded, mounts: Arc<Mounts>) -> Result<Self, GateError> {
-        let sandbox = env::var_os(SANDBOX_VARIABLE);
-        Self::build(dirs, loaded, mounts, sandbox.as_deref(), &|name| {
-            env::var_os(name)
-        })
+        let sandbox = read_sandbox_variable();
+        let environment = Environment {
+            sandbox: sandbox.as_deref(),
+            find_account_home: &read_account_home,
+            variables: &|name| env::var_os(name),
+        };
+        Self::build(dirs, loaded, mounts, &environment)
     }
 
     pub(super) fn build(
         dirs: &Dirs,
         loaded: &Loaded,
         mounts: Arc<Mounts>,
-        sandbox: Option<&OsStr>,
-        variables: VariableLookup,
+        environment: &Environment,
     ) -> Result<Self, GateError> {
+        let sandbox = environment.sandbox.map(locate_sandbox).transpose()?;
         if let Some(error) = &loaded.broken {
             return Err(GateError::BrokenConfig {
                 message: error.to_string(),
             });
         }
         let dirs = resolve_home(dirs)?;
-        let mut protected = ProtectedPaths::plan(System::CURRENT, &dirs, variables);
+        let account_home = resolve_account_home(environment.find_account_home)?;
+        let mut protected = ProtectedPaths::plan(
+            System::CURRENT,
+            &dirs,
+            account_home.as_deref(),
+            environment.variables,
+        );
         protected.learn_from_disk();
         Ok(Self {
             protected,
             kept: loaded.config.keep.iter().map(|path| keep(path)).collect(),
             mounts,
-            sandbox: sandbox.map(locate_sandbox).transpose()?,
+            sandbox,
             guards: Vec::new(),
         })
     }
@@ -186,17 +194,6 @@ impl Gate {
         }
         Ok(())
     }
-}
-
-fn resolve_home(dirs: &Dirs) -> Result<Dirs, GateError> {
-    let home = resolve_path(&dirs.home).map_err(|source| GateError::HomeNotReachable {
-        folder: dirs.home.clone(),
-        source,
-    })?;
-    Ok(Dirs {
-        home,
-        ..dirs.clone()
-    })
 }
 
 fn keep(path: &Path) -> ForbiddenFolder {

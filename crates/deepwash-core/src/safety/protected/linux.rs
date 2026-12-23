@@ -1,15 +1,8 @@
 use super::tables::Tables;
 
 pub(super) const LINUX: Tables = Tables {
-    exact: &[
-        "/home",
-        "/media",
-        "/mnt",
-        "/opt",
-        "/run/media",
-        "/srv",
-        "/tmp",
-    ],
+    folders_of_homes: &["/home"],
+    exact: &["/media", "/mnt", "/opt", "/run/media", "/srv", "/tmp"],
     subtrees: &[
         "/bin",
         "/boot",
@@ -44,6 +37,7 @@ pub(super) const LINUX: Tables = Tables {
         ".config/Bitwarden",
         ".config/BraveSoftware",
         ".config/chromium",
+        ".config/deepwash",
         ".config/google-chrome",
         ".config/google-chrome-beta",
         ".config/google-chrome-canary",
@@ -58,6 +52,7 @@ pub(super) const LINUX: Tables = Tables {
         ".librewolf",
         ".local/share/keyrings",
         ".local/share/kwalletd",
+        ".local/state/deepwash",
         ".mozilla",
         ".thunderbird",
         ".var/app/com.bitwarden.desktop",

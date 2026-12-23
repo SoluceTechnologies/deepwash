@@ -1,3 +1,4 @@
+mod account;
 mod elevation;
 mod metadata;
 mod paths;
@@ -5,6 +6,7 @@ mod privacy;
 mod raw_path;
 mod space;
 
+pub(crate) use account::read_account_home;
 pub use elevation::is_elevated_by_sudo;
 pub use metadata::{metadata, read_dir_meta};
 pub use paths::resolve_path;

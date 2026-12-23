@@ -8,6 +8,7 @@ use tempfile::TempDir;
 use crate::config::{Config, Loaded};
 use crate::model::{DockerKind, Item, Method, Risk, Size, State, Target, Tool};
 use crate::platform::{Dirs, Mount, Mounts, metadata, resolve_path};
+use crate::safety::environment::{AccountHomeLookup, Environment};
 use crate::safety::protected::ProtectedPaths;
 use crate::safety::system::System;
 use crate::safety::{Gate, GateError, Guard};
@@ -25,6 +26,7 @@ pub struct GateOptions<'a> {
     pub keep: Vec<PathBuf>,
     pub mounted: Vec<PathBuf>,
     pub sandbox: Option<&'a OsStr>,
+    pub account_home: Option<PathBuf>,
 }
 
 pub struct TemporaryHome {
@@ -72,6 +74,16 @@ impl TemporaryHome {
     }
 
     pub fn build_unguarded_gate(&self, options: GateOptions) -> Result<Gate, GateError> {
+        let account_home = options.account_home.clone();
+        let account_home = account_home.unwrap_or_else(|| self.dirs.home.clone());
+        self.build_gate_with_lookup(options, &|| Ok(Some(account_home.clone())))
+    }
+
+    pub fn build_gate_with_lookup(
+        &self,
+        options: GateOptions,
+        find_account_home: AccountHomeLookup,
+    ) -> Result<Gate, GateError> {
         let loaded = Loaded {
             config: Config {
                 keep: options.keep,
@@ -80,7 +92,12 @@ impl TemporaryHome {
             ..Loaded::default()
         };
         let mounts = create_mount_table(&options.mounted);
-        Gate::build(&self.dirs, &loaded, mounts, options.sandbox, &|_| None)
+        let environment = Environment {
+            sandbox: options.sandbox,
+            find_account_home,
+            variables: &|_| None,
+        };
+        Gate::build(&self.dirs, &loaded, mounts, &environment)
     }
 
     pub fn build_gate(&self, options: GateOptions) -> Gate {
@@ -210,5 +227,10 @@ pub fn locate_usual_dirs(system: System, home: &str) -> Dirs {
 }
 
 pub fn plan_protection(system: System, home: &str) -> ProtectedPaths {
-    ProtectedPaths::plan(system, &locate_usual_dirs(system, home), &|_| None)
+    ProtectedPaths::plan(
+        system,
+        &locate_usual_dirs(system, home),
+        Some(Path::new(home)),
+        &|_| None,
+    )
 }

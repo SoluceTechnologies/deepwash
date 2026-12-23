@@ -62,7 +62,7 @@ fn read_my_identifiers() -> Option<[SecurityIdentifier; 2]> {
     }
 }
 
-fn open_process_token() -> Option<OwnedHandle> {
+pub fn open_process_token() -> Option<OwnedHandle> {
     let mut token = HANDLE::default();
     unsafe {
         OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw mut token).ok()?;

@@ -1,5 +1,6 @@
 mod entries;
 mod linux;
+mod locator;
 mod macos;
 mod names;
 pub(super) mod tables;
@@ -21,19 +22,24 @@ use crate::platform::{Dirs, Kind, VariableLookup};
 #[derive(Debug)]
 pub(super) struct ProtectedPaths {
     system: System,
-    home: ComparablePath,
+    account_home: Option<ComparablePath>,
     names: Vec<&'static str>,
     folders: Vec<ForbiddenFolder>,
 }
 
 impl ProtectedPaths {
-    pub fn plan(system: System, dirs: &Dirs, variables: VariableLookup) -> Self {
+    pub fn plan(
+        system: System,
+        dirs: &Dirs,
+        account_home: Option<&Path>,
+        variables: VariableLookup,
+    ) -> Self {
         let tables = Tables::of(system);
         Self {
             system,
-            home: ComparablePath::new(system, &dirs.home),
+            account_home: account_home.map(|home| ComparablePath::new(system, home)),
             names: tables.list_names_protected_anywhere(),
-            folders: list_protected_folders(system, tables, dirs, variables),
+            folders: list_protected_folders(system, dirs, account_home, variables),
         }
     }
 
@@ -58,7 +64,7 @@ impl ProtectedPaths {
         if item.is_filesystem_root() {
             return Err(protect(path, path, Overlap::Same));
         }
-        if item.network_share().is_some() && item.network_share() != self.home.network_share() {
+        if item.network_share().is_some() && item.network_share() != self.find_home_share() {
             return Err(Refusal::OtherShare {
                 path: path.to_path_buf(),
             });
@@ -72,6 +78,10 @@ impl ProtectedPaths {
             return Err(protect(path, Path::new(&name), Overlap::Inside));
         }
         Ok(())
+    }
+
+    fn find_home_share(&self) -> Option<&[u8]> {
+        self.account_home.as_ref()?.network_share()
     }
 
     fn check_on_disk(&self, location: &Location) -> Result<(), Refusal> {

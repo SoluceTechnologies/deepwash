@@ -4,7 +4,7 @@ use std::fs;
 use std::process::{Command, Output};
 use std::sync::Arc;
 
-use deepwash_core::config::Loaded;
+use deepwash_core::config::load;
 use deepwash_core::platform::{Dirs, Mounts};
 use deepwash_core::safety::Gate;
 use tempfile::TempDir;
@@ -12,19 +12,20 @@ use tempfile::TempDir;
 const SANDBOX_VARIABLE: &str = "DEEPWASH_SANDBOX";
 
 #[test]
-fn a_gate_opens_in_this_environment() {
+fn a_broken_config_gives_no_gate() {
     let folder = TempDir::new().unwrap();
-    let home = folder.path().join("home");
-    fs::create_dir(&home).unwrap();
     let dirs = Dirs {
-        config: home.join("config"),
-        state: home.join("state"),
-        cache: home.join("cache"),
-        home,
+        home: folder.path().join("home"),
+        config: folder.path().join("config"),
+        state: folder.path().join("state"),
+        cache: folder.path().join("cache"),
     };
+    fs::create_dir(&dirs.config).unwrap();
+    fs::write(dirs.config.join("config.toml"), "keep = [").unwrap();
     let mounts = Arc::new(Mounts::load().unwrap());
-    if let Err(error) = Gate::new(&dirs, &Loaded::default(), mounts) {
-        panic!("{error}");
+    match Gate::new(&dirs, &load(&dirs), mounts) {
+        Ok(_) => panic!("the gate opened"),
+        Err(error) => println!("{error}"),
     }
 }
 
@@ -34,7 +35,7 @@ fn a_gate_opens_in_this_environment() {
 )]
 fn open_gate_in_another_process(sandbox: &OsStr) -> Output {
     Command::new(env::current_exe().unwrap())
-        .args(["--exact", "a_gate_opens_in_this_environment"])
+        .args(["--nocapture", "--exact", "a_broken_config_gives_no_gate"])
         .env(SANDBOX_VARIABLE, sandbox)
         .output()
         .unwrap()
@@ -44,14 +45,15 @@ fn open_gate_in_another_process(sandbox: &OsStr) -> Output {
 fn every_program_obeys_the_sandbox_variable() {
     let sandbox = TempDir::new().unwrap();
     let missing = sandbox.path().join("missing");
-    assert!(
-        open_gate_in_another_process(sandbox.path().as_os_str())
-            .status
-            .success()
-    );
+    let read_problem = |folder: &OsStr| {
+        let output = open_gate_in_another_process(folder);
+        assert!(output.status.success());
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    };
+    let problem = read_problem(sandbox.path().as_os_str());
+    assert!(problem.contains("keep list"), "{problem}");
     for unusable in [OsStr::new(""), OsStr::new("relative"), missing.as_os_str()] {
-        let output = open_gate_in_another_process(unusable);
-        assert!(!output.status.success(), "{}", unusable.display());
-        assert!(String::from_utf8_lossy(&output.stdout).contains(SANDBOX_VARIABLE));
+        let problem = read_problem(unusable);
+        assert!(problem.contains(SANDBOX_VARIABLE), "{problem}");
     }
 }

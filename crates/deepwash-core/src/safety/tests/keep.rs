@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use super::fixtures::{GateOptions, TemporaryHome, link_to_folder};
 use crate::config::{ConfigError, Loaded};
+use crate::safety::environment::Environment;
 use crate::safety::{Gate, GateError, Refusal};
 
 fn open_gate_keeping(home: &TemporaryHome, keep: PathBuf) -> Gate {
@@ -96,7 +97,12 @@ fn a_broken_config_gives_no_gate() {
         ..Loaded::default()
     };
     let mounts = super::fixtures::create_mount_table(&[]);
-    let error = Gate::build(&home.dirs, &loaded, mounts, None, &|_| None)
+    let environment = Environment {
+        sandbox: None,
+        find_account_home: &|| panic!("the config is checked first"),
+        variables: &|_| None,
+    };
+    let error = Gate::build(&home.dirs, &loaded, mounts, &environment)
         .err()
         .unwrap();
     assert!(matches!(error, GateError::BrokenConfig { .. }));

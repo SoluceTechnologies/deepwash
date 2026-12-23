@@ -1,11 +1,10 @@
 use super::tables::Tables;
 
 pub(super) const MACOS: Tables = Tables {
+    folders_of_homes: &["/Users"],
     exact: &[
         "/Applications",
         "/Library",
-        "/Users",
-        "/Users/Shared",
         "/Volumes",
         "/opt",
         "/private/tmp",
@@ -31,6 +30,7 @@ pub(super) const MACOS: Tables = Tables {
     open_inside_subtrees: &[],
     administrator_homes: &[],
     home_subtrees: &[
+        ".config/deepwash",
         "Library/Application Support/1Password",
         "Library/Application Support/Arc",
         "Library/Application Support/Bitwarden",
@@ -53,6 +53,7 @@ pub(super) const MACOS: Tables = Tables {
         "Library/Cookies",
         "Library/Group Containers/2BUA8C4S2C.com.1password",
         "Library/Keychains",
+        "Library/Logs/deepwash",
         "Library/Mail",
         "Library/Messages",
         "Library/Mobile Documents",

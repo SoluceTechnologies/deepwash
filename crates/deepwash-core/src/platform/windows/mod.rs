@@ -1,3 +1,4 @@
+mod account;
 mod dirs;
 mod elevation;
 mod handle;
@@ -15,6 +16,7 @@ mod space;
 mod times;
 mod volumes;
 
+pub(crate) use account::read_account_home;
 pub use dirs::locate_dirs;
 pub use elevation::is_elevated_by_sudo;
 pub use listing::read_dir_meta;

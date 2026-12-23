@@ -1,0 +1,69 @@
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+use super::tables::MovedFolder;
+use crate::platform::VariableLookup;
+use crate::safety::spelling::is_full_path;
+use crate::safety::system::System;
+
+const USUAL_DRIVE: &str = "C:";
+
+pub(super) struct EntryLocator<'a> {
+    pub system: System,
+    pub homes: Vec<&'a Path>,
+    pub moved_folders: Vec<MovedFolder>,
+    pub variables: VariableLookup<'a>,
+}
+
+impl EntryLocator<'_> {
+    pub fn locate_in_homes(&self, entry: &'static str) -> impl Iterator<Item = PathBuf> {
+        self.homes
+            .iter()
+            .map(move |home| {
+                let mut usual = home.as_os_str().to_owned();
+                usual.push("/");
+                usual.push(entry);
+                usual.into()
+            })
+            .chain(self.locate_moved(entry))
+    }
+
+    pub fn locate_in_system(&self, entry: &'static str) -> impl Iterator<Item = PathBuf> {
+        [entry.into()]
+            .into_iter()
+            .chain(self.locate_on_home_drives(entry))
+            .chain(self.locate_moved(entry))
+    }
+
+    fn locate_moved(&self, entry: &'static str) -> impl Iterator<Item = PathBuf> {
+        self.moved_folders
+            .iter()
+            .filter_map(move |(usual, variable)| {
+                let rest = strip_folder(entry, usual)?;
+                let mut moved = (self.variables)(variable)?;
+                moved.push(rest);
+                self.keep_full_path(moved)
+            })
+    }
+
+    fn locate_on_home_drives(&self, entry: &'static str) -> impl Iterator<Item = PathBuf> {
+        self.homes.iter().filter_map(move |home| {
+            let rest = strip_folder(entry, USUAL_DRIVE)?;
+            let home = home.to_string_lossy();
+            let drive = home
+                .get(..USUAL_DRIVE.len())
+                .filter(|start| start.ends_with(':'))?;
+            self.keep_full_path(format!("{drive}{rest}").into())
+        })
+    }
+
+    fn keep_full_path(&self, path: OsString) -> Option<PathBuf> {
+        is_full_path(self.system, &path.to_string_lossy()).then(|| path.into())
+    }
+}
+
+fn strip_folder<'a>(entry: &'a str, folder: &str) -> Option<&'a str> {
+    entry
+        .strip_prefix(folder)
+        .filter(|rest| rest.is_empty() || rest.starts_with('/'))
+}

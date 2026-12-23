@@ -217,7 +217,7 @@ linux   | protected    | ~/snap/bitwarden                                       
 linux   | protected    | ~/snap/brave                                                         | ~/snap/brave
 linux   | protected    | ~/snap/chromium                                                      | ~/snap/chromium
 linux   | protected    | ~/snap/thunderbird                                                   | ~/snap/thunderbird
-macos   | protected    | /Users/Shared                                                        | /Users/Shared
+macos   | protected    | /Users                                                               | /Users/Shared
 macos   | protected    | /private/tmp                                                         | /private/tmp
 macos   | protected    | /.nofollow                                                           | /.nofollow
 macos   | protected    | /.resolve                                                            | /.resolve
@@ -343,3 +343,9 @@ windows | protected    | C:/ProgramData/Microsoft/Crypto                        
 windows | protected    | C:/ProgramData/Microsoft/Vault                                       | C:\ProgramData\Microsoft\Vault\inside\deep
 windows | protected    | C:/ProgramData/Microsoft/Windows Defender Advanced Threat Protection | C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\inside\deep
 windows | protected    | C:/Recovery                                                          | C:\Recovery\inside\deep
+macos   | protected    | ~/.config/deepwash                                                   | ~/.config/deepwash/config.toml
+macos   | protected    | ~/Library/Logs/deepwash                                              | ~/Library/Logs/deepwash/journal.jsonl
+linux   | protected    | /home                                                                | /home/other
+macos   | protected    | /Users                                                               | /Users/other
+windows | protected    | C:/Users                                                             | C:\Users\Public
+windows | protected    | ~/AppData/Local/deepwash/log                                         | ~\AppData\Local\deepwash\log\journal.jsonl

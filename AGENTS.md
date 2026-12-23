@@ -59,7 +59,7 @@ When hesitating between two levels, take the higher one.
 
 - Nothing is removed without a preview. Scripts remove nothing without `--apply`, and `--dry-run` always wins.
 - Protected locations are rows in `safety/protected/`, one file per system, taken from the documentation of the program that owns them. All tables are compiled and tested on every system: add a line to `tests/hostile_paths.txt` with each row.
-- The home folder opens the system folder that holds it (`/var/home`, `/root`), never its own protected entries.
+- The home rows apply to two homes: the one of the environment and the one of the system account. Only the account's home opens the system folder that holds it (`/var/home`, `/root`), and a failed account lookup means that no gate opens. Tests give the gate a made-up account home and never read the real one.
 - The gate sees protected names such as `.ssh` in the path and directly inside the item. Deeper ones must be found by the walk that precedes a removal.
 - When unsure, skip the item and show the reason. A folder that cannot be read is partial, never empty.
 - Never offer a folder that contains files tracked by Git. Build output needs its project file beside or inside it; a name alone proves nothing.
