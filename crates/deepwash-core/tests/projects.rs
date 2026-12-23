@@ -120,7 +120,7 @@ fn create_workspace(top: &Path, packages: usize) -> Vec<PathBuf> {
     let lock = format!("{{\"lockfileVersion\": 3, \"packages\": {{{members}}}}}");
     create_old_file(top.join("package.json"));
     create_old_text(top.join("package-lock.json"), &lock);
-    create_old_file(top.join("node_modules/.package-lock.json"));
+    create_old_text(top.join("node_modules/.package-lock.json"), &lock);
     installed
 }
 

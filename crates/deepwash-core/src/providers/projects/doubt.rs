@@ -12,7 +12,9 @@ const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 pub enum Doubt {
     #[error("{0}")]
     Caution(&'static str),
-    #[error("no lock file is beside it and none above names it, so other versions may come back")]
+    #[error(
+        "no lock file is beside it and no install record above names it, so other versions may come back"
+    )]
     NoLockFile,
     #[error("the project is not in a Git repository, so nothing confirms that it is build output")]
     NoRepository,
