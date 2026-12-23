@@ -1,15 +1,40 @@
 use std::collections::HashSet;
 use std::env;
-use std::process::{Command, Stdio};
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
 
 use tempfile::TempDir;
 
 use super::{RunningProgram, RunningPrograms};
 use crate::platform::resolve_path;
+use crate::safety::tests::fixtures::link_to_folder;
 
 const STARTED_INSIDE: &str = "DEEPWASH_TEST_STARTED_INSIDE";
 const NAME_OF_TEST_STARTED_INSIDE: &str =
     "platform::running_programs::tests::deepwash_and_the_programs_that_wait_for_it_do_not_count";
+
+fn start_waiting_program(folder: &Path) -> Child {
+    Command::new(if cfg!(windows) { "cmd" } else { "cat" })
+        .current_dir(folder)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap()
+}
+
+#[test]
+fn a_program_started_through_a_link_is_found_in_the_real_folder() {
+    let sandbox = TempDir::new().unwrap();
+    let real = resolve_path(sandbox.path()).unwrap().join("real");
+    let link = sandbox.path().join("link");
+    std::fs::create_dir_all(real.join("inside")).unwrap();
+    link_to_folder(&real, &link);
+    let mut program = start_waiting_program(&link.join("inside"));
+    let programs = RunningPrograms::read().unwrap();
+    program.kill().unwrap();
+    program.wait().unwrap();
+    assert!(programs.find_inside(&real).is_some());
+}
 
 #[test]
 fn a_program_is_found_by_its_working_folder() {
@@ -18,12 +43,7 @@ fn a_program_is_found_by_its_working_folder() {
     let idle = resolve_path(sandbox.path()).unwrap().join("use");
     std::fs::create_dir_all(used.join("inside")).unwrap();
     std::fs::create_dir(&idle).unwrap();
-    let mut program = Command::new(if cfg!(windows) { "cmd" } else { "cat" })
-        .current_dir(used.join("inside"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .spawn()
-        .unwrap();
+    let mut program = start_waiting_program(&used.join("inside"));
     let programs = RunningPrograms::read().unwrap();
     program.kill().unwrap();
     program.wait().unwrap();

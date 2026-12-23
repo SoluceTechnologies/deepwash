@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind, get_current_pid};
 
-use super::system::normalize_for_comparison;
+use super::system::{normalize_for_comparison, resolve_path};
 use crate::sanitize::clean_text;
 
 pub(crate) struct RunningPrograms {
@@ -44,11 +44,7 @@ impl RunningPrograms {
                 parent_id: process.parent().map(Pid::as_u32),
                 start_time: process.start_time(),
                 name: clean_text(process.name()),
-                normalized_places: [process.cwd(), process.exe()]
-                    .into_iter()
-                    .flatten()
-                    .map(normalize_for_comparison)
-                    .collect(),
+                normalized_places: list_places(process.cwd(), process.exe()),
             })
             .collect();
         Some(Self {
@@ -110,6 +106,17 @@ impl RunningPrograms {
             })
             .map(|program| program.name.as_str())
     }
+}
+
+fn list_places(working_folder: Option<&Path>, file: Option<&Path>) -> Vec<PathBuf> {
+    let real_folder = working_folder
+        .filter(|_| cfg!(windows))
+        .and_then(|folder| resolve_path(folder).ok());
+    [working_folder, real_folder.as_deref(), file]
+        .into_iter()
+        .flatten()
+        .map(normalize_for_comparison)
+        .collect()
 }
 
 fn list_with_ancestors(system: &System, id: Pid) -> HashSet<Pid> {
