@@ -51,7 +51,7 @@ impl ForbiddenFolder {
         Self {
             system,
             places: vec![ComparablePath::new(system, &path)],
-            path: path.components().collect(),
+            path,
             reach,
             openings: Vec::new(),
             may_be_opened_whole: false,
@@ -73,6 +73,7 @@ impl ForbiddenFolder {
     }
 
     pub fn learn_from_disk(&mut self) {
+        self.path = self.path.components().collect();
         let real_path = resolve_existing_part(&self.path);
         self.places
             .push(ComparablePath::new(self.system, &real_path));

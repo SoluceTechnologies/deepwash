@@ -1,4 +1,3 @@
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use super::ProtectedPaths;
@@ -6,9 +5,9 @@ use crate::platform::Dirs;
 use crate::safety::system::System;
 use crate::safety::{Overlap, Refusal};
 
-const MOUNT_FOLDER: &str = "/mnt";
+const FOLDER_OF_MOUNTS: &str = "mnt";
 const DRIVE: &str = "C:";
-const FOLDER_OF_PROFILES: &str = "users";
+const FOLDER_OF_PROFILES: &str = "Users";
 const ANY_PROFILE: &str = "C:/Users/profile";
 const SHORT_NAME_MARK: char = '~';
 
@@ -57,24 +56,25 @@ impl WindowsDrives {
 }
 
 struct MountedPath {
-    drive: PathBuf,
+    drive: String,
     profile: Option<String>,
     names: Vec<String>,
 }
 
 impl MountedPath {
     fn read(path: &Path) -> Option<Self> {
-        let below_mounts = path.strip_prefix(MOUNT_FOLDER).ok()?;
-        let mut names = below_mounts
-            .iter()
-            .map(|name| name.to_string_lossy().into_owned());
+        let path = path.to_string_lossy();
+        let mut names = path
+            .split('/')
+            .filter(|name| !name.is_empty() && *name != ".");
+        names.next().filter(|name| *name == FOLDER_OF_MOUNTS)?;
         let letter = names.next().filter(|name| is_drive_letter(name))?;
-        let names: Vec<_> = names.collect();
+        let names: Vec<_> = names.map(str::to_string).collect();
         let is_in_profiles = names
             .first()
-            .is_some_and(|name| name.to_lowercase() == FOLDER_OF_PROFILES);
+            .is_some_and(|name| name.eq_ignore_ascii_case(FOLDER_OF_PROFILES));
         Some(Self {
-            drive: Path::new(MOUNT_FOLDER).join(letter),
+            drive: format!("/{FOLDER_OF_MOUNTS}/{letter}"),
             profile: names.get(1).filter(|_| is_in_profiles).cloned(),
             names,
         })
@@ -98,11 +98,13 @@ impl MountedPath {
         else {
             return refusal;
         };
-        let is_folder_of_profiles = self.profile.is_none() && folder.starts_with(ANY_PROFILE);
+        let written_folder = folder.to_string_lossy().replace('\\', "/");
+        let is_folder_of_profiles =
+            self.profile.is_none() && written_folder.starts_with(ANY_PROFILE);
         let (folder, overlap) = if is_folder_of_profiles {
             (path.to_path_buf(), Overlap::Same)
         } else {
-            (self.restore(&folder), overlap)
+            (self.restore(&written_folder), overlap)
         };
         Refusal::Protected {
             path: path.to_path_buf(),
@@ -111,20 +113,14 @@ impl MountedPath {
         }
     }
 
-    fn restore(&self, folder: &Path) -> PathBuf {
-        let names: Vec<_> = folder.iter().collect();
-        let shown_drive = [self.drive.as_os_str()];
-        match (&self.profile, names.as_slice()) {
-            (Some(profile), [_, users, _, rest @ ..]) if folder.starts_with(ANY_PROFILE) => {
-                let shown_profile = [*users, OsStr::new(profile)];
-                shown_drive
-                    .iter()
-                    .chain(&shown_profile)
-                    .chain(rest)
-                    .collect()
-            }
-            (_, [first, rest @ ..]) if *first == DRIVE => shown_drive.iter().chain(rest).collect(),
-            _ => folder.to_path_buf(),
+    fn restore(&self, folder: &str) -> PathBuf {
+        let drive = &self.drive;
+        if let (Some(profile), Some(rest)) = (&self.profile, folder.strip_prefix(ANY_PROFILE)) {
+            return format!("{drive}/{FOLDER_OF_PROFILES}/{profile}{rest}").into();
+        }
+        match folder.strip_prefix(DRIVE) {
+            Some(rest) => format!("{drive}{rest}").into(),
+            None => folder.into(),
         }
     }
 }

@@ -18,19 +18,15 @@ pub(super) struct EntryLocator<'a> {
 
 impl EntryLocator<'_> {
     pub fn locate_in_homes(&self, entry: &'static str) -> impl Iterator<Item = PathBuf> {
+        let below = self.system.write_path(entry);
         self.homes
             .iter()
-            .map(move |home| {
-                let mut usual = home.as_os_str().to_owned();
-                usual.push("/");
-                usual.push(entry);
-                usual.into()
-            })
+            .map(move |home| self.system.join(home.as_os_str(), below.as_os_str()))
             .chain(self.locate_moved(entry))
     }
 
     pub fn locate_in_system(&self, entry: &'static str) -> impl Iterator<Item = PathBuf> {
-        [entry.into()]
+        [self.system.write_path(entry)]
             .into_iter()
             .chain(self.locate_on_home_drives(entry))
             .chain(self.locate_moved(entry))
@@ -48,7 +44,11 @@ impl EntryLocator<'_> {
 
     fn expand_home(&self, file: PathBuf) -> Vec<PathBuf> {
         match file.strip_prefix("~") {
-            Ok(rest) => self.homes.iter().map(|home| home.join(rest)).collect(),
+            Ok(rest) => self
+                .homes
+                .iter()
+                .map(|home| self.system.join(home.as_os_str(), rest.as_os_str()))
+                .collect(),
             Err(_) => vec![file],
         }
     }
@@ -58,9 +58,12 @@ impl EntryLocator<'_> {
             .iter()
             .filter_map(move |(usual, variable)| {
                 let rest = strip_folder(entry, usual)?;
-                let mut moved = (self.variables)(variable)?;
-                moved.push(rest);
-                self.keep_full_path(moved)
+                let moved = (self.variables)(variable)?;
+                if rest.is_empty() {
+                    return self.keep_full_path(moved);
+                }
+                let below = self.system.write_path(rest.trim_start_matches('/'));
+                self.keep_full_path(self.system.join(&moved, below.as_os_str()).into())
             })
     }
 
@@ -71,7 +74,7 @@ impl EntryLocator<'_> {
             let drive = home
                 .get(..USUAL_DRIVE.len())
                 .filter(|start| start.ends_with(':'))?;
-            self.keep_full_path(format!("{drive}{rest}").into())
+            self.keep_full_path(self.system.write_path(&format!("{drive}{rest}")).into())
         })
     }
 

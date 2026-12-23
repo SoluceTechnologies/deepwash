@@ -5,6 +5,7 @@ use super::fixtures::{TemporaryHome, choose_home, describe_folder, plan_protecti
 use super::hostile_file::{HostilePath, expand_home, read_hostile_paths};
 use crate::safety::Refusal;
 use crate::safety::comparable_path::ComparablePath;
+use crate::safety::protected::ProtectedPaths;
 use crate::safety::protected::tables::Tables;
 use crate::safety::spelling::check_spelling;
 use crate::safety::system::System;
@@ -27,26 +28,38 @@ fn is_strictly_below_its_row(hostile: &HostilePath) -> bool {
     compare(row.into()).is_above(&compare(hostile.build_path()))
 }
 
+fn is_written_for(system: System, folder: &Path) -> bool {
+    let foreign_separator = if system == System::Windows { '/' } else { '\\' };
+    !folder.to_string_lossy().contains(foreign_separator)
+}
+
+fn check_refusal(hostile: &HostilePath, protection: &ProtectedPaths) {
+    let path = hostile.build_path();
+    let refusal = check_spelling(hostile.system, &path)
+        .and_then(|()| protection.check_path(&path))
+        .expect_err(&format!("{hostile:?} must be refused"));
+    assert_eq!(name_reason(&refusal), hostile.reason, "{hostile:?}");
+    let Refusal::Protected {
+        folder, overlap, ..
+    } = &refusal
+    else {
+        return;
+    };
+    let is_expected = hostile.is_meant_for(folder, *overlap);
+    assert!(is_expected, "{hostile:?}: {refusal}");
+    let is_readable = hostile.row == "root" || is_written_for(hostile.system, folder);
+    assert!(is_readable, "{hostile:?}: {refusal}");
+}
+
 #[test]
 fn every_hostile_path_is_refused_by_the_row_it_is_meant_for() {
     let hostile_paths = read_hostile_paths();
     assert!(hostile_paths.len() >= 60);
-    for hostile in hostile_paths {
-        let path = hostile.build_path();
-        let refusal = check_spelling(hostile.system, &path)
-            .and_then(|()| {
-                plan_protection(hostile.system, choose_home(hostile.system)).check_path(&path)
-            })
-            .expect_err(&format!("{hostile:?} must be refused"));
-        assert_eq!(name_reason(&refusal), hostile.reason, "{hostile:?}");
-        if let Refusal::Protected {
-            folder, overlap, ..
-        } = &refusal
-        {
-            assert!(
-                hostile.is_meant_for(folder, *overlap),
-                "{hostile:?}: {refusal}"
-            );
+    for system in [System::Linux, System::MacOs, System::Windows] {
+        let protection = plan_protection(system, choose_home(system));
+        let own_paths = hostile_paths.iter();
+        for hostile in own_paths.filter(|hostile| hostile.system == system) {
+            check_refusal(hostile, &protection);
         }
     }
 }
