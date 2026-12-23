@@ -3,6 +3,7 @@ use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::LazyLock;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use rustix::process::geteuid;
 
@@ -44,7 +45,7 @@ fn describe(metadata: &fs::Metadata) -> io::Result<Meta> {
         identity: FileIdentity {
             volume: metadata.dev(),
             file: metadata.ino().into(),
-            created: metadata.created().ok(),
+            created: metadata.created().ok().and_then(keep_recorded_creation),
         },
         kind: classify(metadata.file_type()),
         allocated: Some(metadata.blocks().saturating_mul(BLOCK_BYTES)),
@@ -53,6 +54,10 @@ fn describe(metadata: &fs::Metadata) -> io::Result<Meta> {
         modified: metadata.modified()?,
         owner_is_me: Some(metadata.uid() == *EFFECTIVE_USER),
     })
+}
+
+fn keep_recorded_creation(created: SystemTime) -> Option<SystemTime> {
+    (created > UNIX_EPOCH).then_some(created)
 }
 
 fn classify(file_type: fs::FileType) -> Kind {

@@ -2,10 +2,11 @@ use std::fs::{self, File};
 use std::os::unix::fs::symlink;
 use std::os::unix::net::UnixListener;
 use std::path::Path;
+use std::time::{Duration, UNIX_EPOCH};
 
 use tempfile::TempDir;
 
-use super::metadata;
+use super::{keep_recorded_creation, metadata};
 use crate::platform::Kind;
 
 #[test]
@@ -28,6 +29,17 @@ fn parent_reached_through_a_link_is_the_parent_of_its_target() {
     let expected = metadata(&parent).unwrap();
     assert_eq!(metadata(&link.join("..")).unwrap(), expected);
     assert_eq!(metadata(&link.join("../")).unwrap(), expected);
+}
+
+#[test]
+fn creation_time_left_at_zero_is_unknown() {
+    let one_second = Duration::from_secs(1);
+    assert_eq!(keep_recorded_creation(UNIX_EPOCH), None);
+    assert_eq!(keep_recorded_creation(UNIX_EPOCH - one_second), None);
+    assert_eq!(
+        keep_recorded_creation(UNIX_EPOCH + one_second),
+        Some(UNIX_EPOCH + one_second)
+    );
 }
 
 #[test]
