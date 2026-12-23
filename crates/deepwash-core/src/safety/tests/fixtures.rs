@@ -13,6 +13,13 @@ use crate::safety::protected::ProtectedPaths;
 use crate::safety::system::System;
 use crate::safety::{Gate, GateError, Guard};
 
+#[cfg(any(windows, target_os = "linux"))]
+pub fn report_not_run(reason: &str) {
+    let must_run = std::env::var_os("DEEPWASH_TEST_RUN_ALL").is_some();
+    assert!(!must_run, "a test cannot run: {reason}");
+    eprintln!("NOT RUN: {reason}");
+}
+
 pub struct AgreeingGuard;
 
 impl Guard for AgreeingGuard {

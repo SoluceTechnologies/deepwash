@@ -112,6 +112,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - Tests live in their own file next to the code (`selection/tests.rs`) or in the crate's `tests/` folder, never at the end of a source file.
 - A test name states the expected behaviour: `running_container_is_never_removed`. Check what must stay as well as what must go.
 - Tests never touch the real home folder or a real container engine. Use temporary folders and fakes. `DEEPWASH_SANDBOX` makes the gate refuse everything outside one folder, container objects included.
+- A test that the machine cannot run (a mount, a symbolic link on Windows) says `NOT RUN` and passes, because `cargo test` has no other way. `DEEPWASH_TEST_RUN_ALL=1` turns that into a failure, and CI sets it.
 - Keep decisions in pure functions, so that they are tested without a disk, an engine or a terminal.
 - The totals walk of `deepwash-bench` stays independent of the walker it tests: they share no code.
 

@@ -7,6 +7,7 @@ use super::fixtures::{Applied, Workshop};
 use crate::exec::removal::race::{Step, interfere};
 use crate::model::Item;
 use crate::safety::Guard;
+use crate::safety::tests::fixtures::report_not_run;
 
 const INSIDE_NAMESPACE: &str = "DEEPWASH_TEST_MAY_MOUNT";
 const START_IN_NAMESPACE: [&str; 3] = ["--user", "--map-root-user", "--mount"];
@@ -26,7 +27,7 @@ fn may_mount(test_name: &str) -> bool {
     let can_mount = start(Path::new("mount"), &["--bind", "/tmp", "/tmp"])
         .is_ok_and(|output| output.status.success());
     if !can_mount {
-        eprintln!("NOT RUN: this system does not let {test_name} mount a folder");
+        report_not_run("this system does not let a user namespace mount a folder");
         return false;
     }
     let full_name = format!(

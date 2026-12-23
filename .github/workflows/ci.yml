@@ -61,12 +61,16 @@ jobs:
         os: [ ubuntu-latest, macos-latest, windows-latest ]
     env:
       MACOSX_DEPLOYMENT_TARGET: "13.0"
+      DEEPWASH_TEST_RUN_ALL: "1"
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Allow unprivileged user namespaces
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: cargo test --workspace --locked
       - run: cargo run --release --locked -p deepwash-bench -- speedup --files 200000
 

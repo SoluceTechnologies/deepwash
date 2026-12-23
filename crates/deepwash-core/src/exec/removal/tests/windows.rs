@@ -7,6 +7,7 @@ use super::fixtures::{Project, exists};
 use super::interference::link_folder;
 use crate::exec::removal::remove_path;
 use crate::model::Method;
+use crate::safety::tests::fixtures::report_not_run;
 
 #[test]
 fn a_junction_inside_goes_and_its_target_stays() {
@@ -70,7 +71,7 @@ fn symbolic_links_inside_go_and_their_targets_stay() {
     let missing_privilege = ERROR_PRIVILEGE_NOT_HELD.0.cast_signed();
     match symlink_file(&file, inside("file-link")) {
         Err(error) if error.raw_os_error() == Some(missing_privilege) => {
-            println!("NOT RUN: this account cannot create symbolic links");
+            report_not_run("this account cannot create symbolic links");
             return;
         }
         outcome => outcome.unwrap(),
