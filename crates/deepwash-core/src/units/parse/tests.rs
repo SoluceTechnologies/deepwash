@@ -1,4 +1,5 @@
 use super::parse_size;
+use crate::units::ParseSizeError;
 
 #[test]
 fn parse_size_accepts_bytes_and_suffixes() {
@@ -27,5 +28,26 @@ fn parse_size_rejects_garbage() {
 
 #[test]
 fn parse_size_rejects_a_trailing_point() {
-    assert!(parse_size("5.").is_err());
+    assert_eq!(
+        parse_size("5."),
+        Err(ParseSizeError::TrailingPoint { text: "5.".into() })
+    );
+}
+
+#[test]
+fn parse_size_says_why_it_rejects() {
+    let text = |text: &str| text.to_string();
+    for (input, error) in [
+        ("1X", ParseSizeError::NotANumber { text: text("1X") }),
+        ("-2G", ParseSizeError::Negative { text: text("-2G") }),
+        ("inf", ParseSizeError::NotFinite { text: text("inf") }),
+    ] {
+        assert_eq!(parse_size(input), Err(error));
+    }
+}
+
+#[test]
+fn parse_size_error_quotes_the_cleaned_text() {
+    let error = parse_size(" 1\x1bX ").unwrap_err();
+    assert_eq!(error.to_string(), "invalid size '1\u{FFFD}X'");
 }

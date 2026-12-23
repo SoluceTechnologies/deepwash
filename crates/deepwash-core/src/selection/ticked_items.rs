@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use std::ops::Add;
 
+use super::SelectionError;
 use super::lookup::find_item;
 use super::refusal::explain_refusal;
 use super::tickable::select_tickable;
@@ -24,7 +25,7 @@ impl Selection {
         }
     }
 
-    pub fn toggle(&mut self, plan: &Plan, id: &str) -> Result<bool, String> {
+    pub fn toggle(&mut self, plan: &Plan, id: &str) -> Result<bool, SelectionError> {
         let item = find_item(plan, id)?;
         let mut requested_ids = self.collect_ticked_ids();
         let should_tick = !requested_ids.remove(id);
@@ -59,7 +60,7 @@ impl Selection {
         plan: &Plan,
         select: &[String],
         exclude: &[String],
-    ) -> Result<(), String> {
+    ) -> Result<(), SelectionError> {
         for id in select.iter().chain(exclude) {
             find_item(plan, id)?;
         }

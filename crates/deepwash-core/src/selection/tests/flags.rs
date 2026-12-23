@@ -1,5 +1,5 @@
 use super::fixtures::*;
-use crate::model::{Item, Selection, State};
+use crate::model::{Item, Selection, SelectionError, State};
 
 #[test]
 fn unknown_id_in_select_flag_is_an_error() {
@@ -10,7 +10,7 @@ fn unknown_id_in_select_flag_is_an_error() {
         let error = selection
             .apply_flags(&plan, &to_ids(select), &to_ids(exclude))
             .unwrap_err();
-        assert_eq!(error, "no item with id nope");
+        assert_eq!(error, SelectionError::UnknownId { id: "nope".into() });
         assert_eq!(selection, before);
     }
 }
@@ -28,7 +28,13 @@ fn protected_item_cannot_be_selected_by_flag() {
     let error = selection
         .apply_flags(&plan, &to_ids(&["a", "kept"]), &[])
         .unwrap_err();
-    assert_eq!(error, "label-kept cannot be selected: system");
+    assert_eq!(
+        error,
+        SelectionError::Unavailable {
+            label: "label-kept".into(),
+            reason: "system".into(),
+        }
+    );
     assert_eq!(selection, Selection::default());
 }
 
@@ -54,7 +60,7 @@ fn select_flag_without_its_blocker_is_an_error() {
                 &to_ids(exclude),
             )
             .unwrap_err();
-        assert_eq!(error, "label-b cannot be selected before label-a");
+        assert_eq!(error, build_blocked_error("label-b", &["label-a"]));
         assert_eq!(selection, Selection::default());
     }
     assert!(
@@ -96,7 +102,7 @@ fn items_sharing_an_id_cannot_be_selected_or_excluded_by_flag() {
     for (select, exclude) in [(&shared[..], &[][..]), (&[][..], &shared[..])] {
         let mut selection = Selection::default();
         let error = selection.apply_flags(&plan, select, exclude).unwrap_err();
-        assert_eq!(error, "id twin is ambiguous: several items share it");
+        assert_eq!(error, SelectionError::SharedId { id: "twin".into() });
         assert_eq!(selection, Selection::default());
     }
 }

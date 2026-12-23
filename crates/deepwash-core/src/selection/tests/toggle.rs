@@ -1,12 +1,12 @@
 use super::fixtures::*;
-use crate::model::{Item, Selection, State};
+use crate::model::{Item, Selection, SelectionError, State};
 
 #[test]
 fn blocked_item_cannot_be_ticked_before_its_blockers() {
     let plan = build_chain_listed_backwards();
     let mut selection = Selection::default();
     let error = selection.toggle(&plan, "b").unwrap_err();
-    assert_eq!(error, "label-b cannot be selected before label-a");
+    assert_eq!(error, build_blocked_error("label-b", &["label-a"]));
     assert!(!selection.contains("b"));
     assert_eq!(selection.toggle(&plan, "a"), Ok(true));
     assert_eq!(selection.toggle(&plan, "b"), Ok(true));
@@ -39,12 +39,17 @@ fn toggle_explains_why_it_refuses() {
     }]);
     let mut selection = Selection::default();
     assert_eq!(
-        selection.toggle(&plan, "kept").unwrap_err(),
-        "bad\u{FFFD}name cannot be selected: it is\u{FFFD}a system folder"
+        selection.toggle(&plan, "kept"),
+        Err(SelectionError::Unavailable {
+            label: "bad\u{FFFD}name".into(),
+            reason: "it is\u{FFFD}a system folder".into(),
+        })
     );
     assert_eq!(
-        selection.toggle(&plan, "no\x1bpe").unwrap_err(),
-        "no item with id no\u{FFFD}pe"
+        selection.toggle(&plan, "no\x1bpe"),
+        Err(SelectionError::UnknownId {
+            id: "no\u{FFFD}pe".into()
+        })
     );
 }
 
@@ -53,8 +58,8 @@ fn items_sharing_an_id_cannot_be_toggled() {
     let plan = build_plan([build_item("twin"), build_item("twin")]);
     let mut selection = Selection::default();
     assert_eq!(
-        selection.toggle(&plan, "twin").unwrap_err(),
-        "id twin is ambiguous: several items share it"
+        selection.toggle(&plan, "twin"),
+        Err(SelectionError::SharedId { id: "twin".into() })
     );
     assert_eq!(selection, Selection::default());
 }
@@ -72,8 +77,8 @@ fn item_with_two_blockers_needs_both_ticked() {
     let mut selection = Selection::default();
     selection.toggle(&plan, "a").unwrap();
     assert_eq!(
-        selection.toggle(&plan, "c").unwrap_err(),
-        "label-c cannot be selected before label-b"
+        selection.toggle(&plan, "c"),
+        Err(build_blocked_error("label-c", &["label-b"]))
     );
 
     selection.toggle(&plan, "b").unwrap();

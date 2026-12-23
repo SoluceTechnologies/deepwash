@@ -1,4 +1,6 @@
-use crate::model::{DockerKind, Item, Plan, Risk, Selection, Size, State, Target, Tool};
+use crate::model::{
+    DockerKind, Item, Plan, Risk, Selection, SelectionError, Size, State, Target, Tool,
+};
 
 pub fn build_item(id: &str) -> Item {
     Item {
@@ -69,4 +71,11 @@ pub fn build_never_tickable_plan() -> Plan {
         build_blocked_item("missing-blocker", "gone"),
         build_blocked_item("behind-cycle", "in-cycle"),
     ])
+}
+
+pub fn build_blocked_error(label: &str, blockers: &[&str]) -> SelectionError {
+    SelectionError::Blocked {
+        label: label.into(),
+        blockers: to_ids(blockers),
+    }
 }

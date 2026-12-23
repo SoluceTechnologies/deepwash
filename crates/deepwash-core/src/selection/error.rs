@@ -1,0 +1,14 @@
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum SelectionError {
+    #[error("no item with id {id}")]
+    UnknownId { id: String },
+    #[error("id {id} is ambiguous: several items share it")]
+    SharedId { id: String },
+    #[error("{label} cannot be selected: {reason}")]
+    Unavailable { label: String, reason: String },
+    #[error("{label} cannot be selected before {}", .blockers.join(", "))]
+    Blocked {
+        label: String,
+        blockers: Vec<String>,
+    },
+}
