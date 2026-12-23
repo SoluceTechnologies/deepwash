@@ -29,13 +29,17 @@ pub fn make_unreadable(_folder: &Path) -> io::Result<()> {
 
 #[derive(Default)]
 pub struct SizeCounter {
-    pub allocated_bytes: u64,
+    summed_file_lengths: u64,
 }
 
 impl SizeCounter {
-    pub fn add(&mut self, metadata: &fs::Metadata) {
+    pub fn count_entry(&mut self, metadata: &fs::Metadata) {
         if metadata.is_file() {
-            self.allocated_bytes += metadata.len();
+            self.summed_file_lengths += metadata.len();
         }
+    }
+
+    pub fn total_bytes(&self) -> u64 {
+        self.summed_file_lengths
     }
 }

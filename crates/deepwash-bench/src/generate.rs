@@ -8,7 +8,7 @@ use crate::layout::{HARD_LINKED_NAME, UNREADABLE_FOLDER};
 use crate::platform::{add_link_outside_tree, make_unreadable, set_modification_time};
 use crate::projects::{list_artifacts, list_traps, write_home_files, write_project_sets};
 use crate::spec::{MIN_FILES, TreeSpec, Truth};
-use crate::totals::date_and_measure;
+use crate::totals::set_modification_times_and_measure;
 
 const FILES_PER_PROJECT_SET: u64 = 20_000;
 
@@ -24,11 +24,11 @@ pub fn generate(root: &Path, spec: &TreeSpec) -> io::Result<Truth> {
     write_remaining_files(root, spec, set_count)?;
     lock_private_folder(root, spec.seed)?;
 
-    let measure = date_and_measure(root, root, spec.seed)?;
+    let measure = set_modification_times_and_measure(root, root, spec.seed)?;
     set_modification_time(root, pick_modification_time(spec.seed, Path::new("")))?;
     Ok(Truth {
         entries: measure.entries,
-        allocated_bytes: measure.sizes.allocated_bytes,
+        allocated_bytes: measure.sizes.total_bytes(),
         artifacts: list_artifacts(set_count),
         traps: list_traps(set_count),
     })
@@ -61,7 +61,7 @@ fn add_links(root: &Path) -> io::Result<()> {
 }
 
 fn write_remaining_files(root: &Path, spec: &TreeSpec, set_count: u64) -> io::Result<()> {
-    let existing_files = date_and_measure(root, root, spec.seed)?.files;
+    let existing_files = set_modification_times_and_measure(root, root, spec.seed)?.files;
     let remaining_files = spec.files.checked_sub(existing_files).ok_or_else(|| {
         io::Error::other(format!(
             "MIN_FILES is below the {existing_files} fixed files"
@@ -72,6 +72,6 @@ fn write_remaining_files(root: &Path, spec: &TreeSpec, set_count: u64) -> io::Re
 
 fn lock_private_folder(root: &Path, seed: u64) -> io::Result<()> {
     let folder = root.join(UNREADABLE_FOLDER);
-    date_and_measure(root, &folder, seed)?;
+    set_modification_times_and_measure(root, &folder, seed)?;
     make_unreadable(&folder)
 }

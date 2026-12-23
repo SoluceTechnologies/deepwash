@@ -63,10 +63,10 @@ pub const HOME_FILES: &[(&str, &str)] = &[
     ("Documents/private/secret.txt", "secret\n"),
 ];
 
-pub fn place_in_project_set(path_in_project: &str, set_index: u64) -> String {
-    let (project, rest) = path_in_project
+pub fn place_in_project_set(project_or_path_inside_it: &str, set_index: u64) -> String {
+    let (project, rest) = project_or_path_inside_it
         .split_once('/')
-        .unwrap_or((path_in_project, ""));
+        .unwrap_or((project_or_path_inside_it, ""));
     match set_index {
         0 => format!("Projects/{project}/{rest}"),
         _ => format!("Projects/{project}-{set_index:04}/{rest}"),

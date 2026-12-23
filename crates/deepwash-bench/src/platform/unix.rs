@@ -30,12 +30,12 @@ pub fn make_unreadable(folder: &Path) -> io::Result<()> {
 
 #[derive(Default)]
 pub struct SizeCounter {
-    pub allocated_bytes: u64,
+    allocated_bytes: u64,
     counted_hard_links: HashSet<(u64, u64)>,
 }
 
 impl SizeCounter {
-    pub fn add(&mut self, metadata: &fs::Metadata) {
+    pub fn count_entry(&mut self, metadata: &fs::Metadata) {
         let is_not_yet_counted = metadata.is_dir()
             || metadata.nlink() == 1
             || self
@@ -44,5 +44,9 @@ impl SizeCounter {
         if is_not_yet_counted {
             self.allocated_bytes += metadata.blocks() * 512;
         }
+    }
+
+    pub fn total_bytes(&self) -> u64 {
+        self.allocated_bytes
     }
 }

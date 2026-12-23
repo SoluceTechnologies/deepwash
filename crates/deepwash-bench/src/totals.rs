@@ -13,7 +13,7 @@ pub struct TreeMeasure<'a> {
     pub sizes: SizeCounter,
 }
 
-pub fn date_and_measure<'a>(
+pub fn set_modification_times_and_measure<'a>(
     root: &'a Path,
     folder: &Path,
     seed: u64,
@@ -45,7 +45,7 @@ impl TreeMeasure<'_> {
             set_modification_time(&path, pick_modification_time(self.seed, relative_path))?;
             self.entries += 1;
             self.files += u64::from(metadata_of_link_itself.is_file());
-            self.sizes.add(&metadata_of_link_itself);
+            self.sizes.count_entry(&metadata_of_link_itself);
         }
         Ok(())
     }

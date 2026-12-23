@@ -33,7 +33,7 @@ fn sum_allocated_bytes(root: &Path, entries: &Entries) -> u64 {
 }
 
 #[cfg(not(unix))]
-fn sum_allocated_bytes(root: &Path, entries: &Entries) -> u64 {
+fn sum_file_lengths(root: &Path, entries: &Entries) -> u64 {
     entries
         .iter()
         .filter(|(_, (file_type, _))| file_type.is_file())
@@ -46,8 +46,25 @@ fn totals_cover_readable_entries() {
     let tree = SampleTree::generate(2000, 4);
     let entries = tree.list_entries();
     assert_eq!(tree.truth.entries, entries.len() as u64);
-    assert_eq!(
-        tree.truth.allocated_bytes,
-        sum_allocated_bytes(tree.root(), &entries)
-    );
+    #[cfg(unix)]
+    let expected_bytes = sum_allocated_bytes(tree.root(), &entries);
+    #[cfg(not(unix))]
+    let expected_bytes = sum_file_lengths(tree.root(), &entries);
+    assert_eq!(tree.truth.allocated_bytes, expected_bytes);
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_totals_are_file_lengths_not_allocated_bytes() {
+    let folder = tempfile::TempDir::new().unwrap();
+    let first_name = folder.path().join("first-name");
+    let second_name = folder.path().join("second-name");
+    fs::write(&first_name, "five!").unwrap();
+    fs::hard_link(&first_name, &second_name).unwrap();
+
+    let mut sizes = crate::platform::SizeCounter::default();
+    sizes.count_entry(&fs::metadata(&first_name).unwrap());
+    sizes.count_entry(&fs::metadata(&second_name).unwrap());
+
+    assert_eq!(sizes.total_bytes(), 10);
 }

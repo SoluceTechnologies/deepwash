@@ -9,6 +9,7 @@ fn tree_contains_required_cases() {
     let tree = SampleTree::generate(2000, 5);
     assert_each_ecosystem_has_marker_and_artifact(&tree);
     assert_dist_is_offered_only_when_ignored(&tree);
+    assert_source_build_folder_and_editor_extension_are_traps(&tree);
     assert_install_records_are_newest(&tree);
     assert_build_output_is_ignored_by_git(&tree);
 
@@ -61,7 +62,9 @@ fn assert_dist_is_offered_only_when_ignored(tree: &SampleTree) {
     assert!(!read_git_index(tree, "Projects/web-app").contains("dist/"));
     assert!(is_trap(tree, "Projects/ui-lib/dist"));
     assert!(read_git_index(tree, "Projects/ui-lib").contains("dist/index.js"));
+}
 
+fn assert_source_build_folder_and_editor_extension_are_traps(tree: &SampleTree) {
     assert!(is_trap(tree, "Projects/ui-lib/src/build"));
     assert!(is_trap(
         tree,
