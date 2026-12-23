@@ -1,0 +1,139 @@
+use std::env;
+use std::ffi::OsString;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use tempfile::TempDir;
+
+use crate::exec::probe::find::{Surroundings, find_program};
+use crate::platform::resolve_path;
+
+const NAME: &str = "tool";
+
+struct Folders {
+    _sandbox: TempDir,
+    root: PathBuf,
+}
+
+impl Folders {
+    fn new() -> Self {
+        let sandbox = TempDir::new().unwrap();
+        let root = resolve_path(sandbox.path()).unwrap();
+        Self {
+            _sandbox: sandbox,
+            root,
+        }
+    }
+
+    fn add_program(&self, folder: &str) -> PathBuf {
+        let folder = self.root.join(folder);
+        fs::create_dir_all(&folder).unwrap();
+        let program = folder.join(NAME);
+        fs::write(&program, "").unwrap();
+        make_executable(&program);
+        folder
+    }
+}
+
+fn make_executable(program: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(program, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    #[cfg(windows)]
+    let _ = program;
+}
+
+fn join(folders: &[&Path]) -> OsString {
+    env::join_paths(folders).unwrap()
+}
+
+fn find(folders: &[&Path], examined: &Path, current: &Path) -> Option<PathBuf> {
+    let surroundings = Surroundings::new(Some(examined), Some(current));
+    find_program(NAME, &join(folders), &surroundings)
+}
+
+#[test]
+fn the_first_absolute_folder_that_holds_the_program_wins() {
+    let folders = Folders::new();
+    let (first, second) = (folders.add_program("first"), folders.add_program("second"));
+    let empty = folders.root.join("empty");
+    let elsewhere = folders.root.join("elsewhere");
+    assert_eq!(
+        find(&[&empty, &second, &first], &elsewhere, &elsewhere),
+        Some(second.join(NAME))
+    );
+    assert_eq!(find(&[&empty], &elsewhere, &elsewhere), None);
+}
+
+#[test]
+fn relative_folders_of_path_are_ignored() {
+    let folders = Folders::new();
+    let elsewhere = folders.root.join("elsewhere");
+    let current = env::current_dir().unwrap();
+    let source_folder = Path::new("src");
+    let existing_file = "lib.rs";
+    assert!(current.join(source_folder).join(existing_file).is_file());
+    let surroundings = Surroundings::new(Some(&elsewhere), Some(&elsewhere));
+    for relative in [source_folder, Path::new("./src")] {
+        let path = join(&[relative]);
+        assert_eq!(find_program(existing_file, &path, &surroundings), None);
+    }
+    for here in [Path::new(""), Path::new(".")] {
+        let path = join(&[here]);
+        assert_eq!(find_program("Cargo.toml", &path, &surroundings), None);
+    }
+}
+
+#[test]
+fn a_program_of_the_current_folder_is_ignored() {
+    let folders = Folders::new();
+    let (current, usual) = (folders.add_program("here"), folders.add_program("usual"));
+    let elsewhere = folders.root.join("elsewhere");
+    assert_eq!(
+        find(&[&current, &usual], &elsewhere, &current),
+        Some(usual.join(NAME))
+    );
+}
+
+#[test]
+fn a_program_of_the_examined_repository_is_ignored() {
+    let folders = Folders::new();
+    let inside = folders.add_program("repository/tools/bin");
+    let usual = folders.add_program("usual");
+    let examined = folders.root.join("repository/packages/app");
+    fs::create_dir_all(&examined).unwrap();
+    fs::create_dir(folders.root.join("repository/.git")).unwrap();
+    assert_eq!(
+        find(&[&inside, &usual], &examined, &folders.root),
+        Some(usual.join(NAME))
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_to_a_program_of_the_examined_repository_is_ignored() {
+    let folders = Folders::new();
+    let inside = folders.add_program("repository/bin");
+    let linked = folders.root.join("linked");
+    fs::create_dir(&linked).unwrap();
+    std::os::unix::fs::symlink(inside.join(NAME), linked.join(NAME)).unwrap();
+    let examined = folders.root.join("repository");
+    assert_eq!(find(&[&linked], &examined, &folders.root), None);
+    let folder_link = folders.root.join("folder-link");
+    std::os::unix::fs::symlink(&inside, &folder_link).unwrap();
+    assert_eq!(find(&[&folder_link], &examined, &folders.root), None);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_that_cannot_be_executed_is_not_the_program() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let folders = Folders::new();
+    let folder = folders.add_program("folder");
+    fs::set_permissions(folder.join(NAME), fs::Permissions::from_mode(0o644)).unwrap();
+    let elsewhere = folders.root.join("elsewhere");
+    assert_eq!(find(&[&folder], &elsewhere, &elsewhere), None);
+}

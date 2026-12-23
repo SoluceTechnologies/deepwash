@@ -1,0 +1,73 @@
+use std::env;
+use std::ffi::OsStr;
+use std::fmt::{self, Display, Formatter};
+use std::path::Path;
+use std::process::Command;
+use std::time::Duration;
+
+use super::ProbeError;
+use super::arguments::find_risky_argument;
+use super::find::{Surroundings, find_program};
+use super::git::isolate_git;
+use super::run::{Limits, run_within};
+
+const LARGEST_OUTPUT: u64 = 64_000_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Program {
+    Git,
+}
+
+impl Program {
+    fn file_name(self) -> &'static str {
+        match self {
+            Self::Git if cfg!(windows) => "git.exe",
+            Self::Git => "git",
+        }
+    }
+}
+
+impl Display for Program {
+    fn fmt(&self, formatter: &mut Formatter) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Git => "git",
+        })
+    }
+}
+
+pub fn probe(
+    program: Program,
+    arguments: &[&OsStr],
+    folder: Option<&Path>,
+    time: Duration,
+) -> Result<Vec<u8>, ProbeError> {
+    if let Some(argument) = find_risky_argument(program, arguments) {
+        return Err(ProbeError::NotReadOnly { program, argument });
+    }
+    let surroundings = Surroundings::new(folder, env::current_dir().ok().as_deref());
+    let search_path = env::var_os("PATH").unwrap_or_default();
+    let file = find_program(program.file_name(), &search_path, &surroundings)
+        .ok_or(ProbeError::NotInstalled { program })?;
+    let mut command = prepare(program, &file, arguments);
+    if let Some(folder) = folder {
+        command.current_dir(folder);
+    }
+    let limits = Limits {
+        time,
+        output_bytes: LARGEST_OUTPUT,
+    };
+    run_within(program, command, &limits)
+}
+
+#[allow(
+    clippy::disallowed_methods,
+    reason = "starts a program found by its full path, for a question that changes nothing"
+)]
+fn prepare(program: Program, file: &Path, arguments: &[&OsStr]) -> Command {
+    let mut command = Command::new(file);
+    match program {
+        Program::Git => isolate_git(&mut command, arguments),
+    }
+    command.args(arguments);
+    command
+}
