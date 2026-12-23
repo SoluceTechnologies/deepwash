@@ -8,6 +8,7 @@ mod space;
 
 pub(crate) use account::read_account_home;
 pub use elevation::is_elevated_by_sudo;
+pub(crate) use metadata::describe_open_file;
 pub use metadata::{metadata, read_dir_meta};
 pub use paths::{make_path_literal, resolve_path};
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};

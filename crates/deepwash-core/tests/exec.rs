@@ -1,0 +1,114 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, mpsc};
+
+use deepwash_core::config::load;
+use deepwash_core::exec::{ApplyContext, ApplyEvent, Report, apply};
+use deepwash_core::journal::{Journal, Outcome};
+use deepwash_core::model::{
+    CancelToken, Item, Method, Plan, Risk, Selection, Size, State, Target, Tool,
+};
+use deepwash_core::platform::{Dirs, metadata};
+use deepwash_core::run_lock::lock;
+use deepwash_core::safety::Guard;
+use tempfile::TempDir;
+
+struct AgreeingGuard;
+
+impl Guard for AgreeingGuard {
+    fn still_ok(&self, _item: &Item) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+fn create_file(file: PathBuf) -> PathBuf {
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::write(&file, "content").unwrap();
+    file
+}
+
+fn place_folders_in(home: PathBuf) -> Dirs {
+    Dirs {
+        config: home.join("own/config/deepwash"),
+        state: home.join("own/state/deepwash"),
+        cache: home.join("own/cache/deepwash"),
+        home,
+    }
+}
+
+fn describe(id: &str, path: &Path, root: &Path) -> Item {
+    Item {
+        id: id.into(),
+        tool: Tool::Purge,
+        group: "projects".into(),
+        label: id.into(),
+        details: Vec::new(),
+        target: Target::Path {
+            path: path.to_path_buf(),
+            root: root.to_path_buf(),
+            identity: metadata(path).unwrap().identity,
+            method: Method::Delete,
+        },
+        size: Size::Unknown,
+        risk: Risk::Safe,
+        preselected: true,
+        state: State::Available,
+        last_used: None,
+        blocked_by: Vec::new(),
+    }
+}
+
+fn apply_preselected(dirs: &Dirs, plan: &Plan) -> (Report, Vec<ApplyEvent>) {
+    let run_lock = lock(dirs).unwrap();
+    let mut journal = Journal::open(dirs, &run_lock).unwrap();
+    let (sender, receiver) = mpsc::channel();
+    let context = ApplyContext {
+        dirs,
+        loaded: &load(dirs),
+        guards: vec![(Tool::Purge, Arc::new(AgreeingGuard))],
+        journal: &mut journal,
+        cancel: &CancelToken::new(),
+        engine: None,
+        events: sender,
+    };
+    let report = apply(plan, &Selection::preselected(plan), context).unwrap();
+    (report, receiver.iter().collect())
+}
+
+#[test]
+fn the_public_entry_opens_the_gate_and_removes_only_what_is_ticked() {
+    let sandbox = TempDir::new_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let home = sandbox.path().join("home");
+    fs::create_dir(&home).unwrap();
+    let source = create_file(home.join("projects/app/src/main.rs"));
+    let built = create_file(home.join("projects/app/target/debug/app"));
+    let unticked = create_file(home.join("projects/other/target/debug/app"));
+    let kept = create_file(home.join("projects/kept/target/debug/app"));
+    let dirs = place_folders_in(home.clone());
+    fs::create_dir_all(&dirs.config).unwrap();
+    let keep_list = format!("keep = ['{}']", home.join("projects/kept").display());
+    fs::write(dirs.config.join("config.toml"), keep_list).unwrap();
+    let mut other = describe("other", &home.join("projects/other/target"), &home);
+    other.preselected = false;
+    let plan = Plan {
+        items: vec![
+            describe("app", &home.join("projects/app/target"), &home),
+            other,
+            describe("kept", &home.join("projects/kept/target"), &home),
+        ],
+        ..Plan::default()
+    };
+
+    let (report, events) = apply_preselected(&dirs, &plan);
+
+    assert_eq!((report.removed, report.skipped), (1, 1), "{events:?}");
+    assert!(events.iter().any(|event| matches!(
+        event,
+        ApplyEvent::Finished { id, outcome: Outcome::Removed, bytes } if id == "app" && *bytes > 0
+    )));
+    assert!(!built.exists());
+    assert!(!home.join("projects/app/target").exists());
+    for survivor in [source, unticked, kept] {
+        assert_eq!(fs::read_to_string(survivor).unwrap(), "content");
+    }
+}

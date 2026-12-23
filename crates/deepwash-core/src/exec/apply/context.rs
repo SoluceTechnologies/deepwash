@@ -1,0 +1,29 @@
+use std::sync::Arc;
+use std::sync::mpsc::Sender;
+
+use crate::config::Loaded;
+use crate::exec::EngineOps;
+use crate::journal::{Journal, Outcome};
+use crate::model::{CancelToken, Tool};
+use crate::platform::Dirs;
+use crate::safety::Guard;
+
+pub struct ApplyContext<'run, 'lock> {
+    pub dirs: &'run Dirs,
+    pub loaded: &'run Loaded,
+    pub guards: Vec<(Tool, Arc<dyn Guard>)>,
+    pub journal: &'run mut Journal<'lock>,
+    pub cancel: &'run CancelToken,
+    pub engine: Option<&'run dyn EngineOps>,
+    pub events: Sender<ApplyEvent>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ApplyEvent {
+    Started(String),
+    Finished {
+        id: String,
+        outcome: Outcome,
+        bytes: u64,
+    },
+}

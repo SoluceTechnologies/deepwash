@@ -1,6 +1,12 @@
+mod apply;
+mod engine;
 mod own_files;
 mod probe;
+mod removal;
 
+pub use apply::{ApplyContext, ApplyError, ApplyEvent, Report, apply};
+pub use engine::{EngineError, EngineOps};
 pub use own_files::OwnFileError;
 pub(crate) use own_files::{number_file, replace_file, rotate_files};
 pub use probe::{ProbeError, Program, probe};
+use removal::{RemovalError, remove_path};

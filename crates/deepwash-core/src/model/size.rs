@@ -8,6 +8,15 @@ pub enum Size {
     Unknown,
 }
 
+impl Size {
+    pub fn known_bytes(self) -> u64 {
+        match self {
+            Self::Exact(bytes) | Self::AtLeast(bytes) | Self::Estimated(bytes) => bytes,
+            Self::Unknown => 0,
+        }
+    }
+}
+
 impl Add for Size {
     type Output = Size;
 

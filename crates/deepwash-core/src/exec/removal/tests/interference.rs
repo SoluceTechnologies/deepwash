@@ -1,0 +1,62 @@
+use std::fs;
+use std::os::unix::fs::symlink;
+use std::path::{Path, PathBuf};
+
+use super::fixtures::Project;
+use crate::exec::removal::race::{Step, interfere};
+use crate::exec::removal::{RemovalError, remove_path};
+use crate::model::Method;
+
+pub struct Precious {
+    pub folder: PathBuf,
+    pub files: Vec<PathBuf>,
+}
+
+impl Precious {
+    pub fn create(project: &Project) -> Self {
+        let files = [
+            "precious/app/target/debug/deps/app.o",
+            "precious/app/target/debug/app",
+            "precious/app/target/file",
+            "precious/app/target/debug/precious",
+        ]
+        .map(|file| project.home.create_file(file));
+        Self {
+            folder: project.home.path("precious/app"),
+            files: files.into(),
+        }
+    }
+
+    pub fn assert_is_intact(&self) {
+        for file in &self.files {
+            assert_eq!(fs::read_to_string(file).unwrap(), "content");
+        }
+    }
+}
+
+pub fn replace_by_link(path: &Path, target: &Path) {
+    fs::rename(path, path.with_file_name("moved-away")).unwrap();
+    symlink(target, path).unwrap();
+}
+
+pub fn remove_with_interference(
+    project: &Project,
+    method: Method,
+    wanted: Step,
+    change: impl FnOnce() + 'static,
+) -> Result<(), RemovalError> {
+    let cleared = project.clear(&project.target, method);
+    let mut change = Some(change);
+    let (outcome, happened) = interfere(
+        move |step| {
+            if step == wanted
+                && let Some(change) = change.take()
+            {
+                change();
+            }
+        },
+        || remove_path(cleared),
+    );
+    assert!(happened.contains(&wanted), "{wanted:?} was never reached");
+    outcome
+}

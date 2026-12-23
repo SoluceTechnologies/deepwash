@@ -25,6 +25,7 @@ pub use error::GateError;
 pub use forbidden_folder::Overlap;
 pub use gate::Gate;
 pub use guard::Guard;
+pub(crate) use location::explain_read_error;
 pub use refusal::Refusal;
 
 #[cfg(test)]
@@ -32,4 +33,4 @@ pub use refusal::Refusal;
     clippy::disallowed_methods,
     reason = "tests replace a folder inside their own temporary folder"
 )]
-mod tests;
+pub(crate) mod tests;

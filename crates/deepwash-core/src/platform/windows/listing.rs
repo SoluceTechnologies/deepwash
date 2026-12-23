@@ -33,10 +33,16 @@ pub fn read_dir_meta(
     folder: &Path,
     each: &mut dyn FnMut(io::Result<DirEntryMeta>),
 ) -> io::Result<()> {
-    let opened_folder = open_folder(folder)?;
-    let volume = read_identifiers(&opened_folder)?.VolumeSerialNumber;
+    list_open_folder(&open_folder(folder)?, each)
+}
+
+pub fn list_open_folder(
+    folder: &File,
+    each: &mut dyn FnMut(io::Result<DirEntryMeta>),
+) -> io::Result<()> {
+    let volume = read_identifiers(folder)?.VolumeSerialNumber;
     let mut buffer = Box::new(ListingBuffer([0; BUFFER_BYTES]));
-    while read_next_entries(&opened_folder, &mut buffer)? {
+    while read_next_entries(folder, &mut buffer)? {
         for entry in parse_entries(&buffer.0).ok_or_else(damaged_listing_error)? {
             if entry.name != "." && entry.name != ".." {
                 each(describe_entry(entry, volume));

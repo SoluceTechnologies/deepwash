@@ -5,7 +5,7 @@ mod contents;
 mod engine;
 mod environment;
 mod every_home;
-mod fixtures;
+pub(crate) mod fixtures;
 mod guards;
 mod hidden_names;
 mod home_entries;

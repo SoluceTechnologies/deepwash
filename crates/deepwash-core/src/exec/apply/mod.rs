@@ -1,0 +1,21 @@
+mod context;
+mod engine_items;
+mod error;
+mod free_space;
+mod overlap;
+mod path_items;
+mod recorder;
+mod report;
+mod run;
+
+pub use context::{ApplyContext, ApplyEvent};
+pub use error::ApplyError;
+pub use report::Report;
+pub use run::apply;
+
+#[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "tests move and create entries inside their own temporary folders"
+)]
+mod tests;

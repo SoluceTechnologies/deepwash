@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 28;
+const VARIANTS: usize = 29;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -36,6 +36,7 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
             ..
         } => "Choose folders inside it instead",
         Refusal::Protected { .. } => "If it must go, remove it yourself",
+        Refusal::NoTrash { .. } => "Remove it yourself",
         Refusal::OtherShare { .. } => "Clean it on the computer that holds it",
         Refusal::OutsideRoot { .. } => "Scan the folder that holds it",
         Refusal::Replaced { .. } => "Scan again to see its new content",
@@ -92,6 +93,7 @@ fn list_refusals_about_a_path() -> Vec<Refusal> {
         Refusal::UndeterminedOwner { path: path() },
         Refusal::UnknownKind { path: path() },
         Refusal::NotAFolder { path: path() },
+        Refusal::NoTrash { path: path() },
         Refusal::NoGuard {
             path: path(),
             tool: Tool::Purge,

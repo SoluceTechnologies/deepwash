@@ -1,0 +1,90 @@
+use std::sync::mpsc::Sender;
+use std::sync::{Mutex, OnceLock};
+
+use super::{ApplyEvent, Report};
+use crate::journal::{Journal, Outcome};
+use crate::model::{CancelToken, Item};
+use crate::scan::locking::lock;
+
+pub struct Recorder<'run, 'lock> {
+    journal: Mutex<&'run mut Journal<'lock>>,
+    journal_failure: OnceLock<String>,
+    cancel: &'run CancelToken,
+    events: Sender<ApplyEvent>,
+    report: Mutex<Report>,
+}
+
+impl<'run, 'lock> Recorder<'run, 'lock> {
+    pub fn new(
+        journal: &'run mut Journal<'lock>,
+        cancel: &'run CancelToken,
+        events: Sender<ApplyEvent>,
+    ) -> Self {
+        Self {
+            journal: Mutex::new(journal),
+            journal_failure: OnceLock::new(),
+            cancel,
+            events,
+            report: Mutex::default(),
+        }
+    }
+
+    pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<u64, Outcome>) {
+        if self.cancel.is_cancelled() {
+            lock(&self.report).cancelled = true;
+            return self.skip(item, "the run was cancelled before it started");
+        }
+        if let Err(reason) = self.write_begin(item) {
+            return self.finish(item, Outcome::Failed(reason), 0);
+        }
+        self.send(ApplyEvent::Started(item.id.clone()));
+        let (outcome, bytes) = match remove() {
+            Ok(bytes) => (Outcome::Removed, bytes),
+            Err(outcome) => (outcome, 0),
+        };
+        self.write_end(item, &outcome, bytes);
+        self.finish(item, outcome, bytes);
+    }
+
+    fn write_begin(&self, item: &Item) -> Result<(), String> {
+        let mut journal = lock(&self.journal);
+        if let Some(failure) = self.journal_failure.get() {
+            return Err(format!("it was not started, because {failure}"));
+        }
+        journal
+            .begin(item)
+            .map_err(|error| format!("nothing was removed, because {error}"))
+    }
+
+    fn write_end(&self, item: &Item, outcome: &Outcome, bytes: u64) {
+        let mut journal = lock(&self.journal);
+        if let Err(error) = journal.end(item, outcome, bytes) {
+            let _ = self.journal_failure.set(error.to_string());
+        }
+    }
+
+    pub fn skip(&self, item: &Item, reason: &str) {
+        self.finish(item, Outcome::Skipped(reason.to_string()), 0);
+    }
+
+    pub fn conclude(self, free_space_gain: Option<i64>) -> Report {
+        Report {
+            free_space_gain,
+            journal_failure: self.journal_failure.into_inner(),
+            ..lock(&self.report).clone()
+        }
+    }
+
+    fn finish(&self, item: &Item, outcome: Outcome, bytes: u64) {
+        lock(&self.report).count(&outcome, bytes);
+        self.send(ApplyEvent::Finished {
+            id: item.id.clone(),
+            outcome,
+            bytes,
+        });
+    }
+
+    fn send(&self, event: ApplyEvent) {
+        let _ = self.events.send(event);
+    }
+}

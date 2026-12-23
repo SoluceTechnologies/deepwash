@@ -1,3 +1,4 @@
+use std::fs::File;
 use std::io;
 use std::path::Path;
 
@@ -15,20 +16,24 @@ use crate::platform::Meta;
 pub fn metadata(path: &Path) -> io::Result<Meta> {
     let file = open_without_following(path, FILE_READ_ATTRIBUTES | READ_CONTROL)
         .or_else(|_| open_without_following(path, FILE_READ_ATTRIBUTES))?;
-    let basic = read_basic_information(&file)?;
-    let standard = read_standard_information(&file)?;
-    let identifiers = read_identifiers(&file)?;
+    describe_open_file(&file)
+}
+
+pub fn describe_open_file(file: &File) -> io::Result<Meta> {
+    let basic = read_basic_information(file)?;
+    let standard = read_standard_information(file)?;
+    let identifiers = read_identifiers(file)?;
     Ok(Meta {
         identity: identify(
             identifiers.VolumeSerialNumber,
             identifiers.FileId,
             basic.CreationTime,
         )?,
-        kind: read_kind(&file, basic.FileAttributes)?,
+        kind: read_kind(file, basic.FileAttributes)?,
         allocated: u64::try_from(standard.AllocationSize).ok(),
         len: standard.EndOfFile.cast_unsigned(),
         links: Some(standard.NumberOfLinks.into()),
         modified: to_system_time(basic.LastWriteTime),
-        owner_is_me: is_owned_by_me(&file),
+        owner_is_me: is_owned_by_me(file),
     })
 }

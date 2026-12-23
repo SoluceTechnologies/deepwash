@@ -54,7 +54,7 @@ pub(super) fn resolve_existing_part(path: &Path) -> PathBuf {
         .unwrap_or_else(|| path.to_path_buf())
 }
 
-pub(super) fn explain_read_error(path: &Path, source: io::Error) -> Refusal {
+pub(crate) fn explain_read_error(path: &Path, source: io::Error) -> Refusal {
     let path = path.to_path_buf();
     if source.kind() == io::ErrorKind::NotFound {
         Refusal::Gone { path }

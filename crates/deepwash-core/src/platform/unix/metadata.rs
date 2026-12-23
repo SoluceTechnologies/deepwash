@@ -1,4 +1,4 @@
-use std::fs;
+use std::fs::{self, File};
 use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
@@ -17,6 +17,10 @@ static EFFECTIVE_USER: LazyLock<u32> = LazyLock::new(|| geteuid().as_raw());
 
 pub fn metadata(path: &Path) -> io::Result<Meta> {
     describe(&fs::symlink_metadata(remove_trailing_separator(path))?)
+}
+
+pub fn describe_open_file(file: &File) -> io::Result<Meta> {
+    describe(&file.metadata()?)
 }
 
 pub fn read_dir_meta(

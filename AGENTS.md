@@ -26,6 +26,7 @@ provider -> Plan -> Selection -> safety gate -> exec -> journal
 - The **safety gate** checks each item again right before its removal: path, identity, mounts, owner, keep list, guards.
 - The gate then walks the whole item (`check_contents`): fresh size, and refusal of a protected name, another filesystem, a Btrfs subvolume, a mount or anything unreadable at any depth. Only folders are compared by device, because a layered filesystem gives its files other device numbers.
 - **exec** removes only what the gate has cleared, and writes to the journal before and after.
+- `apply` is the only way to remove an item. It opens the gate itself, takes the items from the plan through the selection, and skips an item located inside another selected one. When the journal cannot be written before a removal, the item stays; when it cannot be written after one, nothing more is started.
 
 Decisions that shape the code, and why:
 
@@ -45,6 +46,10 @@ Decisions that shape the code, and why:
 | The gate compares loosely to refuse (letter case, links, identity on disk) and exactly to accept (root, sandbox) | Another spelling of a path can only cost a refusal |
 | No gate opens without a readable keep list, and a path whose tool has no guard is refused | A forgotten connection fails closed |
 | Open the gate right before removing, with a mount table loaded at that moment | It learns the mounts and the identity of protected and kept folders once, when it opens |
+| `exec/removal` works through open handles, never through full paths, and compares the identity of the item on the handle it empties | A parent or subfolder replaced by a link during the removal cannot lead outside. The standard library starts again from the path, so it does not give this |
+| The descent keeps its own stack and on Unix one open folder, and going back up checks the identity of the folder above | Thousands of nested levels need neither stack nor open files, and a folder moved elsewhere stops the removal |
+| A folder without write permission inside the item gets it back; the parent of the item and a folder that must stay never do | Build output holds read-only folders, but nothing outside the item may change |
+| Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |
 
 ### Risk levels
 

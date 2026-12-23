@@ -199,7 +199,7 @@ pub fn link_to_folder(target: &Path, link: &Path) {
     std::os::windows::fs::symlink_dir(target, link).unwrap();
 }
 
-pub fn choose_home(system: System) -> &'static str {
+pub(in crate::safety) fn choose_home(system: System) -> &'static str {
     match system {
         System::Linux => "/home/me",
         System::MacOs => "/Users/me",
@@ -207,7 +207,7 @@ pub fn choose_home(system: System) -> &'static str {
     }
 }
 
-pub fn locate_usual_dirs(system: System, home: &str) -> Dirs {
+pub(in crate::safety) fn locate_usual_dirs(system: System, home: &str) -> Dirs {
     let (config, state, cache) = match system {
         System::Linux => (".config", ".local/state", ".cache"),
         System::MacOs => (".config", "Library/Logs", "Library/Caches"),
@@ -226,7 +226,7 @@ pub fn locate_usual_dirs(system: System, home: &str) -> Dirs {
     }
 }
 
-pub fn plan_protection(system: System, home: &str) -> ProtectedPaths {
+pub(in crate::safety) fn plan_protection(system: System, home: &str) -> ProtectedPaths {
     ProtectedPaths::plan(
         system,
         &locate_usual_dirs(system, home),
