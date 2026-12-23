@@ -58,3 +58,38 @@ fn items_sharing_an_id_cannot_be_toggled() {
     );
     assert_eq!(selection, Selection::default());
 }
+
+#[test]
+fn item_with_two_blockers_needs_both_ticked() {
+    let plan = build_plan([
+        build_item("a"),
+        build_item("b"),
+        Item {
+            blocked_by: to_ids(&["a", "b"]),
+            ..build_item("c")
+        },
+    ]);
+    let mut selection = Selection::default();
+    selection.toggle(&plan, "a").unwrap();
+    assert_eq!(
+        selection.toggle(&plan, "c").unwrap_err(),
+        "label-c cannot be selected before label-b"
+    );
+
+    selection.toggle(&plan, "b").unwrap();
+    assert_eq!(selection.toggle(&plan, "c"), Ok(true));
+    assert_eq!(list_ticked_ids(&selection), ["a", "b", "c"]);
+
+    assert_eq!(selection.toggle(&plan, "a"), Ok(false));
+    assert_eq!(list_ticked_ids(&selection), ["b"]);
+}
+
+#[test]
+fn unticking_the_middle_of_a_chain_keeps_the_other_ticks() {
+    let mut plan = build_chain_listed_backwards();
+    plan.items.push(build_item("unrelated"));
+    let mut selection = Selection::default();
+    selection.select_all(&plan);
+    assert_eq!(selection.toggle(&plan, "b"), Ok(false));
+    assert_eq!(list_ticked_ids(&selection), ["a", "unrelated"]);
+}

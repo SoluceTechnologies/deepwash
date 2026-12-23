@@ -100,3 +100,18 @@ fn items_sharing_an_id_cannot_be_selected_or_excluded_by_flag() {
         assert_eq!(selection, Selection::default());
     }
 }
+
+#[test]
+fn exclude_keeps_unrelated_ticks() {
+    let plan = build_plan([
+        build_preselected_item("a"),
+        Item {
+            blocked_by: to_ids(&["a"]),
+            ..build_preselected_item("b")
+        },
+        build_preselected_item("unrelated"),
+    ]);
+    let mut selection = Selection::preselected(&plan);
+    selection.apply_flags(&plan, &[], &to_ids(&["a"])).unwrap();
+    assert_eq!(list_ticked_ids(&selection), ["unrelated"]);
+}

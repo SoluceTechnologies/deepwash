@@ -7,7 +7,7 @@ use crate::layout::UNREADABLE_FOLDER;
 
 #[test]
 fn file_count_is_exact() {
-    for files in [MIN_FILES, 3000] {
+    for files in [MIN_FILES, 3000, 45_000] {
         let tree = SampleTree::generate(files, 3);
         let listed_files = tree
             .list_entries()

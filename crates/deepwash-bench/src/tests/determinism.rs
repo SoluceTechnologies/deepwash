@@ -1,7 +1,10 @@
+use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use super::sample_tree::SampleTree;
 use crate::MIN_FILES;
+use crate::dates::pick_modification_time;
+use crate::layout::HARD_LINKED_NAME;
 
 #[test]
 fn same_seed_gives_same_tree() {
@@ -20,4 +23,14 @@ fn modification_times_are_past_dates() {
     for (path, (_, modified)) in SampleTree::generate(MIN_FILES, 1).list_entries() {
         assert!(modified < limit, "{path:?} is recent");
     }
+}
+
+#[test]
+fn hard_linked_names_get_the_same_date_whatever_the_walk_order() {
+    let cache_name = Path::new(".npm/_cacache/content-v2").join(HARD_LINKED_NAME);
+    let installed_name = Path::new("Projects/web-app/node_modules/left").join(HARD_LINKED_NAME);
+    assert_eq!(
+        pick_modification_time(7, &cache_name),
+        pick_modification_time(7, &installed_name)
+    );
 }
