@@ -6,4 +6,9 @@ disallowed-methods = [
     { path = "std::process::Command::new", reason = "only deepwash-core::exec may start a process" },
     { path = "trash::delete", reason = "only deepwash-core::exec may trash", allow-invalid = true },
     { path = "trash::delete_all", reason = "only deepwash-core::exec may trash", allow-invalid = true },
+    { path = "tokio::fs::remove_file", reason = "only deepwash-core::exec may delete", allow-invalid = true },
+    { path = "tokio::fs::remove_dir", reason = "only deepwash-core::exec may delete", allow-invalid = true },
+    { path = "tokio::fs::remove_dir_all", reason = "only deepwash-core::exec may delete", allow-invalid = true },
+    { path = "tokio::fs::rename", reason = "only deepwash-core::exec may rename", allow-invalid = true },
+    { path = "tokio::process::Command::new", reason = "only deepwash-core::exec may start a process", allow-invalid = true },
 ]
