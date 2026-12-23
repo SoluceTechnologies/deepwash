@@ -181,7 +181,7 @@ fn a_container_object_has_no_contents_to_inspect() {
     ));
 }
 
-fn list_entry(kind: Kind, volume: u64) -> DirEntryMeta {
+fn list_entry(kind: Kind, volume: u64, owner_is_me: Option<bool>) -> DirEntryMeta {
     DirEntryMeta {
         name: "entry".into(),
         meta: Meta {
@@ -195,16 +195,19 @@ fn list_entry(kind: Kind, volume: u64) -> DirEntryMeta {
             len: 0,
             links: Some(1),
             modified: UNIX_EPOCH,
-            owner_is_me: Some(true),
+            owner_is_me,
         },
     }
 }
 
 fn find_problem(kind: Kind, volume: u64) -> Option<Refusal> {
+    find_problem_of(&list_entry(kind, volume, Some(true)))
+}
+
+fn find_problem_of(entry: &DirEntryMeta) -> Option<Refusal> {
     let item = PathBuf::from("/work/app/target");
-    let inspection = Inspection::new(&item, OWN_VOLUME, &[]);
-    let entry = list_entry(kind, volume);
-    inspection.look(&item.join("deep"), Sight::Entry(&entry));
+    let inspection = Inspection::new(&item, OWN_VOLUME, &|_| false);
+    inspection.look(&item.join("deep"), Sight::Entry(entry));
     inspection.conclude()
 }
 
@@ -216,6 +219,18 @@ fn a_folder_on_another_device_or_subvolume_refuses_the_item() {
         "{refusal}"
     );
     assert!(find_problem(Kind::Dir, OWN_VOLUME).is_none());
+}
+
+#[test]
+fn a_folder_of_another_user_refuses_the_item_and_a_file_does_not() {
+    let find = |kind, owner_is_me| find_problem_of(&list_entry(kind, OWN_VOLUME, owner_is_me));
+    let refusal = find(Kind::Dir, Some(false)).unwrap();
+    assert!(
+        matches!(&refusal, Refusal::NotOwner { path } if path.ends_with("deep/entry")),
+        "{refusal}"
+    );
+    assert!(find(Kind::Dir, None).is_none());
+    assert!(find(Kind::File, Some(false)).is_none());
 }
 
 #[test]

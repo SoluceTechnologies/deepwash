@@ -1,6 +1,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use super::descent::Obstacle;
 use crate::safety::Refusal;
 use crate::sanitize::clean_text;
 
@@ -9,10 +10,15 @@ pub enum RemovalError {
     #[error(transparent)]
     Refused(#[from] Refusal),
     #[error(
-        "'{}' cannot be removed: {source}. Nothing was removed. Check its permissions and those of its folder, and that no program uses it",
-        show(.item)
+        "'{}' was left whole, because '{}' cannot be removed: {source}. Check its permissions and those of its folder, and that no program uses it",
+        show(.item),
+        show(.place)
     )]
-    NotRemoved { item: PathBuf, source: io::Error },
+    NotRemoved {
+        item: PathBuf,
+        place: PathBuf,
+        source: io::Error,
+    },
     #[error(
         "part of '{}' is gone, but '{}' cannot be removed: {source}. Check its permissions and that no program uses it, then scan again",
         show(.item),
@@ -23,6 +29,35 @@ pub enum RemovalError {
         place: PathBuf,
         source: io::Error,
     },
+}
+
+impl RemovalError {
+    pub(super) fn from_obstacle(item: &Path, obstacle: Obstacle) -> Self {
+        let Obstacle {
+            place,
+            source,
+            has_removed,
+        } = obstacle;
+        let item = item.to_path_buf();
+        let place = if place.as_os_str().is_empty() {
+            item.clone()
+        } else {
+            item.join(place)
+        };
+        if has_removed {
+            Self::PartlyRemoved {
+                item,
+                place,
+                source,
+            }
+        } else {
+            Self::NotRemoved {
+                item,
+                place,
+                source,
+            }
+        }
+    }
 }
 
 fn show(path: &Path) -> String {

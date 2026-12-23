@@ -12,6 +12,16 @@ pub struct Obstacle {
     pub has_removed: bool,
 }
 
+impl Obstacle {
+    pub fn at_the_item(source: io::Error, has_removed: bool) -> Self {
+        Self {
+            place: PathBuf::new(),
+            source,
+            has_removed,
+        }
+    }
+}
+
 pub struct Entry {
     pub name: OsString,
     pub is_folder: bool,
@@ -22,9 +32,12 @@ struct Level {
     remaining_subfolders: Vec<OsString>,
 }
 
-pub fn empty_folder(folders: OpenFolders) -> Result<bool, Obstacle> {
+type NameCheck<'a> = &'a dyn Fn(&OsStr) -> bool;
+
+pub fn empty_folder(folders: OpenFolders, is_protected: NameCheck) -> Result<bool, Obstacle> {
     let mut descent = Descent {
         folders,
+        is_protected,
         levels: Vec::new(),
         has_removed: false,
     };
@@ -32,13 +45,14 @@ pub fn empty_folder(folders: OpenFolders) -> Result<bool, Obstacle> {
     Ok(descent.has_removed)
 }
 
-struct Descent {
+struct Descent<'a> {
     folders: OpenFolders,
+    is_protected: NameCheck<'a>,
     levels: Vec<Level>,
     has_removed: bool,
 }
 
-impl Descent {
+impl Descent<'_> {
     fn empty(&mut self) -> Result<(), Obstacle> {
         self.remove_files(OsString::new())?;
         while let Some(level) = self.levels.last_mut() {
@@ -69,6 +83,13 @@ impl Descent {
             remaining_subfolders: Vec::new(),
         });
         let entries = entries.map_err(|error| self.stop_at(OsStr::new(""), error))?;
+        if let Some(entry) = entries
+            .iter()
+            .find(|entry| (self.is_protected)(&entry.name))
+        {
+            let reason = "it appeared during the removal and Deepwash never removes this name";
+            return Err(self.stop_at(&entry.name, io::Error::other(reason)));
+        }
         let (subfolders, files): (Vec<_>, Vec<_>) =
             entries.into_iter().partition(|entry| entry.is_folder);
         for file in files {

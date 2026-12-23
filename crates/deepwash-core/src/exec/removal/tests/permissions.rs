@@ -82,6 +82,30 @@ fn emptying_a_folder_without_write_permission_changes_nothing() {
 }
 
 #[test]
+fn an_item_left_whole_names_what_blocked_it() {
+    if permissions_do_not_apply_to_me() {
+        return;
+    }
+    let project = Project::new();
+    let item = project.home.path("projects/app/build");
+    let locked = project.home.create_folder("projects/app/build/deep/locked");
+    let cleared = project.clear(&item, Method::Delete);
+    set_mode(&locked, 0o000);
+    let error = remove_path(cleared).unwrap_err();
+    set_mode(&locked, USUAL);
+    let message = error.to_string();
+    assert!(
+        matches!(&error, RemovalError::NotRemoved { place, .. } if *place == locked),
+        "{message}"
+    );
+    assert!(message.contains("build' was left whole"), "{message}");
+    assert!(
+        message.contains("deep/locked' cannot be removed"),
+        "{message}"
+    );
+}
+
+#[test]
 fn an_item_removed_in_part_says_so_and_names_what_blocked_it() {
     if permissions_do_not_apply_to_me() {
         return;

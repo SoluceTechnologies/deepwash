@@ -25,7 +25,7 @@ impl Gate {
         }
         check_live_state(*kind, *live, label)?;
         self.ask_guards(item)?;
-        Ok(Cleared::new(item.target.clone()))
+        Ok(Cleared::new(item.target.clone(), &[]))
     }
 }
 

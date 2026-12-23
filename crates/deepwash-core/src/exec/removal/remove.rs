@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use super::RemovalError;
-use super::descent::empty_folder;
+use super::descent::{Obstacle, empty_folder};
 #[cfg(test)]
 use super::race::{Step, reach};
 use super::system::OpenItem;
@@ -24,7 +24,8 @@ pub fn remove_path(cleared: Cleared) -> Result<(), RemovalError> {
             ..
         } => {
             let item = open_same_item(path, identity)?;
-            remove_open_item(item, path, *method)
+            remove_open_item(item, *method, &cleared)
+                .map_err(|obstacle| RemovalError::from_obstacle(path, obstacle))
         }
     }
 }
@@ -42,44 +43,24 @@ fn open_same_item(path: &Path, identity: &FileIdentity) -> Result<OpenItem, Refu
     }
 }
 
-fn remove_open_item(item: OpenItem, path: &Path, method: Method) -> Result<(), RemovalError> {
+fn remove_open_item(item: OpenItem, method: Method, cleared: &Cleared) -> Result<(), Obstacle> {
     let keeps_folder = method == Method::EmptyContents;
-    let is_folder = item.meta().kind == Kind::Dir;
-    let untouched = |source| RemovalError::NotRemoved {
-        item: path.to_path_buf(),
-        source,
-    };
-    item.check_may_be_removed(keeps_folder).map_err(untouched)?;
-    let has_removed = if is_folder {
-        let folders = item.open_folders().map_err(untouched)?;
-        empty_folder(folders).map_err(|obstacle| {
-            if obstacle.has_removed {
-                RemovalError::PartlyRemoved {
-                    item: path.to_path_buf(),
-                    place: path.join(obstacle.place),
-                    source: obstacle.source,
-                }
-            } else {
-                untouched(obstacle.source)
-            }
-        })?
-    } else {
-        false
+    item.check_may_be_removed(keeps_folder)
+        .map_err(|source| Obstacle::at_the_item(source, false))?;
+    let has_removed = match item.meta().kind {
+        Kind::Dir => {
+            let folders = item
+                .open_folders()
+                .map_err(|source| Obstacle::at_the_item(source, false))?;
+            empty_folder(folders, &|name| cleared.protects(name))?
+        }
+        Kind::File | Kind::Symlink | Kind::Other => false,
     };
     if keeps_folder {
         return Ok(());
     }
     #[cfg(test)]
     reach(Step::RemovingItem);
-    item.remove().map_err(|source| {
-        if has_removed {
-            RemovalError::PartlyRemoved {
-                item: path.to_path_buf(),
-                place: path.to_path_buf(),
-                source,
-            }
-        } else {
-            untouched(source)
-        }
-    })
+    item.remove()
+        .map_err(|source| Obstacle::at_the_item(source, has_removed))
 }

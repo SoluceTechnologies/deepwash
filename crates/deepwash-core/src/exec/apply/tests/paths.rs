@@ -99,11 +99,7 @@ fn one_failure_does_not_stop_others() {
     set_mode(0o555);
     let applied = workshop.apply_everything();
     set_mode(0o755);
-    assert!(
-        applied
-            .explain_failure("stuck")
-            .contains("Nothing was removed")
-    );
+    assert!(applied.explain_failure("stuck").contains("was left whole"));
     assert!(workshop.target("stuck").join("debug/app").exists());
     assert_eq!((applied.report.removed, applied.report.failed), (2, 1));
 }
@@ -182,10 +178,11 @@ fn a_refusal_is_a_skip_and_a_partial_removal_is_a_failure() {
     assert!(matches!(explain(refused), Outcome::Skipped(_)));
     let untouched = RemovalError::NotRemoved {
         item: item(),
+        place: item(),
         source: source(),
     };
     assert!(
-        matches!(explain(untouched), Outcome::Failed(reason) if reason.contains("Nothing was removed"))
+        matches!(explain(untouched), Outcome::Failed(reason) if reason.contains("was left whole"))
     );
     let partial = RemovalError::PartlyRemoved {
         item: item(),

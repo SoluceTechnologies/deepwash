@@ -119,15 +119,12 @@ impl Gate {
         };
         self.check_path_guards(item, &real_target, &location.path)?;
         self.check_keep_list(&location)?;
-        Ok(Cleared::new(real_target))
+        let protected_names = self.protected.list_names_inside(&location.path);
+        Ok(Cleared::new(real_target, protected_names))
     }
 
     pub fn load_mounts(&self) -> io::Result<Arc<Mounts>> {
         (self.load_mounts)()
-    }
-
-    pub(super) fn list_names_protected_inside(&self, folder: &Path) -> &[&'static str] {
-        self.protected.list_names_inside(folder)
     }
 
     pub(super) fn sandbox(&self) -> Option<&Path> {

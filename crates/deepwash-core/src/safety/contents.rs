@@ -1,8 +1,8 @@
+use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::OnceLock;
 
 use super::location::explain_read_error;
-use super::protected::is_protected_name;
 use super::{Cleared, Gate, Overlap, Refusal};
 use crate::model::{CancelToken, Size, Target};
 use crate::platform::{DirEntryMeta, Kind, make_path_literal, metadata};
@@ -29,8 +29,8 @@ impl Gate {
             Kind::Dir => &make_path_literal(path).map_err(explain)?,
             _ => path,
         };
-        let names = self.list_names_protected_inside(path);
-        let inspection = Inspection::new(path, identity.volume, names);
+        let is_protected = |name: &OsStr| cleared.protects(name);
+        let inspection = Inspection::new(path, identity.volume, &is_protected);
         let measured = walker.inspect(start, &mounts, &inspection.stop, &|folder, sight| {
             inspection.look(folder, sight);
         });
@@ -45,17 +45,21 @@ impl Gate {
 pub(super) struct Inspection<'a> {
     item: &'a Path,
     volume: u64,
-    protected_names: &'a [&'static str],
+    is_protected: &'a (dyn Fn(&OsStr) -> bool + Sync),
     first_problem: OnceLock<Refusal>,
     stop: CancelToken,
 }
 
 impl<'a> Inspection<'a> {
-    pub fn new(item: &'a Path, volume: u64, protected_names: &'a [&'static str]) -> Self {
+    pub fn new(
+        item: &'a Path,
+        volume: u64,
+        is_protected: &'a (dyn Fn(&OsStr) -> bool + Sync),
+    ) -> Self {
         Self {
             item,
             volume,
-            protected_names,
+            is_protected,
             first_problem: OnceLock::new(),
             stop: CancelToken::new(),
         }
@@ -85,7 +89,7 @@ impl<'a> Inspection<'a> {
 
     fn find_problem(&self, folder: &Path, entry: &DirEntryMeta) -> Option<Refusal> {
         let locate = || folder.join(&entry.name);
-        if is_protected_name(self.protected_names, &entry.name) {
+        if (self.is_protected)(&entry.name) {
             return Some(Refusal::Protected {
                 path: self.item.to_path_buf(),
                 folder: locate(),
@@ -98,6 +102,9 @@ impl<'a> Inspection<'a> {
                     path: self.item.to_path_buf(),
                     folder: locate(),
                 })
+            }
+            Kind::Dir if entry.meta.owner_is_me == Some(false) => {
+                Some(Refusal::NotOwner { path: locate() })
             }
             Kind::Other if cfg!(windows) => Some(Refusal::UnknownKind { path: locate() }),
             _ => None,
