@@ -26,7 +26,7 @@ provider -> Plan -> Selection -> safety gate -> exec -> journal
 - The **safety gate** checks each item again right before its removal: path, identity, mounts, owner, keep list, guards.
 - The gate then walks the whole item (`check_contents`): fresh size, and refusal of a protected name, another filesystem, a Btrfs subvolume, a mount, a folder of another user or anything unreadable at any depth. The removal lists each folder again and stops at a protected name that appeared meanwhile. Only folders are compared by device, because a layered filesystem gives its files other device numbers.
 - **exec** removes only what the gate has cleared, and writes to the journal before and after.
-- `apply` is the only way to remove an item. It opens the gate itself, takes the items from the plan through the selection, and skips an item located inside another selected one. When the journal cannot be written before a removal, the item stays; when it cannot be written after one, nothing more is started.
+- `apply` is the only way to remove an item. It opens the gate itself, takes the items from the plan through the selection, and skips an item located inside another selected one. An item whose blocker was not removed in the same run is skipped; path items go first, so none of them can wait for an engine object. A panic inside one item becomes a failure of that item. Items that are never started (nested in another one, blocked, cancelled, refused choice) are reported but get no journal line, because nothing was touched. When the journal cannot be written before a removal, the item stays; when it cannot be written after one, nothing more is started.
 
 Decisions that shape the code, and why:
 

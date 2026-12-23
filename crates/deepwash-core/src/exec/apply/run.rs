@@ -37,7 +37,7 @@ pub(super) fn apply_through(
         .into_iter()
         .partition(|item| matches!(item.target, Target::Path { .. }));
     let volumes = TouchedVolumes::observe(&path_items);
-    let recorder = Recorder::new(context.journal, context.cancel, context.events);
+    let recorder = Recorder::new(plan, context.journal, context.cancel, context.events);
     for (id, reason) in choice.refused {
         recorder.skip(id, reason);
     }

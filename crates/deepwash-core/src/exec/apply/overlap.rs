@@ -38,7 +38,9 @@ impl<'plan> SelectedPlaces<'plan> {
     fn describe(&self, relation: &str, other: usize) -> String {
         let label = self.items.get(other).map_or("", |item| &item.label);
         let label = clean_text(label.as_ref());
-        format!("it is {relation} '{label}', which is selected too")
+        format!(
+            "it is {relation} '{label}', which is selected too. See what is reported for that one"
+        )
     }
 }
 

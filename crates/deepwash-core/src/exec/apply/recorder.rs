@@ -1,21 +1,25 @@
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
 
+use super::blockers::Blockers;
+use super::panics::turn_panic_into_failure;
 use super::{ApplyEvent, Report};
 use crate::journal::{Journal, Outcome};
-use crate::model::{CancelToken, Item};
+use crate::model::{CancelToken, Item, Plan};
 use crate::scan::locking::lock;
 
 pub struct Recorder<'run, 'lock> {
     journal: Mutex<&'run mut Journal<'lock>>,
     journal_failure: OnceLock<String>,
     cancel: &'run CancelToken,
+    blockers: Blockers<'run>,
     events: Sender<ApplyEvent>,
     report: Mutex<Report>,
 }
 
 impl<'run, 'lock> Recorder<'run, 'lock> {
     pub fn new(
+        plan: &'run Plan,
         journal: &'run mut Journal<'lock>,
         cancel: &'run CancelToken,
         events: Sender<ApplyEvent>,
@@ -24,6 +28,7 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
             journal: Mutex::new(journal),
             journal_failure: OnceLock::new(),
             cancel,
+            blockers: Blockers::new(plan),
             events,
             report: Mutex::default(),
         }
@@ -34,12 +39,18 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
             lock(&self.report).cancelled = true;
             return self.skip(&item.id, "the run was cancelled before it started");
         }
+        if let Some(reason) = self.blockers.explain_what_blocks(item) {
+            return self.skip(&item.id, &reason);
+        }
         if let Err(reason) = self.write_begin(item) {
             return self.finish(&item.id, Outcome::Failed(reason), 0);
         }
         self.send(ApplyEvent::Started(item.id.clone()));
-        let (outcome, bytes) = match remove() {
-            Ok(bytes) => (Outcome::Removed, bytes),
+        let (outcome, bytes) = match turn_panic_into_failure(remove) {
+            Ok(bytes) => {
+                self.blockers.note_removed(&item.id);
+                (Outcome::Removed, bytes)
+            }
             Err(outcome) => (outcome, 0),
         };
         self.write_end(item, &outcome, bytes);

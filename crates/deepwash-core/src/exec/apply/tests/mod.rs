@@ -1,5 +1,6 @@
 #[cfg(target_os = "linux")]
 mod bind_mounts;
+mod blockers;
 mod cancelling;
 mod choice;
 mod deep;
@@ -9,5 +10,6 @@ mod fake_engine;
 mod fixtures;
 mod journal;
 mod overlaps;
+mod panics;
 mod paths;
 mod report;

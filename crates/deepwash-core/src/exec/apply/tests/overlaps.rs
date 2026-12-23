@@ -12,7 +12,7 @@ fn an_item_inside_another_selected_item_is_skipped_with_that_reason() {
     let applied = workshop.apply_everything();
     assert_eq!(
         applied.explain_skip("nested"),
-        "it is inside 'label of app', which is selected too"
+        "it is inside 'label of app', which is selected too. See what is reported for that one"
     );
     assert_eq!(*applied.outcome("app"), Outcome::Removed);
     assert_eq!(applied.list_started(), ["app"]);
@@ -27,7 +27,7 @@ fn the_same_folder_listed_twice_is_removed_once() {
     assert_eq!(*applied.outcome("app"), Outcome::Removed);
     assert_eq!(
         applied.explain_skip("again"),
-        "it is the same as 'label of app', which is selected too"
+        "it is the same as 'label of app', which is selected too. See what is reported for that one"
     );
 }
 

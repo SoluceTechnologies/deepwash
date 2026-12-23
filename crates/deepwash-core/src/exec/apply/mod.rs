@@ -1,9 +1,11 @@
+mod blockers;
 mod choice;
 mod context;
 mod engine_items;
 mod error;
 mod free_space;
 mod overlap;
+mod panics;
 mod path_items;
 mod recorder;
 mod report;

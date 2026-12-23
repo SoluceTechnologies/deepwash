@@ -124,14 +124,19 @@ fn a_lost_end_stops_the_run_even_when_the_journal_works_again() {
     let mut journal = Journal::open(&workshop.home.dirs, &run_lock).unwrap();
     let journal_file = workshop.journal_file();
     let (sender, _receiver) = mpsc::channel();
-    let recorder = Recorder::new(&mut journal, &workshop.cancel, sender);
+    let recorder = Recorder::new(&workshop.plan, &mut journal, &workshop.cancel, sender);
 
     recorder.process(&workshop.plan.items[0], || {
         replace_by_a_folder(&journal_file);
         Ok(1)
     });
     fs::remove_dir(&journal_file).unwrap();
-    recorder.process(&workshop.plan.items[1], || panic!("it was started"));
+    let mut was_started = false;
+    recorder.process(&workshop.plan.items[1], || {
+        was_started = true;
+        Ok(1)
+    });
+    assert!(!was_started);
 
     let report = recorder.conclude(None);
     assert_eq!((report.removed, report.failed), (1, 1));
