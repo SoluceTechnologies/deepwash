@@ -57,7 +57,7 @@ fn a_read_only_file_with_two_names_keeps_both_and_its_attribute() {
 }
 
 #[test]
-fn a_deletion_that_fails_gives_the_attribute_back() {
+fn a_read_only_folder_that_cannot_be_deleted_stays_read_only() {
     let sandbox = TempDir::new().unwrap();
     let folder = sandbox.path().join("folder");
     fs::create_dir(&folder).unwrap();
