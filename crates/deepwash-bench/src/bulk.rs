@@ -13,12 +13,12 @@ struct BulkFolder {
 
 const PROJECT_BULK_FOLDERS: &[BulkFolder] = &[
     BulkFolder {
-        path: "web-app/node_modules",
+        path: "web-app/node_modules/left",
         extension: "js",
         share_percent: 30,
     },
     BulkFolder {
-        path: "ui-lib/node_modules",
+        path: "ui-lib/node_modules/right",
         extension: "js",
         share_percent: 10,
     },

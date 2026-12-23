@@ -1,9 +1,11 @@
+use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
 
 use super::candidate::Candidate;
 use super::place::REPOSITORY_MARK;
+use super::unnamed_packages::UnnamedPackages;
 use crate::model::CancelToken;
 use crate::platform::{Kind, metadata};
 use crate::scan::{Measured, Sight, Walker};
@@ -14,6 +16,7 @@ pub struct Contents {
     pub measured: Measured,
     pub holds_repository: bool,
     pub installation: Installation,
+    pub unnamed_package: Option<OsString>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,6 +31,7 @@ pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToke
     let installed_at = find_installation_time(candidate);
     let holds_repository = AtomicBool::new(false);
     let changed_since_installation = AtomicBool::new(false);
+    let unnamed_packages = UnnamedPackages::search_in(candidate);
     let mut measured = walker.inspect(
         &candidate.path,
         walker.mounts(),
@@ -39,6 +43,7 @@ pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToke
             if entry.name == REPOSITORY_MARK {
                 holds_repository.store(true, Ordering::Relaxed);
             }
+            unnamed_packages.look_at(folder, entry);
             let is_newer = entry.meta.kind == Kind::File
                 && installed_at.is_some_and(|installed_at| entry.meta.modified > installed_at);
             if is_newer && is_installed_content(&candidate.path, &folder.join(&entry.name)) {
@@ -60,12 +65,13 @@ pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToke
         measured,
         holds_repository: holds_repository.into_inner(),
         installation,
+        unnamed_package: unnamed_packages.take_first(),
     }
 }
 
 fn find_installation_time(candidate: &Candidate) -> Option<SystemTime> {
     let folder = match &candidate.workspace {
-        Some(workspace) => workspace.join(candidate.path.file_name()?),
+        Some(workspace) => workspace.folder.join(candidate.path.file_name()?),
         None => candidate.path.clone(),
     };
     let records = candidate.rule.install_records.iter();
@@ -87,5 +93,9 @@ fn is_installed_content(packages: &Path, file: &Path) -> bool {
     if PACKAGE_STORES.iter().any(|store| first == *store) {
         return steps.count() > 1;
     }
-    !first.as_encoded_bytes().starts_with(b".")
+    !is_kept_by_tools(first)
+}
+
+pub fn is_kept_by_tools(name: &OsStr) -> bool {
+    name.as_encoded_bytes().starts_with(b".")
 }

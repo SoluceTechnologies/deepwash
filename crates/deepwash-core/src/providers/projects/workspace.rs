@@ -1,17 +1,18 @@
-use std::collections::HashSet;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use super::candidate::Candidate;
 use super::file_names::holds_any;
-use super::install_records::read_installed_members;
+use super::install_records::InstallRecord;
 use super::project_files::NODE_LOCKS;
-use crate::platform::{DirEntryMeta, metadata};
+use crate::platform::{DirEntryMeta, Kind, metadata};
+
+const TOP: &str = "";
 
 #[derive(Debug)]
 pub struct Workspace {
     pub folder: Arc<Path>,
-    members: OnceLock<HashSet<String>>,
+    records: OnceLock<Vec<InstallRecord>>,
 }
 
 impl Workspace {
@@ -19,27 +20,45 @@ impl Workspace {
         holds_any(listing, NODE_LOCKS).then(|| {
             Arc::new(Self {
                 folder: folder.into(),
-                members: OnceLock::new(),
+                records: OnceLock::new(),
             })
         })
     }
 
     pub fn covers(&self, candidate: &Candidate) -> bool {
-        let records = candidate.rule.install_records;
-        let holds = |record: &&str| metadata(&candidate.path.join(record)).is_ok();
-        if records.is_empty() || records.iter().any(holds) {
+        if candidate.rule.install_records.is_empty() {
             return false;
         }
-        self.find_place(candidate).is_some_and(|place| {
-            let packages = self.folder.join("node_modules");
-            let read_members = || read_installed_members(&packages);
-            self.members.get_or_init(read_members).contains(&place)
+        self.find_folder_of(candidate).is_some_and(|folder| {
+            folder == TOP || !has_own_record(candidate) && self.knows_member(&folder)
         })
     }
 
-    fn find_place(&self, candidate: &Candidate) -> Option<String> {
+    pub fn names(&self, folder: &str, package: &str, kind: Kind) -> bool {
+        let records = self.read_records().iter();
+        let mut concerned =
+            records.filter(|record| folder != TOP || record.names_packages_at_the_top());
+        concerned.all(|record| record.names(folder, package, kind))
+    }
+
+    pub fn find_folder_of(&self, candidate: &Candidate) -> Option<String> {
         let package = candidate.path.parent()?.strip_prefix(&self.folder).ok()?;
         let steps: Option<Vec<&str>> = package.iter().map(|step| step.to_str()).collect();
         Some(steps?.join("/"))
     }
+
+    fn knows_member(&self, folder: &str) -> bool {
+        let records = self.read_records();
+        !records.is_empty() && records.iter().all(|record| record.knows_folder(folder))
+    }
+
+    fn read_records(&self) -> &[InstallRecord] {
+        self.records
+            .get_or_init(|| InstallRecord::read_all(&self.folder.join("node_modules")))
+    }
+}
+
+fn has_own_record(candidate: &Candidate) -> bool {
+    let mut records = candidate.rule.install_records.iter();
+    records.any(|record| metadata(&candidate.path.join(record)).is_ok())
 }

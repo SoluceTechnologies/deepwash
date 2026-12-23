@@ -1,8 +1,8 @@
 use super::fixtures::{Workshop, set_age};
 use super::records::{NPM, PNPM};
 
-const PACKAGES: &str = "mono/packages/app/node_modules";
-const LEFT_OUT: &str = "mono/packages/other/node_modules";
+pub const PACKAGES: &str = "mono/packages/app/node_modules";
+pub const LEFT_OUT: &str = "mono/packages/other/node_modules";
 const NPM_LOCK: &str = r#"{"lockfileVersion": 3, "packages": {
     "": {"workspaces": ["packages/*"]}, "packages/app": {}, "packages/other": {}
 }}"#;
@@ -29,20 +29,20 @@ fn write_workspace(workshop: &Workshop) {
     }
 }
 
-fn write_npm_workspace(workshop: &Workshop, record: &str) {
+pub fn write_npm_workspace(workshop: &Workshop, record: &str) {
     write_workspace(workshop);
     workshop.write_text("mono/package-lock.json", NPM_LOCK);
     write_record(workshop, ".package-lock.json", record);
 }
 
-fn write_pnpm_workspace(workshop: &Workshop, record: &str) {
+pub fn write_pnpm_workspace(workshop: &Workshop, record: &str) {
     write_workspace(workshop);
     workshop.write_text("mono/pnpm-lock.yaml", PNPM_LOCK);
     write_record(workshop, ".modules.yaml", "{}");
     write_record(workshop, ".pnpm/lock.yaml", record);
 }
 
-fn write_record(workshop: &Workshop, name: &str, text: &str) {
+pub fn write_record(workshop: &Workshop, name: &str, text: &str) {
     let record = workshop.write_text(&format!("mono/node_modules/{name}"), text);
     set_age(&record, 20);
 }
@@ -50,12 +50,13 @@ fn write_record(workshop: &Workshop, name: &str, text: &str) {
 fn name_both(record: &str) -> String {
     let both = record.replacen(
         "\n  packages/app:",
-        "\n  packages/other:\n    dependencies: {}\n\n  packages/app:",
+        "\n  packages/other:\n    dependencies:\n      left:\n\n  packages/app:",
         1,
     );
     both.replacen(
         "\"packages/app\": {",
-        "\"packages/other\": {},\n    \"packages/app\": {",
+        "\"packages/other\": {}, \"packages/other/node_modules/left\": {},
+    \"packages/app\": {",
         1,
     )
 }
@@ -103,17 +104,6 @@ fn a_package_left_out_of_a_partial_installation_stays_unticked_and_is_refused() 
         let refusal = workshop.ask_guard(ticked);
         assert!(refusal.unwrap_err().contains("no lock file"));
     }
-}
-
-#[test]
-fn a_package_that_holds_what_npm_did_not_install_is_not_covered() {
-    let workshop = Workshop::new();
-    let entry = r#""packages/other/node_modules/hand": {"extraneous": true},
-    "packages/app": {"#;
-    let record = name_both(NPM).replacen("\"packages/app\": {", entry, 1);
-    write_npm_workspace(&workshop, &record);
-    assert!(workshop.scan().is_ticked(&workshop, PACKAGES));
-    assert_no_record_covers(&workshop, LEFT_OUT);
 }
 
 #[test]

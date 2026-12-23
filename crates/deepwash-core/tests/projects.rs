@@ -106,11 +106,13 @@ fn place_dirs(home: PathBuf) -> Dirs {
 }
 
 fn create_workspace(top: &Path, packages: usize) -> Vec<PathBuf> {
-    let mut members = String::from("\"\": {}");
+    let mut members = String::from("\"\": {}, \"node_modules/left\": {}");
     let mut installed = vec![top.join("node_modules")];
     for index in 0..packages {
         let place = format!("packages/package-{index}");
-        members.push_str(&format!(", \"{place}\": {{}}"));
+        members.push_str(&format!(
+            ", \"{place}\": {{}}, \"{place}/node_modules/left\": {{}}"
+        ));
         create_old_file(top.join(&place).join("package.json"));
         installed.push(top.join(&place).join("node_modules"));
     }

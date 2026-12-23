@@ -1,6 +1,7 @@
 use std::fs;
 
 use super::fixtures::{Workshop, set_age};
+use super::records::NPM_PROJECT;
 use crate::model::Item;
 
 fn write_repository(workshop: &Workshop) {
@@ -8,7 +9,7 @@ fn write_repository(workshop: &Workshop) {
     workshop.write("app/package-lock.json");
     workshop.write("app/dist/bundle.js");
     workshop.write("app/.next/cache/page.html");
-    workshop.write("app/node_modules/.package-lock.json");
+    workshop.write_text("app/node_modules/.package-lock.json", NPM_PROJECT);
     workshop.write("app/node_modules/left/index.js");
     workshop.start_repository("app", "dist\n.next\nnode_modules\n");
 }

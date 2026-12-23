@@ -17,6 +17,7 @@ mod roots;
 mod scanning;
 mod survey;
 mod tagged_caches;
+mod unnamed_packages;
 mod without_git;
 mod workspaces;
 #[cfg(unix)]

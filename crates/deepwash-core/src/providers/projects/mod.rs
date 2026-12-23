@@ -11,15 +11,18 @@ mod install_records;
 mod installed_software;
 mod item;
 mod judge;
+mod npm_record;
 mod objection;
 mod open_cache;
 mod place;
+mod pnpm_record;
 mod project_files;
 mod provider;
 mod roots;
 mod rule;
 mod rule_table;
 mod survey;
+mod unnamed_packages;
 mod workspace;
 
 pub use guard::ProjectGuard;

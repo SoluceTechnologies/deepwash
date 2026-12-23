@@ -4,6 +4,7 @@ use std::sync::Arc;
 use super::file_names::holds_any;
 use super::place::Place;
 use super::rule::Rule;
+use super::workspace::Workspace;
 use crate::model::Risk;
 use crate::platform::{DirEntryMeta, Meta};
 
@@ -13,7 +14,7 @@ pub struct Candidate {
     pub project: Arc<Path>,
     pub rule: &'static Rule,
     pub meta: Meta,
-    pub workspace: Option<Arc<Path>>,
+    pub workspace: Option<Arc<Workspace>>,
     pub lacks_lock_file: bool,
 }
 
@@ -35,12 +36,13 @@ impl Candidate {
             workspace: None,
             lacks_lock_file: false,
         };
-        if !rule.lock_files.is_empty() && !holds_any(listing_beside, rule.lock_files) {
+        if !rule.lock_files.is_empty() {
             let workspace = place.workspace.as_ref();
             candidate.workspace = workspace
                 .filter(|workspace| workspace.covers(&candidate))
-                .map(|workspace| Arc::clone(&workspace.folder));
-            candidate.lacks_lock_file = candidate.workspace.is_none();
+                .cloned();
+            candidate.lacks_lock_file =
+                candidate.workspace.is_none() && !holds_any(listing_beside, rule.lock_files);
         }
         candidate
     }

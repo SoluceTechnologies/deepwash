@@ -1,11 +1,13 @@
 use super::fixtures::{Workshop, set_age};
+use super::records::NPM_PROJECT;
 
 fn write_installed_project(workshop: &Workshop, record: &str) {
     workshop.write("app/package.json");
     workshop.write("app/package-lock.json");
     workshop.write("app/node_modules/left/index.js");
     workshop.write("app/node_modules/@scope/right/index.js");
-    set_age(&workshop.write(&format!("app/node_modules/{record}")), 20);
+    let record = workshop.write_text(&format!("app/node_modules/{record}"), NPM_PROJECT);
+    set_age(&record, 20);
 }
 
 fn find_reason(workshop: &Workshop) -> Option<String> {

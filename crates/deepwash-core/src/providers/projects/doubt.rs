@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::time::{Duration, SystemTime};
 
 use super::candidate::Candidate;
@@ -5,6 +6,7 @@ use super::contents::{Contents, Installation};
 use super::git::GitAnswer;
 use crate::model::Size;
 use crate::platform::RunningPrograms;
+use crate::sanitize::escape_text;
 
 const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -38,6 +40,8 @@ pub enum Doubt {
     NoInstallRecord,
     #[error("files changed after the last install, and installing again would not restore them")]
     ChangedSinceInstall,
+    #[error("it holds '{}', which the install record does not name, so installing again may not bring it back", escape_text(.0))]
+    UnnamedPackage(OsString),
 }
 
 pub fn list_known_doubts(candidate: &Candidate, answer: &GitAnswer) -> Vec<Doubt> {
@@ -94,12 +98,14 @@ pub fn list_doubts_from_contents(
         Installation::ChangedSince => Some(Doubt::ChangedSinceInstall),
         Installation::NotApplicable | Installation::Untouched => None,
     };
+    let from_names = contents.unnamed_package.clone().map(Doubt::UnnamedPackage);
     is_partial
         .then_some(Doubt::PartlyUnreadable)
         .into_iter()
         .chain(from_age)
         .chain(contents.holds_repository.then_some(Doubt::RepositoryInside))
         .chain(from_installation)
+        .chain(from_names)
         .collect()
 }
 

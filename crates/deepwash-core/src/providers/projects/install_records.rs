@@ -1,41 +1,73 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
-use serde::Deserialize;
-use serde_json::{Map, Value};
+use super::npm_record::read_npm_packages;
+use super::pnpm_record::{add_hoisted_packages, read_pnpm_packages};
+use crate::platform::{Kind, metadata};
 
-use crate::platform::metadata;
-
-pub const NODE_RECORDS: &[&str] = &[
-    ".package-lock.json",
-    ".yarn-state.yml",
-    ".yarn-integrity",
-    ".modules.yaml",
-];
+const NPM_RECORD: &str = ".package-lock.json";
+const PNPM_STATE: &str = ".modules.yaml";
+const PNPM_RECORD: &str = ".pnpm/lock.yaml";
+pub const NODE_RECORDS: &[&str] = &[NPM_RECORD, ".yarn-state.yml", ".yarn-integrity", PNPM_STATE];
 const LARGEST_RECORD: u64 = 16 * 1024 * 1024;
 const PACKAGES_AT_THE_TOP: &str = "node_modules/";
 const PACKAGES_INSIDE: &str = "/node_modules/";
-const EXTRANEOUS: &str = "extraneous";
-const SIGNS_OF_NO_INSTALLATION: [&str; 6] =
-    [EXTRANEOUS, "link", "dev", "optional", "devOptional", "peer"];
-const PNPM_VERSION: &str = "lockfileVersion: '9.0'";
 
-pub fn read_installed_members(packages: &Path) -> HashSet<String> {
-    let present = NODE_RECORDS
-        .iter()
-        .filter(|record| metadata(&packages.join(record)).is_ok());
-    present
-        .map(|record| read_members_of(packages, record).unwrap_or_default())
-        .reduce(|members, others| &members & &others)
-        .unwrap_or_default()
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Form {
+    Any,
+    Link,
 }
 
-fn read_members_of(packages: &Path, record: &str) -> Option<HashSet<String>> {
-    match record {
-        ".package-lock.json" => read_npm_members(&read_text(&packages.join(record))?),
-        ".modules.yaml" => read_pnpm_members(&read_text(&packages.join(".pnpm/lock.yaml"))?),
+pub type NamedPackages = HashMap<String, HashMap<String, Form>>;
+
+#[derive(Debug)]
+pub struct InstallRecord {
+    file: &'static str,
+    packages_by_folder: NamedPackages,
+}
+
+impl InstallRecord {
+    pub fn read_all(packages: &Path) -> Vec<Self> {
+        let present = NODE_RECORDS
+            .iter()
+            .filter(|file| metadata(&packages.join(file)).is_ok());
+        present
+            .map(|file| Self {
+                file,
+                packages_by_folder: read_named_packages(packages, file).unwrap_or_default(),
+            })
+            .collect()
+    }
+
+    pub fn names_packages_at_the_top(&self) -> bool {
+        self.file == NPM_RECORD
+    }
+
+    pub fn knows_folder(&self, folder: &str) -> bool {
+        self.packages_by_folder.contains_key(folder)
+    }
+
+    pub fn names(&self, folder: &str, package: &str, kind: Kind) -> bool {
+        let packages = self.packages_by_folder.get(folder);
+        match packages.and_then(|packages| packages.get(package)) {
+            Some(Form::Any) => true,
+            Some(Form::Link) => kind == Kind::Symlink,
+            None => false,
+        }
+    }
+}
+
+fn read_named_packages(packages: &Path, file: &str) -> Option<NamedPackages> {
+    match file {
+        NPM_RECORD => read_npm_packages(&read_text(&packages.join(NPM_RECORD))?),
+        PNPM_STATE => {
+            let mut named = read_pnpm_packages(&read_text(&packages.join(PNPM_RECORD))?)?;
+            add_hoisted_packages(&mut named, &read_text(&packages.join(PNPM_STATE))?);
+            Some(named)
+        }
         _ => None,
     }
 }
@@ -50,66 +82,23 @@ fn read_text(record: &Path) -> Option<String> {
     (length as u64 <= LARGEST_RECORD).then_some(text)
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct NpmRecord {
-    lockfile_version: u32,
-    packages: HashMap<String, Map<String, Value>>,
+pub struct PackagePlace<'a> {
+    pub folder: &'a str,
+    pub name: &'a str,
+    pub is_directly_inside: bool,
 }
 
-pub fn read_npm_members(text: &str) -> Option<HashSet<String>> {
-    let record: NpmRecord = serde_json::from_str(text).ok()?;
-    if !matches!(record.lockfile_version, 2 | 3) {
-        return None;
+impl<'a> PackagePlace<'a> {
+    pub fn parse(place: &'a str) -> Option<Self> {
+        let (folder, inside) = match place.strip_prefix(PACKAGES_AT_THE_TOP) {
+            Some(inside) => ("", inside),
+            None => place.split_once(PACKAGES_INSIDE)?,
+        };
+        let deeper = inside.split_once(PACKAGES_INSIDE);
+        Some(Self {
+            folder,
+            name: deeper.map_or(inside, |(name, _)| name),
+            is_directly_inside: deeper.is_none(),
+        })
     }
-    let mut members = HashSet::new();
-    let mut changed_by_hand = HashSet::new();
-    let outside = record
-        .packages
-        .iter()
-        .filter(|(place, _)| !place.starts_with(PACKAGES_AT_THE_TOP));
-    for (place, entry) in outside {
-        match place.split_once(PACKAGES_INSIDE) {
-            Some((member, _)) if !is_denied(entry, EXTRANEOUS) => {
-                changed_by_hand.insert(member);
-            }
-            None if is_surely_installed(entry) => {
-                members.insert(place.as_str());
-            }
-            _ => {}
-        }
-    }
-    let untouched = members.difference(&changed_by_hand);
-    Some(untouched.map(ToString::to_string).collect())
-}
-
-fn is_surely_installed(entry: &Map<String, Value>) -> bool {
-    let mut signs = SIGNS_OF_NO_INSTALLATION.iter();
-    signs.all(|sign| is_denied(entry, sign))
-}
-
-fn is_denied(entry: &Map<String, Value>, sign: &str) -> bool {
-    let value = entry.get(sign);
-    value.is_none_or(|value| *value == Value::Bool(false))
-}
-
-pub fn read_pnpm_members(text: &str) -> Option<HashSet<String>> {
-    if text.lines().next() != Some(PNPM_VERSION) {
-        return None;
-    }
-    let importers = text.lines().skip_while(|line| *line != "importers:");
-    let entries = importers
-        .skip(1)
-        .take_while(|line| line.is_empty() || line.starts_with(' '));
-    Some(entries.filter_map(read_name_of_block).collect())
-}
-
-fn read_name_of_block(line: &str) -> Option<String> {
-    let name = line.strip_prefix("  ")?.strip_suffix(':')?;
-    let unquoted = name
-        .strip_prefix('\'')
-        .and_then(|name| name.strip_suffix('\''));
-    let name = unquoted.unwrap_or(name);
-    let is_plain = !name.starts_with([' ', '#', '"', '?']) && !name.contains('\'');
-    is_plain.then(|| name.to_string())
 }
