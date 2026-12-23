@@ -3,7 +3,7 @@ use std::path::Path;
 
 use tempfile::TempDir;
 
-use super::{OwnFileError, replace_file};
+use super::{OwnFileError, number_file, replace_file, rotate_files};
 use crate::platform::Dirs;
 
 fn make_dirs(sandbox: &Path) -> Dirs {
@@ -51,6 +51,10 @@ fn a_file_outside_the_own_folders_is_never_touched() {
             replace_file(&dirs, file, b"gone"),
             Err(OwnFileError::OutsideOwnFolders { .. })
         ));
+        assert!(matches!(
+            rotate_files(&dirs, file, 2),
+            Err(OwnFileError::OutsideOwnFolders { .. })
+        ));
     }
     assert_eq!(fs::read_to_string(&outside).unwrap(), "keep me");
 }
@@ -93,4 +97,24 @@ fn a_linked_file_keeps_its_link_and_permissions() {
     assert_eq!(fs::read_to_string(&target).unwrap(), "second");
     let mode = fs::metadata(&target).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o640);
+}
+
+#[test]
+fn rotation_drops_only_the_oldest_file() {
+    let sandbox = TempDir::new().unwrap();
+    let dirs = make_dirs(sandbox.path());
+    let file = dirs.state.join("journal.jsonl");
+    fs::create_dir_all(&dirs.state).unwrap();
+
+    for content in ["a", "b", "c", "d"] {
+        fs::write(&file, content).unwrap();
+        rotate_files(&dirs, &file, 3).unwrap();
+    }
+
+    assert_eq!(
+        list_names(&dirs.state),
+        ["journal.1.jsonl", "journal.2.jsonl"]
+    );
+    assert_eq!(fs::read_to_string(number_file(&file, 1)).unwrap(), "d");
+    assert_eq!(fs::read_to_string(number_file(&file, 2)).unwrap(), "c");
 }

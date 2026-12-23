@@ -38,6 +38,7 @@ Decisions that shape the code, and why:
 | A file with a name outside the measured folder counts as shared, not as recoverable | Removing the folder does not free it |
 | The walker keeps hard-linked files in many small tables | One large table grows in the memory of each thread in turn and is never given back |
 | Cached results are for display only | Removal always relies on a fresh check |
+| The journal writes each line at once but never forces it to disk | It survives a crash of the program, not a power cut, and removals stay fast |
 | Threads and channels everywhere; the async runtime stays inside the container provider | The container client needs it, nothing else does |
 | Objects are removed one by one, by identifier | What was previewed is exactly what goes |
 
@@ -99,7 +100,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - A feature works on the three systems, or says clearly that it is not available. It never fails silently.
 - What a system does not tell is `None`, never a guess. A folder listing on Windows leaves the owner and the link count undetermined; `metadata` on the path gives both, unless the system denies reading the owner. The gate refuses an item whose owner is undetermined. The walker reads the link count of large files and package stores only, and marks the size as estimated for the others.
 - `read_dir_meta` refuses a link, even written with a trailing slash, so resolve a folder given by the user before listing it. The walker needs resolved full paths too: it would miss a mount below a path that goes through a link. A mount skipped inside a folder leaves its size exact, so callers ask the mount table themselves. The mount table is loaded whole or not at all.
-- On Windows every small file enters the hard-link tables, because listings give no link count. Measuring several million files at once uses more memory than the budget: about 270 MB for 3 million, estimated and not measured.
+- On Windows every small file outside package stores enters the hard-link tables, because listings give no link count. Measuring several million files at once uses more memory than the budget: about 270 MB for 3 million, estimated and not measured.
 - Common traps: junctions on Windows are links; macOS and Windows ignore letter case; macOS privacy settings can hide a folder; bind mounts on Linux keep the same device; file names may not be valid Unicode.
 - On Windows the totals of `deepwash-bench` are file lengths, not allocated bytes, and a hard-linked file counts once per name.
 

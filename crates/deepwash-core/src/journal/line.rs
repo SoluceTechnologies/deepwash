@@ -1,0 +1,163 @@
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use super::Outcome;
+use crate::model::{DockerKind, Item, Method, Target, Tool};
+use crate::platform::{RawPath, encode_raw_path};
+
+pub(super) const LINE_VERSION: u32 = 1;
+pub(super) const PATH_KIND: &str = "path";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(super) enum Phase {
+    Begin,
+    End,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(super) enum OutcomeName {
+    Removed,
+    Trashed,
+    Skipped,
+    Failed,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub(super) struct Line {
+    pub version: u32,
+    pub time: u64,
+    pub run: String,
+    pub phase: Phase,
+    pub tool: String,
+    pub item: String,
+    pub group: String,
+    pub label: String,
+    pub kind: String,
+    pub target: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_raw: Option<RawPath>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<String>,
+    pub method: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<OutcomeName>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
+}
+
+impl Line {
+    pub(super) fn describe(run: &str, phase: Phase, item: &Item) -> Self {
+        let mut line = Self {
+            version: LINE_VERSION,
+            time: read_clock_in_milliseconds(),
+            run: run.to_string(),
+            phase,
+            tool: name_tool(item.tool).to_string(),
+            item: item.id.clone(),
+            group: item.group.clone(),
+            label: item.label.clone(),
+            kind: String::new(),
+            target: String::new(),
+            target_raw: None,
+            engine: None,
+            references: Vec::new(),
+            method: String::new(),
+            outcome: None,
+            reason: None,
+            bytes: None,
+        };
+        line.describe_target(&item.target);
+        line
+    }
+
+    pub(super) fn record_outcome(&mut self, outcome: &Outcome, bytes: u64) {
+        let (name, reason) = match outcome {
+            Outcome::Removed => (OutcomeName::Removed, None),
+            Outcome::Trashed => (OutcomeName::Trashed, None),
+            Outcome::Skipped(reason) => (OutcomeName::Skipped, Some(reason.clone())),
+            Outcome::Failed(reason) => (OutcomeName::Failed, Some(reason.clone())),
+        };
+        self.outcome = Some(name);
+        self.reason = reason;
+        self.bytes = Some(bytes);
+    }
+
+    pub(super) fn read_outcome(&self) -> Option<Outcome> {
+        let reason = || self.reason.clone().unwrap_or_default();
+        self.outcome.map(|name| match name {
+            OutcomeName::Removed => Outcome::Removed,
+            OutcomeName::Trashed => Outcome::Trashed,
+            OutcomeName::Skipped => Outcome::Skipped(reason()),
+            OutcomeName::Failed => Outcome::Failed(reason()),
+        })
+    }
+
+    fn describe_target(&mut self, target: &Target) {
+        let (kind, text, method) = match target {
+            Target::Path { path, method, .. } => {
+                if path.to_str().is_none() {
+                    self.target_raw = Some(encode_raw_path(path));
+                }
+                (
+                    PATH_KIND,
+                    path.to_string_lossy().into_owned(),
+                    name_method(*method),
+                )
+            }
+            Target::Docker {
+                engine,
+                kind,
+                id,
+                refs,
+            } => {
+                self.engine = Some(engine.clone());
+                self.references = refs.clone();
+                (name_docker_kind(*kind), id.clone(), "remove")
+            }
+        };
+        self.kind = kind.to_string();
+        self.target = text;
+        self.method = method.to_string();
+    }
+}
+
+fn read_clock_in_milliseconds() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+        })
+}
+
+fn name_tool(tool: Tool) -> &'static str {
+    match tool {
+        Tool::Docker => "docker",
+        Tool::Purge => "purge",
+    }
+}
+
+fn name_method(method: Method) -> &'static str {
+    match method {
+        Method::Delete => "delete",
+        Method::EmptyContents => "empty_contents",
+        Method::Trash => "trash",
+    }
+}
+
+fn name_docker_kind(kind: DockerKind) -> &'static str {
+    match kind {
+        DockerKind::Container => "container",
+        DockerKind::Image => "image",
+        DockerKind::Network => "network",
+        DockerKind::Volume => "volume",
+        DockerKind::BuildCache => "build_cache",
+        DockerKind::BuildRecords => "build_records",
+    }
+}

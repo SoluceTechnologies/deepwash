@@ -1,0 +1,125 @@
+use super::fixtures::{Sandbox, make_folder_item, make_image_item};
+use crate::journal::{Journal, Outcome};
+
+#[test]
+fn missing_journal_has_no_runs() {
+    let sandbox = Sandbox::new();
+
+    let history = sandbox.history();
+
+    assert!(history.runs.is_empty());
+    assert_eq!(history.unreadable_lines, 0);
+}
+
+#[test]
+fn begin_without_end_is_interrupted_in_history() {
+    let sandbox = Sandbox::new();
+    let done = make_folder_item("done", &sandbox.path("done"));
+    let cut = make_folder_item("cut", &sandbox.path("cut"));
+    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    journal.begin(&done).unwrap();
+    journal.end(&done, &Outcome::Removed, 5).unwrap();
+    journal.begin(&cut).unwrap();
+
+    let history = sandbox.history();
+
+    let items = &history.runs[0].items;
+    assert_eq!(items.len(), 2);
+    assert!(!items[0].is_interrupted());
+    assert_eq!(items[0].outcome, Some(Outcome::Removed));
+    assert_eq!(items[0].bytes, 5);
+    assert_eq!(items[0].path, Some(sandbox.path("done")));
+    assert!(items[1].is_interrupted());
+    assert_eq!(items[1].path, Some(sandbox.path("cut")));
+}
+
+#[test]
+fn every_outcome_is_read_back() {
+    let sandbox = Sandbox::new();
+    let outcomes = [
+        Outcome::Removed,
+        Outcome::Trashed,
+        Outcome::Skipped("in use".to_string()),
+        Outcome::Failed("denied\nby the system".to_string()),
+    ];
+    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    for (index, outcome) in outcomes.iter().enumerate() {
+        let item = make_image_item(&index.to_string());
+        journal.begin(&item).unwrap();
+        journal.end(&item, outcome, 0).unwrap();
+    }
+
+    let history = sandbox.history();
+
+    let read: Vec<_> = history.runs[0]
+        .items
+        .iter()
+        .map(|item| item.outcome.clone().unwrap())
+        .collect();
+    assert_eq!(read, outcomes);
+    assert_eq!(history.runs[0].items[0].path, None);
+    assert_eq!(history.runs[0].items[0].target, "sha256:abc");
+}
+
+#[test]
+fn runs_are_listed_newest_first() {
+    let sandbox = Sandbox::new();
+    for id in ["older", "newer"] {
+        let item = make_image_item(id);
+        Journal::open(&sandbox.dirs).unwrap().begin(&item).unwrap();
+    }
+
+    let history = sandbox.history();
+
+    let ids: Vec<_> = history
+        .runs
+        .iter()
+        .map(|run| run.items[0].id.as_str())
+        .collect();
+    assert_eq!(ids, ["newer", "older"]);
+    assert_ne!(history.runs[0].run, history.runs[1].run);
+}
+
+#[test]
+fn history_skips_a_corrupt_line() {
+    let sandbox = Sandbox::new();
+    sandbox.append_raw("not json\n{\"version\":9}\n\n");
+    let item = make_image_item("a");
+    Journal::open(&sandbox.dirs).unwrap().begin(&item).unwrap();
+
+    let history = sandbox.history();
+
+    assert_eq!(history.unreadable_lines, 2);
+    assert_eq!(history.runs.len(), 1);
+}
+
+#[test]
+fn a_line_cut_by_a_crash_does_not_swallow_the_next_one() {
+    let sandbox = Sandbox::new();
+    sandbox.append_raw("{\"version\":1,\"ti");
+    let item = make_image_item("a");
+    Journal::open(&sandbox.dirs).unwrap().begin(&item).unwrap();
+
+    let history = sandbox.history();
+
+    assert_eq!(history.unreadable_lines, 1);
+    assert_eq!(history.runs[0].items[0].id, "a");
+}
+
+#[cfg(any(unix, windows))]
+#[test]
+fn a_path_that_is_not_unicode_is_kept_without_loss() {
+    #[cfg(unix)]
+    let name: std::ffi::OsString = std::os::unix::ffi::OsStringExt::from_vec(vec![b'a', 0xff]);
+    #[cfg(windows)]
+    let name: std::ffi::OsString = std::os::windows::ffi::OsStringExt::from_wide(&[0x61, 0xd800]);
+    let sandbox = Sandbox::new();
+    let path = sandbox.path("parent").join(name);
+    let item = make_folder_item("a", &path);
+    Journal::open(&sandbox.dirs).unwrap().begin(&item).unwrap();
+
+    let history = sandbox.history();
+
+    assert_eq!(history.runs[0].items[0].path, Some(path));
+    assert!(sandbox.read_journal().contains("\"target_raw\""));
+}
