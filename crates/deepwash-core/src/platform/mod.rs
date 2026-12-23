@@ -22,13 +22,17 @@ use self::macos as system;
 use self::windows as system;
 
 pub use dirs::Dirs;
+pub(crate) use dirs::VariableLookup;
 pub use error::PlatformError;
 pub use metadata::{DirEntryMeta, Kind, Meta};
 pub use mounts::Mounts;
 pub(crate) use raw_path::RawPath;
+pub(crate) use system::resolve_path;
 
 #[cfg(test)]
 pub(crate) use mounts::Mount;
+#[cfg(test)]
+pub(crate) use system::normalize_for_comparison;
 
 #[cfg(unix)]
 pub use self::unix::{free_space, is_elevated_by_sudo, metadata, read_dir_meta};

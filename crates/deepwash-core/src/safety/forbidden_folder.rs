@@ -1,0 +1,153 @@
+use std::collections::HashSet;
+use std::fmt::{self, Display, Formatter};
+use std::path::{Path, PathBuf};
+
+use super::comparable_path::ComparablePath;
+use super::disk_place::{DiskIdentity, DiskPlace};
+use super::location::resolve_existing_part;
+use super::system::System;
+use crate::platform::metadata;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Reach {
+    Exact,
+    DirectContents,
+    Subtree,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Overlap {
+    Same,
+    Inside,
+    DirectlyInside,
+    Holds,
+}
+
+impl Display for Overlap {
+    fn fmt(&self, formatter: &mut Formatter) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Same => "is",
+            Self::Inside => "is inside",
+            Self::DirectlyInside => "is at the top level of",
+            Self::Holds => "contains",
+        })
+    }
+}
+
+#[derive(Debug)]
+pub(super) struct ForbiddenFolder {
+    system: System,
+    path: PathBuf,
+    reach: Reach,
+    places: Vec<ComparablePath>,
+    openings: Vec<ComparablePath>,
+    may_be_opened_whole: bool,
+    identities: HashSet<DiskIdentity>,
+    holders: HashSet<DiskIdentity>,
+}
+
+impl ForbiddenFolder {
+    pub fn new(system: System, path: PathBuf, reach: Reach) -> Self {
+        Self {
+            system,
+            places: vec![ComparablePath::new(system, &path)],
+            path: path.components().collect(),
+            reach,
+            openings: Vec::new(),
+            may_be_opened_whole: false,
+            identities: HashSet::new(),
+            holders: HashSet::new(),
+        }
+    }
+
+    pub fn open_for(self, openings: Vec<ComparablePath>, may_be_opened_whole: bool) -> Self {
+        Self {
+            openings,
+            may_be_opened_whole,
+            ..self
+        }
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn learn_from_disk(&mut self) {
+        let real_path = resolve_existing_part(&self.path);
+        self.places
+            .push(ComparablePath::new(self.system, &real_path));
+        for place in [&self.path, &real_path] {
+            self.identities.extend(read_identity(place));
+            self.holders
+                .extend(place.ancestors().skip(1).filter_map(read_identity));
+        }
+    }
+
+    pub fn find_overlap_by_path(&self, item: &ComparablePath) -> Option<Overlap> {
+        if self.is_open_for(item) {
+            return None;
+        }
+        self.places
+            .iter()
+            .find_map(|place| self.compare(place, item))
+    }
+
+    pub fn find_overlap_on_disk(
+        &self,
+        item: &ComparablePath,
+        found: &DiskPlace,
+    ) -> Option<Overlap> {
+        if self.is_open_for(item) {
+            None
+        } else if self.identities.contains(&found.own) {
+            Some(Overlap::Same)
+        } else if self.holders.contains(&found.own) {
+            Some(Overlap::Holds)
+        } else {
+            self.find_folder_above(found)
+        }
+    }
+
+    fn find_folder_above(&self, found: &DiskPlace) -> Option<Overlap> {
+        let mut folders_above = found.folders_above.iter();
+        match self.reach {
+            Reach::Exact => None,
+            Reach::DirectContents => folders_above
+                .next()
+                .is_some_and(|parent| self.identities.contains(parent))
+                .then_some(Overlap::DirectlyInside),
+            Reach::Subtree => folders_above
+                .any(|folder| self.identities.contains(folder))
+                .then_some(Overlap::Inside),
+        }
+    }
+
+    fn compare(&self, place: &ComparablePath, item: &ComparablePath) -> Option<Overlap> {
+        if place == item {
+            return Some(Overlap::Same);
+        }
+        if item.is_above(place) {
+            return Some(Overlap::Holds);
+        }
+        match self.reach {
+            Reach::Exact => None,
+            Reach::DirectContents => place
+                .is_directly_above(item)
+                .then_some(Overlap::DirectlyInside),
+            Reach::Subtree => place.is_above(item).then_some(Overlap::Inside),
+        }
+    }
+
+    fn is_open_for(&self, item: &ComparablePath) -> bool {
+        self.openings.iter().any(|opening| {
+            opening.is_same_or_above(item)
+                && self.places.iter().any(|place| {
+                    place.is_above(opening) || (self.may_be_opened_whole && place == opening)
+                })
+        })
+    }
+}
+
+fn read_identity(path: &Path) -> Option<DiskIdentity> {
+    Some(metadata(path).ok()?.identity.into())
+}

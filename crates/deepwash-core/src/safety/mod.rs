@@ -1,0 +1,27 @@
+mod cleared;
+mod comparable_path;
+mod disk_place;
+mod error;
+mod forbidden_folder;
+mod gate;
+mod guard;
+mod location;
+mod protected;
+mod refusal;
+mod sandbox;
+mod spelling;
+mod system;
+
+pub use cleared::Cleared;
+pub use error::GateError;
+pub use forbidden_folder::Overlap;
+pub use gate::Gate;
+pub use guard::Guard;
+pub use refusal::Refusal;
+
+#[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "tests replace a folder inside their own temporary folder"
+)]
+mod tests;

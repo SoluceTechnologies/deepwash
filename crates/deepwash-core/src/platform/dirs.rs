@@ -7,7 +7,7 @@ use super::system::{locate_dirs, resolve_path};
 
 pub(super) const OWN_FOLDER_NAME: &str = "deepwash";
 
-pub(super) type VariableLookup<'a> = &'a dyn Fn(&str) -> Option<OsString>;
+pub(crate) type VariableLookup<'a> = &'a dyn Fn(&str) -> Option<OsString>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Dirs {

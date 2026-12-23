@@ -1,0 +1,111 @@
+use std::io;
+use std::path::{Path, PathBuf};
+
+use super::Overlap;
+use crate::model::Tool;
+use crate::sanitize::clean_text;
+
+#[non_exhaustive]
+#[derive(Debug, thiserror::Error)]
+pub enum Refusal {
+    #[error("'{}' is not available: {}", clean(.label), clean(.reason))]
+    NotAvailable { label: String, reason: String },
+    #[error(
+        "'{}' went through the wrong check. This is a defect in Deepwash, please report it",
+        clean(.label)
+    )]
+    WrongTarget { label: String },
+    #[error("'{}' is not a full path. Deepwash only removes what it can locate exactly", show(.path))]
+    NotAbsolute { path: PathBuf },
+    #[error("'{}' contains '..', so it may lead somewhere else", show(.path))]
+    Traversal { path: PathBuf },
+    #[error("'{}' contains a control character. Rename it, then scan again", show(.path))]
+    ControlCharacter { path: PathBuf },
+    #[error("'{}' {problem}, so Windows may read it as something else", show(.path))]
+    AmbiguousName {
+        path: PathBuf,
+        problem: &'static str,
+    },
+    #[error(
+        "the folder holding '{}' cannot be reached: {source}. Check that it still exists and that you can open it",
+        show(.path)
+    )]
+    UnresolvedParent { path: PathBuf, source: io::Error },
+    #[error("'{}' cannot be read: {source}. Check that you can open it", show(.path))]
+    Unreadable { path: PathBuf, source: io::Error },
+    #[error("'{}' no longer exists", show(.path))]
+    Gone { path: PathBuf },
+    #[error(
+        "'{}' is a link that its folder does not list under this name. Scan again",
+        show(.path)
+    )]
+    UnlistedLink { path: PathBuf },
+    #[error("'{}' {overlap} '{}', which Deepwash never removes", show(.path), show(.folder))]
+    Protected {
+        path: PathBuf,
+        folder: PathBuf,
+        overlap: Overlap,
+    },
+    #[error(
+        "'{}' is on a network share, which may be another name of a protected folder. Clean it on the computer that holds it",
+        show(.path)
+    )]
+    OtherShare { path: PathBuf },
+    #[error(
+        "the scanned folder '{}' cannot be reached: {source}. Check that it still exists and that you can open it",
+        show(.root)
+    )]
+    UnresolvedRoot { root: PathBuf, source: io::Error },
+    #[error("'{}' is not inside the scanned folder '{}'", show(.path), show(.root))]
+    OutsideRoot { path: PathBuf, root: PathBuf },
+    #[error("'{}' is no longer what the scan found. Scan again to see its new content", show(.path))]
+    Replaced { path: PathBuf },
+    #[error(
+        "another filesystem is mounted at '{}', so '{}' was left alone. Unmount it first",
+        show(.mount),
+        show(.path)
+    )]
+    MountInside { path: PathBuf, mount: PathBuf },
+    #[error("'{}' belongs to another user", show(.path))]
+    NotOwner { path: PathBuf },
+    #[error("the owner of '{}' cannot be determined, so it may not be yours", show(.path))]
+    UndeterminedOwner { path: PathBuf },
+    #[error(
+        "'{}' is neither an ordinary file, a folder nor a link, so another program may manage it",
+        show(.path)
+    )]
+    UnknownKind { path: PathBuf },
+    #[error("'{}' is not a folder, so it has no contents to empty", show(.path))]
+    NotAFolder { path: PathBuf },
+    #[error(
+        "'{}' was left alone, because no check is registered for {tool:?}. This is a defect in Deepwash, please report it",
+        show(.path)
+    )]
+    NoGuard { path: PathBuf, tool: Tool },
+    #[error("'{}' was left alone: {}", clean(.label), clean(.reason))]
+    Guard { label: String, reason: String },
+    #[error(
+        "'{}' {overlap} '{}', which is in your keep list. Remove it from 'keep' in the config file if it may go",
+        show(.path),
+        show(.folder)
+    )]
+    Kept {
+        path: PathBuf,
+        folder: PathBuf,
+        overlap: Overlap,
+    },
+    #[error(
+        "'{}' is outside '{}', the only folder DEEPWASH_SANDBOX allows. Unset it to work elsewhere",
+        clean(.label),
+        show(.sandbox)
+    )]
+    OutsideSandbox { label: String, sandbox: PathBuf },
+}
+
+fn show(path: &Path) -> String {
+    clean_text(path.as_os_str())
+}
+
+fn clean(text: &str) -> String {
+    clean_text(text.as_ref())
+}

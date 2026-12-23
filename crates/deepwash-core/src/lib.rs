@@ -4,6 +4,7 @@ pub mod journal;
 pub mod model;
 pub mod platform;
 pub mod run_lock;
+pub mod safety;
 pub mod sanitize;
 pub mod scan;
 pub mod units;
