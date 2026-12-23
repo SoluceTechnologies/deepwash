@@ -69,11 +69,9 @@ fn a_repository_with_200_candidates_is_asked_once_for_each_question() {
     });
 }
 
-#[test]
-fn an_unanswered_question_about_ignored_files_ticks_nothing() {
-    let script = r#"case "$*" in *check-ignore*) echo broken >&2; exit 1 ;; esac"#;
-    let name = "an_unanswered_question_about_ignored_files_ticks_nothing";
-    run_with_git(name, script, |_| {
+fn assert_nothing_is_ticked_without_an_answer(test_name: &str, question: &str) {
+    let script = format!(r#"case "$*" in *{question}*) echo broken >&2; exit 1 ;; esac"#);
+    run_with_git(test_name, &script, |_| {
         let workshop = Workshop::new();
         write_ignored_project(&workshop, "app");
         let found = workshop.scan();
@@ -82,6 +80,18 @@ fn an_unanswered_question_about_ignored_files_ticks_nothing() {
         let refusal = workshop.ask_guard(found.get(&workshop, "app/target"));
         assert!(refusal.unwrap_err().contains("broken"));
     });
+}
+
+#[test]
+fn an_unanswered_question_about_ignored_files_ticks_nothing() {
+    let name = "an_unanswered_question_about_ignored_files_ticks_nothing";
+    assert_nothing_is_ticked_without_an_answer(name, "check-ignore");
+}
+
+#[test]
+fn an_unanswered_question_about_tracked_files_ticks_nothing() {
+    let name = "an_unanswered_question_about_tracked_files_ticks_nothing";
+    assert_nothing_is_ticked_without_an_answer(name, "ls-files");
 }
 
 #[test]
