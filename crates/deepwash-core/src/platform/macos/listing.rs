@@ -5,7 +5,8 @@ use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
-use rustix::fs::{CWD, Mode, fstat, fstatfs, openat};
+use rustix::fs::{CWD, Mode, StatFs, fstat, fstatfs, openat};
+use rustix::io::Errno;
 
 use super::mounts::read_text;
 use crate::model::FileIdentity;
@@ -51,7 +52,7 @@ pub fn read_dir_meta(
     }
     let folder = remove_trailing_separator(folder);
     let opened_folder = open_folder(&folder)?;
-    if !has_trusted_bulk_listing(&opened_folder)? {
+    if !has_trusted_bulk_listing(fstatfs(&opened_folder)) {
         return list_one_by_one(opened_folder, each);
     }
     match list_in_bulk(&opened_folder, each)? {
@@ -73,12 +74,10 @@ fn open_folder(folder: &Path) -> io::Result<File> {
         })
 }
 
-fn has_trusted_bulk_listing(folder: &File) -> io::Result<bool> {
-    let filesystem = fstatfs(folder)?;
-    Ok(is_trusted_filesystem(
-        &read_text(&filesystem.f_fstypename),
-        filesystem.f_flags,
-    ))
+fn has_trusted_bulk_listing(filesystem: Result<StatFs, Errno>) -> bool {
+    filesystem.is_ok_and(|filesystem| {
+        is_trusted_filesystem(&read_text(&filesystem.f_fstypename), filesystem.f_flags)
+    })
 }
 
 fn is_trusted_filesystem(name: &[u8], flags: u32) -> bool {

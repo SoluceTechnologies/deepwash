@@ -6,6 +6,8 @@ use std::os::unix::fs::{PermissionsExt, symlink};
 use std::os::unix::net::UnixListener;
 use std::path::Path;
 
+use rustix::fs::{fstat, fstatfs};
+use rustix::io::Errno;
 use rustix::process::geteuid;
 use tempfile::TempDir;
 
@@ -123,8 +125,8 @@ fn files_and_links_need_no_direct_read() {
     fs::write(sandbox.path().join("file"), "content").unwrap();
     symlink("file", sandbox.path().join("link")).unwrap();
     let folder = open_folder(sandbox.path()).unwrap();
-    assert!(has_trusted_bulk_listing(&folder).unwrap());
-    let device = rustix::fs::fstat(&folder).unwrap().st_dev;
+    assert!(has_trusted_bulk_listing(fstatfs(&folder)));
+    let device = fstat(&folder).unwrap().st_dev;
     let mut listed = 0;
     let outcome = visit_entries(
         &mut |buffer| read_next_entries(&folder, buffer),
@@ -154,6 +156,11 @@ fn a_folder_without_read_permission_is_an_error() {
     let error = super::read_dir_meta(&locked, &mut |_| panic!("nothing should be listed"));
     fs::set_permissions(&locked, Permissions::from_mode(0o700)).unwrap();
     assert_eq!(error.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+}
+
+#[test]
+fn a_filesystem_that_cannot_be_described_is_not_trusted() {
+    assert!(!has_trusted_bulk_listing(Err(Errno::IO)));
 }
 
 #[test]
