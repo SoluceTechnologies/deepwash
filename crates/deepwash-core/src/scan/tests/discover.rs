@@ -2,8 +2,12 @@ use std::sync::Mutex;
 
 use tempfile::TempDir;
 
-use super::fixtures::{discover_everything, link_to_folder, start_walker, write_file};
+use super::fixtures::{
+    discover_everything, enter, link_to_folder, list_folder_names, start_walker, without_context,
+    write_file,
+};
 use crate::model::CancelToken;
+use crate::scan::NextFolders;
 
 #[test]
 fn only_chosen_folders_are_entered() {
@@ -16,16 +20,15 @@ fn only_chosen_folders_are_entered() {
     let visited = Mutex::new(Vec::new());
 
     let discovery = start_walker().discover(
-        &[root.to_path_buf()],
+        without_context(&[root.to_path_buf()]),
         &CancelToken::new(),
-        &|folder, listing| {
+        &|folder, listing, ()| {
             visited
                 .lock()
                 .unwrap()
                 .push((folder.to_path_buf(), listing.len()));
-            ["chosen", "chosen", "link", "plain-file", "missing", ".."]
-                .map(Into::into)
-                .to_vec()
+            let names = ["chosen", "chosen", "link", "plain-file", "missing", ".."];
+            enter(names.map(Into::into).to_vec())
         },
     );
 
@@ -54,4 +57,34 @@ fn root_that_cannot_be_listed_is_counted_and_never_shown_as_empty() {
     let (discovery, visited) = discover_everything(&start_walker(), &[missing]);
     assert_eq!(discovery.unreadable_folders, 1);
     assert!(visited.is_empty());
+}
+
+#[test]
+fn a_folder_hands_its_context_to_its_subfolders_only() {
+    let sandbox = TempDir::new().unwrap();
+    let root = sandbox.path();
+    write_file(&root.join("left/inner/file"), 1);
+    write_file(&root.join("right/file"), 1);
+    let received = Mutex::new(Vec::new());
+
+    start_walker().discover(
+        vec![(root.to_path_buf(), "start".to_string())],
+        &CancelToken::new(),
+        &|folder, listing, context| {
+            let name = folder.file_name().unwrap().to_string_lossy();
+            received.lock().unwrap().push(context.clone());
+            NextFolders {
+                names: list_folder_names(listing),
+                context: if folder == root {
+                    context.clone()
+                } else {
+                    format!("{context}/{name}")
+                },
+            }
+        },
+    );
+
+    let mut received = received.into_inner().unwrap();
+    received.sort();
+    assert_eq!(received, ["start", "start", "start", "start/left"]);
 }

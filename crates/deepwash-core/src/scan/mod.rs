@@ -8,7 +8,7 @@ mod measure;
 mod totals;
 mod walker;
 
-pub use discover::{Discovery, FolderChooser};
+pub use discover::{Discovery, FolderChooser, NextFolders};
 pub use error::WalkerError;
 pub use measure::Measured;
 pub(crate) use measure::Sight;

@@ -1,17 +1,16 @@
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::thread;
-
 use super::order::split_into_waves;
 use super::overlap::SelectedPlaces;
 use super::recorder::Recorder;
 use crate::exec::{RemovalError, remove_path};
 use crate::journal::Outcome;
 use crate::model::{Item, Method, Target};
+use crate::parallel::share_between_threads;
 use crate::platform::metadata;
 use crate::safety::{Gate, Refusal};
 use crate::scan::Walker;
 
 pub const ITEMS_AT_ONCE: usize = 8;
+const THREAD_NAME: &str = "deepwash-remove";
 
 pub fn remove_path_items(items: &[&Item], gate: &Gate, walker: &Walker, recorder: &Recorder) {
     let waves = split_into_waves(items);
@@ -23,32 +22,11 @@ pub fn remove_path_items(items: &[&Item], gate: &Gate, walker: &Walker, recorder
     };
     let mut first_index = 0;
     for wave in &waves {
-        remove_at_once(wave, &|position, item| {
+        share_between_threads(wave, ITEMS_AT_ONCE, THREAD_NAME, &|position, item| {
             remove_at(first_index + position, item);
         });
         first_index += wave.len();
     }
-}
-
-fn remove_at_once(items: &[&Item], remove: &(impl Fn(usize, &Item) + Sync)) {
-    let next_position = AtomicUsize::new(0);
-    let remove_until_none_is_left = || {
-        loop {
-            let position = next_position.fetch_add(1, Ordering::Relaxed);
-            let Some(item) = items.get(position) else {
-                return;
-            };
-            remove(position, item);
-        }
-    };
-    thread::scope(|scope| {
-        for _ in 1..ITEMS_AT_ONCE.min(items.len()) {
-            let _ = thread::Builder::new()
-                .name("deepwash-remove".into())
-                .spawn_scoped(scope, remove_until_none_is_left);
-        }
-        remove_until_none_is_left();
-    });
 }
 
 fn remove_path_item(item: &Item, gate: &Gate, walker: &Walker) -> Result<u64, Outcome> {

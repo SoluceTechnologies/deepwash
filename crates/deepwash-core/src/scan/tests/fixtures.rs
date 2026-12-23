@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::model::{CancelToken, Size};
 use crate::platform::{DirEntryMeta, Kind, Mount, Mounts, metadata};
-use crate::scan::{Discovery, Measured, Walker};
+use crate::scan::{Discovery, Measured, NextFolders, Walker};
 
 pub const ONE_MEGABYTE: usize = 1 << 20;
 
@@ -75,12 +75,24 @@ pub fn list_folder_names(listing: &[DirEntryMeta]) -> Vec<OsString> {
         .collect()
 }
 
+pub fn without_context(roots: &[PathBuf]) -> Vec<(PathBuf, ())> {
+    roots.iter().map(|root| (root.clone(), ())).collect()
+}
+
+pub fn enter(names: Vec<OsString>) -> NextFolders<()> {
+    NextFolders { names, context: () }
+}
+
 pub fn discover_everything(walker: &Walker, roots: &[PathBuf]) -> (Discovery, Vec<PathBuf>) {
     let visited = Mutex::new(Vec::new());
-    let discovery = walker.discover(roots, &CancelToken::new(), &|folder, listing| {
-        visited.lock().unwrap().push(folder.to_path_buf());
-        list_folder_names(listing)
-    });
+    let discovery = walker.discover(
+        without_context(roots),
+        &CancelToken::new(),
+        &|folder, listing, ()| {
+            visited.lock().unwrap().push(folder.to_path_buf());
+            enter(list_folder_names(listing))
+        },
+    );
     let mut visited = visited.into_inner().unwrap();
     visited.sort();
     (discovery, visited)

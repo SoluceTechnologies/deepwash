@@ -9,6 +9,7 @@ pub mod sanitize;
 pub mod scan;
 pub mod units;
 
+mod parallel;
 mod selection;
 #[cfg(test)]
 mod test_dirs;

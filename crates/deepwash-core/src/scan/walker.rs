@@ -39,11 +39,11 @@ impl Walker {
         measure(&self.pool, mounts, path, cancel, look)
     }
 
-    pub fn discover(
+    pub fn discover<Context: Clone + Send + Sync>(
         &self,
-        roots: &[PathBuf],
+        roots: Vec<(PathBuf, Context)>,
         cancel: &CancelToken,
-        choose_folders: &FolderChooser,
+        choose_folders: &FolderChooser<Context>,
     ) -> Discovery {
         discover(&self.pool, &self.mounts, roots, cancel, choose_folders)
     }

@@ -6,7 +6,8 @@ use rayon::ThreadPoolBuilder;
 use tempfile::TempDir;
 
 use super::fixtures::{
-    list_folder_names, measure, start_walker, start_walker_with_threads, write_file,
+    enter, list_folder_names, measure, start_walker, start_walker_with_threads, without_context,
+    write_file,
 };
 use crate::model::CancelToken;
 
@@ -50,11 +51,11 @@ fn walker_works_from_the_discovery_callback_of_another_walker() {
     let results = Mutex::new(Vec::new());
 
     start_walker_with_threads(CALLER_THREADS).discover(
-        std::slice::from_ref(&root),
+        without_context(std::slice::from_ref(&root)),
         &CancelToken::new(),
-        &|folder, listing| {
+        &|folder, listing, ()| {
             if folder == root {
-                return list_folder_names(listing);
+                return enter(list_folder_names(listing));
             }
             every_thread_is_in_the_callback.wait();
             let measured = measuring_walker.measure(folder, &CancelToken::new());
@@ -62,7 +63,7 @@ fn walker_works_from_the_discovery_callback_of_another_walker() {
                 .lock()
                 .unwrap()
                 .push((folder.to_path_buf(), measured));
-            Vec::new()
+            enter(Vec::new())
         },
     );
 

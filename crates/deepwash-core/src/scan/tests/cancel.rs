@@ -2,7 +2,9 @@ use std::sync::Mutex;
 
 use tempfile::TempDir;
 
-use super::fixtures::{list_folder_names, start_walker, sum_allocated, write_file};
+use super::fixtures::{
+    enter, list_folder_names, start_walker, sum_allocated, without_context, write_file,
+};
 use crate::model::{CancelToken, Size};
 
 #[test]
@@ -30,12 +32,12 @@ fn cancelling_during_discovery_stops_new_folders_from_being_entered() {
     let visited = Mutex::new(Vec::new());
 
     start_walker().discover(
-        &[sandbox.path().to_path_buf()],
+        without_context(&[sandbox.path().to_path_buf()]),
         &cancel,
-        &|folder, listing| {
+        &|folder, listing, ()| {
             visited.lock().unwrap().push(folder.to_path_buf());
             cancel.cancel();
-            list_folder_names(listing)
+            enter(list_folder_names(listing))
         },
     );
 
