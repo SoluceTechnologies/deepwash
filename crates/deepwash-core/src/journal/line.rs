@@ -119,7 +119,7 @@ impl Line {
                 ..
             } => {
                 self.engine = Some(engine.clone());
-                self.references = refs.clone();
+                self.references = refs.iter().cloned().collect();
                 (name_docker_kind(*kind), id.clone(), "remove")
             }
         };

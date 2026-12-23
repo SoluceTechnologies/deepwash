@@ -100,3 +100,24 @@ fn a_volume_that_is_gone_is_skipped() {
     assert!(applied.explain_skip("data").contains("no longer exists"));
     assert!(engine.list_removals().is_empty());
 }
+
+#[test]
+fn an_image_that_gained_a_name_since_the_scan_keeps_every_name() {
+    let list_tags = |names: &[&str]| names.iter().map(ToString::to_string).collect();
+    let engine = FakeEngine {
+        new_tags: list_tags(&["app:3", "app:new", "app:1", "app:2"]),
+        ..FakeEngine::default()
+    };
+    let applied = list_tagged_image().apply_with_engine(&engine);
+    let reason = applied.explain_skip(TAGGED_IMAGE);
+    assert!(reason.contains("no longer what the scan found"), "{reason}");
+    assert_eq!(applied.report.reported_bytes, 0);
+    assert!(engine.list_removals().is_empty());
+
+    let engine = FakeEngine {
+        new_tags: list_tags(&["app:3", "app:2", "app:1"]),
+        ..FakeEngine::default()
+    };
+    let applied = list_tagged_image().apply_with_engine(&engine);
+    assert_eq!(applied.report.removed, 1);
+}

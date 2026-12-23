@@ -1,6 +1,7 @@
+use std::collections::BTreeSet;
 use std::time::Duration;
 
-use super::{EngineError, EngineOps, FoundImage};
+use super::{EngineError, EngineOps};
 use crate::model::{DockerKind, Target};
 use crate::safety::{Cleared, Refusal};
 use crate::sanitize::clean_text;
@@ -43,7 +44,7 @@ pub fn remove_object(
     };
     match kind {
         DockerKind::Container => engine.remove_container(id, NEVER_FORCED)?,
-        DockerKind::Image if references.is_empty() => remove_image_without_name(engine, id)?,
+        DockerKind::Image if references.is_empty() => remove_reference(engine, id, id, references)?,
         DockerKind::Image => remove_every_reference(engine, id, references)?,
         DockerKind::Network => engine.remove_network(id)?,
         DockerKind::Volume => {
@@ -59,10 +60,10 @@ pub fn remove_object(
 fn remove_every_reference(
     engine: &dyn EngineOps,
     id: &str,
-    references: &[String],
+    references: &BTreeSet<String>,
 ) -> Result<(), ObjectError> {
     for (index, reference) in references.iter().enumerate() {
-        remove_reference(engine, id, reference).map_err(|cause| {
+        remove_reference(engine, id, reference, references).map_err(|cause| {
             if index == 0 {
                 return cause;
             }
@@ -75,30 +76,21 @@ fn remove_every_reference(
     Ok(())
 }
 
-fn remove_reference(engine: &dyn EngineOps, id: &str, reference: &str) -> Result<(), ObjectError> {
-    check_same_image(engine, id, reference)?;
-    Ok(engine.remove_image_ref(reference)?)
-}
-
-fn remove_image_without_name(engine: &dyn EngineOps, id: &str) -> Result<(), ObjectError> {
-    let found = check_same_image(engine, id, id)?;
-    if !found.tags.is_empty() {
-        return Err(Refusal::EngineObjectReplaced { label: id.into() }.into());
-    }
-    Ok(engine.remove_image_ref(id)?)
-}
-
-fn check_same_image(
+fn remove_reference(
     engine: &dyn EngineOps,
     id: &str,
-    name: &str,
-) -> Result<FoundImage, ObjectError> {
-    let label = name.to_string();
-    match engine.find_image(name)? {
-        None => Err(Refusal::EngineObjectGone { label }.into()),
-        Some(found) if found.id != id => Err(Refusal::EngineObjectReplaced { label }.into()),
-        Some(found) => Ok(found),
+    reference: &str,
+    shown_references: &BTreeSet<String>,
+) -> Result<(), ObjectError> {
+    let label = reference.to_string();
+    let Some(found) = engine.find_image(reference)? else {
+        return Err(Refusal::EngineObjectGone { label }.into());
+    };
+    let has_new_name = found.tags.iter().any(|tag| !shown_references.contains(tag));
+    if found.id != id || has_new_name {
+        return Err(Refusal::EngineObjectReplaced { label }.into());
     }
+    Ok(engine.remove_image_ref(reference)?)
 }
 
 fn check_same_volume(

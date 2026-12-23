@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use crate::model::{
     DockerKind, Item, Plan, Risk, Selection, SelectionError, Size, State, Target, Tool,
 };
@@ -13,7 +15,7 @@ pub fn build_item(id: &str) -> Item {
             engine: "engine".into(),
             kind: DockerKind::Image,
             id: id.into(),
-            refs: Vec::new(),
+            refs: BTreeSet::new(),
             created: None,
         },
         size: Size::Exact(1),

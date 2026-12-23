@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::time::SystemTime;
 
@@ -15,7 +16,7 @@ pub struct FileIdentity {
     pub created: Option<SystemTime>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DockerKind {
     Container,
     Image,
@@ -37,7 +38,7 @@ pub enum Target {
         engine: String,
         kind: DockerKind,
         id: String,
-        refs: Vec<String>,
+        refs: BTreeSet<String>,
         created: Option<String>,
     },
 }
