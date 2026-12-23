@@ -166,3 +166,60 @@ fn a_link_to_a_missing_file_is_broken() {
         Some(ConfigError::Unreadable { .. })
     ));
 }
+
+fn assert_unreadable(sandbox: &Sandbox) {
+    let loaded = load(&sandbox.dirs);
+
+    assert!(
+        matches!(loaded.broken, Some(ConfigError::Unreadable { .. })),
+        "{:?}",
+        loaded.broken
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_config_folder_that_is_a_link_to_nothing_is_broken() {
+    let sandbox = Sandbox::new();
+    std::os::unix::fs::symlink(sandbox.path("gone"), &sandbox.dirs.config).unwrap();
+
+    assert_unreadable(&sandbox);
+}
+
+#[test]
+fn a_file_in_place_of_the_config_folder_is_broken() {
+    let sandbox = Sandbox::new();
+    fs::write(&sandbox.dirs.config, "").unwrap();
+
+    assert_unreadable(&sandbox);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_config_folder_below_a_closed_folder_is_broken() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut sandbox = Sandbox::new();
+    let closed = sandbox.path("closed");
+    sandbox.dirs.config = closed.join("config");
+    fs::create_dir(&closed).unwrap();
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o000)).unwrap();
+    let is_really_closed = fs::read_dir(&closed).is_err();
+
+    if is_really_closed {
+        assert_unreadable(&sandbox);
+    }
+
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+#[test]
+fn a_config_folder_missing_on_several_levels_gives_defaults() {
+    let mut sandbox = Sandbox::new();
+    sandbox.dirs.config = sandbox.path("not").join("yet").join("config");
+
+    let loaded = load(&sandbox.dirs);
+
+    assert!(loaded.broken.is_none(), "{:?}", loaded.broken);
+    assert_eq!(loaded.config, Config::default());
+}

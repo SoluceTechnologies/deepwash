@@ -42,5 +42,15 @@ pub(super) fn read_text(file: &Path) -> Result<String, ConfigError> {
 }
 
 fn is_missing(file: &Path, error: &io::Error) -> bool {
-    error.kind() == io::ErrorKind::NotFound && fs::symlink_metadata(file).is_err()
+    if error.kind() != io::ErrorKind::NotFound {
+        return false;
+    }
+    for path in file.ancestors() {
+        match fs::symlink_metadata(path) {
+            Ok(_) => return path != file && fs::metadata(path).is_ok_and(|found| found.is_dir()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(_) => return false,
+        }
+    }
+    false
 }
