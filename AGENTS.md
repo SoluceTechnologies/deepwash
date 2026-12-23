@@ -88,12 +88,14 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - A test name states the expected behaviour: `running_container_is_never_removed`. Check what must stay as well as what must go.
 - Tests never touch the real home folder or a real container engine. Use temporary folders and fakes. `DEEPWASH_SANDBOX` makes the gate refuse everything outside one folder.
 - Keep decisions in pure functions, so that they are tested without a disk, an engine or a terminal.
+- The totals walk of `deepwash-bench` stays independent of the walker it will test: they share no code.
 
 ## Platforms
 
 - Platform code stays in `platform/`. Keep `unsafe` blocks inside small functions there that expose a safe interface.
 - A feature works on the three systems, or says clearly that it is not available. It never fails silently.
 - Common traps: Windows gives no link count when listing a folder, and junctions are links; macOS and Windows ignore letter case; macOS privacy settings can hide a folder; bind mounts on Linux keep the same device; file names may not be valid Unicode.
+- On Windows the totals of `deepwash-bench` are file lengths, not allocated bytes, and a hard-linked file counts once per name.
 
 ## Performance
 
