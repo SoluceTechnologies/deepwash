@@ -8,7 +8,9 @@ use super::fixtures::{
     with_method,
 };
 use crate::model::{DockerKind, FileIdentity, Item, Method, State, Target};
+use crate::safety::link_names::LinkNames;
 use crate::safety::location::locate;
+use crate::safety::system::System;
 use crate::safety::{Cleared, Refusal};
 
 const LONGER_THAN_A_COARSE_CLOCK_TICK: Duration = Duration::from_millis(20);
@@ -209,7 +211,7 @@ fn only_an_owner_known_to_be_me_is_accepted() {
     let gate = home.open_gate();
     let item = home.describe(&folder);
     let check_owned = |owner_is_me| {
-        let mut location = locate(&folder).unwrap();
+        let mut location = locate(&folder, &LinkNames::new(System::CURRENT)).unwrap();
         location.meta.owner_is_me = owner_is_me;
         gate.check_location(&item, location)
     };

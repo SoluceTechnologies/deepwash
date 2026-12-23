@@ -3,7 +3,7 @@ mod error;
 mod folder;
 mod link_count;
 mod linked_files;
-mod locking;
+pub(crate) mod locking;
 mod measure;
 mod totals;
 mod walker;

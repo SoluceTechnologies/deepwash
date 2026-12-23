@@ -1,10 +1,10 @@
-use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use super::Refusal;
 use super::disk_place::DiskPlace;
 use super::link_chain::list_spellings;
+use super::link_names::{LinkNames, list_names};
 use super::spelling::check_spelling;
 use super::system::System;
 use crate::platform::{Kind, Meta, metadata, resolve_path};
@@ -17,10 +17,10 @@ pub(super) struct Location {
     pub place: DiskPlace,
 }
 
-pub(super) fn locate(path: &Path) -> Result<Location, Refusal> {
+pub(super) fn locate(path: &Path, link_names: &LinkNames) -> Result<Location, Refusal> {
     check_spelling(System::CURRENT, path)?;
     let mut spellings = list_item_spellings(path)?;
-    let (real_path, meta) = find_real_path(path)?;
+    let (real_path, meta) = find_real_path(path, link_names)?;
     check_spelling(System::CURRENT, &real_path)?;
     let place = DiskPlace::observe(&real_path, &meta)
         .map_err(|source| explain_read_error(&real_path, source))?;
@@ -78,7 +78,7 @@ fn refuse_parent(path: &Path, source: io::Error) -> Refusal {
     }
 }
 
-fn find_real_path(path: &Path) -> Result<(PathBuf, Meta), Refusal> {
+fn find_real_path(path: &Path, link_names: &LinkNames) -> Result<(PathBuf, Meta), Refusal> {
     let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
         return Err(Refusal::Protected {
             path: path.to_path_buf(),
@@ -91,7 +91,7 @@ fn find_real_path(path: &Path) -> Result<(PathBuf, Meta), Refusal> {
     let read_meta = |path: &Path| metadata(path).map_err(|source| explain_read_error(path, source));
     let meta = read_meta(&candidate)?;
     if meta.kind == Kind::Symlink {
-        check_link_is_listed(&real_parent, &candidate)?;
+        check_link_is_listed(&candidate, link_names)?;
         return Ok((candidate, meta));
     }
     let real_path =
@@ -102,11 +102,10 @@ fn find_real_path(path: &Path) -> Result<(PathBuf, Meta), Refusal> {
     Ok((real_path, meta))
 }
 
-fn check_link_is_listed(parent: &Path, link: &Path) -> Result<(), Refusal> {
-    let entries = fs::read_dir(parent).map_err(|source| explain_read_error(parent, source))?;
-    let is_listed = entries
-        .flatten()
-        .any(|entry| Some(entry.file_name().as_os_str()) == link.file_name());
+fn check_link_is_listed(link: &Path, link_names: &LinkNames) -> Result<(), Refusal> {
+    let is_listed = link_names
+        .is_listed(link, &list_names)
+        .map_err(|source| explain_read_error(link, source))?;
     if is_listed {
         Ok(())
     } else {

@@ -10,6 +10,7 @@ use super::comparable_path::ComparablePath;
 use super::environment::{Environment, read_sandbox_variable};
 use super::forbidden_folder::{ForbiddenFolder, Reach};
 use super::homes::{list_home_entries, resolve_account_home, resolve_home};
+use super::link_names::LinkNames;
 use super::location::{Location, locate, locate_root};
 use super::protected::ProtectedPaths;
 use super::sandbox::locate_sandbox;
@@ -24,6 +25,7 @@ pub struct Gate {
     kept: Vec<ForbiddenFolder>,
     mounts: Arc<Mounts>,
     sandbox: Option<PathBuf>,
+    link_names: LinkNames,
     guards: Vec<(Tool, Arc<dyn Guard>)>,
 }
 
@@ -68,6 +70,7 @@ impl Gate {
             kept: loaded.config.keep.iter().map(|path| keep(path)).collect(),
             mounts,
             sandbox,
+            link_names: LinkNames::new(System::CURRENT),
             guards: Vec::new(),
         })
     }
@@ -81,7 +84,7 @@ impl Gate {
     pub fn check(&self, item: &Item) -> Result<Cleared, Refusal> {
         check_is_available(item)?;
         match &item.target {
-            Target::Path { path, .. } => self.check_location(item, locate(path)?),
+            Target::Path { path, .. } => self.check_location(item, locate(path, &self.link_names)?),
             Target::Docker { .. } => Err(refuse_target(item)),
         }
     }

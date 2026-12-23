@@ -10,6 +10,7 @@ mod gate;
 mod guard;
 mod homes;
 mod link_chain;
+mod link_names;
 mod location;
 mod protected;
 mod refusal;

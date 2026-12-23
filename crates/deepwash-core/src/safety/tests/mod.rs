@@ -10,6 +10,7 @@ mod homes;
 mod hostile_file;
 mod hostile_paths;
 mod keep;
+mod link_names;
 mod links;
 mod messages;
 mod moved;
