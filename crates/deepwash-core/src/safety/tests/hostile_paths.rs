@@ -2,59 +2,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::fixtures::{TemporaryHome, choose_home, describe_folder, plan_protection};
+use super::hostile_file::{HostilePath, expand_home, read_hostile_paths};
 use crate::safety::Refusal;
+use crate::safety::comparable_path::ComparablePath;
+use crate::safety::protected::tables::Tables;
 use crate::safety::spelling::check_spelling;
 use crate::safety::system::System;
-
-const HOSTILE_PATHS: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/tests/hostile_paths.txt"
-));
-
-struct HostilePath {
-    systems: Vec<System>,
-    reason: &'static str,
-    path: &'static str,
-}
-
-fn read_hostile_paths() -> Vec<HostilePath> {
-    HOSTILE_PATHS
-        .lines()
-        .map(|line| {
-            let mut columns = line.splitn(3, '|').map(str::trim);
-            HostilePath {
-                systems: match columns.next().unwrap() {
-                    "any" => vec![System::Linux, System::MacOs, System::Windows],
-                    "unix" => vec![System::Linux, System::MacOs],
-                    "linux" => vec![System::Linux],
-                    "macos" => vec![System::MacOs],
-                    "windows" => vec![System::Windows],
-                    unknown => panic!("unknown system {unknown}"),
-                },
-                reason: columns.next().unwrap(),
-                path: columns.next().unwrap(),
-            }
-        })
-        .collect()
-}
-
-fn fill_in(path: &str, home: &str) -> String {
-    let path = match path.strip_prefix('~') {
-        Some(rest) if !rest.starts_with('{') => format!("{home}{rest}"),
-        _ => path.to_string(),
-    };
-    [
-        ("{empty}", ""),
-        ("{slash}", "/"),
-        ("{space}", " "),
-        ("{newline}", "\n"),
-        ("{escape}", "\u{1b}"),
-        ("{delete}", "\u{7f}"),
-        ("{next-line}", "\u{85}"),
-    ]
-    .iter()
-    .fold(path, |path, (token, text)| path.replace(token, text))
-}
 
 fn name_reason(refusal: &Refusal) -> &'static str {
     match refusal {
@@ -68,24 +21,69 @@ fn name_reason(refusal: &Refusal) -> &'static str {
     }
 }
 
+fn is_strictly_below_its_row(hostile: &HostilePath) -> bool {
+    let row = expand_home(hostile.row, choose_home(hostile.system));
+    let compare = |path: PathBuf| ComparablePath::new(hostile.system, &path);
+    compare(row.into()).is_above(&compare(hostile.build_path()))
+}
+
 #[test]
-fn every_hostile_path_is_refused() {
+fn every_hostile_path_is_refused_by_the_row_it_is_meant_for() {
     let hostile_paths = read_hostile_paths();
     assert!(hostile_paths.len() >= 60);
     for hostile in hostile_paths {
-        for system in hostile.systems {
-            let home = choose_home(system);
-            let text = fill_in(hostile.path, home);
-            let path = Path::new(&text);
-            let refusal = check_spelling(system, path)
-                .and_then(|()| plan_protection(system, home).check_path(path))
-                .expect_err(&format!("{system:?} {text:?} must be refused"));
-            assert_eq!(
-                name_reason(&refusal),
-                hostile.reason,
-                "{system:?} {text:?}: {refusal}"
+        let path = hostile.build_path();
+        let refusal = check_spelling(hostile.system, &path)
+            .and_then(|()| {
+                plan_protection(hostile.system, choose_home(hostile.system)).check_path(&path)
+            })
+            .expect_err(&format!("{hostile:?} must be refused"));
+        assert_eq!(name_reason(&refusal), hostile.reason, "{hostile:?}");
+        if let Refusal::Protected {
+            folder, overlap, ..
+        } = &refusal
+        {
+            assert!(
+                hostile.is_meant_for(folder, *overlap),
+                "{hostile:?}: {refusal}"
             );
         }
+    }
+}
+
+fn list_rows_without_a_line(system: System, hostile_paths: &[HostilePath]) -> Vec<String> {
+    let tables = Tables::of(system);
+    let compare = |path: &Path| ComparablePath::new(system, path);
+    let is_tested = |accept: &dyn Fn(&HostilePath) -> bool| {
+        let mut own_paths = hostile_paths.iter();
+        own_paths.any(|hostile| hostile.system == system && accept(hostile))
+    };
+    let home_rows = tables.list_home_subtrees();
+    let subtrees = home_rows
+        .iter()
+        .map(|row| format!("~/{row}"))
+        .chain(tables.subtrees.iter().map(ToString::to_string))
+        .filter(|row| !is_tested(&|line| line.row == row && is_strictly_below_its_row(line)));
+    let names = tables
+        .list_names_protected_anywhere()
+        .into_iter()
+        .filter(|name| !is_tested(&|line| line.row == *name));
+    let exact = tables
+        .exact
+        .iter()
+        .filter(|row| !is_tested(&|line| compare(&line.build_path()) == compare(Path::new(row))));
+    subtrees
+        .chain(names.map(ToString::to_string))
+        .chain(exact.map(ToString::to_string))
+        .collect()
+}
+
+#[test]
+fn every_row_has_a_hostile_path() {
+    let hostile_paths = read_hostile_paths();
+    for system in [System::Linux, System::MacOs, System::Windows] {
+        let missing_rows = list_rows_without_a_line(system, &hostile_paths);
+        assert!(missing_rows.is_empty(), "{system:?}: {missing_rows:#?}");
     }
 }
 
@@ -93,28 +91,19 @@ fn every_hostile_path_is_refused() {
 fn hostile_paths_that_exist_in_the_home_are_refused_by_the_gate() {
     let mut checked_paths = 0;
     for hostile in read_hostile_paths() {
-        let is_inside_home = hostile.path.starts_with("~/") || hostile.path.starts_with(r"~\");
-        let runs_here = hostile.systems.contains(&System::CURRENT);
-        if !is_inside_home || !runs_here || hostile.reason != "protected" {
+        let is_for_here = hostile.system == System::CURRENT && hostile.reason == "protected";
+        if !is_for_here || !hostile.is_inside_home() || hostile.row.contains("deepwash") {
             continue;
         }
         let home = TemporaryHome::new();
-        let own_folder_name = if cfg!(windows) {
-            r"\deepwash"
-        } else {
-            "/deepwash"
-        };
-        if hostile.path.contains(own_folder_name) {
-            continue;
-        }
-        let path = fill_in(hostile.path, home.dirs.home.to_str().unwrap());
-        let created_folder: PathBuf = Path::new(&path).components().collect();
+        let path = hostile.build_path_below(home.dirs.home.to_str().unwrap());
+        let created_folder: PathBuf = path.components().collect();
         if fs::create_dir_all(&created_folder).is_err() {
             continue;
         }
-        let item = describe_folder(Path::new(&path), &home.dirs.home);
+        let item = describe_folder(&path, &home.dirs.home);
         let refusal = home.open_gate().check(&item).unwrap_err();
-        assert_eq!(name_reason(&refusal), "protected", "{path:?}: {refusal}");
+        assert_eq!(name_reason(&refusal), "protected", "{hostile:?}: {refusal}");
         checked_paths += 1;
     }
     assert!(checked_paths > 20);

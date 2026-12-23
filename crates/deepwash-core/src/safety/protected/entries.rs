@@ -23,19 +23,10 @@ pub(super) fn list_protected_folders(
         variables,
     };
     let openings = locator.list_openings(tables);
-    let mut folders = vec![
-        ForbiddenFolder::new(system, dirs.home.clone(), Reach::DirectContents),
-        ForbiddenFolder::new(system, dirs.config.clone(), Reach::Subtree),
-        ForbiddenFolder::new(system, dirs.state.clone(), Reach::Subtree),
-        ForbiddenFolder::new(system, dirs.cache.clone(), Reach::Exact),
-    ];
+    let mut folders = Vec::new();
     for entry in tables.list_home_subtrees() {
         let places = locator.locate_in_home(entry);
         folders.extend(places.map(|path| ForbiddenFolder::new(system, path, Reach::Subtree)));
-    }
-    for entry in tables.exact {
-        let places = locator.locate_in_system(entry);
-        folders.extend(places.map(|path| ForbiddenFolder::new(system, path, Reach::Exact)));
     }
     for entry in tables.subtrees {
         let may_be_home = tables.administrator_homes.contains(entry);
@@ -43,6 +34,16 @@ pub(super) fn list_protected_folders(
             ForbiddenFolder::new(system, path, Reach::Subtree)
                 .open_for(openings.clone(), may_be_home)
         }));
+    }
+    folders.extend([
+        ForbiddenFolder::new(system, dirs.home.clone(), Reach::DirectContents),
+        ForbiddenFolder::new(system, dirs.config.clone(), Reach::Subtree),
+        ForbiddenFolder::new(system, dirs.state.clone(), Reach::Subtree),
+        ForbiddenFolder::new(system, dirs.cache.clone(), Reach::Exact),
+    ]);
+    for entry in tables.exact {
+        let places = locator.locate_in_system(entry);
+        folders.extend(places.map(|path| ForbiddenFolder::new(system, path, Reach::Exact)));
     }
     folders
 }

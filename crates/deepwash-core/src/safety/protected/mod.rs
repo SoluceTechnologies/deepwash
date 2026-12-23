@@ -2,7 +2,7 @@ mod entries;
 mod linux;
 mod macos;
 mod names;
-mod tables;
+pub(super) mod tables;
 mod windows;
 
 use std::io;
@@ -63,13 +63,13 @@ impl ProtectedPaths {
                 path: path.to_path_buf(),
             });
         }
-        if let Some(name) = find_protected_name(&self.names, item.names()) {
-            return Err(protect(path, Path::new(&name), Overlap::Inside));
-        }
         for folder in &self.folders {
             if let Some(overlap) = folder.find_overlap_by_path(&item) {
                 return Err(protect(path, folder.path(), overlap));
             }
+        }
+        if let Some(name) = find_protected_name(&self.names, item.names()) {
+            return Err(protect(path, Path::new(&name), Overlap::Inside));
         }
         Ok(())
     }

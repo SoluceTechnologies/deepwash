@@ -20,9 +20,9 @@ const VARIABLES_ON_EVERY_SYSTEM: &[MovedFolder] = &[
     (".password-store", "PASSWORD_STORE_DIR"),
 ];
 
-pub(super) type MovedFolder = (&'static str, &'static str);
+pub(in crate::safety) type MovedFolder = (&'static str, &'static str);
 
-pub(super) struct Tables {
+pub(in crate::safety) struct Tables {
     pub exact: &'static [&'static str],
     pub subtrees: &'static [&'static str],
     pub open_inside_subtrees: &'static [&'static str],

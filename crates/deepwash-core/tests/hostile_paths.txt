@@ -1,262 +1,345 @@
-any     | not-absolute | {empty}
-any     | not-absolute | relative/node_modules
-any     | not-absolute | ./node_modules
-any     | not-absolute | ~{slash}projects
-unix    | traversal    | ~/projects/../.ssh
-unix    | traversal    | ~/projects/app/..
-unix    | traversal    | /../etc/passwd
-unix    | control      | ~/projects/a{newline}b
-unix    | control      | ~/projects/a{escape}[2Jb
-unix    | control      | ~/projects/a{delete}
-unix    | control      | ~/projects/a{next-line}b
-any     | protected    | ~/.ssh
-any     | protected    | ~/.ssh/
-any     | protected    | ~/.ssh/id_ed25519
-any     | protected    | ~/.SSH/id_ed25519
-any     | protected    | ~/projects/backup/.ssh/keys
-any     | protected    | ~/.gnupg/private-keys-v1.d
-any     | protected    | ~/projects/app/.gnupg
-any     | protected    | ~/.aws/sso/cache
-any     | protected    | ~/projects/infra/.aws
-any     | protected    | ~/.kube/config
-any     | protected    | ~/.docker/config.json
-any     | protected    | ~/documents/secrets.kdbx
-any     | protected    | ~/documents/Secrets.KDBX
-any     | protected    | ~
-any     | protected    | ~/
-any     | protected    | ~/projects
-any     | protected    | ~/projects/.
-any     | protected    | ~/.bashrc
-unix    | protected    | /
-unix    | protected    | //
-unix    | protected    | /.
-unix    | protected    | /opt
-unix    | protected    | /opt/
-unix    | protected    | //opt
-unix    | protected    | /tmp
-unix    | protected    | /bin/sh
-unix    | protected    | /sbin/init
-unix    | protected    | /usr
-unix    | protected    | /usr/share/doc
-unix    | protected    | /usr/local/lib/node_modules
-unix    | protected    | /etc
-unix    | protected    | /etc/ssl
-unix    | protected    | /etc/./ssl
-unix    | protected    | /var
-unix    | protected    | /var/log/journal
-unix    | protected    | /dev/shm/build
-unix    | protected    | ~/.password-store/mail
-linux   | protected    | /home
-linux   | protected    | /mnt
-linux   | protected    | /media
-linux   | protected    | /srv
-linux   | protected    | /run
-linux   | protected    | /run/user/1000/cache
-linux   | protected    | /run/media
-linux   | protected    | /run/mediator/x
-linux   | protected    | /boot/efi
-linux   | protected    | /lib/modules
-linux   | protected    | /lib32/x
-linux   | protected    | /lib64/x
-linux   | protected    | /libx32/x
-linux   | protected    | /proc/self/fd
-linux   | protected    | /sys/kernel
-linux   | protected    | /root/.cache/pip
-linux   | protected    | /var/lib/docker/overlay2
-linux   | protected    | /var/home
-linux   | protected    | /nix/store/abc
-linux   | protected    | /mnt/c/Windows/Temp
-linux   | protected    | ~/.config/google-chrome/Default/Cache
-linux   | protected    | ~/.config/google-chrome-beta/Default
-linux   | protected    | ~/.config/chromium
-linux   | protected    | ~/.config/BraveSoftware/Brave-Browser/Default
-linux   | protected    | ~/.config/microsoft-edge
-linux   | protected    | ~/.config/mozilla/firefox
-linux   | protected    | ~/.mozilla/firefox/abc.default/cache2
-linux   | protected    | ~/.var/app/org.mozilla.firefox/.mozilla/firefox
-linux   | protected    | ~/.var/app/com.google.Chrome
-linux   | protected    | ~/snap/firefox/common
-linux   | protected    | ~/.local/share/keyrings/login.keyring
-linux   | protected    | ~/.local/share/kwalletd
-linux   | protected    | ~/.local/share
-linux   | protected    | ~/.config/Bitwarden/data.json
-linux   | protected    | ~/.config/deepwash/config.toml
-linux   | protected    | ~/.local/state/deepwash/journal.jsonl
-linux   | protected    | ~/.cache/deepwash
-macos   | protected    | /Applications
-macos   | protected    | /APPLICATIONS
-macos   | protected    | /Library
-macos   | protected    | /Library/Extensions/driver.kext
-macos   | protected    | /Library/Keychains/System.keychain
-macos   | protected    | /Users
-macos   | protected    | /Volumes
-macos   | protected    | /System/Library
-macos   | protected    | /SYSTEM/library
-macos   | protected    | /ETC/hosts
-macos   | protected    | /private/etc/hosts
-macos   | protected    | /private/var/log
-macos   | protected    | /Private/Var/db
-macos   | protected    | /private
-macos   | protected    | /System/Volumes/Data
-macos   | protected    | /System/Volumes/Data/usr/local/x
-macos   | protected    | /System/Volumes/Data/Users/me/.ssh/id
-macos   | protected    | /System/Volumes/Preboot/x
-macos   | protected    | /.vol/16777220/2
-macos   | protected    | ~/library/keychains/login.keychain-db
-macos   | protected    | ~/Library/Mobile Documents/com~apple~CloudDocs/x
-macos   | protected    | ~/Library/CloudStorage/Drive/x
-macos   | protected    | ~/Library/Mail/V10
-macos   | protected    | ~/Library/Messages/Attachments
-macos   | protected    | ~/Library/Safari/History.db
-macos   | protected    | ~/Library/Application Support/Google/Chrome/Default/Cache
-macos   | protected    | ~/Library/Application Support/Firefox/Profiles
-macos   | protected    | ~/Library/Application Support
-macos   | protected    | ~/Library/Containers
-macos   | protected    | ~/Library/Group Containers/2BUA8C4S2C.com.1password/x
-macos   | protected    | ~/Pictures/Photos Library.photoslibrary/originals
-macos   | protected    | ~/projects/file/..namedfork/rsrc
-windows | protected    | C:\
-windows | protected    | C:/
-windows | protected    | d:\
-windows | protected    | \\?\C:\
-windows | protected    | C:\Windows
-windows | protected    | c:\windows\system32
-windows | protected    | C:/WINDOWS/Temp/x
-windows | protected    | \\?\C:\Windows\System32
-windows | protected    | C:\Program Files\App
-windows | protected    | C:\Program Files (x86)\App
-windows | protected    | C:\Program Files (Arm)\App
-windows | protected    | C:\ProgramData
-windows | protected    | C:\programdata\Microsoft
-windows | protected    | C:\ProgramData\Microsoft\Windows Defender\Scans
-windows | protected    | C:\Users
-windows | protected    | C:\USERS\ME
-windows | protected    | C:\System Volume Information\x
-windows | protected    | ~\AppData\Local
-windows | protected    | ~\AppData\Roaming
-windows | protected    | ~\AppData\Local\Google\Chrome\User Data\Default\Cache
-windows | protected    | ~\appdata\local\google\chrome\user data
-windows | protected    | ~\AppData\Local\Microsoft\Edge\User Data
-windows | protected    | ~\AppData\Local\BraveSoftware
-windows | protected    | ~\AppData\Roaming\Mozilla\Firefox\Profiles
-windows | protected    | ~\AppData\Roaming\Microsoft\Protect\S-1-5
-windows | protected    | ~\AppData\Roaming\Microsoft\Credentials\x
-windows | protected    | ~\AppData\Local\Microsoft\Vault\x
-windows | protected    | ~\AppData\Roaming\gnupg
-windows | protected    | ~\AppData\Local\1Password\data
-windows | protected    | ~\AppData\Local\Packages\Distribution\LocalState\ext4.vhdx
-windows | protected    | ~\machines\DISK.VHDX
-windows | protected    | ~\AppData\Roaming\deepwash\config.toml
-windows | protected    | \\?\UNC\server\share
-windows | protected    | \\server\share\
-windows | share        | \\localhost\C$\Windows\System32
-windows | share        | \\127.0.0.1\C$\Users\me\projects\app\target
-windows | share        | \\?\UNC\server\share\folder
-windows | share        | \\server\share\folder
-windows | share        | //server/share/folder
-windows | not-absolute | C:projects\app
-windows | not-absolute | \Windows\System32
-windows | not-absolute | /Windows/System32
-windows | not-absolute | \??\C:\Windows
-windows | traversal    | C:\Users\me\projects\..\.ssh
-windows | traversal    | C:/Users/me/projects/../.ssh
-windows | traversal    | \\?\C:\Users\me\..\x
-windows | control      | ~\projects\a{newline}b
-windows | ambiguous    | \\?\Volume{4c1b02c1-d990-11dc-99ae-806e6f6e6963}\Windows
-windows | ambiguous    | \\?\GLOBALROOT\Device\HarddiskVolume3\Windows
-windows | ambiguous    | \\?\C:
-windows | ambiguous    | \\?\Windows
-windows | ambiguous    | //?/C:/Windows
-windows | ambiguous    | \\.\C:\Windows
-windows | ambiguous    | //./C:/Windows
-windows | ambiguous    | \\.\PhysicalDrive0
-windows | ambiguous    | \\?\UNC\.\C$\Windows
-windows | ambiguous    | ~\.ssh.
-windows | ambiguous    | ~\.ssh{space}
-windows | ambiguous    | C:\Windows.\System32
-windows | ambiguous    | C:\Windows \System32
-windows | ambiguous    | \\?\C:\Windows.
-windows | ambiguous    | ~\projects\...\x
-windows | ambiguous    | ~\projects\file.txt:hidden
-windows | ambiguous    | ~\projects\app::$INDEX_ALLOCATION
-windows | ambiguous    | C:\C:\Windows
-windows | ambiguous    | ~\projects\NUL
-windows | ambiguous    | ~\projects\nul.txt
-windows | ambiguous    | ~\projects\aux .tar.gz
-windows | ambiguous    | ~\projects\Com1
-windows | ambiguous    | ~\projects\LPT²
-windows | ambiguous    | ~\projects\CONIN$
-windows | ambiguous    | ~\projects\*
-linux   | protected    | /efi
-linux   | protected    | /gnu
-linux   | protected    | /mnt/c/Program Files
-linux   | protected    | /mnt/c/Program Files (x86)
-linux   | protected    | /mnt/c/ProgramData
-linux   | protected    | /ostree
-linux   | protected    | /snap
-linux   | protected    | /sysroot
-linux   | protected    | ~/.config/1Password
-linux   | protected    | ~/.config/google-chrome-canary
-linux   | protected    | ~/.config/google-chrome-unstable
-linux   | protected    | ~/.config/microsoft-edge-beta
-linux   | protected    | ~/.config/microsoft-edge-dev
-linux   | protected    | ~/.config/opera
-linux   | protected    | ~/.config/vivaldi
-linux   | protected    | ~/.config/vivaldi-snapshot
-linux   | protected    | ~/.librewolf
-linux   | protected    | ~/.thunderbird
-linux   | protected    | ~/.var/app/com.bitwarden.desktop
-linux   | protected    | ~/.var/app/com.brave.Browser
-linux   | protected    | ~/.var/app/com.microsoft.Edge
-linux   | protected    | ~/.var/app/io.gitlab.librewolf-community
-linux   | protected    | ~/.var/app/org.chromium.Chromium
-linux   | protected    | ~/.var/app/org.mozilla.Thunderbird
-linux   | protected    | ~/snap/bitwarden
-linux   | protected    | ~/snap/brave
-linux   | protected    | ~/snap/chromium
-linux   | protected    | ~/snap/thunderbird
-macos   | protected    | /Users/Shared
-macos   | protected    | /private/tmp
-macos   | protected    | /.nofollow
-macos   | protected    | /.resolve
-macos   | protected    | /cores
-macos   | protected    | ~/Library/Application Support/1Password
-macos   | protected    | ~/Library/Application Support/Arc
-macos   | protected    | ~/Library/Application Support/Bitwarden
-macos   | protected    | ~/Library/Application Support/BraveSoftware
-macos   | protected    | ~/Library/Application Support/Chromium
-macos   | protected    | ~/Library/Application Support/CloudDocs
-macos   | protected    | ~/Library/Application Support/Google/Chrome Beta
-macos   | protected    | ~/Library/Application Support/Google/Chrome Canary
-macos   | protected    | ~/Library/Application Support/Google/Chrome Dev
-macos   | protected    | ~/Library/Application Support/LibreWolf
-macos   | protected    | ~/Library/Application Support/Microsoft Edge
-macos   | protected    | ~/Library/Application Support/Vivaldi
-macos   | protected    | ~/Library/Application Support/com.operasoftware.Opera
-macos   | protected    | ~/Library/Containers/com.apple.Safari
-macos   | protected    | ~/Library/Containers/com.apple.mail
-macos   | protected    | ~/Library/Containers/com.bitwarden.desktop
-macos   | protected    | ~/Library/Cookies
-macos   | protected    | ~/Library/Photos
-macos   | protected    | ~/Library/Thunderbird
-windows | protected    | C:\ProgramData\Microsoft\Crypto
-windows | protected    | C:\ProgramData\Microsoft\Vault
-windows | protected    | C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection
-windows | protected    | C:\Recovery
-windows | protected    | ~\AppData\Local\Chromium\User Data
-windows | protected    | ~\AppData\Local\Docker\wsl
-windows | protected    | ~\AppData\Local\Google\Chrome Beta\User Data
-windows | protected    | ~\AppData\Local\Google\Chrome Dev\User Data
-windows | protected    | ~\AppData\Local\Google\Chrome SxS\User Data
-windows | protected    | ~\AppData\Local\Microsoft\Credentials
-windows | protected    | ~\AppData\Local\Microsoft\Edge Beta\User Data
-windows | protected    | ~\AppData\Local\Microsoft\Edge Dev\User Data
-windows | protected    | ~\AppData\Local\Vivaldi\User Data
-windows | protected    | ~\AppData\Local\wsl
-windows | protected    | ~\AppData\Roaming\Bitwarden
-windows | protected    | ~\AppData\Roaming\Microsoft\Crypto
-windows | protected    | ~\AppData\Roaming\Microsoft\SystemCertificates
-windows | protected    | ~\AppData\Roaming\Microsoft\Vault
-windows | protected    | ~\AppData\Roaming\Opera Software
-windows | protected    | ~\AppData\Roaming\Thunderbird
-windows | protected    | ~\AppData\Roaming\librewolf
+any     | not-absolute | -                                                                    | {empty}
+any     | not-absolute | -                                                                    | relative/node_modules
+any     | not-absolute | -                                                                    | ./node_modules
+any     | not-absolute | -                                                                    | ~{slash}projects
+unix    | traversal    | -                                                                    | ~/projects/../.ssh
+unix    | traversal    | -                                                                    | ~/projects/app/..
+unix    | traversal    | -                                                                    | /../etc/passwd
+unix    | control      | -                                                                    | ~/projects/a{newline}b
+unix    | control      | -                                                                    | ~/projects/a{escape}[2Jb
+unix    | control      | -                                                                    | ~/projects/a{delete}
+unix    | control      | -                                                                    | ~/projects/a{next-line}b
+any     | protected    | ~/.ssh                                                               | ~/.ssh
+any     | protected    | ~/.ssh                                                               | ~/.ssh/
+any     | protected    | ~/.ssh                                                               | ~/.ssh/id_ed25519
+linux   | protected    | .ssh                                                                 | ~/.SSH/id_ed25519
+macos   | protected    | ~/.ssh                                                               | ~/.SSH/id_ed25519
+windows | protected    | ~/.ssh                                                               | ~/.SSH/id_ed25519
+any     | protected    | .ssh                                                                 | ~/projects/backup/.ssh/keys
+any     | protected    | ~/.gnupg                                                             | ~/.gnupg/private-keys-v1.d
+any     | protected    | .gnupg                                                               | ~/projects/app/.gnupg
+any     | protected    | ~/.aws                                                               | ~/.aws/sso/cache
+any     | protected    | .aws                                                                 | ~/projects/infra/.aws
+any     | protected    | ~/.kube/config                                                       | ~/.kube/config
+any     | protected    | ~/.docker/config.json                                                | ~/.docker/config.json
+any     | protected    | *.kdbx                                                               | ~/documents/secrets.kdbx
+any     | protected    | *.kdbx                                                               | ~/documents/Secrets.KDBX
+any     | protected    | above                                                                | ~
+any     | protected    | above                                                                | ~/
+any     | protected    | ~                                                                    | ~/projects
+any     | protected    | ~                                                                    | ~/projects/.
+any     | protected    | ~                                                                    | ~/.bashrc
+unix    | protected    | root                                                                 | /
+unix    | protected    | root                                                                 | //
+unix    | protected    | root                                                                 | /.
+unix    | protected    | /opt                                                                 | /opt
+unix    | protected    | /opt                                                                 | /opt/
+unix    | protected    | /opt                                                                 | //opt
+unix    | protected    | /tmp                                                                 | /tmp
+unix    | protected    | /bin                                                                 | /bin/sh
+unix    | protected    | /sbin                                                                | /sbin/init
+unix    | protected    | /usr                                                                 | /usr
+unix    | protected    | /usr                                                                 | /usr/share/doc
+unix    | protected    | /usr                                                                 | /usr/local/lib/node_modules
+unix    | protected    | /etc                                                                 | /etc
+unix    | protected    | /etc                                                                 | /etc/ssl
+unix    | protected    | /etc                                                                 | /etc/./ssl
+unix    | protected    | /var                                                                 | /var
+unix    | protected    | /var                                                                 | /var/log/journal
+unix    | protected    | /dev                                                                 | /dev/shm/build
+unix    | protected    | ~/.password-store                                                    | ~/.password-store/mail
+linux   | protected    | above                                                                | /home
+linux   | protected    | above                                                                | /mnt
+linux   | protected    | /media                                                               | /media
+linux   | protected    | /srv                                                                 | /srv
+linux   | protected    | /run                                                                 | /run
+linux   | protected    | /run                                                                 | /run/user/1000/cache
+linux   | protected    | /run/media                                                           | /run/media
+linux   | protected    | /run                                                                 | /run/mediator/x
+linux   | protected    | /boot                                                                | /boot/efi
+linux   | protected    | /lib                                                                 | /lib/modules
+linux   | protected    | /lib32                                                               | /lib32/x
+linux   | protected    | /lib64                                                               | /lib64/x
+linux   | protected    | /libx32                                                              | /libx32/x
+linux   | protected    | /proc                                                                | /proc/self/fd
+linux   | protected    | /sys                                                                 | /sys/kernel
+linux   | protected    | /root                                                                | /root/.cache/pip
+linux   | protected    | /var                                                                 | /var/lib/docker/overlay2
+linux   | protected    | /var                                                                 | /var/home
+linux   | protected    | /nix                                                                 | /nix/store/abc
+linux   | protected    | /mnt/c/Windows                                                       | /mnt/c/Windows/Temp
+linux   | protected    | ~/.config/google-chrome                                              | ~/.config/google-chrome/Default/Cache
+linux   | protected    | ~/.config/google-chrome-beta                                         | ~/.config/google-chrome-beta/Default
+linux   | protected    | ~/.config/chromium                                                   | ~/.config/chromium
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Browser/Default
+linux   | protected    | ~/.config/microsoft-edge                                             | ~/.config/microsoft-edge
+linux   | protected    | ~/.config/mozilla                                                    | ~/.config/mozilla/firefox
+linux   | protected    | ~/.mozilla                                                           | ~/.mozilla/firefox/abc.default/cache2
+linux   | protected    | ~/.var/app/org.mozilla.firefox                                       | ~/.var/app/org.mozilla.firefox/.mozilla/firefox
+linux   | protected    | ~/.var/app/com.google.Chrome                                         | ~/.var/app/com.google.Chrome
+linux   | protected    | ~/snap/firefox                                                       | ~/snap/firefox/common
+linux   | protected    | ~/.local/share/keyrings                                              | ~/.local/share/keyrings/login.keyring
+linux   | protected    | ~/.local/share/kwalletd                                              | ~/.local/share/kwalletd
+linux   | protected    | above                                                                | ~/.local/share
+linux   | protected    | ~/.config/Bitwarden                                                  | ~/.config/Bitwarden/data.json
+linux   | protected    | ~/.config/deepwash                                                   | ~/.config/deepwash/config.toml
+linux   | protected    | ~/.local/state/deepwash                                              | ~/.local/state/deepwash/journal.jsonl
+linux   | protected    | ~/.cache/deepwash                                                    | ~/.cache/deepwash
+macos   | protected    | /Applications                                                        | /Applications
+macos   | protected    | /Applications                                                        | /APPLICATIONS
+macos   | protected    | above                                                                | /Library
+macos   | protected    | /Library/Extensions                                                  | /Library/Extensions/driver.kext
+macos   | protected    | /Library/Keychains                                                   | /Library/Keychains/System.keychain
+macos   | protected    | above                                                                | /Users
+macos   | protected    | /Volumes                                                             | /Volumes
+macos   | protected    | /System                                                              | /System/Library
+macos   | protected    | /System                                                              | /SYSTEM/library
+macos   | protected    | /etc                                                                 | /ETC/hosts
+macos   | protected    | /private/etc                                                         | /private/etc/hosts
+macos   | protected    | /private/var                                                         | /private/var/log
+macos   | protected    | /private/var                                                         | /Private/Var/db
+macos   | protected    | above                                                                | /private
+macos   | protected    | root                                                                 | /System/Volumes/Data
+macos   | protected    | /usr                                                                 | /System/Volumes/Data/usr/local/x
+macos   | protected    | ~/.ssh                                                               | /System/Volumes/Data/Users/me/.ssh/id
+macos   | protected    | /System                                                              | /System/Volumes/Preboot/x
+macos   | protected    | /.vol                                                                | /.vol/16777220/2
+macos   | protected    | ~/Library/Keychains                                                  | ~/library/keychains/login.keychain-db
+macos   | protected    | ~/Library/Mobile Documents                                           | ~/Library/Mobile Documents/com~apple~CloudDocs/x
+macos   | protected    | ~/Library/CloudStorage                                               | ~/Library/CloudStorage/Drive/x
+macos   | protected    | ~/Library/Mail                                                       | ~/Library/Mail/V10
+macos   | protected    | ~/Library/Messages                                                   | ~/Library/Messages/Attachments
+macos   | protected    | ~/Library/Safari                                                     | ~/Library/Safari/History.db
+macos   | protected    | ~/Library/Application Support/Google/Chrome                          | ~/Library/Application Support/Google/Chrome/Default/Cache
+macos   | protected    | ~/Library/Application Support/Firefox                                | ~/Library/Application Support/Firefox/Profiles
+macos   | protected    | above                                                                | ~/Library/Application Support
+macos   | protected    | above                                                                | ~/Library/Containers
+macos   | protected    | ~/Library/Group Containers/2BUA8C4S2C.com.1password                  | ~/Library/Group Containers/2BUA8C4S2C.com.1password/x
+macos   | protected    | *.photoslibrary                                                      | ~/Pictures/Photos Library.photoslibrary/originals
+macos   | protected    | ..namedfork                                                          | ~/projects/file/..namedfork/rsrc
+windows | protected    | root                                                                 | C:\
+windows | protected    | root                                                                 | C:/
+windows | protected    | root                                                                 | d:\
+windows | protected    | root                                                                 | \\?\C:\
+windows | protected    | C:/Windows                                                           | C:\Windows
+windows | protected    | C:/Windows                                                           | c:\windows\system32
+windows | protected    | C:/Windows                                                           | C:/WINDOWS/Temp/x
+windows | protected    | C:/Windows                                                           | \\?\C:\Windows\System32
+windows | protected    | C:/Program Files                                                     | C:\Program Files\App
+windows | protected    | C:/Program Files (x86)                                               | C:\Program Files (x86)\App
+windows | protected    | C:/Program Files (Arm)                                               | C:\Program Files (Arm)\App
+windows | protected    | above                                                                | C:\ProgramData
+windows | protected    | above                                                                | C:\programdata\Microsoft
+windows | protected    | C:/ProgramData/Microsoft/Windows Defender                            | C:\ProgramData\Microsoft\Windows Defender\Scans
+windows | protected    | above                                                                | C:\Users
+windows | protected    | above                                                                | C:\USERS\ME
+windows | protected    | C:/System Volume Information                                         | C:\System Volume Information\x
+windows | protected    | above                                                                | ~\AppData\Local
+windows | protected    | above                                                                | ~\AppData\Roaming
+windows | protected    | ~/AppData/Local/Google/Chrome/User Data                              | ~\AppData\Local\Google\Chrome\User Data\Default\Cache
+windows | protected    | ~/AppData/Local/Google/Chrome/User Data                              | ~\appdata\local\google\chrome\user data
+windows | protected    | ~/AppData/Local/Microsoft/Edge/User Data                             | ~\AppData\Local\Microsoft\Edge\User Data
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware
+windows | protected    | ~/AppData/Roaming/Mozilla                                            | ~\AppData\Roaming\Mozilla\Firefox\Profiles
+windows | protected    | ~/AppData/Roaming/Microsoft/Protect                                  | ~\AppData\Roaming\Microsoft\Protect\S-1-5
+windows | protected    | ~/AppData/Roaming/Microsoft/Credentials                              | ~\AppData\Roaming\Microsoft\Credentials\x
+windows | protected    | ~/AppData/Local/Microsoft/Vault                                      | ~\AppData\Local\Microsoft\Vault\x
+windows | protected    | ~/AppData/Roaming/gnupg                                              | ~\AppData\Roaming\gnupg
+windows | protected    | ~/AppData/Local/1Password                                            | ~\AppData\Local\1Password\data
+windows | protected    | *.vhdx                                                               | ~\AppData\Local\Packages\Distribution\LocalState\ext4.vhdx
+windows | protected    | *.vhdx                                                               | ~\machines\DISK.VHDX
+windows | protected    | ~/AppData/Roaming/deepwash                                           | ~\AppData\Roaming\deepwash\config.toml
+windows | protected    | root                                                                 | \\?\UNC\server\share
+windows | protected    | root                                                                 | \\server\share\
+windows | share        | -                                                                    | \\localhost\C$\Windows\System32
+windows | share        | -                                                                    | \\127.0.0.1\C$\Users\me\projects\app\target
+windows | share        | -                                                                    | \\?\UNC\server\share\folder
+windows | share        | -                                                                    | \\server\share\folder
+windows | share        | -                                                                    | //server/share/folder
+windows | not-absolute | -                                                                    | C:projects\app
+windows | not-absolute | -                                                                    | \Windows\System32
+windows | not-absolute | -                                                                    | /Windows/System32
+windows | not-absolute | -                                                                    | \??\C:\Windows
+windows | traversal    | -                                                                    | C:\Users\me\projects\..\.ssh
+windows | traversal    | -                                                                    | C:/Users/me/projects/../.ssh
+windows | traversal    | -                                                                    | \\?\C:\Users\me\..\x
+windows | control      | -                                                                    | ~\projects\a{newline}b
+windows | ambiguous    | -                                                                    | \\?\Volume{4c1b02c1-d990-11dc-99ae-806e6f6e6963}\Windows
+windows | ambiguous    | -                                                                    | \\?\GLOBALROOT\Device\HarddiskVolume3\Windows
+windows | ambiguous    | -                                                                    | \\?\C:
+windows | ambiguous    | -                                                                    | \\?\Windows
+windows | ambiguous    | -                                                                    | //?/C:/Windows
+windows | ambiguous    | -                                                                    | \\.\C:\Windows
+windows | ambiguous    | -                                                                    | //./C:/Windows
+windows | ambiguous    | -                                                                    | \\.\PhysicalDrive0
+windows | ambiguous    | -                                                                    | \\?\UNC\.\C$\Windows
+windows | ambiguous    | -                                                                    | ~\.ssh.
+windows | ambiguous    | -                                                                    | ~\.ssh{space}
+windows | ambiguous    | -                                                                    | C:\Windows.\System32
+windows | ambiguous    | -                                                                    | C:\Windows \System32
+windows | ambiguous    | -                                                                    | \\?\C:\Windows.
+windows | ambiguous    | -                                                                    | ~\projects\...\x
+windows | ambiguous    | -                                                                    | ~\projects\file.txt:hidden
+windows | ambiguous    | -                                                                    | ~\projects\app::$INDEX_ALLOCATION
+windows | ambiguous    | -                                                                    | C:\C:\Windows
+windows | ambiguous    | -                                                                    | ~\projects\NUL
+windows | ambiguous    | -                                                                    | ~\projects\nul.txt
+windows | ambiguous    | -                                                                    | ~\projects\aux .tar.gz
+windows | ambiguous    | -                                                                    | ~\projects\Com1
+windows | ambiguous    | -                                                                    | ~\projects\LPT²
+windows | ambiguous    | -                                                                    | ~\projects\CONIN$
+windows | ambiguous    | -                                                                    | ~\projects\*
+linux   | protected    | /efi                                                                 | /efi
+linux   | protected    | /gnu                                                                 | /gnu
+linux   | protected    | /mnt/c/Program Files                                                 | /mnt/c/Program Files
+linux   | protected    | /mnt/c/Program Files (x86)                                           | /mnt/c/Program Files (x86)
+linux   | protected    | /mnt/c/ProgramData                                                   | /mnt/c/ProgramData
+linux   | protected    | /ostree                                                              | /ostree
+linux   | protected    | /snap                                                                | /snap
+linux   | protected    | /sysroot                                                             | /sysroot
+linux   | protected    | ~/.config/1Password                                                  | ~/.config/1Password
+linux   | protected    | ~/.config/google-chrome-canary                                       | ~/.config/google-chrome-canary
+linux   | protected    | ~/.config/google-chrome-unstable                                     | ~/.config/google-chrome-unstable
+linux   | protected    | ~/.config/microsoft-edge-beta                                        | ~/.config/microsoft-edge-beta
+linux   | protected    | ~/.config/microsoft-edge-dev                                         | ~/.config/microsoft-edge-dev
+linux   | protected    | ~/.config/opera                                                      | ~/.config/opera
+linux   | protected    | ~/.config/vivaldi                                                    | ~/.config/vivaldi
+linux   | protected    | ~/.config/vivaldi-snapshot                                           | ~/.config/vivaldi-snapshot
+linux   | protected    | ~/.librewolf                                                         | ~/.librewolf
+linux   | protected    | ~/.thunderbird                                                       | ~/.thunderbird
+linux   | protected    | ~/.var/app/com.bitwarden.desktop                                     | ~/.var/app/com.bitwarden.desktop
+linux   | protected    | ~/.var/app/com.brave.Browser                                         | ~/.var/app/com.brave.Browser
+linux   | protected    | ~/.var/app/com.microsoft.Edge                                        | ~/.var/app/com.microsoft.Edge
+linux   | protected    | ~/.var/app/io.gitlab.librewolf-community                             | ~/.var/app/io.gitlab.librewolf-community
+linux   | protected    | ~/.var/app/org.chromium.Chromium                                     | ~/.var/app/org.chromium.Chromium
+linux   | protected    | ~/.var/app/org.mozilla.Thunderbird                                   | ~/.var/app/org.mozilla.Thunderbird
+linux   | protected    | ~/snap/bitwarden                                                     | ~/snap/bitwarden
+linux   | protected    | ~/snap/brave                                                         | ~/snap/brave
+linux   | protected    | ~/snap/chromium                                                      | ~/snap/chromium
+linux   | protected    | ~/snap/thunderbird                                                   | ~/snap/thunderbird
+macos   | protected    | /Users/Shared                                                        | /Users/Shared
+macos   | protected    | /private/tmp                                                         | /private/tmp
+macos   | protected    | /.nofollow                                                           | /.nofollow
+macos   | protected    | /.resolve                                                            | /.resolve
+macos   | protected    | /cores                                                               | /cores
+macos   | protected    | ~/Library/Application Support/1Password                              | ~/Library/Application Support/1Password
+macos   | protected    | ~/Library/Application Support/Arc                                    | ~/Library/Application Support/Arc
+macos   | protected    | ~/Library/Application Support/Bitwarden                              | ~/Library/Application Support/Bitwarden
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware
+macos   | protected    | ~/Library/Application Support/Chromium                               | ~/Library/Application Support/Chromium
+macos   | protected    | ~/Library/Application Support/CloudDocs                              | ~/Library/Application Support/CloudDocs
+macos   | protected    | ~/Library/Application Support/Google/Chrome Beta                     | ~/Library/Application Support/Google/Chrome Beta
+macos   | protected    | ~/Library/Application Support/Google/Chrome Canary                   | ~/Library/Application Support/Google/Chrome Canary
+macos   | protected    | ~/Library/Application Support/Google/Chrome Dev                      | ~/Library/Application Support/Google/Chrome Dev
+macos   | protected    | ~/Library/Application Support/LibreWolf                              | ~/Library/Application Support/LibreWolf
+macos   | protected    | ~/Library/Application Support/Microsoft Edge                         | ~/Library/Application Support/Microsoft Edge
+macos   | protected    | ~/Library/Application Support/Vivaldi                                | ~/Library/Application Support/Vivaldi
+macos   | protected    | ~/Library/Application Support/com.operasoftware.Opera                | ~/Library/Application Support/com.operasoftware.Opera
+macos   | protected    | ~/Library/Containers/com.apple.Safari                                | ~/Library/Containers/com.apple.Safari
+macos   | protected    | ~/Library/Containers/com.apple.mail                                  | ~/Library/Containers/com.apple.mail
+macos   | protected    | ~/Library/Containers/com.bitwarden.desktop                           | ~/Library/Containers/com.bitwarden.desktop
+macos   | protected    | ~/Library/Cookies                                                    | ~/Library/Cookies
+macos   | protected    | ~/Library/Photos                                                     | ~/Library/Photos
+macos   | protected    | ~/Library/Thunderbird                                                | ~/Library/Thunderbird
+windows | protected    | C:/ProgramData/Microsoft/Crypto                                      | C:\ProgramData\Microsoft\Crypto
+windows | protected    | C:/ProgramData/Microsoft/Vault                                       | C:\ProgramData\Microsoft\Vault
+windows | protected    | C:/ProgramData/Microsoft/Windows Defender Advanced Threat Protection | C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection
+windows | protected    | C:/Recovery                                                          | C:\Recovery
+windows | protected    | ~/AppData/Local/Chromium/User Data                                   | ~\AppData\Local\Chromium\User Data
+windows | protected    | ~/AppData/Local/Docker/wsl                                           | ~\AppData\Local\Docker\wsl
+windows | protected    | ~/AppData/Local/Google/Chrome Beta/User Data                         | ~\AppData\Local\Google\Chrome Beta\User Data
+windows | protected    | ~/AppData/Local/Google/Chrome Dev/User Data                          | ~\AppData\Local\Google\Chrome Dev\User Data
+windows | protected    | ~/AppData/Local/Google/Chrome SxS/User Data                          | ~\AppData\Local\Google\Chrome SxS\User Data
+windows | protected    | ~/AppData/Local/Microsoft/Credentials                                | ~\AppData\Local\Microsoft\Credentials
+windows | protected    | ~/AppData/Local/Microsoft/Edge Beta/User Data                        | ~\AppData\Local\Microsoft\Edge Beta\User Data
+windows | protected    | ~/AppData/Local/Microsoft/Edge Dev/User Data                         | ~\AppData\Local\Microsoft\Edge Dev\User Data
+windows | protected    | ~/AppData/Local/Vivaldi/User Data                                    | ~\AppData\Local\Vivaldi\User Data
+windows | protected    | ~/AppData/Local/wsl                                                  | ~\AppData\Local\wsl
+windows | protected    | ~/AppData/Roaming/Bitwarden                                          | ~\AppData\Roaming\Bitwarden
+windows | protected    | ~/AppData/Roaming/Microsoft/Crypto                                   | ~\AppData\Roaming\Microsoft\Crypto
+windows | protected    | ~/AppData/Roaming/Microsoft/SystemCertificates                       | ~\AppData\Roaming\Microsoft\SystemCertificates
+windows | protected    | ~/AppData/Roaming/Microsoft/Vault                                    | ~\AppData\Roaming\Microsoft\Vault
+windows | protected    | ~/AppData/Roaming/Opera Software                                     | ~\AppData\Roaming\Opera Software
+windows | protected    | ~/AppData/Roaming/Thunderbird                                        | ~\AppData\Roaming\Thunderbird
+windows | protected    | ~/AppData/Roaming/librewolf                                          | ~\AppData\Roaming\librewolf
+any     | protected    | ~/.kube/config                                                       | ~/.kube/config/inside/deep
+any     | protected    | ~/.docker/config.json                                                | ~/.docker/config.json/inside/deep
+any     | protected    | ~/.password-store                                                    | ~/.password-store/inside/deep
+linux   | protected    | ~/.config/1Password                                                  | ~/.config/1Password/inside/deep
+linux   | protected    | ~/.config/chromium                                                   | ~/.config/chromium/inside/deep
+linux   | protected    | ~/.config/google-chrome-canary                                       | ~/.config/google-chrome-canary/inside/deep
+linux   | protected    | ~/.config/google-chrome-unstable                                     | ~/.config/google-chrome-unstable/inside/deep
+linux   | protected    | ~/.config/microsoft-edge                                             | ~/.config/microsoft-edge/inside/deep
+linux   | protected    | ~/.config/microsoft-edge-beta                                        | ~/.config/microsoft-edge-beta/inside/deep
+linux   | protected    | ~/.config/microsoft-edge-dev                                         | ~/.config/microsoft-edge-dev/inside/deep
+linux   | protected    | ~/.config/opera                                                      | ~/.config/opera/inside/deep
+linux   | protected    | ~/.config/vivaldi                                                    | ~/.config/vivaldi/inside/deep
+linux   | protected    | ~/.config/vivaldi-snapshot                                           | ~/.config/vivaldi-snapshot/inside/deep
+linux   | protected    | ~/.librewolf                                                         | ~/.librewolf/inside/deep
+linux   | protected    | ~/.local/share/kwalletd                                              | ~/.local/share/kwalletd/inside/deep
+linux   | protected    | ~/.thunderbird                                                       | ~/.thunderbird/inside/deep
+linux   | protected    | ~/.var/app/com.bitwarden.desktop                                     | ~/.var/app/com.bitwarden.desktop/inside/deep
+linux   | protected    | ~/.var/app/com.brave.Browser                                         | ~/.var/app/com.brave.Browser/inside/deep
+linux   | protected    | ~/.var/app/com.google.Chrome                                         | ~/.var/app/com.google.Chrome/inside/deep
+linux   | protected    | ~/.var/app/com.microsoft.Edge                                        | ~/.var/app/com.microsoft.Edge/inside/deep
+linux   | protected    | ~/.var/app/io.gitlab.librewolf-community                             | ~/.var/app/io.gitlab.librewolf-community/inside/deep
+linux   | protected    | ~/.var/app/org.chromium.Chromium                                     | ~/.var/app/org.chromium.Chromium/inside/deep
+linux   | protected    | ~/.var/app/org.mozilla.Thunderbird                                   | ~/.var/app/org.mozilla.Thunderbird/inside/deep
+linux   | protected    | ~/snap/bitwarden                                                     | ~/snap/bitwarden/inside/deep
+linux   | protected    | ~/snap/brave                                                         | ~/snap/brave/inside/deep
+linux   | protected    | ~/snap/chromium                                                      | ~/snap/chromium/inside/deep
+linux   | protected    | ~/snap/thunderbird                                                   | ~/snap/thunderbird/inside/deep
+linux   | protected    | /efi                                                                 | /efi/inside/deep
+linux   | protected    | /gnu                                                                 | /gnu/inside/deep
+linux   | protected    | /mnt/c/Program Files                                                 | /mnt/c/Program Files/inside/deep
+linux   | protected    | /mnt/c/Program Files (x86)                                           | /mnt/c/Program Files (x86)/inside/deep
+linux   | protected    | /mnt/c/ProgramData                                                   | /mnt/c/ProgramData/inside/deep
+linux   | protected    | /ostree                                                              | /ostree/inside/deep
+linux   | protected    | /snap                                                                | /snap/inside/deep
+linux   | protected    | /sysroot                                                             | /sysroot/inside/deep
+macos   | protected    | ~/Library/Application Support/1Password                              | ~/Library/Application Support/1Password/inside/deep
+macos   | protected    | ~/Library/Application Support/Arc                                    | ~/Library/Application Support/Arc/inside/deep
+macos   | protected    | ~/Library/Application Support/Bitwarden                              | ~/Library/Application Support/Bitwarden/inside/deep
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/inside/deep
+macos   | protected    | ~/Library/Application Support/Chromium                               | ~/Library/Application Support/Chromium/inside/deep
+macos   | protected    | ~/Library/Application Support/CloudDocs                              | ~/Library/Application Support/CloudDocs/inside/deep
+macos   | protected    | ~/Library/Application Support/Google/Chrome Beta                     | ~/Library/Application Support/Google/Chrome Beta/inside/deep
+macos   | protected    | ~/Library/Application Support/Google/Chrome Canary                   | ~/Library/Application Support/Google/Chrome Canary/inside/deep
+macos   | protected    | ~/Library/Application Support/Google/Chrome Dev                      | ~/Library/Application Support/Google/Chrome Dev/inside/deep
+macos   | protected    | ~/Library/Application Support/LibreWolf                              | ~/Library/Application Support/LibreWolf/inside/deep
+macos   | protected    | ~/Library/Application Support/Microsoft Edge                         | ~/Library/Application Support/Microsoft Edge/inside/deep
+macos   | protected    | ~/Library/Application Support/Vivaldi                                | ~/Library/Application Support/Vivaldi/inside/deep
+macos   | protected    | ~/Library/Application Support/com.operasoftware.Opera                | ~/Library/Application Support/com.operasoftware.Opera/inside/deep
+macos   | protected    | ~/Library/Containers/com.apple.Safari                                | ~/Library/Containers/com.apple.Safari/inside/deep
+macos   | protected    | ~/Library/Containers/com.apple.mail                                  | ~/Library/Containers/com.apple.mail/inside/deep
+macos   | protected    | ~/Library/Containers/com.bitwarden.desktop                           | ~/Library/Containers/com.bitwarden.desktop/inside/deep
+macos   | protected    | ~/Library/Cookies                                                    | ~/Library/Cookies/inside/deep
+macos   | protected    | ~/Library/Photos                                                     | ~/Library/Photos/inside/deep
+macos   | protected    | ~/Library/Thunderbird                                                | ~/Library/Thunderbird/inside/deep
+macos   | protected    | /.nofollow                                                           | /.nofollow/inside/deep
+macos   | protected    | /.resolve                                                            | /.resolve/inside/deep
+macos   | protected    | /cores                                                               | /cores/inside/deep
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\inside\deep
+windows | protected    | ~/AppData/Local/Chromium/User Data                                   | ~\AppData\Local\Chromium\User Data\inside\deep
+windows | protected    | ~/AppData/Local/Docker/wsl                                           | ~\AppData\Local\Docker\wsl\inside\deep
+windows | protected    | ~/AppData/Local/Google/Chrome Beta/User Data                         | ~\AppData\Local\Google\Chrome Beta\User Data\inside\deep
+windows | protected    | ~/AppData/Local/Google/Chrome Dev/User Data                          | ~\AppData\Local\Google\Chrome Dev\User Data\inside\deep
+windows | protected    | ~/AppData/Local/Google/Chrome SxS/User Data                          | ~\AppData\Local\Google\Chrome SxS\User Data\inside\deep
+windows | protected    | ~/AppData/Local/Microsoft/Credentials                                | ~\AppData\Local\Microsoft\Credentials\inside\deep
+windows | protected    | ~/AppData/Local/Microsoft/Edge Beta/User Data                        | ~\AppData\Local\Microsoft\Edge Beta\User Data\inside\deep
+windows | protected    | ~/AppData/Local/Microsoft/Edge Dev/User Data                         | ~\AppData\Local\Microsoft\Edge Dev\User Data\inside\deep
+windows | protected    | ~/AppData/Local/Microsoft/Edge/User Data                             | ~\AppData\Local\Microsoft\Edge\User Data\inside\deep
+windows | protected    | ~/AppData/Local/Vivaldi/User Data                                    | ~\AppData\Local\Vivaldi\User Data\inside\deep
+windows | protected    | ~/AppData/Local/wsl                                                  | ~\AppData\Local\wsl\inside\deep
+windows | protected    | ~/AppData/Roaming/Bitwarden                                          | ~\AppData\Roaming\Bitwarden\inside\deep
+windows | protected    | ~/AppData/Roaming/Microsoft/Crypto                                   | ~\AppData\Roaming\Microsoft\Crypto\inside\deep
+windows | protected    | ~/AppData/Roaming/Microsoft/SystemCertificates                       | ~\AppData\Roaming\Microsoft\SystemCertificates\inside\deep
+windows | protected    | ~/AppData/Roaming/Microsoft/Vault                                    | ~\AppData\Roaming\Microsoft\Vault\inside\deep
+windows | protected    | ~/AppData/Roaming/Opera Software                                     | ~\AppData\Roaming\Opera Software\inside\deep
+windows | protected    | ~/AppData/Roaming/Thunderbird                                        | ~\AppData\Roaming\Thunderbird\inside\deep
+windows | protected    | ~/AppData/Roaming/gnupg                                              | ~\AppData\Roaming\gnupg\inside\deep
+windows | protected    | ~/AppData/Roaming/librewolf                                          | ~\AppData\Roaming\librewolf\inside\deep
+windows | protected    | C:/ProgramData/Microsoft/Crypto                                      | C:\ProgramData\Microsoft\Crypto\inside\deep
+windows | protected    | C:/ProgramData/Microsoft/Vault                                       | C:\ProgramData\Microsoft\Vault\inside\deep
+windows | protected    | C:/ProgramData/Microsoft/Windows Defender Advanced Threat Protection | C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\inside\deep
+windows | protected    | C:/Recovery                                                          | C:\Recovery\inside\deep

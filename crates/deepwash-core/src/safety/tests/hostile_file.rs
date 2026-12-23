@@ -1,0 +1,98 @@
+use std::path::{Path, PathBuf};
+
+use super::fixtures::choose_home;
+use crate::safety::Overlap;
+use crate::safety::comparable_path::ComparablePath;
+use crate::safety::system::System;
+
+const HOSTILE_PATHS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/hostile_paths.txt"
+));
+
+const TOKENS: [(&str, &str); 7] = [
+    ("{empty}", ""),
+    ("{slash}", "/"),
+    ("{space}", " "),
+    ("{newline}", "\n"),
+    ("{escape}", "\u{1b}"),
+    ("{delete}", "\u{7f}"),
+    ("{next-line}", "\u{85}"),
+];
+
+#[derive(Debug, Clone, Copy)]
+pub struct HostilePath {
+    pub system: System,
+    pub reason: &'static str,
+    pub row: &'static str,
+    path: &'static str,
+}
+
+impl HostilePath {
+    pub fn build_path(&self) -> PathBuf {
+        self.build_path_below(choose_home(self.system))
+    }
+
+    pub fn build_path_below(&self, home: &str) -> PathBuf {
+        let path = expand_home(self.path, home);
+        let fill_in = |path: String, (token, text): (&str, &str)| path.replace(token, text);
+        TOKENS.into_iter().fold(path, fill_in).into()
+    }
+
+    pub fn is_inside_home(&self) -> bool {
+        self.path.starts_with("~/") || self.path.starts_with(r"~\")
+    }
+
+    pub fn is_meant_for(&self, folder: &Path, overlap: Overlap) -> bool {
+        let name = folder.to_string_lossy().to_lowercase();
+        match self.row {
+            "root" => folder == self.build_path(),
+            "above" => overlap == Overlap::Holds,
+            row if row.starts_with('*') => name.ends_with(&row[1..]),
+            row if row.starts_with('.') => name == row,
+            row => {
+                let row = expand_home(row, choose_home(self.system));
+                let compare = |path: &Path| ComparablePath::new(self.system, path);
+                compare(folder) == compare(Path::new(&row))
+            }
+        }
+    }
+}
+
+pub fn expand_home(path: &str, home: &str) -> String {
+    match path.strip_prefix('~') {
+        Some(rest) if !rest.starts_with('{') => format!("{home}{rest}"),
+        _ => path.to_string(),
+    }
+}
+
+pub fn read_hostile_paths() -> Vec<HostilePath> {
+    HOSTILE_PATHS.lines().flat_map(read_line).collect()
+}
+
+fn read_line(line: &'static str) -> Vec<HostilePath> {
+    let mut columns = line.splitn(4, '|').map(str::trim);
+    let mut read_column = || {
+        columns
+            .next()
+            .unwrap_or_else(|| panic!("short line: {line}"))
+    };
+    let systems: &[System] = match read_column() {
+        "any" => &[System::Linux, System::MacOs, System::Windows],
+        "unix" => &[System::Linux, System::MacOs],
+        "linux" => &[System::Linux],
+        "macos" => &[System::MacOs],
+        "windows" => &[System::Windows],
+        unknown => panic!("unknown system {unknown}"),
+    };
+    let (reason, row, path) = (read_column(), read_column(), read_column());
+    systems
+        .iter()
+        .map(|system| HostilePath {
+            system: *system,
+            reason,
+            row,
+            path,
+        })
+        .collect()
+}
