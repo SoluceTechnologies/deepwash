@@ -88,3 +88,15 @@ fn exclude_wins_and_cascades() {
         .unwrap();
     assert_eq!(selection, Selection::default());
 }
+
+#[test]
+fn items_sharing_an_id_cannot_be_selected_or_excluded_by_flag() {
+    let plan = build_plan([build_item("twin"), build_item("twin"), build_item("a")]);
+    let shared = to_ids(&["twin"]);
+    for (select, exclude) in [(&shared[..], &[][..]), (&[][..], &shared[..])] {
+        let mut selection = Selection::default();
+        let error = selection.apply_flags(&plan, select, exclude).unwrap_err();
+        assert_eq!(error, "id twin is ambiguous: several items share it");
+        assert_eq!(selection, Selection::default());
+    }
+}

@@ -47,3 +47,14 @@ fn toggle_explains_why_it_refuses() {
         "no item with id no\u{FFFD}pe"
     );
 }
+
+#[test]
+fn items_sharing_an_id_cannot_be_toggled() {
+    let plan = build_plan([build_item("twin"), build_item("twin")]);
+    let mut selection = Selection::default();
+    assert_eq!(
+        selection.toggle(&plan, "twin").unwrap_err(),
+        "id twin is ambiguous: several items share it"
+    );
+    assert_eq!(selection, Selection::default());
+}

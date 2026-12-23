@@ -97,3 +97,18 @@ fn total_sums_ticked_items() {
     selection.toggle(&plan, "e").unwrap();
     assert_eq!(selection.total(&plan), Size::AtLeast(5));
 }
+
+#[test]
+fn items_sharing_an_id_are_never_ticked_in_bulk() {
+    let plan = build_plan([
+        build_preselected_item("twin"),
+        build_preselected_item("twin"),
+        build_blocked_item("behind-twin", "twin"),
+        build_preselected_item("a"),
+    ]);
+    assert_eq!(list_ticked_ids(&Selection::preselected(&plan)), ["a"]);
+
+    let mut selection = Selection::default();
+    selection.select_all(&plan);
+    assert_eq!(list_ticked_ids(&selection), ["a"]);
+}
