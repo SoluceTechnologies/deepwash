@@ -6,7 +6,6 @@ use super::file_names::{FileName, holds_any, holds_each, holds_file};
 use super::place::REPOSITORY_MARK;
 use super::project_files::is_project;
 use super::rule_table::{EXTRA_NAME, RULES};
-use super::workspaces::Ecosystem;
 use crate::model::Risk;
 use crate::platform::{DirEntryMeta, Kind, metadata};
 
@@ -33,7 +32,6 @@ pub struct Rule {
     pub caution: Option<&'static str>,
     pub lock_files: &'static [FileName],
     pub install_records: &'static [&'static str],
-    pub workspace: Option<Ecosystem>,
 }
 
 pub struct Surroundings<'a> {

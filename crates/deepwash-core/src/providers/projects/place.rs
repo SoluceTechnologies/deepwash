@@ -7,7 +7,7 @@ use super::candidate::Candidate;
 use super::folder_listing::list_folder;
 use super::open_cache::OpenCache;
 use super::project_files::is_project;
-use super::workspaces::Workspaces;
+use super::workspace::Workspace;
 use crate::exec::find_repository;
 use crate::platform::DirEntryMeta;
 use crate::scan::locking::lock;
@@ -23,7 +23,7 @@ pub struct Batch {
 pub struct Place {
     pub root: Arc<Path>,
     pub project: Option<Arc<Path>>,
-    pub workspaces: Workspaces,
+    pub workspace: Option<Arc<Workspace>>,
     pub destination: Destination,
     pub is_only_checked: bool,
 }
@@ -44,7 +44,7 @@ impl Place {
         Self {
             root: root.into(),
             project: None,
-            workspaces: Workspaces::default(),
+            workspace: None,
             destination: Destination {
                 repository,
                 cache: None,
@@ -76,12 +76,12 @@ impl Place {
             let batches = destination.batches.clone();
             destination.repository = Some(OpenRepository::new(folder.to_path_buf(), batches));
             place.project = None;
-            place.workspaces = Workspaces::default();
+            place.workspace = None;
         }
         if place.project.is_none() && is_project(listing) {
             place.project = Some(folder.into());
         }
-        place.workspaces.enter(folder, listing);
+        place.workspace = Workspace::find_at(folder, listing).or(place.workspace);
         place
     }
 }

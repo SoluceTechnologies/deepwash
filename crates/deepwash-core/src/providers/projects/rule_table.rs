@@ -7,7 +7,6 @@ use super::rule::Marker::{
     AllBeside, AnyBeside, CacheTagInside, FileInside, ProjectAround, ProjectBeside,
 };
 use super::rule::Rule;
-use super::workspaces::Ecosystem;
 use crate::model::Risk;
 
 const DOWNLOADED_SOURCES: &str =
@@ -22,7 +21,6 @@ const REBUILT: Rule = Rule {
     caution: None,
     lock_files: &[],
     install_records: &[],
-    workspace: None,
 };
 
 pub static RULES: &[Rule] = &[
@@ -37,7 +35,6 @@ pub static RULES: &[Rule] = &[
             ".yarn-integrity",
             ".modules.yaml",
         ],
-        workspace: Some(Ecosystem::Node),
         ..REBUILT
     },
     Rule {
@@ -67,7 +64,6 @@ pub static RULES: &[Rule] = &[
         kind: "Python environment",
         marker: FileInside("pyvenv.cfg"),
         lock_files: PYTHON_LOCKS,
-        workspace: Some(Ecosystem::Python),
         ..REBUILT
     },
     Rule {

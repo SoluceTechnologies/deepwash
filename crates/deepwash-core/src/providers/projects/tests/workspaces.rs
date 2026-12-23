@@ -1,10 +1,7 @@
 use super::fixtures::{Workshop, set_age};
-use super::lock_files::{NPM, PNPM, UV, YARN};
+use super::lock_files::{NPM, PNPM, YARN};
 
 const NODE_WORKSPACE: &str = r#"{"name": "root", "workspaces": ["packages/*"]}"#;
-const UV_WORKSPACE: &str =
-    "[project]\nname = \"root\"\n[tool.uv.workspace]\nmembers = [\"packages/*\"]\n";
-
 fn write_workspace(workshop: &Workshop, lock_file: &str, lock: &str, record: &str) {
     workshop.write_text("mono/package.json", NODE_WORKSPACE);
     workshop.write_text(&format!("mono/{lock_file}"), lock);
@@ -19,13 +16,6 @@ fn write_npm_workspace(workshop: &Workshop) {
 
 fn write_pnpm_workspace(workshop: &Workshop) {
     write_workspace(workshop, "pnpm-lock.yaml", PNPM, ".modules.yaml");
-}
-
-fn write_uv_workspace(workshop: &Workshop) {
-    workshop.write_text("mono/pyproject.toml", UV_WORKSPACE);
-    workshop.write_text("mono/uv.lock", UV);
-    workshop.write("mono/packages/app/pyproject.toml");
-    workshop.write("mono/packages/app/.venv/pyvenv.cfg");
 }
 
 fn assert_no_lock_file_covers(workshop: &Workshop, relative: &str) {
@@ -181,19 +171,55 @@ fn a_lock_file_that_cannot_be_read_covers_nothing() {
 }
 
 #[test]
-fn an_environment_is_covered_when_uv_names_its_project() {
+fn the_environment_of_a_member_needs_a_lock_file_beside_it() {
     let workshop = Workshop::new();
-    write_uv_workspace(&workshop);
-    workshop.write("mono/examples/demo/pyproject.toml");
-    workshop.write("mono/examples/demo/.venv/pyvenv.cfg");
-    workshop.write("mono/scripts/.venv/pyvenv.cfg");
+    let lock = "version = 1
+
+[manifest]
+members = [\"app\", \"root\"]
+
+[[package]]
+name = \"app\"
+version = \"1\"
+source = { virtual = \"packages/app\" }
+";
+    workshop.write_text("mono/uv.lock", lock);
+    workshop.write_text("mono/package-lock.json", NPM);
+    for project in ["mono", "mono/packages/app"] {
+        workshop.write(&format!("{project}/pyproject.toml"));
+        workshop.write(&format!("{project}/.venv/pyvenv.cfg"));
+        workshop.write(&format!("{project}/.tox/py/output"));
+        workshop.write(&format!("{project}/.nox/tests/output"));
+    }
     let found = workshop.scan();
-    let member = "mono/packages/app/.venv";
-    let reasons = found.list_reasons(&workshop, member);
-    assert!(found.is_ticked(&workshop, member), "{reasons:?}");
-    workshop.ask_guard(found.get(&workshop, member)).unwrap();
-    assert_no_lock_file_covers(&workshop, "mono/examples/demo/.venv");
-    assert_no_lock_file_covers(&workshop, "mono/scripts/.venv");
+    for environment in [".venv", ".tox", ".nox"] {
+        assert!(found.is_ticked(&workshop, &format!("mono/{environment}")));
+        let of_member = format!("mono/packages/app/{environment}");
+        assert!(found.is_offered(&workshop, &of_member));
+        assert_no_lock_file_covers(&workshop, &of_member);
+    }
+}
+
+#[test]
+fn a_former_member_that_npm_still_lists_is_not_covered() {
+    let workshop = Workshop::new();
+    write_npm_workspace(&workshop);
+    let handmade = "mono/packages/old/node_modules";
+    workshop.write("mono/packages/old/package.json");
+    workshop.write(&format!("{handmade}/hand/index.js"));
+    let found_with = |fields: &str| {
+        let entries = format!("\"packages/old\": {fields},\n    \"packages/app\": {{");
+        let lock = NPM.replace("\"packages/app\": {", &entries);
+        workshop.write_text("mono/package-lock.json", &lock);
+        workshop.scan()
+    };
+    let as_member = found_with("{}");
+    assert!(as_member.is_ticked(&workshop, handmade));
+    let as_former_member = found_with("{\"extraneous\": true}");
+    assert!(as_former_member.is_ticked(&workshop, PACKAGES));
+    assert_no_lock_file_covers(&workshop, handmade);
+    let refusal = workshop.ask_guard(as_member.get(&workshop, handmade));
+    assert!(refusal.unwrap_err().contains("no lock file"));
 }
 
 #[test]

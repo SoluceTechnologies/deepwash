@@ -36,7 +36,10 @@ impl Candidate {
             lacks_lock_file: false,
         };
         if !rule.lock_files.is_empty() && !holds_any(listing_beside, rule.lock_files) {
-            candidate.workspace = place.workspaces.find_around(&candidate);
+            let workspace = place.workspace.as_ref();
+            candidate.workspace = workspace
+                .filter(|workspace| workspace.covers(&candidate))
+                .map(|workspace| Arc::clone(&workspace.folder));
             candidate.lacks_lock_file = candidate.workspace.is_none();
         }
         candidate

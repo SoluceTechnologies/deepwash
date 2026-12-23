@@ -85,28 +85,3 @@ __metadata:
   languageName: unknown
   linkType: soft
 "#;
-
-pub const UV: &str = r#"version = 1
-requires-python = ">=3.10"
-
-[manifest]
-members = [
-    "app",
-    "root",
-]
-
-[[package]]
-name = "app"
-version = "1"
-source = { virtual = "packages/app" }
-
-[[package]]
-name = "helper"
-version = "1"
-source = { directory = "vendor/helper" }
-
-[[package]]
-name = "root"
-version = "1"
-source = { virtual = "." }
-"#;

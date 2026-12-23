@@ -20,7 +20,7 @@ mod roots;
 mod rule;
 mod rule_table;
 mod survey;
-mod workspaces;
+mod workspace;
 
 pub use guard::ProjectGuard;
 pub use provider::Projects;

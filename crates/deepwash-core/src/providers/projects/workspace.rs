@@ -5,58 +5,23 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 use super::candidate::Candidate;
-use super::file_names::{FileName, list_matching};
+use super::file_names::list_matching;
 use super::lock_formats::choose_member_reader;
-use super::project_files::{NODE_LOCKS, PYTHON_LOCKS};
+use super::project_files::NODE_LOCKS;
 use crate::platform::{DirEntryMeta, metadata};
 
 const LARGEST_LOCK_FILE: u64 = 16 * 1024 * 1024;
 
-#[derive(Debug, Clone, Copy)]
-pub enum Ecosystem {
-    Node,
-    Python,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct Workspaces {
-    node: Option<Arc<Workspace>>,
-    python: Option<Arc<Workspace>>,
-}
-
 #[derive(Debug)]
-struct Workspace {
-    folder: Arc<Path>,
+pub struct Workspace {
+    pub folder: Arc<Path>,
     lock_files: Vec<PathBuf>,
     members: OnceLock<HashSet<String>>,
 }
 
-impl Workspaces {
-    pub fn enter(&mut self, folder: &Path, listing: &[DirEntryMeta]) {
-        if let Some(workspace) = Workspace::find_at(folder, listing, NODE_LOCKS) {
-            self.node = Some(workspace);
-        }
-        if let Some(workspace) = Workspace::find_at(folder, listing, PYTHON_LOCKS) {
-            self.python = Some(workspace);
-        }
-    }
-
-    pub fn find_around(&self, candidate: &Candidate) -> Option<Arc<Path>> {
-        let workspace = match candidate.rule.workspace? {
-            Ecosystem::Node if holds_install_record(candidate) => None,
-            Ecosystem::Node => self.node.as_ref(),
-            Ecosystem::Python => self.python.as_ref(),
-        }?;
-        let package = candidate.path.parent()?;
-        workspace
-            .has_member(package)
-            .then(|| Arc::clone(&workspace.folder))
-    }
-}
-
 impl Workspace {
-    fn find_at(folder: &Path, listing: &[DirEntryMeta], locks: &[FileName]) -> Option<Arc<Self>> {
-        let lock_files: Vec<PathBuf> = list_matching(listing, locks)
+    pub fn find_at(folder: &Path, listing: &[DirEntryMeta]) -> Option<Arc<Self>> {
+        let lock_files: Vec<PathBuf> = list_matching(listing, NODE_LOCKS)
             .map(|entry| folder.join(&entry.name))
             .collect();
         (!lock_files.is_empty()).then(|| {
@@ -66,6 +31,14 @@ impl Workspace {
                 members: OnceLock::new(),
             })
         })
+    }
+
+    pub fn covers(&self, candidate: &Candidate) -> bool {
+        let needs_a_record = !candidate.rule.install_records.is_empty();
+        let package = candidate.path.parent();
+        needs_a_record
+            && !holds_install_record(candidate)
+            && package.is_some_and(|package| self.has_member(package))
     }
 
     fn has_member(&self, package: &Path) -> bool {
