@@ -4,7 +4,7 @@ use std::io;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use super::files::{list_older_files, locate_current_file};
+use super::files::{list_older_files, locate_current_file, refuse_link};
 use super::line::{LINE_VERSION, Line, PATH_KIND, Phase};
 use super::{History, ItemRecord, JournalError, RunRecord};
 use crate::platform::{Dirs, decode_raw_path};
@@ -13,6 +13,7 @@ pub fn history(dirs: &Dirs) -> Result<History, JournalError> {
     let current = locate_current_file(dirs);
     let mut collector = Collector::default();
     for file in list_older_files(&current).chain([current.clone()]) {
+        refuse_link(&file)?;
         match fs::read(&file) {
             Ok(contents) => collector.read_lines(&contents),
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}

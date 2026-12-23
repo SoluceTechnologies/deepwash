@@ -15,6 +15,11 @@ pub enum JournalError {
         .file.display()
     )]
     Unreadable { file: PathBuf, source: io::Error },
+    #[error(
+        "the journal '{}' is a link, so it was left alone. Remove the link, then try again",
+        .file.display()
+    )]
+    LinkedFile { file: PathBuf },
     #[error(transparent)]
     NotRotated(#[from] OwnFileError),
 }

@@ -5,5 +5,7 @@
 )]
 mod fixtures;
 mod history;
+#[cfg(unix)]
+mod links;
 mod rotation;
 mod writing;

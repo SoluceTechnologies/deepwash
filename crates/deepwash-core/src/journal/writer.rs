@@ -5,7 +5,10 @@ use std::process;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::files::{KEPT_FILE_COUNT, MAXIMUM_FILE_BYTES, list_older_files, locate_current_file};
+use super::files::{
+    KEPT_FILE_COUNT, MAXIMUM_FILE_BYTES, is_link, list_older_files, locate_current_file,
+    refuse_link,
+};
 use super::line::{Line, Phase};
 use super::{JournalError, Outcome};
 use crate::exec::rotate_files;
@@ -26,6 +29,9 @@ struct Destination {
 impl Journal {
     pub fn open(dirs: &Dirs) -> Result<Self, JournalError> {
         let current = locate_current_file(dirs);
+        for file in list_older_files(&current).chain([current.clone()]) {
+            refuse_link(&file)?;
+        }
         prepare_files(&dirs.state, &current).map_err(|source| JournalError::NotWritable {
             file: current,
             source,
@@ -72,6 +78,7 @@ impl Destination {
         };
         let mut text = serde_json::to_vec(line).map_err(|error| fail(error.into()))?;
         text.push(b'\n');
+        refuse_link(&current)?;
         let mut file = open_private_file(&current).map_err(fail)?;
         let length = file.metadata().map_err(fail)?.len();
         if length > 0 && length + text.len() as u64 > MAXIMUM_FILE_BYTES {
@@ -87,7 +94,9 @@ impl Destination {
 
 fn prepare_files(folder: &Path, current: &Path) -> io::Result<()> {
     fs::create_dir_all(folder)?;
-    restrict_folder_to_owner(folder)?;
+    if !is_link(folder) {
+        restrict_folder_to_owner(folder)?;
+    }
     for older in list_older_files(current) {
         match File::open(older) {
             Ok(file) => restrict_file_to_owner(&file)?,

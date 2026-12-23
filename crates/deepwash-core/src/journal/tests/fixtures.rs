@@ -49,6 +49,12 @@ impl Sandbox {
         fs::create_dir(self.journal_file()).unwrap();
     }
 
+    #[cfg(unix)]
+    pub(super) fn replace_journal_by_a_link(&self, target: &Path) {
+        fs::remove_file(self.journal_file()).unwrap();
+        std::os::unix::fs::symlink(target, self.journal_file()).unwrap();
+    }
+
     pub(super) fn history(&self) -> History {
         history(&self.dirs).unwrap()
     }
