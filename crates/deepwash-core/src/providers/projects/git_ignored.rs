@@ -7,8 +7,9 @@ use super::git::{END_OF_PATH, LONGEST_ANSWER, SEPARATOR};
 use crate::exec::{ProbeError, Program, probe_with_input};
 use crate::model::CancelToken;
 
-const NOTHING_IS_IGNORED: Option<i32> = Some(1);
+const NOTHING_MATCHES: Option<i32> = Some(1);
 const HERE: &[u8] = b"./";
+const START_OF_EXCEPTION: &[u8] = b"!";
 
 pub struct Question {
     folder: Vec<u8>,
@@ -50,7 +51,7 @@ pub fn find_ignored(
     if questions.iter().all(Option::is_none) {
         return Ok(vec![false; questions.len()]);
     }
-    let arguments = ["check-ignore", "--stdin", "-z"].map(OsStr::new);
+    let arguments = ["check-ignore", "--stdin", "-z", "-v"].map(OsStr::new);
     let mut input = Vec::new();
     for path in questions.iter().flatten().flat_map(Question::list_paths) {
         input.extend_from_slice(HERE);
@@ -66,10 +67,7 @@ pub fn find_ignored(
         input,
     );
     let answer = accept_empty_answer(answer)?;
-    let ignored: HashSet<&[u8]> = answer
-        .split(|byte| *byte == END_OF_PATH)
-        .filter_map(|path| path.strip_prefix(HERE))
-        .collect();
+    let ignored = list_ignored_paths(&answer);
     Ok(questions
         .iter()
         .map(|question| {
@@ -79,12 +77,25 @@ pub fn find_ignored(
         .collect())
 }
 
+fn list_ignored_paths(answer: &[u8]) -> HashSet<&[u8]> {
+    let mut fields = answer.split(|byte| *byte == END_OF_PATH);
+    let mut ignored = HashSet::new();
+    while let (Some(_source), Some(_line), Some(pattern), Some(path)) =
+        (fields.next(), fields.next(), fields.next(), fields.next())
+    {
+        if !pattern.starts_with(START_OF_EXCEPTION) {
+            ignored.extend(path.strip_prefix(HERE));
+        }
+    }
+    ignored
+}
+
 pub(super) fn accept_empty_answer(
     answer: Result<Vec<u8>, ProbeError>,
 ) -> Result<Vec<u8>, ProbeError> {
     match answer {
         Err(ProbeError::Failed { code, message, .. })
-            if code == NOTHING_IS_IGNORED && message.is_empty() =>
+            if code == NOTHING_MATCHES && message.is_empty() =>
         {
             Ok(Vec::new())
         }

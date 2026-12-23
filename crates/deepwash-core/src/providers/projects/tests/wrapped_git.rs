@@ -25,7 +25,7 @@ fn run_with_git(test_name: &str, script: &str, test: impl FnOnce(&Path)) {
         .unwrap();
     let wrapper = tools.path().join("git");
     let text = format!(
-        "#!/bin/sh\nhere='{}'\n{script}\nexec '{}' \"$@\"\n",
+        "#!/bin/sh\nhere='{}'\ngit='{}'\n{script}\nexec \"$git\" \"$@\"\n",
         tools.path().display(),
         real_git.display()
     );
@@ -66,6 +66,30 @@ fn a_repository_with_200_candidates_is_asked_once_for_each_question() {
             assert_eq!(calls.count(), 1, "{question}: {log}");
         }
         assert_eq!(log.lines().count(), 3, "{log}");
+    });
+}
+
+const CHECK_IGNORE_BEFORE_GIT_2_26: &str = r#"
+case " $* " in
+*" -v "*) ;;
+*" check-ignore "*)
+    "$git" "$@" -v | tr '\0\n' '\n\0' | awk 'NR % 4 == 0' | tr '\0\n' '\n\0'
+    exit 0 ;;
+esac"#;
+
+#[test]
+fn an_exception_to_the_ignored_files_is_seen_with_a_git_older_than_2_26() {
+    let name = "an_exception_to_the_ignored_files_is_seen_with_a_git_older_than_2_26";
+    run_with_git(name, CHECK_IGNORE_BEFORE_GIT_2_26, |_| {
+        let workshop = Workshop::new();
+        write_ignored_project(&workshop, "ignored");
+        workshop.write("kept/App.csproj");
+        workshop.write("kept/bin/output");
+        workshop.write("kept/bin/deploy.sh");
+        workshop.start_repository("kept", "bin/*\n!bin/deploy.sh\n");
+        let found = workshop.scan();
+        assert!(found.is_ticked(&workshop, "ignored/target"));
+        assert!(!found.is_ticked(&workshop, "kept/bin"));
     });
 }
 
