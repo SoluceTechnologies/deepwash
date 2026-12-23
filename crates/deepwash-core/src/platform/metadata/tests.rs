@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
 use std::fs;
 use std::io;
@@ -142,6 +142,41 @@ fn large_folder_is_listed_completely() {
         list(sandbox.path()).len(),
         ENTRIES_FILLING_SEVERAL_LISTING_BUFFERS
     );
+}
+
+#[test]
+fn a_folder_that_changes_while_it_is_listed_gives_each_remaining_file_once() {
+    let sandbox = TempDir::new().unwrap();
+    let path_of = |group: &str, index: usize| {
+        let name = format!("{group}-with-a-rather-long-file-name-{index}");
+        sandbox.path().join(name)
+    };
+    for index in 0..ENTRIES_FILLING_SEVERAL_LISTING_BUFFERS {
+        fs::write(path_of("kept", index), "").unwrap();
+        fs::write(path_of("removed", index), "").unwrap();
+    }
+    let mut kept_names = Vec::new();
+    let mut has_changed = false;
+    read_dir_meta(sandbox.path(), &mut |entry| {
+        if !has_changed {
+            has_changed = true;
+            for index in 0..ENTRIES_FILLING_SEVERAL_LISTING_BUFFERS {
+                fs::remove_file(path_of("removed", index)).unwrap();
+                fs::write(path_of("added", index), "").unwrap();
+            }
+        }
+        match entry {
+            Ok(entry) if entry.name.as_encoded_bytes().starts_with(b"kept") => {
+                kept_names.push(entry.name);
+            }
+            Ok(_) => {}
+            Err(error) => assert_eq!(error.kind(), io::ErrorKind::NotFound),
+        }
+    })
+    .unwrap();
+    assert_eq!(kept_names.len(), ENTRIES_FILLING_SEVERAL_LISTING_BUFFERS);
+    let unique_names: HashSet<_> = kept_names.into_iter().collect();
+    assert_eq!(unique_names.len(), ENTRIES_FILLING_SEVERAL_LISTING_BUFFERS);
 }
 
 #[test]
