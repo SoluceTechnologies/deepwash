@@ -213,7 +213,7 @@ linux   | protected    | ~/snap/bitwarden                                       
 linux   | protected    | ~/snap/brave                                                         | ~/snap/brave
 linux   | protected    | ~/snap/chromium                                                      | ~/snap/chromium
 linux   | protected    | ~/snap/thunderbird                                                   | ~/snap/thunderbird
-macos   | protected    | /Users                                                               | /Users/Shared
+macos   | protected    | above                                                                | /Users/Shared
 macos   | protected    | /private/tmp                                                         | /private/tmp
 macos   | protected    | /.nofollow                                                           | /.nofollow
 macos   | protected    | /.resolve                                                            | /.resolve
@@ -340,7 +340,7 @@ macos   | protected    | ~/.config/deepwash                                     
 macos   | protected    | ~/Library/Logs/deepwash                                              | ~/Library/Logs/deepwash/journal.jsonl
 linux   | protected    | /home                                                                | /home/other
 macos   | protected    | /Users                                                               | /Users/other
-windows | protected    | C:/Users                                                             | C:\Users\Public
+windows | protected    | above                                                                | C:\Users\Public
 windows | protected    | ~/AppData/Local/deepwash/log                                         | ~\AppData\Local\deepwash\log\journal.jsonl
 linux   | protected    | root                                                                 | /mnt/c
 linux   | protected    | root                                                                 | /mnt/z/
@@ -348,7 +348,7 @@ linux   | protected    | /mnt/c/Windows                                         
 linux   | protected    | /mnt/e/Program Files                                                 | /mnt/e/program files/App
 linux   | protected    | /mnt/d/Users                                                         | /mnt/d/Users
 linux   | protected    | above                                                                | /mnt/d/Users/jane
-linux   | protected    | /mnt/d/Users/jane                                                    | /mnt/d/Users/jane/Documents
+linux   | protected    | /mnt/d/Users/jane                                                    | /mnt/d/Users/jane/Downloads
 linux   | protected    | /mnt/d/Users/jane/AppData/Roaming/Mozilla                            | /mnt/d/Users/jane/AppData/Roaming/Mozilla/Firefox
 linux   | protected    | .ssh                                                                 | /mnt/d/backup/.ssh/old
 linux   | protected    | *.vhdx                                                               | /mnt/d/machines/disk.vhdx
@@ -374,3 +374,41 @@ windows | protected    | ~/AppData/Local/Packages/Mozilla.Firefox_n80bbvh6b1yt2 
 windows | protected    | ~/AppData/Local/gopass                                               | ~\AppData\Local\gopass\stores\root
 windows | protected    | ~/AppData/Roaming/gopass                                             | ~\AppData\Roaming\gopass\age\identities
 windows | protected    | ~/AppData/Roaming/zen                                                | ~\AppData\Roaming\zen\Profiles\abc.default
+linux   | protected    | ~/.colima                                                            | ~/.colima/default/colima.yaml
+linux   | protected    | ~/.docker/desktop                                                    | ~/.docker/desktop/vms/0/data/Docker.raw
+linux   | protected    | ~/.lima                                                              | ~/.lima/default/disk
+linux   | protected    | ~/.local/share/containers                                            | ~/.local/share/containers/storage/volumes
+linux   | protected    | ~/.local/share/docker                                                | ~/.local/share/docker/volumes
+linux   | protected    | ~/.local/share/gnome-boxes                                           | ~/.local/share/gnome-boxes/images
+linux   | protected    | ~/.local/share/libvirt/images                                        | ~/.local/share/libvirt/images/machine.qcow2
+linux   | protected    | ~/.var/app/org.gnome.Boxes                                           | ~/.var/app/org.gnome.Boxes/data/gnome-boxes/images
+linux   | protected    | ~/VirtualBox VMs                                                     | ~/VirtualBox VMs/machine/machine.vdi
+linux   | protected    | ~/vmware                                                             | ~/vmware/machine/machine.vmdk
+macos   | protected    | ~/.colima                                                            | ~/.colima/default/colima.yaml
+macos   | protected    | ~/.lima                                                              | ~/.lima/default/disk
+macos   | protected    | ~/.local/share/containers                                            | ~/.local/share/containers/podman/machine
+macos   | protected    | ~/.orbstack                                                          | ~/.orbstack/data
+macos   | protected    | ~/Documents/Parallels                                                | ~/Documents/Parallels/machine.pvm
+macos   | protected    | ~/Documents/Virtual Machines                                         | ~/Documents/Virtual Machines/machine.vmwarevm
+macos   | protected    | ~/Documents/Virtual Machines.localized                               | ~/Documents/Virtual Machines.localized/machine.vmwarevm
+macos   | protected    | ~/Library/Application Support/MobileSync/Backup                      | ~/Library/Application Support/MobileSync/Backup/00008030-000A/Manifest.db
+macos   | protected    | ~/Library/Containers/com.apple.Notes                                 | ~/Library/Containers/com.apple.Notes/Data
+macos   | protected    | ~/Library/Containers/com.docker.docker                               | ~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw
+macos   | protected    | ~/Library/Containers/com.utmapp.UTM                                  | ~/Library/Containers/com.utmapp.UTM/Data/Documents/machine.utm
+macos   | protected    | ~/Library/Group Containers/HUAQ24HBR6.dev.orbstack                   | ~/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data
+macos   | protected    | ~/Library/Group Containers/group.com.apple.notes                     | ~/Library/Group Containers/group.com.apple.notes/NoteStore.sqlite
+macos   | protected    | ~/Parallels                                                          | ~/Parallels/machine.pvm
+macos   | protected    | ~/VirtualBox VMs                                                     | ~/VirtualBox VMs/machine/machine.vdi
+macos   | protected    | ~/Virtual Machines                                                   | ~/Virtual Machines/machine.vmwarevm
+macos   | protected    | ~/Virtual Machines.localized                                         | ~/Virtual Machines.localized/machine.vmwarevm
+macos   | protected    | /Users/Shared/Parallels                                              | /Users/Shared/Parallels/machine.pvm
+windows | protected    | ~/.local/share/containers                                            | ~\.local\share\containers\podman\machine
+windows | protected    | ~/AppData/Roaming/Apple Computer/MobileSync/Backup                   | ~\AppData\Roaming\Apple Computer\MobileSync\Backup\00008030-000A\Manifest.db
+windows | protected    | ~/Apple/MobileSync/Backup                                            | ~\Apple\MobileSync\Backup\00008030-000A\Manifest.db
+windows | protected    | ~/Documents/Virtual Machines                                         | ~\Documents\Virtual Machines\machine\machine.vmdk
+windows | protected    | ~/VirtualBox VMs                                                     | ~\VirtualBox VMs\machine\machine.vdi
+windows | protected    | C:/ProgramData/DockerDesktop                                         | C:\ProgramData\DockerDesktop\vm-data\DockerDesktop.disk
+windows | protected    | C:/ProgramData/Microsoft/Windows/Hyper-V                             | C:\ProgramData\Microsoft\Windows\Hyper-V\Virtual Machines\machine.vmcx
+windows | protected    | C:/Users/Public/Documents/Hyper-V                                    | C:\Users\Public\Documents\Hyper-V\Virtual Hard Disks\machine.avhd
+windows | protected    | C:/Users                                                             | C:\Users\Default
+linux   | protected    | /mnt/e/Users/Public/Documents/Hyper-V                                | /mnt/e/Users/Public/Documents/Hyper-V/Virtual Hard Disks

@@ -47,10 +47,12 @@ impl WindowsDrives {
                 problem: "has the form of a short name",
             });
         }
-        let windows_path = mounted.translate();
-        self.protection
-            .check_spelling(&windows_path, &windows_path)
-            .map_err(|refusal| mounted.explain(path, refusal))
+        for windows_path in mounted.translate() {
+            self.protection
+                .check_spelling(&windows_path, &windows_path)
+                .map_err(|refusal| mounted.explain(path, refusal))?;
+        }
+        Ok(())
     }
 }
 
@@ -78,12 +80,15 @@ impl MountedPath {
         })
     }
 
-    fn translate(&self) -> PathBuf {
-        let (start, translated_names) = match self.profile {
-            Some(_) => (ANY_PROFILE, 2),
-            None => (DRIVE, 0),
+    fn translate(&self) -> impl Iterator<Item = PathBuf> {
+        let in_profile = self.profile.as_ref().map(|_| (ANY_PROFILE, 2));
+        let translate_below = |(start, translated_names): (&str, usize)| {
+            format!("{start}/{}", self.names[translated_names..].join("/")).into()
         };
-        format!("{start}/{}", self.names[translated_names..].join("/")).into()
+        in_profile
+            .into_iter()
+            .chain([(DRIVE, 0)])
+            .map(translate_below)
     }
 
     fn explain(&self, path: &Path, refusal: Refusal) -> Refusal {
