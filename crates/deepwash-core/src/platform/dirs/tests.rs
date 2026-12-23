@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
-use super::{Dirs, PlatformError, locate_dirs};
+use super::{Dirs, PlatformError, locate_dirs, resolve_path};
 
 const HOME_VARIABLE: &str = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
 
@@ -41,14 +41,12 @@ fn replace_home(variables: &mut [(&str, PathBuf)], home: PathBuf) {
 #[test]
 fn dirs_follow_environment() {
     let sandbox = TempDir::new().unwrap();
-    let variables = sandbox_variables(sandbox.path());
+    let real_sandbox = resolve_path(sandbox.path()).unwrap();
+    let variables = sandbox_variables(&real_sandbox);
     let dirs = resolve(&variables).unwrap();
-    assert_eq!(
-        fs::canonicalize(&dirs.home).unwrap(),
-        fs::canonicalize(sandbox.path().join("home")).unwrap()
-    );
+    assert_eq!(dirs.home, real_sandbox.join("home"));
     for folder in [&dirs.config, &dirs.state, &dirs.cache] {
-        assert!(folder.starts_with(sandbox.path()), "{}", folder.display());
+        assert!(folder.starts_with(&real_sandbox), "{}", folder.display());
     }
 }
 

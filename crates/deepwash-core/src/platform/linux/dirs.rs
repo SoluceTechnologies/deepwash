@@ -6,7 +6,7 @@ use crate::platform::dirs::{
 use crate::platform::error::PlatformError;
 
 pub fn locate_dirs(variables: VariableLookup) -> Result<Dirs, PlatformError> {
-    let home = read_required_folder(variables, "HOME")?;
+    let home = resolve_home(read_required_folder(variables, "HOME")?)?;
     let locate_own_folder = |variable: &str, default: &str| {
         variables(variable)
             .map(PathBuf::from)
@@ -18,7 +18,7 @@ pub fn locate_dirs(variables: VariableLookup) -> Result<Dirs, PlatformError> {
         config: locate_own_folder("XDG_CONFIG_HOME", ".config"),
         state: locate_own_folder("XDG_STATE_HOME", ".local/state"),
         cache: locate_own_folder("XDG_CACHE_HOME", ".cache"),
-        home: resolve_home(home)?,
+        home,
     })
 }
 
