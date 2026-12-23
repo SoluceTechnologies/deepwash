@@ -1,9 +1,10 @@
+use std::collections::HashSet;
 use std::env;
 use std::process::{Command, Stdio};
 
 use tempfile::TempDir;
 
-use super::RunningPrograms;
+use super::{RunningProgram, RunningPrograms};
 use crate::platform::resolve_path;
 
 const STARTED_INSIDE: &str = "DEEPWASH_TEST_STARTED_INSIDE";
@@ -57,4 +58,57 @@ fn deepwash_and_the_programs_that_wait_for_it_do_not_count() {
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
+}
+
+const DEEPWASH: u32 = 100;
+const PROBE: u32 = 200;
+const ENDED_PROBE: u32 = 201;
+const START_OF_DEEPWASH: u64 = 50;
+const START_OF_PROBE: u64 = 70;
+
+fn describe_program(id: u32, parent_id: u32, start_time: u64) -> RunningProgram {
+    RunningProgram {
+        id,
+        parent_id: Some(parent_id),
+        start_time,
+        name: id.to_string(),
+        normalized_places: Vec::new(),
+    }
+}
+
+fn list_others(programs: Vec<RunningProgram>) -> Vec<u32> {
+    let mut running = RunningPrograms {
+        own_id: DEEPWASH,
+        own_start_time: START_OF_DEEPWASH,
+        programs,
+    };
+    running.leave_out_children(&HashSet::from([PROBE, ENDED_PROBE]));
+    running.programs.iter().map(|program| program.id).collect()
+}
+
+#[test]
+fn what_a_probe_started_does_not_count() {
+    let programs = vec![
+        describe_program(PROBE, DEEPWASH, START_OF_PROBE),
+        describe_program(1, PROBE, START_OF_PROBE),
+        describe_program(2, 1, START_OF_PROBE + 1),
+        describe_program(3, ENDED_PROBE, START_OF_PROBE),
+    ];
+    assert!(list_others(programs).is_empty());
+}
+
+#[test]
+fn a_program_older_than_the_probe_that_reused_the_id_of_its_parent_counts() {
+    let programs = vec![
+        describe_program(PROBE, DEEPWASH, START_OF_PROBE),
+        describe_program(1, PROBE, START_OF_PROBE - 1),
+        describe_program(2, 1, START_OF_PROBE + 1),
+    ];
+    assert_eq!(list_others(programs), [1, 2]);
+}
+
+#[test]
+fn a_program_older_than_deepwash_counts_even_when_its_parent_is_gone() {
+    let programs = vec![describe_program(1, ENDED_PROBE, START_OF_DEEPWASH - 1)];
+    assert_eq!(list_others(programs), [1]);
 }

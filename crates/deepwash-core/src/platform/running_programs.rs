@@ -8,12 +8,14 @@ use crate::sanitize::clean_text;
 
 pub(crate) struct RunningPrograms {
     own_id: u32,
+    own_start_time: u64,
     programs: Vec<RunningProgram>,
 }
 
 struct RunningProgram {
     id: u32,
     parent_id: Option<u32>,
+    start_time: u64,
     name: String,
     normalized_places: Vec<PathBuf>,
 }
@@ -40,6 +42,7 @@ impl RunningPrograms {
             .map(|(id, process)| RunningProgram {
                 id: id.as_u32(),
                 parent_id: process.parent().map(Pid::as_u32),
+                start_time: process.start_time(),
                 name: clean_text(process.name()),
                 normalized_places: [process.cwd(), process.exe()]
                     .into_iter()
@@ -50,19 +53,51 @@ impl RunningPrograms {
             .collect();
         Some(Self {
             own_id: own_id.as_u32(),
+            own_start_time: own_process.start_time(),
             programs,
         })
     }
 
     pub fn leave_out_children(&mut self, children: &HashSet<u32>) {
-        let parents: HashMap<u32, Option<u32>> = self
+        let programs_by_id: HashMap<u32, &RunningProgram> = self
             .programs
             .iter()
-            .map(|program| (program.id, program.parent_id))
+            .map(|program| (program.id, program))
             .collect();
-        let own_id = self.own_id;
+        let started_by_us: HashSet<u32> = self
+            .programs
+            .iter()
+            .filter(|program| self.has_started(program, children, &programs_by_id))
+            .map(|program| program.id)
+            .collect();
         self.programs
-            .retain(|program| !is_started_by_us(program, children, own_id, &parents));
+            .retain(|program| !started_by_us.contains(&program.id));
+    }
+
+    fn has_started(
+        &self,
+        program: &RunningProgram,
+        children: &HashSet<u32>,
+        programs_by_id: &HashMap<u32, &RunningProgram>,
+    ) -> bool {
+        let mut oldest = program;
+        for _ in 0..=programs_by_id.len() {
+            let Some(parent_id) = oldest.parent_id else {
+                return false;
+            };
+            let is_as_recent_as_us = oldest.start_time >= self.own_start_time;
+            if parent_id == self.own_id {
+                return is_as_recent_as_us && children.contains(&oldest.id);
+            }
+            let Some(parent) = programs_by_id.get(&parent_id) else {
+                return is_as_recent_as_us && children.contains(&parent_id);
+            };
+            if parent.start_time > oldest.start_time {
+                return false;
+            }
+            oldest = parent;
+        }
+        false
     }
 
     pub fn find_inside(&self, folder: &Path) -> Option<&str> {
@@ -75,30 +110,6 @@ impl RunningPrograms {
             })
             .map(|program| program.name.as_str())
     }
-}
-
-fn is_started_by_us(
-    program: &RunningProgram,
-    children: &HashSet<u32>,
-    own_id: u32,
-    parents: &HashMap<u32, Option<u32>>,
-) -> bool {
-    let mut id = program.id;
-    let mut parent_id = program.parent_id;
-    for _ in 0..=parents.len() {
-        let Some(next_id) = parent_id else {
-            return false;
-        };
-        if next_id == own_id {
-            return children.contains(&id);
-        }
-        let Some(next_parent_id) = parents.get(&next_id) else {
-            return children.contains(&next_id);
-        };
-        id = next_id;
-        parent_id = *next_parent_id;
-    }
-    false
 }
 
 fn list_with_ancestors(system: &System, id: Pid) -> HashSet<Pid> {
