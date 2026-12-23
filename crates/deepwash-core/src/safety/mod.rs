@@ -1,6 +1,7 @@
 mod checks;
 mod cleared;
 mod comparable_path;
+mod contents;
 mod disk_place;
 mod engine;
 mod environment;

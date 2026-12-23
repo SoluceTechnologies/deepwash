@@ -122,6 +122,14 @@ impl Gate {
         Ok(Cleared::new(real_target))
     }
 
+    pub fn mounts(&self) -> Arc<Mounts> {
+        Arc::clone(&self.mounts)
+    }
+
+    pub(super) fn list_names_protected_inside(&self, folder: &Path) -> &[&'static str] {
+        self.protected.list_names_inside(folder)
+    }
+
     pub(super) fn sandbox(&self) -> Option<&Path> {
         self.sandbox.as_deref()
     }

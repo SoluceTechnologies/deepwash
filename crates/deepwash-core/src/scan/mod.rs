@@ -11,6 +11,7 @@ mod walker;
 pub use discover::{Discovery, FolderChooser};
 pub use error::WalkerError;
 pub use measure::Measured;
+pub(crate) use measure::Sight;
 pub use walker::Walker;
 
 #[cfg(test)]

@@ -5,7 +5,7 @@ use rayon::{ThreadPool, ThreadPoolBuilder};
 
 use super::discover::{Discovery, FolderChooser, discover};
 use super::error::WalkerError;
-use super::measure::{Measured, measure};
+use super::measure::{Measured, Sight, measure};
 use crate::model::CancelToken;
 use crate::platform::Mounts;
 
@@ -26,7 +26,16 @@ impl Walker {
     }
 
     pub fn measure(&self, path: &Path, cancel: &CancelToken) -> Measured {
-        measure(&self.pool, &self.mounts, path, cancel)
+        measure(&self.pool, &self.mounts, path, cancel, &|_, _| {})
+    }
+
+    pub(crate) fn inspect(
+        &self,
+        path: &Path,
+        cancel: &CancelToken,
+        look: &(impl Fn(&Path, Sight) + Sync),
+    ) -> Measured {
+        measure(&self.pool, &self.mounts, path, cancel, look)
     }
 
     pub fn discover(

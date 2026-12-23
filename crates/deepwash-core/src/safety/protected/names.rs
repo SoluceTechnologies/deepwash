@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -8,7 +9,7 @@ pub(super) fn find_protected_name(protected: &[&str], names: &[Vec<u8>]) -> Opti
     names
         .iter()
         .map(|name| String::from_utf8_lossy(name).into_owned())
-        .find(|name| is_protected_name(protected, name))
+        .find(|name| is_protected_name(protected, name.as_ref()))
 }
 
 pub(super) fn find_protected_child(
@@ -17,15 +18,15 @@ pub(super) fn find_protected_child(
 ) -> io::Result<Option<PathBuf>> {
     for entry in fs::read_dir(folder)? {
         let entry = entry?;
-        if is_protected_name(protected, &entry.file_name().to_string_lossy()) {
+        if is_protected_name(protected, &entry.file_name()) {
             return Ok(Some(entry.path()));
         }
     }
     Ok(None)
 }
 
-fn is_protected_name(protected: &[&str], name: &str) -> bool {
-    let name = name.to_lowercase();
+pub(in crate::safety) fn is_protected_name(protected: &[&str], name: &OsStr) -> bool {
+    let name = name.to_string_lossy().to_lowercase();
     protected
         .iter()
         .any(|pattern| match pattern.strip_prefix(ANY_START) {

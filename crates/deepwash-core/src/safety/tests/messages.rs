@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 27;
+const VARIANTS: usize = 28;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -28,6 +28,9 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         Refusal::UnlistedLink { .. }
         | Refusal::NotAFolder { .. }
         | Refusal::UnexpectedState { .. } => "Scan again",
+        Refusal::OtherFilesystemInside { .. } => {
+            "Remove it with the program that made it, then scan again"
+        }
         Refusal::Protected {
             overlap: Overlap::Holds,
             ..
@@ -80,6 +83,10 @@ fn list_refusals_about_a_path() -> Vec<Refusal> {
         Refusal::MountInside {
             path: path(),
             mount: "/work/app/target/disk".into(),
+        },
+        Refusal::OtherFilesystemInside {
+            path: path(),
+            folder: "/work/app/target/snapshot".into(),
         },
         Refusal::NotOwner { path: path() },
         Refusal::UndeterminedOwner { path: path() },

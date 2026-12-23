@@ -17,6 +17,7 @@ use self::entries::{
 };
 use self::every_home::EveryHome;
 use self::locator::EntryLocator;
+pub(super) use self::names::is_protected_name;
 use self::names::{find_protected_child, find_protected_name};
 use self::tables::Tables;
 use self::windows_drives::WindowsDrives;
@@ -102,6 +103,12 @@ impl ProtectedPaths {
         self.check_spelling(path, path)
     }
 
+    pub fn list_names_inside(&self, folder: &Path) -> &[&'static str] {
+        let drives = self.windows_drives.as_ref();
+        let windows_names = drives.and_then(|drives| drives.list_names_for(folder));
+        windows_names.unwrap_or(&self.names)
+    }
+
     pub fn check_names(&self, path: &Path) -> Result<(), Refusal> {
         let path_names = ComparablePath::new(self.system, path);
         match find_protected_name(&self.names, path_names.names()) {
@@ -159,13 +166,12 @@ impl ProtectedPaths {
     }
 
     fn check_children(&self, folder: &Path) -> io::Result<Result<(), Refusal>> {
-        let drives = self.windows_drives.as_ref();
-        let windows_names = drives.and_then(|drives| drives.list_names_for(folder));
-        let names = windows_names.unwrap_or(&self.names);
-        Ok(match find_protected_child(names, folder)? {
-            Some(child) => Err(protect(folder, &child, Overlap::Holds)),
-            None => Ok(()),
-        })
+        Ok(
+            match find_protected_child(self.list_names_inside(folder), folder)? {
+                Some(child) => Err(protect(folder, &child, Overlap::Holds)),
+                None => Ok(()),
+            },
+        )
     }
 }
 

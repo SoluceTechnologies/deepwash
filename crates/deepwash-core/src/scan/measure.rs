@@ -1,3 +1,5 @@
+use std::ffi::OsStr;
+use std::io;
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -7,7 +9,7 @@ use super::folder::Folder;
 use super::link_count::LinkCountReader;
 use super::totals::{FolderTotals, SharedTotals};
 use crate::model::{CancelToken, Size};
-use crate::platform::{Kind, Meta, Mounts, metadata, read_dir_meta};
+use crate::platform::{DirEntryMeta, Kind, Meta, Mounts, metadata, read_dir_meta};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Measured {
@@ -30,26 +32,40 @@ impl Measured {
     }
 }
 
-pub fn measure(pool: &ThreadPool, mounts: &Mounts, path: &Path, cancel: &CancelToken) -> Measured {
+pub enum Sight<'a> {
+    Entry(&'a DirEntryMeta),
+    MountPoint(&'a OsStr),
+    Unreadable(io::Error),
+}
+
+pub fn measure(
+    pool: &ThreadPool,
+    mounts: &Mounts,
+    path: &Path,
+    cancel: &CancelToken,
+    look: &(impl Fn(&Path, Sight) + Sync),
+) -> Measured {
     let Ok(start) = metadata(path) else {
         return Measured::unknown();
     };
     let walk = MeasureWalk {
         mounts,
         cancel,
+        look,
         totals: SharedTotals::for_threads(pool.current_num_threads()),
     };
     pool.scope(|scope| walk.visit_start(path, &start, scope));
     walk.totals.conclude()
 }
 
-struct MeasureWalk<'a> {
+struct MeasureWalk<'a, Look> {
     mounts: &'a Mounts,
     cancel: &'a CancelToken,
+    look: &'a Look,
     totals: SharedTotals,
 }
 
-impl MeasureWalk<'_> {
+impl<Look: Fn(&Path, Sight) + Sync> MeasureWalk<'_, Look> {
     fn visit_start<'scope>(&'scope self, path: &Path, start: &Meta, scope: &Scope<'scope>) {
         let mut totals = FolderTotals::default();
         totals.count_space(start, start.links);
@@ -78,13 +94,19 @@ impl MeasureWalk<'_> {
         let link_counts = LinkCountReader::for_folder(&folder.path);
         let mut has_unreadable_entry = false;
         let listing = read_dir_meta(&folder.path, &mut |entry| {
-            let Ok(entry) = entry else {
-                has_unreadable_entry = true;
-                return;
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(error) => {
+                    has_unreadable_entry = true;
+                    (self.look)(&folder.path, Sight::Unreadable(error));
+                    return;
+                }
             };
             if folder.is_mount_point(&entry.name, self.mounts) {
+                (self.look)(&folder.path, Sight::MountPoint(&entry.name));
                 return;
             }
+            (self.look)(&folder.path, Sight::Entry(&entry));
             totals.count_entry(&entry.meta, link_counts.find(&entry));
             if entry.meta.kind == Kind::Dir {
                 let subfolder = folder.subfolder(&entry.name, self.mounts);
@@ -93,6 +115,9 @@ impl MeasureWalk<'_> {
         });
         if listing.is_err() || has_unreadable_entry {
             totals.mark_as_unreadable();
+        }
+        if let Err(error) = listing {
+            (self.look)(&folder.path, Sight::Unreadable(error));
         }
     }
 }

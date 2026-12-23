@@ -7,6 +7,10 @@ pub fn resolve_path(path: &Path) -> io::Result<PathBuf> {
     Ok(simplify_verbatim_prefix(&fs::canonicalize(path)?))
 }
 
+pub fn make_path_literal(path: &Path) -> io::Result<PathBuf> {
+    fs::canonicalize(path)
+}
+
 pub fn normalize_for_comparison(path: &Path) -> PathBuf {
     simplify_verbatim_prefix(path)
         .to_string_lossy()

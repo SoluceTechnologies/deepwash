@@ -71,6 +71,12 @@ pub enum Refusal {
         show(.path)
     )]
     MountInside { path: PathBuf, mount: PathBuf },
+    #[error(
+        "'{}' is another filesystem or a snapshot, so '{}' that holds it was left alone. Remove it with the program that made it, then scan again",
+        show(.folder),
+        show(.path)
+    )]
+    OtherFilesystemInside { path: PathBuf, folder: PathBuf },
     #[error("'{}' belongs to another user. Ask its owner to remove it", show(.path))]
     NotOwner { path: PathBuf },
     #[error("the owner of '{}' cannot be determined, so it may not be yours. Check that you can read its permissions", show(.path))]
