@@ -18,7 +18,7 @@ pub(super) fn isolate_git(command: &mut Command, arguments: &[&OsStr]) {
         .env("GIT_NO_LAZY_FETCH", "1")
         .env("GIT_ALLOW_PROTOCOL", NO_PROTOCOL)
         .env("LC_ALL", "C")
-        .args(["--no-pager", "-c", "core.fsmonitor=false", "-c"])
+        .args(["--no-pager", "-c", "core.fsmonitor=", "-c"])
         .arg(format!("core.hooksPath={NOWHERE}"));
     if arguments.first().is_some_and(|name| *name == "ls-files") {
         command.arg("--literal-pathspecs");

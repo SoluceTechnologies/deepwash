@@ -27,3 +27,14 @@ fn git_neither_locks_nor_asks_nor_pages_nor_translates() {
     }
     assert!(command.get_args().any(|argument| argument == "--no-pager"));
 }
+
+#[test]
+fn no_word_is_left_that_an_old_git_would_start_as_a_file_monitor() {
+    let mut command = Command::new("git");
+    isolate_git(&mut command, &[]);
+    assert!(
+        command
+            .get_args()
+            .any(|argument| argument == "core.fsmonitor=")
+    );
+}

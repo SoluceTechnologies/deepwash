@@ -24,13 +24,24 @@ fn a_command_that_may_write_is_never_started() {
 }
 
 #[test]
-fn options_that_compare_contents_are_refused_because_they_run_filters() {
+fn only_the_listed_options_are_accepted() {
     let repository = Repository::new();
-    for option in ["-m", "--modified", "--mod", "-zm"] {
-        let refusal = repository.probe(&["ls-files", option]).unwrap_err();
+    for arguments in [
+        ["ls-files", "-m"].as_slice(),
+        &["ls-files", "--modified"],
+        &["ls-files", "--mod"],
+        &["ls-files", "-zm"],
+        &["ls-files", "-x", "--", "-m"],
+        &["ls-files", "--exclude", "--", "-m"],
+        &["ls-files", "--cach"],
+        &["ls-files", "-"],
+        &["check-ignore", "--error-unmatch", "file"],
+        &["rev-parse", "--parseopt"],
+    ] {
+        let refusal = repository.probe(arguments).unwrap_err();
         assert!(
             matches!(refusal, ProbeError::NotReadOnly { .. }),
-            "{option}"
+            "{arguments:?}"
         );
     }
 }
