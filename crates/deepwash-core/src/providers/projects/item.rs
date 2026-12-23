@@ -3,11 +3,10 @@ use std::path::Path;
 use super::candidate::Candidate;
 use super::doubt::Doubt;
 use super::objection::Objection;
-use crate::model::{Item, Method, Size, State, Target, Tool};
+use crate::model::{Item, Method, NOT_TICKED, Size, State, Target, Tool};
 use crate::sanitize::escape_text;
 
 const KIND: &str = "Kind";
-const NOT_TICKED: &str = "Not ticked";
 
 pub fn describe(
     candidate: &Candidate,

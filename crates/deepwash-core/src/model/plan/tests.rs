@@ -1,0 +1,109 @@
+use std::path::PathBuf;
+use std::time::SystemTime;
+
+use crate::model::{
+    FileIdentity, Item, Method, NOT_TICKED, Plan, Risk, ScanEvent, Selection, Size, State, Target,
+    Tool,
+};
+
+fn announce(id: &str) -> Item {
+    Item {
+        id: id.into(),
+        tool: Tool::Purge,
+        group: "project".into(),
+        label: id.into(),
+        details: vec![("Kind".into(), "build output".into())],
+        target: Target::Path {
+            path: PathBuf::from(id),
+            root: PathBuf::new(),
+            identity: FileIdentity {
+                volume: 1,
+                file: 1,
+                created: None,
+            },
+            method: Method::Delete,
+        },
+        size: Size::Unknown,
+        risk: Risk::Safe,
+        preselected: false,
+        state: State::Available,
+        last_used: None,
+        blocked_by: Vec::new(),
+    }
+}
+
+fn size(id: &str, preselected: bool, reasons: &[&str]) -> ScanEvent {
+    let explain = |reason: &&str| (NOT_TICKED.to_string(), reason.to_string());
+    ScanEvent::Sized {
+        id: id.into(),
+        size: Size::Exact(10),
+        last_used: Some(SystemTime::UNIX_EPOCH),
+        preselected,
+        added_details: reasons.iter().map(explain).collect(),
+    }
+}
+
+fn build_plan(events: impl IntoIterator<Item = ScanEvent>) -> Plan {
+    let mut plan = Plan::default();
+    for event in events {
+        plan.record(event);
+    }
+    plan
+}
+
+#[test]
+fn a_size_completes_the_item_it_names_and_no_other() {
+    let plan = build_plan([
+        ScanEvent::Item(announce("first")),
+        ScanEvent::Item(announce("second")),
+        size("first", true, &[]),
+    ]);
+    let expected = Item {
+        size: Size::Exact(10),
+        last_used: Some(SystemTime::UNIX_EPOCH),
+        preselected: true,
+        ..announce("first")
+    };
+    assert_eq!(plan.items, [expected, announce("second")]);
+}
+
+#[test]
+fn reasons_found_while_measuring_are_added_to_the_known_ones() {
+    let mut item = announce("item");
+    item.details.push((NOT_TICKED.into(), "known".into()));
+    let plan = build_plan([
+        ScanEvent::Item(item),
+        size("item", false, &["measured", "also measured"]),
+    ]);
+    let reasons: Vec<&str> = plan.items[0].list_reasons_not_ticked().collect();
+    assert_eq!(reasons, ["known", "measured", "also measured"]);
+    assert_eq!(plan.items[0].details[0].1, "build output");
+}
+
+#[test]
+fn an_item_that_was_never_measured_is_not_ticked() {
+    let plan = build_plan([
+        ScanEvent::Item(announce("item")),
+        size("another", true, &[]),
+        ScanEvent::Progress { entries: 5 },
+    ]);
+    assert_eq!(plan.items, [announce("item")]);
+    assert_eq!(Selection::preselected(&plan), Selection::default());
+}
+
+#[test]
+fn an_item_that_is_not_available_stays_so_whatever_its_size_says() {
+    let item = Item {
+        state: State::Skipped("it is tracked".into()),
+        ..announce("item")
+    };
+    let plan = build_plan([ScanEvent::Item(item.clone()), size("item", true, &[])]);
+    assert_eq!(plan.items[0].state, item.state);
+    assert_eq!(Selection::preselected(&plan), Selection::default());
+}
+
+#[test]
+fn notes_are_kept_in_order() {
+    let note = |text: &str| ScanEvent::Note(text.into());
+    assert_eq!(build_plan([note("one"), note("two")]).notes, ["one", "two"]);
+}

@@ -7,7 +7,7 @@ mod target;
 
 pub use crate::selection::{Selection, SelectionError};
 pub use cancel::CancelToken;
-pub use item::{Item, Risk, State, Tool};
+pub use item::{Item, NOT_TICKED, Risk, State, Tool};
 pub use plan::Plan;
 pub use provider::{Provider, ProviderError, ScanEvent};
 pub use size::Size;

@@ -2,6 +2,8 @@ use std::time::SystemTime;
 
 use super::{Size, Target};
 
+pub const NOT_TICKED: &str = "Not ticked";
+
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tool {
@@ -37,4 +39,11 @@ pub struct Item {
     pub state: State,
     pub last_used: Option<SystemTime>,
     pub blocked_by: Vec<String>,
+}
+
+impl Item {
+    pub fn list_reasons_not_ticked(&self) -> impl Iterator<Item = &str> {
+        let reasons = self.details.iter().filter(|(name, _)| name == NOT_TICKED);
+        reasons.map(|(_, reason)| reason.as_str())
+    }
 }
