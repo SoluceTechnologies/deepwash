@@ -42,6 +42,8 @@ pub enum Doubt {
     ChangedSinceInstall,
     #[error("it holds '{}', which the install record does not name, so installing again may not bring it back", escape_text(.0))]
     UnnamedPackage(OsString),
+    #[error("it holds '{}', which pnpm set aside because it did not install it, so installing again would not bring it back", escape_text(.0))]
+    SetAsideByPnpm(OsString),
 }
 
 pub fn list_known_doubts(candidate: &Candidate, answer: &GitAnswer) -> Vec<Doubt> {
@@ -99,6 +101,10 @@ pub fn list_doubts_from_contents(
         Installation::NotApplicable | Installation::Untouched => None,
     };
     let from_names = contents.unnamed_package.clone().map(Doubt::UnnamedPackage);
+    let set_aside = contents
+        .set_aside_by_pnpm
+        .clone()
+        .map(Doubt::SetAsideByPnpm);
     is_partial
         .then_some(Doubt::PartlyUnreadable)
         .into_iter()
@@ -106,6 +112,7 @@ pub fn list_doubts_from_contents(
         .chain(contents.holds_repository.then_some(Doubt::RepositoryInside))
         .chain(from_installation)
         .chain(from_names)
+        .chain(set_aside)
         .collect()
 }
 

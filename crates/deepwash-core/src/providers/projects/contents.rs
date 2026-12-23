@@ -17,6 +17,7 @@ pub struct Contents {
     pub holds_repository: bool,
     pub installation: Installation,
     pub unnamed_package: Option<OsString>,
+    pub set_aside_by_pnpm: Option<OsString>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,7 +66,8 @@ pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToke
         measured,
         holds_repository: holds_repository.into_inner(),
         installation,
-        unnamed_package: unnamed_packages.take_first(),
+        unnamed_package: unnamed_packages.take_unnamed(),
+        set_aside_by_pnpm: unnamed_packages.take_set_aside(),
     }
 }
 

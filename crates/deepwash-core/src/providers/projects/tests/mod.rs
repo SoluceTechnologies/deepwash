@@ -15,6 +15,7 @@ mod programs;
 mod records;
 mod roots;
 mod scanning;
+mod set_aside;
 mod survey;
 mod tagged_caches;
 mod unnamed_packages;
