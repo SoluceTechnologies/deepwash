@@ -1,3 +1,4 @@
+mod apple_stub;
 mod arguments;
 mod finding;
 mod fixtures;

@@ -56,6 +56,7 @@ Decisions that shape the code, and why:
 | On Windows, where the filesystem lacks the newer deletion, only a read-only file with one name loses that attribute, and gets it back when the deletion fails | The attribute belongs to the file, not to the name: another name elsewhere would lose its protection |
 | A folder without write permission inside the item gets it back; the parent of the item and a folder that must stay never do | Build output holds read-only folders, but nothing outside the item may change |
 | Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |
+| On macOS `/usr/bin/git` is never started. The Git of the developer tools is started by its own path, or Git counts as missing | That file only hands over to the developer tools, and opens an installation window when they are missing |
 
 ### Risk levels
 

@@ -38,11 +38,22 @@ pub(super) fn find_program(
     env::split_paths(search_path)
         .filter(|folder| folder.is_absolute())
         .map(|folder| resolve(&folder).join(file_name))
-        .find(|program| {
+        .filter(|program| {
             is_executable(program)
                 && !surroundings.hold(program)
                 && !surroundings.hold(&resolve(program))
         })
+        .find_map(avoid_apple_stub)
+}
+
+#[cfg(target_os = "macos")]
+fn avoid_apple_stub(program: PathBuf) -> Option<PathBuf> {
+    super::apple_stub::avoid_stub(program)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn avoid_apple_stub(program: PathBuf) -> Option<PathBuf> {
+    Some(program)
 }
 
 fn find_repository(folder: &Path) -> Option<PathBuf> {
@@ -52,11 +63,11 @@ fn find_repository(folder: &Path) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
-fn resolve(path: &Path) -> PathBuf {
+pub(super) fn resolve(path: &Path) -> PathBuf {
     resolve_path(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
-fn is_executable(file: &Path) -> bool {
+pub(super) fn is_executable(file: &Path) -> bool {
     if !file.is_file() {
         return false;
     }

@@ -1,3 +1,5 @@
+#[cfg(any(target_os = "macos", test))]
+mod apple_stub;
 mod arguments;
 mod error;
 mod find;
