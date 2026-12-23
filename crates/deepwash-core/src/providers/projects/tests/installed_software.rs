@@ -48,7 +48,7 @@ fn agent_worktrees_are_scanned() {
         "work/app/.claude/worktrees/feature",
         ".codex/worktrees/1a2b/app",
     ] {
-        let expected = workshop.home.join(place).join("node_modules");
+        let expected = workshop.path_in_home(place).join("node_modules");
         let expected = expected.display().to_string();
         assert!(found.list_ids().contains(&expected.as_str()), "{expected}");
     }

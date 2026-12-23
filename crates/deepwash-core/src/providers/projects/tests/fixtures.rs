@@ -42,7 +42,12 @@ impl Workshop {
     }
 
     pub fn path(&self, relative: &str) -> PathBuf {
-        self.home.join("work").join(relative)
+        self.path_in_home(&format!("work/{relative}"))
+    }
+
+    pub fn path_in_home(&self, relative: &str) -> PathBuf {
+        let names = relative.split('/').filter(|name| !name.is_empty());
+        self.home.join(names.collect::<PathBuf>())
     }
 
     pub fn write(&self, relative: &str) -> PathBuf {

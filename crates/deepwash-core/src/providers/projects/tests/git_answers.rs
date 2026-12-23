@@ -19,10 +19,8 @@ fn a_repository_that_describes_another_folder_gives_no_answer() {
     workshop.write("app/src/target/keep.txt");
     workshop.start_repository("app", "target\n");
     let source = workshop.path("app/src");
-    workshop.git(
-        "app",
-        &["config", "core.worktree", source.to_str().unwrap()],
-    );
+    let source = source.to_str().unwrap().replace('\\', "/");
+    workshop.git("app", &["config", "core.worktree", &source]);
     workshop.git("app/src", &["add", "--force", "target/keep.txt"]);
     assert_git_cannot_say(&workshop, "app/src/target");
 }

@@ -77,12 +77,18 @@ fn a_folder_that_ignores_all_it_holds_counts_as_ignored() {
     }
 }
 
+const ODD_NAME: &str = if cfg!(windows) {
+    "kept name"
+} else {
+    "kept\nname"
+};
+
 #[test]
 fn one_file_left_out_of_the_ignored_ones_is_enough_to_untick() {
     let workshop = Workshop::new();
     workshop.write("inner/pom.xml");
     workshop.write("inner/target/output");
-    workshop.write("inner/target/kept\nname");
+    workshop.write(&format!("inner/target/{ODD_NAME}"));
     workshop.write_text("inner/target/.gitignore", "*\n!kept*\n");
     workshop.start_repository("inner", "");
     workshop.write("outer/App.csproj");

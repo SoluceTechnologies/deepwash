@@ -6,8 +6,8 @@ use std::time::{Duration, SystemTime};
 use deepwash_core::config::{Config, load};
 use deepwash_core::exec::{ApplyContext, Report, apply};
 use deepwash_core::journal::Journal;
-use deepwash_core::model::{CancelToken, Item, Plan, Provider, ScanEvent, Selection, Tool};
-use deepwash_core::platform::{Dirs, Mounts};
+use deepwash_core::model::{CancelToken, Item, Plan, Provider, ScanEvent, Selection, Target, Tool};
+use deepwash_core::platform::{Dirs, Mounts, metadata};
 use deepwash_core::providers::{ProjectGuard, Projects, default_roots};
 use deepwash_core::run_lock::lock;
 use deepwash_core::scan::Walker;
@@ -96,6 +96,11 @@ fn is_there(file: &Path) -> bool {
     file.symlink_metadata().is_ok()
 }
 
+fn is_at(item: &Item, folder: &Path) -> bool {
+    let identity_there = metadata(folder).unwrap().identity;
+    matches!(&item.target, Target::Path { identity, .. } if *identity == identity_there)
+}
+
 fn place_dirs(home: PathBuf) -> Dirs {
     Dirs {
         config: home.join("own/config/deepwash"),
@@ -176,8 +181,8 @@ fn packages_whose_record_was_removed_by_hand_stay_and_say_why() {
     let installed = create_workspace(&home.join("Projects/mono"), 30);
     let dirs = place_dirs(home);
     let plan = scan(&dirs);
-    let top = installed[0].to_str().unwrap();
-    let top = plan.items.iter().find(|item| item.id == top).unwrap();
+    let top = plan.items.iter().find(|item| is_at(item, &installed[0]));
+    let top = top.unwrap();
     let mut selection = Selection::default();
     selection.toggle(&plan, &top.id).unwrap();
 

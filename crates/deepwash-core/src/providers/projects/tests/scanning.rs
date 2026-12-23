@@ -59,13 +59,7 @@ fn an_item_describes_what_will_be_removed() {
         panic!("{:?}", item.target);
     };
     assert_eq!(*path, workshop.path("app/target"));
-    assert_eq!(
-        *root,
-        workshop
-            .path("")
-            .components()
-            .collect::<std::path::PathBuf>()
-    );
+    assert_eq!(*root, workshop.path(""));
 }
 
 #[test]

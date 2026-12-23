@@ -22,7 +22,7 @@ fn nested_repeated_and_linked_roots_give_each_item_once() {
         workshop.path("group"),
         workshop.path("group"),
         workshop.path("group/app"),
-        workshop.path("group/../group/app/"),
+        workshop.path("group").join("../group/app/"),
         link.join("app"),
         link,
     ]);
