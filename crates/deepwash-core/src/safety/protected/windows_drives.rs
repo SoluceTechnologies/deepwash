@@ -1,14 +1,11 @@
 use std::path::{Path, PathBuf};
 
 use super::ProtectedPaths;
-use crate::platform::Dirs;
+use crate::safety::Refusal;
 use crate::safety::system::System;
-use crate::safety::{Overlap, Refusal};
 
 const FOLDER_OF_MOUNTS: &str = "mnt";
 const DRIVE: &str = "C:";
-const FOLDER_OF_PROFILES: &str = "Users";
-const ANY_PROFILE: &str = "C:/Users/profile";
 const SHORT_NAME_MARK: char = '~';
 
 #[derive(Debug)]
@@ -17,19 +14,10 @@ pub(super) struct WindowsDrives {
 }
 
 impl WindowsDrives {
-    pub fn plan_for(system: System) -> Option<Self> {
-        let locate = |folder: &str| PathBuf::from(format!("{ANY_PROFILE}/{folder}/deepwash"));
-        let dirs = Dirs {
-            home: ANY_PROFILE.into(),
-            config: locate("AppData/Roaming"),
-            state: locate("AppData/Local"),
-            cache: locate("AppData/Local"),
-        };
-        (system == System::Linux).then(|| Self {
-            protection: Box::new(ProtectedPaths::plan(System::Windows, &dirs, None, &|_| {
-                None
-            })),
-        })
+    pub fn plan() -> Self {
+        Self {
+            protection: Box::new(ProtectedPaths::plan_for_anyone(System::Windows)),
+        }
     }
 
     pub fn list_names_for(&self, path: &Path) -> Option<&[&'static str]> {
@@ -46,49 +34,31 @@ impl WindowsDrives {
                 problem: "has the form of a short name",
             });
         }
-        for windows_path in mounted.translate() {
-            self.protection
-                .check_spelling(&windows_path, &windows_path)
-                .map_err(|refusal| mounted.explain(path, refusal))?;
-        }
-        Ok(())
+        let windows_path = mounted.translate();
+        self.protection
+            .check_spelling(&windows_path, &windows_path)
+            .map_err(|refusal| mounted.explain(path, refusal))
     }
 }
 
 struct MountedPath {
     drive: String,
-    profile: Option<String>,
     names: Vec<String>,
 }
 
 impl MountedPath {
     fn read(path: &Path) -> Option<Self> {
-        let path = path.to_string_lossy();
-        let mut names = path
-            .split('/')
-            .filter(|name| !name.is_empty() && *name != ".");
-        names.next().filter(|name| *name == FOLDER_OF_MOUNTS)?;
+        let mut names = System::Linux.split_names(path).into_iter();
+        names.next().filter(|name| name == FOLDER_OF_MOUNTS)?;
         let letter = names.next().filter(|name| is_drive_letter(name))?;
-        let names: Vec<_> = names.map(str::to_string).collect();
-        let is_in_profiles = names
-            .first()
-            .is_some_and(|name| name.eq_ignore_ascii_case(FOLDER_OF_PROFILES));
         Some(Self {
             drive: format!("/{FOLDER_OF_MOUNTS}/{letter}"),
-            profile: names.get(1).filter(|_| is_in_profiles).cloned(),
-            names,
+            names: names.collect(),
         })
     }
 
-    fn translate(&self) -> impl Iterator<Item = PathBuf> {
-        let in_profile = self.profile.as_ref().map(|_| (ANY_PROFILE, 2));
-        let translate_below = |(start, translated_names): (&str, usize)| {
-            format!("{start}/{}", self.names[translated_names..].join("/")).into()
-        };
-        in_profile
-            .into_iter()
-            .chain([(DRIVE, 0)])
-            .map(translate_below)
+    fn translate(&self) -> PathBuf {
+        System::Windows.write_path(&format!("{DRIVE}/{}", self.names.join("/")))
     }
 
     fn explain(&self, path: &Path, refusal: Refusal) -> Refusal {
@@ -98,28 +68,17 @@ impl MountedPath {
         else {
             return refusal;
         };
-        let written_folder = folder.to_string_lossy().replace('\\', "/");
-        let is_folder_of_profiles =
-            self.profile.is_none() && written_folder.starts_with(ANY_PROFILE);
-        let (folder, overlap) = if is_folder_of_profiles {
-            (path.to_path_buf(), Overlap::Same)
-        } else {
-            (self.restore(&written_folder), overlap)
-        };
         Refusal::Protected {
             path: path.to_path_buf(),
-            folder,
+            folder: self.restore(&folder),
             overlap,
         }
     }
 
-    fn restore(&self, folder: &str) -> PathBuf {
-        let drive = &self.drive;
-        if let (Some(profile), Some(rest)) = (&self.profile, folder.strip_prefix(ANY_PROFILE)) {
-            return format!("{drive}/{FOLDER_OF_PROFILES}/{profile}{rest}").into();
-        }
+    fn restore(&self, folder: &Path) -> PathBuf {
+        let folder = folder.to_string_lossy().replace('\\', "/");
         match folder.strip_prefix(DRIVE) {
-            Some(rest) => format!("{drive}{rest}").into(),
+            Some(rest) => format!("{}{}", self.drive, rest.trim_end_matches('/')).into(),
             None => folder.into(),
         }
     }

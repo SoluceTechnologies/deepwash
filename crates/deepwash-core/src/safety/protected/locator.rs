@@ -2,7 +2,7 @@ use std::env;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use super::tables::MovedFolder;
+use super::tables::{MovedFolder, Tables};
 use crate::platform::VariableLookup;
 use crate::safety::spelling::is_full_path;
 use crate::safety::system::System;
@@ -12,11 +12,20 @@ const USUAL_DRIVE: &str = "C:";
 pub(super) struct EntryLocator<'a> {
     pub system: System,
     pub homes: Vec<&'a Path>,
-    pub moved_folders: Vec<MovedFolder>,
-    pub variables: VariableLookup<'a>,
+    moved_folders: Vec<MovedFolder>,
+    variables: VariableLookup<'a>,
 }
 
-impl EntryLocator<'_> {
+impl<'a> EntryLocator<'a> {
+    pub fn new(system: System, homes: Vec<&'a Path>, variables: VariableLookup<'a>) -> Self {
+        Self {
+            system,
+            homes,
+            moved_folders: Tables::of(system).list_moved_folders(),
+            variables,
+        }
+    }
+
     pub fn locate_in_homes(&self, entry: &'static str) -> impl Iterator<Item = PathBuf> {
         let below = self.system.write_path(entry);
         self.homes

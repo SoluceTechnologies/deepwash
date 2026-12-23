@@ -113,6 +113,18 @@ impl ForbiddenFolder {
         }
     }
 
+    pub fn count_names_below(&self, item: &ComparablePath) -> Option<usize> {
+        self.places
+            .iter()
+            .find_map(|place| place.count_names_below(item))
+    }
+
+    pub fn count_names_below_on_disk(&self, found: &DiskPlace) -> Option<usize> {
+        let mut folders_above = found.folders_above.iter();
+        let position = folders_above.position(|folder| self.identities.contains(folder))?;
+        Some(position + 1)
+    }
+
     fn find_folder_above(&self, found: &DiskPlace) -> Option<Overlap> {
         let mut folders_above = found.folders_above.iter();
         match self.reach {

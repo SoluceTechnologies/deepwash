@@ -43,6 +43,10 @@ impl HostilePath {
         self.path.starts_with("~/") || self.path.starts_with(r"~\")
     }
 
+    pub fn is_the_cache_of_deepwash(&self) -> bool {
+        self.row.ends_with("ache/deepwash") || self.row.ends_with("aches/deepwash")
+    }
+
     pub fn is_meant_for(&self, folder: &Path, overlap: Overlap) -> bool {
         let name = folder.to_string_lossy().to_lowercase();
         match self.row {

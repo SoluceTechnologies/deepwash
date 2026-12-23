@@ -346,8 +346,8 @@ linux   | protected    | root                                                   
 linux   | protected    | root                                                                 | /mnt/z/
 linux   | protected    | /mnt/c/Windows                                                       | /mnt/c/Windows/Temp
 linux   | protected    | /mnt/e/Program Files                                                 | /mnt/e/program files/App
-linux   | protected    | /mnt/d/Users                                                         | /mnt/d/Users
-linux   | protected    | above                                                                | /mnt/d/Users/jane
+linux   | protected    | above                                                                | /mnt/d/Users
+linux   | protected    | /mnt/d/Users                                                         | /mnt/d/Users/jane
 linux   | protected    | /mnt/d/Users/jane                                                    | /mnt/d/Users/jane/Downloads
 linux   | protected    | /mnt/d/Users/jane/AppData/Roaming/Mozilla                            | /mnt/d/Users/jane/AppData/Roaming/Mozilla/Firefox
 linux   | protected    | .ssh                                                                 | /mnt/d/backup/.ssh/old
@@ -414,3 +414,8 @@ windows | protected    | C:/Users                                               
 linux   | protected    | /mnt/e/Users/Public/Documents/Hyper-V                                | /mnt/e/Users/Public/Documents/Hyper-V/Virtual Hard Disks
 linux   | protected    | /mnt/d/Users/jane/.kube/config                                       | /mnt/d/USERS/jane/.kube/config
 linux   | protected    | /mnt/d/Users/jane                                                    | /mnt/d/users/jane/Music
+linux   | protected    | /home/other                                                          | /home/other/Documents
+linux   | protected    | /home/other/.mozilla                                                 | /home/other/.mozilla/firefox/x
+linux   | protected    | above                                                                | /home/other/.local
+macos   | protected    | /Users/other/Library/Keychains                                       | /Users/other/Library/Keychains/x
+windows | protected    | C:/Users/Other/AppData/Local/Microsoft/Vault                         | C:\Users\Other\AppData\Local\Microsoft\Vault\x

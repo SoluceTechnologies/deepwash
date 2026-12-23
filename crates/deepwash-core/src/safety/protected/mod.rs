@@ -1,4 +1,5 @@
 mod entries;
+pub(super) mod every_home;
 mod linux;
 mod locator;
 mod macos;
@@ -10,7 +11,12 @@ mod windows_drives;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use self::entries::list_protected_folders;
+use self::entries::{
+    list_different_homes, list_folders_of_homes, list_home_folders, list_own_folders,
+    list_system_folders,
+};
+use self::every_home::EveryHome;
+use self::locator::EntryLocator;
 use self::names::{find_protected_child, find_protected_name};
 use self::tables::Tables;
 use self::windows_drives::WindowsDrives;
@@ -27,6 +33,7 @@ pub(super) struct ProtectedPaths {
     account_home: Option<ComparablePath>,
     names: Vec<&'static str>,
     folders: Vec<ForbiddenFolder>,
+    folders_of_homes: Vec<EveryHome>,
     windows_drives: Option<WindowsDrives>,
 }
 
@@ -37,13 +44,29 @@ impl ProtectedPaths {
         account_home: Option<&Path>,
         variables: VariableLookup,
     ) -> Self {
-        let tables = Tables::of(system);
+        let homes = list_different_homes(system, &dirs.home, account_home);
+        let locator = EntryLocator::new(system, homes, variables);
+        let mut folders = list_home_folders(&locator);
+        folders.extend(list_own_folders(system, dirs));
+        folders.extend(list_system_folders(&locator, account_home));
+        Self {
+            account_home: account_home.map(|home| ComparablePath::new(system, home)),
+            folders,
+            folders_of_homes: list_folders_of_homes(&locator),
+            windows_drives: (system == System::Linux).then(WindowsDrives::plan),
+            ..Self::plan_for_anyone(system)
+        }
+    }
+
+    fn plan_for_anyone(system: System) -> Self {
+        let locator = EntryLocator::new(system, Vec::new(), &|_| None);
         Self {
             system,
-            account_home: account_home.map(|home| ComparablePath::new(system, home)),
-            names: tables.list_names_protected_anywhere(),
-            folders: list_protected_folders(system, dirs, account_home, variables),
-            windows_drives: WindowsDrives::plan_for(system),
+            account_home: None,
+            names: Tables::of(system).list_names_protected_anywhere(),
+            folders: list_system_folders(&locator, None),
+            folders_of_homes: list_folders_of_homes(&locator),
+            windows_drives: None,
         }
     }
 
@@ -55,6 +78,9 @@ impl ProtectedPaths {
 
     pub fn learn_from_disk(&mut self) {
         for folder in &mut self.folders {
+            folder.learn_from_disk();
+        }
+        for folder in &mut self.folders_of_homes {
             folder.learn_from_disk();
         }
     }
@@ -104,6 +130,11 @@ impl ProtectedPaths {
                 return Err(protect(path, folder.path(), overlap));
             }
         }
+        for folder in &self.folders_of_homes {
+            if let Some((place, overlap)) = folder.find_overlap_by_path(path, &spelling) {
+                return Err(protect(path, &place, overlap));
+            }
+        }
         self.check_names(path)
     }
 
@@ -116,6 +147,12 @@ impl ProtectedPaths {
         for folder in &self.folders {
             if let Some(overlap) = folder.find_overlap_on_disk(&item, &location.place) {
                 return Err(protect(&location.path, folder.path(), overlap));
+            }
+        }
+        for folder in &self.folders_of_homes {
+            let found = folder.find_overlap_on_disk(&location.path, &location.place);
+            if let Some((place, overlap)) = found {
+                return Err(protect(&location.path, &place, overlap));
             }
         }
         Ok(())

@@ -3,6 +3,7 @@ mod attacks;
 mod clearing;
 mod engine;
 mod environment;
+mod every_home;
 mod fixtures;
 mod guards;
 mod hidden_names;

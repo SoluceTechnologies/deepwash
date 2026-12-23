@@ -43,6 +43,15 @@ impl ComparablePath {
         self.names.len() + 1 == other.names.len() && self.is_same_or_above(other)
     }
 
+    pub fn count_names_below(&self, other: &Self) -> Option<usize> {
+        self.is_above(other)
+            .then(|| other.names.len() - self.names.len())
+    }
+
+    pub fn last_names(&self, count: usize) -> &[Vec<u8>] {
+        &self.names[self.names.len().saturating_sub(count)..]
+    }
+
     pub fn network_share(&self) -> Option<&[u8]> {
         let first = self.names.first()?;
         first.starts_with(br"\\").then_some(first)
