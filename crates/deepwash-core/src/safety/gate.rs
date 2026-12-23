@@ -3,6 +3,10 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::checks::{
+    check_is_available, check_is_inside_root, check_kind, check_owner, is_strictly_inside,
+    refuse_target,
+};
 use super::comparable_path::ComparablePath;
 use super::forbidden_folder::{ForbiddenFolder, Reach};
 use super::location::{Location, locate, locate_root};
@@ -11,8 +15,8 @@ use super::sandbox::locate_sandbox;
 use super::system::System;
 use super::{Cleared, GateError, Guard, Refusal};
 use crate::config::Loaded;
-use crate::model::{Item, Method, State, Target, Tool};
-use crate::platform::{Dirs, Kind, Meta, Mounts, VariableLookup, resolve_path};
+use crate::model::{Item, Target, Tool};
+use crate::platform::{Dirs, Mounts, VariableLookup, resolve_path};
 
 const SANDBOX_VARIABLE: &str = "DEEPWASH_SANDBOX";
 
@@ -64,18 +68,26 @@ impl Gate {
 
     pub fn check(&self, item: &Item) -> Result<Cleared, Refusal> {
         check_is_available(item)?;
+        match &item.target {
+            Target::Path { path, .. } => self.check_location(item, locate(path)?),
+            Target::Docker { .. } => Err(refuse_target(item)),
+        }
+    }
+
+    pub(super) fn check_location(
+        &self,
+        item: &Item,
+        location: Location,
+    ) -> Result<Cleared, Refusal> {
         let Target::Path {
-            path,
             root,
             identity,
             method,
+            ..
         } = &item.target
         else {
-            return Err(Refusal::WrongTarget {
-                label: item.label.clone(),
-            });
+            return Err(refuse_target(item));
         };
-        let location = locate(path)?;
         self.check_sandbox(&location.path)?;
         self.protected.check(&location)?;
         let real_root = locate_root(root)?;
@@ -176,15 +188,6 @@ impl Gate {
     }
 }
 
-pub(super) fn check_owner(path: &Path, meta: &Meta) -> Result<(), Refusal> {
-    let path = path.to_path_buf();
-    match meta.owner_is_me {
-        Some(true) => Ok(()),
-        Some(false) => Err(Refusal::NotOwner { path }),
-        None => Err(Refusal::UndeterminedOwner { path }),
-    }
-}
-
 fn resolve_home(dirs: &Dirs) -> Result<Dirs, GateError> {
     let home = resolve_path(&dirs.home).map_err(|source| GateError::HomeNotReachable {
         folder: dirs.home.clone(),
@@ -200,39 +203,4 @@ fn keep(path: &Path) -> ForbiddenFolder {
     let mut kept = ForbiddenFolder::new(System::CURRENT, path.to_path_buf(), Reach::Subtree);
     kept.learn_from_disk();
     kept
-}
-
-pub(super) fn check_is_available(item: &Item) -> Result<(), Refusal> {
-    match &item.state {
-        State::Available => Ok(()),
-        State::Protected(reason) | State::Skipped(reason) => Err(Refusal::NotAvailable {
-            label: item.label.clone(),
-            reason: reason.clone(),
-        }),
-    }
-}
-
-fn check_is_inside_root(path: &Path, root: &Path) -> Result<(), Refusal> {
-    if is_strictly_inside(path, root) {
-        return Ok(());
-    }
-    Err(Refusal::OutsideRoot {
-        path: path.to_path_buf(),
-        root: root.to_path_buf(),
-    })
-}
-
-fn is_strictly_inside(path: &Path, folder: &Path) -> bool {
-    path != folder && path.starts_with(folder)
-}
-
-fn check_kind(location: &Location, method: Method) -> Result<(), Refusal> {
-    let path = location.path.clone();
-    match location.meta.kind {
-        Kind::Other => Err(Refusal::UnknownKind { path }),
-        Kind::File | Kind::Symlink if method == Method::EmptyContents => {
-            Err(Refusal::NotAFolder { path })
-        }
-        Kind::File | Kind::Symlink | Kind::Dir => Ok(()),
-    }
 }

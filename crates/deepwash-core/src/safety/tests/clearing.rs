@@ -8,8 +8,7 @@ use super::fixtures::{
     with_method,
 };
 use crate::model::{DockerKind, FileIdentity, Item, Method, State, Target};
-use crate::platform::{Kind, Meta};
-use crate::safety::gate::check_owner;
+use crate::safety::location::locate;
 use crate::safety::{Cleared, Refusal};
 
 const LONGER_THAN_A_COARSE_CLOCK_TICK: Duration = Duration::from_millis(20);
@@ -205,27 +204,22 @@ fn a_mount_at_below_or_around_the_item_is_refused() {
 
 #[test]
 fn only_an_owner_known_to_be_me_is_accepted() {
-    let meta_owned = |owner_is_me| Meta {
-        identity: FileIdentity {
-            volume: 1,
-            file: 1,
-            created: None,
-        },
-        kind: Kind::Dir,
-        allocated: None,
-        len: 0,
-        links: None,
-        modified: std::time::SystemTime::UNIX_EPOCH,
-        owner_is_me,
+    let home = TemporaryHome::new();
+    let folder = home.create_folder("projects/app/target");
+    let gate = home.open_gate();
+    let item = home.describe(&folder);
+    let check_owned = |owner_is_me| {
+        let mut location = locate(&folder).unwrap();
+        location.meta.owner_is_me = owner_is_me;
+        gate.check_location(&item, location)
     };
-    let path = Path::new("item");
-    assert!(check_owner(path, &meta_owned(Some(true))).is_ok());
+    assert!(check_owned(Some(true)).is_ok());
     assert!(matches!(
-        check_owner(path, &meta_owned(Some(false))),
+        check_owned(Some(false)),
         Err(Refusal::NotOwner { .. })
     ));
     assert!(matches!(
-        check_owner(path, &meta_owned(None)),
+        check_owned(None),
         Err(Refusal::UndeterminedOwner { .. })
     ));
 }

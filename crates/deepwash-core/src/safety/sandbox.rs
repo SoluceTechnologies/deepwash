@@ -10,9 +10,6 @@ pub(super) fn locate_sandbox(value: &OsStr) -> Result<PathBuf, GateError> {
         folder: folder.to_path_buf(),
         problem,
     };
-    if value.is_empty() {
-        return Err(refuse("is empty"));
-    }
     if !folder.is_absolute() {
         return Err(refuse("is not a full path"));
     }

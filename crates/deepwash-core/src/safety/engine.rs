@@ -1,4 +1,4 @@
-use super::gate::check_is_available;
+use super::checks::{check_is_available, refuse_target};
 use super::{Cleared, Gate, Refusal};
 use crate::model::{DockerKind, Item, Target};
 
@@ -15,7 +15,7 @@ impl Gate {
         check_is_available(item)?;
         let label = item.label.clone();
         let Target::Docker { kind, .. } = &item.target else {
-            return Err(Refusal::WrongTarget { label });
+            return Err(refuse_target(item));
         };
         if let Some(sandbox) = self.sandbox() {
             return Err(Refusal::OutsideSandbox {

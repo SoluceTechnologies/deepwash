@@ -1,7 +1,8 @@
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::fixtures::{GateOptions, TemporaryHome, describe_folder, link_to_folder};
+use crate::model::Target;
 use crate::safety::Refusal;
 use crate::safety::comparable_path::ComparablePath;
 use crate::safety::forbidden_folder::{ForbiddenFolder, Overlap, Reach};
@@ -146,5 +147,68 @@ fn an_entry_that_is_neither_a_file_a_folder_nor_a_link_is_refused() {
     assert!(matches!(
         home.open_gate().check(&home.describe(&socket)),
         Err(Refusal::UnknownKind { .. })
+    ));
+}
+
+#[test]
+fn a_path_that_leads_elsewhere_by_its_spelling_is_refused() {
+    let home = TemporaryHome::new();
+    let folder = home.create_folder("projects/app/target");
+    let gate = home.open_gate();
+    let check_spelled = |spelling: PathBuf| {
+        let mut item = home.describe(&folder);
+        if let Target::Path { path, .. } = &mut item.target {
+            *path = spelling;
+        }
+        gate.check(&item)
+    };
+    assert!(matches!(
+        check_spelled(home.path("projects/app/deep/../target")),
+        Err(Refusal::Traversal { .. })
+    ));
+    assert!(matches!(
+        check_spelled("projects/app/target".into()),
+        Err(Refusal::NotAbsolute { .. })
+    ));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_cannot_hide_a_control_character_in_the_real_path() {
+    let home = TemporaryHome::new();
+    home.create_folder("projects/a\u{1b}b/target");
+    let link = home.path("projects/link");
+    link_to_folder(&home.path("projects/a\u{1b}b"), &link);
+    assert!(matches!(
+        home.open_gate().check(&home.describe(&link.join("target"))),
+        Err(Refusal::ControlCharacter { .. })
+    ));
+}
+
+#[test]
+fn a_hard_link_to_a_protected_file_is_refused() {
+    let home = TemporaryHome::new();
+    let protected = home.create_file(".docker/config.json");
+    home.create_folder("projects/app");
+    let other_name = home.path("projects/app/output.json");
+    fs::hard_link(&protected, &other_name).unwrap();
+    assert!(matches!(
+        home.open_gate().check(&home.describe(&other_name)),
+        Err(Refusal::Protected { .. })
+    ));
+}
+
+#[test]
+fn a_link_spelled_in_another_letter_case_is_refused() {
+    let home = TemporaryHome::new();
+    let target = home.create_folder("projects/real");
+    link_to_folder(&target, &home.path("projects/link"));
+    let other_case = home.path("projects/LINK");
+    if fs::symlink_metadata(&other_case).is_err() {
+        return;
+    }
+    assert!(matches!(
+        home.open_gate().check(&home.describe(&other_case)),
+        Err(Refusal::UnlistedLink { .. })
     ));
 }

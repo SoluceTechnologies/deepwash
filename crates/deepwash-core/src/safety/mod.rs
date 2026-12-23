@@ -1,3 +1,4 @@
+mod checks;
 mod cleared;
 mod comparable_path;
 mod disk_place;

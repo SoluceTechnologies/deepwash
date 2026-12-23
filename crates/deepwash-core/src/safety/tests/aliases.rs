@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::fixtures::TemporaryHome;
+use super::fixtures::{TemporaryHome, link_to_folder};
 use crate::platform::metadata;
 use crate::safety::comparable_path::ComparablePath;
 use crate::safety::disk_place::DiskPlace;
@@ -68,4 +68,14 @@ fn reach_decides_what_is_open_inside_a_folder() {
             expected
         );
     }
+}
+
+#[test]
+fn another_name_of_the_target_of_a_protected_link_is_recognised() {
+    let home = TemporaryHome::new();
+    let real = home.create_folder("dotfiles/browser");
+    let link = home.path("browser");
+    link_to_folder(&real, &link);
+    let folder = protect(link, Reach::Subtree);
+    assert_eq!(find_under_another_name(&folder, &real), Some(Overlap::Same));
 }
