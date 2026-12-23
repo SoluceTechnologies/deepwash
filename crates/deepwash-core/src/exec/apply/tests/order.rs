@@ -115,3 +115,10 @@ fn an_item_blocked_by_the_folder_above_goes_after_it() {
         Some(&name_package(0).as_str())
     );
 }
+
+#[test]
+fn folders_above_a_blocked_item_still_go_from_the_deepest() {
+    let mut workshop = Workshop::with_projects(&["a", "a/b", "a/b/c"]);
+    workshop.plan.items[2].blocked_by = vec!["a".into()];
+    assert_eq!(list_waves(&workshop), [["a/b"], ["a"], ["a/b/c"]]);
+}

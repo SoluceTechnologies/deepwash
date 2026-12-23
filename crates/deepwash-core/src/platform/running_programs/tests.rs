@@ -108,7 +108,10 @@ fn a_program_older_than_the_probe_that_reused_the_id_of_its_parent_counts() {
 }
 
 #[test]
-fn a_program_older_than_deepwash_counts_even_when_its_parent_is_gone() {
-    let programs = vec![describe_program(1, ENDED_PROBE, START_OF_DEEPWASH - 1)];
-    assert_eq!(list_others(programs), [1]);
+fn a_program_older_than_deepwash_counts_whatever_identifiers_it_shows() {
+    let programs = vec![
+        describe_program(1, ENDED_PROBE, START_OF_DEEPWASH - 1),
+        describe_program(PROBE, DEEPWASH, START_OF_DEEPWASH - 1),
+    ];
+    assert_eq!(list_others(programs), [1, PROBE]);
 }
