@@ -68,14 +68,25 @@ fn a_failure_in_the_middle_is_not_the_end() {
     }
 }
 
+fn answer_with_a_damaged_entry() -> Answer {
+    Ok(vec![encode_entry("lost", &EVERYTHING), vec![0; 32]])
+}
+
 #[test]
-fn a_damaged_answer_is_an_error() {
-    let (outcome, names) = visit_answers(vec![Ok(vec![
-        encode_entry("first", &EVERYTHING),
-        vec![0; 32],
-    ])]);
-    assert_eq!(outcome.unwrap_err().kind(), io::ErrorKind::InvalidData);
+fn a_damaged_first_answer_lists_nothing() {
+    let (outcome, names) = visit_answers(vec![answer_with_a_damaged_entry()]);
+    assert_eq!(outcome.unwrap(), BulkOutcome::NotStarted);
     assert!(names.is_empty());
+}
+
+#[test]
+fn a_damaged_later_answer_is_an_error() {
+    let (outcome, names) = visit_answers(vec![
+        Ok(vec![encode_entry("first", &EVERYTHING)]),
+        answer_with_a_damaged_entry(),
+    ]);
+    assert_eq!(outcome.unwrap_err().kind(), io::ErrorKind::InvalidData);
+    assert_eq!(names, ["first"]);
 }
 
 #[test]
