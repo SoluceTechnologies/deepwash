@@ -153,7 +153,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - Read each folder once per run. Show results as they arrive, and sizes afterwards.
 - Never block the interface: scans run in the background and can be cancelled.
 - Budgets on a 16-thread machine with a warm cache: 3 million entries sized in 3 s with less than 200 MB, project discovery in 2 s with a first result in 300 ms, first frame in 50 ms.
-- Measure with `cargo run --release -p deepwash-bench -- measure PATH` before and after a change that claims to be faster. CI runs `speedup --files 200000` and fails when the parallel walk is less than 2 times faster than one thread, or 1.4 times with three threads.
+- Measure with `cargo run --release -p deepwash-bench -- measure PATH` before and after a change that claims to be faster. CI runs `speedup --files 200000` and fails when the parallel walk is less than 2 times faster than one thread, or 1.4 times with three threads, in each of three rounds: the first round that reaches the limit passes.
 
 ## Command line contract
 

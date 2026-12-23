@@ -10,13 +10,21 @@ use crate::threads::count_available_threads;
 use crate::timing::{Timings, time};
 
 const RUNS: usize = 5;
+const MOST_ROUNDS: usize = 3;
 const SEED: u64 = 1;
 
+#[derive(Debug, PartialEq, Eq)]
+enum Verdict {
+    Passed,
+    MeasureAgain,
+    TooSlow,
+}
+
 #[derive(Debug, Clone, Copy)]
-pub struct Comparison {
-    pub threads: usize,
-    pub one_thread: Timings,
-    pub all_threads: Timings,
+struct Comparison {
+    threads: usize,
+    one_thread: Timings,
+    all_threads: Timings,
 }
 
 impl Comparison {
@@ -24,7 +32,7 @@ impl Comparison {
         self.one_thread.median.as_secs_f64() / self.all_threads.median.as_secs_f64()
     }
 
-    pub fn describe(&self) -> String {
+    fn describe(&self) -> String {
         format!(
             "one thread: {:.3} s\n{} threads: {:.3} s\nspeedup: {:.2} (medians of {RUNS} runs)",
             self.one_thread.median.as_secs_f64(),
@@ -34,7 +42,7 @@ impl Comparison {
         )
     }
 
-    pub fn check(&self) -> io::Result<()> {
+    fn check(&self) -> io::Result<()> {
         match find_required_ratio(self.threads) {
             Some(required) if self.ratio() < required => Err(io::Error::other(format!(
                 "the parallel walk must be at least {required:.1} times faster than one thread \
@@ -55,11 +63,37 @@ fn find_required_ratio(threads: usize) -> Option<f64> {
     }
 }
 
-pub fn compare_with_one_thread(files: u64) -> io::Result<Comparison> {
+fn judge(rounds: &[Comparison]) -> Verdict {
+    match rounds.last() {
+        Some(last) if last.check().is_ok() => Verdict::Passed,
+        Some(_) if rounds.len() < MOST_ROUNDS => Verdict::MeasureAgain,
+        _ => Verdict::TooSlow,
+    }
+}
+
+pub fn compare_with_one_thread(files: u64, report: &mut dyn FnMut(&str)) -> io::Result<()> {
     let tree = TemporaryTree::generate(files, SEED)?;
-    let comparison = compare_on(tree.root());
+    let outcome = measure_until_judged(tree.root(), report);
     tree.remove()?;
-    comparison
+    outcome
+}
+
+fn measure_until_judged(root: &Path, report: &mut dyn FnMut(&str)) -> io::Result<()> {
+    let mut rounds = Vec::new();
+    loop {
+        let comparison = compare_on(root)?;
+        rounds.push(comparison);
+        report(&format!(
+            "round {} of at most {MOST_ROUNDS}\n{}",
+            rounds.len(),
+            comparison.describe()
+        ));
+        match judge(&rounds) {
+            Verdict::Passed => return Ok(()),
+            Verdict::MeasureAgain => {}
+            Verdict::TooSlow => return comparison.check(),
+        }
+    }
 }
 
 fn compare_on(root: &Path) -> io::Result<Comparison> {

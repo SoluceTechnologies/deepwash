@@ -26,7 +26,7 @@ pub use listing::measure_listing;
 pub use measure::measure_folder;
 pub use project_scan::measure_project_scan;
 pub use spec::{MIN_FILES, TreeSpec, Truth};
-pub use speedup::{Comparison, compare_with_one_thread};
+pub use speedup::compare_with_one_thread;
 pub use temporary_tree::TemporaryTree;
 
 #[cfg(test)]

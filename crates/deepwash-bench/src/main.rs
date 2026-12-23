@@ -98,9 +98,7 @@ fn run(command: Command) -> io::Result<()> {
             Ok(())
         }
         Command::Speedup { files } => {
-            let comparison = compare_with_one_thread(files)?;
-            println!("{}", comparison.describe());
-            comparison.check()
+            compare_with_one_thread(files, &mut |round| println!("{round}"))
         }
     }
 }
