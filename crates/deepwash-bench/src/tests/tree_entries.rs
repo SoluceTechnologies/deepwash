@@ -6,9 +6,7 @@ use std::time::SystemTime;
 
 use crate::TemporaryTree;
 
-pub type SampleTree = TemporaryTree;
-
-impl SampleTree {
+impl TemporaryTree {
     pub fn list_entries(&self) -> Entries {
         let mut entries = Entries::new();
         collect_entries(self.root(), self.root(), &mut entries);

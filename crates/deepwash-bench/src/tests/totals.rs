@@ -1,14 +1,14 @@
 use std::fs;
 use std::path::Path;
 
-use super::sample_tree::{Entries, SampleTree};
-use crate::MIN_FILES;
+use super::tree_entries::Entries;
 use crate::layout::UNREADABLE_FOLDER;
+use crate::{MIN_FILES, TemporaryTree};
 
 #[test]
 fn file_count_is_exact() {
     for files in [MIN_FILES, 3000, 45_000] {
-        let tree = SampleTree::generate(files, 3).unwrap();
+        let tree = TemporaryTree::generate(files, 3).unwrap();
         let listed_files = tree
             .list_entries()
             .values()
@@ -43,7 +43,7 @@ fn sum_file_lengths(root: &Path, entries: &Entries) -> u64 {
 
 #[test]
 fn totals_cover_readable_entries() {
-    let tree = SampleTree::generate(2000, 4).unwrap();
+    let tree = TemporaryTree::generate(2000, 4).unwrap();
     let entries = tree.list_entries();
     assert_eq!(tree.truth.entries, entries.len() as u64);
     #[cfg(unix)]
