@@ -91,7 +91,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - A test name states the expected behaviour: `running_container_is_never_removed`. Check what must stay as well as what must go.
 - Tests never touch the real home folder or a real container engine. Use temporary folders and fakes. `DEEPWASH_SANDBOX` makes the gate refuse everything outside one folder.
 - Keep decisions in pure functions, so that they are tested without a disk, an engine or a terminal.
-- The totals walk of `deepwash-bench` stays independent of the walker it will test: they share no code.
+- The totals walk of `deepwash-bench` stays independent of the walker it tests: they share no code.
 
 ## Platforms
 
@@ -107,7 +107,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - Read each folder once per run. Show results as they arrive, and sizes afterwards.
 - Never block the interface: scans run in the background and can be cancelled.
 - Budgets on a 16-thread machine with a warm cache: 3 million entries sized in 3 s with less than 200 MB, project discovery in 2 s with a first result in 300 ms, first frame in 50 ms.
-- Measure with `deepwash-bench` before and after a change that claims to be faster.
+- Measure with `cargo run --release -p deepwash-bench -- measure PATH` before and after a change that claims to be faster.
 
 ## Command line contract
 

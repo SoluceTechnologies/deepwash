@@ -6,7 +6,7 @@ use super::sample_tree::{SampleTree, collect_entries};
 
 #[test]
 fn tree_contains_required_cases() {
-    let tree = SampleTree::generate(2000, 5);
+    let tree = SampleTree::generate(2000, 5).unwrap();
     assert_each_ecosystem_has_marker_and_artifact(&tree);
     assert_dist_is_offered_only_when_ignored(&tree);
     assert_source_build_folder_and_editor_extension_are_traps(&tree);
@@ -117,8 +117,8 @@ fn assert_build_output_is_ignored_by_git(tree: &SampleTree) {
 
 #[test]
 fn a_larger_tree_has_more_projects() {
-    let small = SampleTree::generate(2000, 6);
-    let large = SampleTree::generate(45_000, 6);
+    let small = SampleTree::generate(2000, 6).unwrap();
+    let large = SampleTree::generate(45_000, 6).unwrap();
     assert!(large.truth.artifacts.len() > small.truth.artifacts.len());
     assert_eq!(large.truth.artifacts.len(), 3 * small.truth.artifacts.len());
     let extension_traps = 1;
@@ -145,7 +145,7 @@ fn a_larger_tree_has_more_projects() {
 fn tree_contains_unix_cases() {
     use crate::layout::{OUTSIDE_LINK, UNREADABLE_FOLDER};
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
-    let tree = SampleTree::generate(2000, 5);
+    let tree = SampleTree::generate(2000, 5).unwrap();
     let root = tree.root();
 
     assert_eq!(

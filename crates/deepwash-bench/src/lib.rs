@@ -7,14 +7,23 @@ mod generate;
 )]
 mod git;
 mod layout;
+mod measure;
+mod memory;
 mod platform;
 mod projects;
 mod random;
 mod spec;
+mod speedup;
+mod temporary_tree;
+mod threads;
+mod timing;
 mod totals;
 
 pub use generate::generate;
+pub use measure::measure_folder;
 pub use spec::{MIN_FILES, TreeSpec, Truth};
+pub use speedup::{Comparison, compare_with_one_thread};
+pub use temporary_tree::TemporaryTree;
 
 #[cfg(test)]
 mod tests;

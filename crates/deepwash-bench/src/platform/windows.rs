@@ -27,6 +27,10 @@ pub fn make_unreadable(_folder: &Path) -> io::Result<()> {
     Ok(())
 }
 
+pub fn make_readable(_folder: &Path) -> io::Result<()> {
+    Ok(())
+}
+
 #[derive(Default)]
 pub struct SizeCounter {
     summed_file_lengths: u64,

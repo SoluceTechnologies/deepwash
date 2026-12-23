@@ -1,6 +1,6 @@
 [package]
 name = "deepwash-bench"
-description = "Test data generator for deepwash. Not published."
+description = "Test data and speed measurements for deepwash. Not published."
 publish = false
 version.workspace = true
 edition.workspace = true
@@ -12,11 +12,14 @@ homepage.workspace = true
 
 [dependencies]
 clap.workspace = true
+deepwash-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tempfile.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 rustix = { workspace = true, features = ["fs"] }
 
 [dev-dependencies]
-tempfile.workspace = true
+assert_cmd.workspace = true
+predicates.workspace = true

@@ -28,6 +28,10 @@ pub fn make_unreadable(folder: &Path) -> io::Result<()> {
     fs::set_permissions(folder, fs::Permissions::from_mode(0o000))
 }
 
+pub fn make_readable(folder: &Path) -> io::Result<()> {
+    fs::set_permissions(folder, fs::Permissions::from_mode(0o755))
+}
+
 #[derive(Default)]
 pub struct SizeCounter {
     allocated_bytes: u64,

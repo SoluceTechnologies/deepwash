@@ -8,7 +8,7 @@ use crate::layout::UNREADABLE_FOLDER;
 #[test]
 fn file_count_is_exact() {
     for files in [MIN_FILES, 3000, 45_000] {
-        let tree = SampleTree::generate(files, 3);
+        let tree = SampleTree::generate(files, 3).unwrap();
         let listed_files = tree
             .list_entries()
             .values()
@@ -43,7 +43,7 @@ fn sum_file_lengths(root: &Path, entries: &Entries) -> u64 {
 
 #[test]
 fn totals_cover_readable_entries() {
-    let tree = SampleTree::generate(2000, 4);
+    let tree = SampleTree::generate(2000, 4).unwrap();
     let entries = tree.list_entries();
     assert_eq!(tree.truth.entries, entries.len() as u64);
     #[cfg(unix)]

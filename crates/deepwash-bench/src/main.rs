@@ -1,10 +1,12 @@
-use clap::{Parser, Subcommand};
-use deepwash_bench::{TreeSpec, generate};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 use std::{fs, io};
 
+use clap::{Parser, Subcommand};
+use deepwash_bench::{TreeSpec, compare_with_one_thread, generate, measure_folder};
+
 #[derive(Parser)]
-#[command(about = "Test data for deepwash")]
+#[command(about = "Test data and speed measurements for deepwash")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -21,15 +23,66 @@ enum Command {
         #[arg(value_name = "DIR", help = "Missing or empty folder")]
         folder: PathBuf,
     },
+    #[command(about = "Measure PATH without changing it, and print totals, times and memory")]
+    Measure {
+        #[arg(value_name = "PATH")]
+        path: PathBuf,
+        #[arg(long, value_parser = parse_positive, help = "One per core by default")]
+        threads: Option<usize>,
+        #[arg(long, value_parser = parse_positive, default_value = "5")]
+        runs: usize,
+    },
+    #[command(
+        about = "Compare the parallel walk of a temporary tree with one thread, and fail if it is too slow"
+    )]
+    Speedup {
+        #[arg(long, help = "Number of regular files in the temporary tree")]
+        files: u64,
+    },
 }
 
-fn main() -> io::Result<()> {
-    let Command::Generate {
-        files,
-        seed,
-        folder,
-    } = Cli::parse().command;
-    let truth = generate(&folder, &TreeSpec { files, seed })?;
-    let truth_path = std::path::absolute(&folder)?.with_file_name("truth.json");
+fn main() -> ExitCode {
+    match run(Cli::parse().command) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(command: Command) -> io::Result<()> {
+    match command {
+        Command::Generate {
+            files,
+            seed,
+            folder,
+        } => write_tree_and_truth(&folder, &TreeSpec { files, seed }),
+        Command::Measure {
+            path,
+            threads,
+            runs,
+        } => {
+            println!("{}", measure_folder(&path, threads, runs)?);
+            Ok(())
+        }
+        Command::Speedup { files } => {
+            let comparison = compare_with_one_thread(files)?;
+            println!("{}", comparison.describe());
+            comparison.check()
+        }
+    }
+}
+
+fn write_tree_and_truth(folder: &Path, spec: &TreeSpec) -> io::Result<()> {
+    let truth = generate(folder, spec)?;
+    let truth_path = std::path::absolute(folder)?.with_file_name("truth.json");
     fs::write(truth_path, serde_json::to_vec_pretty(&truth)?)
+}
+
+fn parse_positive(text: &str) -> Result<usize, String> {
+    match text.parse() {
+        Ok(number) if number > 0 => Ok(number),
+        _ => Err("expected a whole number of at least 1".to_string()),
+    }
 }

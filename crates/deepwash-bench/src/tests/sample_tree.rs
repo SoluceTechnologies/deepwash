@@ -4,41 +4,15 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use tempfile::TempDir;
+use crate::TemporaryTree;
 
-use crate::{TreeSpec, Truth, generate};
-
-pub struct SampleTree {
-    folder: TempDir,
-    pub truth: Truth,
-}
+pub type SampleTree = TemporaryTree;
 
 impl SampleTree {
-    pub fn generate(files: u64, seed: u64) -> Self {
-        let folder = TempDir::new().unwrap();
-        let truth = generate(folder.path(), &TreeSpec { files, seed }).unwrap();
-        SampleTree { folder, truth }
-    }
-
-    pub fn root(&self) -> &Path {
-        self.folder.path()
-    }
-
     pub fn list_entries(&self) -> Entries {
         let mut entries = Entries::new();
         collect_entries(self.root(), self.root(), &mut entries);
         entries
-    }
-}
-
-impl Drop for SampleTree {
-    fn drop(&mut self) {
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let locked_folder = self.root().join(crate::layout::UNREADABLE_FOLDER);
-            let _ = fs::set_permissions(locked_folder, fs::Permissions::from_mode(0o755));
-        }
     }
 }
 

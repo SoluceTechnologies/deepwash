@@ -189,7 +189,10 @@ dependencies = [
 name = "deepwash-bench"
 version = "2.0.0-beta.1"
 dependencies = [
+ "assert_cmd",
  "clap",
+ "deepwash-core",
+ "predicates",
  "rustix",
  "serde",
  "serde_json",
