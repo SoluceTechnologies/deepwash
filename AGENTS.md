@@ -94,9 +94,9 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 
 - Platform code stays in `platform/`. Keep `unsafe` blocks inside small functions there that expose a safe interface.
 - A feature works on the three systems, or says clearly that it is not available. It never fails silently.
-- What a system does not tell is `None`, never a guess. A folder listing on Windows leaves the owner and the link count undetermined; `metadata` on the path fills them. The gate refuses an item whose owner is undetermined.
-- `read_dir_meta` refuses a link, so resolve a folder given by the user before listing it. The mount table is loaded whole or not at all.
-- Common traps: Windows gives no link count when listing a folder, and junctions are links; macOS and Windows ignore letter case; macOS privacy settings can hide a folder; bind mounts on Linux keep the same device; file names may not be valid Unicode.
+- What a system does not tell is `None`, never a guess. A folder listing on Windows leaves the owner and the link count undetermined; `metadata` on the path gives both, unless the system denies reading the owner. The gate refuses an item whose owner is undetermined.
+- `read_dir_meta` refuses a link, even written with a trailing slash, so resolve a folder given by the user before listing it. The mount table is loaded whole or not at all.
+- Common traps: junctions on Windows are links; macOS and Windows ignore letter case; macOS privacy settings can hide a folder; bind mounts on Linux keep the same device; file names may not be valid Unicode.
 - On Windows the totals of `deepwash-bench` are file lengths, not allocated bytes, and a hard-linked file counts once per name.
 
 ## Performance
