@@ -41,6 +41,9 @@ Decisions that shape the code, and why:
 | The journal writes each line at once but never forces it to disk | It survives a crash of the program, not a power cut, and removals stay fast |
 | Threads and channels everywhere; the async runtime stays inside the container provider | The container client needs it, nothing else does |
 | Objects are removed one by one, by identifier | What was previewed is exactly what goes |
+| The gate compares loosely to refuse (letter case, links, identity on disk) and exactly to accept (root, sandbox) | Another spelling of a path can only cost a refusal |
+| No gate opens without a readable keep list, and a path whose tool has no guard is refused | A forgotten connection fails closed |
+| Open the gate right before removing, with a mount table loaded at that moment | It learns the mounts and the identity of protected and kept folders once, when it opens |
 
 ### Risk levels
 
@@ -55,6 +58,9 @@ When hesitating between two levels, take the higher one.
 ## Safety rules
 
 - Nothing is removed without a preview. Scripts remove nothing without `--apply`, and `--dry-run` always wins.
+- Protected locations are rows in `safety/protected/`, one file per system, taken from the documentation of the program that owns them. All tables are compiled and tested on every system: add a line to `tests/hostile_paths.txt` with each row.
+- The home folder opens the system folder that holds it (`/var/home`, `/root`), never its own protected entries.
+- The gate sees protected names such as `.ssh` in the path and directly inside the item. Deeper ones must be found by the walk that precedes a removal.
 - When unsure, skip the item and show the reason. A folder that cannot be read is partial, never empty.
 - Never offer a folder that contains files tracked by Git. Build output needs its project file beside or inside it; a name alone proves nothing.
 - Never follow a link. Remove the link itself.
@@ -90,7 +96,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - Write the failing test first.
 - Tests live in their own file next to the code (`selection/tests.rs`) or in the crate's `tests/` folder, never at the end of a source file.
 - A test name states the expected behaviour: `running_container_is_never_removed`. Check what must stay as well as what must go.
-- Tests never touch the real home folder or a real container engine. Use temporary folders and fakes. `DEEPWASH_SANDBOX` makes the gate refuse everything outside one folder.
+- Tests never touch the real home folder or a real container engine. Use temporary folders and fakes. `DEEPWASH_SANDBOX` makes the gate refuse everything outside one folder, container objects included.
 - Keep decisions in pure functions, so that they are tested without a disk, an engine or a terminal.
 - The totals walk of `deepwash-bench` stays independent of the walker it tests: they share no code.
 
@@ -102,6 +108,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - `read_dir_meta` refuses a link, even written with a trailing slash, so resolve a folder given by the user before listing it. The walker needs resolved full paths too: it would miss a mount below a path that goes through a link. A mount skipped inside a folder leaves its size exact, so callers ask the mount table themselves. The mount table is loaded whole or not at all.
 - On Windows every small file outside package stores enters the hard-link tables, because listings give no link count. Measuring several million files at once uses more memory than the budget: about 270 MB for 3 million, estimated and not measured.
 - On Windows the journal is as private as `%LOCALAPPDATA%`, since Deepwash does not change rights there.
+- On Windows the gate refuses a network share unless it holds the home folder: it may be another name of a local disk.
 - Common traps: junctions on Windows are links; macOS and Windows ignore letter case; macOS privacy settings can hide a folder; bind mounts on Linux keep the same device; file names may not be valid Unicode.
 - On Windows the totals of `deepwash-bench` are file lengths, not allocated bytes, and a hard-linked file counts once per name.
 
