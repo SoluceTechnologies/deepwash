@@ -5,6 +5,7 @@ mod engine;
 mod fixtures;
 mod guards;
 mod hidden_names;
+mod home_entries;
 mod homes;
 mod hostile_file;
 mod hostile_paths;

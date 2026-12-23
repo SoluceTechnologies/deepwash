@@ -7,14 +7,14 @@ pub(super) mod tables;
 mod windows;
 
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use self::entries::list_protected_folders;
 use self::names::{find_protected_child, find_protected_name};
 use self::tables::Tables;
 use super::Refusal;
 use super::comparable_path::ComparablePath;
-use super::forbidden_folder::{ForbiddenFolder, Overlap};
+use super::forbidden_folder::{ForbiddenFolder, Overlap, Reach};
 use super::location::{Location, explain_read_error};
 use super::system::System;
 use crate::platform::{Dirs, Kind, VariableLookup};
@@ -41,6 +41,12 @@ impl ProtectedPaths {
             names: tables.list_names_protected_anywhere(),
             folders: list_protected_folders(system, dirs, account_home, variables),
         }
+    }
+
+    pub fn add_home_entries(&mut self, entries: Vec<PathBuf>) {
+        let system = self.system;
+        let protect_entry = |entry| ForbiddenFolder::new(system, entry, Reach::Exact);
+        self.folders.extend(entries.into_iter().map(protect_entry));
     }
 
     pub fn learn_from_disk(&mut self) {

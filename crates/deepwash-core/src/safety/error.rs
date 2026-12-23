@@ -6,7 +6,7 @@ pub enum GateError {
     #[error("nothing can be removed, because the keep list is not known: {message}")]
     BrokenConfig { message: String },
     #[error(
-        "the home folder '{}' cannot be reached: {source}. Check that it exists and that you can open it",
+        "the home folder '{}' cannot be read: {source}. Check that it exists and that you can list it",
         .folder.display()
     )]
     HomeNotReachable { folder: PathBuf, source: io::Error },

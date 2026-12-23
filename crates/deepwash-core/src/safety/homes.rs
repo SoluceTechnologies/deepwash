@@ -1,5 +1,6 @@
+use std::fs;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::GateError;
 use super::environment::AccountHomeLookup;
@@ -28,4 +29,16 @@ pub(super) fn resolve_account_home(
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(source) => Err(GateError::HomeNotReachable { folder, source }),
     }
+}
+
+pub(super) fn list_home_entries(home: &Path) -> Result<Vec<PathBuf>, GateError> {
+    let read_entries = || {
+        fs::read_dir(home)?
+            .map(|entry| Ok(entry?.path()))
+            .collect::<io::Result<_>>()
+    };
+    read_entries().map_err(|source| GateError::HomeNotReachable {
+        folder: home.to_path_buf(),
+        source,
+    })
 }

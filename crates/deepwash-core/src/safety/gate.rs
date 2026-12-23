@@ -9,7 +9,7 @@ use super::checks::{
 use super::comparable_path::ComparablePath;
 use super::environment::{Environment, read_sandbox_variable};
 use super::forbidden_folder::{ForbiddenFolder, Reach};
-use super::homes::{resolve_account_home, resolve_home};
+use super::homes::{list_home_entries, resolve_account_home, resolve_home};
 use super::location::{Location, locate, locate_root};
 use super::protected::ProtectedPaths;
 use super::sandbox::locate_sandbox;
@@ -58,6 +58,10 @@ impl Gate {
             account_home.as_deref(),
             environment.variables,
         );
+        let other_home = account_home.iter().filter(|home| **home != dirs.home);
+        for home in other_home.chain([&dirs.home]) {
+            protected.add_home_entries(list_home_entries(home)?);
+        }
         protected.learn_from_disk();
         Ok(Self {
             protected,
