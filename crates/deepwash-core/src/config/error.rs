@@ -2,6 +2,7 @@ use std::io;
 use std::path::PathBuf;
 
 use crate::exec::OwnFileError;
+use crate::run_lock::LockError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
@@ -48,6 +49,8 @@ pub enum ConfigError {
         .file.display()
     )]
     UnsafeEdit { file: PathBuf },
+    #[error(transparent)]
+    NotLocked(#[from] LockError),
     #[error(transparent)]
     NotWritable(#[from] OwnFileError),
 }

@@ -6,8 +6,12 @@ use super::load::{locate_config_file, read_text};
 use super::parse::{check_path, expand_home, parse_config};
 use crate::exec::replace_file;
 use crate::platform::Dirs;
+use crate::run_lock::wait_for_lock;
+
+const LOCK_FILE_NAME: &str = "config.lock";
 
 pub fn add_keep(dirs: &Dirs, path: &Path) -> Result<(), ConfigError> {
+    let _held_until_replaced = wait_for_lock(dirs, LOCK_FILE_NAME)?;
     let file = locate_config_file(dirs);
     let text = read_text(&file)?;
     let loaded = parse_config(&text, &dirs.home, &file);

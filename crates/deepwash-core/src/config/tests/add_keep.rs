@@ -117,3 +117,22 @@ fn add_keep_refuses_a_path_with_a_parent_step() {
     assert!(matches!(result, Err(ConfigError::ParentStep { .. })));
     assert!(!sandbox.config_file().exists());
 }
+
+#[test]
+fn simultaneous_additions_are_all_kept() {
+    let sandbox = Sandbox::new();
+    let paths: Vec<_> = (0..20)
+        .map(|number| sandbox.path(&format!("kept-{number:02}")))
+        .collect();
+
+    std::thread::scope(|scope| {
+        for path in &paths {
+            let dirs = &sandbox.dirs;
+            scope.spawn(move || add_keep(dirs, path).unwrap());
+        }
+    });
+
+    let mut kept = load(&sandbox.dirs).config.keep;
+    kept.sort();
+    assert_eq!(kept, paths);
+}
