@@ -100,6 +100,15 @@ pub enum Refusal {
         show(.sandbox)
     )]
     OutsideSandbox { label: String, sandbox: PathBuf },
+    #[error("'{}' is running. Stop it first, then scan again", clean(.label))]
+    Running { label: String },
+    #[error("'{}' no longer exists in the container engine", clean(.label))]
+    EngineObjectGone { label: String },
+    #[error(
+        "the container engine gave no usable state for '{}', so it was left alone. Scan again",
+        clean(.label)
+    )]
+    UnexpectedState { label: String },
 }
 
 fn show(path: &Path) -> String {

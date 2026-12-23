@@ -99,6 +99,10 @@ impl Gate {
         Ok(Cleared::new(real_target))
     }
 
+    pub(super) fn sandbox(&self) -> Option<&Path> {
+        self.sandbox.as_deref()
+    }
+
     fn check_sandbox(&self, path: &Path) -> Result<(), Refusal> {
         match &self.sandbox {
             Some(sandbox) if !is_strictly_inside(path, sandbox) => Err(Refusal::OutsideSandbox {
@@ -142,7 +146,7 @@ impl Gate {
         })
     }
 
-    fn ask_guards(&self, item: &Item) -> Result<(), Refusal> {
+    pub(super) fn ask_guards(&self, item: &Item) -> Result<(), Refusal> {
         for (tool, guard) in &self.guards {
             if *tool == item.tool {
                 guard.still_ok(item).map_err(|reason| Refusal::Guard {
@@ -198,7 +202,7 @@ fn keep(path: &Path) -> ForbiddenFolder {
     kept
 }
 
-fn check_is_available(item: &Item) -> Result<(), Refusal> {
+pub(super) fn check_is_available(item: &Item) -> Result<(), Refusal> {
     match &item.state {
         State::Available => Ok(()),
         State::Protected(reason) | State::Skipped(reason) => Err(Refusal::NotAvailable {

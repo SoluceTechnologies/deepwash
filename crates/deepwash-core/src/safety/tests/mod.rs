@@ -1,6 +1,7 @@
 mod aliases;
 mod attacks;
 mod clearing;
+mod engine;
 mod fixtures;
 mod guards;
 mod hostile_paths;

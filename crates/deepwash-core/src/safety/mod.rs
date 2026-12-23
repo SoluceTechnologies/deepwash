@@ -1,6 +1,7 @@
 mod cleared;
 mod comparable_path;
 mod disk_place;
+mod engine;
 mod error;
 mod forbidden_folder;
 mod gate;
@@ -13,6 +14,7 @@ mod spelling;
 mod system;
 
 pub use cleared::Cleared;
+pub use engine::LiveState;
 pub use error::GateError;
 pub use forbidden_folder::Overlap;
 pub use gate::Gate;
