@@ -174,6 +174,9 @@ dependencies = [
 [[package]]
 name = "deepwash-core"
 version = "2.0.0-beta.1"
+dependencies = [
+ "thiserror",
+]
 
 [[package]]
 name = "difflib"
@@ -465,6 +468,26 @@ name = "termtree"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f50febec83f5ee1df3015341d8bd429f2d1cc62bcba7ea2076759d315084683"
+
+[[package]]
+name = "thiserror"
+version = "2.0.24"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c21300cb2a837045128c2d4c73955e9e85128ad08d789c1b41c24ee1b116d8d6"
+dependencies = [
+ "thiserror-impl",
+]
+
+[[package]]
+name = "thiserror-impl"
+version = "2.0.24"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a34eeede7ab47a68da2c8682932c532f95f05d48040854615b1abea0beb3f2a1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
 
 [[package]]
 name = "unicode-ident"
