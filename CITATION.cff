@@ -11,7 +11,7 @@ authors:
     given-names: Charles
     email: charles.gauthereau@soluce-technologies.com
     affiliation: Soluce Technologies
-license: MIT
+license: AGPL-3.0-or-later
 repository-code: https://github.com/Soluce-Technologies/deepwash.git
 url: https://github.com/Soluce-Technologies/deepwash
 keywords:

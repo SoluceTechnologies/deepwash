@@ -2,6 +2,12 @@
 
 A command-line interface (CLI) tool written in Rust to clean up Docker instances by removing unused containers, images, volumes, and networks. Simplify your Docker environment management with a single command.
 
+## Version and licence
+
+The `v2` branch holds 2.0, currently `2.0.0-beta.1`, under `AGPL-3.0-or-later` (see [LICENSE](LICENSE)). Versions published up to 1.4.0 remain under the MIT licence.
+
+Copyright (C) 2026 Charles Gauthereau / Soluce Technologies
+
 ## Install
 
 - **macOS (brew):** `brew install solucetechnologies/deepwash/deepwash`

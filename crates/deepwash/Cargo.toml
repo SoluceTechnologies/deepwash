@@ -1,0 +1,30 @@
+[package]
+name = "deepwash"
+description = "A Command Line Interface to clean your machine (docker...)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords = ["cleaner", "docker", "linux", "macos"]
+categories = ["command-line-utilities"]
+readme = "../../README.md"
+
+[dependencies]
+clap.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+predicates.workspace = true
+
+[package.metadata.deb]
+maintainer = "Charles Gauthereau <charles.gauthereau@soluce-technologies.com>"
+copyright = "2026, Charles Gauthereau / Soluce Technologies"
+license-file = ["../../LICENSE", "0"]
+section = "utils"
+priority = "optional"
+# Cross builds cannot run dpkg-shlibdeps, so pin the glibc dependency explicitly.
+depends = "libc6"
+extended-description = "A Command Line Interface to clean your machine (docker...)."

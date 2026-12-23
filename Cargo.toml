@@ -1,38 +1,52 @@
-[package]
-name = "deepwash"
-version = "1.4.0"
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "2.0.0-beta.1"
 edition = "2024"
-description = """A Command Line Interface to clean your machine (docker...)"""
+rust-version = "1.90"
+license = "AGPL-3.0-or-later"
 authors = ["Charles Gauthereau <charles.gauthereau@soluce-technologies.com>"]
-license = "MIT"
-keywords = ["cleaner", "docker", "linux", "macos"]
-categories = ["command-line-utilities"]
-readme = "README.md"
 repository = "https://github.com/SoluceTechnologies/deepwash.git"
 homepage = "https://github.com/SoluceTechnologies/deepwash"
 
-[[bin]]
-name = "deepwash"
-path = "src/main.rs"
+[workspace.dependencies]
+deepwash-core = { path = "crates/deepwash-core", version = "=2.0.0-beta.1" }
 
-[lib]
-name = "deepwash"
-path = "src/lib.rs"
+# CLI and interface
+clap = { version = "4.6", features = ["derive"] }
+clap_complete = "4.6"
+ratatui = "0.30"
+crossterm = "0.29"
 
-[dependencies]
-clap = { version = "4.6.1", features = ["derive"] }
+# Work, data, system
+rayon = "1.12"
+bollard = "0.22"
+tokio = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+toml_edit = "0.25"
+trash = "5.4"
+sysinfo = "0.40"
+rustix = "1"
+windows = "0.101"
+plist = "1"
+thiserror = "2"
+
+# Tests
+insta = "1"
+assert_cmd = "2.2"
+predicates = "3"
+tempfile = "3"
+criterion = "0.8"
+proptest = "1"
+portable-pty = "0.9"
 
 # Strip debug symbols at build time. Done by rustc (cross-safe) so cargo-deb
 # does not invoke host `strip` on a foreign-arch binary (breaks cross arm64).
 [profile.release]
 strip = true
-
-[package.metadata.deb]
-maintainer = "Charles Gauthereau <charles.gauthereau@soluce-technologies.com>"
-copyright = "2026, Soluce Technologies"
-license-file = ["LICENSE", "0"]
-section = "utils"
-priority = "optional"
-# Cross builds cannot run dpkg-shlibdeps, so pin the glibc dependency explicitly.
-depends = "libc6"
-extended-description = "A Command Line Interface to clean your machine (docker...)."
+lto = "thin"
+codegen-units = 1
