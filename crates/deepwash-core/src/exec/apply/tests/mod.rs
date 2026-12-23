@@ -2,6 +2,7 @@
 mod bind_mounts;
 mod cancelling;
 mod choice;
+mod deep;
 mod engine;
 mod fixtures;
 mod journal;

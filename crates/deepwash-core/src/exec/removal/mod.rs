@@ -22,4 +22,4 @@ pub(super) use remove::remove_path;
     clippy::disallowed_methods,
     reason = "tests move and create entries inside their own temporary folders"
 )]
-mod tests;
+pub(super) mod tests;

@@ -1,5 +1,7 @@
 mod account;
 mod elevation;
+mod handles;
+mod long_path;
 mod metadata;
 mod paths;
 mod privacy;
@@ -8,6 +10,7 @@ mod space;
 
 pub(crate) use account::read_account_home;
 pub use elevation::is_elevated_by_sudo;
+pub(crate) use handles::{ANY_ENTRY, FOLDER};
 pub(crate) use metadata::describe_open_file;
 pub use metadata::{metadata, read_dir_meta};
 pub use paths::{make_path_literal, resolve_path};

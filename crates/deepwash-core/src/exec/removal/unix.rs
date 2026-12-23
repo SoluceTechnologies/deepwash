@@ -14,23 +14,11 @@ use rustix::io::Errno;
 
 use super::descent::Entry;
 use crate::model::FileIdentity;
-use crate::platform::{Kind, Meta, describe_open_file};
+use crate::platform::{ANY_ENTRY, FOLDER, Kind, Meta, describe_open_file};
 use crate::safety::{Refusal, explain_read_error};
 
 const THIS_FOLDER: &str = ".";
 const FOLDER_ABOVE: &str = "..";
-
-const FOLDER: OFlags = OFlags::RDONLY
-    .union(OFlags::DIRECTORY)
-    .union(OFlags::NOFOLLOW)
-    .union(OFlags::CLOEXEC);
-
-#[cfg(target_os = "linux")]
-const ANY_ENTRY: OFlags = OFlags::PATH.union(OFlags::NOFOLLOW).union(OFlags::CLOEXEC);
-#[cfg(target_os = "macos")]
-const ANY_ENTRY: OFlags = OFlags::SYMLINK
-    .union(OFlags::NONBLOCK)
-    .union(OFlags::CLOEXEC);
 
 pub struct OpenItem {
     holder: File,

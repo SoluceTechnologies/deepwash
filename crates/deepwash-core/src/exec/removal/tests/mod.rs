@@ -1,5 +1,5 @@
 mod deep;
-mod fixtures;
+pub mod fixtures;
 mod folders;
 mod refusals;
 

@@ -86,6 +86,16 @@ impl Scene {
     }
 }
 
+impl Drop for Scene {
+    fn drop(&mut self) {
+        let inside = ["debug/app", "debug", "first", "second", "third"];
+        let places = inside.map(|name| self.target.join(name));
+        for place in places.iter().chain([&self.target]) {
+            let _ = Command::new("umount").arg("-q").arg(place).output();
+        }
+    }
+}
+
 fn mount_on_every_subfolder(precious: &Path, target: &Path) {
     for name in ["debug", "first", "second", "third"] {
         let place = target.join(name);

@@ -41,8 +41,8 @@ pub use self::windows::{free_space, is_elevated_by_sudo, metadata, read_dir_meta
 
 #[cfg(unix)]
 pub(crate) use self::unix::{
-    decode_raw_path, describe_open_file, encode_raw_path, make_path_literal, read_account_home,
-    restrict_file_to_owner, restrict_folder_to_owner,
+    ANY_ENTRY, FOLDER, decode_raw_path, describe_open_file, encode_raw_path, make_path_literal,
+    read_account_home, restrict_file_to_owner, restrict_folder_to_owner,
 };
 #[cfg(windows)]
 pub(crate) use self::windows::{

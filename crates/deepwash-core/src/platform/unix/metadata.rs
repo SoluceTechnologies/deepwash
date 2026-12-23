@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rustix::process::geteuid;
 
+use super::long_path::{is_too_long_for_one_call, list_folder_in_steps};
 use crate::model::FileIdentity;
 use crate::platform::paths::remove_trailing_separator;
 use crate::platform::{DirEntryMeta, Kind, Meta};
@@ -27,6 +28,9 @@ pub fn read_dir_meta(
     folder: &Path,
     each: &mut dyn FnMut(io::Result<DirEntryMeta>),
 ) -> io::Result<()> {
+    if is_too_long_for_one_call(folder) {
+        return list_folder_in_steps(folder, each);
+    }
     let folder = remove_trailing_separator(folder);
     if !fs::symlink_metadata(&folder)?.is_dir() {
         return Err(io::ErrorKind::NotADirectory.into());
