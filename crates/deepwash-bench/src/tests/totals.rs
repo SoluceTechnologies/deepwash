@@ -55,7 +55,7 @@ fn totals_cover_readable_entries() {
 
 #[cfg(windows)]
 #[test]
-fn windows_totals_are_file_lengths_not_allocated_bytes() {
+fn windows_totals_are_file_lengths_and_count_a_hard_link_once_per_name() {
     let folder = tempfile::TempDir::new().unwrap();
     let first_name = folder.path().join("first-name");
     let second_name = folder.path().join("second-name");

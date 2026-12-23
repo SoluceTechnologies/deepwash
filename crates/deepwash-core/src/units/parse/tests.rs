@@ -47,7 +47,13 @@ fn parse_size_says_why_it_rejects() {
 }
 
 #[test]
-fn parse_size_error_quotes_the_cleaned_text() {
-    let error = parse_size(" 1\x1bX ").unwrap_err();
-    assert_eq!(error.to_string(), "invalid size '1\u{FFFD}X'");
+fn every_parse_size_error_quotes_the_cleaned_text() {
+    for (input, message) in [
+        (" 1\x1bX ", "invalid size '1\u{FFFD}X'"),
+        ("5.", "invalid size '5.'"),
+        ("-2G", "invalid size '-2G'"),
+        ("inf", "invalid size 'inf'"),
+    ] {
+        assert_eq!(parse_size(input).unwrap_err().to_string(), message);
+    }
 }

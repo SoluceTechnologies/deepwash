@@ -57,9 +57,9 @@ pub fn list_ticked_ids(selection: &Selection) -> Vec<&str> {
 
 pub fn build_chain_listed_backwards() -> Plan {
     build_plan([
-        build_blocked_item("c", "b"),
-        build_blocked_item("b", "a"),
-        build_item("a"),
+        build_blocked_item("base-image", "image"),
+        build_blocked_item("image", "container"),
+        build_item("container"),
     ])
 }
 
