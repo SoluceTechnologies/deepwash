@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 use crate::platform::Dirs;
+use crate::test_dirs::make_dirs;
 
 pub(super) struct Sandbox {
     folder: TempDir,
@@ -13,12 +14,7 @@ pub(super) struct Sandbox {
 impl Sandbox {
     pub(super) fn new() -> Self {
         let folder = TempDir::new().unwrap();
-        let dirs = Dirs {
-            home: folder.path().join("home"),
-            config: folder.path().join("config"),
-            state: folder.path().join("state"),
-            cache: folder.path().join("cache"),
-        };
+        let dirs = make_dirs(folder.path());
         Self { folder, dirs }
     }
 

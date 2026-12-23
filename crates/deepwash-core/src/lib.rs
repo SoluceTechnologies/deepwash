@@ -9,3 +9,5 @@ pub mod scan;
 pub mod units;
 
 mod selection;
+#[cfg(test)]
+mod test_dirs;

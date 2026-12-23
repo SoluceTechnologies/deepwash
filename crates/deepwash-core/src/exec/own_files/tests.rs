@@ -4,16 +4,7 @@ use std::path::Path;
 use tempfile::TempDir;
 
 use super::{OwnFileError, number_file, replace_file, rotate_files};
-use crate::platform::Dirs;
-
-fn make_dirs(sandbox: &Path) -> Dirs {
-    Dirs {
-        home: sandbox.join("home"),
-        config: sandbox.join("config"),
-        state: sandbox.join("state"),
-        cache: sandbox.join("cache"),
-    }
-}
+use crate::test_dirs::make_dirs;
 
 fn list_names(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(folder)

@@ -3,21 +3,12 @@ use std::fs;
 use tempfile::TempDir;
 
 use super::{LockError, lock};
-use crate::platform::Dirs;
-
-fn make_dirs(sandbox: &TempDir) -> Dirs {
-    Dirs {
-        home: sandbox.path().join("home"),
-        config: sandbox.path().join("config"),
-        state: sandbox.path().join("state"),
-        cache: sandbox.path().join("cache"),
-    }
-}
+use crate::test_dirs::make_dirs;
 
 #[test]
 fn second_lock_fails() {
     let sandbox = TempDir::new().unwrap();
-    let dirs = make_dirs(&sandbox);
+    let dirs = make_dirs(sandbox.path());
 
     let _first = lock(&dirs).unwrap();
 
@@ -27,7 +18,7 @@ fn second_lock_fails() {
 #[test]
 fn a_dropped_lock_can_be_taken_again_and_its_file_stays() {
     let sandbox = TempDir::new().unwrap();
-    let dirs = make_dirs(&sandbox);
+    let dirs = make_dirs(sandbox.path());
 
     drop(lock(&dirs).unwrap());
 
@@ -38,7 +29,7 @@ fn a_dropped_lock_can_be_taken_again_and_its_file_stays() {
 #[test]
 fn an_unusable_state_folder_is_reported_with_its_cause() {
     let sandbox = TempDir::new().unwrap();
-    let mut dirs = make_dirs(&sandbox);
+    let mut dirs = make_dirs(sandbox.path());
     fs::write(sandbox.path().join("file"), "").unwrap();
     dirs.state = sandbox.path().join("file").join("state");
 
