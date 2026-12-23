@@ -187,3 +187,76 @@ windows | ambiguous    | ~\projects\Com1
 windows | ambiguous    | ~\projects\LPT²
 windows | ambiguous    | ~\projects\CONIN$
 windows | ambiguous    | ~\projects\*
+linux   | protected    | /efi
+linux   | protected    | /gnu
+linux   | protected    | /mnt/c/Program Files
+linux   | protected    | /mnt/c/Program Files (x86)
+linux   | protected    | /mnt/c/ProgramData
+linux   | protected    | /ostree
+linux   | protected    | /snap
+linux   | protected    | /sysroot
+linux   | protected    | ~/.config/1Password
+linux   | protected    | ~/.config/google-chrome-canary
+linux   | protected    | ~/.config/google-chrome-unstable
+linux   | protected    | ~/.config/microsoft-edge-beta
+linux   | protected    | ~/.config/microsoft-edge-dev
+linux   | protected    | ~/.config/opera
+linux   | protected    | ~/.config/vivaldi
+linux   | protected    | ~/.config/vivaldi-snapshot
+linux   | protected    | ~/.librewolf
+linux   | protected    | ~/.thunderbird
+linux   | protected    | ~/.var/app/com.bitwarden.desktop
+linux   | protected    | ~/.var/app/com.brave.Browser
+linux   | protected    | ~/.var/app/com.microsoft.Edge
+linux   | protected    | ~/.var/app/io.gitlab.librewolf-community
+linux   | protected    | ~/.var/app/org.chromium.Chromium
+linux   | protected    | ~/.var/app/org.mozilla.Thunderbird
+linux   | protected    | ~/snap/bitwarden
+linux   | protected    | ~/snap/brave
+linux   | protected    | ~/snap/chromium
+linux   | protected    | ~/snap/thunderbird
+macos   | protected    | /Users/Shared
+macos   | protected    | /private/tmp
+macos   | protected    | /.nofollow
+macos   | protected    | /.resolve
+macos   | protected    | /cores
+macos   | protected    | ~/Library/Application Support/1Password
+macos   | protected    | ~/Library/Application Support/Arc
+macos   | protected    | ~/Library/Application Support/Bitwarden
+macos   | protected    | ~/Library/Application Support/BraveSoftware
+macos   | protected    | ~/Library/Application Support/Chromium
+macos   | protected    | ~/Library/Application Support/CloudDocs
+macos   | protected    | ~/Library/Application Support/Google/Chrome Beta
+macos   | protected    | ~/Library/Application Support/Google/Chrome Canary
+macos   | protected    | ~/Library/Application Support/Google/Chrome Dev
+macos   | protected    | ~/Library/Application Support/LibreWolf
+macos   | protected    | ~/Library/Application Support/Microsoft Edge
+macos   | protected    | ~/Library/Application Support/Vivaldi
+macos   | protected    | ~/Library/Application Support/com.operasoftware.Opera
+macos   | protected    | ~/Library/Containers/com.apple.Safari
+macos   | protected    | ~/Library/Containers/com.apple.mail
+macos   | protected    | ~/Library/Containers/com.bitwarden.desktop
+macos   | protected    | ~/Library/Cookies
+macos   | protected    | ~/Library/Photos
+macos   | protected    | ~/Library/Thunderbird
+windows | protected    | C:\ProgramData\Microsoft\Crypto
+windows | protected    | C:\ProgramData\Microsoft\Vault
+windows | protected    | C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection
+windows | protected    | C:\Recovery
+windows | protected    | ~\AppData\Local\Chromium\User Data
+windows | protected    | ~\AppData\Local\Docker\wsl
+windows | protected    | ~\AppData\Local\Google\Chrome Beta\User Data
+windows | protected    | ~\AppData\Local\Google\Chrome Dev\User Data
+windows | protected    | ~\AppData\Local\Google\Chrome SxS\User Data
+windows | protected    | ~\AppData\Local\Microsoft\Credentials
+windows | protected    | ~\AppData\Local\Microsoft\Edge Beta\User Data
+windows | protected    | ~\AppData\Local\Microsoft\Edge Dev\User Data
+windows | protected    | ~\AppData\Local\Vivaldi\User Data
+windows | protected    | ~\AppData\Local\wsl
+windows | protected    | ~\AppData\Roaming\Bitwarden
+windows | protected    | ~\AppData\Roaming\Microsoft\Crypto
+windows | protected    | ~\AppData\Roaming\Microsoft\SystemCertificates
+windows | protected    | ~\AppData\Roaming\Microsoft\Vault
+windows | protected    | ~\AppData\Roaming\Opera Software
+windows | protected    | ~\AppData\Roaming\Thunderbird
+windows | protected    | ~\AppData\Roaming\librewolf
