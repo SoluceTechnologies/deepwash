@@ -137,3 +137,15 @@ fn a_file_that_cannot_be_executed_is_not_the_program() {
     let elsewhere = folders.root.join("elsewhere");
     assert_eq!(find(&[&folder], &elsewhere, &elsewhere), None);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_relative_folder_that_holds_a_real_program_is_ignored() {
+    let folders = Folders::new();
+    let program_folder = folders.add_program("usual");
+    let elsewhere = folders.root.join("elsewhere");
+    let depth = env::current_dir().unwrap().components().count() - 1;
+    let relative = Path::new(&"../".repeat(depth)).join(program_folder.strip_prefix("/").unwrap());
+    assert!(relative.join(NAME).is_file());
+    assert_eq!(find(&[&relative], &elsewhere, &elsewhere), None);
+}

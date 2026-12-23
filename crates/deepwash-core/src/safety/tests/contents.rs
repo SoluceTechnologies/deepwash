@@ -122,6 +122,28 @@ fn a_folder_that_cannot_be_read_refuses_the_item() {
 
 #[cfg(unix)]
 #[test]
+fn a_folder_that_only_gives_its_names_refuses_the_item() {
+    use std::os::unix::fs::PermissionsExt;
+
+    if rustix::process::geteuid().is_root() {
+        return;
+    }
+    let home = TemporaryHome::new();
+    let locked = home.create_folder("projects/app/target/deep/locked");
+    home.create_file("projects/app/target/deep/locked/file");
+    let set_mode = |mode| fs::set_permissions(&locked, fs::Permissions::from_mode(mode)).unwrap();
+    set_mode(0o444);
+    let outcome = check_and_inspect(&home, &home.path("projects/app/target"));
+    set_mode(0o755);
+    let refusal = outcome.unwrap_err();
+    assert!(
+        matches!(&refusal, Refusal::Unreadable { path, .. } if *path == locked),
+        "{refusal}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
 fn a_link_is_neither_followed_nor_refused() {
     let home = TemporaryHome::new();
     home.create_file("work/.ssh/id");

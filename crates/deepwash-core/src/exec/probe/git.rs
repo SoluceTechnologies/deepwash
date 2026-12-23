@@ -25,7 +25,7 @@ pub(super) fn isolate_git(command: &mut Command, arguments: &[&OsStr]) {
     }
 }
 
-fn is_git_variable(name: &OsStr) -> bool {
+pub(super) fn is_git_variable(name: &OsStr) -> bool {
     name.as_encoded_bytes()
         .to_ascii_uppercase()
         .starts_with(VARIABLE_PREFIX)
