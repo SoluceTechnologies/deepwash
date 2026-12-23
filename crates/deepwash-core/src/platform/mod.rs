@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod bulk_listing;
 mod dirs;
 mod error;
 mod metadata;
