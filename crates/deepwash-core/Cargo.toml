@@ -10,6 +10,7 @@ repository.workspace = true
 homepage.workspace = true
 
 [dependencies]
+rayon.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(unix)'.dependencies]

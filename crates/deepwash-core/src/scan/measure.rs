@@ -1,0 +1,95 @@
+use std::path::Path;
+use std::time::SystemTime;
+
+use rayon::{Scope, ThreadPool};
+
+use super::folder::Folder;
+use super::link_count::LinkCountReader;
+use super::totals::{FolderTotals, SharedTotals};
+use crate::model::{CancelToken, Size};
+use crate::platform::{Kind, Mounts, metadata, read_dir_meta};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Measured {
+    pub size: Size,
+    pub shared_bytes: u64,
+    pub entries: u64,
+    pub newest: Option<SystemTime>,
+    pub unreadable_folders: u64,
+}
+
+impl Measured {
+    fn unknown() -> Self {
+        Self {
+            size: Size::Unknown,
+            shared_bytes: 0,
+            entries: 0,
+            newest: None,
+            unreadable_folders: 0,
+        }
+    }
+}
+
+pub fn measure(pool: &ThreadPool, mounts: &Mounts, path: &Path, cancel: &CancelToken) -> Measured {
+    let Ok(start) = metadata(path) else {
+        return Measured::unknown();
+    };
+    let walk = MeasureWalk {
+        mounts,
+        cancel,
+        totals: SharedTotals::for_threads(pool.current_num_threads()),
+    };
+    let mut start_totals = FolderTotals::default();
+    start_totals.count_space(&start, start.links);
+    if start.kind == Kind::Dir {
+        let folder = Folder::start(path.to_path_buf(), mounts);
+        pool.scope(|scope| walk.visit(&folder, scope));
+    }
+    walk.totals.merge(start_totals);
+    walk.totals.conclude()
+}
+
+struct MeasureWalk<'a> {
+    mounts: &'a Mounts,
+    cancel: &'a CancelToken,
+    totals: SharedTotals,
+}
+
+impl MeasureWalk<'_> {
+    fn visit<'scope>(&'scope self, folder: &Folder, scope: &Scope<'scope>) {
+        let mut totals = FolderTotals::default();
+        if self.cancel.is_cancelled() {
+            totals.mark_as_skipped();
+        } else {
+            self.count_entries(folder, scope, &mut totals);
+        }
+        self.totals.merge(totals);
+    }
+
+    fn count_entries<'scope>(
+        &'scope self,
+        folder: &Folder,
+        scope: &Scope<'scope>,
+        totals: &mut FolderTotals,
+    ) {
+        let link_counts = LinkCountReader::for_folder(&folder.path);
+        let mut has_unreadable_entry = false;
+        let listing = read_dir_meta(&folder.path, &mut |entry| {
+            let Ok(entry) = entry else {
+                has_unreadable_entry = true;
+                return;
+            };
+            if folder.is_mount_point(&entry.name, self.mounts) {
+                return;
+            }
+            totals.count_entry(&entry.meta, link_counts.find(&entry));
+            if entry.meta.kind == Kind::Dir {
+                let subfolder = folder.subfolder(&entry.name, self.mounts);
+                scope.spawn(move |scope| self.visit(&subfolder, scope));
+            }
+        });
+        if listing.is_err() || has_unreadable_entry {
+            totals.mark_as_unreadable();
+        }
+    }
+}

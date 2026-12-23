@@ -25,6 +25,9 @@ pub use error::PlatformError;
 pub use metadata::{DirEntryMeta, Kind, Meta};
 pub use mounts::Mounts;
 
+#[cfg(test)]
+pub(crate) use mounts::Mount;
+
 #[cfg(unix)]
 pub use self::unix::{free_space, is_elevated_by_sudo, metadata, read_dir_meta};
 #[cfg(windows)]

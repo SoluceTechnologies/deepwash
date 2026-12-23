@@ -6,7 +6,7 @@ use std::path::{Component, Path, PathBuf, Prefix};
 use super::system::{normalize_for_comparison, read_mounts};
 
 #[derive(Debug, Clone)]
-pub(super) struct Mount {
+pub(crate) struct Mount {
     pub path: PathBuf,
     pub is_remote: bool,
 }
@@ -21,7 +21,7 @@ impl Mounts {
         Self::from_entries(read_mounts()?)
     }
 
-    pub(super) fn from_entries(entries: Vec<Mount>) -> io::Result<Self> {
+    pub(crate) fn from_entries(entries: Vec<Mount>) -> io::Result<Self> {
         if entries.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -43,6 +43,20 @@ impl Mounts {
             .range::<Path, _>(from_path_onwards)
             .next()?;
         candidate.starts_with(&path).then_some(mount.path.as_path())
+    }
+
+    pub(crate) fn is_mount_point(&self, path: &Path) -> bool {
+        self.by_normalized_path
+            .contains_key(&normalize_for_comparison(path))
+    }
+
+    pub(crate) fn has_mount_below(&self, folder: &Path) -> bool {
+        let folder = normalize_for_comparison(folder);
+        let below_folder = (Bound::Excluded(folder.as_path()), Bound::Unbounded);
+        self.by_normalized_path
+            .range::<Path, _>(below_folder)
+            .next()
+            .is_some_and(|(candidate, _)| candidate.starts_with(&folder))
     }
 
     pub fn is_remote(&self, path: &Path) -> bool {

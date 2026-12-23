@@ -34,6 +34,9 @@ Decisions that shape the code, and why:
 | Folders are identified by device, file number and creation time | A path can be replaced between preview and removal, and file numbers are reused |
 | Sizes carry their certainty: exact, at least, estimated, unknown | A partial scan must never look complete |
 | Sizes are allocated bytes, shown in powers of 1000, with each hard-linked file counted once | This is the space really freed |
+| The walker stops at the folders of the mount table, never at a change of device number | Btrfs subvolumes have their own device number inside one filesystem |
+| A file with a name outside the measured folder counts as shared, not as recoverable | Removing the folder does not free it |
+| The walker keeps hard-linked files in many small tables | One large table grows in the memory of each thread in turn and is never given back |
 | Cached results are for display only | Removal always relies on a fresh check |
 | Threads and channels everywhere; the async runtime stays inside the container provider | The container client needs it, nothing else does |
 | Objects are removed one by one, by identifier | What was previewed is exactly what goes |
@@ -94,8 +97,8 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 
 - Platform code stays in `platform/`. Keep `unsafe` blocks inside small functions there that expose a safe interface.
 - A feature works on the three systems, or says clearly that it is not available. It never fails silently.
-- What a system does not tell is `None`, never a guess. A folder listing on Windows leaves the owner and the link count undetermined; `metadata` on the path gives both, unless the system denies reading the owner. The gate refuses an item whose owner is undetermined.
-- `read_dir_meta` refuses a link, even written with a trailing slash, so resolve a folder given by the user before listing it. The mount table is loaded whole or not at all.
+- What a system does not tell is `None`, never a guess. A folder listing on Windows leaves the owner and the link count undetermined; `metadata` on the path gives both, unless the system denies reading the owner. The gate refuses an item whose owner is undetermined. The walker reads the link count of large files and package stores only, and marks the size as estimated for the others.
+- `read_dir_meta` refuses a link, even written with a trailing slash, so resolve a folder given by the user before listing it. The walker needs resolved full paths too: it would miss a mount below a path that goes through a link. The mount table is loaded whole or not at all.
 - Common traps: junctions on Windows are links; macOS and Windows ignore letter case; macOS privacy settings can hide a folder; bind mounts on Linux keep the same device; file names may not be valid Unicode.
 - On Windows the totals of `deepwash-bench` are file lengths, not allocated bytes, and a hard-linked file counts once per name.
 

@@ -59,6 +59,24 @@ fn mount_inside_is_found_among_similar_siblings() {
 }
 
 #[test]
+fn mount_at_the_path_itself_is_not_below_it() {
+    let mounts = mounts(&[("/", false), ("/work", false), ("/work/data/deep", false)]);
+    assert!(mounts.has_mount_below(Path::new("/")));
+    assert!(mounts.has_mount_below(Path::new("/work")));
+    assert!(mounts.has_mount_below(Path::new("/work/data")));
+    assert!(!mounts.has_mount_below(Path::new("/work/data/deep")));
+    assert!(!mounts.has_mount_below(Path::new("/work/dat")));
+}
+
+#[test]
+fn only_the_exact_path_of_a_mount_is_a_mount_point() {
+    let mounts = mounts(&[("/", false), ("/work/data", false)]);
+    assert!(mounts.is_mount_point(Path::new("/work/data")));
+    assert!(!mounts.is_mount_point(Path::new("/work")));
+    assert!(!mounts.is_mount_point(Path::new("/work/data/file")));
+}
+
+#[test]
 fn deepest_mount_decides_if_a_path_is_remote() {
     let mounts = mounts(&[("/", false), ("/network", true), ("/network/local", false)]);
     assert!(!mounts.is_remote(Path::new("/home")));
