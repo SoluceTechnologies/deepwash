@@ -43,6 +43,11 @@ pub enum ConfigError {
         .path.display()
     )]
     NotUnicode { path: PathBuf },
+    #[error(
+        "'{}' has a layout that cannot be extended safely, so it was left as it is. Add the path by hand",
+        .file.display()
+    )]
+    UnsafeEdit { file: PathBuf },
     #[error(transparent)]
     NotWritable(#[from] OwnFileError),
 }
