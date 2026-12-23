@@ -32,7 +32,7 @@ impl Workspace {
         }
         self.find_place(candidate).is_some_and(|place| {
             let packages = self.folder.join("node_modules");
-            let read_members = || read_installed_members(&packages, records);
+            let read_members = || read_installed_members(&packages);
             self.members.get_or_init(read_members).contains(&place)
         })
     }

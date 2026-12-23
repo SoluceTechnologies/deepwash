@@ -1,3 +1,4 @@
+use super::install_records::NODE_RECORDS;
 use super::project_files::{
     CABAL, CARGO_OR_MAVEN, COCOAPODS, COMPOSER_WITH_LOCK, DART, DOTNET, GRADLE, MIX,
     MIX_REBAR_OR_DUNE, NODE, NODE_LOCKS, PYTHON_LOCKS, STACK, SWIFT, TERRAFORM, TERRAGRUNT, XCODE,
@@ -29,12 +30,7 @@ pub static RULES: &[Rule] = &[
         kind: "Node.js packages",
         marker: AnyBeside(NODE),
         lock_files: NODE_LOCKS,
-        install_records: &[
-            ".package-lock.json",
-            ".yarn-state.yml",
-            ".yarn-integrity",
-            ".modules.yaml",
-        ],
+        install_records: NODE_RECORDS,
         ..REBUILT
     },
     Rule {

@@ -8,6 +8,12 @@ use serde_json::{Map, Value};
 
 use crate::platform::metadata;
 
+pub const NODE_RECORDS: &[&str] = &[
+    ".package-lock.json",
+    ".yarn-state.yml",
+    ".yarn-integrity",
+    ".modules.yaml",
+];
 const LARGEST_RECORD: u64 = 16 * 1024 * 1024;
 const PACKAGES_AT_THE_TOP: &str = "node_modules/";
 const PACKAGES_INSIDE: &str = "/node_modules/";
@@ -16,8 +22,8 @@ const SIGNS_OF_NO_INSTALLATION: [&str; 6] =
     [EXTRANEOUS, "link", "dev", "optional", "devOptional", "peer"];
 const PNPM_VERSION: &str = "lockfileVersion: '9.0'";
 
-pub fn read_installed_members(packages: &Path, records: &[&str]) -> HashSet<String> {
-    let present = records
+pub fn read_installed_members(packages: &Path) -> HashSet<String> {
+    let present = NODE_RECORDS
         .iter()
         .filter(|record| metadata(&packages.join(record)).is_ok());
     present
