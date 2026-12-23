@@ -29,11 +29,11 @@ const FOLDERS_PER_GROUP: u64 = 64;
 pub fn write_bulk_files(root: &Path, count: u64, set_count: u64, seed: u64) -> io::Result<()> {
     let filler = b"the quick brown fox jumps over the lazy dog\n".repeat(1500);
     let mut random = RandomNumbers::from_seed(seed);
-    let kind_count = PROJECT_BULK_FOLDERS.len() + HOME_BULK_FOLDERS.len();
-    let mut written_per_folder = vec![0u64; set_count as usize * kind_count];
+    let bulk_folder_count = PROJECT_BULK_FOLDERS.len() + HOME_BULK_FOLDERS.len();
+    let mut written_per_folder = vec![0u64; set_count as usize * bulk_folder_count];
     for _ in 0..count {
-        let (kind_index, (base_folder, extension, _)) = pick_bulk_folder(random.draw())?;
-        let is_in_a_project = kind_index < PROJECT_BULK_FOLDERS.len();
+        let (bulk_folder_index, (base_folder, extension, _)) = pick_bulk_folder(random.draw())?;
+        let is_in_a_project = bulk_folder_index < PROJECT_BULK_FOLDERS.len();
         let (set_index, base_folder) = if is_in_a_project {
             let set_index = random.draw() % set_count;
             (set_index, place_in_project_set(base_folder, set_index))
@@ -41,7 +41,7 @@ pub fn write_bulk_files(root: &Path, count: u64, set_count: u64, seed: u64) -> i
             (0, base_folder.to_string())
         };
 
-        let counter_index = set_index as usize * kind_count + kind_index;
+        let counter_index = set_index as usize * bulk_folder_count + bulk_folder_index;
         let file_number = written_per_folder[counter_index];
         written_per_folder[counter_index] += 1;
 
@@ -65,11 +65,11 @@ fn pick_bulk_folder(random_number: u64) -> io::Result<(usize, BulkFolder)> {
     let bulk_folders = || PROJECT_BULK_FOLDERS.iter().chain(HOME_BULK_FOLDERS);
     let total_share: u64 = bulk_folders().map(|(_, _, share)| share).sum();
     let mut position = random_number % total_share;
-    for (kind_index, &bulk_folder) in bulk_folders().enumerate() {
+    for (bulk_folder_index, &bulk_folder) in bulk_folders().enumerate() {
         let (_, _, share) = bulk_folder;
         match position.checked_sub(share) {
             Some(position_after_this_share) => position = position_after_this_share,
-            None => return Ok((kind_index, bulk_folder)),
+            None => return Ok((bulk_folder_index, bulk_folder)),
         }
     }
     Err(io::Error::other("the shares of the bulk folders are empty"))
