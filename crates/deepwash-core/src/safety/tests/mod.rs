@@ -8,6 +8,7 @@ mod engine;
 mod environment;
 mod every_home;
 pub(crate) mod fixtures;
+mod forecast;
 mod guards;
 mod hidden_names;
 mod home_entries;
