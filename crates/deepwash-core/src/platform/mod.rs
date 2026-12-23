@@ -1,4 +1,4 @@
-#[cfg(test)]
+#[cfg(any(target_os = "macos", test))]
 mod bulk_listing;
 mod dirs;
 mod error;
@@ -29,6 +29,7 @@ pub use error::PlatformError;
 pub use metadata::{DirEntryMeta, Kind, Meta};
 pub use mounts::Mounts;
 pub(crate) use raw_path::RawPath;
+pub use system::read_dir_meta;
 pub(crate) use system::resolve_path;
 
 #[cfg(test)]
@@ -37,9 +38,9 @@ pub(crate) use mounts::Mount;
 pub(crate) use system::normalize_for_comparison;
 
 #[cfg(unix)]
-pub use self::unix::{free_space, is_elevated_by_sudo, metadata, read_dir_meta};
+pub use self::unix::{free_space, is_elevated_by_sudo, metadata};
 #[cfg(windows)]
-pub use self::windows::{free_space, is_elevated_by_sudo, metadata, read_dir_meta};
+pub use self::windows::{free_space, is_elevated_by_sudo, metadata};
 
 #[cfg(unix)]
 pub(crate) use self::unix::{

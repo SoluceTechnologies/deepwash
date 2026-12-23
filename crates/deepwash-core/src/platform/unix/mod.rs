@@ -3,6 +3,7 @@ mod elevation;
 mod handles;
 mod long_path;
 mod metadata;
+mod one_by_one;
 mod paths;
 mod privacy;
 mod raw_path;
@@ -13,9 +14,18 @@ mod status;
 pub(crate) use account::read_account_home;
 pub use elevation::is_elevated_by_sudo;
 pub(crate) use handles::{ANY_ENTRY, FOLDER};
+pub use long_path::{is_too_long_for_one_call, list_folder_in_steps};
+#[cfg(target_os = "linux")]
+pub use metadata::describe;
 pub(crate) use metadata::describe_open_file;
-pub use metadata::{metadata, read_dir_meta};
+pub use metadata::metadata;
+#[cfg(target_os = "macos")]
+pub use metadata::{BLOCK_BYTES, is_my_identifier, keep_recorded_creation};
+#[cfg(target_os = "macos")]
+pub use one_by_one::{describe_inside, list_one_by_one};
 pub use paths::{make_path_literal, resolve_path};
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
 pub use space::free_space;
+#[cfg(target_os = "macos")]
+pub use status::to_system_time;

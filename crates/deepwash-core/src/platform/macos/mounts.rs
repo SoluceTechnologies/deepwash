@@ -43,7 +43,7 @@ fn describe_mount(filesystem: &libc::statfs) -> Mount {
     }
 }
 
-fn read_text(field: &[c_char]) -> Vec<u8> {
+pub fn read_text(field: &[c_char]) -> Vec<u8> {
     field
         .iter()
         .take_while(|character| **character != 0)

@@ -7,12 +7,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rustix::process::geteuid;
 
-use super::long_path::{is_too_long_for_one_call, list_folder_in_steps};
 use crate::model::FileIdentity;
 use crate::platform::paths::remove_trailing_separator;
-use crate::platform::{DirEntryMeta, Kind, Meta};
+use crate::platform::{Kind, Meta};
 
-pub(super) const BLOCK_BYTES: u64 = 512;
+pub const BLOCK_BYTES: u64 = 512;
 
 static EFFECTIVE_USER: LazyLock<u32> = LazyLock::new(|| geteuid().as_raw());
 
@@ -24,31 +23,7 @@ pub fn describe_open_file(file: &File) -> io::Result<Meta> {
     describe(&file.metadata()?)
 }
 
-pub fn read_dir_meta(
-    folder: &Path,
-    each: &mut dyn FnMut(io::Result<DirEntryMeta>),
-) -> io::Result<()> {
-    if is_too_long_for_one_call(folder) {
-        return list_folder_in_steps(folder, each);
-    }
-    let folder = remove_trailing_separator(folder);
-    if !fs::symlink_metadata(&folder)?.is_dir() {
-        return Err(io::ErrorKind::NotADirectory.into());
-    }
-    for entry in fs::read_dir(folder)? {
-        each(entry.and_then(|entry| describe_entry(&entry)));
-    }
-    Ok(())
-}
-
-fn describe_entry(entry: &fs::DirEntry) -> io::Result<DirEntryMeta> {
-    Ok(DirEntryMeta {
-        name: entry.file_name(),
-        meta: describe(&entry.metadata()?)?,
-    })
-}
-
-fn describe(metadata: &fs::Metadata) -> io::Result<Meta> {
+pub fn describe(metadata: &fs::Metadata) -> io::Result<Meta> {
     Ok(Meta {
         identity: FileIdentity {
             volume: metadata.dev(),
@@ -64,11 +39,11 @@ fn describe(metadata: &fs::Metadata) -> io::Result<Meta> {
     })
 }
 
-pub(super) fn is_my_identifier(user: u32) -> bool {
+pub fn is_my_identifier(user: u32) -> bool {
     user == *EFFECTIVE_USER
 }
 
-pub(super) fn keep_recorded_creation(created: SystemTime) -> Option<SystemTime> {
+pub fn keep_recorded_creation(created: SystemTime) -> Option<SystemTime> {
     (created > UNIX_EPOCH).then_some(created)
 }
 
