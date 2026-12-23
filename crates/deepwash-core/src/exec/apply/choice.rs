@@ -26,8 +26,7 @@ impl<'run> Choice<'run> {
             .filter_map(|id| Some((id, find_problem(id)?)))
             .collect();
         refused.sort_unstable();
-        let is_accepted =
-            |item: &&Item| selection.contains(&item.id) && find_problem(&item.id).is_none();
+        let is_accepted = |item: &&Item| selection.holds(item) && find_problem(&item.id).is_none();
         Self {
             accepted: plan.items.iter().filter(is_accepted).collect(),
             refused,

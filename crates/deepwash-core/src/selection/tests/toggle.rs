@@ -10,7 +10,7 @@ fn blocked_item_cannot_be_ticked_before_its_blockers() {
         error,
         build_blocked_error("label-image", &["label-container"])
     );
-    assert!(!selection.contains("image"));
+    assert!(list_ticked_ids(&selection).is_empty());
     assert_eq!(selection.toggle(&plan, "container"), Ok(true));
     assert_eq!(selection.toggle(&plan, "image"), Ok(true));
 

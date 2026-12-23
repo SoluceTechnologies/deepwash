@@ -79,10 +79,6 @@ impl Selection {
         Ok(())
     }
 
-    pub fn contains(&self, id: &str) -> bool {
-        self.ticked_targets.contains_key(id)
-    }
-
     pub fn holds(&self, item: &Item) -> bool {
         self.ticked_targets.get(&item.id) == Some(&item.target)
     }
