@@ -159,6 +159,14 @@ fn an_account_home_that_does_not_exist_adds_nothing() {
 }
 
 #[test]
+fn an_account_home_that_is_not_a_folder_adds_nothing() {
+    let home = TemporaryHome::new();
+    let file = home.create_file("projects/false");
+    assert!(open_with_account_home(&home, file.join("below")).is_ok());
+    assert!(open_with_account_home(&home, file).is_ok());
+}
+
+#[test]
 fn an_account_home_that_is_not_a_full_path_is_ignored() {
     let found = look_up_account_home(&|| Ok(Some(".".into())));
     assert_eq!(found.unwrap(), None);

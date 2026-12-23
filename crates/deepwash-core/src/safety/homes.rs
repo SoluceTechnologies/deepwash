@@ -48,14 +48,21 @@ pub(super) fn look_up_account_home(
 }
 
 fn resolve_account_home(folder: &Path) -> Result<Option<PathBuf>, GateError> {
-    match resolve_path(folder) {
-        Ok(home) => Ok(Some(home)),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+    match resolve_path(folder).and_then(|home| Ok((fs::metadata(&home)?.is_dir(), home))) {
+        Ok((is_folder, home)) => Ok(is_folder.then_some(home)),
+        Err(error) if is_missing(error.kind()) => Ok(None),
         Err(source) => Err(GateError::HomeNotReachable {
             folder: folder.to_path_buf(),
             source,
         }),
     }
+}
+
+fn is_missing(problem: io::ErrorKind) -> bool {
+    matches!(
+        problem,
+        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+    )
 }
 
 fn list_home_entries(home: &Path) -> Result<Vec<PathBuf>, GateError> {
