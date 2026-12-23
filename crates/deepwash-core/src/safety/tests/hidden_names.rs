@@ -6,6 +6,7 @@ use super::fixtures::{
 };
 use crate::model::Target;
 use crate::safety::Refusal;
+use crate::safety::link_chain::list_spellings;
 
 fn link(home: &TemporaryHome, target: &Path, relative: &str) -> PathBuf {
     let link = home.path(relative);
@@ -113,6 +114,22 @@ fn an_ordinary_chain_of_links_stays_usable() {
     let second = link(&home, &first, "projects/second");
     let item = home.describe(&second.join("target"));
     assert_eq!(read_cleared_path(&home.open_gate(), &item), target);
+}
+
+#[test]
+fn every_spelling_keeps_the_steps_that_follow_a_link() {
+    let home = TemporaryHome::new();
+    let real = home.create_folder("data/work/app/target");
+    let second = link(&home, &home.path("data"), "links/second");
+    let first = link(&home, &second.join("work"), "links/first");
+    let spellings = list_spellings(&first.join("app/target")).unwrap();
+    let expected = [
+        first.join("app/target"),
+        first.join("app/target"),
+        second.join("work/app/target"),
+        real,
+    ];
+    assert_eq!(spellings, expected);
 }
 
 #[test]

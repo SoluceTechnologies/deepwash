@@ -75,6 +75,26 @@ fn a_refusal_names_the_folder_of_the_right_person() {
 }
 
 #[test]
+fn rows_of_a_home_at_the_top_of_the_disk_are_written_without_a_double_separator() {
+    for (system, home, path, expected) in [
+        (System::Linux, "/", "/.mozilla/x", "/.mozilla"),
+        (
+            System::Windows,
+            r"C:\",
+            r"C:\.password-store\x",
+            r"C:\.password-store",
+        ),
+    ] {
+        let protection = plan_without_account(system, home);
+        let refusal = protection.check_path(Path::new(path)).unwrap_err();
+        assert!(
+            matches!(&refusal, Refusal::Protected { folder, .. } if folder.to_str() == Some(expected)),
+            "{refusal}"
+        );
+    }
+}
+
+#[test]
 fn homes_behind_a_link_or_another_name_are_protected() {
     let home = TemporaryHome::new();
     let real_homes = home.create_folder("disk/homes");

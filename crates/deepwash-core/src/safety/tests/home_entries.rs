@@ -58,6 +58,17 @@ fn every_link_that_leads_to_an_entry_of_the_home_is_protected() {
 }
 
 #[test]
+fn links_of_the_home_that_lead_to_each_other_do_not_block_the_gate() {
+    let home = TemporaryHome::new();
+    let project = home.create_folder("projects/app/target");
+    link_to_folder(&home.path("second"), &home.path("first"));
+    link_to_folder(&home.path("first"), &home.path("second"));
+    let gate = home.open_gate();
+    assert!(is_protected(&gate, &home, &home.path("first")));
+    assert!(!is_protected(&gate, &home, &project));
+}
+
+#[test]
 fn the_links_that_lead_to_a_home_are_protected() {
     let mut home = TemporaryHome::new();
     let real_home = home.dirs.home.clone();
