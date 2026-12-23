@@ -21,7 +21,8 @@ use crate::platform::unix::{
 use crate::platform::{DirEntryMeta, Kind, Meta};
 
 const FILESYSTEMS_WITH_A_BULK_LISTING: [&[u8]; 2] = [b"apfs", b"hfs"];
-const REPLACED_OWNERS_FLAG: u32 = libc::MNT_IGNORE_OWNERSHIP as u32;
+const REPLACED_OWNERS_OR_SEVERAL_LAYERS: u32 =
+    (libc::MNT_IGNORE_OWNERSHIP | libc::MNT_UNION) as u32;
 const LARGEST_REPORTED_LINK_COUNT: u32 = u16::MAX as u32;
 const NO_OPTIONS: u64 = 0;
 
@@ -81,7 +82,8 @@ fn has_trusted_bulk_listing(folder: &File) -> io::Result<bool> {
 }
 
 fn is_trusted_filesystem(name: &[u8], flags: u32) -> bool {
-    FILESYSTEMS_WITH_A_BULK_LISTING.contains(&name) && flags & REPLACED_OWNERS_FLAG == 0
+    FILESYSTEMS_WITH_A_BULK_LISTING.contains(&name)
+        && flags & REPLACED_OWNERS_OR_SEVERAL_LAYERS == 0
 }
 
 fn list_in_bulk(

@@ -157,12 +157,14 @@ fn a_folder_without_read_permission_is_an_error() {
 }
 
 #[test]
-fn only_filesystems_with_true_owners_and_their_own_bulk_listing_are_trusted() {
-    let ignores_ownership = libc::MNT_IGNORE_OWNERSHIP.cast_unsigned();
+fn only_a_single_layer_with_true_owners_and_its_own_bulk_listing_is_trusted() {
     let local = libc::MNT_LOCAL.cast_unsigned();
     for name in [b"apfs".as_slice(), b"hfs"] {
         assert!(is_trusted_filesystem(name, local));
-        assert!(!is_trusted_filesystem(name, local | ignores_ownership));
+        for flag in [libc::MNT_IGNORE_OWNERSHIP, libc::MNT_UNION] {
+            let flags = local | flag.cast_unsigned();
+            assert!(!is_trusted_filesystem(name, flags), "{flag:x}");
+        }
     }
     for name in [
         b"smbfs".as_slice(),
