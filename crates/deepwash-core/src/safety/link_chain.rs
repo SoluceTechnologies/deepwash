@@ -15,6 +15,7 @@ pub(super) fn list_spellings(folder: &Path) -> io::Result<Vec<PathBuf>> {
         }
         spellings.push(spelling);
     }
+    spellings.push(walk.real_folder);
     Ok(spellings)
 }
 
@@ -48,23 +49,17 @@ impl LinkWalk {
                 self.real_folder = entered;
                 continue;
             }
+            let spelling = self.spell_below(&entered);
             for step in list_steps(&fs::read_link(&entered)?).into_iter().rev() {
                 self.remaining_steps.push_front(step);
             }
-            return Ok(Some(self.spell()));
+            return Ok(Some(spelling));
         }
         Ok(None)
     }
 
-    fn spell(&mut self) -> PathBuf {
-        while let Some(step) = self.remaining_steps.pop_front() {
-            if let Step::Enter(_) = step {
-                self.remaining_steps.push_front(step);
-                break;
-            }
-            take_step(&mut self.real_folder, &step);
-        }
-        let mut spelling = self.real_folder.clone();
+    fn spell_below(&self, link: &Path) -> PathBuf {
+        let mut spelling = link.to_path_buf();
         for step in &self.remaining_steps {
             match step {
                 Step::GoUp => spelling.push(Component::ParentDir),

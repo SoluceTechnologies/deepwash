@@ -130,3 +130,36 @@ fn links_that_lead_to_each_other_are_refused() {
         Err(Refusal::UnresolvedParent { .. })
     ));
 }
+
+#[cfg(unix)]
+fn create_link_that_goes_up_and_down(home: &TemporaryHome, folder: &str) -> PathBuf {
+    let data = home.create_folder("data/pw");
+    home.create_folder("data/pw/t");
+    home.create_folder("projects/b/x");
+    link(home, &data, &format!("{folder}/w/link"));
+    let target = format!("../b/x/../../../{folder}/w/link");
+    link(home, Path::new(&target), "projects/p/dd").join("t")
+}
+
+#[cfg(unix)]
+#[test]
+fn steps_up_in_the_middle_of_a_link_do_not_hide_a_protected_folder() {
+    let home = TemporaryHome::new();
+    let item = create_link_that_goes_up_and_down(&home, ".password-store");
+    assert_protected(&home, &item);
+}
+
+#[cfg(unix)]
+#[test]
+fn steps_up_in_the_middle_of_a_link_do_not_hide_a_kept_folder() {
+    let home = TemporaryHome::new();
+    let item = create_link_that_goes_up_and_down(&home, "projects/kept");
+    let gate = home.build_gate(GateOptions {
+        keep: vec![home.path("projects/kept")],
+        ..GateOptions::default()
+    });
+    assert!(matches!(
+        gate.check(&home.describe(&item)),
+        Err(Refusal::Kept { .. })
+    ));
+}
