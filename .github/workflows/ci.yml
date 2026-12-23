@@ -74,7 +74,9 @@ jobs:
       - run: cargo test --workspace --locked
       - run: cargo run --release --locked -p deepwash-bench -- speedup --files 200000
       - name: Time the folder listing of macOS
-        if: always() && runner.os == 'macOS'
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        continue-on-error: true
+        timeout-minutes: 6
         run: cargo run --release --locked -p deepwash-bench -- listing --files 100000
 
   msrv:

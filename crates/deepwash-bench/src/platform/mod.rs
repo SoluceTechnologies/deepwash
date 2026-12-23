@@ -7,7 +7,7 @@ mod windows;
 
 #[cfg(target_os = "macos")]
 pub use macos::{
-    ALL_LISTING_ATTRIBUTES, AttributeSet, NAME_AND_TYPE_ATTRIBUTES, read_bulk_entries,
+    ALL_LISTING_ATTRIBUTES, AttributeSet, NAME_AND_TYPE_ATTRIBUTES, PassResult, run_listing_pass,
 };
 #[cfg(unix)]
 pub use unix::{

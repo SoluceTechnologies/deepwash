@@ -46,7 +46,11 @@ fn speedup_refuses_a_tree_that_is_too_small() {
 
 #[test]
 fn listing_prints_each_portable_figure_with_its_unit() {
+    let temporary_folder = TempDir::new().unwrap();
     let assert = bench()
+        .env("TMPDIR", temporary_folder.path())
+        .env("TMP", temporary_folder.path())
+        .env("TEMP", temporary_folder.path())
         .args(["listing", "--files", "100"])
         .assert()
         .success();
@@ -63,7 +67,13 @@ fn listing_prints_each_portable_figure_with_its_unit() {
         assert_eq!(lines.len(), 2, "{label} in {output}");
         assert!(lines.iter().all(|line| line.ends_with(" ms")), "{output}");
     }
-    assert!(output.contains("runs: 5\n"), "{output}");
+    assert!(
+        output.contains("figures are medians of 5 runs\n"),
+        "{output}"
+    );
+    assert!(output.contains("wide folder: 20000 files\n"), "{output}");
+    let left_behind = fs::read_dir(temporary_folder.path()).unwrap().count();
+    assert_eq!(left_behind, 0);
     assert_eq!(
         output.contains("measured on macOS only"),
         !cfg!(target_os = "macos"),

@@ -93,10 +93,7 @@ fn run(command: Command) -> io::Result<()> {
             println!("{}", measure_project_scan(&path, threads, runs)?);
             Ok(())
         }
-        Command::Listing { files } => {
-            println!("{}", measure_listing(files)?);
-            Ok(())
-        }
+        Command::Listing { files } => measure_listing(files, &mut |part| println!("{part}")),
         Command::Speedup { files } => {
             compare_with_one_thread(files, &mut |round| println!("{round}"))
         }
