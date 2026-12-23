@@ -1,17 +1,15 @@
-use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::Duration;
 
 use tempfile::TempDir;
 
 use crate::exec::probe::{ProbeError, Program, probe};
 use crate::platform::resolve_path;
+use crate::test_git::run_git;
 
 pub const LONG_ENOUGH: Duration = Duration::from_secs(30);
-const NO_CONFIG_FILE: &str = if cfg!(windows) { "NUL" } else { "/dev/null" };
 
 pub struct Repository {
     sandbox: TempDir,
@@ -46,22 +44,7 @@ impl Repository {
     }
 
     pub fn git(&self, arguments: &[&str]) -> String {
-        let mut command = Command::new("git");
-        for (name, _) in env::vars_os() {
-            if name.to_string_lossy().starts_with("GIT_") {
-                command.env_remove(name);
-            }
-        }
-        let output = command
-            .current_dir(self.folder())
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", NO_CONFIG_FILE)
-            .args(["-c", "user.name=test", "-c", "user.email=test@localhost"])
-            .args(arguments)
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "{arguments:?}: {output:?}");
-        String::from_utf8(output.stdout).unwrap().trim().to_string()
+        run_git(&self.folder(), arguments)
     }
 
     pub fn probe(&self, arguments: &[&str]) -> Result<String, ProbeError> {

@@ -13,3 +13,9 @@ mod parallel;
 mod selection;
 #[cfg(test)]
 mod test_dirs;
+#[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "tests build repositories in their own temporary folders"
+)]
+mod test_git;
