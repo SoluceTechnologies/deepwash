@@ -10,6 +10,7 @@ mod layout;
 mod measure;
 mod memory;
 mod platform;
+mod project_scan;
 mod projects;
 mod random;
 mod spec;
@@ -21,6 +22,7 @@ mod totals;
 
 pub use generate::generate;
 pub use measure::measure_folder;
+pub use project_scan::measure_project_scan;
 pub use spec::{MIN_FILES, TreeSpec, Truth};
 pub use speedup::{Comparison, compare_with_one_thread};
 pub use temporary_tree::TemporaryTree;

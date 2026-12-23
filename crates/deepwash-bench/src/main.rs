@@ -3,7 +3,9 @@ use std::process::ExitCode;
 use std::{fs, io};
 
 use clap::{Parser, Subcommand};
-use deepwash_bench::{TreeSpec, compare_with_one_thread, generate, measure_folder};
+use deepwash_bench::{
+    TreeSpec, compare_with_one_thread, generate, measure_folder, measure_project_scan,
+};
 
 #[derive(Parser)]
 #[command(about = "Test data and speed measurements for deepwash")]
@@ -25,6 +27,17 @@ enum Command {
     },
     #[command(about = "Measure PATH without changing it, and print totals, times and memory")]
     Measure {
+        #[arg(value_name = "PATH")]
+        path: PathBuf,
+        #[arg(long, value_parser = parse_positive, help = "One per core by default")]
+        threads: Option<usize>,
+        #[arg(long, value_parser = parse_positive, default_value = "5")]
+        runs: usize,
+    },
+    #[command(
+        about = "Look for project build output in PATH, treated as a home folder, and time it"
+    )]
+    Projects {
         #[arg(value_name = "PATH")]
         path: PathBuf,
         #[arg(long, value_parser = parse_positive, help = "One per core by default")]
@@ -64,6 +77,14 @@ fn run(command: Command) -> io::Result<()> {
             runs,
         } => {
             println!("{}", measure_folder(&path, threads, runs)?);
+            Ok(())
+        }
+        Command::Projects {
+            path,
+            threads,
+            runs,
+        } => {
+            println!("{}", measure_project_scan(&path, threads, runs)?);
             Ok(())
         }
         Command::Speedup { files } => {
