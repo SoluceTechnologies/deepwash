@@ -82,7 +82,7 @@ fn move_over(temporary: &Path, target: &Path) -> io::Result<()> {
 
 #[allow(
     clippy::disallowed_methods,
-    reason = "removes the temporary file that this module just created"
+    reason = "removes a temporary file of this module, left by a failed replacement"
 )]
 fn discard(temporary: &Path) {
     let _ = fs::remove_file(temporary);
