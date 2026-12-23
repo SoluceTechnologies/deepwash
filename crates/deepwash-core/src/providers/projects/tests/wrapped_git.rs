@@ -15,6 +15,7 @@ use crate::model::{CancelToken, Provider, ProviderError, ScanEvent};
 use crate::parallel::share_between_threads;
 
 const LONG_ENOUGH: Duration = Duration::from_secs(20);
+const MUCH_LESS_THAN_THE_SLOW_GIT: Duration = Duration::from_secs(10);
 
 fn run_with_git(test_name: &str, script: &str, test: impl FnOnce(&Path)) {
     let tools = TempDir::new().unwrap();
@@ -161,7 +162,7 @@ fn scan_in_background(
 
 const SLOW_IN_ONE_REPOSITORY: &str = r#"
 case "$PWD" in
-*/slow) if [ -e "$here/ready" ]; then echo $$ > "$here/pid"; sleep 4; fi ;;
+*/slow) if [ -e "$here/ready" ]; then echo $$ > "$here/pid"; sleep 60; fi ;;
 esac"#;
 
 fn write_a_slow_and_a_quick_project(tools: &Path) -> (Workshop, PathBuf) {
@@ -185,7 +186,7 @@ fn a_slow_repository_does_not_delay_the_sizes_of_the_others() {
         let elapsed = started.elapsed();
         cancel.cancel();
         scan.join().unwrap().0.unwrap_err();
-        assert!(elapsed < Duration::from_secs(2), "{elapsed:?}");
+        assert!(elapsed < MUCH_LESS_THAN_THE_SLOW_GIT, "{elapsed:?}");
     });
 }
 
@@ -211,7 +212,7 @@ fn cancelling_does_not_wait_for_git_and_leaves_none_behind() {
         assert_eq!(outcome, Err(ProviderError::Cancelled));
         let elapsed = returned - cancelled;
         println!("returned {elapsed:?} after cancelling");
-        assert!(elapsed < Duration::from_millis(500), "{elapsed:?}");
+        assert!(elapsed < MUCH_LESS_THAN_THE_SLOW_GIT, "{elapsed:?}");
         let is_running = test_kill_process(Pid::from_raw(id).unwrap()).is_ok();
         assert!(!is_running, "git is still running");
     });
