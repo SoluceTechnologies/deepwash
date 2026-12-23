@@ -22,10 +22,16 @@ impl FileName {
     }
 }
 
+pub fn list_matching<'listing>(
+    listing: &'listing [DirEntryMeta],
+    names: &[FileName],
+) -> impl Iterator<Item = &'listing DirEntryMeta> {
+    let is_named = move |entry: &&DirEntryMeta| names.iter().any(|name| name.describes(entry));
+    listing.iter().filter(is_named)
+}
+
 pub fn holds_any(listing: &[DirEntryMeta], names: &[FileName]) -> bool {
-    listing
-        .iter()
-        .any(|entry| names.iter().any(|name| name.describes(entry)))
+    list_matching(listing, names).next().is_some()
 }
 
 pub fn holds_each(listing: &[DirEntryMeta], names: &[FileName]) -> bool {

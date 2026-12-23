@@ -7,6 +7,8 @@ mod guard;
 mod guard_doubts;
 mod hostile_names;
 mod installed_software;
+mod lock_files;
+mod lock_formats;
 mod markers;
 mod node_packages;
 mod not_ignored;

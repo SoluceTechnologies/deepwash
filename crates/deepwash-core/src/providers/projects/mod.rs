@@ -10,6 +10,7 @@ mod guard;
 mod installed_software;
 mod item;
 mod judge;
+mod lock_formats;
 mod objection;
 mod open_cache;
 mod place;

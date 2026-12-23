@@ -1,18 +1,16 @@
-use std::fs;
-use std::path::Path;
-use std::sync::Arc;
-
-use toml_edit::DocumentMut;
+use std::collections::HashSet;
+use std::fs::File;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
 
 use super::candidate::Candidate;
-use super::file_names::{holds_any, holds_file};
+use super::file_names::{FileName, list_matching};
+use super::lock_formats::choose_member_reader;
 use super::project_files::{NODE_LOCKS, PYTHON_LOCKS};
 use crate::platform::{DirEntryMeta, metadata};
 
-const NODE_PROJECT: &str = "package.json";
-const PNPM_WORKSPACE: &str = "pnpm-workspace.yaml";
-const PYTHON_PROJECT: &str = "pyproject.toml";
-const UV_LOCK: &str = "uv.lock";
+const LARGEST_LOCK_FILE: u64 = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Ecosystem {
@@ -22,56 +20,91 @@ pub enum Ecosystem {
 
 #[derive(Debug, Clone, Default)]
 pub struct Workspaces {
-    node: Option<Arc<Path>>,
-    python: Option<Arc<Path>>,
+    node: Option<Arc<Workspace>>,
+    python: Option<Arc<Workspace>>,
+}
+
+#[derive(Debug)]
+struct Workspace {
+    folder: Arc<Path>,
+    lock_files: Vec<PathBuf>,
+    members: OnceLock<HashSet<String>>,
 }
 
 impl Workspaces {
     pub fn enter(&mut self, folder: &Path, listing: &[DirEntryMeta]) {
-        if holds_any(listing, NODE_LOCKS) {
-            let is_workspace = declares_node_workspace(folder, listing);
-            self.node = is_workspace.then(|| folder.into());
+        if let Some(workspace) = Workspace::find_at(folder, listing, NODE_LOCKS) {
+            self.node = Some(workspace);
         }
-        if holds_any(listing, PYTHON_LOCKS) {
-            let is_workspace = declares_uv_workspace(folder, listing);
-            self.python = is_workspace.then(|| folder.into());
+        if let Some(workspace) = Workspace::find_at(folder, listing, PYTHON_LOCKS) {
+            self.python = Some(workspace);
         }
     }
 
-    pub fn find_around(
-        &self,
-        candidate: &Candidate,
-        listing_beside: &[DirEntryMeta],
-    ) -> Option<Arc<Path>> {
-        match candidate.rule.workspace? {
+    pub fn find_around(&self, candidate: &Candidate) -> Option<Arc<Path>> {
+        let workspace = match candidate.rule.workspace? {
             Ecosystem::Node if holds_install_record(candidate) => None,
-            Ecosystem::Node => self.node.clone(),
-            Ecosystem::Python if holds_file(listing_beside, PYTHON_PROJECT) => self.python.clone(),
-            Ecosystem::Python => None,
-        }
+            Ecosystem::Node => self.node.as_ref(),
+            Ecosystem::Python => self.python.as_ref(),
+        }?;
+        let package = candidate.path.parent()?;
+        workspace
+            .has_member(package)
+            .then(|| Arc::clone(&workspace.folder))
     }
+}
+
+impl Workspace {
+    fn find_at(folder: &Path, listing: &[DirEntryMeta], locks: &[FileName]) -> Option<Arc<Self>> {
+        let lock_files: Vec<PathBuf> = list_matching(listing, locks)
+            .map(|entry| folder.join(&entry.name))
+            .collect();
+        (!lock_files.is_empty()).then(|| {
+            Arc::new(Self {
+                folder: folder.into(),
+                lock_files,
+                members: OnceLock::new(),
+            })
+        })
+    }
+
+    fn has_member(&self, package: &Path) -> bool {
+        let Some(place) = write_as_in_lock_files(package, &self.folder) else {
+            return false;
+        };
+        let members = self
+            .members
+            .get_or_init(|| read_common_members(&self.lock_files));
+        members.contains(&place)
+    }
+}
+
+fn write_as_in_lock_files(package: &Path, workspace: &Path) -> Option<String> {
+    let inside = package.strip_prefix(workspace).ok()?;
+    let steps: Option<Vec<&str>> = inside.iter().map(|step| step.to_str()).collect();
+    Some(steps?.join("/"))
+}
+
+fn read_common_members(lock_files: &[PathBuf]) -> HashSet<String> {
+    lock_files
+        .iter()
+        .map(|lock_file| read_members(lock_file).unwrap_or_default())
+        .reduce(|members, others| &members & &others)
+        .unwrap_or_default()
+}
+
+fn read_members(lock_file: &Path) -> Option<HashSet<String>> {
+    let read = choose_member_reader(lock_file.file_name()?.to_str()?)?;
+    let mut text = String::new();
+    let file = File::open(lock_file).ok()?;
+    let length = file
+        .take(LARGEST_LOCK_FILE + 1)
+        .read_to_string(&mut text)
+        .ok()?;
+    (length as u64 <= LARGEST_LOCK_FILE).then(|| read(&text))?
 }
 
 fn holds_install_record(candidate: &Candidate) -> bool {
     let mut records = candidate.rule.install_records.iter();
     records.any(|record| metadata(&candidate.path.join(record)).is_ok())
-}
-
-fn declares_node_workspace(folder: &Path, listing: &[DirEntryMeta]) -> bool {
-    holds_file(listing, PNPM_WORKSPACE)
-        || fs::read(folder.join(NODE_PROJECT))
-            .ok()
-            .and_then(|text| serde_json::from_slice::<serde_json::Value>(&text).ok())
-            .is_some_and(|project| !project["workspaces"].is_null())
-}
-
-fn declares_uv_workspace(folder: &Path, listing: &[DirEntryMeta]) -> bool {
-    holds_file(listing, UV_LOCK)
-        && fs::read_to_string(folder.join(PYTHON_PROJECT))
-            .ok()
-            .and_then(|text| text.parse::<DocumentMut>().ok())
-            .is_some_and(|project| {
-                let uv = project.get("tool").and_then(|tool| tool.get("uv"));
-                uv.and_then(|uv| uv.get("workspace")).is_some()
-            })
 }
