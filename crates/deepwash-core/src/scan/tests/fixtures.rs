@@ -13,7 +13,15 @@ pub fn start_walker() -> Walker {
     start_walker_with_mounts(&[])
 }
 
+pub fn start_walker_with_threads(threads: usize) -> Walker {
+    Walker::new(Some(threads), create_mount_table(&[])).unwrap()
+}
+
 pub fn start_walker_with_mounts(mount_points: &[&Path]) -> Walker {
+    Walker::new(Some(4), create_mount_table(mount_points)).unwrap()
+}
+
+fn create_mount_table(mount_points: &[&Path]) -> Arc<Mounts> {
     let entries = [Path::new("/")]
         .iter()
         .chain(mount_points)
@@ -22,8 +30,7 @@ pub fn start_walker_with_mounts(mount_points: &[&Path]) -> Walker {
             is_remote: false,
         })
         .collect();
-    let mounts = Mounts::from_entries(entries).unwrap();
-    Walker::new(Some(4), Arc::new(mounts)).unwrap()
+    Arc::new(Mounts::from_entries(entries).unwrap())
 }
 
 pub fn measure(path: &Path) -> Measured {

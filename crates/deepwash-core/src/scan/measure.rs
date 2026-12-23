@@ -7,7 +7,7 @@ use super::folder::Folder;
 use super::link_count::LinkCountReader;
 use super::totals::{FolderTotals, SharedTotals};
 use crate::model::{CancelToken, Size};
-use crate::platform::{Kind, Mounts, metadata, read_dir_meta};
+use crate::platform::{Kind, Meta, Mounts, metadata, read_dir_meta};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Measured {
@@ -39,13 +39,7 @@ pub fn measure(pool: &ThreadPool, mounts: &Mounts, path: &Path, cancel: &CancelT
         cancel,
         totals: SharedTotals::for_threads(pool.current_num_threads()),
     };
-    let mut start_totals = FolderTotals::default();
-    start_totals.count_space(&start, start.links);
-    if start.kind == Kind::Dir {
-        let folder = Folder::start(path.to_path_buf(), mounts);
-        pool.scope(|scope| walk.visit(&folder, scope));
-    }
-    walk.totals.merge(start_totals);
+    pool.scope(|scope| walk.visit_start(path, &start, scope));
     walk.totals.conclude()
 }
 
@@ -56,6 +50,15 @@ struct MeasureWalk<'a> {
 }
 
 impl MeasureWalk<'_> {
+    fn visit_start<'scope>(&'scope self, path: &Path, start: &Meta, scope: &Scope<'scope>) {
+        let mut totals = FolderTotals::default();
+        totals.count_space(start, start.links);
+        self.totals.merge(totals);
+        if start.kind == Kind::Dir {
+            self.visit(&Folder::start(path.to_path_buf(), self.mounts), scope);
+        }
+    }
+
     fn visit<'scope>(&'scope self, folder: &Folder, scope: &Scope<'scope>) {
         let mut totals = FolderTotals::default();
         if self.cancel.is_cancelled() {
