@@ -223,3 +223,27 @@ fn a_config_folder_missing_on_several_levels_gives_defaults() {
     assert!(loaded.broken.is_none(), "{:?}", loaded.broken);
     assert_eq!(loaded.config, Config::default());
 }
+
+#[test]
+fn a_path_with_a_parent_step_is_broken() {
+    let sandbox = Sandbox::new();
+    let escaping = quote(&sandbox.path("kept").join("..").join("other"));
+
+    for line in [
+        format!("keep = [{escaping}]"),
+        format!("purge_paths = [{escaping}]"),
+        "keep = ['~/../other']".to_string(),
+    ] {
+        sandbox.write_config(&line);
+
+        let loaded = load(&sandbox.dirs);
+
+        assert!(
+            matches!(loaded.broken, Some(ConfigError::ParentStep { .. })),
+            "{line}: {:?}",
+            loaded.broken
+        );
+        assert!(loaded.config.keep.is_empty());
+        assert!(loaded.config.purge_paths.is_empty());
+    }
+}

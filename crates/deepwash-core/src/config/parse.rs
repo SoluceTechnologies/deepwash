@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use toml_edit::{DocumentMut, Item};
 
@@ -31,6 +31,26 @@ pub(super) fn expand_home(path: &Path, home: &Path) -> PathBuf {
         Ok(rest) => home.join(rest),
         Err(_) => path.to_path_buf(),
     }
+}
+
+pub(super) fn check_path(
+    expanded: &Path,
+    written: &Path,
+    key: &'static str,
+    file: &Path,
+) -> Result<PathBuf, ConfigError> {
+    let file = file.to_path_buf();
+    let path = written.to_path_buf();
+    if !expanded.is_absolute() {
+        return Err(ConfigError::RelativePath { file, key, path });
+    }
+    if expanded
+        .components()
+        .any(|component| component == Component::ParentDir)
+    {
+        return Err(ConfigError::ParentStep { file, key, path });
+    }
+    Ok(expanded.to_path_buf())
 }
 
 struct Reader<'a> {
@@ -90,15 +110,7 @@ impl Reader<'_> {
     }
 
     fn resolve_path(&self, key: &'static str, path: &Path) -> Result<PathBuf, ConfigError> {
-        let expanded = expand_home(path, self.home);
-        if expanded.is_absolute() {
-            return Ok(expanded);
-        }
-        Err(ConfigError::RelativePath {
-            file: self.file.to_path_buf(),
-            key,
-            path: path.to_path_buf(),
-        })
+        check_path(&expand_home(path, self.home), path, key, self.file)
     }
 
     fn read_days(&self, key: &'static str, item: &Item) -> Result<u32, ConfigError> {

@@ -4,7 +4,7 @@ use toml_edit::{Array, DocumentMut, RawString, Value};
 
 use super::ConfigError;
 use super::load::{locate_config_file, read_text};
-use super::parse::{expand_home, parse_config};
+use super::parse::{check_path, expand_home, parse_config};
 use crate::exec::replace_file;
 use crate::platform::Dirs;
 
@@ -17,14 +17,7 @@ pub fn add_keep(dirs: &Dirs, path: &Path) -> Result<(), ConfigError> {
     if let Some(error) = loaded.broken {
         return Err(error);
     }
-    let expanded = expand_home(path, &dirs.home);
-    if !expanded.is_absolute() {
-        return Err(ConfigError::RelativePath {
-            file,
-            key: "keep",
-            path: path.to_path_buf(),
-        });
-    }
+    let expanded = check_path(&expand_home(path, &dirs.home), path, "keep", &file)?;
     let written_path = path.to_str().ok_or_else(|| ConfigError::NotUnicode {
         path: path.to_path_buf(),
     })?;

@@ -29,6 +29,16 @@ pub enum ConfigError {
         path: PathBuf,
     },
     #[error(
+        "'{}' in '{key}' of '{}' contains '..'. Write the folder it stands for",
+        .path.display(),
+        .file.display()
+    )]
+    ParentStep {
+        file: PathBuf,
+        key: &'static str,
+        path: PathBuf,
+    },
+    #[error(
         "'{}' is not valid Unicode, so the config file cannot hold it. Rename it, or keep a folder above it",
         .path.display()
     )]

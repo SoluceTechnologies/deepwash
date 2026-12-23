@@ -107,3 +107,13 @@ fn add_keep_refuses_a_path_that_is_not_unicode() {
     assert!(matches!(result, Err(ConfigError::NotUnicode { .. })));
     assert!(!sandbox.config_file().exists());
 }
+
+#[test]
+fn add_keep_refuses_a_path_with_a_parent_step() {
+    let sandbox = Sandbox::new();
+
+    let result = add_keep(&sandbox.dirs, &sandbox.path("kept").join(".."));
+
+    assert!(matches!(result, Err(ConfigError::ParentStep { .. })));
+    assert!(!sandbox.config_file().exists());
+}
