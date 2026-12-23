@@ -7,7 +7,6 @@ use super::path_items::remove_path_items;
 use super::recorder::Recorder;
 use super::{ApplyContext, ApplyError, Report};
 use crate::model::{Item, Plan, Selection, Target};
-use crate::platform::Mounts;
 use crate::safety::Gate;
 use crate::scan::Walker;
 
@@ -16,8 +15,7 @@ pub fn apply(
     selection: &Selection,
     context: ApplyContext,
 ) -> Result<Report, ApplyError> {
-    let mounts = Mounts::load().map_err(ApplyError::UnknownMounts)?;
-    let gate = Gate::new(context.dirs, context.loaded, Arc::new(mounts))?;
+    let gate = Gate::new(context.dirs, context.loaded)?;
     let gate = context.guards.iter().fold(gate, |gate, (tool, guard)| {
         gate.with_guard(*tool, Arc::clone(guard))
     });
@@ -31,7 +29,8 @@ pub(super) fn apply_through(
     context: ApplyContext,
 ) -> Result<Report, ApplyError> {
     let settings = &context.loaded.config;
-    let walker = Walker::new(settings.threads, gate.mounts())?;
+    let mounts = gate.load_mounts().map_err(ApplyError::UnknownMounts)?;
+    let walker = Walker::new(settings.threads, mounts)?;
     let choice = Choice::read(plan, selection);
     let (path_items, engine_items): (Vec<&Item>, Vec<&Item>) = choice
         .accepted

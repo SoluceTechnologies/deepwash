@@ -96,15 +96,13 @@ fn a_broken_config_gives_no_gate() {
         }),
         ..Loaded::default()
     };
-    let mounts = super::fixtures::create_mount_table(&[]);
     let environment = Environment {
         sandbox: None,
         find_account_home: &|| panic!("the config is checked first"),
         variables: &|_| None,
+        load_mounts: Box::new(|| panic!("the config is checked first")),
     };
-    let error = Gate::build(&home.dirs, &loaded, mounts, &environment)
-        .err()
-        .unwrap();
+    let error = Gate::build(&home.dirs, &loaded, environment).err().unwrap();
     assert!(matches!(error, GateError::BrokenConfig { .. }));
     assert!(error.to_string().contains("line 1"), "{error}");
 }

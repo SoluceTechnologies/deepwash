@@ -7,7 +7,7 @@ use super::race::{Step, reach};
 use super::system::OpenItem;
 use crate::model::{FileIdentity, Method, Target};
 use crate::platform::Kind;
-use crate::safety::{Cleared, Refusal, explain_read_error};
+use crate::safety::{Cleared, Refusal};
 
 pub fn remove_path(cleared: Cleared) -> Result<(), RemovalError> {
     match cleared.target() {
@@ -32,7 +32,7 @@ pub fn remove_path(cleared: Cleared) -> Result<(), RemovalError> {
 fn open_same_item(path: &Path, identity: &FileIdentity) -> Result<OpenItem, Refusal> {
     #[cfg(test)]
     reach(Step::OpeningItem);
-    let item = OpenItem::open(path).map_err(|source| explain_read_error(path, source))?;
+    let item = OpenItem::open(path)?;
     if item.meta().identity == *identity {
         Ok(item)
     } else {

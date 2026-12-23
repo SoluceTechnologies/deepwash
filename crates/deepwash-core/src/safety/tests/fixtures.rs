@@ -25,6 +25,7 @@ impl Guard for AgreeingGuard {
 pub struct GateOptions<'a> {
     pub keep: Vec<PathBuf>,
     pub mounted: Vec<PathBuf>,
+    pub reads_real_mounts: bool,
     pub sandbox: Option<&'a OsStr>,
     pub account_home: Option<PathBuf>,
 }
@@ -96,8 +97,13 @@ impl TemporaryHome {
             sandbox: options.sandbox.map(OsStr::to_owned),
             find_account_home,
             variables: &|_| None,
+            load_mounts: if options.reads_real_mounts {
+                Box::new(|| Mounts::load().map(Arc::new))
+            } else {
+                Box::new(move || Ok(Arc::clone(&mounts)))
+            },
         };
-        Gate::build(&self.dirs, &loaded, mounts, &environment)
+        Gate::build(&self.dirs, &loaded, environment)
     }
 
     pub fn build_gate(&self, options: GateOptions) -> Gate {

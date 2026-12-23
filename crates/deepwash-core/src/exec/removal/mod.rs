@@ -1,7 +1,7 @@
 mod descent;
 mod error;
 #[cfg(test)]
-mod race;
+pub(super) mod race;
 mod remove;
 
 #[cfg(unix)]

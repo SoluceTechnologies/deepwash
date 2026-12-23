@@ -32,10 +32,11 @@ impl Walker {
     pub(crate) fn inspect(
         &self,
         path: &Path,
+        mounts: &Mounts,
         cancel: &CancelToken,
         look: &(impl Fn(&Path, Sight) + Sync),
     ) -> Measured {
-        measure(&self.pool, &self.mounts, path, cancel, look)
+        measure(&self.pool, mounts, path, cancel, look)
     }
 
     pub fn discover(

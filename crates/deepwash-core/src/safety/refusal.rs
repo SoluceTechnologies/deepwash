@@ -77,6 +77,16 @@ pub enum Refusal {
         show(.path)
     )]
     OtherFilesystemInside { path: PathBuf, folder: PathBuf },
+    #[error(
+        "'{}' was left alone, because the mounted filesystems cannot be listed: {source}. Try again",
+        show(.path)
+    )]
+    UnknownMounts { path: PathBuf, source: io::Error },
+    #[error(
+        "'{}' was left alone, because this system does not let Deepwash keep out of a filesystem mounted during the removal. Use Linux 5.6 or later, and allow the 'openat2' call if it runs in a container",
+        show(.path)
+    )]
+    NoMountProtection { path: PathBuf },
     #[error("'{}' belongs to another user. Ask its owner to remove it", show(.path))]
     NotOwner { path: PathBuf },
     #[error("the owner of '{}' cannot be determined, so it may not be yours. Check that you can read its permissions", show(.path))]

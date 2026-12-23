@@ -2,10 +2,9 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::process::{Command, Output};
-use std::sync::Arc;
 
 use deepwash_core::config::load;
-use deepwash_core::platform::{Dirs, Mounts};
+use deepwash_core::platform::Dirs;
 use deepwash_core::safety::Gate;
 use tempfile::TempDir;
 
@@ -22,8 +21,7 @@ fn a_broken_config_gives_no_gate() {
     };
     fs::create_dir(&dirs.config).unwrap();
     fs::write(dirs.config.join("config.toml"), "keep = [").unwrap();
-    let mounts = Arc::new(Mounts::load().unwrap());
-    match Gate::new(&dirs, &load(&dirs), mounts) {
+    match Gate::new(&dirs, &load(&dirs)) {
         Ok(_) => panic!("the gate opened"),
         Err(error) => println!("{error}"),
     }

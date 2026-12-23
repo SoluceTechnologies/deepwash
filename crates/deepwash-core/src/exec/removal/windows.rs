@@ -22,6 +22,7 @@ use windows::Win32::Storage::FileSystem::{
 
 use super::descent::Entry;
 use crate::platform::{Kind, Meta, describe_open_file, list_open_folder, open_inside};
+use crate::safety::{Refusal, explain_read_error};
 
 const LIST_AND_DELETE: FILE_ACCESS_RIGHTS =
     FILE_ACCESS_RIGHTS(DELETE.0 | FILE_LIST_DIRECTORY.0 | FILE_READ_ATTRIBUTES.0 | SYNCHRONIZE.0);
@@ -36,7 +37,11 @@ pub struct OpenItem {
 }
 
 impl OpenItem {
-    pub fn open(path: &Path) -> io::Result<Self> {
+    pub fn open(path: &Path) -> Result<Self, Refusal> {
+        Self::open_without_following(path).map_err(|source| explain_read_error(path, source))
+    }
+
+    fn open_without_following(path: &Path) -> io::Result<Self> {
         let item = OpenOptions::new()
             .access_mode(LIST_AND_DELETE.0)
             .share_mode(NOBODY_MAY_MOVE_IT.0)

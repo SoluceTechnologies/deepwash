@@ -8,11 +8,14 @@ use rustix::fs::{
     Access, AtFlags, CWD, Dir, FileType, Mode, OFlags, accessat, fchmod, fstat, openat, statat,
     unlinkat,
 };
+#[cfg(target_os = "linux")]
+use rustix::fs::{ResolveFlags, openat2};
 use rustix::io::Errno;
 
 use super::descent::Entry;
 use crate::model::FileIdentity;
 use crate::platform::{Kind, Meta, describe_open_file};
+use crate::safety::{Refusal, explain_read_error};
 
 const THIS_FOLDER: &str = ".";
 const FOLDER_ABOVE: &str = "..";
@@ -37,14 +40,19 @@ pub struct OpenItem {
 }
 
 impl OpenItem {
-    pub fn open(path: &Path) -> io::Result<Self> {
+    pub fn open(path: &Path) -> Result<Self, Refusal> {
+        let explain = |source| explain_read_error(path, source);
         let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
-            return Err(io::ErrorKind::InvalidInput.into());
+            return Err(explain(io::ErrorKind::InvalidInput.into()));
         };
-        let holder = open_entry(CWD, parent.as_os_str(), FOLDER.difference(OFlags::NOFOLLOW))?;
-        let item = open_entry(&holder, name, ANY_ENTRY)?;
+        let through_links = FOLDER.difference(OFlags::NOFOLLOW);
+        let holder = openat(CWD, parent, through_links, Mode::empty())
+            .map(File::from)
+            .map_err(|error| explain(error.into()))?;
+        let item = open_on_same_mount(&holder, name, ANY_ENTRY)
+            .map_err(|error| explain_refused_opening(path, error))?;
         Ok(Self {
-            meta: describe_open_file(&item)?,
+            meta: describe_open_file(&item).map_err(explain)?,
             holder,
             name: name.to_os_string(),
             item,
@@ -72,7 +80,7 @@ impl OpenItem {
 
     pub fn open_folders(&self) -> io::Result<OpenFolders> {
         Ok(OpenFolders {
-            current: open_entry(&self.item, OsStr::new(THIS_FOLDER), FOLDER)?,
+            current: open_on_same_mount(&self.item, OsStr::new(THIS_FOLDER), FOLDER)?,
             identities: vec![self.meta.identity],
             volume: self.meta.identity.volume,
         })
@@ -108,9 +116,15 @@ impl OpenFolders {
     }
 
     pub fn enter(&mut self, name: &OsStr) -> io::Result<bool> {
-        let subfolder = match open_entry(&self.current, name, FOLDER) {
+        let subfolder = match open_on_same_mount(&self.current, name, FOLDER) {
             Ok(subfolder) => subfolder,
             Err(Errno::NOTDIR | Errno::LOOP) => return Ok(false),
+            Err(Errno::XDEV) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::CrossesDevices,
+                    "another filesystem is mounted there",
+                ));
+            }
             Err(error) => return Err(error.into()),
         };
         let identity = describe_open_file(&subfolder)?.identity;
@@ -130,8 +144,9 @@ impl OpenFolders {
     }
 
     pub fn leave_and_remove(&mut self, name: &OsStr) -> io::Result<()> {
-        let above = self
-            .retry_with_permission(|folder| open_entry(folder, OsStr::new(FOLDER_ABOVE), FOLDER))?;
+        let above = self.retry_with_permission(|folder| {
+            open_on_same_mount(folder, OsStr::new(FOLDER_ABOVE), FOLDER)
+        })?;
         self.identities.pop();
         if self.identities.last() != Some(&describe_open_file(&above)?.identity) {
             return Err(io::Error::other("it was moved while it was being removed"));
@@ -166,8 +181,28 @@ impl OpenFolders {
     }
 }
 
-fn open_entry(folder: impl std::os::fd::AsFd, name: &OsStr, flags: OFlags) -> Result<File, Errno> {
+#[cfg(target_os = "linux")]
+fn open_on_same_mount(folder: &File, name: &OsStr, flags: OFlags) -> Result<File, Errno> {
+    openat2(folder, name, flags, Mode::empty(), ResolveFlags::NO_XDEV).map(File::from)
+}
+
+#[cfg(target_os = "macos")]
+fn open_on_same_mount(folder: &File, name: &OsStr, flags: OFlags) -> Result<File, Errno> {
     openat(folder, name, flags, Mode::empty()).map(File::from)
+}
+
+fn explain_refused_opening(path: &Path, error: Errno) -> Refusal {
+    let path = path.to_path_buf();
+    match error {
+        Errno::XDEV => Refusal::MountInside {
+            mount: path.clone(),
+            path,
+        },
+        Errno::NOSYS | Errno::PERM if cfg!(target_os = "linux") => {
+            Refusal::NoMountProtection { path }
+        }
+        _ => explain_read_error(&path, error.into()),
+    }
 }
 
 fn allow_changes(folder: &File) -> io::Result<()> {

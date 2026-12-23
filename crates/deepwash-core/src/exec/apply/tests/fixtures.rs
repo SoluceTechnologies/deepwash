@@ -18,6 +18,7 @@ pub struct Workshop {
     pub plan: Plan,
     pub cancel: CancelToken,
     pub loaded: Loaded,
+    pub reads_real_mounts: bool,
     guard: Option<Arc<dyn Guard>>,
 }
 
@@ -37,6 +38,7 @@ impl Workshop {
                 config: Config::default(),
                 ..Loaded::default()
             },
+            reads_real_mounts: false,
             guard: None,
         }
     }
@@ -88,7 +90,10 @@ impl Workshop {
     }
 
     fn open_gate(&self) -> Gate {
-        let gate = self.home.build_gate(GateOptions::default());
+        let gate = self.home.build_gate(GateOptions {
+            reads_real_mounts: self.reads_real_mounts,
+            ..GateOptions::default()
+        });
         match &self.guard {
             Some(guard) => gate.with_guard(Tool::Purge, Arc::clone(guard)),
             None => gate,

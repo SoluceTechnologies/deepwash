@@ -1,3 +1,4 @@
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -6,7 +7,7 @@ use super::checks::{
     refuse_target,
 };
 use super::comparable_path::ComparablePath;
-use super::environment::{Environment, read_system_environment};
+use super::environment::{Environment, MountsLoader, read_system_environment};
 use super::forbidden_folder::{ForbiddenFolder, Reach};
 use super::homes::find_homes;
 use super::link_names::LinkNames;
@@ -22,22 +23,21 @@ use crate::platform::{Dirs, Mounts};
 pub struct Gate {
     protected: ProtectedPaths,
     kept: Vec<ForbiddenFolder>,
-    mounts: Arc<Mounts>,
+    load_mounts: MountsLoader,
     sandbox: Option<PathBuf>,
     link_names: LinkNames,
     guards: Vec<(Tool, Arc<dyn Guard>)>,
 }
 
 impl Gate {
-    pub fn new(dirs: &Dirs, loaded: &Loaded, mounts: Arc<Mounts>) -> Result<Self, GateError> {
-        Self::build(dirs, loaded, mounts, &read_system_environment())
+    pub fn new(dirs: &Dirs, loaded: &Loaded) -> Result<Self, GateError> {
+        Self::build(dirs, loaded, read_system_environment())
     }
 
     pub(super) fn build(
         dirs: &Dirs,
         loaded: &Loaded,
-        mounts: Arc<Mounts>,
-        environment: &Environment,
+        environment: Environment,
     ) -> Result<Self, GateError> {
         let sandbox = environment
             .sandbox
@@ -61,7 +61,7 @@ impl Gate {
         Ok(Self {
             protected,
             kept: loaded.config.keep.iter().map(|path| keep(path)).collect(),
-            mounts,
+            load_mounts: environment.load_mounts,
             sandbox,
             link_names: LinkNames::new(System::CURRENT),
             guards: Vec::new(),
@@ -122,8 +122,8 @@ impl Gate {
         Ok(Cleared::new(real_target))
     }
 
-    pub fn mounts(&self) -> Arc<Mounts> {
-        Arc::clone(&self.mounts)
+    pub fn load_mounts(&self) -> io::Result<Arc<Mounts>> {
+        (self.load_mounts)()
     }
 
     pub(super) fn list_names_protected_inside(&self, folder: &Path) -> &[&'static str] {
@@ -145,12 +145,18 @@ impl Gate {
     }
 
     fn check_mounts(&self, path: &Path, root: &Path) -> Result<(), Refusal> {
+        let mounts = self
+            .load_mounts()
+            .map_err(|source| Refusal::UnknownMounts {
+                path: path.to_path_buf(),
+                source,
+            })?;
         let mount_around = path
             .ancestors()
             .skip(1)
             .take_while(|folder| *folder != root)
-            .find(|folder| self.mounts.is_mount_point(folder));
-        match self.mounts.at_or_below(path).or(mount_around) {
+            .find(|folder| mounts.is_mount_point(folder));
+        match mounts.at_or_below(path).or(mount_around) {
             Some(mount) => Err(Refusal::MountInside {
                 path: path.to_path_buf(),
                 mount: mount.to_path_buf(),

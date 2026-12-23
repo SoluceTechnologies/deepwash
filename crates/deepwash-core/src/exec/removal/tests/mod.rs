@@ -13,3 +13,5 @@ mod permissions;
 mod races;
 #[cfg(windows)]
 mod windows;
+#[cfg(target_os = "linux")]
+mod without_openat2;

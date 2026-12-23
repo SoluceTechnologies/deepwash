@@ -45,7 +45,8 @@ Decisions that shape the code, and why:
 | Objects are removed one by one, by identifier | What was previewed is exactly what goes |
 | The gate compares loosely to refuse (letter case, links, identity on disk) and exactly to accept (root, sandbox) | Another spelling of a path can only cost a refusal |
 | No gate opens without a readable keep list, and a path whose tool has no guard is refused | A forgotten connection fails closed |
-| Open the gate right before removing, with a mount table loaded at that moment | It learns the mounts and the identity of protected and kept folders once, when it opens |
+| Open the gate right before removing. The mount table is read again for each item, before its first check and before its walk | The gate learns the identity of protected and kept folders once, when it opens, but a mount can appear at any time |
+| On Linux the removal opens the item and each subfolder with `openat2` and `RESOLVE_NO_XDEV`, and refuses the item when the call is not available | A bind mount keeps the device number of its source, so nothing else shows that a folder is a mount that appeared a moment ago. There is no silent fallback |
 | `exec/removal` works through open handles, never through full paths, and compares the identity of the item on the handle it empties | A parent or subfolder replaced by a link during the removal cannot lead outside. The standard library starts again from the path, so it does not give this |
 | The descent keeps its own stack and on Unix one open folder, and going back up checks the identity of the folder above | Thousands of nested levels need neither stack nor open files, and a folder moved elsewhere stops the removal |
 | A folder without write permission inside the item gets it back; the parent of the item and a folder that must stay never do | Build output holds read-only folders, but nothing outside the item may change |

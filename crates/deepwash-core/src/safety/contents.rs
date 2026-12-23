@@ -19,13 +19,19 @@ impl Gate {
         if found.identity != *identity {
             return Err(Refusal::Replaced { path: path.clone() });
         }
+        let mounts = self
+            .load_mounts()
+            .map_err(|source| Refusal::UnknownMounts {
+                path: path.clone(),
+                source,
+            })?;
         let start = match found.kind {
             Kind::Dir => &make_path_literal(path).map_err(explain)?,
             _ => path,
         };
         let names = self.list_names_protected_inside(path);
         let inspection = Inspection::new(path, identity.volume, names);
-        let measured = walker.inspect(start, &inspection.stop, &|folder, sight| {
+        let measured = walker.inspect(start, &mounts, &inspection.stop, &|folder, sight| {
             inspection.look(folder, sight);
         });
         match inspection.conclude() {
