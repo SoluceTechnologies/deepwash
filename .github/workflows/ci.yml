@@ -59,6 +59,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace --locked
+      - run: cargo run --release --locked -p deepwash-bench -- speedup --files 200000
 
   msrv:
     name: build (Rust 1.90)
