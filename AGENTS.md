@@ -89,7 +89,7 @@ When hesitating between two levels, take the higher one.
 - A project folder is refused when it holds tracked files, is a repository, or has a name that proves little (`dist`, `build`, `coverage`, names added by the user) and is not ignored by Git. When Git gives no answer, the scan lists the item unticked and the guard refuses it. An empty list of tracked files is an answer only when the repository describes its own folder (`core.worktree` can point elsewhere) and has an index.
 - Inside a repository, a folder that Git does not ignore is never ticked, whatever its row: a file that is neither tracked nor ignored is saved nowhere. A folder counts as ignored when each entry directly inside it is, because `venv`, uv, pytest, mypy and ruff write a `.gitignore` that ignores the contents and not the folder.
 - A project in which a program runs is never ticked, and the guard refuses it. When the running programs cannot be listed, nothing is ticked.
-- A `CACHEDIR.TAG` file is a hint, not a proof: such a folder is `Costly`. `.terragrunt-cache` is `Data`, because a local state may live there.
+- A `CACHEDIR.TAG` file is a hint, not a proof: such a folder is `Costly`, and is not offered when it holds a project file or a repository at any depth, or when a scanned folder or the home is inside it. A cache of package sources is therefore refused here: it needs a provider of its own. `.terragrunt-cache` is `Data`, because a local state may live there.
 - Hidden folders and installed software are not searched for projects, except the worktrees of coding agents in the places that their documentation gives.
 - Never follow a link. Remove the link itself.
 - Never cross into another filesystem.

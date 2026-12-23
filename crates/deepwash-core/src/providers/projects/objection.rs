@@ -11,6 +11,8 @@ use crate::sanitize::escape_text;
 pub enum Objection {
     #[error("it holds a Git repository of its own")]
     Repository,
+    #[error("it holds a project or a Git repository, so it is more than a cache")]
+    Work,
     #[error("it holds files tracked by Git")]
     TrackedFiles,
     #[error("Git does not ignore it, so it may hold work that Git never saved")]

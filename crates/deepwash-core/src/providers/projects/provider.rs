@@ -50,7 +50,8 @@ impl Projects {
         let (offered_sender, offered) = mpsc::channel();
         let starts = prepare_roots(&self.roots, &home, &batch_sender, &note);
         drop(batch_sender);
-        let survey = Survey::new(&home, &self.extra_names);
+        let roots = starts.iter().map(|(root, _)| root.clone()).collect();
+        let survey = Survey::new(&home, roots, &self.extra_names);
         let judge = Judge {
             walker: &self.walker,
             cancel,

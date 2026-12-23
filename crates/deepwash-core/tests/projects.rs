@@ -25,14 +25,18 @@ fn create_old_file(file: PathBuf) -> PathBuf {
     file
 }
 
-fn scan(dirs: &Dirs) -> Plan {
+fn start_walker() -> Arc<Walker> {
     let mounts = Arc::new(Mounts::load().unwrap());
+    Arc::new(Walker::new(None, mounts).unwrap())
+}
+
+fn scan(dirs: &Dirs) -> Plan {
     let projects = Projects {
         roots: default_roots(dirs),
         extra_names: Vec::new(),
         config: Config::default(),
         home: dirs.home.clone(),
-        walker: Arc::new(Walker::new(None, mounts).unwrap()),
+        walker: start_walker(),
     };
     let (sender, receiver) = mpsc::channel();
     projects.scan(&CancelToken::new(), &sender).unwrap();
@@ -57,10 +61,15 @@ fn remove_preselected(dirs: &Dirs, plan: &Plan) -> Report {
     let run_lock = lock(dirs).unwrap();
     let mut journal = Journal::open(dirs, &run_lock).unwrap();
     let (events, _receiver) = mpsc::channel();
+    let guard = ProjectGuard {
+        extra_names: Vec::new(),
+        walker: start_walker(),
+        cancel: CancelToken::new(),
+    };
     let context = ApplyContext {
         dirs,
         loaded: &load(dirs),
-        guards: vec![(Tool::Purge, Arc::new(ProjectGuard::default()))],
+        guards: vec![(Tool::Purge, Arc::new(guard))],
         journal: &mut journal,
         cancel: &CancelToken::new(),
         engine: None,

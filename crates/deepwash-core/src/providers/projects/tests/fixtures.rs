@@ -88,6 +88,7 @@ impl Workshop {
     pub fn guard(&self) -> ProjectGuard {
         ProjectGuard {
             extra_names: self.extra_names.clone(),
+            walker: Arc::new(Walker::new(Some(4), create_mount_table(&[])).unwrap()),
             cancel: CancelToken::new(),
         }
     }

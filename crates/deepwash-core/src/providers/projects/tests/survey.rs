@@ -20,7 +20,7 @@ fn a_folder_reached_by_two_paths_is_reported_once() {
     let listing = list_folder(&workshop.path("app")).unwrap();
     let (sender, batches) = mpsc::channel();
     let place = Place::start(&workshop.path(""), None, sender);
-    let survey = Survey::new(&workshop.home, &[]);
+    let survey = Survey::new(&workshop.home, Vec::new(), &[]);
     for path in [workshop.path("app"), workshop.path("same-folder-elsewhere")] {
         survey.visit(&path, &listing, &place);
     }

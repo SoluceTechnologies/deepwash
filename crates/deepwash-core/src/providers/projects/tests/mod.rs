@@ -13,6 +13,7 @@ mod programs;
 mod roots;
 mod scanning;
 mod survey;
+mod tagged_caches;
 mod without_git;
 mod workspaces;
 #[cfg(unix)]

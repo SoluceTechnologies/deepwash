@@ -1,23 +1,26 @@
 use std::io;
 use std::path::Path;
 use std::slice;
+use std::sync::Arc;
 
 use super::candidate::Candidate;
 use super::folder_listing::list_folder;
 use super::git::{GitAnswer, ask_git};
 use super::judge::ProgramsReader;
 use super::objection::{Objection, find_objection};
+use super::open_cache::refuse_work_at_any_depth;
 use super::place::Place;
-use super::rule::{Surroundings, is_tagged_cache};
+use super::rule::{Marker, Surroundings, is_tagged_cache};
 use super::rule_table::TAGGED_CACHE;
 use crate::exec::read_other_programs;
 use crate::model::{CancelToken, Item, Target};
 use crate::platform::{DirEntryMeta, Kind, metadata};
 use crate::safety::Guard;
+use crate::scan::Walker;
 
-#[derive(Debug, Clone, Default)]
 pub struct ProjectGuard {
     pub extra_names: Vec<String>,
+    pub walker: Arc<Walker>,
     pub cancel: CancelToken,
 }
 
@@ -43,6 +46,10 @@ impl ProjectGuard {
             .examine(path, folder, &place)
             .map_err(explain_unreadable)?
             .ok_or(Objection::NoMarker)?;
+        let is_only_tagged = matches!(candidate.rule.marker, Marker::CacheTagInside);
+        if is_only_tagged {
+            refuse_work_at_any_depth(path, &self.walker, &self.cancel)?;
+        }
         let repository = place.destination.find_repository();
         for answer in ask_git(repository, slice::from_ref(&candidate), &self.cancel) {
             if let GitAnswer::Unknown(reason) = answer {

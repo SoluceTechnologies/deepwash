@@ -70,7 +70,7 @@ impl Surroundings<'_> {
 }
 
 pub fn is_tagged_cache(folder: &Path, listing: &[DirEntryMeta]) -> bool {
-    holds_file(listing, CACHE_TAG) && !is_project(listing) && has_signature(&folder.join(CACHE_TAG))
+    holds_file(listing, CACHE_TAG) && has_signature(&folder.join(CACHE_TAG))
 }
 
 fn has_signature(tag: &Path) -> bool {

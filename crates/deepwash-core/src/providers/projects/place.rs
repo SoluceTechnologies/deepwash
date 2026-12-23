@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use super::candidate::Candidate;
 use super::folder_listing::list_folder;
+use super::open_cache::OpenCache;
 use super::project_files::is_project;
 use super::workspaces::Workspaces;
 use crate::exec::find_repository;
@@ -24,11 +25,13 @@ pub struct Place {
     pub project: Option<Arc<Path>>,
     pub workspaces: Workspaces,
     pub destination: Destination,
+    pub is_only_checked: bool,
 }
 
 #[derive(Clone)]
 pub struct Destination {
     pub repository: Option<Arc<OpenRepository>>,
+    pub cache: Option<Arc<OpenCache>>,
     batches: Sender<Batch>,
 }
 
@@ -44,8 +47,10 @@ impl Place {
             workspaces: Workspaces::default(),
             destination: Destination {
                 repository,
+                cache: None,
                 batches,
             },
+            is_only_checked: false,
         }
     }
 
@@ -88,7 +93,13 @@ impl Destination {
     }
 
     pub fn receive(&self, candidate: Candidate) {
-        if let Some(repository) = &self.repository {
+        if let Some(cache) = &self.cache {
+            let outside_the_cache = Self {
+                cache: None,
+                ..self.clone()
+            };
+            cache.add(candidate, outside_the_cache);
+        } else if let Some(repository) = &self.repository {
             lock(&repository.candidates).push(candidate);
         } else {
             let _ = self.batches.send(Batch {
