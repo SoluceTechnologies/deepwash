@@ -56,20 +56,28 @@ fn find_lifted_groups(source: &str) -> impl Iterator<Item = usize> {
     })
 }
 
-fn redirects_a_module(line: &str) -> bool {
-    let compact: String = line.split_whitespace().collect();
+fn count_line(source: &str, position: usize) -> usize {
+    source[..position].matches('\n').count() + 1
+}
+
+fn find_module_redirections(source: &str) -> Vec<usize> {
+    let mut compact = String::with_capacity(source.len());
+    let mut original_positions = Vec::with_capacity(source.len());
+    for (position, character) in source.char_indices() {
+        if !character.is_whitespace() {
+            compact.push(character);
+            original_positions.resize(compact.len(), position);
+        }
+    }
     PATH_REDIRECTIONS
         .iter()
-        .any(|redirection| compact.contains(redirection))
+        .flat_map(|redirection| compact.match_indices(redirection))
+        .map(|(start, found)| original_positions[start + found.len() - 1])
+        .collect()
 }
 
 fn find_lifted_ban_lines(source: &str) -> Vec<usize> {
     let test_only_attributes = find_test_only_attributes(source);
-    let redirections = source
-        .lines()
-        .enumerate()
-        .filter(|(_, line)| redirects_a_module(line))
-        .map(|(index, _)| index + 1);
     let lifts = find_banned_lint_mentions(source)
         .chain(find_lifted_groups(source))
         .filter(|start| {
@@ -77,8 +85,9 @@ fn find_lifted_ban_lines(source: &str) -> Vec<usize> {
                 .iter()
                 .any(|attribute| attribute.contains(start))
         })
-        .map(|start| source[..start].matches('\n').count() + 1);
-    let line_numbers: BTreeSet<usize> = lifts.chain(redirections).collect();
+        .chain(find_module_redirections(source));
+    let line_numbers: BTreeSet<usize> =
+        lifts.map(|position| count_line(source, position)).collect();
     line_numbers.into_iter().collect()
 }
 
@@ -137,6 +146,9 @@ fn a_banned_call_cannot_be_allowed_by_dressing_it_up() {
         "#[path = \"../elsewhere.rs\"]",
         "#[cfg_attr(unix, path = \"unix.rs\")]",
         "#[cfg(test)]\n#[path = \"../elsewhere.rs\"]",
+        "#[cfg_attr(\n    unix,\n    path = \"unix.rs\")]",
+        "#[cfg_attr(unix,\n    path\n    = r\"unix.rs\")]",
+        "#[\n    path = \"../elsewhere.rs\"]",
     ] {
         let source = format!("fn a() {{}}\n{bypass}\nmod b;\n");
         let last_line = 1 + bypass.lines().count();
