@@ -14,8 +14,9 @@ fn parse_lines(text: &str) -> Vec<Value> {
 #[test]
 fn each_line_is_in_the_file_as_soon_as_the_call_returns() {
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     let item = make_folder_item("a", &sandbox.path("target"));
-    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
 
     journal.begin(&item).unwrap();
     let begun = parse_lines(&sandbox.read_journal());
@@ -40,7 +41,8 @@ fn each_line_is_in_the_file_as_soon_as_the_call_returns() {
 #[test]
 fn a_container_object_is_recorded_with_its_engine_and_references() {
     let sandbox = Sandbox::new();
-    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    let run_lock = sandbox.lock();
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
 
     journal.begin(&make_image_item("image")).unwrap();
 
@@ -68,10 +70,11 @@ fn disabled_journal_writes_nothing() {
 #[test]
 fn unwritable_state_folder_fails_to_open() {
     let mut sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     fs::write(sandbox.path("file"), "").unwrap();
     sandbox.dirs.state = sandbox.path("file").join("state");
 
-    let result = Journal::open(&sandbox.dirs);
+    let result = Journal::open(&sandbox.dirs, &run_lock);
 
     assert!(
         matches!(&result, Err(JournalError::NotWritable { file, .. }) if *file == sandbox.dirs.state),
@@ -85,6 +88,7 @@ fn an_older_file_that_cannot_be_opened_is_named_in_the_error() {
     use std::os::unix::fs::PermissionsExt;
 
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     sandbox.append_raw("");
     let older_file = sandbox.dirs.state.join("journal.1.jsonl");
     fs::write(&older_file, "").unwrap();
@@ -93,7 +97,7 @@ fn an_older_file_that_cannot_be_opened_is_named_in_the_error() {
         return;
     }
 
-    let result = Journal::open(&sandbox.dirs);
+    let result = Journal::open(&sandbox.dirs, &run_lock);
 
     assert!(
         matches!(&result, Err(JournalError::NotWritable { file, .. }) if *file == older_file),
@@ -104,8 +108,9 @@ fn an_older_file_that_cannot_be_opened_is_named_in_the_error() {
 #[test]
 fn a_write_error_is_returned_to_the_caller() {
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     let item = make_folder_item("a", &sandbox.path("target"));
-    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
     sandbox.replace_journal_by_a_folder();
 
     assert!(journal.begin(&item).is_err());
@@ -118,6 +123,7 @@ fn journal_is_private() {
     use std::os::unix::fs::PermissionsExt;
 
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     let older_file = sandbox.dirs.state.join("journal.1.jsonl");
     sandbox.append_raw("");
     fs::write(&older_file, "").unwrap();
@@ -128,7 +134,7 @@ fn journal_is_private() {
     widen(&sandbox.journal_file(), 0o644);
     widen(&older_file, 0o644);
 
-    Journal::open(&sandbox.dirs).unwrap();
+    Journal::open(&sandbox.dirs, &run_lock).unwrap();
 
     let mode = |path: &std::path::Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode(&sandbox.dirs.state), 0o700);

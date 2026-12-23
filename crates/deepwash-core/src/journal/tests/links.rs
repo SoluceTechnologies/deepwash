@@ -20,13 +20,14 @@ fn make_foreign_file(sandbox: &Sandbox) -> std::path::PathBuf {
 fn a_journal_file_that_is_a_link_is_refused() {
     for name in ["journal.jsonl", "journal.1.jsonl"] {
         let sandbox = Sandbox::new();
+        let run_lock = sandbox.lock();
         let foreign = make_foreign_file(&sandbox);
         fs::create_dir_all(&sandbox.dirs.state).unwrap();
         let link = sandbox.dirs.state.join(name);
         symlink(&foreign, &link).unwrap();
 
         for result in [
-            Journal::open(&sandbox.dirs).map(drop),
+            Journal::open(&sandbox.dirs, &run_lock).map(drop),
             history(&sandbox.dirs).map(drop),
         ] {
             assert!(
@@ -42,8 +43,9 @@ fn a_journal_file_that_is_a_link_is_refused() {
 #[test]
 fn a_link_put_in_place_during_a_run_is_refused() {
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     let foreign = make_foreign_file(&sandbox);
-    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
     sandbox.replace_journal_by_a_link(&foreign);
 
     let result = journal.begin(&make_image_item("a"));
@@ -60,7 +62,8 @@ fn the_rights_of_a_linked_state_folder_are_left_alone() {
     fs::set_permissions(&shared, fs::Permissions::from_mode(0o755)).unwrap();
     symlink(&shared, &sandbox.dirs.state).unwrap();
 
-    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    let run_lock = sandbox.lock();
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
     journal.begin(&make_image_item("a")).unwrap();
 
     assert_eq!(read_mode(&shared), 0o755);

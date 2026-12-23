@@ -1,5 +1,6 @@
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::marker::PhantomData;
 use std::process;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -13,10 +14,12 @@ use super::{JournalError, Outcome};
 use crate::exec::rotate_files;
 use crate::model::Item;
 use crate::platform::Dirs;
+use crate::run_lock::RunLock;
 
 #[derive(Debug)]
-pub struct Journal {
+pub struct Journal<'lock> {
     destination: Option<Destination>,
+    held_lock: PhantomData<&'lock RunLock>,
 }
 
 #[derive(Debug)]
@@ -25,19 +28,23 @@ struct Destination {
     run: String,
 }
 
-impl Journal {
-    pub fn open(dirs: &Dirs) -> Result<Self, JournalError> {
+impl<'lock> Journal<'lock> {
+    pub fn open(dirs: &Dirs, _proof_of_single_run: &'lock RunLock) -> Result<Self, JournalError> {
         prepare_files(&dirs.state, &locate_current_file(dirs))?;
         Ok(Self {
             destination: Some(Destination {
                 dirs: dirs.clone(),
                 run: name_run(),
             }),
+            held_lock: PhantomData,
         })
     }
 
     pub fn disabled() -> Self {
-        Self { destination: None }
+        Self {
+            destination: None,
+            held_lock: PhantomData,
+        }
     }
 
     pub fn begin(&mut self, item: &Item) -> Result<(), JournalError> {

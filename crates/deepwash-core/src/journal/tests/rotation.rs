@@ -17,7 +17,8 @@ fn fill_journal(sandbox: &Sandbox) {
 #[test]
 fn rotates_at_10_mb_keeping_5() {
     let sandbox = Sandbox::new();
-    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    let run_lock = sandbox.lock();
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
 
     for number in 0..7 {
         journal
@@ -39,6 +40,7 @@ fn rotates_at_10_mb_keeping_5() {
             "journal.3.jsonl",
             "journal.4.jsonl",
             "journal.jsonl",
+            "run.lock",
         ]
     );
     let history = sandbox.history();
@@ -49,8 +51,9 @@ fn rotates_at_10_mb_keeping_5() {
 #[test]
 fn a_run_that_spans_two_files_is_one_run() {
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     let item = make_image_item("a");
-    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
     journal.begin(&item).unwrap();
     fill_journal(&sandbox);
 

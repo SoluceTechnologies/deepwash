@@ -7,6 +7,7 @@ use tempfile::TempDir;
 use crate::journal::{History, history};
 use crate::model::{DockerKind, FileIdentity, Item, Method, Risk, Size, State, Target, Tool};
 use crate::platform::Dirs;
+use crate::run_lock::{RunLock, lock};
 use crate::test_dirs::make_dirs;
 
 pub(super) struct Sandbox {
@@ -53,6 +54,10 @@ impl Sandbox {
     pub(super) fn replace_journal_by_a_link(&self, target: &Path) {
         fs::remove_file(self.journal_file()).unwrap();
         std::os::unix::fs::symlink(target, self.journal_file()).unwrap();
+    }
+
+    pub(super) fn lock(&self) -> RunLock {
+        lock(&self.dirs).unwrap()
     }
 
     pub(super) fn history(&self) -> History {

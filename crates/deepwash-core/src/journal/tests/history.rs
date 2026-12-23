@@ -14,9 +14,10 @@ fn missing_journal_has_no_runs() {
 #[test]
 fn begin_without_end_is_interrupted_in_history() {
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     let done = make_folder_item("done", &sandbox.path("done"));
     let cut = make_folder_item("cut", &sandbox.path("cut"));
-    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
     journal.begin(&done).unwrap();
     journal.end(&done, &Outcome::Removed, 5).unwrap();
     journal.begin(&cut).unwrap();
@@ -36,13 +37,14 @@ fn begin_without_end_is_interrupted_in_history() {
 #[test]
 fn every_outcome_is_read_back() {
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     let outcomes = [
         Outcome::Removed,
         Outcome::Trashed,
         Outcome::Skipped("in use".to_string()),
         Outcome::Failed("denied\nby the system".to_string()),
     ];
-    let mut journal = Journal::open(&sandbox.dirs).unwrap();
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
     for (index, outcome) in outcomes.iter().enumerate() {
         let item = make_image_item(&index.to_string());
         journal.begin(&item).unwrap();
@@ -64,9 +66,13 @@ fn every_outcome_is_read_back() {
 #[test]
 fn runs_are_listed_newest_first() {
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     for id in ["older", "newer"] {
         let item = make_image_item(id);
-        Journal::open(&sandbox.dirs).unwrap().begin(&item).unwrap();
+        Journal::open(&sandbox.dirs, &run_lock)
+            .unwrap()
+            .begin(&item)
+            .unwrap();
     }
 
     let history = sandbox.history();
@@ -83,9 +89,13 @@ fn runs_are_listed_newest_first() {
 #[test]
 fn history_skips_a_corrupt_line() {
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     sandbox.append_raw("not json\n{\"version\":9}\n\n");
     let item = make_image_item("a");
-    Journal::open(&sandbox.dirs).unwrap().begin(&item).unwrap();
+    Journal::open(&sandbox.dirs, &run_lock)
+        .unwrap()
+        .begin(&item)
+        .unwrap();
 
     let history = sandbox.history();
 
@@ -96,9 +106,13 @@ fn history_skips_a_corrupt_line() {
 #[test]
 fn a_line_cut_by_a_crash_does_not_swallow_the_next_one() {
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     sandbox.append_raw("{\"version\":1,\"ti");
     let item = make_image_item("a");
-    Journal::open(&sandbox.dirs).unwrap().begin(&item).unwrap();
+    Journal::open(&sandbox.dirs, &run_lock)
+        .unwrap()
+        .begin(&item)
+        .unwrap();
 
     let history = sandbox.history();
 
@@ -114,9 +128,13 @@ fn a_path_that_is_not_unicode_is_kept_without_loss() {
     #[cfg(windows)]
     let name: std::ffi::OsString = std::os::windows::ffi::OsStringExt::from_wide(&[0x61, 0xd800]);
     let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
     let path = sandbox.path("parent").join(name);
     let item = make_folder_item("a", &path);
-    Journal::open(&sandbox.dirs).unwrap().begin(&item).unwrap();
+    Journal::open(&sandbox.dirs, &run_lock)
+        .unwrap()
+        .begin(&item)
+        .unwrap();
 
     let history = sandbox.history();
 
