@@ -4,6 +4,7 @@ mod clearing;
 mod engine;
 mod fixtures;
 mod guards;
+mod hidden_names;
 mod homes;
 mod hostile_file;
 mod hostile_paths;

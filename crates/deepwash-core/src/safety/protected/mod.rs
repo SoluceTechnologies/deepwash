@@ -50,7 +50,9 @@ impl ProtectedPaths {
     }
 
     pub fn check(&self, location: &Location) -> Result<(), Refusal> {
-        self.check_path(&location.path)?;
+        for spelling in &location.spellings {
+            self.check_spelling(spelling, &location.path)?;
+        }
         self.check_on_disk(location)?;
         if location.meta.kind != Kind::Dir {
             return Ok(());
@@ -59,25 +61,37 @@ impl ProtectedPaths {
             .map_err(|source| explain_read_error(&location.path, source))?
     }
 
+    #[cfg(test)]
     pub fn check_path(&self, path: &Path) -> Result<(), Refusal> {
-        let item = ComparablePath::new(self.system, path);
-        if item.is_filesystem_root() {
+        self.check_spelling(path, path)
+    }
+
+    pub fn check_names(&self, path: &Path) -> Result<(), Refusal> {
+        let path_names = ComparablePath::new(self.system, path);
+        match find_protected_name(&self.names, path_names.names()) {
+            Some(name) => Err(protect(path, Path::new(&name), Overlap::Inside)),
+            None => Ok(()),
+        }
+    }
+
+    fn check_spelling(&self, path: &Path, real_path: &Path) -> Result<(), Refusal> {
+        let spelling = ComparablePath::new(self.system, path);
+        let item = ComparablePath::new(self.system, real_path);
+        if spelling.is_filesystem_root() {
             return Err(protect(path, path, Overlap::Same));
         }
-        if item.network_share().is_some() && item.network_share() != self.find_home_share() {
+        let share = spelling.network_share();
+        if share.is_some() && share != self.find_home_share() {
             return Err(Refusal::OtherShare {
                 path: path.to_path_buf(),
             });
         }
         for folder in &self.folders {
-            if let Some(overlap) = folder.find_overlap_by_path(&item) {
+            if let Some(overlap) = folder.find_overlap_by_path(&spelling, &item) {
                 return Err(protect(path, folder.path(), overlap));
             }
         }
-        if let Some(name) = find_protected_name(&self.names, item.names()) {
-            return Err(protect(path, Path::new(&name), Overlap::Inside));
-        }
-        Ok(())
+        self.check_names(path)
     }
 
     fn find_home_share(&self) -> Option<&[u8]> {

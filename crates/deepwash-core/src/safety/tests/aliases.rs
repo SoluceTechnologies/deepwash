@@ -60,7 +60,7 @@ fn reach_decides_what_is_open_inside_a_folder() {
         let folder = protect(top.clone(), reach);
         let paths = [&top, &child, &grandchild];
         assert_eq!(
-            paths.map(|path| folder.find_overlap_by_path(&compare(path))),
+            paths.map(|path| folder.find_overlap_by_path(&compare(path), &compare(path))),
             expected
         );
         assert_eq!(

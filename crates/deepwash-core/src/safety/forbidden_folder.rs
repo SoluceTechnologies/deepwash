@@ -83,13 +83,17 @@ impl ForbiddenFolder {
         }
     }
 
-    pub fn find_overlap_by_path(&self, item: &ComparablePath) -> Option<Overlap> {
+    pub fn find_overlap_by_path(
+        &self,
+        spelling: &ComparablePath,
+        item: &ComparablePath,
+    ) -> Option<Overlap> {
         if self.is_open_for(item) {
             return None;
         }
         self.places
             .iter()
-            .find_map(|place| self.compare(place, item))
+            .find_map(|place| self.compare(place, spelling))
     }
 
     pub fn find_overlap_on_disk(

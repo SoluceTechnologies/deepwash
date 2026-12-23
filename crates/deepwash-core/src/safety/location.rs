@@ -4,12 +4,14 @@ use std::path::{Path, PathBuf};
 
 use super::Refusal;
 use super::disk_place::DiskPlace;
+use super::link_chain::list_spellings;
 use super::spelling::check_spelling;
 use super::system::System;
 use crate::platform::{Kind, Meta, metadata, resolve_path};
 
 #[derive(Debug)]
 pub(super) struct Location {
+    pub spellings: Vec<PathBuf>,
     pub path: PathBuf,
     pub meta: Meta,
     pub place: DiskPlace,
@@ -17,23 +19,29 @@ pub(super) struct Location {
 
 pub(super) fn locate(path: &Path) -> Result<Location, Refusal> {
     check_spelling(System::CURRENT, path)?;
+    let mut spellings = list_item_spellings(path)?;
     let (real_path, meta) = find_real_path(path)?;
     check_spelling(System::CURRENT, &real_path)?;
     let place = DiskPlace::observe(&real_path, &meta)
         .map_err(|source| explain_read_error(&real_path, source))?;
+    spellings.push(real_path.clone());
     Ok(Location {
+        spellings,
         path: real_path,
         meta,
         place,
     })
 }
 
-pub(super) fn locate_root(root: &Path) -> Result<PathBuf, Refusal> {
+pub(super) fn locate_root(root: &Path) -> Result<(PathBuf, Vec<PathBuf>), Refusal> {
     check_spelling(System::CURRENT, root)?;
-    resolve_path(root).map_err(|source| Refusal::UnresolvedRoot {
+    let refuse = |source| Refusal::UnresolvedRoot {
         root: root.to_path_buf(),
         source,
-    })
+    };
+    let real_root = resolve_path(root).map_err(refuse)?;
+    let spellings = list_spellings(root).map_err(refuse)?;
+    Ok((real_root, spellings))
 }
 
 pub(super) fn resolve_existing_part(path: &Path) -> PathBuf {
@@ -55,6 +63,21 @@ pub(super) fn explain_read_error(path: &Path, source: io::Error) -> Refusal {
     }
 }
 
+fn list_item_spellings(path: &Path) -> Result<Vec<PathBuf>, Refusal> {
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+        return Ok(vec![path.to_path_buf()]);
+    };
+    let spellings = list_spellings(parent).map_err(|source| refuse_parent(path, source))?;
+    Ok(spellings.iter().map(|folder| folder.join(name)).collect())
+}
+
+fn refuse_parent(path: &Path, source: io::Error) -> Refusal {
+    Refusal::UnresolvedParent {
+        path: path.to_path_buf(),
+        source,
+    }
+}
+
 fn find_real_path(path: &Path) -> Result<(PathBuf, Meta), Refusal> {
     let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
         return Err(Refusal::Protected {
@@ -63,10 +86,7 @@ fn find_real_path(path: &Path) -> Result<(PathBuf, Meta), Refusal> {
             overlap: super::Overlap::Same,
         });
     };
-    let real_parent = resolve_path(parent).map_err(|source| Refusal::UnresolvedParent {
-        path: path.to_path_buf(),
-        source,
-    })?;
+    let real_parent = resolve_path(parent).map_err(|source| refuse_parent(path, source))?;
     let candidate = real_parent.join(name);
     let read_meta = |path: &Path| metadata(path).map_err(|source| explain_read_error(path, source));
     let meta = read_meta(&candidate)?;

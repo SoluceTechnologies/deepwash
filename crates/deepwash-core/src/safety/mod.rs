@@ -9,6 +9,7 @@ mod forbidden_folder;
 mod gate;
 mod guard;
 mod homes;
+mod link_chain;
 mod location;
 mod protected;
 mod refusal;

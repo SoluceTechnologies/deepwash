@@ -98,7 +98,10 @@ impl Gate {
         };
         self.check_sandbox(&location.path)?;
         self.protected.check(&location)?;
-        let real_root = locate_root(root)?;
+        let (real_root, root_spellings) = locate_root(root)?;
+        for spelling in &root_spellings {
+            self.protected.check_names(spelling)?;
+        }
         check_is_inside_root(&location.path, &real_root)?;
         if location.meta.identity != *identity {
             return Err(Refusal::Replaced {
@@ -179,10 +182,13 @@ impl Gate {
     }
 
     fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
-        let item = ComparablePath::new(System::CURRENT, &location.path);
+        let compare = |path: &PathBuf| ComparablePath::new(System::CURRENT, path);
+        let item = compare(&location.path);
+        let spellings: Vec<_> = location.spellings.iter().map(compare).collect();
         for kept in &self.kept {
-            let overlap = kept
-                .find_overlap_by_path(&item)
+            let overlap = spellings
+                .iter()
+                .find_map(|spelling| kept.find_overlap_by_path(spelling, &item))
                 .or_else(|| kept.find_overlap_on_disk(&item, &location.place));
             if let Some(overlap) = overlap {
                 return Err(Refusal::Kept {

@@ -18,12 +18,15 @@ fn a_linked_administrator_home_stays_usable() {
         .open_for(vec![ComparablePath::new(System::CURRENT, &real)], true);
     folder.learn_from_disk();
     let project = ComparablePath::new(System::CURRENT, &real.join("app/target"));
-    assert_eq!(folder.find_overlap_by_path(&project), None);
+    assert_eq!(folder.find_overlap_by_path(&project, &project), None);
 
     let mut folder = ForbiddenFolder::new(System::CURRENT, link, Reach::Subtree)
         .open_for(vec![ComparablePath::new(System::CURRENT, &real)], false);
     folder.learn_from_disk();
-    assert_eq!(folder.find_overlap_by_path(&project), Some(Overlap::Inside));
+    assert_eq!(
+        folder.find_overlap_by_path(&project, &project),
+        Some(Overlap::Inside)
+    );
 }
 
 #[test]
