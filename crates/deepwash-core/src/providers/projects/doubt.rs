@@ -1,0 +1,102 @@
+use std::time::{Duration, SystemTime};
+
+use super::candidate::Candidate;
+use super::contents::{Contents, Installation};
+use super::git::GitAnswer;
+use crate::model::Size;
+use crate::platform::RunningPrograms;
+
+const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum Doubt {
+    #[error("{0}")]
+    Caution(&'static str),
+    #[error("no lock file is beside it, so other versions may come back")]
+    NoLockFile,
+    #[error("the project is not in a Git repository, so nothing confirms that it is build output")]
+    NoRepository,
+    #[error("Git could not say what it tracks there: {0}")]
+    GitSilent(String),
+    #[error("{0} runs in this project")]
+    InUse(String),
+    #[error("the running programs could not be listed, so this project may be in use")]
+    ProgramsUnknown,
+    #[error("a part of it could not be read")]
+    PartlyUnreadable,
+    #[error("it holds no file, so its age is not known")]
+    AgeUnknown,
+    #[error("it changed in the last {0} days")]
+    Recent(u32),
+    #[error("it holds a Git repository, where some work may not be saved elsewhere")]
+    RepositoryInside,
+    #[error("it has no install record, so changes made to its packages cannot be noticed")]
+    NoInstallRecord,
+    #[error("files changed after the last install, and installing again would not restore them")]
+    ChangedSinceInstall,
+}
+
+pub fn list_known_doubts(candidate: &Candidate, answer: &GitAnswer) -> Vec<Doubt> {
+    let mut doubts: Vec<Doubt> = candidate
+        .rule
+        .caution
+        .map(Doubt::Caution)
+        .into_iter()
+        .collect();
+    if candidate.lacks_lock_file {
+        doubts.push(Doubt::NoLockFile);
+    }
+    match answer {
+        GitAnswer::NoRepository if candidate.rule.must_be_ignored => {
+            doubts.push(Doubt::NoRepository);
+        }
+        GitAnswer::Unknown(reason) => doubts.push(Doubt::GitSilent(reason.clone())),
+        GitAnswer::NoRepository | GitAnswer::Known { .. } => {}
+    }
+    doubts
+}
+
+pub fn list_doubts_from_use(
+    candidate: &Candidate,
+    programs: Option<&RunningPrograms>,
+) -> Option<Doubt> {
+    match programs {
+        None => Some(Doubt::ProgramsUnknown),
+        Some(programs) => {
+            let program = programs.find_inside(&candidate.project)?;
+            Some(Doubt::InUse(program.to_string()))
+        }
+    }
+}
+
+pub fn list_doubts_from_contents(
+    contents: &Contents,
+    now: SystemTime,
+    recent_days: u32,
+) -> Vec<Doubt> {
+    let is_partial = matches!(contents.measured.size, Size::AtLeast(_) | Size::Unknown);
+    let from_age = match contents.measured.newest {
+        None => Some(Doubt::AgeUnknown),
+        Some(newest) if !is_older_than(newest, now, recent_days) => {
+            Some(Doubt::Recent(recent_days))
+        }
+        Some(_) => None,
+    };
+    let from_installation = match contents.installation {
+        Installation::NoRecord => Some(Doubt::NoInstallRecord),
+        Installation::ChangedSince => Some(Doubt::ChangedSinceInstall),
+        Installation::NotApplicable | Installation::Untouched => None,
+    };
+    is_partial
+        .then_some(Doubt::PartlyUnreadable)
+        .into_iter()
+        .chain(from_age)
+        .chain(contents.holds_repository.then_some(Doubt::RepositoryInside))
+        .chain(from_installation)
+        .collect()
+}
+
+fn is_older_than(modified: SystemTime, now: SystemTime, days: u32) -> bool {
+    now.duration_since(modified)
+        .is_ok_and(|age| age >= ONE_DAY * days)
+}

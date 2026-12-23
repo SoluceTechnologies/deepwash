@@ -6,6 +6,7 @@ mod metadata;
 mod mounts;
 mod paths;
 mod raw_path;
+mod running_programs;
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -29,6 +30,7 @@ pub use error::PlatformError;
 pub use metadata::{DirEntryMeta, Kind, Meta};
 pub use mounts::Mounts;
 pub(crate) use raw_path::RawPath;
+pub(crate) use running_programs::RunningPrograms;
 pub use system::read_dir_meta;
 pub(crate) use system::resolve_path;
 

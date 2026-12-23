@@ -55,6 +55,10 @@ Decisions that shape the code, and why:
 | On Windows a busy entry is tried again for about 100 ms, then the removal stops and names it | Search and antivirus programs open new files for a moment. Waiting longer would hide a program that really uses the file |
 | On Windows, where the filesystem lacks the newer deletion, only a read-only file with one name loses that attribute, and gets it back when the deletion fails | The attribute belongs to the file, not to the name: another name elsewhere would lose its protection |
 | A folder without write permission inside the item gets it back; the parent of the item and a folder that must stay never do | Build output holds read-only folders, but nothing outside the item may change |
+| The project scan asks Git once per repository, for its whole index, and compares the names loosely: without letter case, and with every name outside ASCII equal to any other | A command line has a length limit, and macOS may store another form of the same name. A loose match can only cost a refusal |
+| An item is announced unticked, and ticked at the earliest by the `Sized` event, which also brings the reasons found while measuring | Its age, and a change made to its packages, are known only when its files have been read |
+| Deepwash and the programs that wait for it do not make a project "in use" | The shell that starts it stands in the project. Nothing could be removed otherwise |
+| `sysinfo` stays at 0.38 | Later versions need a newer Rust than our minimum |
 | Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |
 | On macOS `/usr/bin/git` is never started. The Git of the developer tools is started by its own path, or Git counts as missing | That file only hands over to the developer tools, and opens an installation window when they are missing |
 
@@ -79,6 +83,11 @@ When hesitating between two levels, take the higher one.
 - The gate sees protected names such as `.ssh` in every spelling and directly inside the item. Deeper ones must be found by the walk that precedes a removal.
 - When unsure, skip the item and show the reason. A folder that cannot be read is partial, never empty.
 - Never offer a folder that contains files tracked by Git. Build output needs its project file beside or inside it; a name alone proves nothing.
+- What may be offered in a project is a row of `providers/projects/rule_table.rs`, written from the documentation of the tool that makes the folder. A new row needs a case in `tests/markers.rs`. `ProjectGuard` finds the row again at removal time, so a condition belongs in the row or in `find_objection`, never in the scan alone.
+- A project folder is refused when it holds tracked files, is a repository, or has a name that proves little (`dist`, `build`, `coverage`, names added by the user) and is not ignored by Git. When Git gives no answer, the scan lists the item unticked and the guard refuses it.
+- A project in which a program runs is never ticked, and the guard refuses it. When the running programs cannot be listed, nothing is ticked.
+- A `CACHEDIR.TAG` file is a hint, not a proof: such a folder is `Costly`. `.terragrunt-cache` is `Data`, because a local state may live there.
+- Hidden folders and installed software are not searched for projects, except the worktrees of coding agents in the places that their documentation gives.
 - Never follow a link. Remove the link itself.
 - Never cross into another filesystem.
 - Running containers, tagged images and volumes are never ticked by default. Removing a container never removes its volumes.

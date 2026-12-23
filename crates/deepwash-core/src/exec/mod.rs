@@ -8,5 +8,6 @@ pub use apply::{ApplyContext, ApplyError, ApplyEvent, Report, apply};
 pub use engine::{EngineError, EngineOps, FoundImage, FoundVolume};
 pub use own_files::OwnFileError;
 pub(crate) use own_files::{number_file, replace_file, rotate_files};
+pub(crate) use probe::find_repository;
 pub use probe::{ProbeError, Program, probe, probe_with_input};
 use removal::{RemovalError, remove_path};

@@ -8,6 +8,7 @@ mod program;
 mod run;
 
 pub use error::ProbeError;
+pub(crate) use find::find_repository;
 pub use program::{Program, probe, probe_with_input};
 
 #[cfg(test)]

@@ -1,0 +1,99 @@
+use std::fs;
+use std::path::PathBuf;
+
+use super::fixtures::{Workshop, write_aged_file};
+use crate::platform::Dirs;
+use crate::providers::projects::default_roots;
+use crate::safety::tests::fixtures::link_to_folder;
+
+fn write_project(workshop: &Workshop) {
+    workshop.write("group/app/Cargo.toml");
+    workshop.write("group/app/target/output");
+}
+
+#[test]
+fn nested_repeated_and_linked_roots_give_each_item_once() {
+    let workshop = Workshop::new();
+    write_project(&workshop);
+    let link = workshop.home.join("link");
+    link_to_folder(&workshop.path("group"), &link);
+    let found = workshop.scan_roots(&[
+        workshop.path(""),
+        workshop.path("group"),
+        workshop.path("group"),
+        workshop.path("group/app"),
+        workshop.path("group/../group/app/"),
+        link.join("app"),
+        link,
+    ]);
+    assert_eq!(found.items.len(), 1, "{:#?}", found.list_ids());
+    assert!(found.is_ticked(&workshop, "group/app/target"));
+}
+
+#[test]
+fn a_root_in_another_letter_case_gives_each_item_once() {
+    let workshop = Workshop::new();
+    write_project(&workshop);
+    let found = workshop.scan_roots(&[workshop.path("group"), workshop.path("GROUP")]);
+    assert_eq!(found.items.len(), 1, "{:#?}", found.list_ids());
+    let ignores_case = workshop.path("GROUP").exists();
+    assert_eq!(found.notes.is_empty(), ignores_case, "{:?}", found.notes);
+}
+
+#[test]
+fn a_root_that_is_not_a_folder_is_noted() {
+    let workshop = Workshop::new();
+    let file = workshop.write("file");
+    let found = workshop.scan_roots(&[file, workshop.path("missing")]);
+    assert_eq!(found.notes.len(), 2, "{:?}", found.notes);
+    assert!(found.notes.iter().all(|note| note.contains("not a folder")));
+}
+
+#[test]
+fn default_roots_are_the_usual_folders_and_those_that_hold_a_project() {
+    let workshop = Workshop::new();
+    let home = &workshop.home;
+    for folder in ["dev", "Projects", "Pictures/holidays", "RustroverProjects"] {
+        fs::create_dir_all(home.join(folder)).unwrap();
+    }
+    for file in [
+        "clients/shop/package.json",
+        "single/Cargo.toml",
+        "too-deep/one/two/package.json",
+        "Library/tool/package.json",
+        ".hidden/tool/package.json",
+        "tools/node_modules/package.json",
+        "src",
+    ] {
+        write_aged_file(&home.join(file), "", 1);
+    }
+    link_to_folder(&home.join("Pictures"), &home.join("www"));
+    link_to_folder(&home.join("single"), &home.join("linked"));
+    let dirs = Dirs {
+        home: home.clone(),
+        config: PathBuf::new(),
+        state: PathBuf::new(),
+        cache: PathBuf::new(),
+    };
+    let expected = [
+        "Projects",
+        "RustroverProjects",
+        "clients",
+        "dev",
+        "single",
+        "www",
+    ];
+    assert_eq!(default_roots(&dirs), expected.map(|name| home.join(name)));
+}
+
+#[test]
+fn a_missing_home_has_no_default_roots() {
+    let missing = PathBuf::from(if cfg!(windows) { r"C:\none" } else { "/none" });
+    let dirs = Dirs {
+        home: missing.clone(),
+        config: missing.clone(),
+        state: missing.clone(),
+        cache: missing,
+    };
+    assert!(default_roots(&dirs).is_empty());
+}

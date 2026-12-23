@@ -56,7 +56,7 @@ fn avoid_apple_stub(program: PathBuf) -> Option<PathBuf> {
     Some(program)
 }
 
-fn find_repository(folder: &Path) -> Option<PathBuf> {
+pub(crate) fn find_repository(folder: &Path) -> Option<PathBuf> {
     folder
         .ancestors()
         .find(|ancestor| fs::symlink_metadata(ancestor.join(REPOSITORY_MARK)).is_ok())

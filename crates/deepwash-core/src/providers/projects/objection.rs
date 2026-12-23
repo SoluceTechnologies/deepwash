@@ -1,0 +1,63 @@
+use std::io;
+use std::path::PathBuf;
+
+use super::candidate::Candidate;
+use super::git::GitAnswer;
+use super::place::REPOSITORY_MARK;
+use crate::platform::{Mounts, metadata};
+use crate::sanitize::escape_text;
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum Objection {
+    #[error("it holds a Git repository of its own")]
+    Repository,
+    #[error("it holds files tracked by Git")]
+    TrackedFiles,
+    #[error("Git does not ignore it, so it may hold work that Git never saved")]
+    NotIgnored,
+    #[error("'{}' is mounted in it. Unmount it, then scan again", escape_text(.0.as_os_str()))]
+    Mount(PathBuf),
+    #[error("it belongs to another user")]
+    OtherOwner,
+    #[error("nothing shows any more that it can be rebuilt. Scan again")]
+    NoMarker,
+    #[error("it could not be checked: {0}")]
+    Unreadable(String),
+    #[error("Git could not say what it tracks there: {0}")]
+    GitSilent(String),
+    #[error("{0} runs in this project. Close it, then try again")]
+    InUse(String),
+    #[error("the running programs could not be listed, so this project may be in use")]
+    ProgramsUnknown,
+}
+
+pub fn find_objection(candidate: &Candidate, answer: &GitAnswer) -> Option<Objection> {
+    if holds_repository(candidate) {
+        return Some(Objection::Repository);
+    }
+    match answer {
+        GitAnswer::Known {
+            holds_tracked_files: true,
+            ..
+        } => Some(Objection::TrackedFiles),
+        GitAnswer::Known {
+            is_ignored: false, ..
+        } if candidate.rule.must_be_ignored => Some(Objection::NotIgnored),
+        _ => None,
+    }
+}
+
+pub fn find_objection_on_disk(candidate: &Candidate, mounts: &Mounts) -> Option<Objection> {
+    if candidate.meta.owner_is_me == Some(false) {
+        return Some(Objection::OtherOwner);
+    }
+    let mount = mounts.at_or_below(&candidate.path)?;
+    Some(Objection::Mount(mount.to_path_buf()))
+}
+
+fn holds_repository(candidate: &Candidate) -> bool {
+    match metadata(&candidate.path.join(REPOSITORY_MARK)) {
+        Ok(_) => true,
+        Err(error) => error.kind() != io::ErrorKind::NotFound,
+    }
+}

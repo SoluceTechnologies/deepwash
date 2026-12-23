@@ -13,6 +13,7 @@ homepage.workspace = true
 rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sysinfo = { workspace = true, features = ["system"] }
 thiserror.workspace = true
 toml_edit.workspace = true
 

@@ -25,6 +25,10 @@ impl Walker {
         Ok(Self { pool, mounts })
     }
 
+    pub(crate) fn mounts(&self) -> &Mounts {
+        &self.mounts
+    }
+
     pub fn measure(&self, path: &Path, cancel: &CancelToken) -> Measured {
         measure(&self.pool, &self.mounts, path, cancel, &|_, _| {})
     }

@@ -15,6 +15,7 @@ pub enum ScanEvent {
         size: Size,
         last_used: Option<SystemTime>,
         preselected: bool,
+        added_details: Vec<(String, String)>,
     },
     Progress {
         entries: u64,

@@ -1,0 +1,29 @@
+mod candidate;
+mod contents;
+mod doubt;
+mod file_names;
+mod folder_listing;
+mod git;
+mod guard;
+mod installed_software;
+mod item;
+mod judge;
+mod objection;
+mod place;
+mod project_files;
+mod provider;
+mod roots;
+mod rule;
+mod rule_table;
+mod survey;
+
+pub use guard::ProjectGuard;
+pub use provider::Projects;
+pub use roots::default_roots;
+
+#[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "tests build projects, repositories and programs in their own temporary folders"
+)]
+mod tests;
