@@ -1,4 +1,3 @@
-# Only licences compatible with AGPL-3.0.
 [licenses]
 allow = [
     "0BSD",

@@ -1,4 +1,3 @@
-# Only deepwash-core::exec may delete, rename, trash or start a process.
 disallowed-methods = [
     { path = "std::fs::remove_file", reason = "only deepwash-core::exec may delete" },
     { path = "std::fs::remove_dir", reason = "only deepwash-core::exec may delete" },

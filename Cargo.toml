@@ -14,13 +14,11 @@ homepage = "https://github.com/SoluceTechnologies/deepwash"
 [workspace.dependencies]
 deepwash-core = { path = "crates/deepwash-core", version = "=2.0.0-beta.1" }
 
-# CLI and interface
 clap = { version = "4.6", features = ["derive"] }
 clap_complete = "4.6"
 ratatui = "0.30"
 crossterm = "0.29"
 
-# Work, data, system
 rayon = "1.12"
 bollard = "0.22"
 tokio = "1"
@@ -35,7 +33,6 @@ windows = "0.101"
 plist = "1"
 thiserror = "2"
 
-# Tests
 insta = "1"
 assert_cmd = "2.2"
 predicates = "3"

@@ -26,7 +26,6 @@ jobs:
           components: rustfmt
       - run: cargo fmt --check
 
-  # On all three systems: clippy only sees the code compiled for its target.
   clippy:
     name: clippy (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
