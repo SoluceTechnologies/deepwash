@@ -51,6 +51,8 @@ Decisions that shape the code, and why:
 | `exec/removal` works through open handles, never through full paths, and compares the identity of the item on the handle it empties | A parent or subfolder replaced by a link during the removal cannot lead outside. The standard library starts again from the path, so it does not give this |
 | On Unix the walk opens a folder whose path is longer than the system accepts in several steps, each relative to the folder reached before | Holding a handle for each waiting folder would exhaust the open files of a wide tree, and ordinary paths pay nothing |
 | The descent keeps its own stack and on Unix one open folder, and going back up checks the identity of the folder above | Thousands of nested levels need neither stack nor open files, and a folder moved elsewhere stops the removal |
+| On Windows a busy entry is tried again for about 100 ms, then the removal stops and names it | Search and antivirus programs open new files for a moment. Waiting longer would hide a program that really uses the file |
+| On Windows, where the filesystem lacks the newer deletion, only a read-only file with one name loses that attribute, and gets it back when the deletion fails | The attribute belongs to the file, not to the name: another name elsewhere would lose its protection |
 | A folder without write permission inside the item gets it back; the parent of the item and a folder that must stay never do | Build output holds read-only folders, but nothing outside the item may change |
 | Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |
 
@@ -121,6 +123,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - On Windows every small file outside package stores enters the hard-link tables, because listings give no link count. Measuring several million files at once uses more memory than the budget: about 270 MB for 3 million, estimated and not measured.
 - On Windows the journal is as private as `%LOCALAPPDATA%`, since Deepwash does not change rights there.
 - On Windows the gate refuses a network share unless it holds the home folder: it may be another name of a local disk.
+- On Windows a volume mounted in a folder looks like a junction. The mount table lists it, and the walk also reads where each junction leads, so an item that holds one is refused.
 - Common traps: junctions on Windows are links; macOS and Windows ignore letter case; macOS privacy settings can hide a folder; bind mounts on Linux keep the same device; file names may not be valid Unicode.
 - On Windows the totals of `deepwash-bench` are file lengths, not allocated bytes, and a hard-linked file counts once per name.
 

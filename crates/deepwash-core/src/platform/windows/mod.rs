@@ -20,7 +20,7 @@ mod volumes;
 pub(crate) use account::read_account_home;
 pub use dirs::locate_dirs;
 pub use elevation::is_elevated_by_sudo;
-pub(crate) use handle::open_inside;
+pub(crate) use handle::{open_inside, reopen};
 pub(crate) use job::Job;
 pub(crate) use listing::list_open_folder;
 pub use listing::read_dir_meta;

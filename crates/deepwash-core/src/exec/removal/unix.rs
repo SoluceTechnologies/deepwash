@@ -28,7 +28,7 @@ pub struct OpenItem {
 }
 
 impl OpenItem {
-    pub fn open(path: &Path) -> Result<Self, Refusal> {
+    pub fn open(path: &Path, _keeps_folder: bool) -> Result<Self, Refusal> {
         let explain = |source| explain_read_error(path, source);
         let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
             return Err(explain(io::ErrorKind::InvalidInput.into()));

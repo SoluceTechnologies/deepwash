@@ -1,8 +1,11 @@
 use std::ffi::OsStr;
-use std::path::Path;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::location::explain_read_error;
+use super::volume_links::names_a_volume;
 use super::{Cleared, Gate, Overlap, Refusal};
 use crate::model::{CancelToken, Size, Target};
 use crate::platform::{DirEntryMeta, Kind, make_path_literal, metadata};
@@ -106,7 +109,21 @@ impl<'a> Inspection<'a> {
             Kind::Dir if entry.meta.owner_is_me == Some(false) => {
                 Some(Refusal::NotOwner { path: locate() })
             }
+            Kind::Symlink if cfg!(windows) => self.find_mounted_volume(locate()),
             Kind::Other if cfg!(windows) => Some(Refusal::UnknownKind { path: locate() }),
+            _ => None,
+        }
+    }
+
+    fn find_mounted_volume(&self, link: PathBuf) -> Option<Refusal> {
+        match fs::read_link(&link) {
+            Ok(target) if names_a_volume(&target) => Some(Refusal::MountInside {
+                path: self.item.to_path_buf(),
+                mount: link,
+            }),
+            Err(source) if source.kind() == io::ErrorKind::PermissionDenied => {
+                Some(Refusal::Unreadable { path: link, source })
+            }
             _ => None,
         }
     }

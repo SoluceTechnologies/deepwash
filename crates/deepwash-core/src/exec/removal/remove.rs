@@ -23,17 +23,21 @@ pub fn remove_path(cleared: Cleared) -> Result<(), RemovalError> {
             method,
             ..
         } => {
-            let item = open_same_item(path, identity)?;
+            let item = open_same_item(path, identity, *method == Method::EmptyContents)?;
             remove_open_item(item, *method, &cleared)
                 .map_err(|obstacle| RemovalError::from_obstacle(path, obstacle))
         }
     }
 }
 
-fn open_same_item(path: &Path, identity: &FileIdentity) -> Result<OpenItem, Refusal> {
+fn open_same_item(
+    path: &Path,
+    identity: &FileIdentity,
+    keeps_folder: bool,
+) -> Result<OpenItem, Refusal> {
     #[cfg(test)]
     reach(Step::OpeningItem);
-    let item = OpenItem::open(path)?;
+    let item = OpenItem::open(path, keeps_folder)?;
     if item.meta().identity == *identity {
         Ok(item)
     } else {

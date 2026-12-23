@@ -2,6 +2,8 @@ mod aliases;
 mod attacks;
 mod clearing;
 mod contents;
+#[cfg(windows)]
+mod contents_on_windows;
 mod engine;
 mod environment;
 mod every_home;

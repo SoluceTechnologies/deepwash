@@ -2,6 +2,8 @@ mod descent;
 mod error;
 #[cfg(test)]
 pub(super) mod race;
+#[cfg(any(windows, test))]
+mod read_only;
 mod remove;
 
 #[cfg(unix)]

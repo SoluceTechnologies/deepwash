@@ -70,6 +70,12 @@ impl TemporaryHome {
         file
     }
 
+    pub fn create_large_file(&self, relative: &str) -> PathBuf {
+        let file = self.create_file(relative);
+        fs::write(&file, vec![1; 10_000]).unwrap();
+        file
+    }
+
     pub fn describe(&self, path: &Path) -> Item {
         describe_folder(path, &self.dirs.home)
     }

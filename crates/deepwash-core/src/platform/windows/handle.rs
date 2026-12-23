@@ -16,6 +16,7 @@ use windows::Win32::Foundation::{
 };
 use windows::Win32::Storage::FileSystem::{
     FILE_ACCESS_RIGHTS, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_MODE,
+    ReOpenFile,
 };
 use windows::Win32::System::IO::IO_STATUS_BLOCK;
 use windows::core::PWSTR;
@@ -72,6 +73,16 @@ pub fn open_inside(
     if status.is_err() {
         return Err(translate_status(status));
     }
+    Ok(unsafe { File::from_raw_handle(handle.0) })
+}
+
+pub fn reopen(
+    file: &File,
+    access: FILE_ACCESS_RIGHTS,
+    sharing: FILE_SHARE_MODE,
+) -> io::Result<File> {
+    let itself = FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT;
+    let handle = unsafe { ReOpenFile(borrow_handle(file), access.0, sharing, itself) }?;
     Ok(unsafe { File::from_raw_handle(handle.0) })
 }
 

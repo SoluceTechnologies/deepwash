@@ -16,7 +16,7 @@ fn inspect(gate: &Gate, cleared: &Cleared) -> Result<Measured, Refusal> {
     gate.check_contents(cleared, &walker)
 }
 
-fn check_and_inspect(home: &TemporaryHome, folder: &Path) -> Result<Measured, Refusal> {
+pub fn check_and_inspect(home: &TemporaryHome, folder: &Path) -> Result<Measured, Refusal> {
     let gate = home.open_gate();
     let cleared = gate.check(&home.describe(folder)).unwrap();
     inspect(&gate, &cleared)
@@ -28,7 +28,7 @@ fn an_ordinary_folder_gives_its_fresh_size() {
     let folder = home.create_folder("projects/app/target");
     let gate = home.open_gate();
     let cleared = gate.check(&home.describe(&folder)).unwrap();
-    let file = home.create_file("projects/app/target/debug/app.o");
+    let file = home.create_large_file("projects/app/target/debug/app.o");
     let measured = inspect(&gate, &cleared).unwrap();
     let expected: u64 = [folder.as_path(), file.parent().unwrap(), &file]
         .map(|path| metadata(path).unwrap().allocated.unwrap())
@@ -242,21 +242,4 @@ fn a_file_of_a_layered_filesystem_may_name_another_device() {
 fn a_special_folder_of_windows_is_refused_and_a_socket_is_not() {
     let is_refused = find_problem(Kind::Other, OWN_VOLUME).is_some();
     assert_eq!(is_refused, cfg!(windows));
-}
-
-#[cfg(windows)]
-#[test]
-fn contents_of_a_folder_whose_name_ends_with_a_dot_are_inspected() {
-    let home = TemporaryHome::new();
-    home.create_file("projects/app/target/name/harmless");
-    let folder = home.path("projects/app/target");
-    let literal = fs::canonicalize(&folder).unwrap();
-    fs::create_dir(literal.join("name.")).unwrap();
-    fs::create_dir(literal.join("name.").join(".ssh")).unwrap();
-    assert!(matches!(
-        check_and_inspect(&home, &folder),
-        Err(Refusal::Protected { .. })
-    ));
-    fs::remove_dir(literal.join("name.").join(".ssh")).unwrap();
-    fs::remove_dir(literal.join("name.")).unwrap();
 }

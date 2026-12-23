@@ -16,7 +16,10 @@ use crate::platform::Meta;
 pub fn metadata(path: &Path) -> io::Result<Meta> {
     let file = open_without_following(path, FILE_READ_ATTRIBUTES | READ_CONTROL)
         .or_else(|_| open_without_following(path, FILE_READ_ATTRIBUTES))?;
-    describe_open_file(&file)
+    Ok(Meta {
+        owner_is_me: is_owned_by_me(&file),
+        ..describe_open_file(&file)?
+    })
 }
 
 pub fn describe_open_file(file: &File) -> io::Result<Meta> {
@@ -34,6 +37,6 @@ pub fn describe_open_file(file: &File) -> io::Result<Meta> {
         len: standard.EndOfFile.cast_unsigned(),
         links: Some(standard.NumberOfLinks.into()),
         modified: to_system_time(basic.LastWriteTime),
-        owner_is_me: is_owned_by_me(file),
+        owner_is_me: None,
     })
 }
