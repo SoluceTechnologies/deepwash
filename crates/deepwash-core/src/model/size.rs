@@ -1,0 +1,33 @@
+use std::ops::Add;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Size {
+    Exact(u64),
+    AtLeast(u64),
+    Estimated(u64),
+    Unknown,
+}
+
+impl Add for Size {
+    type Output = Size;
+
+    fn add(self, other: Size) -> Size {
+        use Size::*;
+        match (self, other) {
+            (Exact(left), Exact(right)) => Exact(left.saturating_add(right)),
+            (Exact(left) | Estimated(left), Estimated(right)) | (Estimated(left), Exact(right)) => {
+                Estimated(left.saturating_add(right))
+            }
+            (AtLeast(left), Exact(right) | AtLeast(right) | Estimated(right))
+            | (Exact(right) | Estimated(right), AtLeast(left)) => {
+                AtLeast(left.saturating_add(right))
+            }
+            (Unknown, Unknown) => Unknown,
+            (Unknown, Exact(known) | AtLeast(known) | Estimated(known))
+            | (Exact(known) | AtLeast(known) | Estimated(known), Unknown) => AtLeast(known),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,8 +1,11 @@
 use clap::Parser;
 
-/// Clean your machine, including Docker resources.
 #[derive(Parser)]
-#[command(name = "deepwash", version)]
+#[command(
+    name = "deepwash",
+    version,
+    about = "Clean your machine, including Docker resources"
+)]
 struct Cli {}
 
 fn main() {

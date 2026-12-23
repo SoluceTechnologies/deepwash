@@ -1,10 +1,6 @@
-//! Only `exec` may delete or start processes. `clippy.toml` bans the calls;
-//! this test makes sure nobody switches the ban off somewhere else.
-
 use std::fs;
 use std::path::Path;
 
-/// Anything that, inside an `allow`, would silence `disallowed_methods`.
 const SILENCERS: [&str; 4] = [
     "disallowed_methods",
     "clippy::all",
@@ -12,35 +8,38 @@ const SILENCERS: [&str; 4] = [
     "allow(warnings",
 ];
 
-/// Line numbers that silence the ban without `#[cfg(test)]` just above them.
-fn violations(source: &str) -> Vec<usize> {
-    let mut found = Vec::new();
-    // True while inside a run of attributes that contains `#[cfg(test)]`.
-    let mut test_only = false;
+fn find_lifted_ban_lines(source: &str) -> Vec<usize> {
+    let mut line_numbers = Vec::new();
+    let mut is_in_test_only_attributes = false;
     for (index, line) in source.lines().enumerate() {
         let line = line.trim();
         if line == "#[cfg(test)]" {
-            test_only = true;
-        } else if SILENCERS.iter().any(|s| line.contains(s)) {
-            if !test_only || line.starts_with("#!") {
-                found.push(index + 1);
+            is_in_test_only_attributes = true;
+        } else if SILENCERS.iter().any(|silencer| line.contains(silencer)) {
+            if !is_in_test_only_attributes || line.starts_with("#!") {
+                line_numbers.push(index + 1);
             }
         } else if !line.starts_with("#[") && !line.starts_with("//") {
-            test_only = false;
+            is_in_test_only_attributes = false;
         }
     }
-    found
+    line_numbers
 }
 
 #[test]
 fn an_allow_is_reported() {
     for silencer in SILENCERS {
         let source = format!("fn a() {{}}\n#[allow({silencer})]\nfn b() {{}}\n");
-        assert_eq!(violations(&source), [2], "{silencer}");
+        assert_eq!(find_lifted_ban_lines(&source), [2], "{silencer}");
     }
-    assert_eq!(violations("#![allow(clippy::disallowed_methods)]"), [1]);
     assert_eq!(
-        violations("#[cfg(test)]\nmod t {}\n#[allow(clippy::disallowed_methods)]\nfn b() {}"),
+        find_lifted_ban_lines("#![allow(clippy::disallowed_methods)]"),
+        [1]
+    );
+    assert_eq!(
+        find_lifted_ban_lines(
+            "#[cfg(test)]\nmod t {}\n#[allow(clippy::disallowed_methods)]\nfn b() {}"
+        ),
         [3]
     );
 }
@@ -48,21 +47,21 @@ fn an_allow_is_reported() {
 #[test]
 fn an_allow_on_a_test_module_is_accepted() {
     let source = "#[cfg(test)]\n#[allow(clippy::disallowed_methods)]\nmod tests {}\n";
-    assert!(violations(source).is_empty());
+    assert!(find_lifted_ban_lines(source).is_empty());
 }
 
-fn check(dir: &Path, exec: &Path, found: &mut Vec<String>) {
-    for entry in fs::read_dir(dir).unwrap() {
+fn collect_violations(folder: &Path, exec_folder: &Path, violations: &mut Vec<String>) {
+    for entry in fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
-        if path == exec {
+        if path == exec_folder {
             continue;
         }
         if path.is_dir() {
-            check(&path, exec, found);
-        } else if path.extension().is_some_and(|e| e == "rs") {
+            collect_violations(&path, exec_folder, violations);
+        } else if path.extension().is_some_and(|extension| extension == "rs") {
             let source = fs::read_to_string(&path).unwrap();
-            for line in violations(&source) {
-                found.push(format!("{}:{line}", path.display()));
+            for line_number in find_lifted_ban_lines(&source) {
+                violations.push(format!("{}:{line_number}", path.display()));
             }
         }
     }
@@ -70,8 +69,11 @@ fn check(dir: &Path, exec: &Path, found: &mut Vec<String>) {
 
 #[test]
 fn only_exec_and_test_modules_lift_the_ban() {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut found = Vec::new();
-    check(&src, &src.join("exec"), &mut found);
-    assert!(found.is_empty(), "ban lifted outside exec: {found:#?}");
+    let source_folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut violations = Vec::new();
+    collect_violations(&source_folder, &source_folder.join("exec"), &mut violations);
+    assert!(
+        violations.is_empty(),
+        "ban lifted outside exec: {violations:#?}"
+    );
 }

@@ -1,0 +1,42 @@
+use std::path::PathBuf;
+use std::time::SystemTime;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Method {
+    Delete,
+    EmptyContents,
+    Trash,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct FileIdentity {
+    pub volume: u64,
+    pub file: u128,
+    pub created: Option<SystemTime>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DockerKind {
+    Container,
+    Image,
+    Network,
+    Volume,
+    BuildCache,
+    BuildRecords,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+    Path {
+        path: PathBuf,
+        root: PathBuf,
+        identity: FileIdentity,
+        method: Method,
+    },
+    Docker {
+        engine: String,
+        kind: DockerKind,
+        id: String,
+        refs: Vec<String>,
+    },
+}
