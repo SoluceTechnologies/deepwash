@@ -97,3 +97,37 @@ fn a_missing_home_has_no_default_roots() {
     };
     assert!(default_roots(&dirs).is_empty());
 }
+
+#[test]
+fn a_root_inside_another_keeps_the_project_around_it() {
+    let workshop = Workshop::new();
+    workshop.write("py/pyproject.toml");
+    workshop.write("py/src/package/__pycache__/module.pyc");
+    let found = workshop.scan_roots(&[workshop.path("py/src"), workshop.path("py")]);
+    assert_eq!(found.items.len(), 1, "the item is lost");
+    let item = found.get(&workshop, "py/src/package/__pycache__");
+    assert!(item.preselected);
+    workshop.ask_guard(item).unwrap();
+}
+
+#[test]
+fn a_root_that_the_outer_one_never_reaches_is_still_scanned() {
+    let workshop = Workshop::new();
+    for place in [".hidden/app", "outer/node_modules/app", "outer/target/app"] {
+        workshop.write(&format!("{place}/Cargo.toml"));
+        workshop.write(&format!("{place}/target/output"));
+    }
+    workshop.write("outer/Cargo.toml");
+    let found = workshop.scan_roots(&[
+        workshop.path(""),
+        workshop.path(".hidden/app"),
+        workshop.path("outer/node_modules/app"),
+        workshop.path("outer/node_modules"),
+    ]);
+    let mut places = found.list_ids();
+    places.sort_unstable();
+    assert_eq!(places.len(), 3, "{places:#?}");
+    assert!(found.is_offered(&workshop, ".hidden/app/target"));
+    assert!(found.is_offered(&workshop, "outer/node_modules/app/target"));
+    assert!(found.is_offered(&workshop, "outer/target"));
+}

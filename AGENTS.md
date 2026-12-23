@@ -59,6 +59,7 @@ Decisions that shape the code, and why:
 | An item is announced unticked, and ticked at the earliest by the `Sized` event, which also brings the reasons found while measuring | Its age, and a change made to its packages, are known only when its files have been read |
 | Deepwash and the programs that wait for it do not make a project "in use" | The shell that starts it stands in the project. Nothing could be removed otherwise |
 | `sysinfo` stays at 0.38 | Later versions need a newer Rust than our minimum |
+| A scanned folder inside another one is reached from the outer one, and starts alone only when the outer walk did not reach it | It would lose the project around it |
 | Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |
 | On macOS `/usr/bin/git` is never started. The Git of the developer tools is started by its own path, or Git counts as missing | That file only hands over to the developer tools, and opens an installation window when they are missing |
 

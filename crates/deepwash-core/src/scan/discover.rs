@@ -1,13 +1,17 @@
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use rayon::{Scope, ThreadPool};
 
 use super::folder::Folder;
+use super::locking::lock;
 use crate::model::CancelToken;
 use crate::platform::{DirEntryMeta, Kind, Mounts, read_dir_meta};
+
+type Root<Context> = (PathBuf, Context);
 
 pub struct NextFolders<Context> {
     pub names: Vec<OsString>,
@@ -25,33 +29,58 @@ pub struct Discovery {
 pub fn discover<Context: Clone + Send + Sync>(
     pool: &ThreadPool,
     mounts: &Mounts,
-    roots: Vec<(PathBuf, Context)>,
+    roots: Vec<Root<Context>>,
     cancel: &CancelToken,
     choose_folders: &FolderChooser<Context>,
 ) -> Discovery {
     let walk = DiscoveryWalk {
         roots: roots.iter().map(|(root, _)| root.clone()).collect(),
+        visited_roots: Mutex::default(),
         mounts,
         cancel,
         choose_folders,
         unreadable_folders: AtomicU64::new(0),
     };
-    let mut started = HashSet::new();
-    pool.scope(|scope| {
-        for (root, context) in roots {
-            if started.insert(root.clone()) {
+    let mut waiting = roots;
+    waiting.sort_by(|(one, _), (other, _)| one.cmp(other));
+    while !waiting.is_empty() {
+        let (outermost, nested) = split_nested(waiting);
+        pool.scope(|scope| {
+            for (root, context) in outermost {
                 let folder = Folder::start(root, mounts);
                 scope.spawn(|scope| walk.visit(folder, context, scope));
             }
-        }
-    });
+        });
+        waiting = nested;
+        let visited = lock(&walk.visited_roots);
+        waiting.retain(|(root, _)| !visited.contains(root));
+    }
     Discovery {
         unreadable_folders: walk.unreadable_folders.into_inner(),
     }
 }
 
+fn split_nested<Context>(
+    sorted_roots: Vec<Root<Context>>,
+) -> (Vec<Root<Context>>, Vec<Root<Context>>) {
+    let mut outermost: Vec<Root<Context>> = Vec::new();
+    let mut nested = Vec::new();
+    for root in sorted_roots {
+        let is_nested = outermost
+            .last()
+            .is_some_and(|(around, _)| root.0.starts_with(around));
+        if is_nested {
+            nested.push(root);
+        } else {
+            outermost.push(root);
+        }
+    }
+    (outermost, nested)
+}
+
 struct DiscoveryWalk<'a, Context> {
     roots: HashSet<PathBuf>,
+    visited_roots: Mutex<HashSet<PathBuf>>,
     mounts: &'a Mounts,
     cancel: &'a CancelToken,
     choose_folders: &'a FolderChooser<'a, Context>,
@@ -66,6 +95,9 @@ impl<Context: Clone + Send + Sync> DiscoveryWalk<'_, Context> {
         if self.cancel.is_cancelled() {
             return;
         }
+        if self.roots.contains(&folder.path) {
+            lock(&self.visited_roots).insert(folder.path.clone());
+        }
         let Some(listing) = self.list(&folder) else {
             return;
         };
@@ -79,10 +111,8 @@ impl<Context: Clone + Send + Sync> DiscoveryWalk<'_, Context> {
                 continue;
             }
             let subfolder = folder.subfolder(&entry.name, self.mounts);
-            if !self.roots.contains(subfolder.path.as_path()) {
-                let context = next.context.clone();
-                scope.spawn(|scope| self.visit(subfolder, context, scope));
-            }
+            let context = next.context.clone();
+            scope.spawn(|scope| self.visit(subfolder, context, scope));
         }
     }
 
