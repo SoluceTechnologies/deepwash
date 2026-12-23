@@ -9,6 +9,7 @@ mod engine_changes;
 mod fake_engine;
 mod fixtures;
 mod journal;
+mod order;
 mod overlaps;
 mod panics;
 mod paths;
