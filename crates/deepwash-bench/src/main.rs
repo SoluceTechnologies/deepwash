@@ -4,7 +4,8 @@ use std::{fs, io};
 
 use clap::{Parser, Subcommand};
 use deepwash_bench::{
-    TreeSpec, compare_with_one_thread, generate, measure_folder, measure_project_scan,
+    TreeSpec, compare_with_one_thread, generate, measure_folder, measure_listing,
+    measure_project_scan,
 };
 
 #[derive(Parser)]
@@ -44,6 +45,11 @@ enum Command {
         threads: Option<usize>,
         #[arg(long, value_parser = parse_positive, default_value = "5")]
         runs: usize,
+    },
+    #[command(about = "Time the ways of listing the folders of a temporary tree")]
+    Listing {
+        #[arg(long, help = "Number of regular files in the temporary tree")]
+        files: u64,
     },
     #[command(
         about = "Compare the parallel walk of a temporary tree with one thread, and fail if it is too slow"
@@ -85,6 +91,10 @@ fn run(command: Command) -> io::Result<()> {
             runs,
         } => {
             println!("{}", measure_project_scan(&path, threads, runs)?);
+            Ok(())
+        }
+        Command::Listing { files } => {
+            println!("{}", measure_listing(files)?);
             Ok(())
         }
         Command::Speedup { files } => {

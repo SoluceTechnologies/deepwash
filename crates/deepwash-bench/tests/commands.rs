@@ -43,3 +43,30 @@ fn speedup_refuses_a_tree_that_is_too_small() {
         .failure()
         .stderr(contains("files must be at least"));
 }
+
+#[test]
+fn listing_prints_each_portable_figure_with_its_unit() {
+    let assert = bench()
+        .args(["listing", "--files", "100"])
+        .assert()
+        .success();
+    let output = String::from_utf8_lossy(&assert.get_output().stdout).into_owned();
+    for label in [
+        "listing by deepwash",
+        "read_dir and symlink_metadata",
+        "names only",
+    ] {
+        let lines: Vec<&str> = output
+            .lines()
+            .filter(|line| line.starts_with(label))
+            .collect();
+        assert_eq!(lines.len(), 2, "{label} in {output}");
+        assert!(lines.iter().all(|line| line.ends_with(" ms")), "{output}");
+    }
+    assert!(output.contains("runs: 5\n"), "{output}");
+    assert_eq!(
+        output.contains("measured on macOS only"),
+        !cfg!(target_os = "macos"),
+        "{output}"
+    );
+}

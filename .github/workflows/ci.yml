@@ -73,6 +73,9 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: cargo test --workspace --locked
       - run: cargo run --release --locked -p deepwash-bench -- speedup --files 200000
+      - name: Time the folder listing of macOS
+        if: always() && runner.os == 'macOS'
+        run: cargo run --release --locked -p deepwash-bench -- listing --files 100000
 
   msrv:
     name: build (Rust 1.90)

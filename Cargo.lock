@@ -192,6 +192,7 @@ dependencies = [
  "assert_cmd",
  "clap",
  "deepwash-core",
+ "libc",
  "predicates",
  "rustix",
  "serde",

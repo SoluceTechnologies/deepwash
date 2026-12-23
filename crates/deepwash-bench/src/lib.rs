@@ -7,6 +7,7 @@ mod generate;
 )]
 mod git;
 mod layout;
+mod listing;
 mod measure;
 mod memory;
 mod platform;
@@ -21,6 +22,7 @@ mod timing;
 mod totals;
 
 pub use generate::generate;
+pub use listing::measure_listing;
 pub use measure::measure_folder;
 pub use project_scan::measure_project_scan;
 pub use spec::{MIN_FILES, TreeSpec, Truth};

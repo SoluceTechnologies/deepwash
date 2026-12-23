@@ -1,8 +1,14 @@
+#[cfg(target_os = "macos")]
+mod macos;
 #[cfg(unix)]
 mod unix;
 #[cfg(windows)]
 mod windows;
 
+#[cfg(target_os = "macos")]
+pub use macos::{
+    ALL_LISTING_ATTRIBUTES, AttributeSet, NAME_AND_TYPE_ATTRIBUTES, read_bulk_entries,
+};
 #[cfg(unix)]
 pub use unix::{
     SizeCounter, add_link_outside_tree, make_readable, make_unreadable, set_modification_time,
