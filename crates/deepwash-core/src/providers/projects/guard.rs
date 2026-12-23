@@ -7,10 +7,10 @@ use super::folder_listing::list_folder;
 use super::git::{GitAnswer, ask_git};
 use super::judge::ProgramsReader;
 use super::objection::{Objection, find_objection};
-use super::project_files::is_project;
+use super::place::Place;
 use super::rule::{Surroundings, is_tagged_cache};
 use super::rule_table::TAGGED_CACHE;
-use crate::exec::{find_repository, read_other_programs};
+use crate::exec::read_other_programs;
 use crate::model::{CancelToken, Item, Target};
 use crate::platform::{DirEntryMeta, Kind, metadata};
 use crate::safety::Guard;
@@ -23,33 +23,28 @@ pub struct ProjectGuard {
 
 impl Guard for ProjectGuard {
     fn still_ok(&self, item: &Item) -> Result<(), String> {
-        match &item.target {
-            Target::Path { path, root, .. } => self
-                .check(path, root, &read_other_programs)
-                .map_err(|objection| objection.to_string()),
-            Target::Docker { .. } => Err(Objection::NoMarker.to_string()),
-        }
+        self.check(item, &read_other_programs)
+            .map_err(|objection| objection.to_string())
     }
 }
 
 impl ProjectGuard {
     pub(super) fn check(
         &self,
-        path: &Path,
-        root: &Path,
+        item: &Item,
         read_programs: ProgramsReader,
     ) -> Result<(), Objection> {
+        let Target::Path { path, root, .. } = &item.target else {
+            return Err(Objection::NoMarker);
+        };
         let folder = path.parent().ok_or(Objection::NoMarker)?;
-        let repository = find_repository(folder);
+        let place = Place::reach(folder, root).map_err(explain_unreadable)?;
         let candidate = self
-            .examine(path, folder, root, repository.as_deref())
-            .map_err(|error| Objection::Unreadable(error.to_string()))?
+            .examine(path, folder, &place)
+            .map_err(explain_unreadable)?
             .ok_or(Objection::NoMarker)?;
-        for answer in ask_git(
-            repository.as_deref(),
-            slice::from_ref(&candidate),
-            &self.cancel,
-        ) {
+        let repository = place.destination.find_repository();
+        for answer in ask_git(repository, slice::from_ref(&candidate), &self.cancel) {
             if let GitAnswer::Unknown(reason) = answer {
                 return Err(Objection::GitSilent(reason));
             }
@@ -64,23 +59,16 @@ impl ProjectGuard {
         }
     }
 
-    fn examine(
-        &self,
-        path: &Path,
-        folder: &Path,
-        root: &Path,
-        repository: Option<&Path>,
-    ) -> io::Result<Option<Candidate>> {
+    fn examine(&self, path: &Path, folder: &Path, place: &Place) -> io::Result<Option<Candidate>> {
         let entry = DirEntryMeta {
             name: path.file_name().unwrap_or_default().to_os_string(),
             meta: metadata(path)?,
         };
         let listing = list_folder(folder)?;
-        let project = find_project(folder, root, repository)?;
         let surroundings = Surroundings {
             folder,
             listing: &listing,
-            is_in_project: project.is_some(),
+            is_in_project: place.project.is_some(),
         };
         let rule = match surroundings.find_rule(&entry, &self.extra_names) {
             Some(rule) => rule,
@@ -89,31 +77,13 @@ impl ProjectGuard {
             }
             None => return Ok(None),
         };
+        let path = path.to_path_buf();
         Ok(Some(Candidate::new(
-            path.to_path_buf(),
-            entry.meta,
-            rule,
-            &listing,
-            root.into(),
-            project.map(Into::into),
+            path, entry.meta, rule, &listing, place,
         )))
     }
 }
 
-fn find_project<'a>(
-    folder: &'a Path,
-    root: &Path,
-    repository: Option<&Path>,
-) -> io::Result<Option<&'a Path>> {
-    let mut outermost = None;
-    for ancestor in folder.ancestors() {
-        let is_outside_repository = repository.is_some_and(|limit| !ancestor.starts_with(limit));
-        if !ancestor.starts_with(root) || is_outside_repository {
-            break;
-        }
-        if is_project(&list_folder(ancestor)?) {
-            outermost = Some(ancestor);
-        }
-    }
-    Ok(outermost)
+fn explain_unreadable(error: io::Error) -> Objection {
+    Objection::Unreadable(error.to_string())
 }

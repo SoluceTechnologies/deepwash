@@ -82,11 +82,14 @@ impl Workshop {
     }
 
     pub fn ask_guard(&self, item: &Item) -> Result<(), String> {
-        let guard = ProjectGuard {
+        self.guard().still_ok(item)
+    }
+
+    pub fn guard(&self) -> ProjectGuard {
+        ProjectGuard {
             extra_names: self.extra_names.clone(),
             cancel: CancelToken::new(),
-        };
-        guard.still_ok(item)
+        }
     }
 }
 

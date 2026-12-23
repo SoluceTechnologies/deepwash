@@ -1,4 +1,3 @@
-use std::path::Path;
 use std::sync::mpsc;
 
 use super::fixtures::Workshop;
@@ -19,17 +18,13 @@ fn a_folder_reached_by_two_paths_is_reported_once() {
     workshop.write("app/Cargo.toml");
     workshop.write("app/target/output");
     let listing = list_folder(&workshop.path("app")).unwrap();
-    let place = Place {
-        root: workshop.path("").into(),
-        project: None,
-        repository: None,
-    };
     let (sender, batches) = mpsc::channel();
-    let survey = Survey::new(&workshop.home, &[], sender);
+    let place = Place::start(&workshop.path(""), None, sender);
+    let survey = Survey::new(&workshop.home, &[]);
     for path in [workshop.path("app"), workshop.path("same-folder-elsewhere")] {
         survey.visit(&path, &listing, &place);
     }
-    drop(survey);
+    drop(place);
     assert_eq!(batches.iter().count(), 1);
 }
 
@@ -66,6 +61,6 @@ fn git_cannot_vouch_for_a_folder_outside_the_repository() {
 fn describe_candidate(workshop: &Workshop, relative: &str) -> Candidate {
     let path = workshop.path(relative);
     let meta = metadata(&path).unwrap();
-    let root: &Path = &workshop.home;
-    Candidate::new(path, meta, &RULES[0], &[], root.into(), None)
+    let place = Place::start(&workshop.home, None, mpsc::channel().0);
+    Candidate::new(path, meta, &RULES[0], &[], &place)
 }

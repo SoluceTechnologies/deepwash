@@ -14,5 +14,6 @@ mod roots;
 mod scanning;
 mod survey;
 mod without_git;
+mod workspaces;
 #[cfg(unix)]
 mod wrapped_git;

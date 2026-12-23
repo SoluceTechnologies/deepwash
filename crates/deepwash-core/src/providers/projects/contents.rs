@@ -28,7 +28,7 @@ pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToke
     let installed_at = find_installation_time(candidate);
     let holds_repository = AtomicBool::new(false);
     let changed_since_installation = AtomicBool::new(false);
-    let measured = walker.inspect(
+    let mut measured = walker.inspect(
         &candidate.path,
         walker.mounts(),
         cancel,
@@ -41,11 +41,12 @@ pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToke
             }
             let is_newer = entry.meta.kind == Kind::File
                 && installed_at.is_some_and(|installed_at| entry.meta.modified > installed_at);
-            if is_newer && is_in_a_package(&candidate.path, folder) {
+            if is_newer && is_installed_content(&candidate.path, &folder.join(&entry.name)) {
                 changed_since_installation.store(true, Ordering::Relaxed);
             }
         },
     );
+    measured.newest = measured.newest.or(installed_at);
     let installation = if candidate.rule.install_records.is_empty() {
         Installation::NotApplicable
     } else if installed_at.is_none() {
@@ -63,24 +64,28 @@ pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToke
 }
 
 fn find_installation_time(candidate: &Candidate) -> Option<SystemTime> {
+    let folder = match &candidate.workspace {
+        Some(workspace) => workspace.join(candidate.path.file_name()?),
+        None => candidate.path.clone(),
+    };
     let records = candidate.rule.install_records.iter();
     records
-        .filter_map(|name| metadata(&candidate.path.join(name)).ok())
+        .filter_map(|name| metadata(&folder.join(name)).ok())
         .filter(|record| record.kind == Kind::File)
         .map(|record| record.modified)
         .max()
 }
 
-fn is_in_a_package(modules: &Path, folder: &Path) -> bool {
-    let Ok(inside) = folder.strip_prefix(modules) else {
+fn is_installed_content(packages: &Path, file: &Path) -> bool {
+    let Ok(inside) = file.strip_prefix(packages) else {
         return true;
     };
     let mut steps = inside.iter();
     let Some(first) = steps.next() else {
-        return false;
+        return true;
     };
     if PACKAGE_STORES.iter().any(|store| first == *store) {
-        return steps.next().is_some();
+        return steps.count() > 1;
     }
     !first.as_encoded_bytes().starts_with(b".")
 }

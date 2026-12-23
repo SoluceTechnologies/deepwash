@@ -18,6 +18,7 @@ mod roots;
 mod rule;
 mod rule_table;
 mod survey;
+mod workspaces;
 
 pub use guard::ProjectGuard;
 pub use provider::Projects;

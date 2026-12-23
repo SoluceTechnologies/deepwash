@@ -49,7 +49,8 @@ impl Projects {
         let (batch_sender, batches) = mpsc::channel();
         let (offered_sender, offered) = mpsc::channel();
         let starts = prepare_roots(&self.roots, &home, &batch_sender, &note);
-        let survey = Survey::new(&home, &self.extra_names, batch_sender);
+        drop(batch_sender);
+        let survey = Survey::new(&home, &self.extra_names);
         let judge = Judge {
             walker: &self.walker,
             cancel,
@@ -77,7 +78,6 @@ impl Projects {
                 .discover(starts, cancel, &|folder, listing, place| {
                     survey.visit(folder, listing, place)
                 });
-            drop(survey);
             judge.judge_until_the_end(&offered_sender);
             drop(offered_sender);
             judge.measure_until_the_end();

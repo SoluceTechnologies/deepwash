@@ -1,11 +1,10 @@
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Mutex;
-use std::sync::mpsc::Sender;
 
 use super::candidate::Candidate;
 use super::installed_software::{is_environment, is_installed_software, may_hold_projects};
-use super::place::{Batch, Place, is_repository};
+use super::place::{Place, is_repository};
 use super::rule::{Rule, Surroundings, is_tagged_cache};
 use super::rule_table::TAGGED_CACHE;
 use crate::model::FileIdentity;
@@ -16,16 +15,14 @@ use crate::scan::locking::lock;
 pub struct Survey<'a> {
     home: &'a Path,
     extra_names: &'a [String],
-    batches: Sender<Batch>,
     seen: Mutex<HashSet<FileIdentity>>,
 }
 
 impl<'a> Survey<'a> {
-    pub fn new(home: &'a Path, extra_names: &'a [String], batches: Sender<Batch>) -> Self {
+    pub fn new(home: &'a Path, extra_names: &'a [String]) -> Self {
         Self {
             home,
             extra_names,
-            batches,
             seen: Mutex::default(),
         }
     }
@@ -38,7 +35,7 @@ impl<'a> Survey<'a> {
     ) -> NextFolders<Place> {
         let mut next = NextFolders {
             names: Vec::new(),
-            context: outside.enter(folder, listing, &self.batches),
+            context: outside.enter(folder, listing),
         };
         if *folder != *outside.root && !is_repository(listing) && is_tagged_cache(folder, listing) {
             if let Ok(meta) = metadata(folder) {
@@ -79,22 +76,7 @@ impl<'a> Survey<'a> {
         if !lock(&self.seen).insert(meta.identity) {
             return;
         }
-        let candidate = Candidate::new(
-            path.to_path_buf(),
-            meta,
-            rule,
-            listing_beside,
-            place.root.clone(),
-            place.project.clone(),
-        );
-        match &place.repository {
-            Some(repository) => repository.add(candidate),
-            None => {
-                let _ = self.batches.send(Batch {
-                    repository: None,
-                    candidates: vec![candidate],
-                });
-            }
-        }
+        let candidate = Candidate::new(path.to_path_buf(), meta, rule, listing_beside, place);
+        place.destination.receive(candidate);
     }
 }

@@ -91,3 +91,12 @@ fn packages_without_a_lock_file_are_unticked() {
     workshop.write("app/node_modules/.package-lock.json");
     assert!(find_reason(&workshop).unwrap().contains("no lock file"));
 }
+
+#[test]
+fn a_file_placed_beside_the_packages_is_a_change() {
+    let workshop = Workshop::new();
+    write_installed_project(&workshop, ".package-lock.json");
+    set_age(&workshop.write("app/node_modules/helper.js"), 10);
+    let reason = find_reason(&workshop);
+    assert!(reason.is_some_and(|reason| reason.contains("after the last install")));
+}

@@ -2,8 +2,7 @@ use std::fs;
 
 use super::fixtures::Workshop;
 use super::programs::WaitingProgram;
-use crate::model::Item;
-use crate::providers::projects::ProjectGuard;
+use crate::model::{Item, Target};
 use crate::providers::projects::objection::Objection;
 
 fn write_repository(workshop: &Workshop) {
@@ -41,10 +40,8 @@ fn a_folder_no_longer_ignored_refuses_the_removal() {
     let workshop = Workshop::new();
     write_repository(&workshop);
     let dist = find_item(&workshop, "app/dist");
-    let next = find_item(&workshop, "app/.next");
     workshop.write_text("app/.gitignore", "");
     assert_refused(&workshop, &dist, "does not ignore");
-    workshop.ask_guard(&next).unwrap();
 }
 
 #[test]
@@ -115,8 +112,8 @@ fn a_folder_that_is_gone_or_replaced_by_a_file_is_refused() {
 fn unknown_running_programs_refuse_the_removal() {
     let workshop = Workshop::new();
     write_repository(&workshop);
-    let refusal =
-        ProjectGuard::default().check(&workshop.path("app/.next"), &workshop.path(""), &|| None);
+    let item = find_item(&workshop, "app/.next");
+    let refusal = workshop.guard().check(&item, &|| None);
     assert_eq!(refusal, Err(Objection::ProgramsUnknown));
 }
 
@@ -125,16 +122,17 @@ fn a_project_above_the_scanned_folder_or_the_repository_does_not_count() {
     let workshop = Workshop::new();
     workshop.write("pyproject.toml");
     workshop.write("scripts/tools/__pycache__/module.pyc");
-    let item = find_item(&workshop, "scripts/tools/__pycache__");
+    let mut item = find_item(&workshop, "scripts/tools/__pycache__");
     let found = workshop.scan_roots(&[workshop.path("scripts")]);
     assert!(found.items.is_empty(), "{:#?}", found.list_ids());
-    let refusal = ProjectGuard::default().check(
-        &workshop.path("scripts/tools/__pycache__"),
-        &workshop.path("scripts"),
-        &|| None,
-    );
-    assert_eq!(refusal, Err(Objection::NoMarker));
     workshop.start_repository("scripts", "");
     assert!(workshop.scan().items.is_empty());
+    assert_refused(&workshop, &item, "nothing shows any more");
+    std::fs::remove_dir_all(workshop.path("scripts/.git")).unwrap();
+    workshop.ask_guard(&item).unwrap();
+    let Target::Path { root, .. } = &mut item.target else {
+        panic!("{item:?}");
+    };
+    *root = workshop.path("scripts");
     assert_refused(&workshop, &item, "nothing shows any more");
 }

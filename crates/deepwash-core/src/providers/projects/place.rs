@@ -1,9 +1,13 @@
+use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 
 use super::candidate::Candidate;
+use super::folder_listing::list_folder;
 use super::project_files::is_project;
+use super::workspaces::Workspaces;
+use crate::exec::find_repository;
 use crate::platform::DirEntryMeta;
 use crate::scan::locking::lock;
 
@@ -18,25 +22,80 @@ pub struct Batch {
 pub struct Place {
     pub root: Arc<Path>,
     pub project: Option<Arc<Path>>,
+    pub workspaces: Workspaces,
+    pub destination: Destination,
+}
+
+#[derive(Clone)]
+pub struct Destination {
     pub repository: Option<Arc<OpenRepository>>,
+    batches: Sender<Batch>,
 }
 
 impl Place {
-    pub fn enter(&self, folder: &Path, listing: &[DirEntryMeta], batches: &Sender<Batch>) -> Self {
+    pub fn start(
+        root: &Path,
+        repository: Option<Arc<OpenRepository>>,
+        batches: Sender<Batch>,
+    ) -> Self {
+        Self {
+            root: root.into(),
+            project: None,
+            workspaces: Workspaces::default(),
+            destination: Destination {
+                repository,
+                batches,
+            },
+        }
+    }
+
+    pub fn reach(folder: &Path, root: &Path) -> io::Result<Self> {
+        let batches = mpsc::channel().0;
+        let repository =
+            find_repository(root).map(|folder| OpenRepository::new(folder, batches.clone()));
+        let mut place = Self::start(root, repository, batches);
+        let mut steps: Vec<&Path> = folder
+            .ancestors()
+            .take_while(|step| step.starts_with(root))
+            .collect();
+        while let Some(step) = steps.pop() {
+            place = place.enter(step, &list_folder(step)?);
+        }
+        Ok(place)
+    }
+
+    pub fn enter(&self, folder: &Path, listing: &[DirEntryMeta]) -> Self {
         let mut place = self.clone();
-        if is_repository(listing) && !self.is_in_repository(folder) {
-            place.repository = Some(OpenRepository::new(folder.to_path_buf(), batches.clone()));
+        let destination = &mut place.destination;
+        if is_repository(listing) && destination.find_repository() != Some(folder) {
+            let batches = destination.batches.clone();
+            destination.repository = Some(OpenRepository::new(folder.to_path_buf(), batches));
             place.project = None;
+            place.workspaces = Workspaces::default();
         }
         if place.project.is_none() && is_project(listing) {
             place.project = Some(folder.into());
         }
+        place.workspaces.enter(folder, listing);
         place
     }
+}
 
-    fn is_in_repository(&self, folder: &Path) -> bool {
+impl Destination {
+    pub fn find_repository(&self) -> Option<&Path> {
         let repository = self.repository.as_ref();
-        repository.is_some_and(|repository| repository.folder == folder)
+        repository.map(|repository| repository.folder.as_path())
+    }
+
+    pub fn receive(&self, candidate: Candidate) {
+        if let Some(repository) = &self.repository {
+            lock(&repository.candidates).push(candidate);
+        } else {
+            let _ = self.batches.send(Batch {
+                repository: None,
+                candidates: vec![candidate],
+            });
+        }
     }
 }
 
@@ -57,10 +116,6 @@ impl OpenRepository {
             candidates: Mutex::default(),
             batches,
         })
-    }
-
-    pub fn add(&self, candidate: Candidate) {
-        lock(&self.candidates).push(candidate);
     }
 }
 

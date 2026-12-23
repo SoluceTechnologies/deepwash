@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::file_names::holds_any;
+use super::place::Place;
 use super::rule::Rule;
 use crate::model::Risk;
 use crate::platform::{DirEntryMeta, Meta};
@@ -12,6 +13,7 @@ pub struct Candidate {
     pub project: Arc<Path>,
     pub rule: &'static Rule,
     pub meta: Meta,
+    pub workspace: Option<Arc<Path>>,
     pub lacks_lock_file: bool,
 }
 
@@ -21,19 +23,23 @@ impl Candidate {
         meta: Meta,
         rule: &'static Rule,
         listing_beside: &[DirEntryMeta],
-        root: Arc<Path>,
-        project: Option<Arc<Path>>,
+        place: &Place,
     ) -> Self {
-        let project = project.unwrap_or_else(|| path.parent().unwrap_or(&path).into());
-        Self {
-            lacks_lock_file: !rule.lock_files.is_empty()
-                && !holds_any(listing_beside, rule.lock_files),
+        let around = || path.parent().unwrap_or(&path).into();
+        let mut candidate = Self {
+            project: place.project.clone().unwrap_or_else(around),
             path,
-            root,
-            project,
+            root: place.root.clone(),
             rule,
             meta,
+            workspace: None,
+            lacks_lock_file: false,
+        };
+        if !rule.lock_files.is_empty() && !holds_any(listing_beside, rule.lock_files) {
+            candidate.workspace = place.workspaces.find_around(&candidate, listing_beside);
+            candidate.lacks_lock_file = candidate.workspace.is_none();
         }
+        candidate
     }
 
     pub fn risk(&self) -> Risk {
