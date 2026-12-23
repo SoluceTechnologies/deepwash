@@ -22,7 +22,7 @@ provider -> Plan -> Selection -> safety gate -> exec -> journal
 
 - A **provider** scans one domain (projects, containers) and sends items as it finds them. It cannot remove anything.
 - The **plan** is the single source for the terminal interface, the text output and the JSON output. None of them computes its own list.
-- The **selection** holds the ticked items. A ticked item is always available, and everything that blocks it is ticked too.
+- The **selection** holds the ticked items. A ticked item is always available, and everything that blocks it is ticked too. Each tick keeps the target that was shown: an identifier alone never decides a removal, so an item whose target changed, or an identifier present several times, is refused.
 - The **safety gate** checks each item again right before its removal: path, identity, mounts, owner, keep list, guards.
 - The gate then walks the whole item (`check_contents`): fresh size, and refusal of a protected name, another filesystem, a Btrfs subvolume, a mount or anything unreadable at any depth. Only folders are compared by device, because a layered filesystem gives its files other device numbers.
 - **exec** removes only what the gate has cleared, and writes to the journal before and after.

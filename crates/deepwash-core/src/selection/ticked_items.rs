@@ -1,15 +1,15 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ops::Add;
 
 use super::SelectionError;
 use super::lookup::find_item;
 use super::refusal::explain_refusal;
 use super::tickable::select_tickable;
-use crate::model::{Item, Plan, Risk, Size};
+use crate::model::{Item, Plan, Risk, Size, Target};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Selection {
-    pub(super) ticked_ids: HashSet<String>,
+    pub(super) ticked_targets: HashMap<String, Target>,
 }
 
 impl Selection {
@@ -21,38 +21,38 @@ impl Selection {
             .map(|item| item.id.as_str())
             .collect();
         Self {
-            ticked_ids: select_tickable(plan, &requested_ids),
+            ticked_targets: select_tickable(plan, &requested_ids),
         }
     }
 
     pub fn toggle(&mut self, plan: &Plan, id: &str) -> Result<bool, SelectionError> {
         let item = find_item(plan, id)?;
-        let mut requested_ids = self.collect_ticked_ids();
+        let mut requested_ids = self.collect_ticked_ids(plan);
         let should_tick = !requested_ids.remove(id);
         if should_tick {
             requested_ids.insert(id);
         }
-        let ticked_ids = select_tickable(plan, &requested_ids);
-        if should_tick && !ticked_ids.contains(id) {
-            return Err(explain_refusal(plan, item, &ticked_ids));
+        let ticked_targets = select_tickable(plan, &requested_ids);
+        if should_tick && !ticked_targets.contains_key(id) {
+            return Err(explain_refusal(plan, item, &ticked_targets));
         }
-        self.ticked_ids = ticked_ids;
+        self.ticked_targets = ticked_targets;
         Ok(should_tick)
     }
 
     pub fn select_all(&mut self, plan: &Plan) {
-        let mut requested_ids = self.collect_ticked_ids();
+        let mut requested_ids = self.collect_ticked_ids(plan);
         requested_ids.extend(
             plan.items
                 .iter()
                 .filter(|item| item.risk != Risk::Data)
                 .map(|item| item.id.as_str()),
         );
-        self.ticked_ids = select_tickable(plan, &requested_ids);
+        self.ticked_targets = select_tickable(plan, &requested_ids);
     }
 
     pub fn clear(&mut self) {
-        self.ticked_ids.clear();
+        self.ticked_targets.clear();
     }
 
     pub fn apply_flags(
@@ -64,23 +64,31 @@ impl Selection {
         for id in select.iter().chain(exclude) {
             find_item(plan, id)?;
         }
-        let mut requested_ids = self.collect_ticked_ids();
+        let mut requested_ids = self.collect_ticked_ids(plan);
         requested_ids.extend(select.iter().map(String::as_str));
         for id in exclude {
             requested_ids.remove(id.as_str());
         }
-        let ticked_ids = select_tickable(plan, &requested_ids);
+        let ticked_targets = select_tickable(plan, &requested_ids);
         let mut named_ids = select.iter().filter(|id| !exclude.contains(id));
-        if let Some(refused_id) = named_ids.find(|id| !ticked_ids.contains(*id)) {
+        if let Some(refused_id) = named_ids.find(|id| !ticked_targets.contains_key(*id)) {
             let refused_item = find_item(plan, refused_id)?;
-            return Err(explain_refusal(plan, refused_item, &ticked_ids));
+            return Err(explain_refusal(plan, refused_item, &ticked_targets));
         }
-        self.ticked_ids = ticked_ids;
+        self.ticked_targets = ticked_targets;
         Ok(())
     }
 
     pub fn contains(&self, id: &str) -> bool {
-        self.ticked_ids.contains(id)
+        self.ticked_targets.contains_key(id)
+    }
+
+    pub fn holds(&self, item: &Item) -> bool {
+        self.ticked_targets.get(&item.id) == Some(&item.target)
+    }
+
+    pub(crate) fn iterate_ticked_ids(&self) -> impl Iterator<Item = &str> {
+        self.ticked_targets.keys().map(String::as_str)
     }
 
     pub fn total(&self, plan: &Plan) -> Size {
@@ -95,11 +103,13 @@ impl Selection {
             .any(|item| item.risk == Risk::Data)
     }
 
-    fn collect_ticked_ids(&self) -> HashSet<&str> {
-        self.ticked_ids.iter().map(String::as_str).collect()
+    fn collect_ticked_ids<'a>(&self, plan: &'a Plan) -> HashSet<&'a str> {
+        self.iterate_ticked_items(plan)
+            .map(|item| item.id.as_str())
+            .collect()
     }
 
     fn iterate_ticked_items<'a>(&self, plan: &'a Plan) -> impl Iterator<Item = &'a Item> {
-        plan.items.iter().filter(|item| self.contains(&item.id))
+        plan.items.iter().filter(|item| self.holds(item))
     }
 }

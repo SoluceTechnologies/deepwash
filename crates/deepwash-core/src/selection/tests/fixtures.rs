@@ -50,7 +50,7 @@ pub fn to_ids(names: &[&str]) -> Vec<String> {
 }
 
 pub fn list_ticked_ids(selection: &Selection) -> Vec<&str> {
-    let mut ticked_ids: Vec<&str> = selection.ticked_ids.iter().map(String::as_str).collect();
+    let mut ticked_ids: Vec<&str> = selection.iterate_ticked_ids().collect();
     ticked_ids.sort_unstable();
     ticked_ids
 }

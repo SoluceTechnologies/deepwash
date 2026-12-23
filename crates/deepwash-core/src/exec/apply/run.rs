@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use super::choice::Choice;
 use super::engine_items::{EngineAccess, remove_engine_items};
 use super::free_space::TouchedVolumes;
 use super::path_items::remove_path_items;
@@ -31,13 +32,16 @@ pub(super) fn apply_through(
 ) -> Result<Report, ApplyError> {
     let settings = &context.loaded.config;
     let walker = Walker::new(settings.threads, gate.mounts())?;
-    let (path_items, engine_items): (Vec<&Item>, Vec<&Item>) = plan
-        .items
-        .iter()
-        .filter(|item| selection.contains(&item.id))
+    let choice = Choice::read(plan, selection);
+    let (path_items, engine_items): (Vec<&Item>, Vec<&Item>) = choice
+        .accepted
+        .into_iter()
         .partition(|item| matches!(item.target, Target::Path { .. }));
     let volumes = TouchedVolumes::observe(&path_items);
     let recorder = Recorder::new(context.journal, context.cancel, context.events);
+    for (id, reason) in choice.refused {
+        recorder.skip(id, reason);
+    }
     remove_path_items(&path_items, gate, &walker, &recorder);
     let access = EngineAccess {
         engine: context.engine,

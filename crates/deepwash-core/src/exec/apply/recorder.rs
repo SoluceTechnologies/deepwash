@@ -32,10 +32,10 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
     pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<u64, Outcome>) {
         if self.cancel.is_cancelled() {
             lock(&self.report).cancelled = true;
-            return self.skip(item, "the run was cancelled before it started");
+            return self.skip(&item.id, "the run was cancelled before it started");
         }
         if let Err(reason) = self.write_begin(item) {
-            return self.finish(item, Outcome::Failed(reason), 0);
+            return self.finish(&item.id, Outcome::Failed(reason), 0);
         }
         self.send(ApplyEvent::Started(item.id.clone()));
         let (outcome, bytes) = match remove() {
@@ -43,7 +43,7 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
             Err(outcome) => (outcome, 0),
         };
         self.write_end(item, &outcome, bytes);
-        self.finish(item, outcome, bytes);
+        self.finish(&item.id, outcome, bytes);
     }
 
     fn write_begin(&self, item: &Item) -> Result<(), String> {
@@ -63,8 +63,8 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         }
     }
 
-    pub fn skip(&self, item: &Item, reason: &str) {
-        self.finish(item, Outcome::Skipped(reason.to_string()), 0);
+    pub fn skip(&self, id: &str, reason: &str) {
+        self.finish(id, Outcome::Skipped(reason.to_string()), 0);
     }
 
     pub fn conclude(self, free_space_gain: Option<i64>) -> Report {
@@ -75,10 +75,10 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         }
     }
 
-    fn finish(&self, item: &Item, outcome: Outcome, bytes: u64) {
+    fn finish(&self, id: &str, outcome: Outcome, bytes: u64) {
         lock(&self.report).count(&outcome, bytes);
         self.send(ApplyEvent::Finished {
-            id: item.id.clone(),
+            id: id.to_string(),
             outcome,
             bytes,
         });

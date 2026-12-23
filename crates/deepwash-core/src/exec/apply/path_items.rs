@@ -22,7 +22,7 @@ pub fn remove_path_items(items: &[&Item], gate: &Gate, walker: &Walker, recorder
                 return;
             };
             match places.explain_overlap(index) {
-                Some(reason) => recorder.skip(item, &reason),
+                Some(reason) => recorder.skip(&item.id, &reason),
                 None => recorder.process(item, || remove_path_item(item, gate, walker)),
             }
         }

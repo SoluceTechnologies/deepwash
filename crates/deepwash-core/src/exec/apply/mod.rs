@@ -1,3 +1,4 @@
+mod choice;
 mod context;
 mod engine_items;
 mod error;

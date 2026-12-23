@@ -1,14 +1,14 @@
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use super::SelectionError;
 use super::lookup::find_item;
-use crate::model::{Item, Plan, State};
+use crate::model::{Item, Plan, State, Target};
 use crate::sanitize::clean_text;
 
 pub(super) fn explain_refusal(
     plan: &Plan,
     item: &Item,
-    ticked_ids: &HashSet<String>,
+    ticked_targets: &HashMap<String, Target>,
 ) -> SelectionError {
     let label = clean_text(item.label.as_ref());
     if let State::Protected(reason) | State::Skipped(reason) = &item.state {
@@ -18,7 +18,7 @@ pub(super) fn explain_refusal(
     let blockers = item
         .blocked_by
         .iter()
-        .filter(|id| !ticked_ids.contains(*id))
+        .filter(|id| !ticked_targets.contains_key(*id))
         .map(|id| {
             let name = find_item(plan, id).map_or(id, |blocker| &blocker.label);
             clean_text(name.as_ref())
