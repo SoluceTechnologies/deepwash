@@ -55,7 +55,7 @@ impl Workshop {
         self.home
             .create_file(&format!("projects/{name}/src/main.rs"));
         self.home
-            .create_file(&format!("projects/{name}/target/debug/app"));
+            .create_large_file(&format!("projects/{name}/target/debug/app"));
         let target = self.target(name);
         self.add_folder(name, &target);
         target

@@ -1,5 +1,4 @@
 use std::fs;
-use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 use super::fixtures::Project;
@@ -36,7 +35,23 @@ impl Precious {
 
 pub fn replace_by_link(path: &Path, target: &Path) {
     fs::rename(path, path.with_file_name("moved-away")).unwrap();
-    symlink(target, path).unwrap();
+    link_folder(path, target);
+}
+
+#[cfg(unix)]
+pub fn link_folder(link: &Path, target: &Path) {
+    std::os::unix::fs::symlink(target, link).unwrap();
+}
+
+#[cfg(windows)]
+pub fn link_folder(link: &Path, target: &Path) {
+    let use_backslashes = |path: &Path| path.to_str().unwrap().replace('/', r"\");
+    let status = std::process::Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .args([link, target].map(use_backslashes))
+        .status()
+        .unwrap();
+    assert!(status.success());
 }
 
 pub fn remove_with_interference(

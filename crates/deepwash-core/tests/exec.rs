@@ -82,6 +82,7 @@ fn the_public_entry_opens_the_gate_and_removes_only_what_is_ticked() {
     fs::create_dir(&home).unwrap();
     let source = create_file(home.join("projects/app/src/main.rs"));
     let built = create_file(home.join("projects/app/target/debug/app"));
+    fs::write(&built, vec![1; 10_000]).unwrap();
     let unticked = create_file(home.join("projects/other/target/debug/app"));
     let kept = create_file(home.join("projects/kept/target/debug/app"));
     let dirs = place_folders_in(home.clone());

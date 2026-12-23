@@ -1,26 +1,18 @@
 use std::fs;
-use std::path::Path;
-use std::process::Command;
+use std::os::windows::fs::{symlink_dir, symlink_file};
+
+use windows::Win32::Foundation::ERROR_PRIVILEGE_NOT_HELD;
 
 use super::fixtures::{Project, exists};
-use crate::exec::removal::race::{Step, interfere};
+use super::interference::link_folder;
 use crate::exec::removal::remove_path;
 use crate::model::Method;
-
-fn create_junction(link: &Path, target: &Path) {
-    let status = Command::new("cmd")
-        .args(["/c", "mklink", "/J"])
-        .args([link, target])
-        .status()
-        .unwrap();
-    assert!(status.success());
-}
 
 #[test]
 fn a_junction_inside_goes_and_its_target_stays() {
     let project = Project::new();
     let precious = project.home.create_file("precious/file");
-    create_junction(
+    link_folder(
         &project.target.join("debug").join("junction"),
         precious.parent().unwrap(),
     );
@@ -34,7 +26,7 @@ fn an_item_that_is_a_junction_goes_and_its_target_stays() {
     let project = Project::new();
     let precious = project.home.create_file("precious/file");
     let junction = project.home.path("projects/app").join("build");
-    create_junction(&junction, precious.parent().unwrap());
+    link_folder(&junction, precious.parent().unwrap());
     remove_path(project.clear(&junction, Method::Delete)).unwrap();
     assert!(!exists(&junction));
     assert!(exists(&precious));
@@ -70,50 +62,24 @@ fn an_item_with_an_odd_twin_leaves_the_twin_alone() {
 }
 
 #[test]
-fn a_parent_cannot_be_swapped_while_the_item_is_being_removed() {
+fn symbolic_links_inside_go_and_their_targets_stay() {
     let project = Project::new();
-    let precious = project.home.create_file("precious/target/debug/app");
-    let parent = project.home.path("projects/app");
-    let outside = project.home.path("precious");
-    let cleared = project.clear_target();
-    let (outcome, happened) = interfere(
-        move |step| {
-            if step == Step::EnteringSubfolder
-                && fs::rename(&parent, parent.with_file_name("moved-away")).is_ok()
-            {
-                create_junction(&parent, &outside);
-            }
-        },
-        || remove_path(cleared),
-    );
-    assert!(happened.contains(&Step::EnteringSubfolder));
-    outcome.unwrap();
-    assert!(exists(&precious));
-}
-
-#[test]
-fn a_subfolder_replaced_by_a_junction_loses_the_junction_only() {
-    let project = Project::new();
-    let precious = project.home.create_file("precious/app");
-    let outside = precious.parent().unwrap().to_path_buf();
-    let kept = project.home.create_folder("projects/app/kept");
-    let (target, moved) = (project.target.clone(), kept.clone());
-    let cleared = project.clear_target();
-    let mut has_changed = false;
-    let (outcome, _) = interfere(
-        move |step| {
-            if step == Step::EnteringSubfolder && !has_changed {
-                has_changed = true;
-                for name in ["debug", "release", "empty"] {
-                    fs::rename(target.join(name), moved.join(name)).unwrap();
-                    create_junction(&target.join(name), &outside);
-                }
-            }
-        },
-        || remove_path(cleared),
-    );
-    outcome.unwrap();
+    let file = project.home.create_file("documents/letter");
+    let photo = project.home.create_file("photos/first.jpg");
+    let inside = |name: &str| project.target.join("debug").join(name);
+    let missing_privilege = ERROR_PRIVILEGE_NOT_HELD.0.cast_signed();
+    match symlink_file(&file, inside("file-link")) {
+        Err(error) if error.raw_os_error() == Some(missing_privilege) => {
+            println!("NOT RUN: this account cannot create symbolic links");
+            return;
+        }
+        outcome => outcome.unwrap(),
+    }
+    symlink_dir(photo.parent().unwrap(), inside("folder-link")).unwrap();
+    symlink_dir("..", inside("loop")).unwrap();
+    symlink_file("nowhere", inside("dangling")).unwrap();
+    project.remove_target().unwrap();
     assert!(!exists(&project.target));
-    assert!(exists(&precious));
-    assert!(exists(&kept.join("debug").join("app")));
+    assert_eq!(fs::read_to_string(&file).unwrap(), "content");
+    assert_eq!(fs::read_to_string(&photo).unwrap(), "content");
 }
