@@ -3,7 +3,7 @@ use crate::model::{Item, Selection, State};
 
 #[test]
 fn unknown_id_in_select_flag_is_an_error() {
-    let plan = build_plan([build_item("a"), build_preselected_item("p")]);
+    let plan = build_plan([build_item("a"), build_preselected_item("preselected")]);
     let mut selection = Selection::preselected(&plan);
     let before = selection.clone();
     for (select, exclude) in [(&["a", "nope"][..], &[][..]), (&["a"], &["nope"])] {

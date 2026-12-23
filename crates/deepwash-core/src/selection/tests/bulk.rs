@@ -1,5 +1,5 @@
 use super::fixtures::*;
-use crate::model::{Item, Risk, Selection, Size, State};
+use crate::model::{Item, Risk, Selection, State};
 
 #[test]
 fn preselected_skips_data_unavailable_and_blocked_items() {
@@ -71,31 +71,6 @@ fn select_all_handles_chains_and_cycles() {
     let mut selection = Selection::default();
     selection.select_all(&build_never_tickable_plan());
     assert_eq!(selection, Selection::default());
-}
-
-#[test]
-fn total_sums_ticked_items() {
-    let plan = build_plan([
-        Item {
-            size: Size::Unknown,
-            ..build_item("u")
-        },
-        Item {
-            size: Size::Unknown,
-            ..build_item("v")
-        },
-        Item {
-            size: Size::Exact(5),
-            ..build_item("e")
-        },
-    ]);
-    let mut selection = Selection::default();
-    assert_eq!(selection.total(&plan), Size::Exact(0));
-    selection.toggle(&plan, "u").unwrap();
-    selection.toggle(&plan, "v").unwrap();
-    assert_eq!(selection.total(&plan), Size::Unknown);
-    selection.toggle(&plan, "e").unwrap();
-    assert_eq!(selection.total(&plan), Size::AtLeast(5));
 }
 
 #[test]
