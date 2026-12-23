@@ -1,86 +1,90 @@
+use std::collections::BTreeSet;
 use std::fs;
+use std::ops::Range;
 use std::path::Path;
 
-const SILENCERS: [&str; 5] = [
-    "disallowed_methods",
-    "clippy::disallowed_methods",
-    "clippy::all",
-    "clippy::style",
-    "warnings",
-];
+const BANNED_LINT: &str = "disallowed_methods";
+const LINT_GROUPS: [&str; 3] = ["clippy::all", "clippy::style", "warnings"];
+const TEST_MARKER: &str = "#[cfg(test)]";
+const PATH_REDIRECTIONS: [&str; 4] = ["#[path", "#![path", ",path=\"", ",path=r"];
 
-struct Attribute {
-    start: usize,
-    end: usize,
-    code: String,
-}
-
-fn read_attribute(source: &str, start: usize) -> Option<Attribute> {
-    let text = &source[start..];
-    if !text.starts_with("#[") && !text.starts_with("#![") {
-        return None;
-    }
-    let mut code = String::new();
-    let mut depth = 0;
-    let mut is_in_string = false;
-    let mut is_escaped = false;
-    for (offset, character) in text.char_indices() {
-        if is_in_string {
-            is_in_string = is_escaped || character != '"';
-            is_escaped = !is_escaped && character == '\\';
-            continue;
-        }
-        is_in_string = character == '"';
-        code.push(character);
-        if character == '[' {
-            depth += 1;
-        } else if character == ']' {
-            depth -= 1;
-            if depth == 0 {
-                let end = start + offset + 1;
-                return Some(Attribute { start, end, code });
+fn find_test_only_attributes(source: &str) -> Vec<Range<usize>> {
+    source
+        .match_indices(TEST_MARKER)
+        .filter_map(|(marker_start, _)| {
+            let following = source[marker_start + TEST_MARKER.len()..].trim_start();
+            if !following.starts_with("#[allow(") {
+                return None;
             }
-        }
-    }
-    None
+            let start = source.len() - following.len();
+            let length = following.find(")]")?;
+            Some(start..start + length)
+        })
+        .collect()
 }
 
-fn lifts_the_ban(attribute: &Attribute) -> bool {
-    let words: Vec<&str> = attribute
-        .code
-        .split(|character: char| !(character.is_alphanumeric() || "_:".contains(character)))
+fn find_banned_lint_mentions(source: &str) -> impl Iterator<Item = usize> {
+    source.match_indices(BANNED_LINT).map(|(start, _)| start)
+}
+
+fn lifts_a_lint_group(text_after_keyword: &str) -> bool {
+    let Some(arguments) = text_after_keyword.trim_start().strip_prefix('(') else {
+        return false;
+    };
+    let lint_names: String = arguments
+        .split(['"', ')'])
+        .next()
+        .unwrap_or_default()
+        .split_whitespace()
         .collect();
-    words.iter().any(|word| ["allow", "expect"].contains(word))
-        && words.iter().any(|word| SILENCERS.contains(word))
+    lint_names
+        .split(',')
+        .any(|name| name.contains('$') || LINT_GROUPS.contains(&name))
+}
+
+fn find_lifted_groups(source: &str) -> impl Iterator<Item = usize> {
+    ["allow", "expect"].into_iter().flat_map(move |keyword| {
+        source
+            .match_indices(keyword)
+            .filter(move |(start, _)| {
+                let is_part_of_another_name = source[..*start].ends_with(|previous: char| {
+                    previous.is_alphanumeric() || previous == '_' || previous == '.'
+                });
+                !is_part_of_another_name && lifts_a_lint_group(&source[start + keyword.len()..])
+            })
+            .map(|(start, _)| start)
+    })
+}
+
+fn redirects_a_module(line: &str) -> bool {
+    let compact: String = line.split_whitespace().collect();
+    PATH_REDIRECTIONS
+        .iter()
+        .any(|redirection| compact.contains(redirection))
 }
 
 fn find_lifted_ban_lines(source: &str) -> Vec<usize> {
-    let mut line_numbers = Vec::new();
-    let mut end_of_test_only_attributes: Option<usize> = None;
-    let mut end_of_previous_attribute = 0;
-    for (start, _) in source.match_indices('#') {
-        if start < end_of_previous_attribute {
-            continue;
-        }
-        let Some(attribute) = read_attribute(source, start) else {
-            continue;
-        };
-        end_of_previous_attribute = attribute.end;
-        let follows_test_marker = end_of_test_only_attributes
-            .is_some_and(|end| source[end..attribute.start].trim().is_empty());
-        let is_test_only = attribute.code == "#[cfg(test)]"
-            || follows_test_marker && !attribute.code.starts_with("#!");
-        end_of_test_only_attributes = is_test_only.then_some(attribute.end);
-        if !is_test_only && lifts_the_ban(&attribute) {
-            line_numbers.push(source[..start].matches('\n').count() + 1);
-        }
-    }
-    line_numbers
+    let test_only_attributes = find_test_only_attributes(source);
+    let redirections = source
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| redirects_a_module(line))
+        .map(|(index, _)| index + 1);
+    let lifts = find_banned_lint_mentions(source)
+        .chain(find_lifted_groups(source))
+        .filter(|start| {
+            !test_only_attributes
+                .iter()
+                .any(|attribute| attribute.contains(start))
+        })
+        .map(|start| source[..start].matches('\n').count() + 1);
+    let line_numbers: BTreeSet<usize> = lifts.chain(redirections).collect();
+    line_numbers.into_iter().collect()
 }
 
 #[test]
 fn an_allow_is_reported() {
-    for silencer in SILENCERS {
+    for silencer in [BANNED_LINT].into_iter().chain(LINT_GROUPS) {
         let source = format!("fn a() {{}}\n#[allow({silencer})]\nfn b() {{}}\n");
         assert_eq!(find_lifted_ban_lines(&source), [2], "{silencer}");
     }
@@ -121,6 +125,23 @@ fn a_reason_or_a_call_that_only_mentions_a_lint_is_accepted() {
     let source = "#[allow(dead_code, reason = \"no warnings, \\\"clippy::all\\\"\")]\n\
                   fn a() {\n    value.expect(\"warnings\");\n}\n";
     assert!(find_lifted_ban_lines(source).is_empty());
+}
+
+#[test]
+fn a_banned_call_cannot_be_allowed_by_dressing_it_up() {
+    for bypass in [
+        "#[allow(clippy::disallowed_methods, reason = r#\"a \" b\"#)]",
+        "lift!(clippy::disallowed_methods);",
+        "macro_rules! lift { ($lint:path) => { #[allow($lint)] fn b() {} } }",
+        "lift!(allow(warnings));",
+        "#[path = \"../elsewhere.rs\"]",
+        "#[cfg_attr(unix, path = \"unix.rs\")]",
+        "#[cfg(test)]\n#[path = \"../elsewhere.rs\"]",
+    ] {
+        let source = format!("fn a() {{}}\n{bypass}\nmod b;\n");
+        let last_line = 1 + bypass.lines().count();
+        assert_eq!(find_lifted_ban_lines(&source), [last_line], "{bypass}");
+    }
 }
 
 fn collect_violations(folder: &Path, exec_folder: &Path, violations: &mut Vec<String>) {
