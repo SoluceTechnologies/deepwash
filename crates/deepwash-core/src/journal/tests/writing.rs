@@ -71,10 +71,34 @@ fn unwritable_state_folder_fails_to_open() {
     fs::write(sandbox.path("file"), "").unwrap();
     sandbox.dirs.state = sandbox.path("file").join("state");
 
-    assert!(matches!(
-        Journal::open(&sandbox.dirs),
-        Err(JournalError::NotWritable { .. })
-    ));
+    let result = Journal::open(&sandbox.dirs);
+
+    assert!(
+        matches!(&result, Err(JournalError::NotWritable { file, .. }) if *file == sandbox.dirs.state),
+        "{result:?}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn an_older_file_that_cannot_be_opened_is_named_in_the_error() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let sandbox = Sandbox::new();
+    sandbox.append_raw("");
+    let older_file = sandbox.dirs.state.join("journal.1.jsonl");
+    fs::write(&older_file, "").unwrap();
+    fs::set_permissions(&older_file, fs::Permissions::from_mode(0o000)).unwrap();
+    if fs::File::open(&older_file).is_ok() {
+        return;
+    }
+
+    let result = Journal::open(&sandbox.dirs);
+
+    assert!(
+        matches!(&result, Err(JournalError::NotWritable { file, .. }) if *file == older_file),
+        "{result:?}"
+    );
 }
 
 #[test]
