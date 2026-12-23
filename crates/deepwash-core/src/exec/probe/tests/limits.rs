@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use super::fixtures::LONG_ENOUGH;
 use crate::exec::probe::run::{Limits, run_within};
 use crate::exec::probe::{ProbeError, Program};
+use crate::model::CancelToken;
 
 const ROLE: &str = "DEEPWASH_TEST_PROGRAM";
 const HEARTBEATS: &str = "DEEPWASH_TEST_HEARTBEATS";
@@ -75,8 +76,14 @@ fn start_with_input(role: &str, time: Duration, input: Vec<u8>) -> Result<String
         time,
         output_bytes: ONE_MEGABYTE,
     };
-    run_within(Program::Git, play(role), input, &limits)
-        .map(|output| String::from_utf8_lossy(&output).into_owned())
+    run_within(
+        Program::Git,
+        play(role),
+        input,
+        &limits,
+        &CancelToken::new(),
+    )
+    .map(|output| String::from_utf8_lossy(&output).into_owned())
 }
 
 #[test]
@@ -103,7 +110,16 @@ fn a_program_that_closes_its_output_and_goes_on_is_stopped() {
         time: SHORT,
         output_bytes: ONE_MEGABYTE,
     };
-    assert_is_too_slow(&run_within(Program::Git, command, Vec::new(), &limits).unwrap_err());
+    assert_is_too_slow(
+        &run_within(
+            Program::Git,
+            command,
+            Vec::new(),
+            &limits,
+            &CancelToken::new(),
+        )
+        .unwrap_err(),
+    );
     assert!(started.elapsed() < LONG_ENOUGH / 2);
 }
 
@@ -173,7 +189,14 @@ fn a_program_that_cannot_be_started_is_a_failure_without_a_code() {
         output_bytes: ONE_MEGABYTE,
     };
     let missing = Command::new(env::temp_dir().join("deepwash-no-such-program"));
-    let error = run_within(Program::Git, missing, Vec::new(), &limits).unwrap_err();
+    let error = run_within(
+        Program::Git,
+        missing,
+        Vec::new(),
+        &limits,
+        &CancelToken::new(),
+    )
+    .unwrap_err();
     assert!(matches!(error, ProbeError::Failed { code: None, .. }));
 }
 
@@ -187,7 +210,14 @@ fn processes_started_by_a_stopped_program_are_stopped_too() {
         time: LONG_ENOUGH,
         output_bytes: ONE_MEGABYTE,
     };
-    let error = run_within(Program::Git, command, Vec::new(), &limits).unwrap_err();
+    let error = run_within(
+        Program::Git,
+        command,
+        Vec::new(),
+        &limits,
+        &CancelToken::new(),
+    )
+    .unwrap_err();
     assert!(
         matches!(error, ProbeError::OutputTooLarge { .. }),
         "{error}"

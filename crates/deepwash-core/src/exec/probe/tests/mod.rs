@@ -5,3 +5,4 @@ mod fixtures;
 mod git;
 mod isolation;
 mod limits;
+mod own_programs;

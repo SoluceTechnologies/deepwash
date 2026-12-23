@@ -10,6 +10,7 @@ use super::arguments::find_risky_argument;
 use super::find::{Surroundings, find_program};
 use super::git::isolate_git;
 use super::run::{Limits, run_within};
+use crate::model::CancelToken;
 
 const LARGEST_OUTPUT: u64 = 64_000_000;
 
@@ -40,8 +41,9 @@ pub fn probe(
     arguments: &[&OsStr],
     folder: Option<&Path>,
     time: Duration,
+    cancel: &CancelToken,
 ) -> Result<Vec<u8>, ProbeError> {
-    probe_with_input(program, arguments, folder, time, Vec::new())
+    probe_with_input(program, arguments, folder, time, cancel, Vec::new())
 }
 
 pub fn probe_with_input(
@@ -49,6 +51,7 @@ pub fn probe_with_input(
     arguments: &[&OsStr],
     folder: Option<&Path>,
     time: Duration,
+    cancel: &CancelToken,
     input: Vec<u8>,
 ) -> Result<Vec<u8>, ProbeError> {
     if let Some(argument) = find_risky_argument(program, arguments) {
@@ -66,7 +69,7 @@ pub fn probe_with_input(
         time,
         output_bytes: LARGEST_OUTPUT,
     };
-    run_within(program, command, input, &limits)
+    run_within(program, command, input, &limits, cancel)
 }
 
 #[allow(

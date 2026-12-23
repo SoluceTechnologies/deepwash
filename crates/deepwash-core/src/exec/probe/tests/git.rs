@@ -5,6 +5,7 @@ use std::process::Command;
 
 use super::fixtures::{LONG_ENOUGH, Repository, probe_in};
 use crate::exec::probe::{ProbeError, Program, probe_with_input};
+use crate::model::CancelToken;
 
 const NAME_OF_REDIRECTED_TEST: &str =
     "exec::probe::tests::git::answers_about_the_folder_whatever_the_variables_say";
@@ -232,6 +233,7 @@ fn thousands_of_paths_are_asked_about_in_one_question() {
         &arguments,
         Some(&repository.folder()),
         LONG_ENOUGH,
+        &CancelToken::new(),
         question.into_bytes(),
     );
     assert!(answer.unwrap() == expected.into_bytes());
@@ -246,6 +248,7 @@ fn an_input_that_is_never_read_does_not_block_the_answer() {
             &[command, option].map(OsStr::new),
             Some(&repository.folder()),
             LONG_ENOUGH,
+            &CancelToken::new(),
             vec![b'a'; 10_000_000],
         )
     };

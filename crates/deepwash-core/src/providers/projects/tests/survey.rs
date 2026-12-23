@@ -2,6 +2,7 @@ use std::path::Path;
 use std::sync::mpsc;
 
 use super::fixtures::Workshop;
+use crate::model::CancelToken;
 use crate::platform::metadata;
 use crate::providers::projects::candidate::Candidate;
 use crate::providers::projects::folder_listing::list_folder;
@@ -51,7 +52,11 @@ fn git_cannot_vouch_for_a_folder_outside_the_repository() {
     workshop.write("elsewhere/README.md");
     workshop.start_repository("elsewhere", "");
     let candidate = describe_candidate(&workshop, "app/target");
-    let answers = ask_git(Some(&workshop.path("elsewhere")), &[candidate]);
+    let answers = ask_git(
+        Some(&workshop.path("elsewhere")),
+        &[candidate],
+        &CancelToken::new(),
+    );
     assert!(
         matches!(answers[..], [GitAnswer::Unknown(_)]),
         "{answers:?}"

@@ -5,26 +5,27 @@ use std::slice;
 use super::candidate::Candidate;
 use super::folder_listing::list_folder;
 use super::git::{GitAnswer, ask_git};
+use super::judge::ProgramsReader;
 use super::objection::{Objection, find_objection};
 use super::project_files::is_project;
-use super::provider::ProgramsReader;
 use super::rule::{Surroundings, is_tagged_cache};
 use super::rule_table::TAGGED_CACHE;
-use crate::exec::find_repository;
-use crate::model::{Item, Target};
-use crate::platform::{DirEntryMeta, Kind, RunningPrograms, metadata};
+use crate::exec::{find_repository, read_other_programs};
+use crate::model::{CancelToken, Item, Target};
+use crate::platform::{DirEntryMeta, Kind, metadata};
 use crate::safety::Guard;
 
 #[derive(Debug, Clone, Default)]
 pub struct ProjectGuard {
     pub extra_names: Vec<String>,
+    pub cancel: CancelToken,
 }
 
 impl Guard for ProjectGuard {
     fn still_ok(&self, item: &Item) -> Result<(), String> {
         match &item.target {
             Target::Path { path, root, .. } => self
-                .check(path, root, &RunningPrograms::read)
+                .check(path, root, &read_other_programs)
                 .map_err(|objection| objection.to_string()),
             Target::Docker { .. } => Err(Objection::NoMarker.to_string()),
         }
@@ -44,7 +45,11 @@ impl ProjectGuard {
             .examine(path, folder, root, repository.as_deref())
             .map_err(|error| Objection::Unreadable(error.to_string()))?
             .ok_or(Objection::NoMarker)?;
-        for answer in ask_git(repository.as_deref(), slice::from_ref(&candidate)) {
+        for answer in ask_git(
+            repository.as_deref(),
+            slice::from_ref(&candidate),
+            &self.cancel,
+        ) {
             if let GitAnswer::Unknown(reason) = answer {
                 return Err(Objection::GitSilent(reason));
             }

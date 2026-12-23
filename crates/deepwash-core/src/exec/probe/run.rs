@@ -4,13 +4,16 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use super::own_programs::{forget, start_known};
 use super::{ProbeError, Program};
+use crate::model::CancelToken;
 #[cfg(windows)]
 use crate::platform::Job;
 
 const LONGEST_MESSAGE: u64 = 2_000;
 const LONGEST_END: Duration = Duration::from_secs(1);
 const PAUSE_BETWEEN_CHECKS: Duration = Duration::from_millis(1);
+const LONGEST_WAIT_BEFORE_CANCELLING: Duration = Duration::from_millis(20);
 
 pub(super) struct Limits {
     pub time: Duration,
@@ -22,45 +25,79 @@ pub(super) fn run_within(
     mut command: Command,
     input: Vec<u8>,
     limits: &Limits,
+    cancel: &CancelToken,
 ) -> Result<Vec<u8>, ProbeError> {
-    let started = Instant::now();
-    let remaining_time = || limits.time.saturating_sub(started.elapsed());
-    let too_slow = || ProbeError::TooSlow {
-        program,
-        limit: limits.time,
-    };
     let fail = |error: io::Error| ProbeError::from_message(program, None, &error.to_string());
+    let patience = Patience {
+        program,
+        started: Instant::now(),
+        limit: limits.time,
+        cancel,
+    };
 
     let mut running = RunningProgram::start(&mut command, !input.is_empty()).map_err(fail)?;
     write_in_background(running.child.stdin.take(), input);
     let output = read_in_background(running.child.stdout.take(), limits.output_bytes + 1);
     let message = read_in_background(running.child.stderr.take(), LONGEST_MESSAGE);
 
-    let output = match output.recv_timeout(remaining_time()) {
-        Ok(output) => output.map_err(fail)?,
-        Err(RecvTimeoutError::Timeout) => return Err(too_slow()),
-        Err(RecvTimeoutError::Disconnected) => Vec::new(),
-    };
+    let output = patience.receive(&output)?.map_err(fail)?;
     if output.len() as u64 > limits.output_bytes {
         return Err(ProbeError::OutputTooLarge {
             program,
             limit: limits.output_bytes,
         });
     }
-    let status = running
-        .wait_for_end(remaining_time)
-        .map_err(fail)?
-        .ok_or_else(too_slow)?;
+    let status = loop {
+        if let Some(status) = running.find_end().map_err(fail)? {
+            break status;
+        }
+        patience.check()?;
+        thread::sleep(PAUSE_BETWEEN_CHECKS);
+    };
     if status.success() {
         return Ok(output);
     }
-    let message = message.recv_timeout(remaining_time());
-    let message = message.ok().and_then(Result::ok).unwrap_or_default();
+    let message = patience.receive(&message).ok().and_then(Result::ok);
     Err(ProbeError::from_message(
         program,
         status.code(),
-        &String::from_utf8_lossy(&message),
+        &String::from_utf8_lossy(&message.unwrap_or_default()),
     ))
+}
+
+struct Patience<'a> {
+    program: Program,
+    started: Instant,
+    limit: Duration,
+    cancel: &'a CancelToken,
+}
+
+impl Patience<'_> {
+    fn check(&self) -> Result<Duration, ProbeError> {
+        let program = self.program;
+        if self.cancel.is_cancelled() {
+            return Err(ProbeError::Cancelled { program });
+        }
+        let limit = self.limit;
+        match limit.saturating_sub(self.started.elapsed()) {
+            Duration::ZERO => Err(ProbeError::TooSlow { program, limit }),
+            remaining => Ok(remaining),
+        }
+    }
+
+    fn receive(
+        &self,
+        stream: &Receiver<io::Result<Vec<u8>>>,
+    ) -> Result<io::Result<Vec<u8>>, ProbeError> {
+        loop {
+            let wait = self.check()?.min(LONGEST_WAIT_BEFORE_CANCELLING);
+            match stream.recv_timeout(wait) {
+                Ok(content) => return Ok(content),
+                Err(RecvTimeoutError::Disconnected) => return Ok(Ok(Vec::new())),
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+        }
+    }
 }
 
 struct RunningProgram {
@@ -82,9 +119,12 @@ impl RunningProgram {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         #[cfg(unix)]
-        let child = std::os::unix::process::CommandExt::process_group(command, 0).spawn()?;
+        let child = start_known(
+            || std::os::unix::process::CommandExt::process_group(command, 0).spawn(),
+            Child::id,
+        )?;
         #[cfg(windows)]
-        let (child, job) = Job::start(command)?;
+        let (child, job) = start_known(|| Job::start(command), |(child, _)| child.id())?;
         Ok(Self {
             child,
             #[cfg(windows)]
@@ -93,20 +133,10 @@ impl RunningProgram {
         })
     }
 
-    fn wait_for_end(
-        &mut self,
-        remaining_time: impl Fn() -> Duration,
-    ) -> io::Result<Option<ExitStatus>> {
-        loop {
-            if let Some(status) = self.child.try_wait()? {
-                self.has_ended = true;
-                return Ok(Some(status));
-            }
-            if remaining_time().is_zero() {
-                return Ok(None);
-            }
-            thread::sleep(PAUSE_BETWEEN_CHECKS);
-        }
+    fn find_end(&mut self) -> io::Result<Option<ExitStatus>> {
+        let status = self.child.try_wait()?;
+        self.has_ended = status.is_some();
+        Ok(status)
     }
 
     fn stop(&mut self) -> io::Result<()> {
@@ -118,8 +148,10 @@ impl RunningProgram {
         #[cfg(windows)]
         self.job.stop()?;
         let stopped = Instant::now();
-        self.wait_for_end(|| LONGEST_END.saturating_sub(stopped.elapsed()))
-            .map(drop)
+        while self.find_end()?.is_none() && stopped.elapsed() < LONGEST_END {
+            thread::sleep(PAUSE_BETWEEN_CHECKS);
+        }
+        Ok(())
     }
 }
 
@@ -128,6 +160,7 @@ impl Drop for RunningProgram {
         if !self.has_ended {
             let _ = self.stop();
         }
+        forget(self.child.id());
     }
 }
 

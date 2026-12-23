@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use super::candidate::Candidate;
 use crate::exec::{ProbeError, Program, probe, probe_with_input};
+use crate::model::CancelToken;
 
 const LONGEST_ANSWER: Duration = Duration::from_secs(30);
 const NOTHING_IS_IGNORED: Option<i32> = Some(1);
@@ -23,7 +24,11 @@ pub enum GitAnswer {
     Unknown(String),
 }
 
-pub fn ask_git(repository: Option<&Path>, candidates: &[Candidate]) -> Vec<GitAnswer> {
+pub fn ask_git(
+    repository: Option<&Path>,
+    candidates: &[Candidate],
+    cancel: &CancelToken,
+) -> Vec<GitAnswer> {
     let Some(repository) = repository else {
         return vec![GitAnswer::NoRepository; candidates.len()];
     };
@@ -34,7 +39,7 @@ pub fn ask_git(repository: Option<&Path>, candidates: &[Candidate]) -> Vec<GitAn
     let Some(paths) = paths else {
         return vec![GitAnswer::Unknown(OUTSIDE_REPOSITORY.to_string()); candidates.len()];
     };
-    let tracked = match find_tracked(repository, &paths) {
+    let tracked = match find_tracked(repository, &paths, cancel) {
         Ok(tracked) => tracked,
         Err(error) => return vec![GitAnswer::Unknown(error.to_string()); candidates.len()],
     };
@@ -45,7 +50,7 @@ pub fn ask_git(repository: Option<&Path>, candidates: &[Candidate]) -> Vec<GitAn
         .filter(|((candidate, _), is_tracked)| candidate.rule.must_be_ignored && !**is_tracked)
         .map(|((_, path), _)| path.as_slice())
         .collect();
-    let ignored = find_ignored(repository, &questions);
+    let ignored = find_ignored(repository, &questions, cancel);
     candidates
         .iter()
         .zip(&paths)
@@ -63,9 +68,19 @@ pub fn ask_git(repository: Option<&Path>, candidates: &[Candidate]) -> Vec<GitAn
         .collect()
 }
 
-fn find_tracked(repository: &Path, paths: &[Vec<u8>]) -> Result<Vec<bool>, ProbeError> {
+fn find_tracked(
+    repository: &Path,
+    paths: &[Vec<u8>],
+    cancel: &CancelToken,
+) -> Result<Vec<bool>, ProbeError> {
     let arguments = ["ls-files", "-z"].map(OsStr::new);
-    let index = probe(Program::Git, &arguments, Some(repository), LONGEST_ANSWER)?;
+    let index = probe(
+        Program::Git,
+        &arguments,
+        Some(repository),
+        LONGEST_ANSWER,
+        cancel,
+    )?;
     let folders: Vec<Vec<u8>> = paths.iter().map(|path| simplify(path)).collect();
     let known: HashSet<&[u8]> = folders.iter().map(Vec::as_slice).collect();
     let mut tracked: HashSet<Vec<u8>> = HashSet::new();
@@ -85,7 +100,11 @@ fn find_tracked(repository: &Path, paths: &[Vec<u8>]) -> Result<Vec<bool>, Probe
         .collect())
 }
 
-fn find_ignored(repository: &Path, paths: &[&[u8]]) -> Result<HashSet<Vec<u8>>, ProbeError> {
+fn find_ignored(
+    repository: &Path,
+    paths: &[&[u8]],
+    cancel: &CancelToken,
+) -> Result<HashSet<Vec<u8>>, ProbeError> {
     if paths.is_empty() {
         return Ok(HashSet::new());
     }
@@ -101,6 +120,7 @@ fn find_ignored(repository: &Path, paths: &[&[u8]]) -> Result<HashSet<Vec<u8>>, 
         &arguments,
         Some(repository),
         LONGEST_ANSWER,
+        cancel,
         question,
     );
     read_ignored(answer)

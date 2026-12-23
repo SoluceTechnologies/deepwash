@@ -17,6 +17,8 @@ pub enum ProbeError {
         .limit.as_secs_f64()
     )]
     TooSlow { program: Program, limit: Duration },
+    #[error("{program} was stopped, because the work was cancelled")]
+    Cancelled { program: Program },
     #[error("{program} failed{}: {message}", describe_code(*.code))]
     Failed {
         program: Program,

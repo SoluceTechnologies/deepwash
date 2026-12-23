@@ -57,7 +57,7 @@ Decisions that shape the code, and why:
 | A folder without write permission inside the item gets it back; the parent of the item and a folder that must stay never do | Build output holds read-only folders, but nothing outside the item may change |
 | The project scan asks Git once per repository, for its whole index, and compares the names loosely: without letter case, and with every name outside ASCII equal to any other | A command line has a length limit, and macOS may store another form of the same name. A loose match can only cost a refusal |
 | An item is announced unticked, and ticked at the earliest by the `Sized` event, which also brings the reasons found while measuring | Its age, and a change made to its packages, are known only when its files have been read |
-| Deepwash and the programs that wait for it do not make a project "in use" | The shell that starts it stands in the project. Nothing could be removed otherwise |
+| Deepwash, the programs that wait for it and the ones that `probe` starts do not make a project "in use". Any other child does | The shell that starts it stands in the project, and its own `git` runs there. `exec::probe` keeps the identifiers, also of a program that ends while the process table is read |
 | `sysinfo` stays at 0.38 | Later versions need a newer Rust than our minimum |
 | A scanned folder inside another one is reached from the outer one, and starts alone only when the outer walk did not reach it | It would lose the project around it |
 | Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |

@@ -1,3 +1,4 @@
+mod child_process;
 mod doubts;
 mod fixtures;
 mod git;
@@ -11,3 +12,5 @@ mod roots;
 mod scanning;
 mod survey;
 mod without_git;
+#[cfg(unix)]
+mod wrapped_git;

@@ -6,6 +6,7 @@ use std::time::Duration;
 use tempfile::TempDir;
 
 use crate::exec::probe::{ProbeError, Program, probe};
+use crate::model::CancelToken;
 use crate::platform::resolve_path;
 use crate::test_git::run_git;
 
@@ -54,6 +55,12 @@ impl Repository {
 
 pub fn probe_in(folder: &Path, arguments: &[&str]) -> Result<String, ProbeError> {
     let arguments: Vec<&OsStr> = arguments.iter().map(OsStr::new).collect();
-    let output = probe(Program::Git, &arguments, Some(folder), LONG_ENOUGH)?;
+    let output = probe(
+        Program::Git,
+        &arguments,
+        Some(folder),
+        LONG_ENOUGH,
+        &CancelToken::new(),
+    )?;
     Ok(String::from_utf8(output).unwrap())
 }
