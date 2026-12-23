@@ -41,7 +41,6 @@ pub(super) struct ForbiddenFolder {
     path: PathBuf,
     reach: Reach,
     places: Vec<ComparablePath>,
-    links: Vec<ComparablePath>,
     openings: Vec<ComparablePath>,
     may_be_opened_whole: bool,
     identities: HashSet<DiskIdentity>,
@@ -55,7 +54,6 @@ impl ForbiddenFolder {
             places: vec![ComparablePath::new(system, &path)],
             path,
             reach,
-            links: Vec::new(),
             openings: Vec::new(),
             may_be_opened_whole: false,
             identities: HashSet::new(),
@@ -76,14 +74,10 @@ impl ForbiddenFolder {
     }
 
     pub fn learn_from_disk(&mut self) {
-        self.path = self.path.components().collect();
         let real_path = resolve_existing_part(&self.path);
         self.places
             .push(ComparablePath::new(self.system, &real_path));
         let links = list_links_to(&self.path);
-        for link in &links {
-            self.links.push(ComparablePath::new(self.system, link));
-        }
         for place in links.iter().chain([&self.path, &real_path]) {
             self.identities.extend(read_identity(place));
             self.holders
@@ -96,12 +90,6 @@ impl ForbiddenFolder {
         spelling: &ComparablePath,
         item: &ComparablePath,
     ) -> Option<Overlap> {
-        if self.links.iter().any(|link| link == spelling) {
-            return Some(Overlap::Same);
-        }
-        if self.links.iter().any(|link| spelling.is_above(link)) {
-            return Some(Overlap::Holds);
-        }
         if self.is_open_for(item) {
             return None;
         }
