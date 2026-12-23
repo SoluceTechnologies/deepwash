@@ -1,4 +1,7 @@
 use std::ffi::OsStr;
+use std::fmt::Write;
+
+const ESCAPE_MARK: char = '%';
 
 pub fn clean_text(text: &OsStr) -> String {
     text.to_string_lossy()
@@ -11,6 +14,27 @@ pub fn clean_text(text: &OsStr) -> String {
             }
         })
         .collect()
+}
+
+pub fn escape_text(text: &OsStr) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for chunk in text.as_encoded_bytes().utf8_chunks() {
+        for character in chunk.valid().chars() {
+            if character == ESCAPE_MARK || is_unsafe_to_display(character) {
+                escape_bytes(character.encode_utf8(&mut [0; 4]).as_bytes(), &mut escaped);
+            } else {
+                escaped.push(character);
+            }
+        }
+        escape_bytes(chunk.invalid(), &mut escaped);
+    }
+    escaped
+}
+
+fn escape_bytes(bytes: &[u8], escaped: &mut String) {
+    for byte in bytes {
+        let _ = write!(escaped, "{ESCAPE_MARK}{byte:02X}");
+    }
 }
 
 fn is_unsafe_to_display(character: char) -> bool {

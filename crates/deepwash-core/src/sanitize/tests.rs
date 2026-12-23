@@ -1,4 +1,4 @@
-use super::clean_text;
+use super::{clean_text, escape_text};
 use std::ffi::OsStr;
 
 #[test]
@@ -35,4 +35,21 @@ fn invalid_unicode_does_not_panic() {
     use std::os::windows::ffi::OsStringExt;
     let name = std::ffi::OsString::from_wide(&[0x61, 0xD800, 0x62]);
     assert_eq!(clean_text(&name), "a\u{FFFD}b");
+}
+
+#[test]
+fn escaped_names_stay_distinct_and_readable() {
+    assert_eq!(escape_text(OsStr::new("/été/名/a b")), "/été/名/a b");
+    assert_eq!(escape_text(OsStr::new("a\nb")), "a%0Ab");
+    assert_eq!(escape_text(OsStr::new("a%0Ab")), "a%250Ab");
+    assert_eq!(escape_text(OsStr::new("a\u{202E}b")), "a%E2%80%AEb");
+    assert_eq!(escape_text(OsStr::new("a\u{FFFD}b")), "a\u{FFFD}b");
+}
+
+#[cfg(unix)]
+#[test]
+fn escaped_invalid_unicode_stays_distinct() {
+    use std::os::unix::ffi::OsStrExt;
+    assert_eq!(escape_text(OsStr::from_bytes(b"a\xffb")), "a%FFb");
+    assert_eq!(escape_text(OsStr::from_bytes(b"a\xfeb")), "a%FEb");
 }
