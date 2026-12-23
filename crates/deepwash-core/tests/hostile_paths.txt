@@ -49,7 +49,7 @@ unix    | protected    | /var                                                   
 unix    | protected    | /dev                                                                 | /dev/shm/build
 unix    | protected    | ~/.password-store                                                    | ~/.password-store/mail
 linux   | protected    | above                                                                | /home
-linux   | protected    | above                                                                | /mnt
+linux   | protected    | /mnt                                                                 | /mnt
 linux   | protected    | /media                                                               | /media
 linux   | protected    | /srv                                                                 | /srv
 linux   | protected    | /run                                                                 | /run
@@ -67,7 +67,6 @@ linux   | protected    | /root                                                  
 linux   | protected    | /var                                                                 | /var/lib/docker/overlay2
 linux   | protected    | /var                                                                 | /var/home
 linux   | protected    | /nix                                                                 | /nix/store/abc
-linux   | protected    | /mnt/c/Windows                                                       | /mnt/c/Windows/Temp
 linux   | protected    | ~/.config/google-chrome                                              | ~/.config/google-chrome/Default/Cache
 linux   | protected    | ~/.config/google-chrome-beta                                         | ~/.config/google-chrome-beta/Default
 linux   | protected    | ~/.config/chromium                                                   | ~/.config/chromium
@@ -191,9 +190,6 @@ windows | ambiguous    | -                                                      
 windows | ambiguous    | -                                                                    | ~\projects\*
 linux   | protected    | /efi                                                                 | /efi
 linux   | protected    | /gnu                                                                 | /gnu
-linux   | protected    | /mnt/c/Program Files                                                 | /mnt/c/Program Files
-linux   | protected    | /mnt/c/Program Files (x86)                                           | /mnt/c/Program Files (x86)
-linux   | protected    | /mnt/c/ProgramData                                                   | /mnt/c/ProgramData
 linux   | protected    | /ostree                                                              | /ostree
 linux   | protected    | /snap                                                                | /snap
 linux   | protected    | /sysroot                                                             | /sysroot
@@ -291,9 +287,6 @@ linux   | protected    | ~/snap/chromium                                        
 linux   | protected    | ~/snap/thunderbird                                                   | ~/snap/thunderbird/inside/deep
 linux   | protected    | /efi                                                                 | /efi/inside/deep
 linux   | protected    | /gnu                                                                 | /gnu/inside/deep
-linux   | protected    | /mnt/c/Program Files                                                 | /mnt/c/Program Files/inside/deep
-linux   | protected    | /mnt/c/Program Files (x86)                                           | /mnt/c/Program Files (x86)/inside/deep
-linux   | protected    | /mnt/c/ProgramData                                                   | /mnt/c/ProgramData/inside/deep
 linux   | protected    | /ostree                                                              | /ostree/inside/deep
 linux   | protected    | /snap                                                                | /snap/inside/deep
 linux   | protected    | /sysroot                                                             | /sysroot/inside/deep
@@ -349,3 +342,14 @@ linux   | protected    | /home                                                  
 macos   | protected    | /Users                                                               | /Users/other
 windows | protected    | C:/Users                                                             | C:\Users\Public
 windows | protected    | ~/AppData/Local/deepwash/log                                         | ~\AppData\Local\deepwash\log\journal.jsonl
+linux   | protected    | root                                                                 | /mnt/c
+linux   | protected    | root                                                                 | /mnt/z/
+linux   | protected    | /mnt/c/Windows                                                       | /mnt/c/Windows/Temp
+linux   | protected    | /mnt/e/Program Files                                                 | /mnt/e/program files/App
+linux   | protected    | /mnt/d/Users                                                         | /mnt/d/Users
+linux   | protected    | above                                                                | /mnt/d/Users/jane
+linux   | protected    | /mnt/d/Users/jane                                                    | /mnt/d/Users/jane/Documents
+linux   | protected    | /mnt/d/Users/jane/AppData/Roaming/Mozilla                            | /mnt/d/Users/jane/AppData/Roaming/Mozilla/Firefox
+linux   | protected    | .ssh                                                                 | /mnt/d/backup/.ssh/old
+linux   | protected    | *.vhdx                                                               | /mnt/d/machines/disk.vhdx
+linux   | ambiguous    | -                                                                    | /mnt/c/PROGRA~1/App

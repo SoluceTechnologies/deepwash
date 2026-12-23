@@ -19,3 +19,4 @@ mod system_paths;
 mod usable_paths;
 #[cfg(windows)]
 mod windows;
+mod windows_drives;

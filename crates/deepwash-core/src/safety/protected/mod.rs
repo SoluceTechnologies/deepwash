@@ -5,6 +5,7 @@ mod macos;
 mod names;
 pub(super) mod tables;
 mod windows;
+mod windows_drives;
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -12,6 +13,7 @@ use std::path::{Path, PathBuf};
 use self::entries::list_protected_folders;
 use self::names::{find_protected_child, find_protected_name};
 use self::tables::Tables;
+use self::windows_drives::WindowsDrives;
 use super::Refusal;
 use super::comparable_path::ComparablePath;
 use super::forbidden_folder::{ForbiddenFolder, Overlap, Reach};
@@ -25,6 +27,7 @@ pub(super) struct ProtectedPaths {
     account_home: Option<ComparablePath>,
     names: Vec<&'static str>,
     folders: Vec<ForbiddenFolder>,
+    windows_drives: Option<WindowsDrives>,
 }
 
 impl ProtectedPaths {
@@ -40,6 +43,7 @@ impl ProtectedPaths {
             account_home: account_home.map(|home| ComparablePath::new(system, home)),
             names: tables.list_names_protected_anywhere(),
             folders: list_protected_folders(system, dirs, account_home, variables),
+            windows_drives: WindowsDrives::plan_for(system),
         }
     }
 
@@ -92,6 +96,9 @@ impl ProtectedPaths {
                 path: path.to_path_buf(),
             });
         }
+        if let Some(drives) = &self.windows_drives {
+            drives.check_path(path)?;
+        }
         for folder in &self.folders {
             if let Some(overlap) = folder.find_overlap_by_path(&spelling, &item) {
                 return Err(protect(path, folder.path(), overlap));
@@ -115,7 +122,10 @@ impl ProtectedPaths {
     }
 
     fn check_children(&self, folder: &Path) -> io::Result<Result<(), Refusal>> {
-        Ok(match find_protected_child(&self.names, folder)? {
+        let drives = self.windows_drives.as_ref();
+        let windows_names = drives.and_then(|drives| drives.list_names_for(folder));
+        let names = windows_names.unwrap_or(&self.names);
+        Ok(match find_protected_child(names, folder)? {
             Some(child) => Err(protect(folder, &child, Overlap::Holds)),
             None => Ok(()),
         })
