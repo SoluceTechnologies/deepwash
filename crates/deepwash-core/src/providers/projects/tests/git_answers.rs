@@ -40,6 +40,17 @@ fn a_repository_without_its_index_gives_no_answer() {
 }
 
 #[test]
+fn a_damaged_index_gives_no_answer() {
+    let workshop = Workshop::new();
+    workshop.write("app/Cargo.toml");
+    workshop.write("app/target/keep.txt");
+    workshop.start_repository("app", "target\n");
+    workshop.git("app", &["add", "--force", "target/keep.txt"]);
+    fs::write(workshop.path("app/.git/index"), "damaged").unwrap();
+    assert_git_cannot_say(&workshop, "app/target");
+}
+
+#[test]
 fn a_repository_just_created_gives_no_answer() {
     let workshop = Workshop::new();
     workshop.write("app/Cargo.toml");
