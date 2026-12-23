@@ -6,7 +6,7 @@ mod program;
 mod run;
 
 pub use error::ProbeError;
-pub use program::{Program, probe};
+pub use program::{Program, probe, probe_with_input};
 
 #[cfg(test)]
 #[allow(

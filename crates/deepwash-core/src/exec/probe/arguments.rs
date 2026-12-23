@@ -32,7 +32,7 @@ fn find_risky_git_argument<'a>(arguments: &[&'a OsStr]) -> Option<&'a OsStr> {
 
 fn list_accepted_options(git_command: &str) -> Option<&'static [&'static str]> {
     match git_command {
-        "check-ignore" => Some(&["-z", "-v", "--no-index", "--non-matching"]),
+        "check-ignore" => Some(&["-z", "-v", "--no-index", "--non-matching", "--stdin"]),
         "ls-files" => Some(&[
             "-z",
             "--cached",

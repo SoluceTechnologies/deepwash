@@ -41,6 +41,16 @@ pub fn probe(
     folder: Option<&Path>,
     time: Duration,
 ) -> Result<Vec<u8>, ProbeError> {
+    probe_with_input(program, arguments, folder, time, Vec::new())
+}
+
+pub fn probe_with_input(
+    program: Program,
+    arguments: &[&OsStr],
+    folder: Option<&Path>,
+    time: Duration,
+    input: Vec<u8>,
+) -> Result<Vec<u8>, ProbeError> {
     if let Some(argument) = find_risky_argument(program, arguments) {
         return Err(ProbeError::NotReadOnly { program, argument });
     }
@@ -56,7 +66,7 @@ pub fn probe(
         time,
         output_bytes: LARGEST_OUTPUT,
     };
-    run_within(program, command, &limits)
+    run_within(program, command, input, &limits)
 }
 
 #[allow(

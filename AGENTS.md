@@ -84,7 +84,7 @@ When hesitating between two levels, take the higher one.
 - A container engine that is not local is refused, scan included, unless the user names it.
 - One failure never stops the other items, and is always reported with its cause.
 - File and container names are untrusted: clean them before display, and never pass them through a shell.
-- `git` runs with repository hooks and programs disabled, only through `probe`, and only for `ls-files`, `rev-parse` and `check-ignore`. Two traps that settings do not close: `ls-files -m` runs the filters of the repository, so it is refused; a missing object of a partial clone starts a transport program, so fetching is off.
+- `git` runs with repository hooks and programs disabled, only through `probe`, and only for `ls-files`, `rev-parse` and `check-ignore`. To ask about many paths at once, give them to `probe_with_input` with `check-ignore --stdin -z`, each starting with `./` so that none is read as a pattern; one path outside the repository or behind a link makes the whole question fail, and code 1 means that no path is ignored. Two traps that settings do not close: `ls-files -m` runs the filters of the repository, so it is refused; a missing object of a partial clone starts a transport program, so fetching is off.
 - A change to the protected paths, the gate or `exec` needs a test with a hostile case. Every fixed defect gets a test that fails without the fix.
 
 ## Commands

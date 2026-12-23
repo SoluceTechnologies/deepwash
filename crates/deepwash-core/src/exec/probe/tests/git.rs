@@ -1,9 +1,10 @@
 use std::env;
+use std::ffi::OsStr;
 use std::fs;
 use std::process::Command;
 
-use super::fixtures::{Repository, probe_in};
-use crate::exec::probe::ProbeError;
+use super::fixtures::{LONG_ENOUGH, Repository, probe_in};
+use crate::exec::probe::{ProbeError, Program, probe_with_input};
 
 const NAME_OF_REDIRECTED_TEST: &str =
     "exec::probe::tests::git::answers_about_the_folder_whatever_the_variables_say";
@@ -211,4 +212,43 @@ mod hostile_repository {
             .unwrap();
         assert_eq!(folder, "/dev/null\n");
     }
+}
+
+#[test]
+fn thousands_of_paths_are_asked_about_in_one_question() {
+    let repository = Repository::new();
+    repository.write(".gitignore", "ignored-*\n");
+    let folder = "a-long-folder-name/".repeat(5);
+    let (mut question, mut expected) = (String::new(), String::new());
+    for index in 0..20_000 {
+        question.push_str(&format!(
+            "./{folder}ignored-{index}\0./{folder}kept-{index}\0"
+        ));
+        expected.push_str(&format!("./{folder}ignored-{index}\0"));
+    }
+    let arguments = ["check-ignore", "--stdin", "-z"].map(OsStr::new);
+    let answer = probe_with_input(
+        Program::Git,
+        &arguments,
+        Some(&repository.folder()),
+        LONG_ENOUGH,
+        question.into_bytes(),
+    );
+    assert!(answer.unwrap() == expected.into_bytes());
+}
+
+#[test]
+fn an_input_that_is_never_read_does_not_block_the_answer() {
+    let repository = Repository::new();
+    let ask = |command: &str, option: &str| {
+        probe_with_input(
+            Program::Git,
+            &[command, option].map(OsStr::new),
+            Some(&repository.folder()),
+            LONG_ENOUGH,
+            vec![b'a'; 10_000_000],
+        )
+    };
+    assert_eq!(ask("ls-files", "-z").unwrap(), b"tracked.txt\0");
+    assert!(ask("check-ignore", "-z").is_err());
 }

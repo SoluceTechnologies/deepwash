@@ -1,5 +1,5 @@
-use std::io::{self, Read};
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::io::{self, Read, Write};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -20,6 +20,7 @@ pub(super) struct Limits {
 pub(super) fn run_within(
     program: Program,
     mut command: Command,
+    input: Vec<u8>,
     limits: &Limits,
 ) -> Result<Vec<u8>, ProbeError> {
     let started = Instant::now();
@@ -30,7 +31,8 @@ pub(super) fn run_within(
     };
     let fail = |error: io::Error| ProbeError::from_message(program, None, &error.to_string());
 
-    let mut running = RunningProgram::start(&mut command).map_err(fail)?;
+    let mut running = RunningProgram::start(&mut command, !input.is_empty()).map_err(fail)?;
+    write_in_background(running.child.stdin.take(), input);
     let output = read_in_background(running.child.stdout.take(), limits.output_bytes + 1);
     let message = read_in_background(running.child.stderr.take(), LONGEST_MESSAGE);
 
@@ -69,9 +71,14 @@ struct RunningProgram {
 }
 
 impl RunningProgram {
-    fn start(command: &mut Command) -> io::Result<Self> {
+    fn start(command: &mut Command, has_input: bool) -> io::Result<Self> {
+        let input = if has_input {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        };
         command
-            .stdin(Stdio::null())
+            .stdin(input)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         #[cfg(unix)]
@@ -121,6 +128,14 @@ impl Drop for RunningProgram {
         if !self.has_ended {
             let _ = self.stop();
         }
+    }
+}
+
+fn write_in_background(stream: Option<ChildStdin>, input: Vec<u8>) {
+    if let Some(mut stream) = stream {
+        thread::spawn(move || {
+            let _ = stream.write_all(&input);
+        });
     }
 }
 

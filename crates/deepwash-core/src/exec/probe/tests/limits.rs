@@ -67,11 +67,15 @@ fn play(role: &str) -> Command {
 }
 
 fn start(role: &str, time: Duration) -> Result<String, ProbeError> {
+    start_with_input(role, time, Vec::new())
+}
+
+fn start_with_input(role: &str, time: Duration, input: Vec<u8>) -> Result<String, ProbeError> {
     let limits = Limits {
         time,
         output_bytes: ONE_MEGABYTE,
     };
-    run_within(Program::Git, play(role), &limits)
+    run_within(Program::Git, play(role), input, &limits)
         .map(|output| String::from_utf8_lossy(&output).into_owned())
 }
 
@@ -99,7 +103,7 @@ fn a_program_that_closes_its_output_and_goes_on_is_stopped() {
         time: SHORT,
         output_bytes: ONE_MEGABYTE,
     };
-    assert_is_too_slow(&run_within(Program::Git, command, &limits).unwrap_err());
+    assert_is_too_slow(&run_within(Program::Git, command, Vec::new(), &limits).unwrap_err());
     assert!(started.elapsed() < LONG_ENOUGH / 2);
 }
 
@@ -121,6 +125,20 @@ fn a_program_that_never_stops_writing_is_stopped() {
 fn a_program_finds_its_input_closed() {
     let output = start("reader", LONG_ENOUGH).unwrap();
     assert!(output.contains("read 0 bytes"), "{output}");
+}
+
+#[test]
+fn a_program_receives_the_whole_input() {
+    let output = start_with_input("reader", LONG_ENOUGH, vec![b'a'; 3_000_000]).unwrap();
+    assert!(output.contains("read 3000000 bytes"), "{output}");
+}
+
+#[test]
+fn an_input_that_nobody_reads_does_not_delay_the_time_limit() {
+    let started = Instant::now();
+    let input = vec![b'a'; 3_000_000];
+    assert_is_too_slow(&start_with_input("sleeper", SHORT, input).unwrap_err());
+    assert!(started.elapsed() < LONG_ENOUGH / 2);
 }
 
 #[test]
@@ -155,7 +173,7 @@ fn a_program_that_cannot_be_started_is_a_failure_without_a_code() {
         output_bytes: ONE_MEGABYTE,
     };
     let missing = Command::new(env::temp_dir().join("deepwash-no-such-program"));
-    let error = run_within(Program::Git, missing, &limits).unwrap_err();
+    let error = run_within(Program::Git, missing, Vec::new(), &limits).unwrap_err();
     assert!(matches!(error, ProbeError::Failed { code: None, .. }));
 }
 
@@ -169,7 +187,7 @@ fn processes_started_by_a_stopped_program_are_stopped_too() {
         time: LONG_ENOUGH,
         output_bytes: ONE_MEGABYTE,
     };
-    let error = run_within(Program::Git, command, &limits).unwrap_err();
+    let error = run_within(Program::Git, command, Vec::new(), &limits).unwrap_err();
     assert!(
         matches!(error, ProbeError::OutputTooLarge { .. }),
         "{error}"
