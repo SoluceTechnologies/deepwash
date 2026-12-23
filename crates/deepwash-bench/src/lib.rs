@@ -30,56 +30,74 @@ pub struct Truth {
     pub traps: Vec<PathBuf>,
 }
 
+/// The five projects are repeated once more for every this many files.
+const FILES_PER_SET: u64 = 20_000;
+
+#[cfg(any(unix, test))]
 const UNREADABLE: &str = "Documents/private";
 #[cfg(unix)]
 const OUTSIDE_LINK: &str = "Projects/cli-tool/sysroot";
 
+/// The two names of the hard linked file.
+const HARD_LINKED: &str = "left.tgz";
+/// npm's own record of an install, the last file it writes in `node_modules`.
+const INSTALL_RECORD: &str = ".package-lock.json";
+
+// Project paths start with the project name; `in_set` places them.
 const ARTIFACTS: &[&str] = &[
-    "Projects/android-app/.gradle",
-    "Projects/android-app/build",
-    "Projects/cli-tool/target",
-    "Projects/data-science/.venv",
-    "Projects/data-science/app/__pycache__",
-    "Projects/ui-lib/node_modules",
-    "Projects/web-app/dist",
-    "Projects/web-app/node_modules",
+    "android-app/.gradle",
+    "android-app/build",
+    "cli-tool/target",
+    "data-science/.venv",
+    "data-science/app/__pycache__",
+    "ui-lib/node_modules",
+    "web-app/dist",
+    "web-app/node_modules",
 ];
+const TRAPS: &[&str] = &["ui-lib/dist", "ui-lib/src/build"];
+const EXTENSION_TRAP: &str = ".vscode/extensions/acme.helper-1.2.0/node_modules";
 
-const TRAPS: &[&str] = &[
-    ".vscode/extensions/acme.helper-1.2.0/node_modules",
-    "Projects/ui-lib/dist",
-    "Projects/ui-lib/src/build",
-];
+/// Projects that get a Git index. `ui-lib` commits its `dist`, the others
+/// ignore their build output.
+const REPOSITORIES: [&str; 4] = ["android-app", "data-science", "ui-lib", "web-app"];
 
-/// Folders that get a Git index. `ui-lib` commits its `dist`, `web-app` ignores it.
-const REPOSITORIES: [&str; 2] = ["Projects/ui-lib", "Projects/web-app"];
-
+/// The files of one set of projects.
 #[rustfmt::skip]
-const FIXED_FILES: &[(&str, &str)] = &[
-    ("Projects/web-app/package.json", "{\"name\": \"web-app\"}\n"),
-    ("Projects/web-app/package-lock.json", "{\"lockfileVersion\": 3}\n"),
-    ("Projects/web-app/.gitignore", "node_modules/\ndist/\n"),
-    ("Projects/web-app/src/main.js", "import left from 'left';\n"),
-    ("Projects/web-app/node_modules/left/package.json", "{\"name\": \"left\"}\n"),
-    ("Projects/web-app/dist/bundle.js", "console.log('bundle');\n"),
-    ("Projects/ui-lib/package.json", "{\"name\": \"ui-lib\"}\n"),
-    ("Projects/ui-lib/.gitignore", "node_modules/\n"),
-    ("Projects/ui-lib/src/index.js", "export * from './build/config.js';\n"),
-    ("Projects/ui-lib/src/build/config.js", "export const minify = true;\n"),
-    ("Projects/ui-lib/dist/index.js", "export const published = true;\n"),
-    ("Projects/ui-lib/node_modules/right/package.json", "{\"name\": \"right\"}\n"),
-    ("Projects/cli-tool/Cargo.toml", "[package]\nname = \"cli-tool\"\n"),
-    ("Projects/cli-tool/src/main.rs", "fn main() {}\n"),
-    ("Projects/cli-tool/target/CACHEDIR.TAG", "Signature: 8a477f597d28d172789f06886806bc55\n"),
-    ("Projects/data-science/pyproject.toml", "[project]\nname = \"data-science\"\n"),
-    ("Projects/data-science/app/main.py", "print('hello')\n"),
-    ("Projects/data-science/app/__pycache__/main.cpython-312.pyc", "bytecode\n"),
-    ("Projects/data-science/.venv/pyvenv.cfg", "home = /usr/bin\n"),
-    ("Projects/android-app/settings.gradle", "rootProject.name = 'android-app'\n"),
-    ("Projects/android-app/build.gradle", "plugins { id 'java' }\n"),
-    ("Projects/android-app/src/main/java/Main.java", "class Main {}\n"),
-    ("Projects/android-app/build/outputs/app.jar", "jar\n"),
-    ("Projects/android-app/.gradle/8.9/checksums.lock", "lock\n"),
+const PROJECT_FILES: &[(&str, &str)] = &[
+    ("web-app/package.json", "{\"name\": \"web-app\"}\n"),
+    ("web-app/package-lock.json", "{\"lockfileVersion\": 3}\n"),
+    ("web-app/.gitignore", "node_modules/\ndist/\n"),
+    ("web-app/src/main.js", "import left from 'left';\n"),
+    ("web-app/node_modules/.package-lock.json", "{\"lockfileVersion\": 3}\n"),
+    ("web-app/node_modules/left/package.json", "{\"name\": \"left\"}\n"),
+    ("web-app/dist/bundle.js", "console.log('bundle');\n"),
+    ("ui-lib/package.json", "{\"name\": \"ui-lib\"}\n"),
+    ("ui-lib/package-lock.json", "{\"lockfileVersion\": 3}\n"),
+    ("ui-lib/.gitignore", "node_modules/\n"),
+    ("ui-lib/src/index.js", "export * from './build/config.js';\n"),
+    ("ui-lib/src/build/config.js", "export const minify = true;\n"),
+    ("ui-lib/dist/index.js", "export const published = true;\n"),
+    ("ui-lib/node_modules/.package-lock.json", "{\"lockfileVersion\": 3}\n"),
+    ("ui-lib/node_modules/right/package.json", "{\"name\": \"right\"}\n"),
+    ("cli-tool/Cargo.toml", "[package]\nname = \"cli-tool\"\n"),
+    ("cli-tool/src/main.rs", "fn main() {}\n"),
+    ("cli-tool/target/CACHEDIR.TAG", "Signature: 8a477f597d28d172789f06886806bc55\n"),
+    ("data-science/pyproject.toml", "[project]\nname = \"data-science\"\n"),
+    ("data-science/.gitignore", ".venv/\n__pycache__/\n"),
+    ("data-science/app/main.py", "print('hello')\n"),
+    ("data-science/app/__pycache__/main.cpython-312.pyc", "bytecode\n"),
+    ("data-science/.venv/pyvenv.cfg", "home = /usr/bin\n"),
+    ("android-app/settings.gradle", "rootProject.name = 'android-app'\n"),
+    ("android-app/build.gradle", "plugins { id 'java' }\n"),
+    ("android-app/.gitignore", "build/\n.gradle/\n"),
+    ("android-app/src/main/java/Main.java", "class Main {}\n"),
+    ("android-app/build/outputs/app.jar", "jar\n"),
+    ("android-app/.gradle/8.9/checksums.lock", "lock\n"),
+];
+
+/// The files outside the projects, there once.
+#[rustfmt::skip]
+const HOME_FILES: &[(&str, &str)] = &[
     (".vscode/extensions/acme.helper-1.2.0/package.json", "{\"name\": \"helper\"}\n"),
     (".vscode/extensions/acme.helper-1.2.0/extension.js", "exports.activate = () => {};\n"),
     (".vscode/extensions/acme.helper-1.2.0/node_modules/dep/package.json", "{\"name\": \"dep\"}\n"),
@@ -90,23 +108,31 @@ const FIXED_FILES: &[(&str, &str)] = &[
 ];
 
 /// Where the remaining files go: folder, extension, share out of 100.
-const BULK: &[(&str, &str, u64)] = &[
-    ("Projects/web-app/node_modules", "js", 30),
-    ("Projects/ui-lib/node_modules", "js", 10),
-    ("Projects/cli-tool/target/debug/deps", "o", 10),
-    (
-        "Projects/data-science/.venv/lib/python3.12/site-packages",
-        "py",
-        10,
-    ),
-    ("Projects/android-app/build/intermediates", "class", 8),
+const PROJECT_BULK: &[(&str, &str, u64)] = &[
+    ("web-app/node_modules", "js", 30),
+    ("ui-lib/node_modules", "js", 10),
+    ("cli-tool/target/debug/deps", "o", 10),
+    ("data-science/.venv/lib/python3.12/site-packages", "py", 10),
+    ("android-app/build/intermediates", "class", 8),
+    ("cli-tool/src", "rs", 5),
+    ("data-science/app", "py", 5),
+    ("android-app/src/main/java", "java", 4),
+];
+const HOME_BULK: &[(&str, &str, u64)] = &[
     (".npm/_cacache/index-v5", "json", 8),
     (".cache/thumbnails", "png", 6),
-    ("Projects/cli-tool/src", "rs", 5),
-    ("Projects/data-science/app", "py", 5),
-    ("Projects/android-app/src/main/java", "java", 4),
     ("Documents", "md", 4),
 ];
+
+/// Where `path`, which starts with a project name, is in the set number `set`:
+/// `Projects/web-app/..`, then `Projects/web-app-0001/..` and so on.
+fn in_set(path: &str, set: u64) -> String {
+    let (project, rest) = path.split_once('/').expect("a path inside a project");
+    match set {
+        0 => format!("Projects/{project}/{rest}"),
+        _ => format!("Projects/{project}-{set:04}/{rest}"),
+    }
+}
 
 /// Fills `root`, which must be missing or empty. Nothing outside it is written.
 pub fn generate(root: &Path, spec: &TreeSpec) -> io::Result<Truth> {
@@ -121,17 +147,29 @@ pub fn generate(root: &Path, spec: &TreeSpec) -> io::Result<Truth> {
         return Err(io::Error::new(ErrorKind::DirectoryNotEmpty, message));
     }
 
-    for (path, contents) in FIXED_FILES {
-        let path = root.join(path);
-        fs::create_dir_all(path.parent().expect("fixed files are below the root"))?;
-        fs::write(path, contents)?;
+    let sets = 1 + spec.files / FILES_PER_SET;
+    let mut artifacts = Vec::new();
+    let mut traps = vec![PathBuf::from(EXTENSION_TRAP)];
+    for (path, contents) in HOME_FILES {
+        write_file(&root.join(path), contents)?;
     }
-    for repository in REPOSITORIES {
-        git::index(&root.join(repository))?;
+    for set in 0..sets {
+        for (path, contents) in PROJECT_FILES {
+            write_file(&root.join(in_set(path, set)), contents)?;
+        }
+        for project in REPOSITORIES {
+            // `in_set` wants a path inside the project.
+            git::index(&root.join(in_set(&format!("{project}/"), set)))?;
+        }
+        artifacts.extend(ARTIFACTS.iter().map(|p| PathBuf::from(in_set(p, set))));
+        traps.extend(TRAPS.iter().map(|p| PathBuf::from(in_set(p, set))));
     }
+    artifacts.sort();
+    traps.sort();
     fs::hard_link(
-        root.join(".npm/_cacache/content-v2/left.tgz"),
-        root.join("Projects/web-app/node_modules/left/left.tgz"),
+        root.join(".npm/_cacache/content-v2").join(HARD_LINKED),
+        root.join("Projects/web-app/node_modules/left")
+            .join(HARD_LINKED),
     )?;
     #[cfg(unix)]
     std::os::unix::fs::symlink("/usr", root.join(OUTSIDE_LINK))?;
@@ -142,7 +180,7 @@ pub fn generate(root: &Path, spec: &TreeSpec) -> io::Result<Truth> {
         .files
         .checked_sub(fixed)
         .ok_or_else(|| io::Error::other(format!("MIN_FILES is below the {fixed} fixed files")))?;
-    write_bulk(root, bulk, spec.seed)?;
+    write_bulk(root, bulk, sets, spec.seed)?;
 
     #[cfg(unix)]
     {
@@ -158,34 +196,53 @@ pub fn generate(root: &Path, spec: &TreeSpec) -> io::Result<Truth> {
     Ok(Truth {
         entries: walk.entries,
         allocated_bytes: walk.allocated_bytes,
-        artifacts: ARTIFACTS.iter().map(PathBuf::from).collect(),
-        traps: TRAPS.iter().map(PathBuf::from).collect(),
+        artifacts,
+        traps,
     })
 }
 
-/// Writes `count` small files, at most 32 to a folder.
-fn write_bulk(root: &Path, count: u64, seed: u64) -> io::Result<()> {
+fn write_file(path: &Path, contents: &str) -> io::Result<()> {
+    fs::create_dir_all(path.parent().expect("fixed files are below the root"))?;
+    fs::write(path, contents)
+}
+
+/// Writes `count` small files, at most 32 to a folder, spread over the caches
+/// and the projects of every set.
+fn write_bulk(root: &Path, count: u64, sets: u64, seed: u64) -> io::Result<()> {
     let text = b"the quick brown fox jumps over the lazy dog\n".repeat(1500);
     let mut state = seed;
     let mut random = move || {
         state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
         mix(state)
     };
-    let shares: u64 = BULK.iter().map(|(_, _, share)| share).sum();
-    let mut written = [0u64; BULK.len()];
+    let buckets = || PROJECT_BULK.iter().chain(HOME_BULK);
+    let shares: u64 = buckets().map(|(_, _, share)| share).sum();
+    // Files written so far in each folder of the two tables, for each set.
+    let mut written = vec![0u64; sets as usize * (PROJECT_BULK.len() + HOME_BULK.len())];
     for _ in 0..count {
         let mut pick = random() % shares;
-        let mut bucket = 0;
-        while pick >= BULK[bucket].2 {
-            pick -= BULK[bucket].2;
-            bucket += 1;
-        }
-        let (base, extension, _) = BULK[bucket];
-        let n = written[bucket];
-        written[bucket] += 1;
+        let (bucket, &(base, extension, _)) = buckets()
+            .enumerate()
+            .find(|(_, (_, _, share))| match pick.checked_sub(*share) {
+                Some(rest) => {
+                    pick = rest;
+                    false
+                }
+                None => true,
+            })
+            .expect("pick is below the sum of the shares");
+        let (set, base) = if bucket < PROJECT_BULK.len() {
+            let set = random() % sets;
+            (set, in_set(base, set))
+        } else {
+            (0, base.to_string())
+        };
+        let slot = set as usize * (PROJECT_BULK.len() + HOME_BULK.len()) + bucket;
+        let n = written[slot];
+        written[slot] += 1;
 
         let folder = root.join(format!("{base}/m{:04x}/{:02x}", n / 32 / 64, n / 32 % 64));
-        if n % 32 == 0 {
+        if n.is_multiple_of(32) {
             fs::create_dir_all(&folder)?;
         }
         // Mostly under 4 KB, one in 200 between 8 and 64 KB.
@@ -207,15 +264,29 @@ fn mix(mut z: u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// A modification time in 2023 or 2024 (seconds since 1970) that depends only
-/// on the seed and the path, not on the order of the walk.
+/// A modification time (seconds since 1970) that depends only on the seed and
+/// the path, not on the order of the walk: in 2023 or 2024, and in January 2025
+/// for install records, which are newer than what they record.
 fn date(seed: u64, relative: &Path) -> u64 {
-    let hash = relative
+    const START: u64 = 1_672_531_200;
+    const SPAN: u64 = 2 * 365 * 86_400;
+    let name = relative.file_name().unwrap_or_default();
+    // Both names of a hard link share one date, so hash what they share.
+    let hashed = if name == HARD_LINKED {
+        Path::new(name)
+    } else {
+        relative
+    };
+    let hash = hashed
         .as_os_str()
         .as_encoded_bytes()
         .iter()
         .fold(mix(seed), |hash, &byte| mix(hash ^ u64::from(byte)));
-    1_672_531_200 + hash % (2 * 365 * 86_400)
+    if name == INSTALL_RECORD {
+        START + SPAN + hash % (30 * 86_400)
+    } else {
+        START + hash % SPAN
+    }
 }
 
 /// Sets the modification time of `path` itself, even if it is a link.
@@ -407,8 +478,10 @@ mod tests {
         }
     }
 
+    type Entries = BTreeMap<PathBuf, (fs::FileType, SystemTime)>;
+
     /// Every entry below `dir`, links not followed, with its modification time.
-    fn list(dir: &Path, root: &Path, out: &mut BTreeMap<PathBuf, (fs::FileType, SystemTime)>) {
+    fn list(dir: &Path, root: &Path, out: &mut Entries) {
         let entries = match fs::read_dir(dir) {
             Err(e) if e.kind() == ErrorKind::PermissionDenied => return,
             entries => entries.unwrap(),
@@ -424,7 +497,7 @@ mod tests {
         }
     }
 
-    fn entries(tree: &Tree) -> BTreeMap<PathBuf, (fs::FileType, SystemTime)> {
+    fn entries(tree: &Tree) -> Entries {
         let mut out = BTreeMap::new();
         list(tree.root(), tree.root(), &mut out);
         out
@@ -458,12 +531,34 @@ mod tests {
         }
     }
 
+    /// Allocated bytes of the listed entries, each file identity once.
+    #[cfg(unix)]
+    fn allocated(root: &Path, entries: &Entries) -> u64 {
+        use std::os::unix::fs::MetadataExt;
+        let mut seen = std::collections::HashSet::new();
+        entries
+            .keys()
+            .map(|path| fs::symlink_metadata(root.join(path)).unwrap())
+            .filter(|m| m.is_dir() || seen.insert((m.dev(), m.ino())))
+            .map(|m| m.blocks() * 512)
+            .sum()
+    }
+
+    #[cfg(not(unix))]
+    fn allocated(root: &Path, entries: &Entries) -> u64 {
+        entries
+            .iter()
+            .filter(|(_, (kind, _))| kind.is_file())
+            .map(|(path, _)| fs::metadata(root.join(path)).unwrap().len())
+            .sum()
+    }
+
     #[test]
     fn totals_cover_readable_entries() {
         let tree = Tree::new(2000, 4);
         let all = entries(&tree);
         assert_eq!(tree.truth.entries, all.len() as u64);
-        assert!(tree.truth.allocated_bytes >= 2000);
+        assert_eq!(tree.truth.allocated_bytes, allocated(tree.root(), &all));
     }
 
     #[test]
@@ -509,10 +604,66 @@ mod tests {
         assert!(trap("Projects/ui-lib/src/build"));
         assert!(trap(".vscode/extensions/acme.helper-1.2.0/node_modules"));
 
+        // npm leaves a lock file, and writes its install record last.
+        let all = entries(&tree);
+        for project in ["Projects/web-app", "Projects/ui-lib"] {
+            assert!(root.join(project).join("package-lock.json").is_file());
+            let modules = Path::new(project).join("node_modules");
+            let record = modules.join(".package-lock.json");
+            let installed = all[&record].1;
+            for (path, (kind, modified)) in &all {
+                if kind.is_file() && path.starts_with(&modules) && *path != record {
+                    assert!(*modified < installed, "{path:?}");
+                }
+            }
+        }
+
+        // Gradle and Python build output is ignored by Git.
+        for (project, ignored, tracked, untracked) in [
+            (
+                "Projects/android-app",
+                "build/\n.gradle/\n",
+                "build.gradle",
+                ["build/outputs", "checksums.lock"],
+            ),
+            (
+                "Projects/data-science",
+                ".venv/\n__pycache__/\n",
+                "app/main.py",
+                ["pyvenv.cfg", ".pyc"],
+            ),
+        ] {
+            let ignore = fs::read_to_string(root.join(project).join(".gitignore")).unwrap();
+            assert_eq!(ignore, ignored);
+            assert!(index(project).contains(tracked));
+            assert!(untracked.iter().all(|name| !index(project).contains(name)));
+        }
+
         for path in truth.artifacts.iter().chain(&truth.traps) {
             assert!(root.join(path).is_dir(), "{path:?}");
         }
         assert!(truth.artifacts.is_sorted() && truth.traps.is_sorted());
+    }
+
+    #[test]
+    fn a_larger_tree_has_more_projects() {
+        let (small, large) = (Tree::new(2000, 6), Tree::new(45_000, 6));
+        assert!(large.truth.artifacts.len() > small.truth.artifacts.len());
+        assert_eq!(large.truth.artifacts.len(), 3 * small.truth.artifacts.len());
+        // The editor extension is there once, the project traps three times.
+        assert_eq!(large.truth.traps.len(), 1 + 3 * 2);
+        for name in ["web-app", "web-app-0001", "web-app-0002"] {
+            let modules = PathBuf::from(format!("Projects/{name}/node_modules"));
+            assert!(large.truth.artifacts.contains(&modules), "{name}");
+            // Each gets its share of the bulk files.
+            let mut inside = BTreeMap::new();
+            list(&large.root().join(&modules), large.root(), &mut inside);
+            assert!(inside.len() > 1000, "{name}: {}", inside.len());
+        }
+        for path in large.truth.artifacts.iter().chain(&large.truth.traps) {
+            assert!(large.root().join(path).is_dir(), "{path:?}");
+        }
+        assert!(large.truth.artifacts.is_sorted() && large.truth.traps.is_sorted());
     }
 
     #[cfg(unix)]
