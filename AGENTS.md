@@ -4,6 +4,8 @@ Deepwash frees disk space by removing project build output, unused containers, i
 
 It deletes people's files. When speed, size or elegance conflicts with safety, safety wins.
 
+Goals, in order: never remove something the user did not agree to, find more reclaimable space than other tools, be faster than them, stay pleasant to use.
+
 ## Layout
 
 | Path | Role |
@@ -12,7 +14,53 @@ It deletes people's files. When speed, size or elegance conflicts with safety, s
 | `crates/deepwash` | Command line, text and JSON output, terminal interface |
 | `crates/deepwash-bench` | Unpublished. Generates test data and measures speed |
 
-Every removal follows one path: a provider scans into a `Plan`, a `Selection` ticks items, the safety gate checks each one, `exec` removes it, the journal records it.
+## Architecture
+
+```
+provider -> Plan -> Selection -> safety gate -> exec -> journal
+```
+
+- A **provider** scans one domain (projects, containers) and sends items as it finds them. It cannot remove anything.
+- The **plan** is the single source for the terminal interface, the text output and the JSON output. None of them computes its own list.
+- The **selection** holds the ticked items. A ticked item is always available, and everything that blocks it is ticked too.
+- The **safety gate** checks each item again right before its removal: path, identity, mounts, owner, keep list, guards.
+- **exec** removes only what the gate has cleared, and writes to the journal before and after.
+
+Decisions that shape the code, and why:
+
+| Decision | Reason |
+|---|---|
+| Only `exec` can delete or start a process | One place to audit. Clippy and a test enforce it |
+| Folders are identified by device, file number and creation time | A path can be replaced between preview and removal, and file numbers are reused |
+| Sizes carry their certainty: exact, at least, estimated, unknown | A partial scan must never look complete |
+| Sizes are allocated bytes, shown in powers of 1000, with each hard-linked file counted once | This is the space really freed |
+| Cached results are for display only | Removal always relies on a fresh check |
+| Threads and channels everywhere; the async runtime stays inside the container provider | The container client needs it, nothing else does |
+| Objects are removed one by one, by identifier | What was previewed is exactly what goes |
+
+### Risk levels
+
+| Risk | Meaning | Ticked by default |
+|---|---|---|
+| `Safe` | Rebuilt automatically and cheaply | Yes |
+| `Costly` | Rebuilt with a large download, or maybe not in the same version | No |
+| `Data` | May hold something unique | Never, and never through "select all" |
+
+When hesitating between two levels, take the higher one.
+
+## Safety rules
+
+- Nothing is removed without a preview. Scripts remove nothing without `--apply`, and `--dry-run` always wins.
+- When unsure, skip the item and show the reason. A folder that cannot be read is partial, never empty.
+- Never offer a folder that contains files tracked by Git. Build output needs its project file beside or inside it; a name alone proves nothing.
+- Never follow a link. Remove the link itself.
+- Never cross into another filesystem.
+- Running containers, tagged images and volumes are never ticked by default. Removing a container never removes its volumes.
+- A container engine that is not local is refused, scan included, unless the user names it.
+- One failure never stops the other items, and is always reported with its cause.
+- File and container names are untrusted: clean them before display, and never pass them through a shell.
+- `git` runs with repository hooks and programs disabled.
+- A change to the protected paths, the gate or `exec` needs a test with a hostile case. Every fixed defect gets a test that fails without the fix.
 
 ## Commands
 
@@ -22,35 +70,65 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-All three must pass before a commit. The minimum Rust version is 1.90.
+All three must pass before a commit. The minimum Rust version is 1.90. CI also runs them on Linux, macOS and Windows, builds with the minimum version, and checks dependency licences and advisories.
 
 ## Code style
 
-- No comments in the code: no `//`, `/* */`, `///` or `//!`. If a line needs explaining, rename something or extract a well-named function. When a lint has to be lifted, give the reason in the attribute: `#[allow(..., reason = "...")]`.
+- No comments in the code: no `//`, `/* */`, `///` or `//!`. If a line needs explaining, rename something or extract a well-named function. When a lint has to be lifted, give the reason in the attribute: `#[allow(..., reason = "...")]`. A decision worth remembering goes in this file.
 - Names are full words that say what a thing is or does: `unreadable_folders`, not `unrd` or `n`. Functions start with a verb, booleans read as a yes or no question. No single-letter names, except `T` for a generic type.
 - One responsibility per file. Group related files in a folder with a short `mod.rs` that only declares and re-exports. Split a file before it passes about 250 lines.
-- Tests live in their own file next to the code (`selection/tests.rs`) or in the crate's `tests/` folder, never at the end of a source file. A test name states the expected behaviour: `running_container_is_never_removed`.
 - Short functions, early returns, no deep nesting. No `unwrap` or `expect` outside tests.
-- Platform code stays in `platform/`. Keep `unsafe` blocks inside small functions there that expose a safe interface.
+- Errors are typed, and tell the user what happened and what to do next.
 - Prefer the standard library, then a dependency already in the workspace. Do not add abstractions, options or dependencies for later.
 
-## Safety rules
+## Tests
 
-- Only `deepwash-core::exec` may delete, rename, move to the Trash or start a process. Clippy and a test enforce this. The unpublished bench crate may start `git`.
-- Nothing is removed without a preview. Scripts remove nothing without `--apply`, and `--dry-run` always wins.
-- When unsure, skip the item and show the reason. A folder that cannot be read is partial, never empty.
-- Running containers, tagged images and volumes are never selected by default.
-- Tests never touch the real home folder or a real container engine. Use temporary folders and fakes.
+- Write the failing test first.
+- Tests live in their own file next to the code (`selection/tests.rs`) or in the crate's `tests/` folder, never at the end of a source file.
+- A test name states the expected behaviour: `running_container_is_never_removed`. Check what must stay as well as what must go.
+- Tests never touch the real home folder or a real container engine. Use temporary folders and fakes. `DEEPWASH_SANDBOX` makes the gate refuse everything outside one folder.
+- Keep decisions in pure functions, so that they are tested without a disk, an engine or a terminal.
 
-## Commits
+## Platforms
+
+- Platform code stays in `platform/`. Keep `unsafe` blocks inside small functions there that expose a safe interface.
+- A feature works on the three systems, or says clearly that it is not available. It never fails silently.
+- Common traps: Windows gives no link count when listing a folder, and junctions are links; macOS and Windows ignore letter case; macOS privacy settings can hide a folder; bind mounts on Linux keep the same device; file names may not be valid Unicode.
+
+## Performance
+
+- Read each folder once per run. Show results as they arrive, and sizes afterwards.
+- Never block the interface: scans run in the background and can be cancelled.
+- Budgets on a 16-thread machine with a warm cache: 3 million entries sized in 3 s with less than 200 MB, project discovery in 2 s with a first result in 300 ms, first frame in 50 ms.
+- Measure with `deepwash-bench` before and after a change that claims to be faster.
+
+## Command line contract
+
+Scripts depend on these, so changing one is a breaking change:
+
+- Exit codes: 0 success or nothing to do, 1 some items failed, 2 bad usage, 3 refused for safety, 4 a required service is unavailable, 130 cancelled.
+- `--json` writes one document to standard output, with a `schema_version`. Messages go to standard error.
+- Options removed since 1.x are rejected with the new form printed. They are never silently given another meaning.
+
+## Adding a provider
+
+1. Write tests on a temporary folder or a fake: what is offered, what must never be, what is ticked by default.
+2. Implement `Provider`. Send each item as soon as it is found, and its size later.
+3. Choose the risk level, and explain every skipped item.
+4. Add a guard that checks the same conditions again at removal time.
+5. Connect it to the command line, then to the terminal interface.
+
+## Commits and branches
 
 - One subject line, no description and no trailer: `feat(core): add safety gate`.
 - Use `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `ci` or `chore`. Say what changes for the reader, not which files moved.
 - One commit is one coherent change that passes the three commands above.
+- `v2` holds the 2.0 work. `main` stays on 1.x until 2.0.0, and merging a pull request into it publishes a release.
 - Never push, tag, publish or open a pull request unless the owner asked for it.
 
 ## Writing
 
-- Code, interface text, documentation and commits are in English.
-- Never name another cleanup tool in code, documentation, interface text or commits. Do not copy code or rule tables from one.
+- Code, interface text, documentation and commits are in English, in plain words.
+- Never name another cleanup tool in code, documentation, interface text or commits. Do not copy code or rule tables from one: work from the documentation of the tool that owns the files.
 - `docs/` is ignored by Git and holds local working notes. Do not commit it.
+- When a decision here changes, update this file in the same commit.
