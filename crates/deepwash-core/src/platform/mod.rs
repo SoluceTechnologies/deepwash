@@ -29,6 +29,7 @@ pub(crate) use dirs::VariableLookup;
 pub use error::PlatformError;
 pub use metadata::{DirEntryMeta, Kind, Meta};
 pub use mounts::Mounts;
+pub(crate) use paths::read_path_from_output;
 pub(crate) use raw_path::RawPath;
 pub(crate) use running_programs::RunningPrograms;
 pub use system::read_dir_meta;

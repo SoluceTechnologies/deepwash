@@ -14,5 +14,16 @@ pub(super) fn remove_trailing_separator(path: &Path) -> Cow<'_, Path> {
     }
 }
 
+#[cfg(unix)]
+pub(crate) fn read_path_from_output(output: &[u8]) -> Option<PathBuf> {
+    use std::os::unix::ffi::OsStrExt;
+    Some(std::ffi::OsStr::from_bytes(output).into())
+}
+
+#[cfg(windows)]
+pub(crate) fn read_path_from_output(output: &[u8]) -> Option<PathBuf> {
+    str::from_utf8(output).ok().map(PathBuf::from)
+}
+
 #[cfg(test)]
 mod tests;

@@ -56,6 +56,7 @@ impl Workshop {
     pub fn start_repository(&self, relative: &str, ignored: &str) {
         self.write_text(&format!("{relative}/.gitignore"), ignored);
         self.git(relative, &["init", "-q", "--template="]);
+        self.git(relative, &["add", ".gitignore"]);
     }
 
     pub fn git(&self, relative: &str, arguments: &[&str]) {

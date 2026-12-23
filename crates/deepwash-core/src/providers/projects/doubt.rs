@@ -16,6 +16,8 @@ pub enum Doubt {
     NoLockFile,
     #[error("the project is not in a Git repository, so nothing confirms that it is build output")]
     NoRepository,
+    #[error("Git neither tracks nor ignores it, so it may hold work that is saved nowhere")]
+    NotIgnored,
     #[error("Git could not say what it tracks there: {0}")]
     GitSilent(String),
     #[error("{0} runs in this project")]
@@ -51,6 +53,9 @@ pub fn list_known_doubts(candidate: &Candidate, answer: &GitAnswer) -> Vec<Doubt
             doubts.push(Doubt::NoRepository);
         }
         GitAnswer::Unknown(reason) => doubts.push(Doubt::GitSilent(reason.clone())),
+        GitAnswer::Known {
+            is_ignored: false, ..
+        } => doubts.push(Doubt::NotIgnored),
         GitAnswer::NoRepository | GitAnswer::Known { .. } => {}
     }
     doubts

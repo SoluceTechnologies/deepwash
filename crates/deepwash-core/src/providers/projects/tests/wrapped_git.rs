@@ -61,11 +61,26 @@ fn a_repository_with_200_candidates_is_asked_once_for_each_question() {
         fs::remove_file(tools.join("log")).unwrap();
         assert_eq!(workshop.scan().items.len(), 200);
         let log = fs::read_to_string(tools.join("log")).unwrap();
-        for question in ["ls-files", "check-ignore"] {
+        for question in ["ls-files", "check-ignore", "rev-parse"] {
             let calls = log.lines().filter(|line| line.contains(question));
             assert_eq!(calls.count(), 1, "{question}: {log}");
         }
-        assert_eq!(log.lines().count(), 2, "{log}");
+        assert_eq!(log.lines().count(), 3, "{log}");
+    });
+}
+
+#[test]
+fn an_unanswered_question_about_ignored_files_ticks_nothing() {
+    let script = r#"case "$*" in *check-ignore*) echo broken >&2; exit 1 ;; esac"#;
+    let name = "an_unanswered_question_about_ignored_files_ticks_nothing";
+    run_with_git(name, script, |_| {
+        let workshop = Workshop::new();
+        write_ignored_project(&workshop, "app");
+        let found = workshop.scan();
+        assert!(found.is_offered(&workshop, "app/target"));
+        assert!(!found.is_ticked(&workshop, "app/target"));
+        let refusal = workshop.ask_guard(found.get(&workshop, "app/target"));
+        assert!(refusal.unwrap_err().contains("broken"));
     });
 }
 

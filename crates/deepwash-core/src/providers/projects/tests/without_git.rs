@@ -25,22 +25,6 @@ fn a_broken_repository_leaves_its_items_unticked_with_the_reason() {
 }
 
 #[test]
-fn an_unanswered_question_about_ignored_files_unticks_only_the_items_needing_it() {
-    let workshop = Workshop::new();
-    workshop.write("app/package.json");
-    workshop.write("app/dist/bundle.js");
-    workshop.write("app/.next/page.html");
-    workshop.start_repository("app", "dist\n.next\n");
-    workshop.git("app", &["config", "core.bare", "true"]);
-    let found = workshop.scan();
-    assert!(found.is_offered(&workshop, "app/dist"));
-    assert!(!found.is_ticked(&workshop, "app/dist"));
-    let reasons = found.list_reasons(&workshop, "app/dist");
-    assert!(reasons[0].contains("Git could not say"), "{reasons:?}");
-    assert!(found.is_ticked(&workshop, "app/.next"));
-}
-
-#[test]
 fn without_git_program_items_needing_it_are_unticked() {
     if env::var_os(WITHOUT_GIT).is_none() {
         let output = Command::new(env::current_exe().unwrap())

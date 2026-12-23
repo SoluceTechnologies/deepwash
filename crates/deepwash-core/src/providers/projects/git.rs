@@ -4,14 +4,14 @@ use std::path::Path;
 use std::time::Duration;
 
 use super::candidate::Candidate;
-use crate::exec::{ProbeError, Program, probe, probe_with_input};
+use super::git_ignored::{Question, find_ignored};
+use super::git_work_tree::check_index_describes;
+use crate::exec::{ProbeError, Program, probe};
 use crate::model::CancelToken;
 
-const LONGEST_ANSWER: Duration = Duration::from_secs(30);
-const NOTHING_IS_IGNORED: Option<i32> = Some(1);
-const SEPARATOR: u8 = b'/';
-const END_OF_PATH: u8 = 0;
-const OUTSIDE_REPOSITORY: &str = "the folder is outside the repository";
+pub const LONGEST_ANSWER: Duration = Duration::from_secs(30);
+pub const SEPARATOR: u8 = b'/';
+pub const END_OF_PATH: u8 = 0;
 const ANY_NAME_OUTSIDE_ASCII: &[u8] = b"?";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +24,18 @@ pub enum GitAnswer {
     Unknown(String),
 }
 
+#[derive(Debug, thiserror::Error)]
+pub enum GitSilence {
+    #[error("the folder is outside the repository")]
+    OutsideRepository,
+    #[error("the repository describes the files of another folder")]
+    AnotherFolder,
+    #[error("the repository has no index, the list of the files that Git tracks")]
+    NoIndex,
+    #[error(transparent)]
+    Probe(#[from] ProbeError),
+}
+
 pub fn ask_git(
     repository: Option<&Path>,
     candidates: &[Candidate],
@@ -32,40 +44,41 @@ pub fn ask_git(
     let Some(repository) = repository else {
         return vec![GitAnswer::NoRepository; candidates.len()];
     };
-    let paths: Option<Vec<Vec<u8>>> = candidates
+    ask_repository(repository, candidates, cancel)
+        .unwrap_or_else(|silence| vec![GitAnswer::Unknown(silence.to_string()); candidates.len()])
+}
+
+fn ask_repository(
+    repository: &Path,
+    candidates: &[Candidate],
+    cancel: &CancelToken,
+) -> Result<Vec<GitAnswer>, GitSilence> {
+    let paths = candidates
         .iter()
         .map(|candidate| write_for_git(repository, &candidate.path))
-        .collect();
-    let Some(paths) = paths else {
-        return vec![GitAnswer::Unknown(OUTSIDE_REPOSITORY.to_string()); candidates.len()];
-    };
-    let tracked = match find_tracked(repository, &paths, cancel) {
-        Ok(tracked) => tracked,
-        Err(error) => return vec![GitAnswer::Unknown(error.to_string()); candidates.len()],
-    };
-    let questions: Vec<&[u8]> = candidates
+        .collect::<Option<Vec<Vec<u8>>>>()
+        .ok_or(GitSilence::OutsideRepository)?;
+    check_index_describes(repository, cancel)?;
+    let tracked = find_tracked(repository, &paths, cancel)?;
+    let questions: Vec<Option<Question>> = candidates
         .iter()
         .zip(&paths)
         .zip(&tracked)
-        .filter(|((candidate, _), is_tracked)| candidate.rule.must_be_ignored && !**is_tracked)
-        .map(|((_, path), _)| path.as_slice())
+        .map(|((candidate, path), is_tracked)| {
+            (!is_tracked).then(|| Question::about(&candidate.path, path))
+        })
         .collect();
     let ignored = find_ignored(repository, &questions, cancel);
-    candidates
-        .iter()
-        .zip(&paths)
-        .zip(tracked)
-        .map(|((candidate, path), holds_tracked_files)| {
-            let needs_ignored = candidate.rule.must_be_ignored && !holds_tracked_files;
-            match &ignored {
-                Err(error) if needs_ignored => GitAnswer::Unknown(error.to_string()),
-                _ => GitAnswer::Known {
-                    holds_tracked_files,
-                    is_ignored: ignored.as_ref().is_ok_and(|paths| paths.contains(path)),
-                },
-            }
+    let answers = tracked.into_iter().enumerate();
+    Ok(answers
+        .map(|(index, holds_tracked_files)| match &ignored {
+            Err(error) if !holds_tracked_files => GitAnswer::Unknown(error.to_string()),
+            ignored => GitAnswer::Known {
+                holds_tracked_files,
+                is_ignored: ignored.as_ref().is_ok_and(|ignored| ignored[index]),
+            },
         })
-        .collect()
+        .collect())
 }
 
 fn find_tracked(
@@ -98,50 +111,6 @@ fn find_tracked(
         .iter()
         .map(|folder| tracked.contains(folder))
         .collect())
-}
-
-fn find_ignored(
-    repository: &Path,
-    paths: &[&[u8]],
-    cancel: &CancelToken,
-) -> Result<HashSet<Vec<u8>>, ProbeError> {
-    if paths.is_empty() {
-        return Ok(HashSet::new());
-    }
-    let arguments = ["check-ignore", "--stdin", "-z"].map(OsStr::new);
-    let mut question = Vec::new();
-    for path in paths {
-        question.extend_from_slice(b"./");
-        question.extend_from_slice(path);
-        question.push(END_OF_PATH);
-    }
-    let answer = probe_with_input(
-        Program::Git,
-        &arguments,
-        Some(repository),
-        LONGEST_ANSWER,
-        cancel,
-        question,
-    );
-    read_ignored(answer)
-}
-
-pub(super) fn read_ignored(
-    answer: Result<Vec<u8>, ProbeError>,
-) -> Result<HashSet<Vec<u8>>, ProbeError> {
-    match answer {
-        Ok(answer) => Ok(answer
-            .split(|byte| *byte == END_OF_PATH)
-            .filter_map(|path| path.strip_prefix(b"./"))
-            .map(<[u8]>::to_vec)
-            .collect()),
-        Err(ProbeError::Failed { code, message, .. })
-            if code == NOTHING_IS_IGNORED && message.is_empty() =>
-        {
-            Ok(HashSet::new())
-        }
-        Err(error) => Err(error),
-    }
 }
 
 fn write_for_git(repository: &Path, path: &Path) -> Option<Vec<u8>> {

@@ -1,7 +1,7 @@
 use super::fixtures::Workshop;
 use crate::exec::{ProbeError, Program};
 use crate::model::State;
-use crate::providers::projects::git::read_ignored;
+use crate::providers::projects::git_ignored::accept_empty_answer;
 
 #[test]
 fn tracked_dist_is_never_offered() {
@@ -207,7 +207,7 @@ fn two_hundred_candidates_of_one_repository_are_judged_together() {
 #[test]
 fn only_a_silent_code_1_means_that_nothing_is_ignored() {
     let fail = |code, message: &str| {
-        read_ignored(Err(ProbeError::Failed {
+        accept_empty_answer(Err(ProbeError::Failed {
             program: Program::Git,
             code,
             message: message.to_string(),
@@ -217,7 +217,4 @@ fn only_a_silent_code_1_means_that_nothing_is_ignored() {
     for (code, message) in [(Some(1), "stopped"), (Some(128), ""), (None, "")] {
         assert!(fail(code, message).is_err(), "{code:?} {message}");
     }
-    let ignored = read_ignored(Ok(b"./dist\0./a\nb/dist\0".to_vec())).unwrap();
-    assert_eq!(ignored.len(), 2);
-    assert!(ignored.contains(b"a\nb/dist".as_slice()));
 }

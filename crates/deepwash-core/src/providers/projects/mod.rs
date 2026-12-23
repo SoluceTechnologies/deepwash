@@ -4,6 +4,8 @@ mod doubt;
 mod file_names;
 mod folder_listing;
 mod git;
+mod git_ignored;
+mod git_work_tree;
 mod guard;
 mod installed_software;
 mod item;
