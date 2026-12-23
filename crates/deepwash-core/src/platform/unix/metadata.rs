@@ -12,7 +12,7 @@ use crate::model::FileIdentity;
 use crate::platform::paths::remove_trailing_separator;
 use crate::platform::{DirEntryMeta, Kind, Meta};
 
-const BLOCK_BYTES: u64 = 512;
+pub(super) const BLOCK_BYTES: u64 = 512;
 
 static EFFECTIVE_USER: LazyLock<u32> = LazyLock::new(|| geteuid().as_raw());
 
@@ -60,11 +60,15 @@ fn describe(metadata: &fs::Metadata) -> io::Result<Meta> {
         len: metadata.len(),
         links: Some(metadata.nlink()),
         modified: metadata.modified()?,
-        owner_is_me: Some(metadata.uid() == *EFFECTIVE_USER),
+        owner_is_me: Some(is_my_identifier(metadata.uid())),
     })
 }
 
-fn keep_recorded_creation(created: SystemTime) -> Option<SystemTime> {
+pub(super) fn is_my_identifier(user: u32) -> bool {
+    user == *EFFECTIVE_USER
+}
+
+pub(super) fn keep_recorded_creation(created: SystemTime) -> Option<SystemTime> {
     (created > UNIX_EPOCH).then_some(created)
 }
 

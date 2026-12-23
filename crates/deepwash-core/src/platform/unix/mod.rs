@@ -7,6 +7,8 @@ mod paths;
 mod privacy;
 mod raw_path;
 mod space;
+#[cfg(target_os = "macos")]
+mod status;
 
 pub(crate) use account::read_account_home;
 pub use elevation::is_elevated_by_sudo;

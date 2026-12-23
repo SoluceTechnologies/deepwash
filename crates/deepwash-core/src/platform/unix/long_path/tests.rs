@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
-use std::fs;
+use std::fs::{self, Permissions};
 use std::io;
-use std::os::unix::fs::symlink;
+use std::os::unix::fs::{PermissionsExt, symlink};
+use std::os::unix::net::UnixListener;
 use std::path::Path;
 
 use tempfile::TempDir;
@@ -27,8 +28,12 @@ fn both_ways_to_list_a_folder_give_the_same_entries() {
     fs::write(sandbox.path().join("file"), "content").unwrap();
     fs::create_dir(sandbox.path().join("folder")).unwrap();
     symlink("nowhere", sandbox.path().join("link")).unwrap();
+    let unreadable = sandbox.path().join("unreadable");
+    fs::write(&unreadable, "content").unwrap();
+    fs::set_permissions(&unreadable, Permissions::from_mode(0o000)).unwrap();
+    let _listener = UnixListener::bind(sandbox.path().join("socket")).unwrap();
     let usual = list(sandbox.path(), read_dir_meta).unwrap();
-    assert_eq!(usual.len(), 3);
+    assert_eq!(usual.len(), 5);
     assert_eq!(list(sandbox.path(), list_folder_in_steps).unwrap(), usual);
 }
 

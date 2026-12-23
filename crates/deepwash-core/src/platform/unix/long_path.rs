@@ -7,8 +7,7 @@ use std::path::{Path, PathBuf};
 
 use rustix::fs::{CWD, Dir, Mode, openat};
 
-use super::handles::{ANY_ENTRY, FOLDER};
-use super::metadata::describe_open_file;
+use super::handles::FOLDER;
 use crate::platform::{DirEntryMeta, Meta};
 
 const LONGEST_NAME: usize = 255;
@@ -54,8 +53,21 @@ fn open_step(reached: Option<&File>, step: &Path) -> io::Result<File> {
     Ok(openat(start, step, FOLDER, Mode::empty())?.into())
 }
 
+#[cfg(target_os = "linux")]
 fn describe_inside(folder: &File, name: &OsStr) -> io::Result<Meta> {
+    use super::handles::ANY_ENTRY;
+    use super::metadata::describe_open_file;
+
     describe_open_file(&openat(folder, name, ANY_ENTRY, Mode::empty())?.into())
+}
+
+#[cfg(target_os = "macos")]
+fn describe_inside(folder: &File, name: &OsStr) -> io::Result<Meta> {
+    use rustix::fs::{AtFlags, statat};
+
+    use super::status::describe_status;
+
+    describe_status(&statat(folder, name, AtFlags::SYMLINK_NOFOLLOW)?)
 }
 
 #[cfg(test)]
