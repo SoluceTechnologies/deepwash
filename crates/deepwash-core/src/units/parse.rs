@@ -9,6 +9,7 @@ pub fn parse_size(text: &str) -> Result<u64, String> {
         Some('M') => (&text[..text.len() - 1], 1e6),
         Some('G') => (&text[..text.len() - 1], 1e9),
         Some('T') => (&text[..text.len() - 1], 1e12),
+        _ if text.ends_with('.') => return Err(describe_invalid()),
         _ => (text, 1.0),
     };
     let value: f64 = number.parse().map_err(|_| describe_invalid())?;

@@ -24,3 +24,8 @@ fn parse_size_rejects_garbage() {
         assert!(parse_size(text).is_err(), "{text:?}");
     }
 }
+
+#[test]
+fn parse_size_rejects_a_trailing_point() {
+    assert!(parse_size("5.").is_err());
+}
