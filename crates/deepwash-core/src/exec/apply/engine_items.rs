@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use super::order::order_engine_items;
 use super::recorder::Recorder;
 use crate::exec::engine::{EngineOps, ObjectError, remove_object};
 use crate::journal::Outcome;
@@ -19,7 +20,7 @@ pub fn remove_engine_items(
     access: &EngineAccess,
     recorder: &Recorder,
 ) {
-    for item in items {
+    for item in order_engine_items(items) {
         recorder.process(item, || remove_engine_item(item, gate, access));
     }
 }

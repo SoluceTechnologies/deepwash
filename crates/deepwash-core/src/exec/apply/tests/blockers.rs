@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use super::fake_engine::{FakeEngine, describe_object};
 use super::fixtures::Workshop;
 use crate::journal::Outcome;
-use crate::model::{DockerKind, Item};
+use crate::model::{DockerKind, Item, Selection};
 use crate::safety::LiveState;
 
 fn list_chain() -> Workshop {
@@ -62,4 +62,60 @@ fn a_kept_folder_blocks_too() {
     assert!(applied.explain_skip("other").contains("'label of app'"));
     assert!(engine.list_calls().is_empty());
     assert!(matches!(applied.outcome("app"), Outcome::Skipped(_)));
+}
+
+#[test]
+fn engine_objects_go_in_the_order_of_their_dependencies_whatever_the_plan_says() {
+    let mut workshop = Workshop::new();
+    for (kind, name, blocker) in [
+        (DockerKind::BuildRecords, "records", None),
+        (DockerKind::BuildCache, "cache", None),
+        (DockerKind::Volume, "data", Some("web")),
+        (DockerKind::Network, "backend", Some("web")),
+        (DockerKind::Image, "sha256:base", Some("sha256:app")),
+        (DockerKind::Image, "sha256:app", Some("web")),
+        (DockerKind::Container, "web", None),
+    ] {
+        workshop.add_item(Item {
+            blocked_by: blocker.into_iter().map(str::to_string).collect(),
+            ..describe_object(kind, name, &[])
+        });
+    }
+    let engine = FakeEngine::default();
+    workshop.apply_with_engine(&engine);
+    assert_eq!(
+        engine.list_removals(),
+        [
+            "container web",
+            "image sha256:app",
+            "image sha256:base",
+            "network backend",
+            "volume data",
+            "cache unused for 7 days",
+            "records all",
+        ]
+    );
+}
+
+#[test]
+fn a_folder_waits_for_the_folders_that_block_it() {
+    let mut workshop = Workshop::with_projects(&["last", "middle", "first", "other"]);
+    workshop.plan.items[0].blocked_by = vec!["middle".into(), "other".into()];
+    workshop.plan.items[1].blocked_by = vec!["first".into()];
+    let applied = workshop.apply_everything();
+    assert_eq!(applied.report.removed, 4);
+}
+
+#[test]
+fn folders_that_block_each_other_all_stay() {
+    let mut workshop = Workshop::with_projects(&["first", "second", "other"]);
+    let selection = Selection::preselected(&workshop.plan);
+    workshop.plan.items[0].blocked_by = vec!["second".into()];
+    workshop.plan.items[1].blocked_by = vec!["first".into()];
+    let applied = workshop.apply_selection(&selection, None, |_| {});
+    for name in ["first", "second"] {
+        assert!(applied.explain_skip(name).contains("must go first"));
+        assert!(workshop.target(name).exists());
+    }
+    assert_eq!(*applied.outcome("other"), Outcome::Removed);
 }

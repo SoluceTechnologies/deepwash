@@ -26,7 +26,7 @@ provider -> Plan -> Selection -> safety gate -> exec -> journal
 - The **safety gate** checks each item again right before its removal: path, identity, mounts, owner, keep list, guards.
 - The gate then walks the whole item (`check_contents`): fresh size, and refusal of a protected name, another filesystem, a Btrfs subvolume, a mount, a folder of another user or anything unreadable at any depth. The removal lists each folder again and stops at a protected name that appeared meanwhile. Only folders are compared by device, because a layered filesystem gives its files other device numbers.
 - **exec** removes only what the gate has cleared, and writes to the journal before and after.
-- `apply` is the only way to remove an item. It opens the gate itself, takes the items from the plan through the selection, and skips an item located inside another selected one. An item whose blocker was not removed in the same run is skipped; path items go first, so none of them can wait for an engine object. A panic inside one item becomes a failure of that item. Items that are never started (nested in another one, blocked, cancelled, refused choice) are reported but get no journal line, because nothing was touched. When the journal cannot be written before a removal, the item stays; when it cannot be written after one, nothing more is started.
+- `apply` is the only way to remove an item. It opens the gate itself, takes the items from the plan through the selection, and skips an item located inside another selected one. An item whose blocker was not removed in the same run is skipped. Path items go first and wait for each other when one blocks another, so none of them can wait for an engine object. Engine objects follow: containers, images, networks, volumes, build cache, whatever the order of the plan. A panic inside one item becomes a failure of that item. Items that are never started (nested in another one, blocked, cancelled, refused choice) are reported but get no journal line, because nothing was touched. When the journal cannot be written before a removal, the item stays; when it cannot be written after one, nothing more is started.
 
 Decisions that shape the code, and why:
 
@@ -39,11 +39,12 @@ Decisions that shape the code, and why:
 | The walker stops at the folders of the mount table, never at a change of device number | Btrfs subvolumes have their own device number inside one filesystem |
 | A file with a name outside the measured folder counts as shared, not as recoverable | Removing the folder does not free it |
 | The walker keeps hard-linked files in many small tables | One large table grows in the memory of each thread in turn and is never given back |
+| The bytes of a file with names in two ticked items may be reported for neither | Each item is measured alone right before its removal, and a file with a name outside the item counts as shared. The gain of free space, measured on the disk, does include it |
 | Cached results are for display only | Removal always relies on a fresh check |
 | The journal writes each line at once but never forces it to disk | It survives a crash of the program, not a power cut, and removals stay fast |
 | Threads and channels everywhere; the async runtime stays inside the container provider | The container client needs it, nothing else does |
 | Objects are removed one by one, by identifier | What was previewed is exactly what goes |
-| Each name of an image, and the creation date of a volume, are asked again right before the removal | A name can point to something newer than the preview. An engine offers no removal that checks this itself, so a very short moment remains |
+| Each name of an image, all its names together, and the creation date of a volume, are asked again right before the removal | A name can point to something newer than the preview. An engine offers no removal that checks this itself, so a very short moment remains |
 | The gate compares loosely to refuse (letter case, links, identity on disk) and exactly to accept (root, sandbox) | Another spelling of a path can only cost a refusal |
 | No gate opens without a readable keep list, and a path whose tool has no guard is refused | A forgotten connection fails closed |
 | Open the gate right before removing. The mount table is read again for each item, before its first check and before its walk | The gate learns the identity of protected and kept folders once, when it opens, but a mount can appear at any time |

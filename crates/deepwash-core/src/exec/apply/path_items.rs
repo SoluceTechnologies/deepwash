@@ -1,6 +1,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
+use super::order::split_into_waves;
 use super::overlap::SelectedPlaces;
 use super::recorder::Recorder;
 use crate::exec::{RemovalError, remove_path};
@@ -13,18 +14,31 @@ use crate::scan::Walker;
 pub const ITEMS_AT_ONCE: usize = 8;
 
 pub fn remove_path_items(items: &[&Item], gate: &Gate, walker: &Walker, recorder: &Recorder) {
-    let places = SelectedPlaces::locate(items);
-    let next_index = AtomicUsize::new(0);
+    let waves = split_into_waves(items);
+    let ordered = waves.concat();
+    let places = SelectedPlaces::locate(&ordered);
+    let remove_at = |index: usize, item: &Item| match places.explain_overlap(index) {
+        Some(reason) => recorder.skip(&item.id, &reason),
+        None => recorder.process(item, || remove_path_item(item, gate, walker)),
+    };
+    let mut first_index = 0;
+    for wave in &waves {
+        remove_at_once(wave, &|position, item| {
+            remove_at(first_index + position, item);
+        });
+        first_index += wave.len();
+    }
+}
+
+fn remove_at_once(items: &[&Item], remove: &(impl Fn(usize, &Item) + Sync)) {
+    let next_position = AtomicUsize::new(0);
     let remove_until_none_is_left = || {
         loop {
-            let index = next_index.fetch_add(1, Ordering::Relaxed);
-            let Some(item) = items.get(index) else {
+            let position = next_position.fetch_add(1, Ordering::Relaxed);
+            let Some(item) = items.get(position) else {
                 return;
             };
-            match places.explain_overlap(index) {
-                Some(reason) => recorder.skip(&item.id, &reason),
-                None => recorder.process(item, || remove_path_item(item, gate, walker)),
-            }
+            remove(position, item);
         }
     };
     thread::scope(|scope| {

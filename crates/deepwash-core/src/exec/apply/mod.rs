@@ -4,6 +4,7 @@ mod context;
 mod engine_items;
 mod error;
 mod free_space;
+mod order;
 mod overlap;
 mod panics;
 mod path_items;
