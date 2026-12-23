@@ -11,11 +11,11 @@ const FIRST_BUFFER_BYTES: usize = 1 << 12;
 const LARGEST_BUFFER_BYTES: usize = 1 << 20;
 
 pub fn read_account_home() -> io::Result<Option<PathBuf>> {
-    read_home_of(geteuid().as_raw())
+    read_home_of(geteuid().as_raw(), FIRST_BUFFER_BYTES)
 }
 
-fn read_home_of(user: libc::uid_t) -> io::Result<Option<PathBuf>> {
-    let mut buffer_bytes = FIRST_BUFFER_BYTES;
+fn read_home_of(user: libc::uid_t, first_buffer_bytes: usize) -> io::Result<Option<PathBuf>> {
+    let mut buffer_bytes = first_buffer_bytes;
     loop {
         match look_up_home(user, buffer_bytes) {
             Ok(home) => return Ok(home),

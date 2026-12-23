@@ -412,3 +412,5 @@ windows | protected    | C:/ProgramData/Microsoft/Windows/Hyper-V               
 windows | protected    | C:/Users/Public/Documents/Hyper-V                                    | C:\Users\Public\Documents\Hyper-V\Virtual Hard Disks\machine.avhd
 windows | protected    | C:/Users                                                             | C:\Users\Default
 linux   | protected    | /mnt/e/Users/Public/Documents/Hyper-V                                | /mnt/e/Users/Public/Documents/Hyper-V/Virtual Hard Disks
+linux   | protected    | /mnt/d/Users/jane/.kube/config                                       | /mnt/d/USERS/jane/.kube/config
+linux   | protected    | /mnt/d/Users/jane                                                    | /mnt/d/users/jane/Music

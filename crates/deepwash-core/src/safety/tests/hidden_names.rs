@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use super::fixtures::{
     GateOptions, TemporaryHome, describe_folder, link_to_folder, read_cleared_path,
 };
+use crate::model::Target;
 use crate::safety::Refusal;
 
 fn link(home: &TemporaryHome, target: &Path, relative: &str) -> PathBuf {
@@ -112,4 +113,20 @@ fn an_ordinary_chain_of_links_stays_usable() {
     let second = link(&home, &first, "projects/second");
     let item = home.describe(&second.join("target"));
     assert_eq!(read_cleared_path(&home.open_gate(), &item), target);
+}
+
+#[test]
+fn links_that_lead_to_each_other_are_refused() {
+    let home = TemporaryHome::new();
+    let target = home.create_folder("projects/app/target");
+    let mut item = home.describe(&target);
+    let first = link(&home, &home.path("projects/second"), "projects/first");
+    link(&home, &first, "projects/second");
+    if let Target::Path { path, .. } = &mut item.target {
+        *path = first.join("target");
+    }
+    assert!(matches!(
+        home.open_gate().check(&item),
+        Err(Refusal::UnresolvedParent { .. })
+    ));
 }

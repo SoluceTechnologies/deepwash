@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use super::fixtures::{GateOptions, TemporaryHome, describe_folder, locate_usual_dirs};
 use crate::safety::GateError;
+use crate::safety::homes::resolve_account_home;
 use crate::safety::protected::ProtectedPaths;
 use crate::safety::system::System;
 
@@ -155,6 +156,12 @@ fn the_gate_protects_both_homes() {
 fn an_account_home_that_does_not_exist_adds_nothing() {
     let home = TemporaryHome::new();
     assert!(open_with_account_home(&home, home.path("missing")).is_ok());
+}
+
+#[test]
+fn an_account_home_that_is_not_a_full_path_is_ignored() {
+    let found = resolve_account_home(&|| Ok(Some(".".into())));
+    assert_eq!(found.unwrap(), None);
 }
 
 #[test]
