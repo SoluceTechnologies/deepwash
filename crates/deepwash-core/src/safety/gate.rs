@@ -1,4 +1,3 @@
-use std::env;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -7,7 +6,7 @@ use super::checks::{
     refuse_target,
 };
 use super::comparable_path::ComparablePath;
-use super::environment::{Environment, read_sandbox_variable};
+use super::environment::{Environment, read_system_environment};
 use super::forbidden_folder::{ForbiddenFolder, Reach};
 use super::homes::{list_home_entries, resolve_account_home, resolve_home};
 use super::link_names::LinkNames;
@@ -18,7 +17,7 @@ use super::system::System;
 use super::{Cleared, GateError, Guard, Refusal};
 use crate::config::Loaded;
 use crate::model::{Item, Target, Tool};
-use crate::platform::{Dirs, Mounts, read_account_home};
+use crate::platform::{Dirs, Mounts};
 
 pub struct Gate {
     protected: ProtectedPaths,
@@ -31,13 +30,7 @@ pub struct Gate {
 
 impl Gate {
     pub fn new(dirs: &Dirs, loaded: &Loaded, mounts: Arc<Mounts>) -> Result<Self, GateError> {
-        let sandbox = read_sandbox_variable();
-        let environment = Environment {
-            sandbox: sandbox.as_deref(),
-            find_account_home: &read_account_home,
-            variables: &|name| env::var_os(name),
-        };
-        Self::build(dirs, loaded, mounts, &environment)
+        Self::build(dirs, loaded, mounts, &read_system_environment())
     }
 
     pub(super) fn build(
@@ -46,7 +39,11 @@ impl Gate {
         mounts: Arc<Mounts>,
         environment: &Environment,
     ) -> Result<Self, GateError> {
-        let sandbox = environment.sandbox.map(locate_sandbox).transpose()?;
+        let sandbox = environment
+            .sandbox
+            .as_deref()
+            .map(locate_sandbox)
+            .transpose()?;
         if let Some(error) = &loaded.broken {
             return Err(GateError::BrokenConfig {
                 message: error.to_string(),

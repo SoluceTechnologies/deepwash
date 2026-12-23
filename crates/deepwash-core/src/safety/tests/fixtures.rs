@@ -93,7 +93,7 @@ impl TemporaryHome {
         };
         let mounts = create_mount_table(&options.mounted);
         let environment = Environment {
-            sandbox: options.sandbox,
+            sandbox: options.sandbox.map(OsStr::to_owned),
             find_account_home,
             variables: &|_| None,
         };

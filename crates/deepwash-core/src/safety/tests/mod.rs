@@ -2,6 +2,7 @@ mod aliases;
 mod attacks;
 mod clearing;
 mod engine;
+mod environment;
 mod fixtures;
 mod guards;
 mod hidden_names;
