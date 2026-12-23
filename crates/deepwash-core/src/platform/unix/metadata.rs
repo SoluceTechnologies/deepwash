@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 use rustix::process::geteuid;
 
 use crate::model::FileIdentity;
+use crate::platform::paths::remove_trailing_separator;
 use crate::platform::{DirEntryMeta, Kind, Meta};
 
 const BLOCK_BYTES: u64 = 512;
@@ -14,14 +15,15 @@ const BLOCK_BYTES: u64 = 512;
 static EFFECTIVE_USER: LazyLock<u32> = LazyLock::new(|| geteuid().as_raw());
 
 pub fn metadata(path: &Path) -> io::Result<Meta> {
-    describe(&fs::symlink_metadata(path)?)
+    describe(&fs::symlink_metadata(remove_trailing_separator(path))?)
 }
 
 pub fn read_dir_meta(
     folder: &Path,
     each: &mut dyn FnMut(io::Result<DirEntryMeta>),
 ) -> io::Result<()> {
-    if !fs::symlink_metadata(folder)?.is_dir() {
+    let folder = remove_trailing_separator(folder);
+    if !fs::symlink_metadata(&folder)?.is_dir() {
         return Err(io::ErrorKind::NotADirectory.into());
     }
     for entry in fs::read_dir(folder)? {

@@ -2,6 +2,7 @@ mod dirs;
 mod error;
 mod metadata;
 mod mounts;
+mod paths;
 
 #[cfg(target_os = "linux")]
 mod linux;

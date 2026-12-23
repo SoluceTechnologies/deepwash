@@ -162,6 +162,31 @@ fn listing_never_enters_a_link() {
 }
 
 #[test]
+fn link_with_a_trailing_separator_is_still_a_link() {
+    let sandbox = TempDir::new().unwrap();
+    let folder = sandbox.path().join("folder");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("file"), "").unwrap();
+    let link = sandbox.path().join("link");
+    link_to_folder(&folder, &link);
+    let expected = metadata(&link).unwrap();
+    for path in [link.join(""), link.join(".")] {
+        assert_eq!(metadata(&path).unwrap(), expected, "{}", path.display());
+        assert_eq!(list_error(&path).kind(), io::ErrorKind::NotADirectory);
+    }
+}
+
+#[test]
+fn folder_with_a_trailing_separator_is_still_a_folder() {
+    let sandbox = TempDir::new().unwrap();
+    fs::write(sandbox.path().join("file"), "").unwrap();
+    for path in [sandbox.path().join(""), sandbox.path().join(".")] {
+        assert_eq!(metadata(&path).unwrap().kind, Kind::Dir);
+        assert_eq!(list(&path).len(), 1);
+    }
+}
+
+#[test]
 fn missing_folder_is_an_error_and_not_an_empty_listing() {
     let sandbox = TempDir::new().unwrap();
     let missing = sandbox.path().join("missing");

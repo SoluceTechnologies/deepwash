@@ -1,4 +1,5 @@
-use std::fs::File;
+use std::fs::{self, File};
+use std::os::unix::fs::symlink;
 use std::os::unix::net::UnixListener;
 use std::path::Path;
 
@@ -15,6 +16,18 @@ fn sparse_file_reports_allocated_bytes() {
     let described = metadata(&path).unwrap();
     assert_eq!(described.len, 1_000_000_000);
     assert!(described.allocated.unwrap() < 1_000_000);
+}
+
+#[test]
+fn parent_reached_through_a_link_is_the_parent_of_its_target() {
+    let sandbox = TempDir::new().unwrap();
+    let parent = sandbox.path().join("parent");
+    fs::create_dir_all(parent.join("folder")).unwrap();
+    let link = sandbox.path().join("link");
+    symlink(parent.join("folder"), &link).unwrap();
+    let expected = metadata(&parent).unwrap();
+    assert_eq!(metadata(&link.join("..")).unwrap(), expected);
+    assert_eq!(metadata(&link.join("../")).unwrap(), expected);
 }
 
 #[test]

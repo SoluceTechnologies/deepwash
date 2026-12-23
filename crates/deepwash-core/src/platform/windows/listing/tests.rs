@@ -54,7 +54,10 @@ fn junction_is_a_link_and_is_never_listed() {
         .unwrap();
     assert!(status.success());
 
-    assert_eq!(metadata(&junction).unwrap().kind, Kind::Symlink);
+    for path in [junction.clone(), junction.join(""), junction.join(".")] {
+        assert_eq!(metadata(&path).unwrap().kind, Kind::Symlink);
+        assert!(read_dir_meta(&path, &mut |_| panic!("the junction was entered")).is_err());
+    }
     let mut listed_kind = None;
     read_dir_meta(sandbox.path(), &mut |entry| {
         let entry = entry.unwrap();
@@ -64,7 +67,6 @@ fn junction_is_a_link_and_is_never_listed() {
     })
     .unwrap();
     assert_eq!(listed_kind, Some(Kind::Symlink));
-    assert!(read_dir_meta(&junction, &mut |_| panic!("the junction was entered")).is_err());
 }
 
 #[test]
