@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use serde_json::json;
 
 use super::fake_engine::{FakeEngine, Reply};
@@ -6,12 +8,14 @@ use super::podman::start_podman;
 use crate::exec::EngineError;
 use crate::model::CancelToken;
 
+const LONGEST_WAIT: Duration = Duration::from_secs(10);
+
 #[test]
 fn the_time_of_the_engine_is_read_with_its_offset() {
     for server in [FakeEngine::start("1.57"), start_podman()] {
         server.tell_time("2024-03-01T11:20:30.5+01:00");
         let snapshot = read_snapshot(&server).unwrap();
-        let expected = at_second(1_709_288_430) + std::time::Duration::from_millis(500);
+        let expected = at_second(1_709_288_430) + Duration::from_millis(500);
         assert_eq!(snapshot.engine_time, Some(expected));
         assert!(!snapshot.notes.iter().any(|note| note.contains("time")));
     }
@@ -35,6 +39,11 @@ fn a_time_that_is_missing_is_unknown_and_said() {
     }
 }
 
+fn count_questions(server: &FakeEngine) -> usize {
+    let requests = server.list_requests().into_iter();
+    requests.filter(|path| path.ends_with("/info")).count()
+}
+
 #[test]
 fn cancelling_the_question_about_the_time_cancels_the_snapshot() {
     let server = FakeEngine::start("1.57");
@@ -43,15 +52,8 @@ fn cancelling_the_question_about_the_time_cancels_the_snapshot() {
     let cancel = CancelToken::new();
     let answer = std::thread::scope(|scope| {
         scope.spawn(|| {
-            let asks_for_the_time = |path: &String| path.ends_with("/info");
-            let count_questions = || {
-                server
-                    .list_requests()
-                    .iter()
-                    .filter(|path| asks_for_the_time(path))
-                    .count()
-            };
-            while count_questions() < 2 {
+            let deadline = Instant::now() + LONGEST_WAIT;
+            while count_questions(&server) < 2 && Instant::now() < deadline {
                 std::thread::yield_now();
             }
             cancel.cancel();
@@ -59,4 +61,5 @@ fn cancelling_the_question_about_the_time_cancels_the_snapshot() {
         engine.snapshot(&cancel)
     });
     assert_eq!(answer, Err(EngineError::Cancelled));
+    assert_eq!(count_questions(&server), 2);
 }
