@@ -14,6 +14,7 @@ use std::time::{Duration, SystemTime};
 use deepwash_core::model::Tool;
 use ratatui::Frame;
 
+use mouse::Click;
 pub use overlay::{Overlay, OverlayKind};
 use pace::Pace;
 
@@ -57,6 +58,7 @@ pub struct App {
     pace: Pace,
     tally: Tally,
     needs_drawing: bool,
+    last_click: Option<Click>,
     keeping: Vec<(PathBuf, usize)>,
 }
 
@@ -80,6 +82,7 @@ impl App {
             pace: Pace::default(),
             tally: Tally::default(),
             needs_drawing: true,
+            last_click: None,
             keeping: Vec::new(),
         }
     }

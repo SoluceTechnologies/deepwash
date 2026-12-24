@@ -59,6 +59,15 @@ impl Column {
     }
 }
 
+fn cover_bottom(whole: Rect, lines: u16) -> Rect {
+    let lines = lines.min(whole.height);
+    Rect {
+        y: whole.y + whole.height - lines,
+        height: lines,
+        ..whole
+    }
+}
+
 pub fn arrange(app: &App, whole: Rect) -> Areas {
     let has_sidebar = whole.width >= LEAST_WIDTH_FOR_A_SIDEBAR;
     let sidebar_width = if has_sidebar { WIDTH_OF_THE_SIDEBAR } else { 0 };
@@ -78,7 +87,12 @@ pub fn arrange(app: &App, whole: Rect) -> Areas {
     let footer = panel.take_bottom(LINES_OF_THE_FOOTER);
     let width = usize::from(panel.left.width);
     let count_lines = |lines: usize| u16::try_from(lines).unwrap_or(u16::MAX);
-    let notice = panel.take_bottom(count_lines(wrap_notice(app, width).len()));
+    let lines_of_notice = count_lines(wrap_notice(app, width).len());
+    let notice = if app.stage == Stage::List {
+        cover_bottom(panel.left, lines_of_notice)
+    } else {
+        panel.take_bottom(lines_of_notice)
+    };
     let banners = panel.take_top(count_lines(list_banners(app, width).len()));
     let lines_of_details = match panel.left.height {
         LEAST_BODY_WITH_LONG_DETAILS.. => 9,

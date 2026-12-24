@@ -12,6 +12,7 @@ pub struct View {
     pub sort: Sort,
     remembered_id: Option<String>,
     has_moved: bool,
+    is_pointed_at: bool,
 }
 
 impl View {
@@ -30,9 +31,12 @@ impl View {
     }
 
     pub fn remember_item(&mut self, plan: &Plan) {
-        let position = self.find_position().filter(|_| self.has_moved);
-        let item = position.and_then(|position| plan.items.get(position));
-        if let Some(item) = item {
+        let item = self
+            .find_position()
+            .and_then(|position| plan.items.get(position));
+        if self.has_moved
+            && let Some(item) = item
+        {
             self.remembered_id = Some(item.id.clone());
         }
     }
@@ -101,6 +105,7 @@ impl View {
     }
 
     pub fn move_by(&mut self, count: isize) {
+        self.is_pointed_at = false;
         self.has_moved = true;
         let wanted = self.cursor.saturating_add_signed(count);
         let last = self.rows.len().saturating_sub(1);
@@ -119,18 +124,20 @@ impl View {
         if is_item {
             self.cursor = row;
             self.has_moved = true;
+            self.is_pointed_at = true;
         }
         is_item
     }
 
     fn go_to_row(&mut self, row: usize) {
+        self.is_pointed_at = false;
         self.cursor = self.find_item_from(row).unwrap_or(0);
     }
 
     pub fn keep_cursor_in_sight(&mut self, height: usize) {
         let highest_first_row = self.rows.len().saturating_sub(height);
         let is_title_above = self.cursor > 0 && !self.is_item(self.cursor - 1);
-        let needed = if is_title_above && height > 1 {
+        let needed = if is_title_above && height > 1 && !self.is_pointed_at {
             self.cursor - 1
         } else {
             self.cursor

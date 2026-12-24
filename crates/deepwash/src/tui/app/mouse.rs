@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
 
 use super::keys::Action;
@@ -6,6 +8,21 @@ use crate::tui::message::{Effect, Stage};
 use crate::tui::view;
 
 const ROWS_OF_THE_WHEEL: usize = 3;
+const TIME_OF_A_DOUBLE_CLICK: Duration = Duration::from_millis(500);
+
+#[derive(Debug, Clone, Copy)]
+pub struct Click {
+    column: u16,
+    line: u16,
+    at: Duration,
+}
+
+impl Click {
+    fn repeats(&self, earlier: &Self) -> bool {
+        (self.column, self.line) == (earlier.column, earlier.line)
+            && self.at.saturating_sub(earlier.at) < TIME_OF_A_DOUBLE_CLICK
+    }
+}
 
 impl App {
     pub(super) fn react_to_mouse(&mut self, mouse: MouseEvent) -> Vec<Effect> {
@@ -34,7 +51,14 @@ impl App {
     }
 
     fn click(&mut self, column: u16, line: u16) -> Vec<Effect> {
-        if self.stage != Stage::List || self.overlay.is_some() {
+        let click = Click {
+            column,
+            line,
+            at: self.now,
+        };
+        let earlier = self.last_click.replace(click);
+        let is_repeated = earlier.is_some_and(|earlier| click.repeats(&earlier));
+        if is_repeated || self.stage != Stage::List || self.overlay.is_some() {
             return Vec::new();
         }
         if let Some(screen) = view::find_screen_at(self, column, line) {

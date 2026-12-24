@@ -22,6 +22,7 @@ use documents::list_overlay_lines;
 #[cfg(test)]
 pub use fitting::measure;
 pub use fitting::wrap;
+use notice::wrap_notice;
 use page::Page;
 
 use super::app::App;
@@ -40,6 +41,8 @@ pub fn draw(app: &App, frame: &mut Frame) {
         let areas = arrange(app, whole);
         shell::draw_around(app, &mut page, &areas);
         draw_body(app, &mut page, &areas);
+        page.cover(areas.notice);
+        page.put_all(areas.notice, wrap_notice(app, areas.notice.width.into()));
         let hidden = count_lines_below(app, &areas);
         if hidden > 0 {
             let more = format!(" {hidden} more below ");
@@ -164,12 +167,12 @@ pub fn count_lines_of_a_page(app: &App) -> usize {
 }
 
 pub fn find_row_at(app: &App, column: u16, line: u16) -> Option<usize> {
-    let body = arrange(app, measure_window(app)).body;
-    let list = app.find_list()?;
-    let line = body
-        .contains(Position::new(column, line))
-        .then(|| usize::from(line - body.y))?;
-    Some(list.view.first_row + line)
+    let Areas { body, notice, .. } = arrange(app, measure_window(app));
+    let place = Position::new(column, line);
+    if notice.contains(place) || !body.contains(place) {
+        return None;
+    }
+    Some(app.find_list()?.view.first_row + usize::from(line - body.y))
 }
 
 pub fn find_screen_at(app: &App, column: u16, line: u16) -> Option<Screen> {

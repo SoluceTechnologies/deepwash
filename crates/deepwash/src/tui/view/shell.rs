@@ -6,7 +6,6 @@ use ratatui::text::{Line, Span};
 use super::areas::Areas;
 use super::banners::list_banners;
 use super::footer::write_footer;
-use super::notice::wrap_notice;
 use super::page::Page;
 use crate::out::words::{say_count, say_size};
 use crate::tui::app::{App, Focus, OverlayKind};
@@ -26,7 +25,6 @@ pub fn draw_around(app: &App, page: &mut Page, areas: &Areas) {
     draw_title(app, page, areas.title);
     let width = usize::from(areas.body.width);
     page.put_all(areas.banners, list_banners(app, width));
-    page.put_all(areas.notice, wrap_notice(app, width));
     page.put_rule(areas.footer, 0);
     page.put(areas.footer, 1, &write_footer(app, width));
     if let Some(area) = areas.sidebar {

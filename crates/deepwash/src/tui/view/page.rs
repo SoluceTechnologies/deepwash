@@ -28,6 +28,14 @@ impl Page<'_> {
         }
     }
 
+    pub fn cover(&mut self, area: Rect) {
+        for position in area.positions() {
+            if let Some(cell) = self.buffer.cell_mut(position) {
+                cell.reset();
+            }
+        }
+    }
+
     pub fn put_right(&mut self, area: Rect, line: usize, content: &Line) {
         let width = u16::try_from(content.width()).unwrap_or(u16::MAX);
         let room = area.width.saturating_sub(1);
