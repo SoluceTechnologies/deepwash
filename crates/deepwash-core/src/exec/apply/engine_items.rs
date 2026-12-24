@@ -34,7 +34,8 @@ fn remove_engine_item(
         let reason = "no container engine is connected. Start it, then scan again";
         Unfinished::left_whole(Outcome::Failed(reason.to_string()))
     })?;
-    check_same_engine(engine, &item.target).map_err(Unfinished::left_whole)?;
+    check_same_address(engine, &item.target).map_err(Unfinished::left_whole)?;
+    live.check_same_engine(item)?;
     let live = live.read(engine, &item.target)?;
     let cleared = gate
         .check_engine(item, &live)
@@ -47,7 +48,7 @@ fn remove_engine_item(
     Ok(freed.unwrap_or(shown_size))
 }
 
-fn check_same_engine(connected: &dyn EngineOps, target: &Target) -> Result<(), Outcome> {
+fn check_same_address(connected: &dyn EngineOps, target: &Target) -> Result<(), Outcome> {
     match target {
         Target::Docker { engine, .. } if engine != connected.address() => {
             Err(Outcome::Skipped(format!(

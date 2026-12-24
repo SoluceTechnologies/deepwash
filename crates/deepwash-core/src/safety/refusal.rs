@@ -157,6 +157,16 @@ pub enum Refusal {
     )]
     EngineObjectReplaced { label: String },
     #[error(
+        "another container engine took the place of the one that '{}' was found in. Scan again",
+        clean(.label)
+    )]
+    EngineReplaced { label: String },
+    #[error(
+        "the container engine does not say which one it is, so '{}' was left alone. Scan again",
+        clean(.label)
+    )]
+    EngineNotIdentified { label: String },
+    #[error(
         "the container engine gave no usable state for '{}', so it was left alone. Scan again",
         clean(.label)
     )]

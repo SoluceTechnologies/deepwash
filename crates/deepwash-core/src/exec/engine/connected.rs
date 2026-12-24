@@ -25,6 +25,10 @@ impl EngineOps for Engine {
         &self.endpoint().host
     }
 
+    fn read_identity(&self) -> Result<Option<String>, EngineError> {
+        self.ask_identity()
+    }
+
     fn read_time(&self) -> Result<Option<SystemTime>, EngineError> {
         self.read_engine_time(&CancelToken::new())
     }

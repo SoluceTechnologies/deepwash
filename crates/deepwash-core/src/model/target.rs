@@ -49,6 +49,7 @@ pub enum Target {
     },
     Docker {
         engine: String,
+        engine_identity: Option<String>,
         kind: DockerKind,
         id: String,
         refs: BTreeSet<String>,

@@ -1,23 +1,37 @@
 use super::panics::turn_panic_into_failure;
 use super::unfinished::Unfinished;
-use crate::exec::engine::{CurrentUses, EngineError, EngineOps};
+use crate::exec::engine::{CurrentUses, EngineError, EngineOps, check_identity};
 use crate::journal::Outcome;
-use crate::model::{CancelToken, DockerKind, Target};
+use crate::model::{CancelToken, DockerKind, Item, Target};
 use crate::safety::LiveState;
 
 #[derive(Default)]
 pub struct LiveStates {
+    identity: Option<Result<Option<String>, Unfinished>>,
     uses: Option<Result<CurrentUses, Unfinished>>,
 }
 
 impl LiveStates {
     pub fn prepare(&mut self, engine: &dyn EngineOps, target: &Target, cancel: &CancelToken) {
+        self.identity.get_or_insert_with(|| {
+            turn_panic_into_failure(|| engine.read_identity().map_err(explain))
+        });
         let is_known = self.uses.is_some() && !loses_names_one_by_one(target);
         if is_known || !is_used_by_containers(engine, target) {
             return;
         }
         let read = || engine.read_uses(cancel).map_err(explain);
         self.uses = Some(turn_panic_into_failure(read));
+    }
+
+    pub fn check_same_engine(&self, item: &Item) -> Result<(), Unfinished> {
+        let current = match &self.identity {
+            None => None,
+            Some(Ok(identity)) => identity.as_deref(),
+            Some(Err(failure)) => return Err(failure.clone()),
+        };
+        check_identity(&item.target, current, &item.label)
+            .map_err(|refusal| Unfinished::left_whole(Outcome::Skipped(refusal.to_string())))
     }
 
     pub fn read(&self, engine: &dyn EngineOps, target: &Target) -> Result<LiveState, Unfinished> {

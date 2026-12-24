@@ -41,6 +41,7 @@ pub fn describe_object(kind: DockerKind, group: &str, name: &str, bytes: u64) ->
         size: Size::Exact(bytes),
         target: Target::Docker {
             engine: "unix:///run/docker.sock".into(),
+            engine_identity: Some("made-up".into()),
             kind,
             id: name.into(),
             refs: BTreeSet::new(),

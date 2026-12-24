@@ -33,7 +33,7 @@ pub fn build(snapshot: &Snapshot, options: &DockerOpts) -> Plan {
     Plan {
         items: drafts
             .into_iter()
-            .map(|draft| draft.finish(engine, options.all))
+            .map(|draft| draft.finish(snapshot, options.all))
             .collect(),
         notes,
         ..Plan::default()

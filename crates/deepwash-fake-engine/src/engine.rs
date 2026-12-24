@@ -14,6 +14,8 @@ use serving::{Place, serve};
 
 mod serving;
 
+const IDENTIFIER: &str = "made-up-identifier";
+
 #[derive(Debug, Clone)]
 pub enum Reply {
     Json(u16, Value),
@@ -132,13 +134,25 @@ impl FakeEngine {
     }
 
     pub fn identify(&self, identifier: &str) {
-        let info = json!({ "ID": identifier, "SystemTime": write_present_time() });
-        self.answer("/info", info);
+        self.describe_computer(identifier, "/made/up/storage", &write_present_time());
+    }
+
+    pub fn store_in(&self, folder: &str) {
+        self.describe_computer(IDENTIFIER, folder, &write_present_time());
     }
 
     pub fn tell_time(&self, written: &str) {
-        let info = json!({ "ID": "made-up-identifier", "SystemTime": written });
-        self.answer("/info", info);
+        self.describe_computer(IDENTIFIER, "/made/up/storage", written);
+    }
+
+    fn describe_computer(&self, identifier: &str, folder: &str, time: &str) {
+        self.answer(
+            "/info",
+            json!({
+                "ID": identifier, "Name": "made-up-computer",
+                "DockerRootDir": folder, "SystemTime": time
+            }),
+        );
     }
 
     pub fn answer(&self, path: &str, content: Value) {

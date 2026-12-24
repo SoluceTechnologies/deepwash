@@ -27,6 +27,7 @@ pub enum ImageRemoval {
 
 pub trait EngineOps {
     fn address(&self) -> &str;
+    fn read_identity(&self) -> Result<Option<String>, EngineError>;
     fn read_time(&self) -> Result<Option<SystemTime>, EngineError>;
     fn container_state(&self, id: &str) -> Result<LiveState, EngineError>;
     fn read_uses(&self, cancel: &CancelToken) -> Result<CurrentUses, EngineError>;

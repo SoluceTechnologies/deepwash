@@ -25,6 +25,7 @@ pub const SHOWN_RUN: LastRun = LastRun::Ended {
 pub fn describe_engine_object(kind: DockerKind) -> Item {
     let target = Target::Docker {
         engine: "local".into(),
+        engine_identity: Some("made-up".into()),
         kind,
         id: "sha256:abc".into(),
         refs: ["app:latest".into()].into(),

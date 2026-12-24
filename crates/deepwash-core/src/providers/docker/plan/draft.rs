@@ -7,7 +7,7 @@ use crate::model::{
     CacheLimit, ContainerConsent, DockerKind, InUse, Item, NOT_TICKED, Risk, Size, State, Target,
     Tool,
 };
-use crate::providers::docker::Endpoint;
+use crate::providers::docker::Snapshot;
 use crate::sanitize::escape_text;
 
 pub struct Draft {
@@ -57,9 +57,13 @@ impl Draft {
         self.protection.is_none() && self.doubts.is_empty()
     }
 
-    pub fn finish(self, engine: &Endpoint, takes_everything: bool) -> Item {
-        let preselected = takes_everything || self.may_be_ticked();
+    pub fn finish(self, snapshot: &Snapshot, takes_everything: bool) -> Item {
+        let engine = &snapshot.endpoint;
+        let objection = snapshot.objection.as_deref().unwrap_or_default();
+        let is_refused = snapshot.objection.is_some();
+        let preselected = !is_refused && (takes_everything || self.may_be_ticked());
         let (state, overruled) = match self.protection {
+            _ if is_refused => (State::Skipped(clean(objection)), None),
             Some(reason) if !takes_everything => {
                 (State::Protected(clean(&reason.to_string())), None)
             }
@@ -86,6 +90,7 @@ impl Draft {
                 .collect(),
             target: Target::Docker {
                 engine: engine.host.clone(),
+                engine_identity: snapshot.engine_identity.clone(),
                 kind: self.kind,
                 id: self.object,
                 refs: self.references,

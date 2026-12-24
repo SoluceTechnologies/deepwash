@@ -15,6 +15,7 @@ pub fn build_item(id: &str) -> Item {
         details: Vec::new(),
         target: Target::Docker {
             engine: "engine".into(),
+            engine_identity: Some("made-up".into()),
             kind: DockerKind::Image,
             id: id.into(),
             refs: BTreeSet::new(),

@@ -47,10 +47,12 @@ struct ReportedCache {
 }
 
 pub fn list_program_arguments(endpoint: &Endpoint) -> Option<Vec<OsString>> {
-    if let Address::Ssh(_) = endpoint.access.address {
-        return None;
-    }
-    let mut arguments: Vec<OsString> = vec!["--host".into(), endpoint.host.clone().into()];
+    let host = match &endpoint.access.address {
+        Address::Ssh(_) => return None,
+        Address::Socket(path) => format!("unix://{path}"),
+        Address::Pipe(_) | Address::Tcp(_) => endpoint.host.clone(),
+    };
+    let mut arguments: Vec<OsString> = vec!["--host".into(), host.into()];
     if let Some(files) = &endpoint.access.certificates {
         arguments.push("--tlsverify".into());
         for (option, file) in [

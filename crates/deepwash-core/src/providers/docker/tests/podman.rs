@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use super::fake_engine::FakeEngine;
 use super::fixtures::{connect, read_snapshot};
 use super::images::describe_image;
+use crate::exec::EngineOps;
 use crate::model::{CancelToken, Size};
 use crate::providers::docker::{EngineKind, keep_distinct_engines};
 
@@ -46,12 +47,17 @@ fn podman_never_has_a_build_cache_even_when_it_says_that_it_is_empty() {
 }
 
 #[test]
-fn the_identifier_of_podman_changes_and_is_never_used() {
+fn podman_is_known_by_its_storage_and_never_by_its_identifier() {
     let servers = [start_podman(), start_podman()];
     let engines = servers.each_ref().map(|server| connect(server).unwrap());
     assert_eq!(keep_distinct_engines(engines.into()).len(), 2);
-    let requests = servers[0].list_requests();
-    assert!(!requests.iter().any(|path| path.contains("/info")));
+    let engine = connect(&servers[0]).unwrap();
+    let shown = engine.read_identity().unwrap();
+    servers[0].identify("made-up-for-this-question");
+    assert!(shown.is_some());
+    assert_eq!(engine.read_identity().unwrap(), shown);
+    servers[0].store_in("/another/storage");
+    assert_ne!(engine.read_identity().unwrap(), shown);
 }
 
 #[test]

@@ -7,7 +7,7 @@ use bollard::{ClientVersion, Docker};
 
 use super::client::open_client;
 use super::failure::{explain, explain_change};
-use super::identifier::read_identifier;
+use super::identifier::read_identity;
 use super::runtime::OwnRuntime;
 use super::{Change, TimeLimits};
 use crate::exec::{EngineError, ProbeError, Program, probe};
@@ -19,6 +19,9 @@ const OLDEST_SUPPORTED: ClientVersion = ClientVersion {
     minor_version: 42,
 };
 
+const TOO_OLD: &str = "this engine is older than Docker 23, the oldest version that Deepwash supports, so nothing is removed from it. Update it";
+const NOT_IDENTIFIED: &str = "this engine does not say which one it is, so nothing is removed from it: another one could take its place unseen. Check that it runs well, then try again";
+
 type AskProgram = fn(&[&OsStr], Duration, &CancelToken) -> Result<Vec<u8>, ProbeError>;
 
 pub struct Engine {
@@ -27,7 +30,7 @@ pub struct Engine {
     pub(in crate::providers::docker) limits: TimeLimits,
     pub(in crate::providers::docker) hides_manifest_lists: bool,
     pub(in crate::providers::docker) ask_program: AskProgram,
-    pub(super) identifier: Option<String>,
+    pub(in crate::providers::docker) identity: Option<String>,
     runtime: OwnRuntime,
 }
 
@@ -42,6 +45,7 @@ impl Engine {
         limits: TimeLimits,
         cancel: &CancelToken,
     ) -> Result<Self, EngineError> {
+        let endpoint = &endpoint.follow_links();
         let host = endpoint.host.as_str();
         let runtime = OwnRuntime::start().map_err(|error| EngineError::Unreachable {
             message: error.to_string(),
@@ -56,11 +60,7 @@ impl Engine {
             opening.await.map_err(|error| explain(&error, host))
         })?;
         let kind = podman::read_kind(&version);
-        let identifier = if podman::has_lasting_identifier(kind) {
-            read_identifier_within(&runtime, &client, limits.opening, cancel)?
-        } else {
-            None
-        };
+        let identity = read_identity_within(&runtime, &client, kind, limits.opening, cancel)?;
         let endpoint = Endpoint {
             kind,
             ..endpoint.clone()
@@ -71,7 +71,7 @@ impl Engine {
             limits,
             hides_manifest_lists: podman::hides_manifest_lists(&version),
             ask_program: ask_docker_program,
-            identifier,
+            identity,
             runtime,
         })
     }
@@ -82,6 +82,14 @@ impl Engine {
 
     pub fn is_older_than_supported(&self) -> bool {
         self.endpoint.kind == EngineKind::Docker && !self.speaks_at_least(&OLDEST_SUPPORTED)
+    }
+
+    pub fn find_objection(&self) -> Option<&'static str> {
+        if self.is_older_than_supported() {
+            Some(TOO_OLD)
+        } else {
+            self.identity.is_none().then_some(NOT_IDENTIFIED)
+        }
     }
 
     pub(in crate::providers::docker) fn speaks_at_least(&self, version: &ClientVersion) -> bool {
@@ -129,16 +137,17 @@ impl Engine {
     }
 }
 
-fn read_identifier_within(
+fn read_identity_within(
     runtime: &OwnRuntime,
     client: &Docker,
+    kind: EngineKind,
     limit: Duration,
     cancel: &CancelToken,
 ) -> Result<Option<String>, EngineError> {
-    let question = async { Ok(read_identifier(client).await) };
+    let question = async { Ok(client.info().await.ok()) };
     match runtime.wait_for(limit, cancel, question) {
         Err(EngineError::TooSlow { .. }) => Ok(None),
-        answer => answer,
+        answer => Ok(answer?.and_then(|info| read_identity(kind, &info))),
     }
 }
 

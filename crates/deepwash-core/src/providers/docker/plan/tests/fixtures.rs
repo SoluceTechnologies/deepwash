@@ -60,6 +60,8 @@ pub fn describe_endpoint(name: &str) -> Endpoint {
 pub fn describe_engine() -> Snapshot {
     Snapshot {
         endpoint: describe_endpoint("default"),
+        engine_identity: Some("made-up".into()),
+        objection: None,
         engine_time: Some(now()),
         containers: Vec::new(),
         images: Vec::new(),

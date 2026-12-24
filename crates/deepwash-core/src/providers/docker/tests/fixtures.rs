@@ -157,7 +157,7 @@ pub fn allow_long_answers() -> TimeLimits {
 }
 
 pub fn connect(server: &FakeEngine) -> Result<Engine, EngineError> {
-    connect_with(server, allow_long_answers())
+    connect_to(&server.host, allow_long_answers())
 }
 
 pub fn connect_with_limit_for_removals(server: &FakeEngine, limit: Duration) -> Engine {
@@ -166,11 +166,11 @@ pub fn connect_with_limit_for_removals(server: &FakeEngine, limit: Duration) -> 
         cache_removal: limit,
         ..allow_long_answers()
     };
-    connect_with(server, limits).unwrap()
+    connect_to(&server.host, limits).unwrap()
 }
 
-fn connect_with(server: &FakeEngine, limits: TimeLimits) -> Result<Engine, EngineError> {
-    let endpoint = find_endpoint(&server.host);
+pub fn connect_to(host: &str, limits: TimeLimits) -> Result<Engine, EngineError> {
+    let endpoint = find_endpoint(host);
     let mut engine = Engine::connect_within(&endpoint, limits, &CancelToken::new())?;
     engine.ask_program = refuse_program;
     Ok(engine)

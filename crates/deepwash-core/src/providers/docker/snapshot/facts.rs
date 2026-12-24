@@ -7,6 +7,8 @@ use crate::providers::docker::Endpoint;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Snapshot {
     pub endpoint: Endpoint,
+    pub engine_identity: Option<String>,
+    pub objection: Option<String>,
     pub engine_time: Option<SystemTime>,
     pub containers: Vec<ContainerInfo>,
     pub images: Vec<ImageInfo>,

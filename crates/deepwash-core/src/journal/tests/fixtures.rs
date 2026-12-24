@@ -105,6 +105,7 @@ pub(super) fn make_image_item(id: &str) -> Item {
         id,
         Target::Docker {
             engine: "local".to_string(),
+            engine_identity: None,
             kind: DockerKind::Image,
             id: "sha256:abc".to_string(),
             refs: ["app:latest".to_string()].into(),

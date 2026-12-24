@@ -36,7 +36,7 @@ fn open_tcp(host: &str, certificates: Option<&Certificates>) -> Result<Docker, E
 #[cfg(unix)]
 fn open_socket(path: &str, host: &str) -> Result<Docker, EngineError> {
     std::fs::metadata(path).map_err(|error| explain(&error.into(), host))?;
-    Docker::connect_with_unix(host, SECONDS_BEYOND_EVERY_LIMIT, API_DEFAULT_VERSION)
+    Docker::connect_with_unix(path, SECONDS_BEYOND_EVERY_LIMIT, API_DEFAULT_VERSION)
         .map_err(|error| explain(&error, host))
 }
 

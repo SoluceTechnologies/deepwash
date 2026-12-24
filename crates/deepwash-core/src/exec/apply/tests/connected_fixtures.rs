@@ -8,6 +8,8 @@ use crate::model::{CancelToken, Plan, Selection};
 use crate::providers::docker::Engine;
 use crate::providers::docker::plan::{DockerOpts, build};
 use crate::providers::docker::tests::fake_engine::{FakeEngine, Reply};
+#[cfg(unix)]
+use crate::providers::docker::tests::fixtures::{allow_long_answers, connect_to, make_host};
 use crate::providers::docker::tests::fixtures::{connect, connect_with_limit_for_removals};
 
 const STARTED: &str = "2024-03-01T10:00:00Z";
@@ -37,6 +39,15 @@ impl Connected {
 
     pub fn stop_waiting_for_removals_after(&mut self, limit: Duration) {
         self.engine = connect_with_limit_for_removals(&self.server, limit);
+    }
+
+    pub fn connect_again(&mut self) {
+        self.engine = connect(&self.server).unwrap();
+    }
+
+    #[cfg(unix)]
+    pub fn connect_through(&mut self, link: &std::path::Path) {
+        self.engine = connect_to(&make_host(link), allow_long_answers()).unwrap();
     }
 
     fn fill(&mut self) {

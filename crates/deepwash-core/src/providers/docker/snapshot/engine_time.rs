@@ -4,6 +4,7 @@ use super::dates::read_date;
 use crate::exec::EngineError;
 use crate::model::CancelToken;
 use crate::providers::docker::Engine;
+use crate::providers::docker::engine::read_identity;
 
 const NO_TIME: &str = "The engine does not say its time, so nothing is ticked because of its age, and the build cache cannot be emptied by age";
 
@@ -19,7 +20,7 @@ impl Engine {
                 notes.push(NO_TIME.into());
                 Ok(None)
             }
-            Err(EngineError::Cancelled) => Err(EngineError::Cancelled),
+            Err(error @ (EngineError::Cancelled | EngineError::Replaced { .. })) => Err(error),
             Err(error) => {
                 notes.push(format!("{NO_TIME}: {error}"));
                 Ok(None)
@@ -31,8 +32,19 @@ impl Engine {
         &self,
         cancel: &CancelToken,
     ) -> Result<Option<SystemTime>, EngineError> {
-        let answer = self.ask(self.limits.listing, cancel, self.client.info())?;
-        let written = answer.system_time.unwrap_or_default();
+        let info = self.ask(self.limits.listing, cancel, self.client.info())?;
+        let current = read_identity(self.endpoint.kind, &info);
+        if current.is_some() && self.identity.is_some() && current != self.identity {
+            let host = self.endpoint.host.clone();
+            return Err(EngineError::Replaced { host });
+        }
+        let written = info.system_time.unwrap_or_default();
         Ok(read_date(&written).ok().flatten())
+    }
+
+    pub(crate) fn ask_identity(&self) -> Result<Option<String>, EngineError> {
+        let question = self.client.info();
+        let info = self.ask(self.limits.listing, &CancelToken::new(), question)?;
+        Ok(read_identity(self.endpoint.kind, &info))
     }
 }

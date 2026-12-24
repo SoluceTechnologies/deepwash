@@ -21,6 +21,7 @@ mod order;
 mod overlaps;
 mod panics;
 mod paths;
+mod replaced_engine;
 mod report;
 mod unknown_sizes;
 mod uses;

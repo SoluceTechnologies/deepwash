@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 39;
+const VARIANTS: usize = 41;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -33,6 +33,8 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         | Refusal::UnexpectedState { .. }
         | Refusal::RanSinceTheScan { .. }
         | Refusal::UseUnclear { .. }
+        | Refusal::EngineReplaced { .. }
+        | Refusal::EngineNotIdentified { .. }
         | Refusal::CacheAgeUnknown { .. } => "Scan again",
         Refusal::OtherFilesystemInside { .. } => {
             "Remove it with the program that made it, then scan again"
@@ -148,6 +150,8 @@ fn list_refusals_about_a_label() -> Vec<Refusal> {
     let label = || "app".to_string();
     let reason = || "a reason".to_string();
     vec![
+        Refusal::EngineReplaced { label: label() },
+        Refusal::EngineNotIdentified { label: label() },
         Refusal::NotAvailable {
             label: label(),
             reason: reason(),

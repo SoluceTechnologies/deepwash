@@ -68,6 +68,11 @@ pub enum EngineError {
         clean_text(.name.as_ref())
     )]
     NotCleared { name: String },
+    #[error(
+        "another container engine answers at '{}' since the scan. Scan again",
+        clean_text(.host.as_ref())
+    )]
+    Replaced { host: String },
     #[error("the question to the container engine was cancelled")]
     Cancelled,
 }

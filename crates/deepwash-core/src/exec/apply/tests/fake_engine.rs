@@ -21,6 +21,7 @@ pub const PANICKING: &str = "makes the engine panic";
 #[derive(Default)]
 pub struct FakeEngine {
     pub address: Option<String>,
+    pub identities: RefCell<Vec<Option<String>>>,
     pub states: HashMap<String, LiveState>,
     pub refused: Vec<String>,
     pub failures: HashMap<String, EngineError>,
@@ -97,6 +98,11 @@ impl FakeEngine {
 impl EngineOps for FakeEngine {
     fn address(&self) -> &str {
         self.address.as_deref().unwrap_or(ADDRESS)
+    }
+
+    fn read_identity(&self) -> Result<Option<String>, EngineError> {
+        let mut identities = self.identities.borrow_mut();
+        Ok(identities.pop().unwrap_or(Some("made-up".into())))
     }
 
     fn read_time(&self) -> Result<Option<SystemTime>, EngineError> {
@@ -221,6 +227,7 @@ pub fn describe_object(kind: DockerKind, name: &str, references: &[&str]) -> Ite
         size: Size::Exact(100),
         target: Target::Docker {
             engine: ADDRESS.into(),
+            engine_identity: Some("made-up".into()),
             kind,
             id: name.into(),
             refs: references.iter().map(ToString::to_string).collect(),

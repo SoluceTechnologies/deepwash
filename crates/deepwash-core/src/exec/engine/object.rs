@@ -1,4 +1,5 @@
 use super::image::{ShownImage, remove_image};
+use super::same_engine::check_still_the_same_engine;
 use super::{EngineError, EngineOps, ObjectError};
 use crate::model::{CacheAge, CacheLimit, DockerKind, Size, Target};
 use crate::safety::{Cleared, Refusal};
@@ -34,6 +35,7 @@ pub fn remove_object(
                 references,
                 digests,
             };
+            check_still_the_same_engine(engine, cleared.target())?;
             remove_image(engine, &cleared, &shown)?;
         }
         DockerKind::Network => engine.remove_network(&cleared).map_err(explain)?,
@@ -48,6 +50,7 @@ pub fn remove_object(
             };
             let label = id.clone();
             let unused_for = age.ok_or(Refusal::CacheAgeUnknown { label })?;
+            check_still_the_same_engine(engine, cleared.target())?;
             return Ok(Some(engine.prune_cache(&cleared, unused_for)?));
         }
     }
