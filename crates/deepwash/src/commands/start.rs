@@ -42,6 +42,7 @@ pub fn start(arguments: &[OsString]) -> Exit {
         painter: Painter::choose(read_colour_clues(refuses_colours)),
         writes_json: has_option(arguments, &["--json"]),
         writes_details: has_option(arguments, &["--debug"]),
+        are_results_on_screen: io::stdout().is_terminal(),
         read_answer: io::stdin().is_terminal().then_some(&read_answer),
     };
     let command = find_command(arguments).filter(|name| COMMANDS.contains(&name.as_str()));

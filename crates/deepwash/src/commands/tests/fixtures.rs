@@ -1,6 +1,6 @@
 use std::env;
 use std::fs::{self, File};
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, SystemTime};
@@ -69,26 +69,47 @@ pub fn create_project(home: &Path) -> PathBuf {
     target
 }
 
+pub struct Streams<'a> {
+    pub results: &'a mut (dyn Write + Send),
+    pub messages: &'a mut (dyn Write + Send),
+    pub are_results_on_screen: bool,
+}
+
 pub fn talk(arguments: &[&str], cancel: &CancelToken, read_answer: AnswerReader) -> Conversation {
+    let (mut results, mut messages) = (Vec::new(), Vec::new());
+    let streams = Streams {
+        results: &mut results,
+        messages: &mut messages,
+        are_results_on_screen: true,
+    };
+    let exit = talk_through(streams, arguments, cancel, read_answer);
+    Conversation {
+        exit,
+        results: String::from_utf8(results).unwrap(),
+        messages: String::from_utf8(messages).unwrap(),
+    }
+}
+
+pub fn talk_through(
+    streams: Streams,
+    arguments: &[&str],
+    cancel: &CancelToken,
+    read_answer: AnswerReader,
+) -> Exit {
     let cli = Cli::parse_from(["deepwash", "purge"].iter().chain(arguments));
     let Some(DeepwashCommand::Purge(purge_arguments)) = &cli.command else {
         panic!("these tests only run 'purge'");
     };
-    let (mut results, mut messages) = (Vec::new(), Vec::new());
     let mut console = Console {
-        results: &mut results,
-        messages: &mut messages,
+        results: streams.results,
+        messages: streams.messages,
         painter: Painter::plain(),
         writes_json: cli.global.json,
         writes_details: false,
+        are_results_on_screen: streams.are_results_on_screen,
         read_answer: Some(read_answer),
     };
-    let outcome = purge(purge_arguments, &cli.global, cancel, &mut console);
-    Conversation {
-        exit: outcome.unwrap(),
-        results: String::from_utf8(results).unwrap(),
-        messages: String::from_utf8(messages).unwrap(),
-    }
+    purge(purge_arguments, &cli.global, cancel, &mut console).unwrap()
 }
 
 pub fn answer(arguments: &[&str], text: &str) -> Conversation {

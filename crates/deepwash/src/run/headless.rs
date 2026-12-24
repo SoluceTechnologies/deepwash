@@ -38,9 +38,13 @@ pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut
     } else {
         show_what_would_go(job, session, global, console, &mut findings)
     };
-    let exit = match &outcome {
-        Ok(()) => judge(&findings, job.cancel.is_cancelled()),
-        Err(failure) => failure.exit,
+    let judged = judge(&findings, job.cancel.is_cancelled());
+    let exit = match (&outcome, &findings.report) {
+        (Err(failure), _) => failure.exit,
+        (Ok(()), Some(report)) if !console.writes_json => {
+            console.deliver(&describe_report(report), judged)
+        }
+        (Ok(()), _) => judged,
     };
     if let Err(failure) = &outcome {
         console.report(failure);
@@ -102,7 +106,8 @@ fn remove_what_is_ticked(
         return Ok(());
     }
     if let Some(read_answer) = read_answer {
-        console.tell(&write_question(findings, opened.problem.as_deref()));
+        let question = write_question(findings, opened.problem.as_deref());
+        console.ask(&question).map_err(refuse_unseen)?;
         if !read_answer().is_ok_and(|answer| is_yes(&answer)) {
             console.tell("Nothing was removed.\n");
             return Ok(());
@@ -111,12 +116,7 @@ fn remove_what_is_ticked(
     if !console.writes_json {
         let _ = console.show("\n");
     }
-    remove(job, session, findings, &mut opened.journal, console)?;
-    if let Some(report) = findings.report.as_ref().filter(|_| !console.writes_json) {
-        let text = describe_report(report);
-        console.deliver(&text, Exit::Success);
-    }
-    Ok(())
+    remove(job, session, findings, &mut opened.journal, console)
 }
 
 fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> Result<(), Failure> {
@@ -128,18 +128,22 @@ fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> R
         }
         text
     };
-    if console.writes_json {
-        if will_ask && !has_nothing_to_remove {
-            console.tell(&describe(Painter::plain()));
-        }
-        return Ok(());
+    if !console.writes_json {
+        let text = describe(console.painter);
+        console.show(&text).map_err(refuse_unseen)?;
     }
-    let text = describe(console.painter);
-    console.show(&text).map_err(|error| {
-        Failure::refused(format!(
-            "the list of what would be removed cannot be shown: {error}. Run the command again without closing its output"
-        ))
-    })
+    let is_seen = !console.writes_json && console.are_results_on_screen;
+    if will_ask && !is_seen && !has_nothing_to_remove {
+        let text = describe(Painter::plain());
+        console.ask(&text).map_err(refuse_unseen)?;
+    }
+    Ok(())
+}
+
+fn refuse_unseen(error: io::Error) -> Failure {
+    Failure::refused(format!(
+        "what would be removed cannot be shown: {error}. Run the command again where its output can be read"
+    ))
 }
 
 fn find_items(

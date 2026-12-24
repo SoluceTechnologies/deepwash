@@ -14,6 +14,7 @@ pub struct Console<'a> {
     pub painter: Painter,
     pub writes_json: bool,
     pub writes_details: bool,
+    pub are_results_on_screen: bool,
     pub read_answer: Option<AnswerReader<'a>>,
 }
 
@@ -23,9 +24,13 @@ impl Console<'_> {
         self.results.flush()
     }
 
+    pub fn ask(&mut self, text: &str) -> io::Result<()> {
+        self.messages.write_all(text.as_bytes())?;
+        self.messages.flush()
+    }
+
     pub fn tell(&mut self, text: &str) {
-        let _ = self.messages.write_all(text.as_bytes());
-        let _ = self.messages.flush();
+        let _ = self.ask(text);
     }
 
     pub fn warn(&mut self, warning: &str) {
@@ -49,10 +54,9 @@ impl Console<'_> {
             Err(error) if error.kind() == io::ErrorKind::BrokenPipe => exit,
             Err(error) => {
                 self.tell(&format!("error: the output cannot be written: {error}\n"));
-                if exit == Exit::Success {
-                    Exit::SomeFailed
-                } else {
-                    exit
+                match exit {
+                    Exit::Success | Exit::Refused => Exit::SomeFailed,
+                    _ => exit,
                 }
             }
         }
