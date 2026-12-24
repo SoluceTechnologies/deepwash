@@ -47,6 +47,7 @@ pub fn purge(
         provider: &provider,
         guard: Arc::new(guard),
         cancel,
+        choice: &arguments.choice,
     };
     Ok(run_headless(&job, &session, global, console))
 }

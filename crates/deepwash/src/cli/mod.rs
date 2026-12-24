@@ -4,10 +4,10 @@ mod legacy;
 mod raw;
 mod values;
 
-pub use arguments::{Cli, Command, Global, PurgeArgs};
+pub use arguments::{Cli, Command, Global, ItemChoice, PurgeArgs};
 pub use conflicts::find_conflict;
 pub use legacy::legacy_hint;
-pub use raw::{find_command, has_option};
+pub use raw::{explain_misplaced_option, find_command, has_option};
 
 #[cfg(test)]
 mod tests;

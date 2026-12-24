@@ -58,6 +58,37 @@ pub struct PurgeArgs {
         help = "Also offer folders with this name, when Git ignores them. Can be repeated"
     )]
     pub name: Vec<String>,
+    #[command(flatten)]
+    pub choice: ItemChoice,
+}
+
+#[derive(Debug, Default, Args)]
+pub struct ItemChoice {
+    #[arg(
+        long,
+        value_name = "ID,...",
+        help = "Tick these items too. The identifier of an item is its full path. Can be repeated"
+    )]
+    pub select: Vec<String>,
+    #[arg(
+        long,
+        value_name = "ID,...",
+        help = "Never remove these items. Wins over --select. Can be repeated"
+    )]
+    pub exclude: Vec<String>,
+    #[arg(
+        long,
+        value_name = "SIZE",
+        value_parser = read_size,
+        help = "Leave out items smaller than this, such as 500M or 1G"
+    )]
+    pub min_size: Option<u64>,
+    #[arg(
+        long,
+        value_name = "DAYS",
+        help = "Leave out items changed more recently than this"
+    )]
+    pub older_than: Option<u32>,
 }
 
 #[derive(Debug, Default, Args)]
@@ -93,35 +124,6 @@ pub struct Global {
         help = "Do not ask before removing, only with --apply"
     )]
     pub yes: bool,
-    #[arg(
-        long,
-        global = true,
-        value_name = "ID,...",
-        help = "Tick these items too. The identifier of an item is its full path. Can be repeated"
-    )]
-    pub select: Vec<String>,
-    #[arg(
-        long,
-        global = true,
-        value_name = "ID,...",
-        help = "Never remove these items. Wins over --select. Can be repeated"
-    )]
-    pub exclude: Vec<String>,
-    #[arg(
-        long,
-        global = true,
-        value_name = "SIZE",
-        value_parser = read_size,
-        help = "Leave out items smaller than this, such as 500M or 1G"
-    )]
-    pub min_size: Option<u64>,
-    #[arg(
-        long,
-        global = true,
-        value_name = "DAYS",
-        help = "Leave out items changed more recently than this"
-    )]
-    pub older_than: Option<u32>,
     #[arg(
         long,
         global = true,

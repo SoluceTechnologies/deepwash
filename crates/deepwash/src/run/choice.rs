@@ -7,15 +7,19 @@ use deepwash_core::sanitize::clean_text;
 
 use super::filters::Filters;
 use super::{Findings, RefusedChoice};
-use crate::cli::Global;
+use crate::cli::ItemChoice;
 use crate::exit::Failure;
 
 const HIDDEN: &str = "it does not pass --min-size or --older-than";
 
-pub fn choose(findings: &mut Findings, global: &Global, filters: &Filters) -> Result<(), Failure> {
+pub fn choose(
+    findings: &mut Findings,
+    choice: &ItemChoice,
+    filters: &Filters,
+) -> Result<(), Failure> {
     let known: HashSet<String> = list_ids(&findings.plan);
-    let selected = expand(&global.select, &known)?;
-    let excluded = expand(&global.exclude, &known)?;
+    let selected = expand(&choice.select, &known)?;
+    let excluded = expand(&choice.exclude, &known)?;
     let plan = &mut findings.plan;
     plan.hide_items(|item| !filters.accept(item));
     let visible = list_ids(plan);

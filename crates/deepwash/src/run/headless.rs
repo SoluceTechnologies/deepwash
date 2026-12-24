@@ -12,7 +12,7 @@ use super::preparation::{prepare, scan};
 use super::question::{is_yes, write_question};
 use super::removal::remove;
 use super::verdict::judge;
-use crate::cli::Global;
+use crate::cli::{Global, ItemChoice};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::out::json::describe_run;
@@ -24,6 +24,7 @@ pub struct Job<'a> {
     pub provider: &'a dyn Provider,
     pub guard: Arc<dyn Guard>,
     pub cancel: &'a CancelToken,
+    pub choice: &'a ItemChoice,
 }
 
 pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut Console) -> Exit {
@@ -149,7 +150,7 @@ fn find_items(
 ) -> Result<(), Failure> {
     let started = Instant::now();
     findings.plan = scan(job.provider, job.cancel)?;
-    let outcome = prepare(findings, session, global);
+    let outcome = prepare(findings, session, global, job.choice);
     for warning in &findings.warnings {
         console.warn(warning);
     }

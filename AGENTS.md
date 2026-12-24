@@ -69,6 +69,7 @@ Decisions that shape the code, and why:
 | `--no-journal` lifts the refusal of a journal that cannot be written, never the one of the lock. A journal that works is still written | Its name says what may be missing. Two runs at once stay impossible |
 | Only a terminal on standard input makes Deepwash ask. The question goes to standard error, and with `--json` the list goes there too | Output is often piped by a person, and standard output holds one document |
 | A removing run stops when its list cannot be written, and goes on when the pipe closes later | Nothing goes without a preview. After it, the journal tells what a closed output cannot |
+| Only options without a value may stand before the command. `--select`, `--exclude`, `--min-size` and `--older-than` belong to the commands that choose items, through `ItemChoice` | clap keeps one side only of an option given before and after the command, so a wish to keep something could be lost |
 | An item that the filters hide is not removed, even named by `--select`, and an age counts only when the whole item was read | A filter is a promise about what stays |
 | An item named by `--select` and refused is reported, and the others go on | One failure never stops the other items |
 | `docker`, `clean` and the options of 1.x are answered before clap reads the command line | clap would only say that they are unknown |

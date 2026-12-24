@@ -32,10 +32,6 @@ fn find_removal_option(global: &Global) -> Option<&'static str> {
         (global.dry_run, "--dry-run"),
         (global.apply, "--apply"),
         (global.yes, "--yes"),
-        (!global.select.is_empty(), "--select"),
-        (!global.exclude.is_empty(), "--exclude"),
-        (global.min_size.is_some(), "--min-size"),
-        (global.older_than.is_some(), "--older-than"),
         (global.no_journal, "--no-journal"),
     ];
     let mut given = options.into_iter().filter(|(is_given, _)| *is_given);

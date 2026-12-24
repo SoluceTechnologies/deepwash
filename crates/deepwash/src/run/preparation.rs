@@ -7,7 +7,7 @@ use super::Findings;
 use super::choice::choose;
 use super::filters::Filters;
 use super::order::put_biggest_projects_first;
-use crate::cli::Global;
+use crate::cli::{Global, ItemChoice};
 use crate::exit::{Exit, Failure};
 use crate::session::Session;
 
@@ -24,7 +24,12 @@ pub fn scan(provider: &dyn Provider, cancel: &CancelToken) -> Result<Plan, Failu
     Ok(plan)
 }
 
-pub fn prepare(findings: &mut Findings, session: &Session, global: &Global) -> Result<(), Failure> {
+pub fn prepare(
+    findings: &mut Findings,
+    session: &Session,
+    global: &Global,
+    choice: &ItemChoice,
+) -> Result<(), Failure> {
     if let Err(error) = mark_refused_items(&mut findings.plan, &session.dirs, &session.loaded) {
         if global.may_remove() {
             return Err(Failure::refused(error));
@@ -33,7 +38,7 @@ pub fn prepare(findings: &mut Findings, session: &Session, global: &Global) -> R
             .warnings
             .push(format!("--apply would be refused: {error}"));
     }
-    choose(findings, global, &Filters::read(global))
+    choose(findings, choice, &Filters::read(choice))
 }
 
 fn explain(error: ProviderError) -> Failure {

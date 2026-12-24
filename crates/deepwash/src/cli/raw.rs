@@ -30,3 +30,19 @@ pub fn find_command(arguments: &[OsString]) -> Option<String> {
     }
     None
 }
+
+pub fn explain_misplaced_option(arguments: &[OsString]) -> Option<String> {
+    let mut before_the_command = list_options(arguments).take_while(|text| text.starts_with('-'));
+    let option = before_the_command.find_map(|text| {
+        let mut options = OPTIONS_WITH_A_VALUE.into_iter();
+        options.find(|option| is_option(&text, option))
+    })?;
+    Some(format!(
+        "{option} goes after the command, such as 'deepwash purge {option} ...'"
+    ))
+}
+
+pub fn is_option(text: &str, name: &str) -> bool {
+    let rest = text.strip_prefix(name);
+    rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('='))
+}

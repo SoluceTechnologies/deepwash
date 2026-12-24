@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 
-use super::raw::{find_command, has_option, list_options};
+use super::raw::{find_command, has_option, is_option, list_options};
 
 pub fn legacy_hint(arguments: &[OsString]) -> Option<String> {
     match find_command(arguments).as_deref() {
@@ -58,8 +58,5 @@ fn has_short_option(arguments: &[OsString], letters: &str) -> bool {
 }
 
 fn has_long_option(arguments: &[OsString], name: &str) -> bool {
-    list_options(arguments).any(|text| {
-        let rest = text.strip_prefix(name);
-        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('='))
-    })
+    list_options(arguments).any(|text| is_option(&text, name))
 }

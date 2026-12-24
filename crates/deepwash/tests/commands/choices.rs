@@ -113,3 +113,50 @@ fn an_item_ticked_by_hand_still_shows_why_it_was_not_ticked() {
     assert_eq!(ran.results.lines().last(), Some(NOTHING_REMOVED));
     fs::metadata(recent).unwrap();
 }
+
+#[test]
+fn a_choice_before_the_command_is_refused_and_never_lost() {
+    let home = MadeUpHome::new();
+    let targets = ["one", "two"].map(|name| home.create_project(name));
+    let ids = targets.each_ref().map(|target| home.identify(target));
+    for (option, before, after) in [
+        ("--exclude", ids[0].as_str(), ids[1].as_str()),
+        ("--select", &ids[0], &ids[1]),
+        ("--min-size", "1G", "1"),
+        ("--older-than", "90", "1"),
+    ] {
+        let joined = format!("{option}={before}");
+        for arguments in [
+            &[option, before, "purge", option, after, "--apply"][..],
+            &[option, before, "purge", "--apply"],
+            &[&joined, "purge", "--apply"],
+        ] {
+            let ran = home.run(arguments);
+            assert_eq!(ran.code, 2, "{arguments:?}");
+            let new_place = format!("deepwash purge {option}");
+            assert!(ran.messages.contains(&new_place), "{}", ran.messages);
+            assert!(targets.iter().all(|target| is_there(target)));
+        }
+    }
+}
+
+#[test]
+fn a_repeated_filter_is_an_error_and_a_repeated_choice_adds_up() {
+    let home = MadeUpHome::new();
+    let targets = ["one", "two"].map(|name| home.create_project(name));
+    let ids = targets.each_ref().map(|target| home.identify(target));
+    for (option, values) in [("--min-size", ["1G", "1"]), ("--older-than", ["90", "1"])] {
+        let ran = home.run(&["purge", "--apply", option, values[0], option, values[1]]);
+        assert_eq!(ran.code, 2, "{option}");
+    }
+    let ran = home.run(&[
+        "purge",
+        "--apply",
+        "--exclude",
+        &ids[0],
+        "--exclude",
+        &ids[1],
+    ]);
+    assert_eq!(ran.code, 0, "{}", ran.messages);
+    assert!(targets.iter().all(|target| is_there(target)));
+}

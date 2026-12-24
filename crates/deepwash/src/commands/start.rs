@@ -9,7 +9,9 @@ use super::completion::print_completion;
 use super::config::show_config;
 use super::history::show_history;
 use super::purge::purge;
-use crate::cli::{Cli, Command, find_command, find_conflict, has_option, legacy_hint};
+use crate::cli::{
+    Cli, Command, explain_misplaced_option, find_command, find_conflict, has_option, legacy_hint,
+};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::interrupt::Interrupt;
@@ -44,7 +46,8 @@ pub fn start(arguments: &[OsString]) -> Exit {
     };
     let command = find_command(arguments).filter(|name| COMMANDS.contains(&name.as_str()));
     let command = command.as_deref();
-    if let Some(hint) = legacy_hint(arguments) {
+    let refusal = legacy_hint(arguments).or_else(|| explain_misplaced_option(arguments));
+    if let Some(hint) = refusal {
         return fail(&mut console, command, true, &Failure::usage(hint));
     }
     let colours = if refuses_colours {

@@ -16,7 +16,7 @@ fn old_forms_are_rejected() {
         (&["purge", "-nx"], "--name NAME"),
         (&["purge", "-e"], "--apply"),
         (&["purge", "--execute"], "--apply"),
-        (&["--select", "clean", "purge", "-e"], "--apply"),
+        (&["purge", "--select", "clean", "-e"], "--apply"),
         (&["history", "-e"], "--apply"),
         (&["docker", "-f"], "deepwash docker --all --apply"),
         (&["docker", "--full"], "deepwash docker --all --apply"),

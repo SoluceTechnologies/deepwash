@@ -2,7 +2,7 @@ use std::time::{Duration, SystemTime};
 
 use deepwash_core::model::{Item, Size};
 
-use crate::cli::Global;
+use crate::cli::ItemChoice;
 
 const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -14,10 +14,10 @@ pub struct Filters {
 }
 
 impl Filters {
-    pub fn read(global: &Global) -> Self {
+    pub fn read(choice: &ItemChoice) -> Self {
         Self {
-            min_size: global.min_size,
-            older_than: global.older_than,
+            min_size: choice.min_size,
+            older_than: choice.older_than,
             now: SystemTime::now(),
         }
     }

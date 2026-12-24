@@ -32,8 +32,8 @@ fn an_option_without_effect_is_a_conflict() {
     for arguments in [
         &["purge", "--yes"][..],
         &["purge", "--yes", "--dry-run"],
-        &["history", "--select", "x"],
-        &["config", "--older-than", "3"],
+        &["history", "--apply"],
+        &["config", "--no-journal"],
         &["completion", "bash", "--json"],
         &["--apply"],
         &["--json"],
@@ -47,6 +47,51 @@ fn an_option_without_effect_is_a_conflict() {
         &[],
     ] {
         assert_eq!(find(arguments), None, "{arguments:?}");
+    }
+}
+
+#[test]
+fn an_option_with_a_value_is_never_read_before_the_command() {
+    for option in [
+        "--select",
+        "--exclude",
+        "--min-size",
+        "--older-than",
+        "--name",
+    ] {
+        let before = ["deepwash", option, "1", "purge"];
+        assert!(Cli::try_parse_from(before).is_err(), "{option}");
+        let elsewhere = ["deepwash", "history", option, "1"];
+        assert!(Cli::try_parse_from(elsewhere).is_err(), "{option}");
+    }
+    let command = Cli::command();
+    for option in command
+        .get_arguments()
+        .filter(|option| option.is_global_set())
+    {
+        let takes_value = option.get_action().takes_values();
+        assert!(!takes_value, "{option} would lose the value given first");
+    }
+}
+
+#[test]
+fn an_option_without_a_value_counts_on_each_side_of_the_command() {
+    let read = |arguments: &[&str]| {
+        let arguments = ["deepwash"].iter().chain(arguments);
+        format!("{:?}", Cli::try_parse_from(arguments).unwrap().global)
+    };
+    for option in [
+        "--json",
+        "--no-tui",
+        "--dry-run",
+        "--no-journal",
+        "--debug",
+        "--no-color",
+    ] {
+        let after = read(&["purge", option]);
+        assert_ne!(after, read(&["purge"]), "{option}");
+        assert_eq!(after, read(&[option, "purge"]), "{option}");
+        assert_eq!(after, read(&[option, "purge", option]), "{option}");
     }
 }
 
