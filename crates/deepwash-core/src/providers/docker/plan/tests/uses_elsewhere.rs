@@ -40,7 +40,10 @@ fn what_a_stopped_container_shares_with_something_unlisted_is_protected() {
     let plan = plan(&describe_objects(InUse::Yes, ContainerState::Exited));
     for id in OBJECTS {
         let reason = read_protection(find(&plan, id));
-        assert!(reason.contains("not in this list"), "{id}: {reason}");
+        assert!(
+            reason.contains("other than the containers in this list"),
+            "{id}: {reason}"
+        );
         assert_eq!(find(&plan, id).blocked_by, ["container:one@default"]);
     }
 }
@@ -49,8 +52,27 @@ fn what_a_stopped_container_shares_with_something_unlisted_is_protected() {
 fn a_doubt_about_other_users_stays_beside_a_stopped_container() {
     let plan = plan(&describe_objects(InUse::Unknown, ContainerState::Exited));
     for id in OBJECTS {
-        assert_not_ticked(&plan, id, "whether something uses it");
+        assert_not_ticked(&plan, id, "whether something else uses it too");
         assert_not_ticked(&plan, id, "name-of-one");
+    }
+}
+
+#[test]
+fn another_user_is_not_called_unlisted_when_a_container_is_not_clear() {
+    let mut snapshot = describe_objects(InUse::Yes, ContainerState::Exited);
+    snapshot.containers.push(ContainerInfo {
+        image_id: None,
+        volumes: None,
+        networks: None,
+        ..describe_container("silent", ContainerState::Exited)
+    });
+    let plan = plan(&snapshot);
+    for id in OBJECTS {
+        let reason = read_protection(find(&plan, id));
+        assert!(
+            reason.contains("maybe a container in this list"),
+            "{id}: {reason}"
+        );
     }
 }
 

@@ -96,7 +96,7 @@ fn list_details(container: &ContainerInfo) -> Vec<(&'static str, String)> {
     details
 }
 
-fn name_state(state: ContainerState) -> &'static str {
+pub fn name_state(state: ContainerState) -> &'static str {
     match state {
         ContainerState::Created => "never started",
         ContainerState::Running => "running",

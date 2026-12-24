@@ -64,11 +64,12 @@ fn image_in_use_is_blocked_by_its_containers() {
 
 #[test]
 fn one_active_container_protects_what_a_stopped_one_uses_too() {
-    for active in ACTIVE_STATES {
+    let words = ["running", "paused", "restarting", "being removed"];
+    for (active, words) in ACTIVE_STATES.into_iter().zip(words) {
         let plan = plan_used_by(&[("first", ContainerState::Exited), ("second", active)]);
+        let expected = format!("container 'name-of-second' uses it and is {words}");
         for id in OBJECTS {
-            let reason = read_protection(find(&plan, id));
-            assert!(reason.contains("name-of-second"), "{active:?}: {reason}");
+            assert_eq!(read_protection(find(&plan, id)), expected);
         }
     }
 }
@@ -90,7 +91,10 @@ fn what_something_unlisted_uses_is_protected() {
     let plan = plan(&describe_objects(InUse::Yes, Vec::new()));
     for id in OBJECTS {
         let reason = read_protection(find(&plan, id));
-        assert!(reason.contains("not in this list"), "{reason}");
+        assert!(
+            reason.contains("other than the containers in this list"),
+            "{reason}"
+        );
     }
 }
 
@@ -154,18 +158,37 @@ fn a_network_is_recognised_by_its_name_or_its_identifier() {
     }
 }
 
-#[test]
-fn a_container_that_does_not_say_what_it_uses_is_mentioned() {
-    let silent = ContainerInfo {
+fn describe_silent_container() -> ContainerInfo {
+    ContainerInfo {
         image_id: None,
         volumes: None,
         networks: None,
-        ..describe_container("silent", ContainerState::Running)
-    };
-    let users = vec![describe_user("one", ContainerState::Exited), silent];
+        ..describe_container("silent", ContainerState::Exited)
+    }
+}
+
+#[test]
+fn a_use_by_a_listed_container_that_is_not_clear_is_not_called_unlisted() {
+    let silent = vec![describe_silent_container()];
+    let plan = plan(&describe_objects(InUse::Yes, silent));
+    for id in OBJECTS {
+        let reason = read_protection(find(&plan, id));
+        assert!(
+            reason.contains("maybe a container in this list"),
+            "{reason}"
+        );
+    }
+}
+
+#[test]
+fn a_container_that_does_not_say_what_it_uses_is_mentioned() {
+    let users = vec![
+        describe_user("one", ContainerState::Exited),
+        describe_silent_container(),
+    ];
     let plan = plan(&describe_objects(InUse::Yes, users));
     for id in OBJECTS {
-        assert_not_ticked(&plan, id, "another one may use it too");
+        assert_not_ticked(&plan, id, "its users may not all be known");
     }
 }
 

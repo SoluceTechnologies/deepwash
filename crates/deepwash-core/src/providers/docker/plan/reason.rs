@@ -22,27 +22,35 @@ pub enum Reason {
     ExitDateInTheFuture,
     #[error("the engine does not say how large its own files are, and they would be lost")]
     OwnFilesUnknown,
-    #[error("container '{0}' uses it and is not stopped")]
-    UsedByActiveContainer(String),
-    #[error("something that is not in this list uses it")]
+    #[error("container '{name}' uses it and is {state}")]
+    UsedByActiveContainer { name: String, state: &'static str },
+    #[error("something other than the containers in this list uses it")]
     UsedByUnlisted,
+    #[error(
+        "something uses it, maybe a container in this list that does not say everything that it uses"
+    )]
+    UsedByUnclear,
     #[error("containers use it and must go first: {0}")]
     UsedByContainers(String),
-    #[error("some containers do not say what they use, so another one may use it too")]
+    #[error(
+        "some containers do not say everything that they use, so its users may not all be known"
+    )]
     MayHaveOtherUsers,
     #[error("the engine does not say whether something uses it")]
     UseUnknown,
+    #[error("the engine does not say whether something else uses it too")]
+    OtherUseUnknown,
     #[error("it has a name, and pulling or building it again may not give the same content")]
     Named,
     #[error(
-        "it has no name, but the engine does not call it unused, so it may have been pulled by its digest"
+        "it has no name, but the engine does not call it dangling, so it may have been pulled by its digest"
     )]
     NotDangling,
     #[error("it may hold data that exists nowhere else")]
     MayHoldData,
     #[error("the engine does not say when it was created, so its removal would be refused")]
     CreationDateUnknown,
-    #[error("it may have been made by hand, and its settings are saved nowhere else")]
+    #[error("it may have been made by hand, and its settings may be saved nowhere else")]
     SettingsWouldBeLost,
     #[error(
         "these records were used or made in the last {0} days, or their age is not known, so the next builds may need them"

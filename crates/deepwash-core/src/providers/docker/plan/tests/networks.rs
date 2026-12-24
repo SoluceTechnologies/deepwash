@@ -23,7 +23,7 @@ fn builtin_networks_are_absent() {
 #[test]
 fn an_unused_network_is_listed_unticked_and_frees_nothing() {
     let plan = plan_networks(vec![describe_network("shop")]);
-    assert_not_ticked(&plan, ID, "made by hand");
+    assert_not_ticked(&plan, ID, "its settings may be saved nowhere else");
     let item = find(&plan, ID);
     assert_eq!((item.risk, item.size), (Risk::Costly, Size::Exact(0)));
     assert_eq!(item.label, "name-of-shop");

@@ -32,7 +32,7 @@ fn tagged_image_is_unticked_data() {
 #[test]
 fn an_image_without_a_name_that_the_engine_does_not_call_dangling_stays() {
     let plan = plan_images(vec![describe_tagged_image("sha256:app", &[])]);
-    assert_not_ticked(&plan, ID, "digest");
+    assert_not_ticked(&plan, ID, "does not call it dangling");
     assert_eq!(find(&plan, ID).risk, Risk::Data);
 }
 

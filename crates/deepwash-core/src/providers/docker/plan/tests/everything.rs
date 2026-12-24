@@ -65,8 +65,11 @@ fn all_still_says_what_is_running_or_in_use() {
     let plan = plan_everything();
     for (id, expected) in [
         ("container:running@default", "it is running"),
-        ("image:sha256:app@default", "is not stopped"),
-        ("image:sha256:elsewhere@default", "not in this list"),
+        ("image:sha256:app@default", "uses it and is paused"),
+        (
+            "image:sha256:elsewhere@default",
+            "other than the containers in this list",
+        ),
     ] {
         let mut reasons = find(&plan, id).list_reasons_not_ticked();
         assert!(reasons.any(|reason| reason.contains(expected)), "{id}");

@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 
-use super::containers::find_protection;
+use super::containers::{find_protection, name_state};
 use super::draft::Draft;
 use super::names::list_some_names;
 use super::reason::Reason;
@@ -68,7 +68,7 @@ impl<'scan> Users<'scan> {
         let users = self.find(names_of_object);
         if users.is_empty() {
             match in_use {
-                InUse::Yes => draft.protection = Some(Reason::UsedByUnlisted),
+                InUse::Yes => draft.protection = Some(self.explain_unlisted_use()),
                 InUse::Unknown => draft.doubts.push(Reason::UseUnknown),
                 InUse::No => {}
             }
@@ -84,18 +84,28 @@ impl<'scan> Users<'scan> {
         let mut users = users.iter();
         match users.find(|user| find_protection(user.state).is_some()) {
             Some(active) => {
-                let name = active.name.clone();
-                draft.protection = Some(Reason::UsedByActiveContainer(name));
+                draft.protection = Some(Reason::UsedByActiveContainer {
+                    name: active.name.clone(),
+                    state: name_state(active.state),
+                });
             }
             None => draft.doubts.push(Reason::UsedByContainers(names)),
         }
         if !self.are_all_known {
             draft.doubts.push(Reason::MayHaveOtherUsers);
         } else if used_elsewhere == InUse::Unknown {
-            draft.doubts.push(Reason::UseUnknown);
+            draft.doubts.push(Reason::OtherUseUnknown);
         }
         if used_elsewhere == InUse::Yes && draft.protection.is_none() {
-            draft.protection = Some(Reason::UsedByUnlisted);
+            draft.protection = Some(self.explain_unlisted_use());
+        }
+    }
+
+    fn explain_unlisted_use(&self) -> Reason {
+        if self.are_all_known {
+            Reason::UsedByUnlisted
+        } else {
+            Reason::UsedByUnclear
         }
     }
 
