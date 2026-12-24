@@ -25,6 +25,13 @@ fn list_ids(plan: &Plan) -> Vec<&str> {
     plan.items.iter().map(|item| item.id.as_str()).collect()
 }
 
+fn describe_limit(days: u64) -> Option<CacheLimit> {
+    Some(CacheLimit::UnusedSince {
+        moment: days_ago(days)?,
+        shown_age: Duration::from_secs(days * 86_400),
+    })
+}
+
 fn read_limit(item: &Item) -> Option<CacheLimit> {
     match &item.target {
         Target::Docker { cache_limit, .. } => *cache_limit,
@@ -52,7 +59,7 @@ fn cache_8_days_ticked_6_days_not() {
         (Size::Estimated(10), Size::Estimated(10))
     );
     assert_eq!(newer.blocked_by, [OLDER]);
-    assert_eq!(read_limit(older), days_ago(7).map(CacheLimit::UnusedSince));
+    assert_eq!(read_limit(older), describe_limit(7));
     assert_eq!(read_limit(newer), Some(CacheLimit::EveryUnusedRecord));
     assert_eq!(
         (older.last_used, newer.last_used),
@@ -153,10 +160,7 @@ fn the_age_comes_from_the_options() {
     let records = vec![describe_record("a", 30), describe_record("b", 29)];
     let plan = build(&describe_cache(records), now(), &options);
     assert_eq!(list_ids(&plan), [OLDER, NEWER]);
-    assert_eq!(
-        read_limit(find(&plan, OLDER)),
-        days_ago(30).map(CacheLimit::UnusedSince)
-    );
+    assert_eq!(read_limit(find(&plan, OLDER)), describe_limit(30));
 }
 
 #[test]

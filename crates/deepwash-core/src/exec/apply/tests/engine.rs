@@ -7,11 +7,17 @@ use crate::journal::Outcome;
 use crate::model::{CacheLimit, DockerKind, Item};
 use crate::safety::LiveState;
 
+const ONE_HOUR: Duration = Duration::from_secs(3_600);
+const SEVEN_DAYS: Duration = Duration::from_secs(7 * 86_400);
 const NINE_DAYS_AFTER_1970: Duration = Duration::from_secs(9 * 86_400);
 
+fn limit_to(moment: SystemTime) -> Option<CacheLimit> {
+    let shown_age = SEVEN_DAYS;
+    Some(CacheLimit::UnusedSince { moment, shown_age })
+}
+
 fn describe_old_limit() -> Option<CacheLimit> {
-    let moment = UNIX_EPOCH + NINE_DAYS_AFTER_1970;
-    Some(CacheLimit::UnusedSince(moment))
+    limit_to(UNIX_EPOCH + NINE_DAYS_AFTER_1970)
 }
 
 #[test]
@@ -214,8 +220,12 @@ fn a_cache_without_an_age_stays_whatever_the_settings_say() {
 
 #[test]
 fn a_clock_that_went_back_beyond_the_limit_keeps_the_cache() {
-    let tomorrow = SystemTime::now() + Duration::from_secs(86_400);
-    refuse_cache_with(Some(CacheLimit::UnusedSince(tomorrow)));
+    refuse_cache_with(limit_to(SystemTime::now() + ONE_HOUR));
+}
+
+#[test]
+fn a_clock_set_back_since_the_scan_keeps_records_that_were_shown_as_newer() {
+    refuse_cache_with(limit_to(SystemTime::now() - SEVEN_DAYS + ONE_HOUR));
 }
 
 fn refuse_cache_with(limit: Option<CacheLimit>) {

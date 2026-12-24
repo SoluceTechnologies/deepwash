@@ -90,7 +90,10 @@ fn draft_newer(records: &[&CacheInfo], cache_days: u32) -> Option<Draft> {
 fn find_limit(now: SystemTime, cache_days: u32) -> Option<CacheLimit> {
     match count_days(cache_days) {
         EVERY_AGE => Some(CacheLimit::EveryUnusedRecord),
-        age => now.checked_sub(age).map(CacheLimit::UnusedSince),
+        shown_age => {
+            let moment = now.checked_sub(shown_age)?;
+            Some(CacheLimit::UnusedSince { moment, shown_age })
+        }
     }
 }
 

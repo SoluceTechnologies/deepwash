@@ -4,7 +4,7 @@ use std::time::{Duration, SystemTime};
 
 use super::fixtures::Workshop;
 use crate::exec::{EngineError, EngineOps, FoundImage, FoundVolume};
-use crate::model::{CacheLimit, DockerKind, Item, Size, Target};
+use crate::model::{CacheAge, CacheLimit, DockerKind, Item, Size, Target};
 use crate::safety::LiveState;
 use crate::safety::tests::fixtures::describe_engine_object;
 use crate::units::format_date;
@@ -12,6 +12,7 @@ use crate::units::format_date;
 pub const TAGGED_IMAGE: &str = "sha256:1";
 pub const CREATED: &str = "2026-01-01T10:00:00Z";
 const ADDRESS: &str = "local";
+const HALF_A_MINUTE: Duration = Duration::from_secs(30);
 pub const PANICKING: &str = "makes the engine panic";
 
 #[derive(Default)]
@@ -108,12 +109,13 @@ impl EngineOps for FakeEngine {
         self.answer("network", id)
     }
 
-    fn prune_cache(&self, unused_for: Duration) -> Result<u64, EngineError> {
-        let records = if unused_for.is_zero() {
-            "every unused record".into()
-        } else {
-            let last_use = SystemTime::now() - unused_for;
-            format!("unused since {}", format_date(last_use))
+    fn prune_cache(&self, unused_for: CacheAge) -> Result<u64, EngineError> {
+        let records = match unused_for {
+            CacheAge::EveryAge => "every unused record".into(),
+            CacheAge::SecondsOrMore(seconds) => {
+                let last_use = SystemTime::now() - Duration::from_secs(seconds.get());
+                format!("unused since {}", format_date(last_use + HALF_A_MINUTE))
+            }
         };
         self.answer("cache", &records)?;
         Ok(1_234)
