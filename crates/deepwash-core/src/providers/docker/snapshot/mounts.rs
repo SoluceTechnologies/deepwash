@@ -59,11 +59,7 @@ pub fn read_binds(uses: &mut ContainerUses, binds: Option<Vec<String>>) {
 }
 
 fn has_a_drive_letter(path: &str) -> bool {
-    let is_separator = |byte: &u8| SEPARATORS.contains(&char::from(*byte));
-    match path.as_bytes() {
-        [letter, b':', after, ..] => letter.is_ascii_alphabetic() && is_separator(after),
-        _ => false,
-    }
+    matches!(path.as_bytes(), [letter, b':', ..] if letter.is_ascii_alphabetic())
 }
 
 fn doubt_every_mount(uses: &mut ContainerUses) {

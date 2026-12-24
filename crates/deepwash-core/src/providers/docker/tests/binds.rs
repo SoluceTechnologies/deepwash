@@ -62,7 +62,7 @@ fn an_ordinary_bind_leaves_no_doubt() {
 
 #[test]
 fn a_bind_that_names_no_listed_volume_is_a_doubt() {
-    for bind in ["gone:/x", ":/x"] {
+    for bind in ["gone:/x", "1:/x", ":/x"] {
         let snapshot = read_with_binds("/made/up/data", &json!([bind]));
         assert_eq!(list_uses(&snapshot), [InUse::Unknown; 2], "{bind}");
     }
