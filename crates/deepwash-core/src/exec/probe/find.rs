@@ -28,6 +28,10 @@ impl Surroundings {
         self.examined.as_ref().is_some_and(is_examined)
             || self.current.as_ref().is_some_and(is_current)
     }
+
+    fn accept(&self, program: &Path) -> bool {
+        !self.hold(program) && !self.hold(&resolve(program))
+    }
 }
 
 pub(super) fn find_program(
@@ -38,11 +42,7 @@ pub(super) fn find_program(
     env::split_paths(search_path)
         .filter(|folder| folder.is_absolute())
         .map(|folder| resolve(&folder).join(file_name))
-        .filter(|program| {
-            is_executable(program)
-                && !surroundings.hold(program)
-                && !surroundings.hold(&resolve(program))
-        })
+        .filter(|program| is_executable(program) && surroundings.accept(program))
         .find_map(avoid_apple_stub)
 }
 
@@ -50,20 +50,21 @@ pub(super) fn find_program(
 pub(crate) fn is_ssh_trusted() -> bool {
     let surroundings = Surroundings::new(None, env::current_dir().ok().as_deref());
     let search_path = env::var_os("PATH").unwrap_or_default();
-    is_first_found_trusted("ssh", &search_path, &surroundings)
+    is_every_program_trusted("ssh", &search_path, &surroundings)
 }
 
 #[cfg(unix)]
-pub(super) fn is_first_found_trusted(
+pub(super) fn is_every_program_trusted(
     file_name: &str,
     search_path: &OsStr,
     surroundings: &Surroundings,
 ) -> bool {
-    let first_found = env::split_paths(search_path)
-        .map(|folder| folder.join(file_name))
-        .find(|program| is_executable(program));
-    let trusted = find_program(file_name, search_path, surroundings);
-    first_found.is_some() && first_found.as_deref().map(resolve) == trusted.as_deref().map(resolve)
+    let folders: Vec<PathBuf> = env::split_paths(search_path).collect();
+    let programs = folders.iter().map(|folder| resolve(folder).join(file_name));
+    let programs: Vec<PathBuf> = programs.filter(|program| is_executable(program)).collect();
+    folders.iter().all(|folder| folder.is_absolute())
+        && !programs.is_empty()
+        && programs.iter().all(|program| surroundings.accept(program))
 }
 
 #[cfg(target_os = "macos")]

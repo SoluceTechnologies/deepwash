@@ -178,8 +178,8 @@ fn a_current_folder_outside_every_repository_excludes_only_itself() {
 
 #[cfg(unix)]
 #[test]
-fn a_program_that_the_system_would_find_first_elsewhere_is_not_trusted() {
-    use crate::exec::probe::find::is_first_found_trusted;
+fn a_program_is_trusted_only_when_every_one_in_a_whole_path_is() {
+    use crate::exec::probe::find::is_every_program_trusted;
 
     let folders = Folders::new();
     let (system, project) = (
@@ -189,8 +189,11 @@ fn a_program_that_the_system_would_find_first_elsewhere_is_not_trusted() {
     let empty = folders.root.join("empty");
     let elsewhere = folders.root.join("elsewhere");
     let surroundings = Surroundings::new(Some(&project), Some(&elsewhere));
-    let is_trusted = |path: &[&Path]| is_first_found_trusted(NAME, &join(path), &surroundings);
-    assert!(is_trusted(&[&empty, &system, &project]));
+    let is_trusted = |path: &[&Path]| is_every_program_trusted(NAME, &join(path), &surroundings);
+    assert!(is_trusted(&[&empty, &system, &elsewhere]));
+    assert!(!is_trusted(&[&system, &project]));
+    assert!(!is_trusted(&[&system, Path::new("")]));
+    assert!(!is_trusted(&[&system, Path::new("bin")]));
     assert!(!is_trusted(&[&project, &system]));
     assert!(!is_trusted(&[&project]));
     assert!(!is_trusted(&[&empty]));

@@ -58,7 +58,7 @@ fn open_ssh(host: &str) -> Result<Docker, EngineError> {
     if !is_ssh_trusted() {
         return refuse(
             host,
-            "the first ssh program in the folders of PATH is missing, or belongs to the current folder or project. Correct PATH, or run Deepwash from another folder",
+            "PATH holds no ssh program, one that belongs to the current folder or project, or an entry that is empty or not a full path. Correct PATH, or run Deepwash from another folder",
         );
     }
     let options = SshOptions::new()
