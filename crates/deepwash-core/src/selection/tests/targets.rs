@@ -53,3 +53,24 @@ fn the_order_of_the_names_of_an_image_does_not_change_what_was_ticked() {
     assert!(selection.holds(&list_image(["app:latest", "app:1"]).items[0]));
     assert!(!selection.holds(&list_image(["app:latest", "app:2"]).items[0]));
 }
+
+#[test]
+fn a_part_of_the_plan_keeps_its_own_ticks_and_every_exclusion() {
+    let names = ["here", "elsewhere", "left out"];
+    let plan = build_plan(names.map(build_preselected_item));
+    let mut selection = Selection::preselected(&plan);
+    let excluded = to_ids(&["left out"]);
+    selection.apply_flags(&plan, &[], &excluded).unwrap();
+    let part = build_plan(["here", "left out"].map(build_preselected_item));
+    let mut kept = selection.keep_only(&part);
+    assert_eq!(list_ticked_ids(&kept), ["here"]);
+    assert!(kept.toggle(&part, "left out").is_err());
+}
+
+#[test]
+fn a_part_of_the_plan_never_takes_an_item_whose_target_changed() {
+    let plan = build_plan([build_preselected_item("image")]);
+    let selection = Selection::preselected(&plan);
+    let changed = selection.keep_only(&build_plan_with_another_target());
+    assert!(list_ticked_ids(&changed).is_empty());
+}

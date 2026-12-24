@@ -49,6 +49,15 @@ fn stopped_8_days_is_ticked() {
 }
 
 #[test]
+fn the_end_of_an_earlier_run_is_not_the_age_of_a_container_that_runs() {
+    for state in EVERY_STATE {
+        let item = plan_one(|container| container.state = state);
+        let has_ended = matches!(state, ContainerState::Exited | ContainerState::Dead);
+        assert_eq!(item.last_used.is_some(), has_ended, "{state:?}");
+    }
+}
+
+#[test]
 fn stopped_6_days_is_not() {
     let stopped_6_days_ago = |container: &mut ContainerInfo| container.finished_at = days_ago(6);
     assert_stays_unticked(stopped_6_days_ago, "less than 7 days ago");

@@ -101,6 +101,17 @@ impl Selection {
         Ok(())
     }
 
+    #[must_use]
+    pub fn keep_only(&self, plan: &Plan) -> Self {
+        let kept = self.iterate_ticked_items(plan);
+        Self {
+            ticked_targets: kept
+                .map(|item| (item.id.clone(), item.target.clone()))
+                .collect(),
+            excluded_targets: self.excluded_targets.clone(),
+        }
+    }
+
     pub fn holds(&self, item: &Item) -> bool {
         self.ticked_targets.get(&item.id) == Some(&item.target)
     }
