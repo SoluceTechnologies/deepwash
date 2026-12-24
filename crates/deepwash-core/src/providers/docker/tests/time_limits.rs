@@ -56,7 +56,7 @@ fn cancelling_stops_every_question_at_once() {
         "/containers/one/json",
     ] {
         let server = FakeEngine::start("1.57");
-        let container = json!({ "Id": "one", "State": "exited" });
+        let container = json!({ "Id": "one", "ImageID": "sha256:hidden", "State": "exited" });
         server.answer("/containers/json", json!([container]));
         server.reply(path, Reply::StopsAfterHeaders);
         let cancel = CancelToken::new();

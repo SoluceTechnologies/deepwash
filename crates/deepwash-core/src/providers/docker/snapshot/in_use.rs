@@ -10,6 +10,16 @@ use crate::exec::EngineError;
 use crate::model::CancelToken;
 use crate::providers::docker::{EngineKind, podman};
 
+pub fn names_an_unlisted_image(images: &[Listed<ImageInfo>], containers: &[Described]) -> bool {
+    let names = ImageNames::read(images.iter().map(|image| &image.object.id));
+    let is_unlisted = |written: &String| names.find(written).is_empty();
+    containers.iter().any(|container| {
+        let own = container.uses.own_image.list_known();
+        let mut named = own.chain(container.uses.mounted_images.list_known());
+        named.any(|spellings| spellings.iter().all(is_unlisted))
+    })
+}
+
 pub fn settle_images(
     images: Vec<Listed<ImageInfo>>,
     even_hidden_images: &[String],

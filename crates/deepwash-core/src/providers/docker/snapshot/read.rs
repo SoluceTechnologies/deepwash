@@ -3,7 +3,7 @@ use super::facts::{
     CacheInfo, ContainerInfo, ImageInfo, InUse, NetworkInfo, Snapshot, UnclearOfEachKind,
     VolumeInfo,
 };
-use super::in_use::{settle_images, settle_networks, settle_volumes};
+use super::in_use::{names_an_unlisted_image, settle_images, settle_networks, settle_volumes};
 use super::inspection::Depth;
 use super::listed::Listed;
 use super::settle::Settled;
@@ -70,7 +70,11 @@ impl Engine {
         };
         add_measures(&mut volumes, &usage.volumes.unwrap_or_default());
         let mut containers = self.list_containers(depth, cancel)?;
-        let even_hidden_images = self.list_every_image(notes, cancel)?;
+        let even_hidden_images = if names_an_unlisted_image(&images, &containers) {
+            self.list_every_image(notes, cancel)?
+        } else {
+            Vec::new()
+        };
         Ok(SettledObjects {
             images: settle_images(images, &even_hidden_images, &mut containers, cancel)?,
             volumes: settle_volumes(volumes, &mut containers, cancel)?,

@@ -77,13 +77,39 @@ fn podman_is_asked_for_its_hidden_images_too() {
 #[test]
 fn the_complete_list_is_asked_after_the_containers() {
     let server = start_engine();
-    run_container(&server, &json!({}));
+    run_container(&server, &json!({ "ImageID": "sha256:hidden" }));
     read_snapshot(&server).unwrap();
     let requests = server.list_requests();
     let find_last = |words: &str| requests.iter().rposition(|target| target.contains(words));
     let complete = find_last("all=true").filter(|index| requests[*index].contains("/images/"));
     assert!(complete.is_some(), "{requests:?}");
     assert!(complete > find_last("/containers/"), "{requests:?}");
+}
+
+#[test]
+fn the_complete_list_is_asked_only_when_a_container_needs_it() {
+    let mount = |name: &str| json!([{ "Type": "image", "Name": name }]);
+    for (changes, is_needed) in [
+        (json!({}), false),
+        (json!({ "Mounts": mount("sha256:old") }), false),
+        (json!({ "ImageID": "sha256:hidden" }), true),
+        (json!({ "Mounts": mount(IDENTIFIER) }), true),
+    ] {
+        let server = start_engine();
+        run_container(&server, &changes);
+        read_snapshot(&server).unwrap();
+        let requests = server.list_requests();
+        let is_complete_list =
+            |target: &String| target.contains("/images/") && target.contains("all=true");
+        assert_eq!(
+            requests.iter().any(is_complete_list),
+            is_needed,
+            "{changes}"
+        );
+    }
+    let server = start_engine();
+    server.reply(COMPLETE_LIST, Reply::HangsUp);
+    assert_eq!(read_snapshot(&server).unwrap().notes, [""; 0]);
 }
 
 #[test]
@@ -98,8 +124,9 @@ fn shared_sizes_are_asked_with_the_usual_list_only() {
 }
 
 #[test]
-fn a_cancel_during_the_complete_list_stops_a_scan_without_containers() {
+fn a_cancel_during_the_complete_list_stops_the_scan() {
     let server = start_engine();
+    run_container(&server, &json!({ "ImageID": "sha256:hidden" }));
     server.reply(COMPLETE_LIST, Reply::Never);
     let engine = connect(&server).unwrap();
     let cancel = CancelToken::new();
