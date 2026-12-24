@@ -12,7 +12,7 @@ const LOCAL: &str = if cfg!(windows) {
     "unix:///made/up/engine"
 };
 
-fn read_environment(variables: &[(&str, &str)]) -> DockerEnv {
+pub fn read_environment(variables: &[(&str, &str)]) -> DockerEnv {
     let lookup: VariableLookup = &|name| {
         let found = variables.iter().find(|(known, _)| *known == name);
         found.map(|(_, value)| value.into())

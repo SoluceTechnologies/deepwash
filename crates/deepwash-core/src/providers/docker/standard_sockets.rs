@@ -9,6 +9,12 @@ pub const DEFAULT_HOST: &str = if cfg!(windows) {
     "unix:///var/run/docker.sock"
 };
 
+pub const HOST_THAT_NOBODY_SERVES: &str = if cfg!(windows) {
+    "npipe:////./pipe/deepwash-looks-in-no-usual-place"
+} else {
+    "unix:///deepwash-looks-in-no-usual-place"
+};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StandardSocket {
     pub name: &'static str,
