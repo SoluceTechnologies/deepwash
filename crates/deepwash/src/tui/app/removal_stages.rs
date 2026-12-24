@@ -11,7 +11,7 @@ use crate::tui::{text, view};
 impl App {
     fn go_to_stage(&mut self, stage: Stage) {
         self.stage = stage;
-        self.pace.note_stage(self.now);
+        self.pace.note_new_page();
     }
 
     pub(super) fn open_review(&mut self) {
@@ -108,22 +108,18 @@ impl App {
     }
 
     pub(super) fn follow_removal(&mut self, event: ApplyEvent) {
-        let now = self.now;
-        if let Some(removal) = self
-            .removal
-            .as_mut()
-            .filter(|_| self.stage == Stage::Progress)
+        if self.stage == Stage::Progress
+            && let Some(removal) = &mut self.removal
         {
-            removal.follow(event, now);
+            removal.follow(event, self.now);
         }
     }
 
     pub(super) fn finish_removal(&mut self, result: Result<Report, NotStarted>) {
-        let Some(removal) = self
-            .removal
-            .as_mut()
-            .filter(|_| self.stage == Stage::Progress)
-        else {
+        if self.stage != Stage::Progress {
+            return;
+        }
+        let Some(removal) = &mut self.removal else {
             return;
         };
         let result = match result {

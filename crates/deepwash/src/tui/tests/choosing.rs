@@ -152,7 +152,7 @@ fn a_released_or_repeated_key_never_ticks() {
         for code in [KeyCode::Char(' '), KeyCode::Char('n'), KeyCode::Enter] {
             let mut key = KeyEvent::new(code, KeyModifiers::NONE);
             key.kind = kind;
-            assert!(person.app.update(Msg::Key(key)).is_empty());
+            assert!(person.send_key(key).is_empty());
         }
     }
     assert_eq!(person.list_ticked().len(), before);
@@ -163,7 +163,7 @@ fn a_released_or_repeated_key_never_ticks() {
 fn a_letter_with_control_is_not_the_letter() {
     let mut person = Person::see_folders();
     let key = KeyEvent::new(KeyCode::Char('n'), KeyModifiers::CONTROL);
-    person.app.update(Msg::Key(key));
+    person.send_key(key);
     assert_eq!(person.list_ticked().len(), 3);
 }
 

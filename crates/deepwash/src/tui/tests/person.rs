@@ -16,6 +16,7 @@ use crate::tui::message::{Effect, Msg, Screen};
 use crate::tui::theme::{Theme, ThemeClues};
 
 pub const PATIENT: Duration = Duration::from_secs(3);
+const USUAL_TICK: Duration = Duration::from_millis(60);
 
 pub struct Person {
     pub app: App,
@@ -82,13 +83,32 @@ impl Person {
     }
 
     pub fn wait(&mut self, time: Duration) {
+        let end = self.now + time;
+        self.show();
+        while self.now < end {
+            self.now = end.min(self.now + USUAL_TICK);
+            self.app.update(Msg::Tick(self.now));
+            self.show();
+        }
+    }
+
+    pub fn stand_still(&mut self, time: Duration) {
         self.now += time;
+    }
+
+    pub fn show(&mut self) {
+        if self.app.take_need_for_drawing() {
+            self.app.update(Msg::Drawn(self.now));
+        }
+    }
+
+    pub fn send_key(&mut self, key: KeyEvent) -> Vec<Effect> {
         self.app.update(Msg::Tick(self.now));
+        self.app.update(Msg::Key(key, self.now))
     }
 
     pub fn press_now(&mut self, code: KeyCode) -> Vec<Effect> {
-        let key = KeyEvent::new(code, KeyModifiers::NONE);
-        self.app.update(Msg::Key(key))
+        self.send_key(KeyEvent::new(code, KeyModifiers::NONE))
     }
 
     pub fn press(&mut self, code: KeyCode) -> Vec<Effect> {
@@ -102,10 +122,15 @@ impl Person {
 
     pub fn interrupt(&mut self) -> Vec<Effect> {
         let key = KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL);
-        self.app.update(Msg::Key(key))
+        self.send_key(key)
     }
 
     pub fn click(&mut self, column: u16, row: u16) -> Vec<Effect> {
+        self.wait(PATIENT);
+        self.click_now(column, row)
+    }
+
+    pub fn click_now(&mut self, column: u16, row: u16) -> Vec<Effect> {
         self.app.update(Msg::Mouse(MouseEvent {
             kind: MouseEventKind::Down(MouseButton::Left),
             column,

@@ -47,6 +47,7 @@ impl Running<'_> {
                 self.screen.draw(self.app)?;
                 last_drawn = Some(Instant::now());
                 must_draw = false;
+                self.app.update(Msg::Drawn(started.elapsed()));
                 panic_when_a_test_asks("screen");
             }
             let wait = if must_draw {
@@ -77,6 +78,7 @@ impl Running<'_> {
     fn take(&mut self, news: News, started: Instant) -> io::Result<Option<Ending>> {
         let msg = match news {
             News::Msg(msg) => msg,
+            News::Key(key, read_at) => Msg::Key(key, read_at.duration_since(started)),
             News::InputLost(error) => return Err(error),
             News::Panicked(panic) => return Ok(Some(Ending::Panicked(panic))),
         };

@@ -30,9 +30,10 @@ impl App {
         };
         let count_steps = |time: Duration| time.as_millis() / step.as_millis();
         let has_passed_a_step = count_steps(now) != count_steps(self.now);
+        let has_stood_still = self.pace.notice_a_stop(self.now, now);
         self.now = self.now.max(now);
         let is_working =
             self.is_removing() || self.docker.is_scanning() || self.purge.is_scanning();
-        self.needs_drawing |= is_working && has_passed_a_step;
+        self.needs_drawing |= has_stood_still || (is_working && has_passed_a_step);
     }
 }

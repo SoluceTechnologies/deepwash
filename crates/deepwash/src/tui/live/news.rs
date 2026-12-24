@@ -3,8 +3,9 @@ use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::Sender;
 use std::thread::{self, JoinHandle};
+use std::time::Instant;
 
-use ratatui::crossterm::event::{Event, read};
+use ratatui::crossterm::event::{Event, KeyEvent, read};
 
 use super::panics::panic_when_a_test_asks;
 use crate::tui::message::Msg;
@@ -17,6 +18,7 @@ const INPUT_THREAD: &str = "deepwash-input";
 )]
 pub enum News {
     Msg(Msg),
+    Key(KeyEvent, Instant),
     InputLost(io::Error),
     Panicked(Box<dyn Any + Send>),
 }
@@ -27,7 +29,7 @@ pub fn read_input(sender: Sender<News>) -> io::Result<()> {
         panic_when_a_test_asks("input");
         loop {
             let news = match read() {
-                Ok(Event::Key(key)) => News::Msg(Msg::Key(key)),
+                Ok(Event::Key(key)) => News::Key(key, Instant::now()),
                 Ok(Event::Mouse(mouse)) => News::Msg(Msg::Mouse(mouse)),
                 Ok(Event::Paste(text)) => News::Msg(Msg::Paste(text)),
                 Ok(Event::Resize(width, height)) => News::Msg(Msg::Resize(width, height)),

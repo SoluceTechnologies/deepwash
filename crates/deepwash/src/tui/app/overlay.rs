@@ -32,7 +32,10 @@ impl App {
             Some(distance) => {
                 overlay.first_line = overlay.first_line.saturating_add_signed(distance);
             }
-            None => self.overlay = None,
+            None => {
+                self.overlay = None;
+                self.pace.note_new_page();
+            }
         }
     }
 }

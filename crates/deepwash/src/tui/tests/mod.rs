@@ -4,6 +4,7 @@ mod ending;
 mod endless_keys;
 mod filtering;
 mod objects;
+mod pausing;
 mod person;
 mod plans;
 mod random_events;

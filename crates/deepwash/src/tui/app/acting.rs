@@ -1,0 +1,70 @@
+use std::time::Duration;
+
+use ratatui::crossterm::event::KeyEvent;
+
+use super::keys::{Action, read_key};
+use super::{App, Notice, OverlayKind};
+use crate::tui::message::{Effect, Stage};
+
+impl App {
+    pub(super) fn is_typing(&self) -> bool {
+        let list = self.find_list();
+        self.stage == Stage::List
+            && self.overlay.is_none()
+            && list.is_some_and(|list| list.view.is_typing_filter)
+    }
+
+    pub(super) fn react_to_key(&mut self, key: KeyEvent, read_at: Duration) -> Vec<Effect> {
+        let Some(action) = read_key(key, self.is_typing()) else {
+            return Vec::new();
+        };
+        if action != Action::Interrupt && self.pace.is_deaf(self.now) {
+            return Vec::new();
+        }
+        self.pace.note_press(read_at);
+        self.act(action)
+    }
+
+    pub(super) fn act(&mut self, action: Action) -> Vec<Effect> {
+        if self.is_removing() {
+            return self.act_during_removal(action);
+        }
+        match action {
+            Action::Interrupt => {
+                self.tally.note_interruption();
+                return vec![Effect::Quit];
+            }
+            Action::Quit => return vec![Effect::Quit],
+            _ if self.is_too_small() => return Vec::new(),
+            _ => {}
+        }
+        self.notice = None;
+        if self.overlay.is_some() {
+            self.act_on_overlay(action);
+            return Vec::new();
+        }
+        match (self.stage, action) {
+            (_, Action::Help) => self.open_overlay(OverlayKind::Help),
+            (Stage::List, _) => return self.act_on_list(action),
+            (Stage::Review, _) => self.act_on_review(action),
+            (Stage::Confirm, _) => return self.act_on_confirm(action),
+            (Stage::Progress, _) => {}
+            (Stage::Result, _) => return self.act_on_result(action),
+        }
+        Vec::new()
+    }
+
+    pub(super) fn tell(&mut self, text: String) {
+        self.notice = Some(Notice {
+            text,
+            is_problem: false,
+        });
+    }
+
+    pub(super) fn warn(&mut self, text: String) {
+        self.notice = Some(Notice {
+            text,
+            is_problem: true,
+        });
+    }
+}

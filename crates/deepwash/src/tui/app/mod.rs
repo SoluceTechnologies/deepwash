@@ -1,3 +1,4 @@
+mod acting;
 mod keys;
 mod list_stage;
 mod mouse;
@@ -23,7 +24,7 @@ use super::tally::Tally;
 use super::theme::Theme;
 use super::view;
 use crate::exit::Exit;
-use keys::{Action, read_key};
+use keys::Action;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Focus {
@@ -88,19 +89,21 @@ impl App {
     }
 
     pub fn update(&mut self, msg: Msg) -> Vec<Effect> {
-        if !matches!(msg, Msg::Tick(_)) {
+        if !matches!(msg, Msg::Tick(_) | Msg::Drawn(_)) {
             self.needs_drawing = true;
         }
         let effects = match msg {
             Msg::Tick(now) => {
                 self.advance_time(now);
-                Vec::new()
+                return Vec::new();
             }
-            Msg::Key(key) => read_key(key, self.is_typing()).map_or(Vec::new(), |action| {
-                self.pace.note_press(self.now);
-                self.act(action)
-            }),
+            Msg::Drawn(now) => {
+                self.pace.note_drawing(now);
+                return Vec::new();
+            }
+            Msg::Key(key, read_at) => self.react_to_key(key, read_at),
             Msg::Interrupt => self.act(Action::Interrupt),
+            Msg::Mouse(_) | Msg::Paste(_) if self.pace.is_deaf(self.now) => Vec::new(),
             Msg::Mouse(mouse) => self.react_to_mouse(mouse),
             Msg::Paste(text) => {
                 self.paste(&text);
@@ -108,6 +111,7 @@ impl App {
             }
             Msg::Resize(width, height) => {
                 self.size = (width, height);
+                self.pace.note_new_page();
                 Vec::new()
             }
             Msg::Scan(tool, event) => {
@@ -190,55 +194,5 @@ impl App {
 
     pub fn is_removing(&self) -> bool {
         self.stage == Stage::Progress
-    }
-
-    fn is_typing(&self) -> bool {
-        let list = self.find_list();
-        self.stage == Stage::List
-            && self.overlay.is_none()
-            && list.is_some_and(|list| list.view.is_typing_filter)
-    }
-
-    fn act(&mut self, action: Action) -> Vec<Effect> {
-        if self.is_removing() {
-            return self.act_during_removal(action);
-        }
-        match action {
-            Action::Interrupt => {
-                self.tally.note_interruption();
-                return vec![Effect::Quit];
-            }
-            Action::Quit => return vec![Effect::Quit],
-            _ if self.is_too_small() => return Vec::new(),
-            _ => {}
-        }
-        self.notice = None;
-        if self.overlay.is_some() {
-            self.act_on_overlay(action);
-            return Vec::new();
-        }
-        match (self.stage, action) {
-            (_, Action::Help) => self.open_overlay(OverlayKind::Help),
-            (Stage::List, _) => return self.act_on_list(action),
-            (Stage::Review, _) => self.act_on_review(action),
-            (Stage::Confirm, _) => return self.act_on_confirm(action),
-            (Stage::Progress, _) => {}
-            (Stage::Result, _) => return self.act_on_result(action),
-        }
-        Vec::new()
-    }
-
-    fn tell(&mut self, text: String) {
-        self.notice = Some(Notice {
-            text,
-            is_problem: false,
-        });
-    }
-
-    fn warn(&mut self, text: String) {
-        self.notice = Some(Notice {
-            text,
-            is_problem: true,
-        });
     }
 }

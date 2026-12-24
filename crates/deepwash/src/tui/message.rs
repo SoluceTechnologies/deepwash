@@ -32,7 +32,7 @@ pub enum Stage {
     reason = "a message is moved once through a channel, boxing it would buy nothing"
 )]
 pub enum Msg {
-    Key(KeyEvent),
+    Key(KeyEvent, Duration),
     Mouse(MouseEvent),
     Paste(String),
     Resize(u16, u16),
@@ -44,6 +44,7 @@ pub enum Msg {
     Apply(ApplyEvent),
     Applied(Result<Report, NotStarted>),
     Tick(Duration),
+    Drawn(Duration),
 }
 
 #[derive(Debug)]

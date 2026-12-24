@@ -80,7 +80,7 @@ fn walk(seed: u64) -> usize {
         person.wait(Duration::from_millis(pause));
         let msg = choose_msg(&mut random, &person);
         let key = match &msg {
-            Msg::Key(key) => Some(*key),
+            Msg::Key(key, _) => Some(*key),
             _ => None,
         };
         let effects = person.app.update(msg);

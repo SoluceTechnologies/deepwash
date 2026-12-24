@@ -1,3 +1,6 @@
+use std::thread;
+use std::time::Duration;
+
 use super::live_terminal::{Ended, LiveTerminal, PURGE_THAT_TELLS_ITS_NUMBER, Settings};
 use crate::support::{MadeUpHome, is_there, report_not_run};
 
@@ -59,4 +62,32 @@ fn a_closed_terminal_ends_the_program_even_when_the_signal_is_ignored() {
         terminal.close();
         terminal.wait_for_the_end_after_closing();
     }
+}
+
+#[test]
+fn keys_typed_while_the_program_is_stopped_remove_nothing() {
+    let home = MadeUpHome::new();
+    let target = home.create_project("app");
+    let Some(mut terminal) = LiveTerminal::open(&home, PURGE_THAT_TELLS_ITS_NUMBER) else {
+        return;
+    };
+    terminal.read_then_type("1 item ticked", "\r");
+    terminal.wait_for("Goes for good");
+    stop_and_type(&mut terminal, "\ry");
+    assert!(!terminal.look().contains("› confirm"));
+    terminal.read_then_type("Goes for good", "\r");
+    terminal.wait_for("Press Enter or y to remove");
+    stop_and_type(&mut terminal, "y");
+    assert!(terminal.look().contains("› confirm"), "{}", terminal.look());
+    assert!(is_there(&target));
+    terminal.type_text("q");
+    assert_eq!(terminal.end().code, 0);
+}
+
+fn stop_and_type(terminal: &mut LiveTerminal, text: &str) {
+    assert!(terminal.signal("STOP"));
+    terminal.type_text(text);
+    thread::sleep(Duration::from_millis(1_500));
+    assert!(terminal.signal("CONT"));
+    thread::sleep(Duration::from_millis(700));
 }

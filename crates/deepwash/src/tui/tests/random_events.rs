@@ -168,6 +168,6 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
             modifiers: KeyModifiers::NONE,
         }),
         9 => Msg::Paste("shop\ny".into()),
-        _ => Msg::Key(choose_key(random)),
+        _ => Msg::Key(choose_key(random), person.now),
     }
 }
