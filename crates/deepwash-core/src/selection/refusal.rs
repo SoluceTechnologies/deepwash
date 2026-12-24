@@ -14,6 +14,12 @@ pub(super) struct Refusals<'run> {
     exclusions: &'run Exclusions<'run>,
 }
 
+pub(super) struct Obstacles<'run> {
+    pub(super) exclusions: &'run Exclusions<'run>,
+    pub(super) unticked_inside: Option<&'run Item>,
+    pub(super) unticked_blockers: Vec<&'run str>,
+}
+
 impl<'run> Refusals<'run> {
     pub(super) fn read(
         plan: &'run Plan,
@@ -42,7 +48,24 @@ impl<'run> Refusals<'run> {
         }
     }
 
-    pub(super) fn explain(&self, item: &Item) -> SelectionError {
+    pub(super) fn explain(&self, item: &'run Item) -> SelectionError {
+        let blockers = item.blocked_by.iter();
+        let unticked = blockers.filter(|id| !self.ticked_targets.contains_key(*id));
+        let name = |id: &'run String| {
+            let blocker = self.index.find(id);
+            blocker.map_or(id.as_str(), |blocker| &blocker.label)
+        };
+        let obstacles = Obstacles {
+            exclusions: self.exclusions,
+            unticked_inside: self.unticked_inside.get(item.id.as_str()).copied(),
+            unticked_blockers: unticked.map(name).collect(),
+        };
+        obstacles.explain(item)
+    }
+}
+
+impl Obstacles<'_> {
+    pub(super) fn explain(self, item: &Item) -> SelectionError {
         let label = clean_text(item.label.as_ref());
         if let State::Protected(reason) | State::Skipped(reason) = &item.state {
             let reason = clean_text(reason.as_ref());
@@ -59,18 +82,12 @@ impl<'run> Refusals<'run> {
             let inner = clean_text(inner.as_ref());
             return SelectionError::HoldsExcluded { label, inner };
         }
-        if let Some(held) = self.unticked_inside.get(item.id.as_str()) {
+        if let Some(held) = self.unticked_inside {
             let inner = clean_text(held.id.as_ref());
             return SelectionError::HoldsUnticked { label, inner };
         }
-        let blockers = item.blocked_by.iter();
-        let blockers = blockers
-            .filter(|id| !self.ticked_targets.contains_key(*id))
-            .map(|id| {
-                let blocker = self.index.find(id);
-                clean_text(blocker.map_or(id, |blocker| &blocker.label).as_ref())
-            })
-            .collect();
+        let blockers = self.unticked_blockers.into_iter();
+        let blockers = blockers.map(|name| clean_text(name.as_ref())).collect();
         SelectionError::Blocked { label, blockers }
     }
 }

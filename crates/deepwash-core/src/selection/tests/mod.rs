@@ -5,5 +5,6 @@ mod flags;
 mod messages;
 mod nesting;
 mod targets;
+mod ticks;
 mod toggle;
 mod totals;

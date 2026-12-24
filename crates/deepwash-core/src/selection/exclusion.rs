@@ -37,6 +37,13 @@ impl<'run> Exclusions<'run> {
         self.name(item) || self.find_folder_around(item).is_some()
     }
 
+    pub(super) fn keep(&self, item: &Item) -> bool {
+        if self.targets.is_empty() {
+            return false;
+        }
+        self.cover(item) || self.find_folder_inside(item).is_some()
+    }
+
     pub(super) fn find_folder_around(&self, item: &Item) -> Option<&'run str> {
         if self.name(item) {
             return None;

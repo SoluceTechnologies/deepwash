@@ -13,7 +13,7 @@ pub(super) fn select_tickable(
     let containment = Containment::read(plan);
     let mut allowed_ids = requested_ids.clone();
     for item in &plan.items {
-        if exclusions.cover(item) || exclusions.find_folder_inside(item).is_some() {
+        if exclusions.keep(item) {
             allowed_ids.remove(item.id.as_str());
         }
     }

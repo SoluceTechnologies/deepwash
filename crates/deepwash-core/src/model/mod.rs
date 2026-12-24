@@ -10,7 +10,7 @@ mod provider;
 mod size;
 mod target;
 
-pub use crate::selection::{Selection, SelectionError};
+pub use crate::selection::{Selection, SelectionError, Ticks};
 pub use cache_limit::{CacheAge, CacheLimit};
 pub use cancel::CancelToken;
 pub use filters::Filters;

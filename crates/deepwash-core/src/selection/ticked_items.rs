@@ -13,7 +13,7 @@ use crate::sanitize::clean_text;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Selection {
     pub(super) ticked_targets: HashMap<String, Target>,
-    excluded_targets: BTreeMap<String, Target>,
+    pub(super) excluded_targets: BTreeMap<String, Target>,
 }
 
 impl Selection {
