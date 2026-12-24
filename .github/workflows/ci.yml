@@ -87,6 +87,92 @@ jobs:
         timeout-minutes: 6
         run: cargo run --release --locked -p deepwash-bench -- speedup --files 100000
 
+  real-engine:
+    name: real engine (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Docker 23
+            os: ubuntu-24.04
+            image: docker:23.0.6-dind@sha256:afa5d51349001a4293bab02d2988290db5eae393a83405b1f458c0dd44e2f3ca
+          - name: Docker 29
+            os: ubuntu-24.04
+            image: docker:29.10.2-dind@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c
+          - name: Podman 4
+            os: ubuntu-24.04
+          - name: Podman 5
+            os: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked -p deepwash --test docker_real --no-run
+      - name: Make a folder for the throwaway engine
+        run: |
+          mkdir "$RUNNER_TEMP/engine"
+          touch "$RUNNER_TEMP/engine/this-engine-may-lose-everything"
+          echo "ENGINE_FOLDER=$RUNNER_TEMP/engine" >> "$GITHUB_ENV"
+          echo "DEEPWASH_REAL_DOCKER_SOCKET=$RUNNER_TEMP/engine/engine.sock" >> "$GITHUB_ENV"
+      - name: Start a throwaway Docker
+        if: matrix.image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --detach --privileged --name engine \
+            --env DOCKER_TLS_CERTDIR= --volume "$ENGINE_FOLDER:/shared" "$IMAGE" \
+            dockerd --host=unix:///shared/engine.sock --iptables=false --ip6tables=false
+      - name: Start a throwaway Podman
+        if: ${{ !matrix.image }}
+        run: |
+          podman --version
+          sudo systemd-run --unit=engine "$(command -v podman)" \
+            --root "$ENGINE_FOLDER/storage" --runroot "$ENGINE_FOLDER/run" \
+            --tmpdir "$ENGINE_FOLDER/tmp" --volumepath "$ENGINE_FOLDER/volumes" \
+            --network-config-dir "$ENGINE_FOLDER/networks" \
+            system service --time=0 "unix://$DEEPWASH_REAL_DOCKER_SOCKET"
+      - name: Wait for the engine
+        run: |
+          for _ in $(seq 60); do
+            if sudo curl --silent --show-error --fail --max-time 5 \
+              --unix-socket "$DEEPWASH_REAL_DOCKER_SOCKET" http://engine/version; then
+              sudo chmod a+rw "$DEEPWASH_REAL_DOCKER_SOCKET"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "The engine does not answer" >&2
+          exit 1
+      - name: Make an old and a new record of the build cache
+        if: matrix.image
+        run: |
+          build() {
+            docker exec --env DOCKER_HOST=unix:///shared/engine.sock engine sh -ec "
+              mkdir /tmp/$1
+              echo $1 > /tmp/$1/content
+              printf 'FROM scratch\nCOPY content /content\n' > /tmp/$1/Dockerfile
+              docker build --tag $1 /tmp/$1
+              docker image rm $1"
+          }
+          build old
+          sleep 20
+          date --utc +%Y-%m-%dT%H:%M:%S > "$ENGINE_FOLDER/between-the-builds"
+          sleep 20
+          build new
+      - name: Remove from the engine what a person would
+        env:
+          DEEPWASH_REAL_DOCKER: "1"
+        run: cargo test --locked -p deepwash --test docker_real -- --nocapture --test-threads=1
+      - name: Show what the engine wrote
+        if: failure()
+        run: |
+          docker logs engine 2>&1 | tail -n 200 || true
+          sudo journalctl --unit engine --no-pager --lines 200 || true
+
   msrv:
     name: build (Rust 1.90)
     runs-on: ubuntu-latest
