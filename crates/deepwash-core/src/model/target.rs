@@ -1,5 +1,5 @@
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,4 +41,13 @@ pub enum Target {
         refs: BTreeSet<String>,
         created: Option<String>,
     },
+}
+
+impl Target {
+    pub fn find_path(&self) -> Option<&Path> {
+        match self {
+            Self::Path { path, .. } => Some(path),
+            Self::Docker { .. } => None,
+        }
+    }
 }

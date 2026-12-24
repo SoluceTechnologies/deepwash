@@ -49,6 +49,53 @@ fn an_excluded_item_inside_another_one_keeps_both() {
 }
 
 #[test]
+fn an_excluded_folder_keeps_everything_inside_it() {
+    let nest = Nest::create("target", "Cargo.toml");
+    let outer = nest.home.identify(&nest.outer);
+    let inner = nest.home.identify(&nest.inner);
+    for choice in [
+        &["--exclude", &outer][..],
+        &["--select", &inner, "--exclude", &outer],
+    ] {
+        let ran = nest.home.run(&[&["purge", "--apply"], choice].concat());
+        assert_eq!(ran.code, 0, "{}", ran.messages);
+        assert!(ran.results.contains("excluded by --exclude"));
+        let reason = format!("not ticked: it is inside '{outer}', which is excluded");
+        assert!(ran.results.contains(&reason), "{}", ran.results);
+        assert!(!ran.results.contains("would also remove"));
+        nest.assert_both_stay();
+    }
+    let (_, document) = nest.home.run_json(&["purge", "--exclude", &outer]);
+    let items = document["items"].as_array().unwrap();
+    let inner = items.iter().find(|item| item["id"] == inner.as_str());
+    let reason = format!("it is inside '{outer}', which is excluded");
+    assert_eq!(inner.unwrap()["reasons_not_ticked"][0], reason.as_str());
+}
+
+#[test]
+fn an_excluded_folder_hidden_by_a_filter_keeps_what_is_inside_it() {
+    let nest = Nest::create("target", "Cargo.toml");
+    create_file(&nest.outer.join("new"), 0, 10);
+    let outer = nest.home.identify(&nest.outer);
+    let filtered = [
+        "purge",
+        "--apply",
+        "--older-than",
+        "14",
+        "--exclude",
+        &outer,
+    ];
+    let ran = nest.home.run(&filtered);
+    assert_eq!(ran.code, 0, "{}", ran.messages);
+    assert!(
+        ran.results.contains("Hidden by the filters: 1 item"),
+        "{}",
+        ran.results
+    );
+    nest.assert_both_stay();
+}
+
+#[test]
 fn an_item_that_needs_to_be_named_keeps_the_one_around_it() {
     let nest = Nest::create(".terragrunt-cache", "terragrunt.hcl");
     assert_eq!(nest.home.run(&["purge", "--apply"]).code, 0);

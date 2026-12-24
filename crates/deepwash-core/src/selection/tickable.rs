@@ -1,15 +1,20 @@
 use std::collections::{HashMap, HashSet};
 
 use super::containment::Containment;
+use super::exclusion::Exclusions;
 use super::lookup::collect_shared_ids;
 use crate::model::{Plan, State, Target};
 
 pub(super) fn select_tickable(
     plan: &Plan,
     requested_ids: &HashSet<&str>,
+    exclusions: &Exclusions,
 ) -> HashMap<String, Target> {
     let containment = Containment::read(plan);
     let mut allowed_ids = requested_ids.clone();
+    for item in plan.items.iter().filter(|item| exclusions.cover(item)) {
+        allowed_ids.remove(item.id.as_str());
+    }
     loop {
         let ticked_targets = select_unblocked(plan, &allowed_ids);
         let count_before_pass = allowed_ids.len();

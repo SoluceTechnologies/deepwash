@@ -44,10 +44,7 @@ pub struct Item {
 
 impl Item {
     pub fn find_path(&self) -> Option<&Path> {
-        match &self.target {
-            Target::Path { path, .. } => Some(path),
-            Target::Docker { .. } => None,
-        }
+        self.target.find_path()
     }
 
     pub fn list_reasons_not_ticked(&self) -> impl Iterator<Item = &str> {

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use crate::model::{Item, Target};
+use crate::model::Item;
 use crate::platform::{Kind, metadata, resolve_path};
 use crate::sanitize::clean_text;
 
@@ -45,10 +45,11 @@ impl<'plan> SelectedPlaces<'plan> {
 }
 
 pub fn locate_item(item: &Item) -> PathBuf {
-    match &item.target {
-        Target::Path { path, .. } => find_real_place(path).unwrap_or_else(|| path.clone()),
-        Target::Docker { .. } => PathBuf::new(),
-    }
+    item.find_path().map(locate_path).unwrap_or_default()
+}
+
+pub fn locate_path(path: &Path) -> PathBuf {
+    find_real_place(path).unwrap_or_else(|| path.to_path_buf())
 }
 
 fn find_real_place(path: &Path) -> Option<PathBuf> {

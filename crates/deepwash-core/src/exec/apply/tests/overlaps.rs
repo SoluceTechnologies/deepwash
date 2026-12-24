@@ -129,3 +129,43 @@ fn an_unticked_item_reached_through_a_link_keeps_the_folder_that_holds_it() {
     assert!(applied.explain_skip("app").contains("nested"));
     assert!(workshop.target("app").exists());
 }
+
+fn exclude_outer_then(change: impl FnOnce(&mut Workshop)) -> (Workshop, Applied) {
+    let mut workshop = Workshop::with_projects(&["app"]);
+    let mut selection = Selection::default();
+    let excluded = ["app".to_string()];
+    selection
+        .apply_flags(&workshop.plan, &[], &excluded)
+        .unwrap();
+    change(&mut workshop);
+    selection.select_all(&workshop.plan);
+    let applied = workshop.apply_selection(&selection, None, |_| {});
+    (workshop, applied)
+}
+
+#[test]
+fn an_exclusion_still_covers_a_folder_that_left_the_plan() {
+    let (workshop, applied) = exclude_outer_then(|workshop| {
+        workshop.plan.items.clear();
+        let nested = workshop.home.create_folder("projects/app/target/nested");
+        workshop.add_folder("nested", &nested);
+    });
+    assert_eq!(applied.report.removed, 0);
+    assert!(workshop.target("app").join("nested").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn an_item_reached_through_a_link_is_not_removed_from_an_excluded_folder() {
+    let (workshop, applied) = exclude_outer_then(|workshop| {
+        workshop.home.create_folder("projects/app/target/nested");
+        let link = workshop.home.path("projects/alias");
+        std::os::unix::fs::symlink(workshop.home.path("projects/app"), &link).unwrap();
+        workshop.add_folder("nested", &link.join("target/nested"));
+    });
+    assert_eq!(
+        applied.explain_skip("nested"),
+        "it is inside 'app', which is excluded"
+    );
+    assert!(workshop.target("app").join("nested").exists());
+}

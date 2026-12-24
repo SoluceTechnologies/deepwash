@@ -79,7 +79,7 @@ fn a_refusal_deep_inside_reaches_every_item_above() {
     plan.items.push(build_folder(&["app", "target-old"], 7));
     let selection = Selection::preselected(&plan);
     assert_eq!(list_ticked_ids(&selection), ["app>target-old"]);
-    let reasons = selection.explain_what_stays_inside(&plan);
+    let reasons = selection.explain_what_stays(&plan);
     assert_eq!(reasons.len(), 2);
     assert!(reasons[OUTER_ID].contains("which is not ticked"));
 }

@@ -73,7 +73,7 @@ pub struct ItemChoice {
     #[arg(
         long,
         value_name = "ID,...",
-        help = "Never remove these items. Wins over --select. Can be repeated"
+        help = "Never remove these items, nor anything inside them. Wins over --select. Can be repeated"
     )]
     pub exclude: Vec<String>,
     #[arg(

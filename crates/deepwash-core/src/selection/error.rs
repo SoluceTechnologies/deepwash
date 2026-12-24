@@ -10,6 +10,10 @@ pub enum SelectionError {
         "{label} cannot be selected: removing it would also remove '{inner}', which is not ticked"
     )]
     HoldsUnticked { label: String, inner: String },
+    #[error("{label} cannot be selected: it is excluded")]
+    Excluded { label: String },
+    #[error("{label} cannot be selected: it is inside '{outer}', which is excluded")]
+    InsideExcluded { label: String, outer: String },
     #[error("{label} cannot be selected before {}", .blockers.join(", "))]
     Blocked {
         label: String,

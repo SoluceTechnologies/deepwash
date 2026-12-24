@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use super::choice::Choice;
 use super::engine_items::{EngineAccess, remove_engine_items};
+use super::excluded::refuse_what_is_excluded;
 use super::free_space::TouchedVolumes;
 use super::path_items::remove_path_items;
 use super::recorder::Recorder;
@@ -37,7 +38,8 @@ pub(super) fn apply_through(
         .accepted
         .into_iter()
         .partition(|item| matches!(item.target, Target::Path { .. }));
-    let path_items = refuse_holders_of_unticked(path_items, plan);
+    let not_excluded = refuse_what_is_excluded(path_items, selection);
+    let path_items = refuse_holders_of_unticked(not_excluded.accepted, plan);
     let volumes = TouchedVolumes::observe(&path_items.accepted);
     let recorder = Recorder::new(
         plan,
@@ -49,7 +51,7 @@ pub(super) fn apply_through(
     for (id, reason) in choice.refused {
         recorder.skip(id, reason);
     }
-    for (id, reason) in &path_items.refused {
+    for (id, reason) in not_excluded.refused.iter().chain(&path_items.refused) {
         recorder.skip(id, reason);
     }
     remove_path_items(&path_items.accepted, gate, &walker, &recorder);

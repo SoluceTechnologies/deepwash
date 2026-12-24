@@ -3,6 +3,7 @@ mod choice;
 mod context;
 mod engine_items;
 mod error;
+mod excluded;
 mod free_space;
 mod order;
 mod overlap;

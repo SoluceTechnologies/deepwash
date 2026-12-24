@@ -120,7 +120,7 @@ fn exclude_wins_and_cascades() {
             &to_ids(&["system-network", "container"]),
         )
         .unwrap();
-    assert_eq!(selection, Selection::default());
+    assert!(list_ticked_ids(&selection).is_empty());
 }
 
 #[test]

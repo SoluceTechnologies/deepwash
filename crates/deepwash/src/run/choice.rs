@@ -29,10 +29,9 @@ pub fn choose(
         .filter(|id| !excluded.contains(id))
         .partition(|id| visible.contains(id));
     findings.excluded_ids = excluded;
-    findings.excluded_ids.retain(|id| visible.contains(id));
     findings.refused_choices = hidden.into_iter().map(refuse_hidden).collect();
     tick(findings, named)?;
-    explain_what_stays_inside(findings);
+    note_what_stays(findings);
     Ok(())
 }
 
@@ -74,8 +73,8 @@ fn tick(findings: &mut Findings, named: Vec<String>) -> Result<(), Failure> {
     }
 }
 
-fn explain_what_stays_inside(findings: &mut Findings) {
-    let mut reasons = findings.selection.explain_what_stays_inside(&findings.plan);
+fn note_what_stays(findings: &mut Findings) {
+    let mut reasons = findings.selection.explain_what_stays(&findings.plan);
     for item in &mut findings.plan.items {
         if let Some(reason) = reasons.remove(&item.id) {
             item.details.push((NOT_TICKED.into(), reason));

@@ -1,4 +1,5 @@
 mod bulk;
+mod exclusion;
 mod fixtures;
 mod flags;
 mod messages;
