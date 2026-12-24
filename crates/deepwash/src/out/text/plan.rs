@@ -89,9 +89,7 @@ impl Table<'_> {
         };
         let reasons = item.list_reasons_not_ticked();
         let mut reasons: Vec<String> = reasons.map(|reason| format!("{start} {reason}")).collect();
-        if self.findings.excluded_ids.contains(&item.id) {
-            reasons.insert(0, "not ticked: excluded by --exclude".into());
-        } else if !is_ticked && reasons.is_empty() {
+        if !is_ticked && reasons.is_empty() {
             reasons.push("not ticked: name it with --select to remove it".into());
         }
         reasons

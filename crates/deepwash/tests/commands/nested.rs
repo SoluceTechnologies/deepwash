@@ -70,6 +70,9 @@ fn an_excluded_folder_keeps_everything_inside_it() {
     let inner = items.iter().find(|item| item["id"] == inner.as_str());
     let reason = format!("it is inside '{outer}', which is excluded");
     assert_eq!(inner.unwrap()["reasons_not_ticked"][0], reason.as_str());
+    let excluded = items.iter().find(|item| item["id"] == outer.as_str());
+    let reasons = &excluded.unwrap()["reasons_not_ticked"];
+    assert_eq!(*reasons, serde_json::json!(["excluded by --exclude"]));
 }
 
 #[test]

@@ -9,6 +9,7 @@ use crate::cli::ItemChoice;
 use crate::exit::Failure;
 
 const HIDDEN: &str = "it does not pass --min-size or --older-than";
+const EXCLUDED: &str = "excluded by --exclude";
 
 pub fn choose(
     findings: &mut Findings,
@@ -26,10 +27,10 @@ pub fn choose(
     selection
         .apply_flags(plan, &[], &excluded)
         .map_err(Failure::refused)?;
-    findings.excluded_ids = excluded.into_iter().collect();
+    let excluded: HashSet<String> = excluded.into_iter().collect();
     let (named, hidden): (Vec<String>, Vec<String>) = selected
         .into_iter()
-        .filter(|id| !findings.excluded_ids.contains(id))
+        .filter(|id| !excluded.contains(id))
         .partition(|id| visible.contains(id));
     let refused = selection.tick_what_may_go(plan, &named);
     let refused = refused.into_iter().map(|(id, error)| RefusedChoice {
@@ -42,7 +43,7 @@ pub fn choose(
         .chain(refused)
         .collect();
     findings.selection = selection;
-    note_what_stays(findings);
+    note_what_stays(findings, &excluded);
     Ok(())
 }
 
@@ -51,11 +52,14 @@ fn refuse_hidden(id: String) -> RefusedChoice {
     RefusedChoice { id, reason }
 }
 
-fn note_what_stays(findings: &mut Findings) {
+fn note_what_stays(findings: &mut Findings, excluded: &HashSet<String>) {
     let mut reasons = findings.selection.explain_what_stays(&findings.plan);
     for item in &mut findings.plan.items {
         if let Some(reason) = reasons.remove(&item.id) {
             item.details.push((NOT_TICKED.into(), reason));
+        }
+        if excluded.contains(&item.id) {
+            item.details.insert(0, (NOT_TICKED.into(), EXCLUDED.into()));
         }
     }
 }
