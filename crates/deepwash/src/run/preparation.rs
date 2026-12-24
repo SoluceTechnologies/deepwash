@@ -1,7 +1,7 @@
 use std::sync::mpsc;
 use std::thread;
 
-use deepwash_core::model::{CancelToken, Plan, Provider, ProviderError};
+use deepwash_core::model::{CancelToken, Plan, PlanRecorder, Provider, ProviderError};
 use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::mark_refused_items;
 
@@ -46,9 +46,10 @@ fn scan_folders(
     let (sender, events) = mpsc::channel();
     let record = move || {
         let mut plan = Plan::default();
+        let mut recorder = PlanRecorder::default();
         for event in events {
             observer.note_found(&event);
-            plan.record(event);
+            recorder.record(&mut plan, event);
         }
         plan
     };

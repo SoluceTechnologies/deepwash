@@ -18,7 +18,7 @@ pub use in_use::InUse;
 pub use item::{Item, NOT_TICKED, Risk, State, Tool};
 pub use last_run::{ContainerConsent, LastRun};
 pub use nesting::{add_sizes, list_outermost};
-pub use plan::Plan;
+pub use plan::{Plan, PlanRecorder};
 pub use provider::{Provider, ProviderError, ScanEvent};
 pub use size::Size;
 pub use target::{DockerKind, FileIdentity, Method, Target};

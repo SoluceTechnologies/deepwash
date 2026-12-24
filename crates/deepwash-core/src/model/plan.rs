@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::mem;
 
 use super::{Item, ScanEvent};
@@ -17,11 +18,22 @@ impl Plan {
         self.items = shown;
         self.hidden.extend(hidden);
     }
+}
 
-    pub fn record(&mut self, event: ScanEvent) {
+#[derive(Debug, Default)]
+pub struct PlanRecorder {
+    latest_by_id: HashMap<String, usize>,
+}
+
+impl PlanRecorder {
+    pub fn record(&mut self, plan: &mut Plan, event: ScanEvent) {
         match event {
-            ScanEvent::Item(item) => self.items.push(item),
-            ScanEvent::Note(note) => self.notes.push(note),
+            ScanEvent::Item(item) => {
+                let position = plan.items.len();
+                self.latest_by_id.insert(item.id.clone(), position);
+                plan.items.push(item);
+            }
+            ScanEvent::Note(note) => plan.notes.push(note),
             ScanEvent::Progress { .. } => {}
             ScanEvent::Sized {
                 id,
@@ -30,8 +42,9 @@ impl Plan {
                 preselected,
                 added_details,
             } => {
-                let mut latest_first = self.items.iter_mut().rev();
-                if let Some(item) = latest_first.find(|item| item.id == id) {
+                let position = self.latest_by_id.get(&id);
+                let item = position.and_then(|position| plan.items.get_mut(*position));
+                if let Some(item) = item.filter(|item| item.id == id) {
                     item.size = size;
                     item.last_used = last_used;
                     item.preselected = preselected;

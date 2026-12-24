@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 use crate::model::{
-    FileIdentity, Item, Method, NOT_TICKED, Plan, Risk, ScanEvent, Selection, Size, State, Target,
-    Tool,
+    FileIdentity, Item, Method, NOT_TICKED, Plan, PlanRecorder, Risk, ScanEvent, Selection, Size,
+    State, Target, Tool,
 };
 
 fn announce(id: &str) -> Item {
@@ -45,8 +45,9 @@ fn size(id: &str, preselected: bool, reasons: &[&str]) -> ScanEvent {
 
 fn build_plan(events: impl IntoIterator<Item = ScanEvent>) -> Plan {
     let mut plan = Plan::default();
+    let mut recorder = PlanRecorder::default();
     for event in events {
-        plan.record(event);
+        recorder.record(&mut plan, event);
     }
     plan
 }
@@ -106,4 +107,16 @@ fn an_item_that_is_not_available_stays_so_whatever_its_size_says() {
 fn notes_are_kept_in_order() {
     let note = |text: &str| ScanEvent::Note(text.into());
     assert_eq!(build_plan([note("one"), note("two")]).notes, ["one", "two"]);
+}
+
+#[test]
+fn a_size_goes_to_the_latest_item_of_its_name() {
+    let events = [
+        ScanEvent::Item(announce("twin")),
+        ScanEvent::Item(announce("twin")),
+        size("twin", true, &[]),
+    ];
+    let sizes = build_plan(events).items.into_iter().map(|item| item.size);
+    let sizes: Vec<Size> = sizes.collect();
+    assert_eq!(sizes, [Size::Unknown, Size::Exact(10)]);
 }

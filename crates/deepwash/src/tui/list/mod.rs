@@ -6,7 +6,7 @@ mod view;
 use std::sync::Arc;
 use std::time::Duration;
 
-use deepwash_core::model::{Item, ScanEvent, Size, Ticks, Tool};
+use deepwash_core::model::{Item, PlanRecorder, ScanEvent, Size, Ticks, Tool};
 
 pub use choices::TickedMany;
 pub use rows::{Row, Sort, put_titles_between};
@@ -50,6 +50,7 @@ pub struct ToolList {
     pub view: View,
     touches: Vec<Touch>,
     earlier: Option<Earlier>,
+    recorder: PlanRecorder,
 }
 
 impl ToolList {
@@ -63,6 +64,7 @@ impl ToolList {
             view: View::default(),
             touches: Vec::new(),
             earlier: None,
+            recorder: PlanRecorder::default(),
         }
     }
 
@@ -82,6 +84,7 @@ impl ToolList {
             });
         }
         self.view.remember_item(&self.findings.plan);
+        self.recorder = PlanRecorder::default();
         self.findings = Arc::default();
         self.ticks = Ticks::default();
         self.total = Size::Exact(0);
@@ -104,7 +107,7 @@ impl ToolList {
         }
         let is_item = matches!(event, ScanEvent::Item(_));
         let plan = &mut Arc::make_mut(&mut self.findings).plan;
-        plan.record(event);
+        self.recorder.record(plan, event);
         if is_item {
             self.view.append_last(plan);
         }
