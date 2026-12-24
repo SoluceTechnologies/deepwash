@@ -92,3 +92,23 @@ fn thousands_of_exclusions_are_compared_quickly() {
     assert_eq!(selection.explain_what_stays(&plan).len(), 10_000);
     assert!(started.elapsed() < Duration::from_secs(10));
 }
+
+#[test]
+fn a_folder_that_holds_an_excluded_one_stays_when_a_new_scan_no_longer_lists_it() {
+    let mut plan = nest();
+    let mut selection = exclude(&plan, INNER_ID);
+    plan.items.retain(|item| item.id != INNER_ID);
+    selection.select_all(&plan);
+    assert_eq!(list_ticked_ids(&selection), [SIBLING_ID]);
+    let reason = format!("removing it would also remove '{INNER_ID}', which is excluded");
+    let refusal = selection.toggle(&plan, OUTER_ID).unwrap_err();
+    assert_eq!(
+        refusal.to_string(),
+        format!("target cannot be selected: {reason}")
+    );
+    let refused = selection.tick_what_may_go(&plan, &to_ids(&[OUTER_ID]));
+    assert_eq!(refused, [(OUTER_ID.to_string(), refusal)]);
+    let reasons = selection.explain_what_stays(&plan);
+    assert_eq!(reasons.len(), 1);
+    assert_eq!(reasons[OUTER_ID], reason);
+}

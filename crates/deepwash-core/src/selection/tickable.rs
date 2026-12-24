@@ -12,8 +12,10 @@ pub(super) fn select_tickable(
 ) -> HashMap<String, Target> {
     let containment = Containment::read(plan);
     let mut allowed_ids = requested_ids.clone();
-    for item in plan.items.iter().filter(|item| exclusions.cover(item)) {
-        allowed_ids.remove(item.id.as_str());
+    for item in &plan.items {
+        if exclusions.cover(item) || exclusions.find_folder_inside(item).is_some() {
+            allowed_ids.remove(item.id.as_str());
+        }
     }
     loop {
         let ticked_targets = select_unblocked(plan, &allowed_ids);

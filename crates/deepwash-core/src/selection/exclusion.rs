@@ -1,21 +1,31 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use crate::model::{Item, Target};
 
 pub(super) struct Exclusions<'run> {
-    targets: &'run HashMap<String, Target>,
+    targets: &'run BTreeMap<String, Target>,
     id_at: HashMap<&'run Path, &'run str>,
+    id_inside: HashMap<&'run Path, &'run str>,
 }
 
 impl<'run> Exclusions<'run> {
-    pub(super) fn read(targets: &'run HashMap<String, Target>) -> Self {
-        let places = targets
-            .iter()
-            .filter_map(|(id, target)| Some((target.find_path()?, id.as_str())));
+    pub(super) fn read(targets: &'run BTreeMap<String, Target>) -> Self {
+        let mut id_at = HashMap::new();
+        let mut id_inside = HashMap::new();
+        for (id, target) in targets {
+            let Some(path) = target.find_path() else {
+                continue;
+            };
+            id_at.entry(path).or_insert(id.as_str());
+            for folder in path.ancestors().skip(1) {
+                id_inside.entry(folder).or_insert(id.as_str());
+            }
+        }
         Self {
             targets,
-            id_at: places.collect(),
+            id_at,
+            id_inside,
         }
     }
 
@@ -33,5 +43,9 @@ impl<'run> Exclusions<'run> {
         }
         let mut folders = item.find_path()?.ancestors();
         folders.find_map(|folder| self.id_at.get(folder).copied())
+    }
+
+    pub(super) fn find_folder_inside(&self, item: &Item) -> Option<&'run str> {
+        self.id_inside.get(item.find_path()?).copied()
     }
 }

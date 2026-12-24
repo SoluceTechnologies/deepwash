@@ -6,7 +6,7 @@ use super::excluded::refuse_what_is_excluded;
 use super::free_space::TouchedVolumes;
 use super::path_items::remove_path_items;
 use super::recorder::Recorder;
-use super::unticked::refuse_holders_of_unticked;
+use super::unticked::refuse_holders_of_what_stays;
 use super::{ApplyContext, ApplyError, Report};
 use crate::model::{Item, Plan, Selection, Target};
 use crate::safety::Gate;
@@ -39,7 +39,7 @@ pub(super) fn apply_through(
         .into_iter()
         .partition(|item| matches!(item.target, Target::Path { .. }));
     let not_excluded = refuse_what_is_excluded(path_items, selection);
-    let path_items = refuse_holders_of_unticked(not_excluded.accepted, plan);
+    let path_items = refuse_holders_of_what_stays(not_excluded.accepted, plan, selection);
     let volumes = TouchedVolumes::observe(&path_items.accepted);
     let recorder = Recorder::new(
         plan,

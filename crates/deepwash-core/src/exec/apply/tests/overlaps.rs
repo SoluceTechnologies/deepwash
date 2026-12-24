@@ -190,3 +190,39 @@ fn an_exclusion_given_through_a_link_covers_the_real_folder() {
     assert_eq!(reason, "it is inside 'outer', which is excluded");
     assert!(nested.exists());
 }
+
+fn exclude_inner_then_forget_it(inner: &str, prepare: impl FnOnce(&Workshop)) -> Applied {
+    let mut workshop = Workshop::with_projects(&["app"]);
+    let file = workshop.home.create_file("projects/app/target/inner/file");
+    prepare(&workshop);
+    workshop.add_folder("inner", &workshop.home.path(inner));
+    let mut selection = Selection::default();
+    let excluded = ["inner".to_string()];
+    selection
+        .apply_flags(&workshop.plan, &[], &excluded)
+        .unwrap();
+    workshop.plan.items.retain(|item| item.id != "inner");
+    selection.select_all(&workshop.plan);
+    let applied = workshop.apply_selection(&selection, None, |_| {});
+    assert_eq!(applied.report.removed, 0);
+    assert!(file.exists());
+    applied
+}
+
+#[test]
+fn an_excluded_folder_that_left_the_plan_keeps_the_one_around_it() {
+    exclude_inner_then_forget_it("projects/app/target/inner", |_| {});
+}
+
+#[cfg(unix)]
+#[test]
+fn an_excluded_folder_behind_a_link_that_left_the_plan_keeps_the_real_one_around_it() {
+    let applied = exclude_inner_then_forget_it("projects/alias/target/inner", |workshop| {
+        let link = workshop.home.path("projects/alias");
+        std::os::unix::fs::symlink(workshop.home.path("projects/app"), &link).unwrap();
+    });
+    assert_eq!(
+        applied.explain_skip("app"),
+        "removing it would also remove 'inner', which is excluded"
+    );
+}

@@ -55,6 +55,10 @@ impl<'run> Refusals<'run> {
             let outer = clean_text(outer.as_ref());
             return SelectionError::InsideExcluded { label, outer };
         }
+        if let Some(inner) = self.exclusions.find_folder_inside(item) {
+            let inner = clean_text(inner.as_ref());
+            return SelectionError::HoldsExcluded { label, inner };
+        }
         if let Some(held) = self.unticked_inside.get(item.id.as_str()) {
             let inner = clean_text(held.id.as_ref());
             return SelectionError::HoldsUnticked { label, inner };

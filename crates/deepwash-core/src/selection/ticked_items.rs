@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use super::SelectionError;
@@ -13,7 +13,7 @@ use crate::sanitize::clean_text;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Selection {
     pub(super) ticked_targets: HashMap<String, Target>,
-    excluded_targets: HashMap<String, Target>,
+    excluded_targets: BTreeMap<String, Target>,
 }
 
 impl Selection {
@@ -129,13 +129,20 @@ impl Selection {
             let reason = format!("removing it would also remove '{held}', which is not ticked");
             (holder.id.clone(), reason)
         };
-        let explain_cover = |item: &Item| {
-            let outer = clean_text(exclusions.find_folder_around(item)?.as_ref());
-            let reason = format!("it is inside '{outer}', which is excluded");
+        let explain_exclusion = |item: &Item| {
+            let reason = if let Some(outer) = exclusions.find_folder_around(item) {
+                let outer = clean_text(outer.as_ref());
+                format!("it is inside '{outer}', which is excluded")
+            } else {
+                let inner = exclusions.find_folder_inside(item)?;
+                let inner = clean_text(inner.as_ref());
+                format!("removing it would also remove '{inner}', which is excluded")
+            };
             Some((item.id.clone(), reason))
         };
-        let covered = plan.items.iter().filter_map(explain_cover);
-        held_back.map(explain).chain(covered).collect()
+        let not_named = plan.items.iter().filter(|item| !exclusions.name(item));
+        let excluded = not_named.filter_map(explain_exclusion);
+        held_back.map(explain).chain(excluded).collect()
     }
 
     pub fn has_data(&self, plan: &Plan) -> bool {

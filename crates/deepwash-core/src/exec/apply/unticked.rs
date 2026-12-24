@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
-use super::overlap::locate_item;
-use crate::model::{Item, Plan};
+use super::overlap::{locate_item, locate_path};
+use crate::model::{Item, Plan, Selection};
 use crate::sanitize::clean_text;
 
 pub struct SortedItems<'plan> {
@@ -10,9 +10,10 @@ pub struct SortedItems<'plan> {
     pub refused: Vec<(&'plan str, String)>,
 }
 
-pub fn refuse_holders_of_unticked<'plan>(
+pub fn refuse_holders_of_what_stays<'plan>(
     items: Vec<&'plan Item>,
     plan: &Plan,
+    selection: &Selection,
 ) -> SortedItems<'plan> {
     let mut items_at: HashMap<PathBuf, Vec<&str>> = HashMap::new();
     for item in &items {
@@ -26,15 +27,18 @@ pub fn refuse_holders_of_unticked<'plan>(
     let unticked = shown
         .filter(|item| !ticked_ids.contains(item.id.as_str()))
         .chain(&plan.hidden)
-        .filter(|item| item.find_path().is_some());
+        .filter_map(|item| Some((item.id.as_str(), item.find_path()?, "not ticked")));
+    let excluded = selection
+        .iterate_excluded_paths()
+        .map(|(id, path)| (id, path, "excluded"));
     let mut reasons: HashMap<&str, String> = HashMap::new();
-    for held in unticked {
-        let place = locate_item(held);
+    for (id, path, state) in excluded.chain(unticked) {
+        let place = locate_path(path);
         let holders = place.ancestors().filter_map(|folder| items_at.get(folder));
         for holder in holders.flatten() {
             reasons.entry(holder).or_insert_with(|| {
-                let id = clean_text(held.id.as_ref());
-                format!("removing it would also remove '{id}', which is not ticked")
+                let id = clean_text(id.as_ref());
+                format!("removing it would also remove '{id}', which is {state}")
             });
         }
     }
