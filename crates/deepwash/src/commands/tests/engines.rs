@@ -137,5 +137,5 @@ fn two_ways_to_one_engine_are_one_section() {
     let engines = TwoEngines::start();
     engines.second.identify("one");
     let shown = engines.talk(&[], None).unwrap().results;
-    assert_eq!(shown.matches("Docker engine").count(), 1, "{shown}");
+    assert_eq!(shown.matches("\nDocker engine").count(), 1, "{shown}");
 }

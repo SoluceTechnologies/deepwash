@@ -69,7 +69,7 @@ fn the_kinds_follow_each_other_without_noise() {
     let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
     let shown = run(&home, &engine, &[]).results;
     let titles = [
-        "Docker engine",
+        "\nDocker engine",
         "\nContainers\n",
         "\nImages\n",
         "\nNetworks\n",
