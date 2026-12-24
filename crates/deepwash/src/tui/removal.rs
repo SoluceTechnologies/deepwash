@@ -106,6 +106,14 @@ impl Removal {
         self.is_stopping = false;
     }
 
+    pub fn iterate_removed_ids(&self) -> impl Iterator<Item = &str> {
+        let removed = self.done.iter().filter(|done| {
+            let outcome = &done.result.outcome;
+            matches!(outcome, Outcome::Removed | Outcome::Trashed)
+        });
+        removed.map(|done| done.id.as_str())
+    }
+
     pub fn ask_again_without_journal(&mut self, problem: String) {
         self.question = ask(&self.approved.findings, Some(&problem));
         self.approved.goes_on_without_journal = true;

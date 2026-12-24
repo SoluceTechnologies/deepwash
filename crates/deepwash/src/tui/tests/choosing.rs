@@ -57,6 +57,30 @@ fn capital_k_keeps_and_lowercase_k_moves_up() {
 }
 
 #[test]
+fn keeping_an_inner_folder_says_that_the_outer_one_is_unticked() {
+    let inner = build_folder("app", "target/inner", "x", Size::Exact(1), 90);
+    let outer = build_folder("app", "target", "x", Size::Exact(5), 90);
+    let mut person = Person::see(Tool::Purge, vec![outer, inner.clone()]);
+    assert_eq!(person.list_ticked().len(), 2);
+    person.go_to("target/inner");
+    person.type_key('K');
+    assert!(person.list_ticked().is_empty());
+    assert!(
+        person.read_notice().contains("1 other item"),
+        "{}",
+        person.read_notice()
+    );
+    let path = PathBuf::from(&inner.id);
+    let config = PathBuf::from("/home/zoe/config.toml");
+    person.app.update(Msg::Kept(path, Ok(config)));
+    let notice = person.read_notice();
+    assert!(
+        notice.contains("config.toml") && notice.contains("1 other item"),
+        "{notice}"
+    );
+}
+
+#[test]
 fn a_kept_folder_says_where_it_was_written_or_why_not() {
     let mut person = Person::see_folders();
     let path = PathBuf::from("/home/zoe/x");

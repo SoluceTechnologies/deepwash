@@ -53,17 +53,21 @@ impl ToolList {
         let changed = self.ticks.untick(plan, selection, shown.iter().copied());
         self.note_touches(&shown);
         self.note_touches(&changed);
+        if self.view.filter.is_empty() {
+            self.absent.untick_all();
+        }
         changed.len()
     }
 
-    pub fn keep(&mut self, position: usize) -> Option<PathBuf> {
+    pub fn keep(&mut self, position: usize) -> Option<(PathBuf, usize)> {
         let Findings {
             plan, selection, ..
         } = Arc::make_mut(&mut self.findings);
         let path = plan.items.get(position)?.find_path()?.to_path_buf();
         let changed = self.ticks.exclude(plan, selection, position);
         self.note_touches(&changed);
-        Some(path)
+        let others = changed.iter().filter(|other| **other != position);
+        Some((path, others.count()))
     }
 
     fn note_touches(&mut self, changed: &[usize]) {

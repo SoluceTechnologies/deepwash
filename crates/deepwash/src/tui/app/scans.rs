@@ -11,11 +11,11 @@ use crate::tui::text;
 impl App {
     pub(super) fn finish_scan(&mut self, tool: Tool, result: Result<Scanned, Failure>) {
         let list = self.list_of_mut(tool);
-        let changed = list.finish_scan(result);
-        if changed.is_empty() {
+        let lost = list.finish_scan(result);
+        if lost.is_empty() {
             return;
         }
-        let warning = text::say_changed_since(&changed);
+        let warning = text::say_lost_ticks(&lost);
         list.add_warning(warning.clone());
         if self.stage == Stage::List && self.screen.find_tool() == Some(tool) {
             self.warn(warning);
@@ -23,10 +23,18 @@ impl App {
     }
 
     pub(super) fn report_kept(&mut self, path: &Path, result: Result<PathBuf, String>) {
+        let place = self.keeping.iter().position(|(kept, _)| kept == path);
+        let others = place.map_or(0, |place| self.keeping.swap_remove(place).1);
         let path = clean_text(path.as_os_str());
         match result {
-            Ok(file) => self.tell(text::say_kept(&path, &clean_text(file.as_os_str()))),
-            Err(problem) => self.warn(text::say_not_written_as_kept(&path, &problem)),
+            Ok(file) => {
+                let kept = text::say_kept(&path, &clean_text(file.as_os_str()));
+                self.tell(text::add_what_is_unticked_along(kept, others));
+            }
+            Err(problem) => {
+                let problem = text::say_not_written_as_kept(&path, &problem);
+                self.warn(text::add_what_is_unticked_along(problem, others));
+            }
         }
     }
 }

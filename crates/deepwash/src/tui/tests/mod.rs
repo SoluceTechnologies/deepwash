@@ -8,6 +8,7 @@ mod person;
 mod plans;
 mod random_events;
 mod removing;
+mod returning;
 mod scanning;
 mod screens;
 mod sizes;

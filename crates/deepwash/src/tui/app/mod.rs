@@ -7,6 +7,7 @@ mod removal_stages;
 mod scans;
 mod time;
 
+use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
 use deepwash_core::model::Tool;
@@ -55,6 +56,7 @@ pub struct App {
     pace: Pace,
     tally: Tally,
     needs_drawing: bool,
+    keeping: Vec<(PathBuf, usize)>,
 }
 
 impl App {
@@ -77,6 +79,7 @@ impl App {
             pace: Pace::default(),
             tally: Tally::default(),
             needs_drawing: true,
+            keeping: Vec::new(),
         }
     }
 

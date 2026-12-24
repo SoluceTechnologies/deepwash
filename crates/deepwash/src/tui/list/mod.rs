@@ -8,6 +8,8 @@ use std::time::Duration;
 
 use deepwash_core::model::{Item, PlanRecorder, ScanEvent, Size, Ticks, Tool};
 
+pub use carry::Lost;
+use carry::{ChoicesOfAbsentItems, Earlier};
 pub use choices::TickedMany;
 pub use rows::{Row, Sort, put_titles_between};
 pub use view::View;
@@ -32,12 +34,7 @@ pub enum Touch {
     Never,
     Ticked,
     Unticked,
-}
-
-#[derive(Debug)]
-struct Earlier {
-    findings: Arc<Findings>,
-    touches: Vec<Touch>,
+    Gone,
 }
 
 #[derive(Debug)]
@@ -50,6 +47,7 @@ pub struct ToolList {
     pub view: View,
     touches: Vec<Touch>,
     earlier: Option<Earlier>,
+    absent: ChoicesOfAbsentItems,
     recorder: PlanRecorder,
 }
 
@@ -64,6 +62,7 @@ impl ToolList {
             view: View::default(),
             touches: Vec::new(),
             earlier: None,
+            absent: ChoicesOfAbsentItems::default(),
             recorder: PlanRecorder::default(),
         }
     }
@@ -80,6 +79,7 @@ impl ToolList {
         if self.is_ready() {
             self.earlier = Some(Earlier {
                 findings: Arc::clone(&self.findings),
+                ticks: std::mem::take(&mut self.ticks),
                 touches: std::mem::take(&mut self.touches),
             });
         }
@@ -113,9 +113,9 @@ impl ToolList {
         }
     }
 
-    pub fn finish_scan(&mut self, result: Result<Scanned, Failure>) -> Vec<String> {
+    pub fn finish_scan(&mut self, result: Result<Scanned, Failure>) -> Lost {
         if !self.is_scanning() {
-            return Vec::new();
+            return Lost::default();
         }
         let mut scanned = match result {
             Ok(scanned) => scanned,
@@ -123,12 +123,12 @@ impl ToolList {
                 self.phase = Phase::Failed(failure);
                 self.findings = Arc::default();
                 self.view.clear_rows();
-                return Vec::new();
+                return Lost::default();
             }
         };
-        let (touches, changed) = match self.earlier.take() {
-            Some(earlier) => earlier.carry_over(&mut scanned),
-            None => (carry::note_named_items(&scanned), Vec::new()),
+        let (touches, lost) = match self.earlier.take() {
+            Some(earlier) => earlier.carry_over(&mut scanned, &mut self.absent),
+            None => (carry::note_named_items(&scanned), Lost::default()),
         };
         self.touches = touches;
         self.findings = Arc::new(scanned.findings);
@@ -136,7 +136,15 @@ impl ToolList {
         self.total = self.ticks.total(&self.findings.plan);
         self.phase = Phase::Ready;
         self.view.show(&self.findings.plan);
-        changed
+        lost
+    }
+
+    pub fn forget_removed<'removal>(&mut self, ids: impl Iterator<Item = &'removal str>) {
+        for position in ids.filter_map(|id| self.ticks.find(id)) {
+            if let Some(touch) = self.touches.get_mut(position) {
+                *touch = Touch::Gone;
+            }
+        }
     }
 
     pub fn add_warning(&mut self, warning: String) {

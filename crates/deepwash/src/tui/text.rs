@@ -1,4 +1,4 @@
-use super::list::{Sort, TickedMany};
+use super::list::{Lost, Sort, TickedMany};
 use super::theme::Symbols;
 use crate::out::words::say_count;
 
@@ -66,7 +66,11 @@ pub fn say_too_small_while_removing(done: usize, count: usize) -> Vec<String> {
 }
 
 pub fn say_ticked_many(many: TickedMany) -> String {
-    let mut text = format!("Ticked {}.", say_count(many.ticked, "more item"));
+    let mut text = if many.ticked == 0 {
+        "Nothing more was ticked.".into()
+    } else {
+        format!("Ticked {}.", say_count(many.ticked, "more item"))
+    };
     if many.left_as_data > 0 {
         text.push_str(&format!(
             " {} may hold data that exists nowhere else: tick those one by one.",
@@ -86,6 +90,13 @@ pub fn say_unticked_many(count: usize) -> String {
 pub fn say_unticked_along(count: usize) -> String {
     let items = say_count(count, "other item");
     format!("Unticked {items} too, which cannot go without this one.")
+}
+
+pub fn add_what_is_unticked_along(text: String, others: usize) -> String {
+    if others == 0 {
+        return text;
+    }
+    format!("{} {text}", say_unticked_along(others))
 }
 
 pub fn say_keeping(path: &str) -> String {
@@ -114,20 +125,34 @@ pub fn say_not_written_as_kept(path: &str, problem: &str) -> String {
     )
 }
 
-pub fn say_changed_since(labels: &[String]) -> String {
+pub fn say_lost_ticks(lost: &Lost) -> String {
+    let mut sentences = Vec::new();
+    if !lost.dropped.is_empty() {
+        sentences.push(format!(
+            "Your tick was dropped where something changed since the last scan, so the scan chose again: {}.",
+            list_some(&lost.dropped)
+        ));
+    }
+    if !lost.no_longer_listed.is_empty() {
+        sentences.push(format!(
+            "Ticked before and no longer in the list: {}.",
+            list_some(&lost.no_longer_listed)
+        ));
+    }
+    sentences.join(" ")
+}
+
+fn list_some(labels: &[String]) -> String {
     const SHOWN_AT_MOST: usize = 3;
     let shown = labels.iter().take(SHOWN_AT_MOST);
     let shown: Vec<&str> = shown.map(String::as_str).collect();
     let hidden = labels.len() - shown.len();
-    let more = if hidden > 0 {
-        format!(" and {hidden} more")
+    let shown = shown.join(", ");
+    if hidden > 0 {
+        format!("{shown} and {hidden} more")
     } else {
-        String::new()
-    };
-    format!(
-        "Your tick was dropped where something changed since the last scan, so the scan chose again: {}{more}",
-        shown.join(", ")
-    )
+        shown
+    }
 }
 
 pub fn name_order(order: Sort) -> &'static str {

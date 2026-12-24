@@ -112,11 +112,13 @@ impl App {
         let Some((position, _)) = list.find_item_at_cursor() else {
             return Vec::new();
         };
-        let Some(path) = list.keep(position) else {
+        let Some((path, others)) = list.keep(position) else {
             self.warn(text::NO_KEEP_LIST_FOR_OBJECTS.into());
             return Vec::new();
         };
-        self.tell(text::say_keeping(&clean_text(path.as_os_str())));
+        let keeping = text::say_keeping(&clean_text(path.as_os_str()));
+        self.tell(text::add_what_is_unticked_along(keeping, others));
+        self.keeping.push((path.clone(), others));
         vec![Effect::Keep(path)]
     }
 
