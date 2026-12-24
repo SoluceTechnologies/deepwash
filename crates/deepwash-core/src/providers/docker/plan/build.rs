@@ -25,7 +25,7 @@ pub fn build(snapshot: &Snapshot, options: &DockerOpts) -> Plan {
     drafts.extend(draft_networks(snapshot));
     drafts.extend(draft_volumes(snapshot));
     let engine_time = snapshot.engine_time;
-    drafts.extend(draft_cache(records, engine_time, options.cache_days));
+    drafts.extend(draft_cache(records, engine_time, options));
     let mut notes = snapshot.notes.clone();
     if !has_cache {
         notes.push(NO_CACHE.into());

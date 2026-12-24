@@ -51,7 +51,7 @@ pub enum Reason {
     #[error("it may have been made by hand, and its settings may be saved nowhere else")]
     SettingsWouldBeLost,
     #[error(
-        "these records were used or made in the last {0} days, or their age is not known, so the next builds may need them"
+        "these records were used or made in the last {0} days or shortly before, or their age is not known, so the next builds may need them"
     )]
     CacheStillUseful(u32),
     #[error(

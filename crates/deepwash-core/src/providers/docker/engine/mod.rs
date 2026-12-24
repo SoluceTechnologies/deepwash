@@ -9,4 +9,4 @@ pub use connection::Engine;
 pub(super) use failure::{explain, is_not_found};
 pub use identifier::keep_distinct_engines;
 pub use limits::Change;
-pub(super) use limits::TimeLimits;
+pub(super) use limits::{LONGEST_CACHE_REMOVAL, TimeLimits};

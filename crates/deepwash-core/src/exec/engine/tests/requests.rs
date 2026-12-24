@@ -97,7 +97,7 @@ fn the_age_of_the_cache_is_sent_as_a_duration_and_no_age_means_no_filter() {
     assert_eq!(
         server.list_changes(),
         [
-            "POST /v1.42/build/prune?all=true&filters=%7B%22until%22%3A%5B%22604861s%22%5D%7D",
+            "POST /v1.42/build/prune?all=true&filters=%7B%22until%22%3A%5B%22604801s%22%5D%7D",
             "POST /v1.42/build/prune?all=true"
         ]
     );

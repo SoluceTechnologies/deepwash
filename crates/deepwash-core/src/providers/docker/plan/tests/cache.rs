@@ -5,12 +5,13 @@ use crate::model::{CacheLimit, Item, Plan, Risk, Selection, Size, Target};
 use crate::providers::docker::plan::{DockerOpts, build};
 use crate::providers::docker::{CacheInfo, EngineKind, Snapshot};
 
-const OLDER: &str = "build_cache:older@default";
+pub const OLDER: &str = "build_cache:older@default";
 const NEWER: &str = "build_cache:newer@default";
-const EVERY_RECORD: &str = "every unused record, including those made after this scan";
+pub const EVERY_RECORD: &str = "every unused record, including those made after this scan";
+const LONGEST_REMOVAL: Duration = Duration::from_secs(60 + 1_800);
 const ONE_DAY: Duration = Duration::from_secs(86_400);
 
-fn describe_cache(records: Vec<CacheInfo>) -> Snapshot {
+pub fn describe_cache(records: Vec<CacheInfo>) -> Snapshot {
     Snapshot {
         cache: Some(records),
         ..describe_engine()
@@ -21,18 +22,18 @@ fn plan_cache(records: Vec<CacheInfo>) -> Plan {
     plan(&describe_cache(records))
 }
 
-fn list_ids(plan: &Plan) -> Vec<&str> {
+pub fn list_ids(plan: &Plan) -> Vec<&str> {
     plan.items.iter().map(|item| item.id.as_str()).collect()
 }
 
 fn describe_limit(days: u64) -> Option<CacheLimit> {
     Some(CacheLimit::UnusedSince {
-        moment: days_ago(days)?,
-        shown_age: Duration::from_secs(days * 86_400),
+        moment: days_ago(days)? - LONGEST_REMOVAL,
+        shown_age: Duration::from_secs(days * 86_400) + LONGEST_REMOVAL,
     })
 }
 
-fn read_limit(item: &Item) -> Option<CacheLimit> {
+pub fn read_limit(item: &Item) -> Option<CacheLimit> {
     match &item.target {
         Target::Docker { cache_limit, .. } => *cache_limit,
         Target::Path { .. } => None,
@@ -68,11 +69,14 @@ fn cache_8_days_ticked_6_days_not() {
 }
 
 #[test]
-fn a_record_changes_row_at_exactly_7_days() {
+fn a_record_changes_row_at_7_days_and_the_longest_time_of_a_removal() {
     let mut record = describe_record("a", 7);
+    record.last_used = record.last_used.map(|date| date - LONGEST_REMOVAL);
     assert_eq!(list_ids(&plan_cache(vec![record.clone()])), [OLDER]);
     record.last_used = record.last_used.map(|date| date + Duration::from_secs(1));
-    assert_eq!(list_ids(&plan_cache(vec![record])), [NEWER]);
+    let plan = plan_cache(vec![record]);
+    assert_eq!(list_ids(&plan), [NEWER]);
+    assert_not_ticked(&plan, NEWER, "in the last 7 days or shortly before");
 }
 
 #[test]
@@ -157,7 +161,7 @@ fn the_age_comes_from_the_options() {
         cache_days: 30,
         ..DEFAULTS
     };
-    let records = vec![describe_record("a", 30), describe_record("b", 29)];
+    let records = vec![describe_record("a", 31), describe_record("b", 29)];
     let plan = build(&describe_cache(records), &options);
     assert_eq!(list_ids(&plan), [OLDER, NEWER]);
     assert_eq!(read_limit(find(&plan, OLDER)), describe_limit(30));
@@ -174,32 +178,6 @@ fn a_new_scan_moves_the_limit_and_drops_the_tick() {
     };
     let later = plan(&later);
     assert!(!selection.holds(find(&later, OLDER)));
-}
-
-#[test]
-fn without_the_time_of_the_engine_no_record_can_go() {
-    let snapshot = Snapshot {
-        engine_time: None,
-        ..describe_cache(vec![describe_record("a", 30), describe_record("b", 1)])
-    };
-    for cache_days in [0, 7] {
-        let options = DockerOpts {
-            cache_days,
-            ..DEFAULTS
-        };
-        let plan = build(&snapshot, &options);
-        assert_eq!(list_ids(&plan), [OLDER]);
-        let item = find(&plan, OLDER);
-        assert!(read_protection(item).contains("does not say its time"));
-        assert_eq!((read_limit(item), item.preselected), (None, false));
-        assert_eq!(item.label, "unused records, whose age cannot be told");
-        assert_eq!(item.size, Size::Estimated(20));
-    }
-    let empty = Snapshot {
-        engine_time: None,
-        ..describe_cache(Vec::new())
-    };
-    assert!(plan(&empty).items.is_empty());
 }
 
 #[test]
