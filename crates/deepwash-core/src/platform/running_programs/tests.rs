@@ -110,11 +110,6 @@ fn list_resolved_places(working_folder: &str, file: &str) -> (Vec<PathBuf>, Vec<
     (places, asked)
 }
 
-fn normalize(paths: &[&str]) -> Vec<PathBuf> {
-    let paths = paths.iter().map(Path::new);
-    paths.map(normalize_for_comparison).collect()
-}
-
 #[test]
 fn the_folder_and_the_file_of_a_program_are_kept_as_given_and_resolved() {
     let (places, _) = list_resolved_places("folder", "file");
@@ -130,21 +125,8 @@ fn the_folder_and_the_file_of_a_program_are_kept_as_given_and_resolved() {
 }
 
 #[test]
-fn a_path_on_a_server_is_kept_and_not_resolved() {
-    for on_a_server in [
-        r"\\server\share\tool.exe",
-        "//server/share/tool.exe",
-        r"\\?\UNC\server\share\tool.exe",
-    ] {
-        let (places, asked) = list_resolved_places(on_a_server, on_a_server);
-        assert!(asked.is_empty(), "{on_a_server}");
-        assert_eq!(places, normalize(&[on_a_server, on_a_server]));
-    }
-}
-
-#[test]
-fn a_verbatim_path_of_a_local_disk_is_resolved() {
-    let (_, asked) = list_resolved_places(r"\\?\C:\project", r"C:\project\tool.exe");
+fn a_path_on_a_share_is_resolved_like_any_other() {
+    let (_, asked) = list_resolved_places(r"\\server\share\project", r"\\server\share\tool.exe");
     assert_eq!(asked.len(), 2);
 }
 

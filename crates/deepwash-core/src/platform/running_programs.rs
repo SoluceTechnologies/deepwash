@@ -126,20 +126,11 @@ fn list_places(
     let mut places = Vec::new();
     for given in [working_folder, file].into_iter().flatten() {
         places.push(normalize_for_comparison(given));
-        if is_on_a_server(given) {
-            continue;
-        }
         if let Some(real) = resolve(given) {
             places.push(normalize_for_comparison(&real));
         }
     }
     places
-}
-
-fn is_on_a_server(path: &Path) -> bool {
-    let spelling = path.to_string_lossy().replace('/', r"\").to_lowercase();
-    let is_verbatim_and_local = spelling.starts_with(r"\\?\") && !spelling.starts_with(r"\\?\unc\");
-    spelling.starts_with(r"\\") && !is_verbatim_and_local
 }
 
 fn list_with_ancestors(system: &System, id: Pid) -> HashSet<Pid> {
