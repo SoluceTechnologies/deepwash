@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 41;
+const VARIANTS: usize = 42;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -46,6 +46,7 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         Refusal::Protected { .. } | Refusal::LastRunUnknown { .. } => {
             "If it must go, remove it yourself"
         }
+        Refusal::UnshownDigest { .. } => "remove that name with the program of the engine",
         Refusal::NoTrash { .. } => "Remove it yourself",
         Refusal::UnknownMounts { .. } => "Try again",
         Refusal::NoMountProtection { .. } => "allow the 'openat2' call if it runs in a container",
@@ -151,6 +152,10 @@ fn list_refusals_about_a_label() -> Vec<Refusal> {
     let reason = || "a reason".to_string();
     vec![
         Refusal::EngineReplaced { label: label() },
+        Refusal::UnshownDigest {
+            label: label(),
+            digest: "other@sha256:1".into(),
+        },
         Refusal::EngineNotIdentified { label: label() },
         Refusal::NotAvailable {
             label: label(),

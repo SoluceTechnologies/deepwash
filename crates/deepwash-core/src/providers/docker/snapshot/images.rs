@@ -3,7 +3,7 @@ use std::future::Future;
 
 use bollard::errors::Error as ClientError;
 use bollard::models::ImageSummary;
-use bollard::query_parameters::ListImagesOptions;
+use bollard::query_parameters::{InspectImageOptions, ListImagesOptions};
 
 use super::dates::read_seconds;
 use super::facts::{ImageInfo, InUse, read_size};
@@ -33,7 +33,32 @@ impl Engine {
         let dangling: HashSet<String> = dangling.into_iter().map(|image| image.id).collect();
         let images = self.ask(limit, cancel, self.request_images(ImageList::Usual))?;
         let describe = |image| self.describe_image(image, &dangling);
-        Ok(images.into_iter().map(describe).collect())
+        let mut images: Vec<Listed<ImageInfo>> = images.into_iter().map(describe).collect();
+        for image in &mut images {
+            self.complete_digests(&mut image.object, cancel)?;
+        }
+        Ok(images)
+    }
+
+    fn complete_digests(
+        &self,
+        image: &mut ImageInfo,
+        cancel: &CancelToken,
+    ) -> Result<(), EngineError> {
+        let is_from_a_list_with_one_digest =
+            |digest: &String| digest.ends_with(&format!("@{}", image.id));
+        if !image.tags.is_empty() || !image.digests.iter().any(is_from_a_list_with_one_digest) {
+            return Ok(());
+        }
+        let question = self
+            .client
+            .inspect_image(&image.id, None::<InspectImageOptions>);
+        match self.ask(self.limits.listing, cancel, question) {
+            Ok(found) => image.digests = keep_digests(found.repo_digests.unwrap_or_default()),
+            Err(EngineError::Cancelled) => return Err(EngineError::Cancelled),
+            Err(_) => {}
+        }
+        Ok(())
     }
 
     pub(super) fn list_every_image(

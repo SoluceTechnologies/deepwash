@@ -2,7 +2,7 @@ use super::draft::Draft;
 use super::names::{list_some_names, write_date};
 use super::reason::Reason;
 use super::users::Users;
-use crate::model::{DockerKind, Risk, Size};
+use crate::model::{DockerKind, Risk, Size, list_digests_of_other_repositories, read_repository};
 use crate::providers::docker::{ImageInfo, Snapshot};
 use crate::units::format_size;
 
@@ -24,8 +24,8 @@ fn draft_image(image: &ImageInfo, users: &Users) -> Draft {
         ("Created", write_date(image.created)),
         ("Whole size", format_size(image.size)),
     ];
-    if image.tags.is_empty() && !image.digests.is_empty() {
-        let digests: Vec<&str> = image.digests.iter().map(String::as_str).collect();
+    let digests = list_digests_of_other_repositories(&image.tags, &image.digests);
+    if !digests.is_empty() {
         let digests = list_some_names(&digests);
         draft.details.push(("Repository and digest", digests));
     }
@@ -66,7 +66,7 @@ fn write_label(image: &ImageInfo) -> String {
 fn list_repositories(image: &ImageInfo) -> Vec<&str> {
     let mut repositories = Vec::new();
     for digest in &image.digests {
-        let (repository, _) = digest.split_once('@').unwrap_or((digest, ""));
+        let repository = read_repository(digest);
         if !repositories.contains(&repository) {
             repositories.push(repository);
         }

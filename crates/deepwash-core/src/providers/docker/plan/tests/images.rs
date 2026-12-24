@@ -160,3 +160,20 @@ fn the_creation_date_is_shown_and_never_taken_for_a_last_use() {
     assert_eq!(item.last_used, None);
     assert_eq!(read_detail(&item, "Created"), Some("2025-10-25 10:00 UTC"));
 }
+
+#[test]
+fn a_repository_that_no_tag_tells_is_shown_beside_the_tags() {
+    let describe = |digests: &[&str]| {
+        let image = describe_tagged_image("sha256:app", &["host:5000/app:1", "app:2"]);
+        let digests = digests.iter().map(ToString::to_string).collect();
+        plan_one(ImageInfo { digests, ..image })
+    };
+    let item = describe(&[
+        "host:5000/app@sha256:1",
+        "mirror/app@sha256:1",
+        "app@sha256:1",
+    ]);
+    assert_eq!(read_detail(&item, FROM), Some("mirror/app@sha256:1"));
+    let item = describe(&["host:5000/app@sha256:1"]);
+    assert_eq!(read_detail(&item, FROM), None);
+}

@@ -2,7 +2,7 @@ use super::panics::turn_panic_into_failure;
 use super::unfinished::Unfinished;
 use crate::exec::engine::{CurrentUses, EngineError, EngineOps, check_identity};
 use crate::journal::Outcome;
-use crate::model::{CancelToken, DockerKind, Item, Target};
+use crate::model::{CancelToken, DockerKind, Item, Target, list_names_to_remove};
 use crate::safety::LiveState;
 
 #[derive(Default)]
@@ -64,7 +64,8 @@ impl LiveStates {
 }
 
 fn loses_names_one_by_one(target: &Target) -> bool {
-    matches!(target, Target::Docker { refs, .. } if refs.len() > 1)
+    matches!(target, Target::Docker { id, refs, digests, .. }
+        if list_names_to_remove(id, refs, digests).len() > 1)
 }
 
 fn is_used_by_containers(connected: &dyn EngineOps, target: &Target) -> bool {

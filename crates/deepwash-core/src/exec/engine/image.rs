@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::{EngineOps, FoundImage, ImageRemoval, ObjectError};
+use crate::model::{list_names_to_remove, read_repository, read_repository_of_tag};
 use crate::safety::{Cleared, Refusal};
 
 pub struct ShownImage<'cleared> {
@@ -14,78 +15,71 @@ pub fn remove_image(
     cleared: &Cleared,
     shown: &ShownImage,
 ) -> Result<(), ObjectError> {
-    let answer = if shown.references.is_empty() {
-        remove_reference(engine, cleared, shown, shown.id)?
-    } else {
-        remove_references_until_it_is_gone(engine, cleared, shown)?
-    };
-    match answer {
-        ImageRemoval::WholeImage => Ok(()),
-        ImageRemoval::OnlyTheName => Err(ObjectError::OnlyNamesRemoved {
-            removed: shown.references.iter().cloned().collect(),
-        }),
-    }
-}
-
-fn remove_references_until_it_is_gone(
-    engine: &dyn EngineOps,
-    cleared: &Cleared,
-    shown: &ShownImage,
-) -> Result<ImageRemoval, ObjectError> {
-    for (index, reference) in shown.references.iter().enumerate() {
-        let answer = remove_reference(engine, cleared, shown, reference);
-        let answer = answer.map_err(|cause| {
-            if index == 0 {
-                return cause;
+    let names = list_names_to_remove(shown.id, shown.references, shown.digests);
+    let mut removed = Vec::new();
+    for name in names {
+        match remove_name(engine, cleared, shown, name) {
+            Ok(ImageRemoval::WholeImage) => return Ok(()),
+            Ok(ImageRemoval::OnlyTheName) => removed.push(name.to_string()),
+            Err(cause) if removed.is_empty() => return Err(cause),
+            Err(cause) if went_with_the_name_before(name, &cause) => {}
+            Err(cause) => {
+                return Err(ObjectError::PartlyRemoved {
+                    removed,
+                    reference: name.into(),
+                    cause: Box::new(cause),
+                });
             }
-            ObjectError::PartlyRemoved {
-                removed: shown.references.iter().take(index).cloned().collect(),
-                reference: reference.clone(),
-                cause: Box::new(cause),
-            }
-        })?;
-        if answer == ImageRemoval::WholeImage {
-            return Ok(answer);
         }
     }
-    Ok(ImageRemoval::OnlyTheName)
+    removed.retain(|name| name != shown.id);
+    Err(ObjectError::OnlyNamesRemoved { removed })
 }
 
-fn remove_reference(
+fn went_with_the_name_before(name: &str, cause: &ObjectError) -> bool {
+    let is_gone = matches!(
+        cause,
+        ObjectError::Refused(Refusal::EngineObjectGone { .. })
+    );
+    is_gone && name.contains('@')
+}
+
+fn remove_name(
     engine: &dyn EngineOps,
     cleared: &Cleared,
     shown: &ShownImage,
-    reference: &str,
+    name: &str,
 ) -> Result<ImageRemoval, ObjectError> {
-    let label = reference.to_string();
-    let Some(found) = engine.find_image(reference)? else {
+    let label = name.to_string();
+    let Some(found) = engine.find_image(name)? else {
         return Err(Refusal::EngineObjectGone { label }.into());
     };
-    if found.id != shown.id || shown.is_missing_a_name_of(&found) {
+    if found.id != shown.id || shown.lacks_a_tag_of(&found) {
         return Err(Refusal::EngineObjectReplaced { label }.into());
     }
-    let answer = engine.remove_image_ref(cleared, reference);
-    answer.map_err(|error| ObjectError::after_removing(reference, error))
+    if let Some(digest) = shown.find_new_digest(&found) {
+        let digest = digest.into();
+        return Err(Refusal::UnshownDigest { label, digest }.into());
+    }
+    let answer = engine.remove_image_ref(cleared, name);
+    answer.map_err(|error| ObjectError::after_removing(name, error))
 }
 
 impl ShownImage<'_> {
-    fn is_missing_a_name_of(&self, found: &FoundImage) -> bool {
-        let has_new_tag = found.tags.iter().any(|tag| !self.references.contains(tag));
-        let has_new_digest = found
-            .digests
-            .iter()
-            .any(|digest| !self.digests.contains(digest) && !self.repeats_a_shown_name(digest));
-        has_new_tag || has_new_digest
+    fn lacks_a_tag_of(&self, found: &FoundImage) -> bool {
+        found.tags.iter().any(|tag| !self.references.contains(tag))
+    }
+
+    fn find_new_digest<'found>(&self, found: &'found FoundImage) -> Option<&'found str> {
+        let mut digests = found.digests.iter().map(String::as_str);
+        digests.find(|digest| !self.digests.contains(*digest) && !self.repeats_a_shown_name(digest))
     }
 
     fn repeats_a_shown_name(&self, digest: &str) -> bool {
-        let Some((repository, value)) = digest.split_once('@') else {
-            return false;
-        };
-        let has_same_repository = |tag: &String| {
-            tag.rsplit_once(':')
-                .is_some_and(|(of_the_tag, _)| of_the_tag == repository)
-        };
-        value == self.id && self.references.iter().any(has_same_repository)
+        let is_the_image = digest
+            .split_once('@')
+            .is_some_and(|(_, value)| value == self.id);
+        let mut tags = self.references.iter();
+        is_the_image && tags.any(|tag| read_repository_of_tag(tag) == read_repository(digest))
     }
 }

@@ -157,6 +157,12 @@ pub enum Refusal {
     )]
     EngineObjectReplaced { label: String },
     #[error(
+        "'{}' has another name, '{}', which the scan did not find, so it was left alone. Scan again, and if this comes back, remove that name with the program of the engine",
+        clean(.label),
+        clean(.digest)
+    )]
+    UnshownDigest { label: String, digest: String },
+    #[error(
         "another container engine took the place of the one that '{}' was found in. Scan again",
         clean(.label)
     )]

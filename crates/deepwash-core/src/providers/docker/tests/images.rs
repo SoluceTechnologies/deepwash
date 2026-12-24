@@ -143,3 +143,35 @@ fn networks_of_the_engine_are_marked() {
     let builtin: Vec<bool> = found.iter().map(|network| network.builtin).collect();
     assert_eq!(builtin, [true, true, true, false, true, false, true]);
 }
+
+#[test]
+fn every_digest_of_an_image_without_a_tag_is_found_when_the_list_gives_one() {
+    let digests = ["mirror/app@sha256:1", "shop/app@sha256:1"];
+    let describe = |id: &str, tags: &[&str], listed: &[&str]| {
+        let mut image = describe_image(id, tags, 900, 0);
+        image["RepoDigests"] = json!(listed);
+        image
+    };
+    let server = FakeEngine::start("1.57");
+    let listed = json!([
+        describe("sha256:1", &[], &digests[..1]),
+        describe("sha256:2", &["app:1"], &["app@sha256:2"]),
+        describe("sha256:3", &[], &["other/app@sha256:9"]),
+        describe("sha256:4", &[], &["gone/app@sha256:4"]),
+    ]);
+    server.answer("/images/json", listed);
+    let inspected = json!({ "Id": "sha256:1", "RepoTags": [], "RepoDigests": digests });
+    server.answer("/images/sha256:1/json", inspected);
+    let snapshot = read_snapshot(&server).unwrap();
+    let found = snapshot.images.iter().map(|image| image.digests.clone());
+    let expected = [
+        &digests[..],
+        &["app@sha256:2"],
+        &["other/app@sha256:9"],
+        &["gone/app@sha256:4"],
+    ];
+    assert_eq!(found.collect::<Vec<_>>(), expected);
+    let requests = server.list_requests();
+    let is_inspection = |path: &&String| path.contains("/images/sha256:");
+    assert_eq!(requests.iter().filter(is_inspection).count(), 2);
+}

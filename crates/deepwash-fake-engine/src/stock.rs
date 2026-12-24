@@ -7,6 +7,8 @@ pub const STOPPED: &str = "5709ed00000000000000000000000000000000000000000000000
 pub const RUNNING: &str = "a11ce00000000000000000000000000000000000000000000000000000000002";
 pub const ANONYMOUS_VOLUME: &str =
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const MUST_BE_FORCED: &str =
+    "conflict: unable to delete it (must be forced) - image is referenced in multiple repositories";
 const LONG_AGO: &str = "2024-03-01T10:00:00Z";
 const LONG_AGO_TOO: &str = "2024-03-01T10:20:30Z";
 
@@ -82,22 +84,25 @@ impl Stock {
         engine.answer("/images/json", json!(self.images));
         for image in &self.images {
             let id = read(image, "Id");
-            let tags = image["RepoTags"].as_array().into_iter().flatten();
-            let tags: Vec<&str> = tags.filter_map(Value::as_str).collect();
-            for name in tags.iter().copied().chain([id]) {
-                let found = json!({
-                    "Id": id,
-                    "RepoTags": image["RepoTags"],
-                    "RepoDigests": image["RepoDigests"]
-                });
-                engine.answer(&format!("/images/{name}/json"), found);
-                let is_a_name_among_others = tags.contains(&name) && tags.last() != Some(&name);
-                let removed = if is_a_name_among_others {
-                    json!([{ "Untagged": name }])
+            let list = |field: &str| image[field].as_array().into_iter().flatten();
+            let names = list("RepoTags").chain(list("RepoDigests"));
+            let names: Vec<&str> = names.filter_map(Value::as_str).collect();
+            let found = json!({
+                "Id": id,
+                "RepoTags": image["RepoTags"],
+                "RepoDigests": image["RepoDigests"]
+            });
+            for name in names.iter().copied().chain([id]) {
+                engine.answer(&format!("/images/{name}/json"), found.clone());
+                let is_the_last_name = names.last() == Some(&name) || names.is_empty();
+                let removed = if name == id && names.len() > 1 {
+                    Reply::Json(409, json!({ "message": MUST_BE_FORCED }))
+                } else if is_the_last_name || name == id {
+                    Reply::Json(200, json!([{ "Untagged": name }, { "Deleted": id }]))
                 } else {
-                    json!([{ "Untagged": name }, { "Deleted": id }])
+                    Reply::Json(200, json!([{ "Untagged": name }]))
                 };
-                engine.answer(&format!("DELETE /images/{name}"), removed);
+                engine.reply(&format!("DELETE /images/{name}"), removed);
             }
         }
         engine.answer("/volumes", json!({ "Volumes": self.volumes }));

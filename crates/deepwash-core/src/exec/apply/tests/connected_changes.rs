@@ -84,7 +84,11 @@ fn an_image_that_was_pulled_again_by_its_digest_stays() {
     });
     let route = "/images/sha256:old/json";
     connected.server.answer(route, pulled);
-    assert_stays(&connected, "image:sha256:old", "no longer what the scan");
+    assert_stays(
+        &connected,
+        "image:sha256:old",
+        "which the scan did not find",
+    );
 }
 
 #[test]
