@@ -14,11 +14,11 @@ pub struct Snapshot {
     pub notes: Vec<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum InUse {
-    Yes,
     No,
     Unknown,
+    Yes,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -60,6 +60,7 @@ pub struct ImageInfo {
     pub tags: Vec<String>,
     pub dangling: bool,
     pub in_use: InUse,
+    pub used_elsewhere: InUse,
     pub size: Size,
     pub shared: Size,
     pub created: Option<SystemTime>,
@@ -68,8 +69,10 @@ pub struct ImageInfo {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VolumeInfo {
     pub name: String,
+    pub folder: Option<String>,
     pub anonymous: bool,
     pub in_use: InUse,
+    pub used_elsewhere: InUse,
     pub size: Size,
     pub created: Option<String>,
     pub created_at: Option<SystemTime>,
@@ -81,6 +84,7 @@ pub struct NetworkInfo {
     pub name: String,
     pub builtin: bool,
     pub in_use: InUse,
+    pub used_elsewhere: InUse,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

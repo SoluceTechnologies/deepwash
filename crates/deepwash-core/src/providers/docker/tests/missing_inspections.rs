@@ -3,11 +3,12 @@ use serde_json::json;
 use super::containers::{EXIT_DATE, describe_inspected, describe_listed};
 use super::fake_engine::{FakeEngine, Reply};
 use super::fixtures::read_snapshot;
+use super::in_use::start_engine;
 use crate::model::Size;
 
 #[test]
 fn a_container_that_vanishes_before_its_inspection_is_left_out() {
-    let server = FakeEngine::start("1.57");
+    let server = start_engine();
     let (gone, kept) = (
         describe_listed("gone", "exited"),
         describe_listed("one", "exited"),
@@ -45,7 +46,7 @@ fn a_container_that_is_still_listed_is_kept_when_its_inspection_finds_nothing() 
 #[test]
 fn a_container_whose_writable_layer_is_missing_is_described_without_its_size() {
     for status in [404, 500] {
-        let server = FakeEngine::start("1.57");
+        let server = start_engine();
         server.answer(
             "/containers/json",
             json!([describe_listed("one", "exited")]),

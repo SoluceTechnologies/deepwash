@@ -1,7 +1,8 @@
 use super::disk_usage::VolumeUses;
-use super::facts::{ImageInfo, InUse, Snapshot, VolumeInfo};
-use super::in_use::{mark_images_in_use, mark_networks_in_use, mark_volumes_in_use};
-use super::unknowns::describe_unknowns;
+use super::facts::{ContainerInfo, ImageInfo, InUse, Snapshot, VolumeInfo};
+use super::in_use::{settle_images, settle_networks, settle_volumes};
+use super::listed::Listed;
+use super::unknowns::{describe_missing_facts, describe_unclear_uses};
 use crate::exec::EngineError;
 use crate::model::CancelToken;
 use crate::providers::docker::{Engine, podman};
@@ -9,17 +10,28 @@ use crate::providers::docker::{Engine, podman};
 impl Engine {
     pub fn snapshot(&self, cancel: &CancelToken) -> Result<Snapshot, EngineError> {
         let mut notes = Vec::new();
-        let kind = self.endpoint.kind;
-        let mut images = self.list_images(cancel)?;
+        let images = self.list_images(cancel)?;
         let mut volumes = self.list_volumes(&mut notes, cancel)?;
-        let mut networks = self.list_networks(cancel)?;
+        let networks = self.list_networks(cancel)?;
         let usage = self.measure_disk_usage(&mut notes, cancel)?;
-        add_volume_uses(&mut volumes, &usage.volumes.unwrap_or_default());
-        let containers = self.list_containers(cancel)?;
-        mark_images_in_use(&mut images, &containers, kind);
-        mark_volumes_in_use(&mut volumes, &containers);
-        mark_networks_in_use(&mut networks, &containers);
-        notes.extend(describe_unknowns(&containers, kind));
+        add_measures(&mut volumes, &usage.volumes.unwrap_or_default());
+        let mut containers = self.list_containers(cancel)?;
+        let images = settle_images(images, &mut containers);
+        let volumes = settle_volumes(volumes, &mut containers);
+        let networks = settle_networks(networks, &mut containers, self.endpoint.kind);
+        let containers: Vec<ContainerInfo> = containers
+            .into_iter()
+            .map(|container| container.info)
+            .collect();
+        notes.extend(describe_missing_facts(&containers));
+        for (unclear_containers, kind) in [
+            (volumes.unclear_containers, "volumes"),
+            (networks.unclear_containers, "networks"),
+            (images.unclear_containers, "images"),
+        ] {
+            notes.extend(describe_unclear_uses(unclear_containers, kind));
+        }
+        let (images, volumes, networks) = (images.objects, volumes.objects, networks.objects);
         let is_uncertain =
             |image: &ImageInfo| image.tags.is_empty() && image.in_use == InUse::Unknown;
         if self.hides_manifest_lists && images.iter().any(is_uncertain) {
@@ -37,14 +49,11 @@ impl Engine {
     }
 }
 
-fn add_volume_uses(volumes: &mut [VolumeInfo], uses: &VolumeUses) {
+fn add_measures(volumes: &mut [Listed<VolumeInfo>], uses: &VolumeUses) {
     for volume in volumes {
-        let Some(found) = uses.get(&volume.name) else {
-            continue;
-        };
-        volume.size = found.size;
-        if found.is_referenced {
-            volume.in_use = InUse::Yes;
+        if let Some(found) = uses.get(&volume.object.name) {
+            volume.object.size = found.size;
+            volume.counted_containers = found.counted_containers;
         }
     }
 }

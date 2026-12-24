@@ -3,6 +3,7 @@ use bollard::query_parameters::ListVolumesOptions;
 
 use super::dates::read_date;
 use super::facts::{InUse, VolumeInfo, keep_filled};
+use super::listed::Listed;
 use crate::exec::EngineError;
 use crate::model::{CancelToken, Size};
 use crate::providers::docker::Engine;
@@ -16,7 +17,7 @@ impl Engine {
         &self,
         notes: &mut Vec<String>,
         cancel: &CancelToken,
-    ) -> Result<Vec<VolumeInfo>, EngineError> {
+    ) -> Result<Vec<Listed<VolumeInfo>>, EngineError> {
         let question = self.client.list_volumes(None::<ListVolumesOptions>);
         let answer = self.ask(self.limits.listing, cancel, question)?;
         for warning in answer.warnings.unwrap_or_default() {
@@ -28,23 +29,30 @@ impl Engine {
     }
 }
 
-fn describe_volume(volume: Volume) -> VolumeInfo {
+fn describe_volume(volume: Volume) -> Listed<VolumeInfo> {
     let created = keep_filled(volume.created_at);
     let may_serve_other_computers =
         volume.cluster_volume.is_some() || volume.scope == Some(VolumeScopeEnum::GLOBAL);
-    VolumeInfo {
+    let object = VolumeInfo {
+        folder: keep_filled(Some(volume.mountpoint)),
         anonymous: volume.labels.contains_key(ANONYMOUS_LABEL) || is_generated(&volume.name),
         name: volume.name,
-        in_use: if may_serve_other_computers {
-            InUse::Unknown
-        } else {
-            InUse::No
-        },
+        in_use: InUse::Unknown,
+        used_elsewhere: InUse::Unknown,
         size: Size::Unknown,
         created_at: created
             .as_deref()
             .and_then(|date| read_date(date).ok().flatten()),
         created,
+    };
+    Listed {
+        object,
+        counted_containers: 0,
+        other_users: if may_serve_other_computers {
+            InUse::Unknown
+        } else {
+            InUse::No
+        },
     }
 }
 

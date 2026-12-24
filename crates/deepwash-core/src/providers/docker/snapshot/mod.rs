@@ -7,12 +7,18 @@ mod human_size;
 mod images;
 mod in_use;
 mod inspection;
+mod listed;
+mod look_up;
 mod mounts;
+mod names;
 mod networks;
 mod program_report;
+mod public_names;
 mod read;
+mod settle;
 mod unknowns;
 mod usage_answer;
+mod uses;
 mod volumes;
 
 pub use facts::{

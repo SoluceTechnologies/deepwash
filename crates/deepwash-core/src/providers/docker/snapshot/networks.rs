@@ -2,6 +2,8 @@ use bollard::models::Network;
 use bollard::query_parameters::ListNetworksOptions;
 
 use super::facts::{InUse, NetworkInfo, keep_filled};
+use super::listed::Listed;
+use super::names::has_network_name;
 use crate::exec::EngineError;
 use crate::model::CancelToken;
 use crate::providers::docker::{Engine, EngineKind, podman};
@@ -20,14 +22,14 @@ impl Engine {
     pub(super) fn list_networks(
         &self,
         cancel: &CancelToken,
-    ) -> Result<Vec<NetworkInfo>, EngineError> {
+    ) -> Result<Vec<Listed<NetworkInfo>>, EngineError> {
         let question = self.client.list_networks(None::<ListNetworksOptions>);
         let networks = self.ask(self.limits.listing, cancel, question)?;
         let sources = networks
             .iter()
             .filter_map(|network| network.config_from.as_ref());
         let sources: Vec<String> = sources
-            .filter_map(|source| source.network.clone())
+            .filter_map(|source| keep_filled(source.network.clone()))
             .collect();
         let describe = |network| describe_network(network, &sources, self.endpoint.kind);
         networks.into_iter().map(describe).collect()
@@ -38,7 +40,7 @@ fn describe_network(
     network: Network,
     sources: &[String],
     kind: EngineKind,
-) -> Result<NetworkInfo, EngineError> {
+) -> Result<Listed<NetworkInfo>, EngineError> {
     let (Some(id), Some(name)) = (keep_filled(network.id), keep_filled(network.name)) else {
         return Err(EngineError::UnexpectedAnswer {
             message: "a network has no identifier or no name".into(),
@@ -47,17 +49,26 @@ fn describe_network(
     let builtin = MADE_BY_THE_ENGINE.contains(&name.as_str())
         || network.ingress == Some(true)
         || podman::is_default_network(kind, &name);
-    let in_use = if sources.contains(&name) {
+    let object = NetworkInfo {
+        id,
+        name,
+        builtin,
+        in_use: InUse::Unknown,
+        used_elsewhere: InUse::Unknown,
+    };
+    let is_a_source = sources.iter().any(|name| has_network_name(&object, name));
+    let may_have_other_users =
+        network.scope.as_deref() == Some(SCOPE_OF_A_CLUSTER) || network.config_only == Some(true);
+    let other_users = if is_a_source {
         InUse::Yes
-    } else if network.scope.as_deref() == Some(SCOPE_OF_A_CLUSTER) {
+    } else if may_have_other_users {
         InUse::Unknown
     } else {
         InUse::No
     };
-    Ok(NetworkInfo {
-        id,
-        name,
-        builtin,
-        in_use,
+    Ok(Listed {
+        object,
+        counted_containers: 0,
+        other_users,
     })
 }

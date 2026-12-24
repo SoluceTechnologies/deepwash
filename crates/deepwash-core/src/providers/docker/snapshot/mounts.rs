@@ -1,67 +1,43 @@
-use std::collections::BTreeSet;
-
 use bollard::models::{Mount, MountPoint, MountType};
 
-use super::facts::{MountedImage, keep_filled};
+use super::uses::ContainerUses;
 use crate::providers::docker::{EngineKind, podman};
 
-const LENGTH_OF_AN_IDENTIFIER: usize = 64;
-const IDENTIFIER_PREFIX: &str = "sha256:";
-
-#[derive(Default)]
-pub struct Mounts {
-    pub volumes: Option<Vec<String>>,
-    pub images: Option<Vec<MountedImage>>,
-}
-
-pub fn read_mounts(
-    found: Option<Vec<MountPoint>>,
-    asked: Option<Vec<Mount>>,
-    kind: EngineKind,
-) -> Mounts {
-    let Some(found) = found else {
-        return Mounts::default();
+pub fn read_mounts(uses: &mut ContainerUses, mounts: Option<Vec<MountPoint>>, kind: EngineKind) {
+    let Some(mounts) = mounts else {
+        return;
     };
-    let mut volumes = Some(BTreeSet::new());
-    let mut images = Some(BTreeSet::new());
-    for mount in found {
+    uses.volumes.answer();
+    uses.folders.answer();
+    uses.mounted_images.answer();
+    for mount in mounts {
         match mount.typ.as_deref().unwrap_or_default() {
-            "bind" | "tmpfs" | "npipe" => {}
-            "volume" | "cluster" => add(&mut volumes, keep_filled(mount.name)),
-            "image" => {
-                let name = podman::name_mounted_image(kind, mount).unwrap_or_default();
-                add(&mut images, Some(describe_mounted_image(name)));
-            }
-            _ => (volumes, images) = (None, None),
+            "tmpfs" | "npipe" => {}
+            "bind" => uses.folders.add([mount.source]),
+            "volume" | "cluster" => uses.volumes.add([mount.name]),
+            "image" => uses
+                .mounted_images
+                .add([podman::name_mounted_image(kind, mount)]),
+            _ => doubt_every_mount(uses),
         }
-    }
-    for mount in asked.unwrap_or_default() {
-        if mount.typ == Some(MountType::IMAGE) {
-            let name = mount.source.unwrap_or_default();
-            add(&mut images, Some(describe_mounted_image(name)));
-        }
-    }
-    Mounts {
-        volumes: volumes.map(|names| names.into_iter().collect()),
-        images: images.map(|images| images.into_iter().collect()),
     }
 }
 
-fn add<Used: Ord>(list: &mut Option<BTreeSet<Used>>, used: Option<Used>) {
-    match (list.as_mut(), used) {
-        (Some(known), Some(used)) => {
-            known.insert(used);
+pub fn read_asked_mounts(uses: &mut ContainerUses, mounts: Option<Vec<Mount>>) {
+    for mount in mounts.unwrap_or_default() {
+        let has_a_source = mount.source.as_ref().is_some_and(|name| !name.is_empty());
+        match mount.typ {
+            Some(MountType::TMPFS | MountType::NPIPE | MountType::CLUSTER) => {}
+            Some(MountType::BIND) => uses.folders.add([mount.source]),
+            Some(MountType::IMAGE) => uses.mounted_images.add([mount.source]),
+            Some(MountType::VOLUME) if has_a_source => uses.volumes.add([mount.source]),
+            Some(MountType::VOLUME) => {}
+            None => doubt_every_mount(uses),
         }
-        _ => *list = None,
     }
 }
 
-fn describe_mounted_image(name: String) -> MountedImage {
-    let digits = name.strip_prefix(IDENTIFIER_PREFIX).unwrap_or(&name);
-    let is_digit = |character: char| matches!(character, '0'..='9' | 'a'..='f');
-    let is_identifier = digits.len() == LENGTH_OF_AN_IDENTIFIER && digits.chars().all(is_digit);
-    MountedImage {
-        id: is_identifier.then(|| format!("{IDENTIFIER_PREFIX}{digits}")),
-        name,
-    }
+fn doubt_every_mount(uses: &mut ContainerUses) {
+    uses.volumes.doubt();
+    uses.mounted_images.doubt();
 }

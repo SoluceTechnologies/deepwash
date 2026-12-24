@@ -67,7 +67,7 @@ fn list_volume_uses(volumes: Vec<UsedVolume>) -> VolumeUses {
         let usage = volume.usage.as_ref();
         let described = VolumeUse {
             size: read_size(usage.map(|usage| usage.size)),
-            is_referenced: usage.is_some_and(|usage| usage.references > 0),
+            counted_containers: usage.map_or(0, |usage| usage.references.try_into().unwrap_or(0)),
         };
         (volume.name, described)
     };

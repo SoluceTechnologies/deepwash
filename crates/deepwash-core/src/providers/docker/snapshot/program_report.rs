@@ -70,7 +70,7 @@ pub fn read_report(written: &[u8]) -> Option<DiskUsage> {
     let describe = |volume: ReportedVolume| {
         let described = VolumeUse {
             size: read_human_size(&volume.size),
-            is_referenced: volume.links.parse().is_ok_and(|links: i64| links > 0),
+            counted_containers: volume.links.parse().unwrap_or(0),
         };
         (volume.name, described)
     };

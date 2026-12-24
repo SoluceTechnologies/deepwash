@@ -1,48 +1,47 @@
-use std::collections::HashSet;
-
-use super::facts::{ContainerInfo, ImageInfo, InUse, NetworkInfo, VolumeInfo};
+use super::describe_container::Described;
+use super::facts::{ContainerInfo, ImageInfo, NetworkInfo, VolumeInfo};
+use super::listed::Listed;
+use super::look_up::look_up;
+use super::names::{has_image_identifier, has_network_name, has_volume_name, shares_its_folder};
+use super::public_names::{name_images, name_networks, name_volumes};
+use super::settle::{Settled, settle};
 use crate::providers::docker::{EngineKind, podman};
 
-struct Uses<'a> {
-    names: HashSet<&'a str>,
-    are_complete: bool,
+pub fn settle_images(
+    images: Vec<Listed<ImageInfo>>,
+    containers: &mut [Described],
+) -> Settled<ImageInfo> {
+    let own = containers.iter().map(|container| &container.uses.own_image);
+    let own = look_up(own, &images, has_image_identifier, |_| false);
+    let mounted = containers.iter();
+    let mounted = mounted.map(|container| &container.uses.mounted_images);
+    let mounted = look_up(mounted, &images, has_image_identifier, |_| false);
+    name_images(containers, &images, &own);
+    settle(images, &own, Some(&mounted))
 }
 
-impl Uses<'_> {
-    fn complete(&self, said_by_the_engine: InUse, names: &[&str]) -> InUse {
-        if names.iter().any(|name| self.names.contains(name)) {
-            return InUse::Yes;
-        }
-        match said_by_the_engine {
-            InUse::No if !self.are_complete => InUse::Unknown,
-            other => other,
-        }
-    }
+pub fn settle_volumes(
+    volumes: Vec<Listed<VolumeInfo>>,
+    containers: &mut [Described],
+) -> Settled<VolumeInfo> {
+    let named = containers.iter().map(|container| &container.uses.volumes);
+    let named = look_up(named, &volumes, has_volume_name, |_| false);
+    let folders = containers.iter().map(|container| &container.uses.folders);
+    let folders = look_up(folders, &volumes, shares_its_folder, |_| true);
+    name_volumes(containers, &volumes, &folders);
+    settle(volumes, &named, Some(&folders))
 }
 
-pub fn mark_images_in_use(
-    images: &mut [ImageInfo],
-    containers: &[ContainerInfo],
+pub fn settle_networks(
+    networks: Vec<Listed<NetworkInfo>>,
+    containers: &mut [Described],
     kind: EngineKind,
-) {
-    let uses = list_used_images(containers, kind);
-    for image in images {
-        image.in_use = uses.complete(image.in_use, &[&image.id]);
-    }
-}
-
-pub fn mark_volumes_in_use(volumes: &mut [VolumeInfo], containers: &[ContainerInfo]) {
-    let uses = list_used_names(containers, |container| container.volumes.as_deref());
-    for volume in volumes {
-        volume.in_use = uses.complete(volume.in_use, &[&volume.name]);
-    }
-}
-
-pub fn mark_networks_in_use(networks: &mut [NetworkInfo], containers: &[ContainerInfo]) {
-    let uses = list_used_names(containers, |container| container.networks.as_deref());
-    for network in networks {
-        network.in_use = uses.complete(network.in_use, &[&network.id, &network.name]);
-    }
+) -> Settled<NetworkInfo> {
+    let is_mode = |written: &str| podman::is_mode_without_a_network(kind, written);
+    let named = containers.iter().map(|container| &container.uses.networks);
+    let named = look_up(named, &networks, has_network_name, is_mode);
+    name_networks(containers, &networks, &named, is_mode);
+    settle(networks, &named, None)
 }
 
 pub fn identifies_its_images(container: &ContainerInfo, kind: EngineKind) -> bool {
@@ -51,35 +50,4 @@ pub fn identifies_its_images(container: &ContainerInfo, kind: EngineKind) -> boo
     let knows_the_mounted =
         mounted.is_some_and(|images| images.iter().all(|image| image.id.is_some()));
     knows_its_own && knows_the_mounted
-}
-
-fn list_used_images(containers: &[ContainerInfo], kind: EngineKind) -> Uses<'_> {
-    let mut names = HashSet::new();
-    let mut are_complete = true;
-    for container in containers {
-        are_complete &= identifies_its_images(container, kind);
-        let mounted = container.mounted_images.iter().flatten();
-        names.extend(mounted.filter_map(|image| image.id.as_deref()));
-        names.extend(container.image_id.as_deref());
-    }
-    Uses {
-        names,
-        are_complete,
-    }
-}
-
-fn list_used_names(
-    containers: &[ContainerInfo],
-    read: impl Fn(&ContainerInfo) -> Option<&[String]>,
-) -> Uses<'_> {
-    let lists: Vec<Option<&[String]>> = containers.iter().map(read).collect();
-    Uses {
-        are_complete: lists.iter().all(Option::is_some),
-        names: lists
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(String::as_str)
-            .collect(),
-    }
 }

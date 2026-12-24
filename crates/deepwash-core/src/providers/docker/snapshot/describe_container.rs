@@ -1,71 +1,103 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 
 use bollard::models::{ContainerInspectResponse, ContainerSummary, EndpointSettings};
 
 use super::dates::read_date;
 use super::facts::{ContainerInfo, ContainerState, keep_filled, read_size};
-use super::mounts::read_mounts;
+use super::mounts::{read_asked_mounts, read_mounts};
+use super::uses::ContainerUses;
 use crate::exec::EngineError;
 use crate::model::Size;
-use crate::providers::docker::EngineKind;
+use crate::providers::docker::{EngineKind, podman};
 
 const COMPOSE_PROJECT: &str = "com.docker.compose.project";
 const NO_IMAGE: &str = "sha256:";
-const USUAL_NETWORK_MODE: &str = "default";
+
+pub struct Described {
+    pub info: ContainerInfo,
+    pub uses: ContainerUses,
+}
 
 pub fn describe_listed(
     container: ContainerSummary,
     kind: EngineKind,
-) -> Result<ContainerInfo, EngineError> {
+) -> Result<Described, EngineError> {
     let id = keep_filled(container.id).ok_or_else(|| EngineError::UnexpectedAnswer {
         message: "a container has no identifier".into(),
     })?;
     let state = container.state.as_ref();
     let networks = container.network_settings.and_then(|found| found.networks);
     let network_mode = container.host_config.and_then(|asked| asked.network_mode);
-    let mounts = read_mounts(container.mounts, None, kind);
     let mut labels = container.labels.unwrap_or_default();
-    Ok(ContainerInfo {
+    let info = ContainerInfo {
         name: choose_name(container.names.unwrap_or_default(), &id),
         image: keep_filled(container.image),
         image_id: keep_image_identifier(container.image_id),
         state: state.map_or(ContainerState::Unknown, |state| read_state(state.as_ref())),
         finished_at: None,
         writable_bytes: Size::Unknown,
-        volumes: mounts.volumes,
-        mounted_images: mounts.images,
-        networks: networks.map(|networks| list_network_names(networks, network_mode)),
+        volumes: None,
+        mounted_images: None,
+        networks: None,
         compose_project: keep_filled(labels.remove(COMPOSE_PROJECT)),
         id,
-    })
+    };
+    let mut uses = ContainerUses::default();
+    if podman::runs_without_image(kind, &info) {
+        uses.own_image.answer();
+    }
+    read_own_image(&mut uses, info.image_id.clone());
+    read_mounts(&mut uses, container.mounts, kind);
+    read_networks(&mut uses, networks, network_mode);
+    Ok(Described { info, uses })
 }
 
-pub fn complete(
-    listed: ContainerInfo,
-    answer: ContainerInspectResponse,
-    kind: EngineKind,
-) -> ContainerInfo {
-    let found = answer.state.unwrap_or_default();
-    let state = found.status.as_ref();
-    let state = state.map_or(ContainerState::Unknown, |state| read_state(state.as_ref()));
-    let has_ended = matches!(state, ContainerState::Exited | ContainerState::Dead);
-    let ended = found.finished_at.filter(|_| has_ended);
-    let networks = answer.network_settings.and_then(|found| found.networks);
-    let name = keep_filled(answer.name).map(|name| remove_slash(&name));
-    let asked = answer.host_config.unwrap_or_default();
-    let mounts = read_mounts(answer.mounts, asked.mounts, kind);
-    ContainerInfo {
-        name: name.unwrap_or(listed.name),
-        image_id: keep_image_identifier(answer.image).or(listed.image_id),
-        state,
-        finished_at: ended.and_then(|date| read_date(&date).ok().flatten()),
-        writable_bytes: read_size(answer.size_rw),
-        volumes: mounts.volumes.or(listed.volumes),
-        mounted_images: mounts.images.or(listed.mounted_images),
-        networks: networks
-            .map(|networks| list_network_names(networks, asked.network_mode))
-            .or(listed.networks),
-        ..listed
+impl Described {
+    pub fn complete(&mut self, answer: ContainerInspectResponse, kind: EngineKind) {
+        let info = &mut self.info;
+        let found = answer.state.unwrap_or_default();
+        let state = found.status.as_ref();
+        info.state = state.map_or(ContainerState::Unknown, |state| read_state(state.as_ref()));
+        let has_ended = matches!(info.state, ContainerState::Exited | ContainerState::Dead);
+        let ended = found.finished_at.filter(|_| has_ended);
+        info.finished_at = ended.and_then(|date| read_date(&date).ok().flatten());
+        info.writable_bytes = read_size(answer.size_rw);
+        if let Some(name) = keep_filled(answer.name) {
+            info.name = remove_slash(&name);
+        }
+        let image_id = keep_image_identifier(answer.image);
+        if image_id.is_some() {
+            info.image_id.clone_from(&image_id);
+        }
+        let networks = answer.network_settings.and_then(|found| found.networks);
+        let asked = answer.host_config.unwrap_or_default();
+        read_own_image(&mut self.uses, image_id);
+        read_mounts(&mut self.uses, answer.mounts, kind);
+        read_asked_mounts(&mut self.uses, asked.mounts);
+        read_networks(&mut self.uses, networks, asked.network_mode);
+    }
+}
+
+fn read_own_image(uses: &mut ContainerUses, id: Option<String>) {
+    if id.is_some() {
+        uses.own_image.answer();
+        uses.own_image.add([id]);
+    }
+}
+
+fn read_networks(
+    uses: &mut ContainerUses,
+    networks: Option<HashMap<String, EndpointSettings>>,
+    mode: Option<String>,
+) {
+    if networks.is_some() {
+        uses.networks.answer();
+    }
+    for (name, network) in networks.unwrap_or_default() {
+        uses.networks.add([Some(name), network.network_id]);
+    }
+    if mode.as_ref().is_some_and(|mode| !mode.is_empty()) {
+        uses.networks.add([mode]);
     }
 }
 
@@ -94,16 +126,4 @@ fn read_state(written: &str) -> ContainerState {
         "dead" => ContainerState::Dead,
         _ => ContainerState::Unknown,
     }
-}
-
-fn list_network_names(
-    networks: HashMap<String, EndpointSettings>,
-    mode: Option<String>,
-) -> Vec<String> {
-    let names_a_network = |mode: &String| mode != USUAL_NETWORK_MODE && !mode.contains(':');
-    let mut names = BTreeSet::from([keep_filled(mode).filter(names_a_network)]);
-    for (name, network) in networks {
-        names.extend([keep_filled(Some(name)), keep_filled(network.network_id)]);
-    }
-    names.into_iter().flatten().collect()
 }

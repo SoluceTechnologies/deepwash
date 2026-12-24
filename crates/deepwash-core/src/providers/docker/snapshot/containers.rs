@@ -1,10 +1,8 @@
-use std::collections::HashSet;
+use std::collections::BTreeMap;
 
-use bollard::models::ContainerSummary;
 use bollard::query_parameters::ListContainersOptions;
 
-use super::describe_container::{complete, describe_listed};
-use super::facts::{ContainerInfo, keep_filled};
+use super::describe_container::{Described, describe_listed};
 use super::inspection::Inspection;
 use crate::exec::EngineError;
 use crate::model::CancelToken;
@@ -14,53 +12,55 @@ impl Engine {
     pub(super) fn list_containers(
         &self,
         cancel: &CancelToken,
-    ) -> Result<Vec<ContainerInfo>, EngineError> {
-        let kind = self.endpoint.kind;
-        let listed: Vec<ContainerInfo> = self
-            .request_containers(cancel)?
-            .into_iter()
-            .map(|container| describe_listed(container, kind))
-            .collect::<Result<_, _>>()?;
-        let inspections = self.inspect_containers(&listed, cancel)?;
-        let is_not_found = |inspection: &Inspection| matches!(inspection, Inspection::NotFound);
-        let gone = if inspections.iter().any(is_not_found) {
-            self.list_gone_containers(&listed, cancel)?
-        } else {
-            HashSet::new()
-        };
-        let mut containers = Vec::with_capacity(listed.len());
-        for (container, inspection) in listed.into_iter().zip(inspections) {
-            match inspection {
-                Inspection::Known(answer) => containers.push(complete(container, *answer, kind)),
-                Inspection::NotFound if gone.contains(&container.id) => {}
-                Inspection::NotFound | Inspection::Failed => containers.push(container),
+    ) -> Result<Vec<Described>, EngineError> {
+        let listed = self.request_containers(cancel)?;
+        let inspected = self.inspect_and_complete(listed, cancel)?;
+        let listed_again = self.request_containers(cancel)?;
+        let identify = |container: Described| (container.info.id.clone(), container);
+        let mut present: BTreeMap<String, Described> =
+            listed_again.into_iter().map(identify).collect();
+        let mut containers = Vec::with_capacity(inspected.len());
+        for (mut container, was_found) in inspected {
+            let found_again = present.remove(&container.info.id);
+            let is_gone = found_again.is_none() && !was_found;
+            if let Some(again) = found_again {
+                container.uses.unite(again.uses);
+            }
+            if !is_gone {
+                containers.push(container);
             }
         }
+        let new = present.into_values().collect();
+        let new = self.inspect_and_complete(new, cancel)?;
+        containers.extend(new.into_iter().map(|(container, _)| container));
         Ok(containers)
     }
 
-    fn list_gone_containers(
+    fn inspect_and_complete(
         &self,
-        listed: &[ContainerInfo],
+        listed: Vec<Described>,
         cancel: &CancelToken,
-    ) -> Result<HashSet<String>, EngineError> {
-        let present = self.request_containers(cancel)?;
-        let present: HashSet<String> = present
-            .into_iter()
-            .filter_map(|container| keep_filled(container.id))
-            .collect();
-        let listed = listed.iter().map(|container| container.id.clone());
-        Ok(listed.filter(|id| !present.contains(id)).collect())
+    ) -> Result<Vec<(Described, bool)>, EngineError> {
+        let ids = listed.iter().map(|container| container.info.id.clone());
+        let inspections = self.inspect_containers(ids.collect(), cancel)?;
+        let complete = |(mut container, inspection): (Described, Inspection)| match inspection {
+            Inspection::Known(answer) => {
+                container.complete(*answer, self.endpoint.kind);
+                (container, true)
+            }
+            Inspection::NotFound => (container, false),
+            Inspection::Failed => (container, true),
+        };
+        Ok(listed.into_iter().zip(inspections).map(complete).collect())
     }
 
-    fn request_containers(
-        &self,
-        cancel: &CancelToken,
-    ) -> Result<Vec<ContainerSummary>, EngineError> {
+    fn request_containers(&self, cancel: &CancelToken) -> Result<Vec<Described>, EngineError> {
         let question = self.client.list_containers(Some(ListContainersOptions {
             all: true,
             ..ListContainersOptions::default()
         }));
-        self.ask(self.limits.listing, cancel, question)
+        let containers = self.ask(self.limits.listing, cancel, question)?;
+        let describe = |container| describe_listed(container, self.endpoint.kind);
+        containers.into_iter().map(describe).collect()
     }
 }

@@ -91,6 +91,7 @@ pub fn describe_dangling_image(id: &str) -> ImageInfo {
         tags: Vec::new(),
         dangling: true,
         in_use: InUse::No,
+        used_elsewhere: InUse::No,
         size: Size::Exact(900),
         shared: Size::Exact(400),
         created: days_ago(60),
@@ -108,8 +109,10 @@ pub fn describe_tagged_image(id: &str, tags: &[&str]) -> ImageInfo {
 pub fn describe_volume(name: &str) -> VolumeInfo {
     VolumeInfo {
         name: name.into(),
+        folder: None,
         anonymous: false,
         in_use: InUse::No,
+        used_elsewhere: InUse::No,
         size: Size::Exact(50),
         created: Some("2025-10-01T10:00:00Z".into()),
         created_at: days_ago(84),
@@ -122,6 +125,7 @@ pub fn describe_network(id: &str) -> NetworkInfo {
         name: format!("name-of-{id}"),
         builtin: false,
         in_use: InUse::No,
+        used_elsewhere: InUse::No,
     }
 }
 

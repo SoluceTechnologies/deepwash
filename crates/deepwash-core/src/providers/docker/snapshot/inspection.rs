@@ -6,7 +6,6 @@ use bollard::query_parameters::InspectContainerOptions;
 use futures_util::{StreamExt, TryStreamExt, stream};
 use tokio::time::{Instant, timeout_at};
 
-use super::facts::ContainerInfo;
 use crate::exec::EngineError;
 use crate::model::CancelToken;
 use crate::providers::docker::Engine;
@@ -24,13 +23,12 @@ pub enum Inspection {
 impl Engine {
     pub(super) fn inspect_containers(
         &self,
-        containers: &[ContainerInfo],
+        ids: Vec<String>,
         cancel: &CancelToken,
     ) -> Result<Vec<Inspection>, EngineError> {
         self.wait_for(EACH_ONE_HAS_ITS_LIMIT, cancel, async {
             let end = Instant::now() + self.limits.inspections;
-            let inspect = |container: &ContainerInfo| self.inspect(container.id.clone(), end);
-            let inspections = stream::iter(containers.iter().map(inspect));
+            let inspections = stream::iter(ids.into_iter().map(|id| self.inspect(id, end)));
             inspections.buffered(INSPECTED_AT_ONCE).try_collect().await
         })
     }

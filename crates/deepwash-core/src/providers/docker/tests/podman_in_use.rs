@@ -9,7 +9,7 @@ use crate::providers::docker::{InUse, Snapshot};
 
 const PROGRAM_REPORT: &str = r#"{"Volumes":[],"BuildCache":[]}"#;
 
-fn start_podman() -> FakeEngine {
+pub fn start_podman() -> FakeEngine {
     start_podman_version("5.0.0")
 }
 
@@ -24,7 +24,7 @@ fn start_podman_version(version: &str) -> FakeEngine {
     server
 }
 
-fn read_podman(server: &FakeEngine) -> Snapshot {
+pub fn read_podman(server: &FakeEngine) -> Snapshot {
     let mut engine = connect(server).unwrap();
     engine.ask_program = |_, _, _| Ok(PROGRAM_REPORT.into());
     engine.snapshot(&CancelToken::new()).unwrap()

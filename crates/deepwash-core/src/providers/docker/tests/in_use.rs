@@ -5,7 +5,7 @@ use super::fixtures::read_snapshot;
 use super::images::describe_image;
 use crate::providers::docker::{InUse, MountedImage, Snapshot};
 
-const IDENTIFIER: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+pub const IDENTIFIER: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 pub fn describe_container(changes: &Value) -> Value {
     let mut container = json!({
@@ -22,7 +22,7 @@ pub fn describe_container(changes: &Value) -> Value {
     container
 }
 
-fn start_engine() -> FakeEngine {
+pub fn start_engine() -> FakeEngine {
     let server = FakeEngine::start("1.57");
     fill_engine(&server);
     server
@@ -138,14 +138,17 @@ fn an_image_mounted_by_its_identifier_is_in_use_and_leaves_no_doubt() {
     for name in [IDENTIFIER.to_string(), format!("sha256:{IDENTIFIER}")] {
         let server = start_engine();
         let id = format!("sha256:{IDENTIFIER}");
-        let images = [&id, "sha256:old"].map(|id| describe_image(id, &[], 1, 0));
+        let images = [&id, "sha256:old", "sha256:app"].map(|id| describe_image(id, &[], 1, 0));
         server.answer("/images/json", json!(images));
         let mount = json!({ "Type": "image", "Name": name });
         let listed = describe_container(&json!({ "Mounts": [mount] }));
         server.answer("/containers/json", json!([listed]));
         server.reply("/containers/one/json", Reply::Json(500, json!({})));
         let snapshot = read_snapshot(&server).unwrap();
-        assert_eq!(list_image_uses(&snapshot), [InUse::Yes, InUse::No]);
+        assert_eq!(
+            list_image_uses(&snapshot),
+            [InUse::Yes, InUse::No, InUse::Yes]
+        );
     }
 }
 

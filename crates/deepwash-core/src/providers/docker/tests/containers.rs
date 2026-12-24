@@ -2,6 +2,7 @@ use serde_json::{Value, json};
 
 use super::fake_engine::{FakeEngine, Reply};
 use super::fixtures::{at_second, read_snapshot};
+use super::in_use::start_engine;
 use crate::exec::EngineError;
 use crate::model::Size;
 use crate::providers::docker::{ContainerInfo, ContainerState};
@@ -41,7 +42,7 @@ pub fn describe_inspected(state: &str, finished: &str, size: Option<i64>) -> Val
 }
 
 fn read_one(listed: &Value, inspected: Reply) -> (ContainerInfo, Vec<String>) {
-    let server = FakeEngine::start("1.57");
+    let server = start_engine();
     server.answer("/containers/json", json!([listed]));
     server.reply("/containers/one/json", inspected);
     let mut snapshot = read_snapshot(&server).unwrap();

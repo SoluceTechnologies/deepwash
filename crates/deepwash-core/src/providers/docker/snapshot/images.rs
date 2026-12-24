@@ -7,6 +7,7 @@ use bollard::query_parameters::ListImagesOptions;
 
 use super::dates::read_seconds;
 use super::facts::{ImageInfo, InUse, read_size};
+use super::listed::Listed;
 use crate::exec::EngineError;
 use crate::model::{CancelToken, Size};
 use crate::providers::docker::{Engine, podman};
@@ -14,7 +15,10 @@ use crate::providers::docker::{Engine, podman};
 const NO_TAG: &str = "<none>:<none>";
 
 impl Engine {
-    pub(super) fn list_images(&self, cancel: &CancelToken) -> Result<Vec<ImageInfo>, EngineError> {
+    pub(super) fn list_images(
+        &self,
+        cancel: &CancelToken,
+    ) -> Result<Vec<Listed<ImageInfo>>, EngineError> {
         let limit = self.limits.listing;
         let dangling = self.ask(limit, cancel, self.request_images(true))?;
         let dangling: HashSet<String> = dangling.into_iter().map(|image| image.id).collect();
@@ -35,27 +39,31 @@ impl Engine {
         }))
     }
 
-    fn describe_image(&self, image: ImageSummary, dangling: &HashSet<String>) -> ImageInfo {
+    fn describe_image(&self, image: ImageSummary, dangling: &HashSet<String>) -> Listed<ImageInfo> {
         let mut tags = image.repo_tags;
         tags.retain(|tag| tag != NO_TAG);
-        ImageInfo {
-            in_use: if image.containers > 0 {
-                InUse::Yes
-            } else if tags.is_empty() && self.hides_manifest_lists {
+        let may_serve_a_hidden_list = tags.is_empty() && self.hides_manifest_lists;
+        Listed {
+            counted_containers: image.containers.try_into().unwrap_or(0),
+            other_users: if may_serve_a_hidden_list {
                 InUse::Unknown
             } else {
                 InUse::No
             },
-            dangling: tags.is_empty() && dangling.contains(&image.id),
-            tags,
-            size: read_size(Some(image.size)),
-            shared: if podman::computes_shared_size(self.endpoint.kind) {
-                read_size(Some(image.shared_size))
-            } else {
-                Size::Unknown
+            object: ImageInfo {
+                in_use: InUse::Unknown,
+                used_elsewhere: InUse::Unknown,
+                dangling: tags.is_empty() && dangling.contains(&image.id),
+                tags,
+                size: read_size(Some(image.size)),
+                shared: if podman::computes_shared_size(self.endpoint.kind) {
+                    read_size(Some(image.shared_size))
+                } else {
+                    Size::Unknown
+                },
+                created: read_seconds(image.created),
+                id: image.id,
             },
-            created: read_seconds(image.created),
-            id: image.id,
         }
     }
 }

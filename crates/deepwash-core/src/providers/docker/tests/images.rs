@@ -38,6 +38,7 @@ fn an_image_with_several_tags_keeps_them_all() {
             tags: vec!["app:1".into(), "app:latest".into()],
             dangling: false,
             in_use: InUse::No,
+            used_elsewhere: InUse::No,
             size: Size::Exact(900),
             shared: Size::Exact(400),
             created: Some(at_second(1_700_000_000)),
@@ -125,7 +126,8 @@ fn networks_of_the_engine_are_marked() {
             id: "id of shop".into(),
             name: "shop".into(),
             builtin: false,
-            in_use: InUse::No
+            in_use: InUse::No,
+            used_elsewhere: InUse::No
         }
     );
     let builtin: Vec<bool> = found.iter().map(|network| network.builtin).collect();

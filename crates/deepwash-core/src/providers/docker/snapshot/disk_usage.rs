@@ -21,7 +21,7 @@ pub type VolumeUses = HashMap<String, VolumeUse>;
 
 pub struct VolumeUse {
     pub size: Size,
-    pub is_referenced: bool,
+    pub counted_containers: u64,
 }
 
 #[derive(Default)]
