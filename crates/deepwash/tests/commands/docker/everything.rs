@@ -78,7 +78,8 @@ fn everything_but_an_excluded_item_leaves_what_it_uses() {
         assert_eq!(item["ticked"], is_ticked, "{item}");
     }
     let reasons = find_item(&document, "shop/web:1")["reasons_not_ticked"].to_string();
-    assert!(reasons.contains("shop-web-1"), "{reasons}");
+    let expected = "what uses it stays: shop-web-1";
+    assert!(reasons.contains(expected), "{reasons}");
 }
 
 #[test]

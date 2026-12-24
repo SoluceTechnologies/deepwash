@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use deepwash_core::model::{Filters, Risk, State};
+use deepwash_core::model::{Filters, Item, Risk, State};
 
 use super::fixtures::describe_item;
 use crate::cli::ItemChoice;
@@ -53,4 +53,33 @@ fn thousands_of_refused_names_keep_their_own_reason() {
     for (index, refused) in findings.refused_choices.iter().enumerate() {
         assert!(refused.reason.ends_with(&format!("reason {index}")));
     }
+}
+
+#[test]
+fn everything_but_what_is_excluded_is_ticked_and_what_cannot_be_is_reported() {
+    let mut findings = Findings::default();
+    let mut unavailable = describe_item("unavailable");
+    unavailable.state = State::Skipped("it is a doubt".into());
+    let mut blocked = describe_item("blocked");
+    blocked.blocked_by = vec!["excluded".into()];
+    let others = ["excluded", "unticked"].map(|name| Item {
+        risk: Risk::Data,
+        preselected: false,
+        ..describe_item(name)
+    });
+    findings.plan.items = [vec![unavailable, blocked], others.into()].concat();
+    let choice = ItemChoice {
+        exclude: vec!["excluded".into()],
+        ..ItemChoice::default()
+    };
+    choose(&mut findings, &choice, Filters::default(), true).unwrap();
+    let ticked: Vec<&str> = findings
+        .iterate_ticked()
+        .map(|item| item.id.as_str())
+        .collect();
+    assert_eq!(ticked, ["unticked"]);
+    let [refused] = findings.refused_choices.as_slice() else {
+        panic!("{:?}", findings.refused_choices);
+    };
+    assert_eq!(refused.id, "unavailable");
 }

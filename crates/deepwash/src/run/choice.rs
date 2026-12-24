@@ -31,7 +31,7 @@ pub fn choose(
         .map_err(Failure::refused)?;
     let excluded: HashSet<String> = excluded.into_iter().collect();
     if takes_everything {
-        tick_everything_else(plan, &mut selection, &excluded);
+        findings.refused_choices = tick_everything_else(plan, &mut selection, &excluded);
         findings.selection = selection;
         note_what_stays(findings, &excluded);
         return Ok(());
@@ -41,10 +41,7 @@ pub fn choose(
         .filter(|id| !excluded.contains(id))
         .partition(|id| visible.contains(id));
     let refused = selection.tick_what_may_go(plan, &named);
-    let refused = refused.into_iter().map(|(id, error)| RefusedChoice {
-        id,
-        reason: error.to_string(),
-    });
+    let refused = refused.into_iter().map(report_refusal);
     findings.refused_choices = hidden
         .into_iter()
         .map(refuse_hidden)
@@ -55,20 +52,33 @@ pub fn choose(
     Ok(())
 }
 
-fn tick_everything_else(plan: &mut Plan, selection: &mut Selection, excluded: &HashSet<String>) {
+fn tick_everything_else(
+    plan: &mut Plan,
+    selection: &mut Selection,
+    excluded: &HashSet<String>,
+) -> Vec<RefusedChoice> {
     let items = plan
         .items
         .iter()
         .filter(|item| !excluded.contains(&item.id));
     let named: Vec<String> = items.map(|item| item.id.clone()).collect();
     let refused = selection.tick_what_may_go(plan, &named);
-    let mut refused: HashMap<String, SelectionError> = refused.into_iter().collect();
+    let is_blocked =
+        |(_, error): &(String, SelectionError)| matches!(error, SelectionError::Blocked { .. });
+    let (blocked, refused): (Vec<_>, Vec<_>) = refused.into_iter().partition(is_blocked);
+    let mut blocked: HashMap<String, SelectionError> = blocked.into_iter().collect();
     for item in &mut plan.items {
-        if let Some(SelectionError::Blocked { blockers, .. }) = refused.remove(&item.id) {
+        if let Some(SelectionError::Blocked { blockers, .. }) = blocked.remove(&item.id) {
             let reason = format!("what uses it stays: {}", blockers.join(", "));
             item.details.insert(0, (NOT_TICKED.into(), reason));
         }
     }
+    refused.into_iter().map(report_refusal).collect()
+}
+
+fn report_refusal((id, error): (String, SelectionError)) -> RefusedChoice {
+    let reason = error.to_string();
+    RefusedChoice { id, reason }
 }
 
 fn refuse_hidden(id: String) -> RefusedChoice {

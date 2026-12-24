@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::PathBuf;
 use std::thread;
 use std::time::Duration;
 
@@ -224,8 +225,20 @@ fn a_journal_turned_off_in_one_engine_stays_off_for_the_next() {
         break_the_journal();
         Ok("y".into())
     };
+    let removed = Reply::Json(200, json!({ "SpaceReclaimed": 0 }));
+    let removed = Reply::Late(Duration::from_secs(1), Box::new(removed));
+    engines.first.reply("POST /build/prune", removed);
     let arguments = ["--apply", "--no-journal"];
-    let applied = engines.talk_with(&arguments, Some(&accept)).unwrap();
+    let applied = thread::scope(|scope| {
+        scope.spawn(|| {
+            while engines.count_changes() != [3, 0] {
+                thread::sleep(Duration::from_millis(5));
+            }
+            fs::remove_dir(locate_journal()).unwrap();
+        });
+        engines.talk_with(&arguments, Some(&accept)).unwrap()
+    });
+    assert!(!locate_journal().exists());
     assert_eq!(applied.exit, Exit::Success, "{}", applied.results);
     assert_eq!(engines.count_changes(), [3, 3]);
     let warnings = applied
@@ -234,10 +247,13 @@ fn a_journal_turned_off_in_one_engine_stays_off_for_the_next() {
     assert_eq!(warnings.count(), 1, "{}", applied.messages);
 }
 
+fn locate_journal() -> PathBuf {
+    Dirs::from_env().unwrap().state.join("journal.jsonl")
+}
+
 fn break_the_journal() {
-    let journal = Dirs::from_env().unwrap().state.join("journal.jsonl");
-    fs::remove_file(&journal).unwrap();
-    fs::create_dir(&journal).unwrap();
+    fs::remove_file(locate_journal()).unwrap();
+    fs::create_dir(locate_journal()).unwrap();
 }
 
 #[test]
