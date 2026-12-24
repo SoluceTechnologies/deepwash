@@ -61,5 +61,6 @@ pub fn describe_engine(kind: EngineKind, address: &str) -> EngineSummary {
         kind,
         is_local: true,
         problem: None,
+        time: None,
     }
 }

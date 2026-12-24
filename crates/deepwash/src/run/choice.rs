@@ -1,10 +1,10 @@
 use std::collections::{HashMap, HashSet};
 use std::time::SystemTime;
 
-use deepwash_core::model::{Filters, NOT_TICKED, Plan, Selection, SelectionError};
+use deepwash_core::model::{Filters, Item, NOT_TICKED, Plan, Selection, SelectionError};
 
 use super::names::ItemNames;
-use super::{Findings, RefusedChoice};
+use super::{Age, EngineSummary, Findings, RefusedChoice};
 use crate::cli::ItemChoice;
 use crate::exit::Failure;
 
@@ -22,8 +22,8 @@ pub fn choose(
     let excluded = names.find_ids(&choice.exclude)?;
     findings.filters = filters;
     let plan = &mut findings.plan;
-    let now = SystemTime::now();
-    plan.hide_items(|item| !filters.accept(item.size, item.last_used, now));
+    let engines = &findings.engines;
+    plan.hide_items(|item| !passes(&filters, item, engines));
     let visible = list_ids(plan);
     let mut selection = Selection::preselected(plan);
     selection
@@ -50,6 +50,13 @@ pub fn choose(
     findings.selection = selection;
     note_what_stays(findings, &excluded);
     Ok(())
+}
+
+fn passes(filters: &Filters, item: &Item, engines: &[EngineSummary]) -> bool {
+    match Age::read(item, engines) {
+        Age::Known { last_used, now } => filters.accept(item.size, Some(last_used), now),
+        Age::Unknown(_) => filters.accept(item.size, None, SystemTime::UNIX_EPOCH),
+    }
 }
 
 fn tick_everything_else(plan: &mut Plan, selection: &mut Selection) -> Vec<RefusedChoice> {

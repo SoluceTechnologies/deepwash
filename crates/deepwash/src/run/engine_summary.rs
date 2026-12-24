@@ -1,3 +1,5 @@
+use std::time::SystemTime;
+
 use deepwash_core::providers::docker::{Endpoint, EngineKind};
 use deepwash_core::sanitize::{clean_text, escape_text};
 
@@ -8,6 +10,7 @@ pub struct EngineSummary {
     pub kind: EngineKind,
     pub is_local: bool,
     pub problem: Option<String>,
+    pub time: Option<SystemTime>,
 }
 
 impl From<&Endpoint> for EngineSummary {
@@ -18,6 +21,7 @@ impl From<&Endpoint> for EngineSummary {
             kind: endpoint.kind,
             is_local: endpoint.local,
             problem: None,
+            time: None,
         }
     }
 }

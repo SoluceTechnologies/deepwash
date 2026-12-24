@@ -7,6 +7,7 @@ use super::plan::{LEGEND, NOTHING_FOUND, describe_mark, describe_notes, describe
 use crate::out::words::{find_width, say_size};
 use crate::run::{EngineSummary, Findings, find_kind, is_at};
 
+const NOTHING_PASSES: &str = "Nothing here passes the filters.\n";
 const INDENT: &str = "        ";
 const NAME: &str = "Name";
 const STATE: &str = "State";
@@ -51,7 +52,13 @@ impl Table<'_> {
         let items = self.findings.plan.items.iter();
         let items: Vec<&Item> = items.filter(|item| is_at(item, engine)).collect();
         if items.is_empty() {
-            text.push_str(NOTHING_FOUND);
+            let mut hidden = self.findings.plan.hidden.iter();
+            let is_all_hidden = hidden.any(|item| is_at(item, engine));
+            text.push_str(if is_all_hidden {
+                NOTHING_PASSES
+            } else {
+                NOTHING_FOUND
+            });
         }
         let end_of_title = format!(" ({})", escape_text(engine.name.as_ref()));
         for group in items.chunk_by(|item, next| item.group == next.group) {

@@ -73,7 +73,7 @@ impl EngineScan<'_, '_> {
     }
 
     fn add_objects(&mut self, engine: &Engine) -> Result<bool, Failure> {
-        let summary = EngineSummary::from(engine.endpoint());
+        let mut summary = EngineSummary::from(engine.endpoint());
         let name = summary.describe();
         let waiting = format!(
             "Waiting for the {name} to list what it holds. Measuring its volumes can take minutes."
@@ -86,6 +86,7 @@ impl EngineScan<'_, '_> {
                 return Ok(false);
             }
         };
+        summary.time = snapshot.engine_time;
         let mut found = build(&snapshot, &self.search.options);
         put_kinds_in_order(&mut found.items);
         if engine.is_older_than_supported() {

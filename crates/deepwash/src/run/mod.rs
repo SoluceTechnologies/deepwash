@@ -1,4 +1,5 @@
 mod advice;
+mod ages;
 mod choice;
 mod engine_removal;
 mod engine_summary;
@@ -18,6 +19,7 @@ mod verdict;
 mod waiting;
 
 pub use advice::advise_to_start_any;
+pub use ages::Age;
 pub use engine_summary::EngineSummary;
 pub use engines::EngineSearch;
 pub use findings::{Findings, ItemResult, RefusedChoice};

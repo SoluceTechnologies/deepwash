@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::time::SystemTime;
 
 use deepwash_core::model::{Item, Size, State, add_sizes};
@@ -8,7 +9,7 @@ use super::engines::describe_engines;
 use super::painter::Colour;
 use super::stakes::describe_stakes;
 use crate::out::words::{find_width, say_age, say_count, say_size};
-use crate::run::Findings;
+use crate::run::{Age, Findings};
 
 const INDENT_OF_REASONS: &str = "        ";
 pub(super) const LEGEND: &str = "[x] ticked   [ ] not ticked   [-] not available\n";
@@ -151,28 +152,28 @@ fn explain_hidden(findings: &Findings) -> String {
     if findings.engines.is_empty() {
         return String::new();
     }
-    let hidden = findings.plan.hidden.iter();
-    let ageless = hidden.clone().filter(|item| item.last_used.is_none());
-    let unmeasured = hidden.filter(|item| item.size == Size::Unknown);
-    let given = &findings.filters;
-    let mut reasons = Vec::new();
-    for (is_given, count, reason) in [
-        (
-            given.older_than.is_some(),
-            ageless.count(),
-            "the engine does not say when they were last used",
-        ),
-        (
-            given.min_size.is_some(),
-            unmeasured.count(),
-            "their size is not known",
-        ),
-    ] {
-        if is_given && count > 0 {
-            reasons.push(format!(", {count} of them because {reason}"));
+    let hidden = &findings.plan.hidden;
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    let mut count = |reason| match counts.iter_mut().find(|(known, _)| *known == reason) {
+        Some((_, count)) => *count += 1,
+        None => counts.push((reason, 1)),
+    };
+    if findings.filters.older_than.is_some() {
+        for item in hidden {
+            if let Age::Unknown(reason) = Age::read(item, &findings.engines) {
+                count(reason);
+            }
         }
     }
-    reasons.concat()
+    if findings.filters.min_size.is_some() {
+        let unmeasured = hidden.iter().filter(|item| item.size == Size::Unknown);
+        unmeasured.for_each(|_| count("their size is not known"));
+    }
+    counts.sort_by_key(|(_, count)| Reverse(*count));
+    let reasons = counts.iter();
+    reasons
+        .map(|(reason, count)| format!(", {count} of them because {reason}"))
+        .collect()
 }
 
 fn describe_items(items: &[&Item]) -> String {
