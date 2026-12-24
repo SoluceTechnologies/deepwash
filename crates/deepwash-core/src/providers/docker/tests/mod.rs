@@ -7,6 +7,7 @@ mod containers;
 mod contexts;
 mod fake_engine;
 mod fixtures;
+mod hidden_images;
 mod images;
 mod in_use;
 mod missing_inspections;

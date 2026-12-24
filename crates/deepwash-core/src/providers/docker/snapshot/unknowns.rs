@@ -11,11 +11,27 @@ pub fn describe_missing_facts(containers: &[ContainerInfo]) -> Option<String> {
     )
 }
 
-pub fn describe_unclear_uses(unclear_containers: usize, kind: &str) -> Option<String> {
-    let finding = format!(
-        "do not say clearly which {kind} they use, so no other of the {kind} is known to be unused"
-    );
-    describe(unclear_containers, &finding)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnclearContainers {
+    pub saying_too_little: usize,
+    pub naming_something_unlisted: usize,
+}
+
+impl UnclearContainers {
+    pub fn are_none(self) -> bool {
+        self.saying_too_little == 0 && self.naming_something_unlisted == 0
+    }
+}
+
+pub fn describe_unclear_uses(unclear: UnclearContainers, kind: &str) -> Vec<String> {
+    let result = format!("so no other of the {kind} is known to be unused");
+    let too_little = format!("do not say clearly which {kind} they use, {result}");
+    let unlisted = format!("name {kind} that the engine does not list, {result}");
+    let notes = [
+        describe(unclear.saying_too_little, &too_little),
+        describe(unclear.naming_something_unlisted, &unlisted),
+    ];
+    notes.into_iter().flatten().collect()
 }
 
 fn describe(containers: usize, finding: &str) -> Option<String> {

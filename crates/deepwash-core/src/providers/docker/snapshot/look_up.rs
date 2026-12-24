@@ -7,7 +7,14 @@ use crate::model::CancelToken;
 pub struct Sightings {
     objects_of_containers: Vec<BTreeSet<usize>>,
     users_of_objects: Vec<u64>,
-    unclear_containers: Vec<bool>,
+    clarity_of_containers: Vec<Clarity>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Clarity {
+    Clear,
+    NamesSomethingUnlisted,
+    Unclear,
 }
 
 impl Sightings {
@@ -19,9 +26,8 @@ impl Sightings {
         self.users_of_objects[object]
     }
 
-    pub fn list_unclear_containers(&self) -> impl Iterator<Item = usize> {
-        let containers = self.unclear_containers.iter().enumerate();
-        containers.filter_map(|(container, is_unclear)| is_unclear.then_some(container))
+    pub fn list_clarity(&self) -> impl Iterator<Item = Clarity> {
+        self.clarity_of_containers.iter().copied()
     }
 }
 
@@ -29,30 +35,36 @@ pub fn look_up<'uses>(
     containers: impl Iterator<Item = &'uses Uses>,
     listed_objects: usize,
     find_objects: impl Fn(&str) -> Vec<usize>,
-    may_name_nothing: impl Fn(&str) -> bool,
+    explain_no_object: impl Fn(&str) -> Clarity,
     cancel: &CancelToken,
 ) -> Result<Sightings, EngineError> {
     let mut sightings = Sightings {
         objects_of_containers: Vec::new(),
         users_of_objects: vec![0; listed_objects],
-        unclear_containers: Vec::new(),
+        clarity_of_containers: Vec::new(),
     };
     for uses in containers {
         stop_if_cancelled(cancel)?;
         let mut named = BTreeSet::new();
-        let mut is_unclear = !uses.are_all_known();
+        let mut clarity = if uses.are_all_known() {
+            Clarity::Clear
+        } else {
+            Clarity::Unclear
+        };
         for spellings in uses.list_known() {
             let found = spellings.iter().flat_map(|written| find_objects(written));
             let found: Vec<usize> = found.collect();
-            let may_be_missing = spellings.iter().all(|written| may_name_nothing(written));
-            is_unclear |= found.is_empty() && !may_be_missing;
+            if found.is_empty() {
+                let reasons = spellings.iter().map(|written| explain_no_object(written));
+                clarity = reasons.fold(clarity, Clarity::max);
+            }
             named.extend(found);
         }
         for object in &named {
             sightings.users_of_objects[*object] += 1;
         }
         sightings.objects_of_containers.push(named);
-        sightings.unclear_containers.push(is_unclear);
+        sightings.clarity_of_containers.push(clarity);
     }
     Ok(sightings)
 }

@@ -4,13 +4,13 @@ use bollard::query_parameters::ListVolumesOptions;
 use super::dates::read_date;
 use super::facts::{InUse, VolumeInfo, keep_filled};
 use super::listed::Listed;
+use super::names::is_generated;
 use crate::exec::EngineError;
 use crate::model::{CancelToken, Size};
 use crate::providers::docker::Engine;
 use crate::sanitize::clean_text;
 
 const ANONYMOUS_LABEL: &str = "com.docker.volume.anonymous";
-const LENGTH_OF_A_GENERATED_NAME: usize = 64;
 
 impl Engine {
     pub(super) fn list_volumes(
@@ -54,10 +54,4 @@ fn describe_volume(volume: Volume) -> Listed<VolumeInfo> {
             InUse::No
         },
     }
-}
-
-fn is_generated(name: &str) -> bool {
-    let is_generated_character =
-        |character: char| character.is_ascii_digit() || ('a'..='f').contains(&character);
-    name.len() == LENGTH_OF_A_GENERATED_NAME && name.chars().all(is_generated_character)
 }

@@ -1,13 +1,13 @@
-use std::collections::BTreeSet;
 use std::iter::once;
 
 use super::facts::InUse;
 use super::listed::{Listed, Usable};
-use super::look_up::Sightings;
+use super::look_up::{Clarity, Sightings};
+use super::unknowns::UnclearContainers;
 
 pub struct Settled<Object> {
     pub objects: Vec<Object>,
-    pub unclear_containers: usize,
+    pub unclear: UnclearContainers,
 }
 
 pub fn settle<Object: Usable>(
@@ -16,10 +16,8 @@ pub fn settle<Object: Usable>(
     not_counted: Option<&Sightings>,
 ) -> Settled<Object> {
     let sightings = || once(counted_by_the_engine).chain(not_counted);
-    let unclear: BTreeSet<usize> = sightings()
-        .flat_map(Sightings::list_unclear_containers)
-        .collect();
-    let doubt = if unclear.is_empty() {
+    let unclear = count_unclear_containers(counted_by_the_engine, not_counted);
+    let doubt = if unclear.are_none() {
         InUse::No
     } else {
         InUse::Unknown
@@ -40,6 +38,19 @@ pub fn settle<Object: Usable>(
     };
     Settled {
         objects: listed.into_iter().enumerate().map(settle_one).collect(),
-        unclear_containers: unclear.len(),
+        unclear,
+    }
+}
+
+fn count_unclear_containers(one: &Sightings, other: Option<&Sightings>) -> UnclearContainers {
+    let mut clarity: Vec<Clarity> = one.list_clarity().collect();
+    let others = other.into_iter().flat_map(Sightings::list_clarity);
+    for (known, other) in clarity.iter_mut().zip(others) {
+        *known = other.max(*known);
+    }
+    let count = |wanted| clarity.iter().filter(|clarity| **clarity == wanted).count();
+    UnclearContainers {
+        saying_too_little: count(Clarity::Unclear),
+        naming_something_unlisted: count(Clarity::NamesSomethingUnlisted),
     }
 }

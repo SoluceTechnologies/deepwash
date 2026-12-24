@@ -1,20 +1,31 @@
 use super::directory::Directory;
-use super::facts::{ImageInfo, NetworkInfo, VolumeInfo};
+use super::facts::{NetworkInfo, VolumeInfo};
 use super::listed::Listed;
 
 const IDENTIFIER_PREFIX: &str = "sha256:";
+const LENGTH_OF_A_GENERATED_NAME: usize = 64;
 
 pub struct ImageNames<'list>(Directory<&'list str>);
 
 impl<'list> ImageNames<'list> {
-    pub fn read(images: &'list [Listed<ImageInfo>]) -> Self {
-        let identifiers = images.iter().map(|image| remove_prefix(&image.object.id));
-        Self(Directory::read(identifiers.map(Some)))
+    pub fn read(identifiers: impl Iterator<Item = &'list String>) -> Self {
+        let identifiers = identifiers.map(|identifier| Some(remove_prefix(identifier)));
+        Self(Directory::read(identifiers))
     }
 
     pub fn find(&self, written: &str) -> Vec<usize> {
         self.0.find(remove_prefix(written)).collect()
     }
+}
+
+pub fn is_whole_identifier(written: &str) -> bool {
+    written.starts_with(IDENTIFIER_PREFIX) || is_generated(written)
+}
+
+pub fn is_generated(name: &str) -> bool {
+    let is_generated_character =
+        |character: char| character.is_ascii_digit() || ('a'..='f').contains(&character);
+    name.len() == LENGTH_OF_A_GENERATED_NAME && name.chars().all(is_generated_character)
 }
 
 fn remove_prefix(identifier: &str) -> &str {

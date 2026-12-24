@@ -10,7 +10,6 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::oneshot;
 
 const END_OF_REQUEST: &[u8] = b"\r\n\r\n";
-const SIZE_QUESTION: &str = "?size";
 const FOREVER: Duration = Duration::from_secs(3_600);
 const PAUSE_OF_A_SLOW_ANSWER: Duration = Duration::from_millis(30);
 
@@ -37,8 +36,8 @@ impl Shared {
         let mut first_replies = self.first_replies.lock().unwrap();
         let waiting = first_replies.get_mut(route).and_then(VecDeque::pop_front);
         let replies = self.replies.lock().unwrap();
-        let without_size = route.trim_end_matches(SIZE_QUESTION);
-        let known = replies.get(route).or_else(|| replies.get(without_size));
+        let (plain, _) = route.split_once('?').unwrap_or((route, ""));
+        let known = replies.get(route).or_else(|| replies.get(plain));
         waiting.or_else(|| known.cloned())
     }
 }
@@ -216,13 +215,16 @@ fn find_route(target: &str) -> String {
         .strip_prefix("/v1.")
         .and_then(|rest| rest.split_once('/'))
         .map_or(path.to_string(), |(_, route)| format!("/{route}"));
-    if query.contains("size=true") && unversioned.starts_with("/containers/") {
-        return format!("{unversioned}{SIZE_QUESTION}");
-    }
-    if query.contains("dangling") {
-        return format!("{unversioned}?dangling");
-    }
-    unversioned
+    let question = if query.contains("size=true") && unversioned.starts_with("/containers/") {
+        "?size"
+    } else if query.contains("dangling") {
+        "?dangling"
+    } else if query.contains("all=true") && unversioned.starts_with("/images/") {
+        "?all"
+    } else {
+        ""
+    };
+    format!("{unversioned}{question}")
 }
 
 async fn write_reply(connection: &mut (impl AsyncWrite + Unpin), reply: Reply) {

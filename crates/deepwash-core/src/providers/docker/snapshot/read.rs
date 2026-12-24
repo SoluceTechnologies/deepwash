@@ -16,7 +16,8 @@ impl Engine {
         let usage = self.measure_disk_usage(&mut notes, cancel)?;
         add_measures(&mut volumes, &usage.volumes.unwrap_or_default());
         let mut containers = self.list_containers(cancel)?;
-        let images = settle_images(images, &mut containers, cancel)?;
+        let even_hidden_images = self.list_every_image(&mut notes, cancel)?;
+        let images = settle_images(images, &even_hidden_images, &mut containers, cancel)?;
         let volumes = settle_volumes(volumes, &mut containers, cancel)?;
         let networks = settle_networks(networks, &mut containers, self.endpoint.kind, cancel)?;
         let containers: Vec<ContainerInfo> = containers
@@ -24,12 +25,12 @@ impl Engine {
             .map(|container| container.info)
             .collect();
         notes.extend(describe_missing_facts(&containers));
-        for (unclear_containers, kind) in [
-            (volumes.unclear_containers, "volumes"),
-            (networks.unclear_containers, "networks"),
-            (images.unclear_containers, "images"),
+        for (unclear, kind) in [
+            (volumes.unclear, "volumes"),
+            (networks.unclear, "networks"),
+            (images.unclear, "images"),
         ] {
-            notes.extend(describe_unclear_uses(unclear_containers, kind));
+            notes.extend(describe_unclear_uses(unclear, kind));
         }
         let (images, volumes, networks) = (images.objects, volumes.objects, networks.objects);
         let is_uncertain =

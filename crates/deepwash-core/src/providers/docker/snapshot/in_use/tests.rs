@@ -10,7 +10,7 @@ use crate::providers::docker::EngineKind;
 use crate::providers::docker::snapshot::describe_container::{Described, describe_listed};
 use crate::providers::docker::snapshot::folders::VolumeFolders;
 use crate::providers::docker::snapshot::listed::Listed;
-use crate::providers::docker::snapshot::look_up::look_up;
+use crate::providers::docker::snapshot::look_up::{Clarity, look_up};
 use crate::providers::docker::snapshot::public_names::name_volumes;
 use crate::providers::docker::{ImageInfo, InUse, NetworkInfo, VolumeInfo};
 
@@ -123,7 +123,7 @@ fn assert_cheap<Object>(
 #[test]
 fn sixteen_times_more_images_do_not_cost_the_square() {
     assert_cheap("images", list_images, |images, containers| {
-        settle_images(images, containers, &CancelToken::new()).unwrap();
+        settle_images(images, &[], containers, &CancelToken::new()).unwrap();
     });
 }
 
@@ -154,7 +154,7 @@ fn a_cancel_stops_the_look_up_of_every_kind() {
     let mut containers = list_containers(1);
     let kind = EngineKind::Docker;
     let errors = [
-        settle_images(list_images(1), &mut containers, &cancel).err(),
+        settle_images(list_images(1), &[], &mut containers, &cancel).err(),
         settle_volumes(list_volumes(1), &mut containers, &cancel).err(),
         settle_networks(list_networks(1), &mut containers, kind, &cancel).err(),
     ];
@@ -168,7 +168,7 @@ fn a_cancel_stops_the_naming_of_the_volumes() {
     let cancel = CancelToken::new();
     let mounted = containers.iter().map(|container| &container.uses.folders);
     let find = |written: &str| folders.find_sharing(written);
-    let mounted = look_up(mounted, volumes.len(), find, |_| true, &cancel).unwrap();
+    let mounted = look_up(mounted, volumes.len(), find, |_| Clarity::Clear, &cancel).unwrap();
     cancel.cancel();
     let stopped = name_volumes(&mut containers, &volumes, &mounted, &cancel);
     assert_eq!(stopped, Err(EngineError::Cancelled));

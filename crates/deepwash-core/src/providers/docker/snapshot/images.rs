@@ -13,6 +13,14 @@ use crate::model::{CancelToken, Size};
 use crate::providers::docker::{Engine, podman};
 
 const NO_TAG: &str = "<none>:<none>";
+const NO_COMPLETE_LIST: &str = "The complete list of images is not available, so an image that the usual list leaves out cannot be recognised";
+
+#[derive(PartialEq, Eq)]
+enum ImageList {
+    Dangling,
+    Usual,
+    Complete,
+}
 
 impl Engine {
     pub(super) fn list_images(
@@ -20,21 +28,38 @@ impl Engine {
         cancel: &CancelToken,
     ) -> Result<Vec<Listed<ImageInfo>>, EngineError> {
         let limit = self.limits.listing;
-        let dangling = self.ask(limit, cancel, self.request_images(true))?;
+        let dangling = self.ask(limit, cancel, self.request_images(ImageList::Dangling))?;
         let dangling: HashSet<String> = dangling.into_iter().map(|image| image.id).collect();
-        let images = self.ask(limit, cancel, self.request_images(false))?;
+        let images = self.ask(limit, cancel, self.request_images(ImageList::Usual))?;
         let describe = |image| self.describe_image(image, &dangling);
         Ok(images.into_iter().map(describe).collect())
     }
 
+    pub(super) fn list_every_image(
+        &self,
+        notes: &mut Vec<String>,
+        cancel: &CancelToken,
+    ) -> Result<Vec<String>, EngineError> {
+        let question = self.request_images(ImageList::Complete);
+        match self.ask(self.limits.listing, cancel, question) {
+            Ok(images) => Ok(images.into_iter().map(|image| image.id).collect()),
+            Err(EngineError::Cancelled) => Err(EngineError::Cancelled),
+            Err(error) => {
+                notes.push(format!("{NO_COMPLETE_LIST}: {error}"));
+                Ok(Vec::new())
+            }
+        }
+    }
+
     fn request_images(
         &self,
-        only_dangling: bool,
+        list: ImageList,
     ) -> impl Future<Output = Result<Vec<ImageSummary>, ClientError>> {
-        let wanted = HashMap::from([("dangling".to_string(), vec!["true".to_string()])]);
+        let dangling = HashMap::from([("dangling".to_string(), vec!["true".to_string()])]);
         self.client.list_images(Some(ListImagesOptions {
-            filters: only_dangling.then_some(wanted),
-            shared_size: !only_dangling,
+            all: list == ImageList::Complete,
+            filters: (list == ImageList::Dangling).then_some(dangling),
+            shared_size: list == ImageList::Usual,
             ..ListImagesOptions::default()
         }))
     }

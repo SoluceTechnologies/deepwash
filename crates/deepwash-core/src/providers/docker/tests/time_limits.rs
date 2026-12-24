@@ -50,6 +50,7 @@ fn cancelling_stops_every_question_at_once() {
         "/version",
         "/info",
         "/images/json",
+        "/images/json?all",
         "/system/df",
         "/containers/json",
         "/containers/one/json",
