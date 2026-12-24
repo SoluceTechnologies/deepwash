@@ -1,4 +1,5 @@
 use super::EngineError;
+use super::image::list_names_to_ask;
 use crate::model::{CacheAge, DockerKind, Target};
 use crate::safety::Cleared;
 
@@ -28,9 +29,7 @@ pub fn find_container_to_force<'cleared>(
 
 pub fn check_reference_is_cleared(cleared: &Cleared, reference: &str) -> Result<(), EngineError> {
     match cleared.target() {
-        Target::Docker { id, refs, .. }
-            if refs.contains(reference) || (refs.is_empty() && id == reference) =>
-        {
+        Target::Docker { id, refs, .. } if list_names_to_ask(id, refs).contains(&reference) => {
             Ok(())
         }
         _ => Err(refuse(reference)),

@@ -139,3 +139,22 @@ fn a_repository_is_read_from_a_tag_and_from_a_digest() {
         assert_eq!(read_repository(name), repository);
     }
 }
+
+#[test]
+fn a_digest_without_a_repository_is_no_name() {
+    for (repo_tags, tags) in [
+        (&[][..], &[][..]),
+        (&["app:1", "app:2"], &["app:1", "app:2"]),
+    ] {
+        check(&[Shape {
+            engine: "containerd store without usable content",
+            repo_tags,
+            repo_digests: &[],
+            tags,
+            digest_names: &[],
+            counts_as_a_name: false,
+        }]);
+        let names = ImageNames::read(own(repo_tags), own(&["sha256:d"]));
+        assert_eq!(names, ImageNames::read(own(repo_tags), Vec::new()));
+    }
+}

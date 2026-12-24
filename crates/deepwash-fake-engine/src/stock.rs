@@ -78,16 +78,15 @@ impl Stock {
             engine.answer(&format!("/containers/{id}/json"), inspect(container));
             engine.reply(&format!("DELETE /containers/{id}"), Reply::Nothing(204));
         }
-        let is_dangling = |image: &&Value| image["RepoTags"] == json!([]);
+        let is_dangling = |image: &&Value| list_names(image, "RepoTags").is_empty();
         let dangling: Vec<&Value> = self.images.iter().filter(is_dangling).collect();
         engine.answer("/images/json?dangling", json!(dangling));
         engine.answer("/images/json", json!(self.images));
         for image in &self.images {
             let id = read(image, "Id");
-            let list = |field: &str| image[field].as_array().into_iter().flatten();
-            let read = |field: &str| list(field).filter_map(Value::as_str).collect();
-            let (mut names, digests): (Vec<&str>, Vec<&str>) =
-                (read("RepoTags"), read("RepoDigests"));
+            let mut names = list_names(image, "RepoTags");
+            let mut digests = list_names(image, "RepoDigests");
+            digests.retain(|digest| digest.contains('@'));
             let calls_a_digest_a_name = names.iter().any(|name| name.contains('@'));
             for digest in digests {
                 if !calls_a_digest_a_name {
@@ -143,6 +142,12 @@ impl Stock {
         let pruned = json!({ "CachesDeleted": ["old"], "SpaceReclaimed": 1_200_000_000 });
         engine.answer("POST /build/prune", pruned);
     }
+}
+
+fn list_names<'image>(image: &'image Value, field: &str) -> Vec<&'image str> {
+    let names = image[field].as_array().into_iter().flatten();
+    let names = names.filter_map(Value::as_str);
+    names.filter(|name| !name.starts_with("<none>")).collect()
 }
 
 pub fn describe_container(id: &str, name: &str, state: &str, image: &str) -> Value {

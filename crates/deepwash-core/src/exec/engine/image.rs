@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use super::object_error::WhatIsLeft;
 use super::{EngineOps, FoundImage, ImageRemoval, ObjectError};
-use crate::providers::docker::read_repository;
+use crate::providers::docker::{is_a_digest, read_repository};
 use crate::safety::{Cleared, Refusal};
 
 pub struct ShownImage<'cleared> {
@@ -16,12 +16,8 @@ pub fn remove_image(
     cleared: &Cleared,
     shown: &ShownImage,
 ) -> Result<(), ObjectError> {
-    let mut names: Vec<&str> = shown.references.iter().map(String::as_str).collect();
-    if names.is_empty() {
-        names.push(shown.id);
-    }
     let mut removed = Vec::new();
-    for name in names {
+    for name in list_names_to_ask(shown.id, shown.references) {
         match remove_name(engine, cleared, shown, name) {
             Ok(ImageRemoval::WholeImage) => return Ok(()),
             Ok(ImageRemoval::OnlyTheName) => removed.push(name.to_string()),
@@ -48,12 +44,24 @@ pub fn remove_image(
     })
 }
 
+pub fn list_names_to_ask<'image>(
+    id: &'image str,
+    references: &'image BTreeSet<String>,
+) -> Vec<&'image str> {
+    let names: Vec<&str> = references.iter().map(String::as_str).collect();
+    match names[..] {
+        [] => vec![id],
+        [only_name] if is_a_digest(only_name) => vec![id],
+        _ => names,
+    }
+}
+
 fn went_with_the_name_before(name: &str, cause: &ObjectError) -> bool {
     let is_gone = matches!(
         cause,
         ObjectError::Refused(Refusal::EngineObjectGone { .. })
     );
-    is_gone && name.contains('@')
+    is_gone && is_a_digest(name)
 }
 
 fn remove_name(

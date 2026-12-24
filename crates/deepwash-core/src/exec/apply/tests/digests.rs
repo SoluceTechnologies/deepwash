@@ -67,7 +67,8 @@ fn an_image_loses_each_name_without_force_and_goes_with_the_last() {
     for (names, expected) in [
         (&[FIRST, SECOND][..], &[FIRST, SECOND][..]),
         (&["shop/app:1", FIRST], &[FIRST, "shop/app:1"]),
-        (&[SECOND], &[SECOND]),
+        (&[SECOND], &[TAGGED_IMAGE]),
+        (&["shop/app:1"], &["shop/app:1"]),
         (&[], &[TAGGED_IMAGE]),
     ] {
         let engine = FakeEngine {

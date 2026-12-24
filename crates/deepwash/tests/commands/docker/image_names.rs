@@ -4,6 +4,7 @@ use serde_json::json;
 use super::support::{find_item, list_changes, list_ticked, run, run_json};
 use crate::support::MadeUpHome;
 
+const ID: &str = "sha256:0ld0ld0ld0ld";
 const FIRST: &str = "first@sha256:9";
 const SECOND: &str = "mirror:5000/second@sha256:9";
 const FIRST_OF_OTHER_PLATFORM: &str = "first@sha256:8";
@@ -112,4 +113,23 @@ fn every_name_that_goes_is_shown_in_the_text_and_in_the_document() {
     let id = format!("image:sha256:0ld0ld0ld0ld@{}", engine.host);
     run(&home, &engine, &["--select", &id, "--apply", "--yes"]);
     assert_eq!(list_changed_images(&engine), names);
+}
+
+#[test]
+fn an_image_with_a_single_or_no_real_name_is_asked_to_go_in_one_request() {
+    let home = MadeUpHome::new();
+    for (repo_tags, repo_digests, asked) in [
+        (&["<none>:<none>"][..], &["<none>@<none>"][..], ID),
+        (&[], &["sha256:0ld0ld0ld0ld"], ID),
+        (&[], &[FIRST], ID),
+        (&[FIRST], &[FIRST], ID),
+        (&["app:1"], &["sha256:0ld0ld0ld0ld"], "app:1"),
+    ] {
+        let engine = stock_image(repo_tags, repo_digests).serve();
+        let id = format!("image:{ID}@{}", engine.host);
+        let ran = run(&home, &engine, &["--select", &id, "--apply", "--yes"]);
+        assert_eq!(ran.code, 0, "{repo_tags:?} {}", ran.results);
+        assert_eq!(list_changed_images(&engine), [asked], "{repo_tags:?}");
+        assert!(!ran.results.contains("from sha256"), "{}", ran.results);
+    }
 }

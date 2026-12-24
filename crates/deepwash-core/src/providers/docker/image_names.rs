@@ -17,11 +17,11 @@ impl ImageNames {
         let (mut digest_names, tags): (Vec<String>, Vec<String>) = repo_tags
             .into_iter()
             .filter(is_a_name)
-            .partition(|name| name.contains(START_OF_A_DIGEST));
+            .partition(|name| is_a_digest(name));
         let has_a_digest_among_its_tags = !digest_names.is_empty();
         let mut digests = digest_names.clone();
         for digest in repo_digests.into_iter().filter(is_a_name) {
-            if !digests.contains(&digest) {
+            if is_a_digest(&digest) && !digests.contains(&digest) {
                 digests.push(digest);
             }
         }
@@ -37,6 +37,10 @@ impl ImageNames {
             has_a_digest_among_its_tags,
         }
     }
+}
+
+pub fn is_a_digest(name: &str) -> bool {
+    name.contains(START_OF_A_DIGEST)
 }
 
 pub fn read_repository(name: &str) -> &str {
