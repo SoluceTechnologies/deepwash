@@ -1,6 +1,8 @@
 mod choices;
 mod closed_pipe;
 mod filters;
+#[cfg(target_os = "linux")]
+mod full_disk;
 mod help;
 mod history;
 #[cfg(unix)]

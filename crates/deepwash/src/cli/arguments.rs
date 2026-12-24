@@ -127,7 +127,7 @@ pub struct Global {
     #[arg(
         long,
         global = true,
-        help = "Remove even when the journal cannot be written"
+        help = "Remove even when the journal cannot be written, or when the disk is too full to lock the run"
     )]
     pub no_journal: bool,
     #[arg(

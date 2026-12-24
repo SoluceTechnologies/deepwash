@@ -1,7 +1,7 @@
 use deepwash_core::journal::Journal;
 use deepwash_core::platform::Dirs;
-use deepwash_core::run_lock::RunLock;
 
+use super::lock::TakenLock;
 use crate::exit::Failure;
 
 pub struct OpenedJournal<'lock> {
@@ -11,10 +11,16 @@ pub struct OpenedJournal<'lock> {
 
 pub fn open_journal<'lock>(
     dirs: &Dirs,
-    held: &'lock RunLock,
+    taken: &'lock TakenLock,
     may_go_without: bool,
     will_ask: bool,
 ) -> Result<OpenedJournal<'lock>, Failure> {
+    let Some(held) = &taken.held else {
+        return Ok(OpenedJournal {
+            journal: Journal::disabled(),
+            problem: taken.problem.clone(),
+        });
+    };
     match Journal::open(dirs, held) {
         Ok(journal) => Ok(OpenedJournal {
             journal,

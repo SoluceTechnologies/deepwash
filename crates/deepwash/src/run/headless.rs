@@ -3,11 +3,11 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use deepwash_core::model::{CancelToken, Filters, Provider};
-use deepwash_core::run_lock::lock;
 use deepwash_core::safety::Guard;
 
 use super::Findings;
 use super::journal::open_journal;
+use super::lock::take_lock;
 use super::preparation::{prepare, scan};
 use super::question::{is_yes, write_question};
 use super::removal::remove;
@@ -90,10 +90,10 @@ fn remove_what_is_ticked(
     findings: &mut Findings,
 ) -> Result<(), Failure> {
     let read_answer = console.read_answer.filter(|_| !global.yes);
-    let held = lock(&session.dirs).map_err(Failure::refused)?;
+    let taken = take_lock(&session.dirs, global.no_journal)?;
     let mut opened = open_journal(
         &session.dirs,
-        &held,
+        &taken,
         global.no_journal,
         read_answer.is_some(),
     )?;
