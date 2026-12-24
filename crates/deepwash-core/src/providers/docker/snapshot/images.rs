@@ -67,7 +67,7 @@ impl Engine {
     fn describe_image(&self, image: ImageSummary, dangling: &HashSet<String>) -> Listed<ImageInfo> {
         let names = ImageNames::read(image.repo_tags, image.repo_digests);
         let has_no_tag = names.tags.is_empty();
-        let counts_as_dangling = dangling.contains(&image.id) || names.has_a_digest_among_its_tags;
+        let has_no_stored_name = has_no_tag && !names.has_a_digest_among_its_tags;
         let may_serve_a_hidden_list = has_no_tag && self.hides_manifest_lists;
         Listed {
             counted_containers: image.containers.try_into().unwrap_or(0),
@@ -79,7 +79,8 @@ impl Engine {
             object: ImageInfo {
                 in_use: InUse::Unknown,
                 used_elsewhere: InUse::Unknown,
-                dangling: has_no_tag && counts_as_dangling,
+                dangling: has_no_stored_name && dangling.contains(&image.id),
+                is_stored_by_digest: names.has_a_digest_among_its_tags,
                 tags: names.tags,
                 digest_names: names.digest_names,
                 digests: names.digests,

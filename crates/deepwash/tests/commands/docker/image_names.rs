@@ -1,4 +1,4 @@
-use deepwash_fake_engine::Stock;
+use deepwash_fake_engine::{FakeEngine, Stock};
 use serde_json::json;
 
 use super::support::{find_item, list_changes, list_ticked, run, run_json};
@@ -17,24 +17,29 @@ fn stock_image(repo_tags: &[&str], repo_digests: &[&str]) -> Stock {
 }
 
 #[test]
-fn an_image_known_in_two_repositories_is_ticked_and_goes_name_by_name_on_each_engine() {
+fn an_image_known_in_two_repositories_goes_name_by_name_on_each_engine() {
     let home = MadeUpHome::new();
-    for (engine_kind, repo_tags, repo_digests) in [
-        ("classic store", &[][..], &[FIRST, SECOND][..]),
-        ("containerd store", &[FIRST, SECOND], &[SECOND]),
-        (
-            "Podman",
-            &[FIRST, SECOND],
-            &[
-                FIRST,
-                FIRST_OF_OTHER_PLATFORM,
-                SECOND,
-                SECOND_OF_OTHER_PLATFORM,
-            ],
-        ),
+    let of_podman = [
+        FIRST,
+        FIRST_OF_OTHER_PLATFORM,
+        SECOND,
+        SECOND_OF_OTHER_PLATFORM,
+    ];
+    for (engine_kind, repo_tags, repo_digests, is_ticked) in [
+        ("classic store", &[][..], &[FIRST, SECOND][..], true),
+        ("containerd store", &[FIRST, SECOND], &[SECOND], false),
+        ("Podman", &[FIRST, SECOND], &of_podman, false),
     ] {
         let engine = stock_image(repo_tags, repo_digests).serve();
-        let ran = run(&home, &engine, &["--apply", "--yes"]);
+        let id = format!("image:sha256:0ld0ld0ld0ld@{}", engine.host);
+        let (_, document) = run_json(&home, &engine, &[]);
+        let items = document["items"].as_array().unwrap();
+        let item = items.iter().find(|item| item["id"] == id).unwrap();
+        assert_eq!(item["ticked"], is_ticked, "{engine_kind} {item}");
+        let risk = if is_ticked { "safe" } else { "costly" };
+        assert_eq!(item["risk"], risk, "{engine_kind}");
+
+        let ran = run(&home, &engine, &["--select", &id, "--apply", "--yes"]);
         assert_eq!(ran.code, 0, "{engine_kind} {}", ran.results);
         let names = format!("Repository and digest: {FIRST}, {SECOND}\n");
         assert!(
@@ -42,15 +47,31 @@ fn an_image_known_in_two_repositories_is_ticked_and_goes_name_by_name_on_each_en
             "{engine_kind} {}",
             ran.results
         );
-        let changes = list_changes(&engine);
-        let of_images = changes.iter().filter(|change| change.contains("/images/"));
-        let expected = [FIRST, SECOND].map(|name| format!("DELETE /images/{name}"));
         assert_eq!(
-            of_images.collect::<Vec<_>>(),
-            expected.each_ref(),
+            list_changed_images(&engine),
+            [FIRST, SECOND],
             "{engine_kind}"
         );
     }
+}
+
+#[test]
+fn an_image_that_somebody_stored_by_its_digest_stays_by_default() {
+    let (home, engine) = (MadeUpHome::new(), stock_image(&[FIRST], &[FIRST]).serve());
+    let ran = run(&home, &engine, &["--apply", "--yes"]);
+    assert_eq!(ran.code, 0, "{}", ran.results);
+    assert_eq!(list_changed_images(&engine), [""; 0]);
+    let reason = "not ticked: it is stored under a name by digest";
+    assert!(ran.results.contains(reason), "{}", ran.results);
+}
+
+fn list_changed_images(engine: &FakeEngine) -> Vec<String> {
+    let changes = list_changes(engine).into_iter();
+    let names = changes.filter_map(|change| {
+        let name = change.strip_prefix("DELETE /images/")?;
+        Some(name.to_string())
+    });
+    names.collect()
 }
 
 #[test]
@@ -88,8 +109,7 @@ fn every_name_that_goes_is_shown_in_the_text_and_in_the_document() {
         assert!(shown.contains(name), "{name} is not in {shown}");
         assert!(document["items"].to_string().contains(name), "{name}");
     }
-    run(&home, &engine, &["--apply", "--yes"]);
-    let changes = list_changes(&engine);
-    let of_images = changes.iter().filter(|change| change.contains("/images/"));
-    assert_eq!(of_images.count(), names.len());
+    let id = format!("image:sha256:0ld0ld0ld0ld@{}", engine.host);
+    run(&home, &engine, &["--select", &id, "--apply", "--yes"]);
+    assert_eq!(list_changed_images(&engine), names);
 }

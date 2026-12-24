@@ -60,12 +60,14 @@ pub fn check(engine: &Engine, deepwash: &Deepwash, unable: &mut Unable) {
     };
     let listed = deepwash.list(&[]);
     let row = listed.find("image", &image);
-    assert_eq!(row["ticked"], true, "{row}");
+    assert_eq!(row["ticked"], false, "{row}");
+    assert_eq!(row["risk"], "costly", "{row}");
     for repository in SHOWN_REPOSITORIES {
         let details = row["details"].to_string();
         assert!(details.contains(repository), "{details}");
     }
-    deepwash.remove(&[]).assert_success();
+    let chosen = listed.identify("image", &image);
+    deepwash.remove(&["--select", chosen]).assert_success();
     assert!(!engine.has_image(&image));
 }
 

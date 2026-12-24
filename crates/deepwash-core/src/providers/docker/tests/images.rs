@@ -38,6 +38,7 @@ fn an_image_with_several_tags_keeps_them_all() {
             tags: vec!["app:1".into(), "app:latest".into()],
             digest_names: Vec::new(),
             digests: vec!["app@sha256:abc".into()],
+            is_stored_by_digest: false,
             dangling: false,
             in_use: InUse::No,
             used_elsewhere: InUse::No,
@@ -146,17 +147,21 @@ fn networks_of_the_engine_are_marked() {
 }
 
 #[test]
-fn a_digest_that_the_engine_calls_a_name_makes_an_image_without_a_tag_go() {
+fn an_image_stored_by_its_digest_is_never_dangling() {
     let names = ["mirror/app@sha256:1", "shop/app@sha256:1"];
-    let mut image = describe_image("sha256:1", &names, 900, 0);
-    image["RepoDigests"] = json!(names[1..]);
+    let mut stored = describe_image("sha256:1", &names, 900, 0);
+    stored["RepoDigests"] = json!(names[1..]);
     let mut tagged = describe_image("sha256:2", &["app:1", names[0]], 900, 0);
     tagged["RepoDigests"] = json!(["app@sha256:2"]);
-    let images = read_images(&[image, tagged], &[]);
+    let old_version = describe_image("sha256:3", &[], 900, 0);
+    let dangling = [stored.clone(), old_version.clone()];
+    let images = read_images(&[stored, tagged, old_version], &dangling);
     assert!(images[0].tags.is_empty());
     assert_eq!(images[0].digest_names, names);
-    assert!(images[0].dangling);
     assert_eq!(images[1].tags, ["app:1"]);
     assert_eq!(images[1].digest_names, names[..1]);
-    assert!(!images[1].dangling);
+    let is_stored = images.iter().map(|image| image.is_stored_by_digest);
+    assert_eq!(is_stored.collect::<Vec<_>>(), [true, true, false]);
+    let dangling = images.iter().map(|image| image.dangling);
+    assert_eq!(dangling.collect::<Vec<_>>(), [false, false, true]);
 }

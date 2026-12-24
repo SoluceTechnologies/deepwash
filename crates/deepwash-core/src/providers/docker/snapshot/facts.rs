@@ -134,6 +134,7 @@ pub struct ImageInfo {
     pub id: String,
     pub tags: Vec<String>,
     pub digest_names: Vec<String>,
+    pub is_stored_by_digest: bool,
     pub digests: Vec<String>,
     pub dangling: bool,
     pub in_use: InUse,

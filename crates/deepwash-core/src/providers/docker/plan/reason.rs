@@ -41,7 +41,11 @@ pub enum Reason {
     #[error("it has a name, and pulling or building it again may not give the same content")]
     Named,
     #[error(
-        "it has no name, but the engine does not call it dangling, so it may have been pulled by its digest"
+        "it is stored under a name by digest, so somebody may have asked for it by that digest. It can be downloaded again while the registry keeps it"
+    )]
+    StoredByDigest,
+    #[error(
+        "it has no tag, but the engine does not call it dangling, so something may be built on it"
     )]
     NotDangling,
     #[error("it may hold data that exists nowhere else")]

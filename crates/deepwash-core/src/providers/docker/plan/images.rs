@@ -40,6 +40,11 @@ fn draft_image(image: &ImageInfo, users: &Users) -> Draft {
     );
     if !image.tags.is_empty() {
         draft.doubts.push(Reason::Named);
+    } else if image.is_stored_by_digest {
+        if draft.may_be_ticked() {
+            draft.risk = Risk::Costly;
+        }
+        draft.doubts.push(Reason::StoredByDigest);
     } else if !image.dangling {
         draft.doubts.push(Reason::NotDangling);
     }

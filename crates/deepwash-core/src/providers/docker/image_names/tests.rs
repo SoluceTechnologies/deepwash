@@ -106,7 +106,7 @@ fn a_digest_beside_a_tag_is_a_name_only_when_nothing_else_covers_it() {
 }
 
 #[test]
-fn an_image_without_a_name_has_none_on_each_engine() {
+fn the_old_version_that_a_new_pull_leaves_keeps_a_name_only_in_the_classic_store() {
     let nameless = |engine, repo_tags, repo_digests| Shape {
         engine,
         repo_tags,
@@ -119,6 +119,10 @@ fn an_image_without_a_name_has_none_on_each_engine() {
         nameless("containerd store", &[], &[]),
         nameless("Podman", &[], &[]),
     ]);
+    check(&[Shape {
+        digest_names: &[FIRST],
+        ..nameless("classic store", &[], &[FIRST])
+    }]);
     let old = ImageNames::read(own(&["<none>:<none>"]), own(&["<none>@<none>"]));
     assert_eq!(old, ImageNames::read(Vec::new(), Vec::new()));
 }

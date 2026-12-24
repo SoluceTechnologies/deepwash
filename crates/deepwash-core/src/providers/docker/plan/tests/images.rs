@@ -166,6 +166,27 @@ fn the_creation_date_is_shown_and_never_taken_for_a_last_use() {
 }
 
 #[test]
+fn an_image_stored_by_its_digest_is_costly_and_only_select_all_takes_it() {
+    let stored = ImageInfo {
+        digest_names: vec!["shop/app@sha256:1".into()],
+        is_stored_by_digest: true,
+        ..describe_tagged_image("sha256:app", &[])
+    };
+    let plan = plan_images(vec![stored.clone()]);
+    assert_not_ticked(&plan, ID, "somebody may have asked for it by that digest");
+    assert_eq!(find(&plan, ID).risk, Risk::Costly);
+    let mut selection = Selection::preselected(&plan);
+    selection.select_all(&plan);
+    assert!(selection.holds(find(&plan, ID)));
+
+    let plan = plan_images(vec![ImageInfo {
+        in_use: InUse::Unknown,
+        ..stored
+    }]);
+    assert_eq!(find(&plan, ID).risk, Risk::Data);
+}
+
+#[test]
 fn a_name_by_digest_beside_a_tag_is_shown_and_goes_too() {
     let item = plan_one(ImageInfo {
         digest_names: vec!["mirror/app@sha256:1".into()],
