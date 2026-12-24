@@ -1,4 +1,4 @@
- ≈ deepwash 2.0.0-beta.1│ Docker › result
+ ≈ deepwash VERSION     │ Docker › result
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
 › 2 Docker       ~1.8 GB│ Removed 2 items, estimated 642 MB. Skipped: 1. Failed: 0.

@@ -1,4 +1,4 @@
- ≈ deepwash 2.0.0-beta.1│ Docker  containers, images and caches                                            3 items ticked, estimated 1.8 GB
+ ≈ deepwash VERSION     │ Docker  containers, images and caches                                            3 items ticked, estimated 1.8 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
 › 2 Docker       ~1.8 GB│ Containers

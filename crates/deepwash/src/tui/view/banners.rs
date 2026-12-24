@@ -2,6 +2,7 @@ use deepwash_core::sanitize::clean_text;
 use ratatui::text::{Line, Span};
 
 use super::fitting::{cut_end, cut_middle};
+use crate::out::text::say_hidden;
 use crate::out::words::say_count;
 use crate::run::EngineSummary;
 use crate::tui::app::{App, Overlay, OverlayKind};
@@ -26,6 +27,11 @@ pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
         return lines;
     }
     lines.extend(count_messages(app, list, width));
+    let hidden = say_hidden(&list.findings);
+    lines.extend(hidden.map(|hidden| {
+        let hidden = cut_end(&hidden, width.saturating_sub(2), &app.theme.symbols);
+        Line::styled(format!(" {hidden}"), app.theme.palette.accent)
+    }));
     lines.extend(describe_filter(app, list, width));
     lines
 }
@@ -65,7 +71,8 @@ pub fn list_messages(list: &ToolList) -> Vec<String> {
     let refused =
         refused.map(|refused| format!("'{}' is not ticked: {}", refused.id, refused.reason));
     let written = findings.warnings.iter().chain(&findings.plan.notes);
-    let all = written.cloned().chain(refused);
+    let hidden = say_hidden(findings);
+    let all = written.cloned().chain(refused).chain(hidden);
     all.map(|message| clean_text(message.as_ref())).collect()
 }
 

@@ -8,6 +8,7 @@ mod pausing;
 mod person;
 mod plans;
 mod random_events;
+mod recorded;
 mod removing;
 mod returning;
 mod scanning;

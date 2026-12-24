@@ -136,13 +136,21 @@ pub fn describe_totals(findings: &Findings, painter: Painter) -> String {
         let count = say_count(unavailable.len(), "item");
         text.push_str(&format!("Not available: {count}\n"));
     }
-    if !findings.plan.hidden.is_empty() {
-        let count = say_count(findings.plan.hidden.len(), "item");
-        let reasons = explain_hidden(findings);
-        text.push_str(&format!("Hidden by the filters: {count}{reasons}\n"));
+    if let Some(hidden) = say_hidden(findings) {
+        text.push_str(&format!("{hidden}\n"));
     }
     text.push_str(&describe_stakes(findings, painter));
     text
+}
+
+pub fn say_hidden(findings: &Findings) -> Option<String> {
+    let hidden = findings.plan.hidden.len();
+    let count = say_count(hidden, "item");
+    let explain = || {
+        let reasons = explain_hidden(findings);
+        format!("Hidden by the filters: {count}{reasons}")
+    };
+    (hidden > 0).then(explain)
 }
 
 pub(super) fn advise_to_choose(findings: &Findings) -> &'static str {

@@ -5,6 +5,7 @@ use ratatui::text::{Line, Span};
 
 use super::areas::Areas;
 use super::banners::list_banners;
+use super::fitting::measure;
 use super::footer::write_footer;
 use super::page::Page;
 use crate::out::words::{say_count, say_size};
@@ -14,6 +15,7 @@ use crate::tui::message::{Screen, Stage};
 use crate::tui::text;
 
 const FIRST_LINE_OF_THE_SCREENS: usize = 2;
+const SPACE_BEFORE_THE_STATE: usize = 2;
 
 pub fn draw_around(app: &App, page: &mut Page, areas: &Areas) {
     if let Some(area) = areas.sidebar {
@@ -134,8 +136,23 @@ fn draw_menu(app: &App, page: &mut Page, area: Rect) {
 }
 
 fn draw_title(app: &App, page: &mut Page, area: Rect) {
-    let palette = &app.theme.palette;
-    let crumb = app.theme.symbols.crumb;
+    let right = write_state_of_the_list(app);
+    let width_of_right = right.as_ref().map_or(0, |right| right.width() + 1);
+    let room = usize::from(area.width).saturating_sub(width_of_right + SPACE_BEFORE_THE_STATE);
+    let mut title = write_place(app);
+    let description = format!("  {}", describe_screen(app.screen));
+    let is_at_home = app.overlay.is_none() && app.stage == Stage::List;
+    if is_at_home && title.width() + measure(&description) <= room {
+        title.push_span(Span::styled(description, app.theme.palette.faint));
+    }
+    page.put(area, 0, &title);
+    if let Some(right) = right {
+        page.put_right(area, 0, &right);
+    }
+    page.put_rule(area, 1);
+}
+
+fn write_place(app: &App) -> Line<'static> {
     let place = match (&app.overlay, app.stage) {
         (Some(overlay), _) => Some(match overlay.kind {
             OverlayKind::Help => "help",
@@ -148,36 +165,33 @@ fn draw_title(app: &App, page: &mut Page, area: Rect) {
         (None, Stage::Progress) => Some("removing"),
         (None, Stage::Result) => Some("result"),
     };
-    let mut spans = vec![Span::styled(
-        format!(" {}", app.screen.name()),
-        palette.title,
-    )];
-    match place {
-        Some(place) => spans.push(Span::styled(format!(" {crumb} {place}"), palette.title)),
-        None => spans.push(Span::styled(
-            format!("  {}", describe_screen(app.screen)),
-            palette.faint,
-        )),
-    }
-    page.put(area, 0, &Line::from(spans));
-    let Some(list) = app.find_list() else {
-        return page.put_rule(area, 1);
-    };
+    let crumb = app.theme.symbols.crumb;
+    let place = place.map_or(String::new(), |place| format!(" {crumb} {place}"));
+    let name = app.screen.name();
+    Line::from(Span::styled(
+        format!(" {name}{place}"),
+        app.theme.palette.title,
+    ))
+}
+
+fn write_state_of_the_list(app: &App) -> Option<Line<'static>> {
+    let palette = &app.theme.palette;
+    let list = app.find_list()?;
     if list.is_scanning() {
         let found = say_count(list.findings.plan.items.len(), "item");
         let spinner = app.choose_frame_of_spinner();
         let scanning = format!("{spinner} {} {found}", text::LOOKING);
-        page.put_right(area, 0, &Line::styled(scanning, palette.accent));
+        return Some(Line::styled(scanning, palette.accent));
     }
-    if list.is_ready() && matches!(app.stage, Stage::List | Stage::Review | Stage::Confirm) {
-        let count = say_count(list.ticks.count(), "item");
-        let ticked = Line::from(vec![
-            Span::raw(format!("{count} ticked, ")),
-            Span::styled(say_size(list.total), palette.size),
-        ]);
-        page.put_right(area, 0, &ticked);
+    let is_before_the_removal = matches!(app.stage, Stage::List | Stage::Review | Stage::Confirm);
+    if !list.is_ready() || !is_before_the_removal {
+        return None;
     }
-    page.put_rule(area, 1);
+    let count = say_count(list.ticks.count(), "item");
+    Some(Line::from(vec![
+        Span::raw(format!("{count} ticked, ")),
+        Span::styled(say_size(list.total), palette.size),
+    ]))
 }
 
 fn describe_screen(screen: Screen) -> &'static str {

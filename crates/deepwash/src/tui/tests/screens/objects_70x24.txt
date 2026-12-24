@@ -1,5 +1,5 @@
  ≈  1 Overview  [2 Docker]  3 Purge   4 History
- Docker  containers, images and cache3 items ticked, estimated 1.8 GB
+ Docker                              3 items ticked, estimated 1.8 GB
 ──────────────────────────────────────────────────────────────────────
  Docker engine 'default' at unix:///var/run/made-up.sock
  Containers

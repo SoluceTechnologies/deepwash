@@ -1,4 +1,4 @@
- ≈ deepwash 2.0.0-beta.1│ Docker › confirm                         4 items ticked, estimated 2.3 GB
+ ≈ deepwash VERSION     │ Docker › confirm                         4 items ticked, estimated 2.3 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
 › 2 Docker       ~2.3 GB│ Docker engine 'default' at unix:///var/run/made-up.sock: 1 container, 1

@@ -5,7 +5,7 @@ use ratatui::text::{Line, Span};
 use super::fitting::cut_middle;
 use super::item_row::ItemRow;
 use super::page::{Page, wrap_styled, wrap_with_mark};
-use crate::out::text::{Mark, NOTHING_FOUND, name_section};
+use crate::out::text::{Mark, NOTHING_FOUND, NOTHING_PASSES, name_section};
 use crate::run::Findings;
 use crate::tui::app::{App, Focus};
 use crate::tui::list::{Phase, Row, Sort, ToolList};
@@ -65,10 +65,13 @@ fn describe_scan(app: &App, awaited: Option<&str>, width: usize) -> Vec<Line<'st
 fn draw_rows(app: &App, list: &ToolList, page: &mut Page, area: Rect) {
     let view = &list.view;
     if view.rows.is_empty() {
-        let message = if view.filter.is_empty() {
+        let plan = &list.findings.plan;
+        let message = if !plan.items.is_empty() {
+            text::NOTHING_MATCHES
+        } else if plan.hidden.is_empty() {
             NOTHING_FOUND.trim()
         } else {
-            text::NOTHING_MATCHES
+            NOTHING_PASSES.trim()
         };
         page.put_all(
             area,
@@ -115,10 +118,14 @@ fn write_row(
     }
 }
 
-pub fn write_title(app: &App, findings: &Findings, title: &str, width: usize) -> Line<'static> {
+pub fn clean_title(findings: &Findings, title: &str) -> String {
     let engine = findings.find_only_engine();
     let title = engine.map_or(title, |engine| name_section(title, engine));
-    let title = clean_text(title.as_ref());
+    clean_text(title.as_ref())
+}
+
+pub fn write_title(app: &App, findings: &Findings, title: &str, width: usize) -> Line<'static> {
+    let title = clean_title(findings, title);
     let title = cut_middle(&title, width.saturating_sub(2), &app.theme.symbols);
     Line::styled(format!(" {title}"), app.theme.palette.title)
 }

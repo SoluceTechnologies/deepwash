@@ -1,6 +1,3 @@
-use std::path::Path;
-use std::{env, fs};
-
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::{ScanEvent, Size, Tool};
@@ -10,29 +7,10 @@ use ratatui::style::Color;
 use super::objects::{build_engine, list_objects};
 use super::person::{Person, choose_theme};
 use super::plans::{finish, list_folders};
+use super::recorded::compare;
 use crate::tui::message::{Msg, Screen};
 
 const SIZES: [(u16, u16); 4] = [(140, 40), (100, 30), (70, 24), (50, 14)];
-const RECORD: &str = "DEEPWASH_TEST_RECORD_SCREENS";
-
-fn compare(person: &mut Person, name: &str, (width, height): (u16, u16)) {
-    person.resize(width, height);
-    let screen = person.look();
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tui/tests/screens");
-    let file = folder.join(format!("{name}_{width}x{height}.txt"));
-    if env::var_os(RECORD).is_some() {
-        fs::write(&file, &screen).unwrap();
-    }
-    let expected = fs::read_to_string(&file).unwrap_or_default();
-    let expected = expected.replace("\r\n", "\n");
-    assert_eq!(
-        screen,
-        expected,
-        "\n{screen}\nis not what {} holds. If it is right, run the test once with {RECORD}=1",
-        file.display()
-    );
-}
-
 fn compare_every_size(mut person: Person, name: &str) {
     for size in SIZES {
         compare(&mut person, name, size);
@@ -216,6 +194,14 @@ fn a_list_without_colours_in_ascii() {
     let has_colour =
         |cell: &ratatui::buffer::Cell| cell.fg != Color::Reset || cell.bg != Color::Reset;
     assert!(!person.draw().content.iter().any(has_colour));
+}
+
+#[test]
+fn a_message_covers_the_last_lines_of_a_small_list() {
+    let mut person = Person::see_objects();
+    person.resize(60, 16);
+    person.type_key('a');
+    compare(&mut person, "message", (60, 16));
 }
 
 #[test]

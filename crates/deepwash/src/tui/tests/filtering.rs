@@ -1,7 +1,9 @@
+use deepwash_core::model::{Item, Selection, Ticks, Tool};
 use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
-use crate::tui::message::Msg;
+use super::plans::{finish, list_folders};
+use crate::tui::message::{Msg, Scanned};
 
 fn filter(person: &mut Person, text: &str) {
     person.type_key('/');
@@ -66,4 +68,26 @@ fn pasted_text_only_goes_into_the_filter() {
     person.type_key('/');
     person.app.update(Msg::Paste("shop\n".into()));
     assert_eq!(person.list().view.filter, "shop");
+}
+
+#[test]
+fn items_left_out_by_the_filters_of_the_command_are_counted_on_the_page() {
+    let mut person = Person::see_folders();
+    person.type_key('r');
+    let mut scanned = finish(list_folders(), Vec::new());
+    let hides_small = |item: &Item| item.size.known_bytes() < 500_000_000;
+    scanned.findings.plan.hide_items(hides_small);
+    let mut all_hidden = finish(list_folders(), Vec::new());
+    all_hidden.findings.plan.hide_items(|_| true);
+    for (mut scanned, expected) in [
+        (scanned, "Hidden by the filters: 4 items"),
+        (all_hidden, "Nothing here passes the filters"),
+    ] {
+        let Scanned { findings, ticks } = &mut scanned;
+        findings.selection = Selection::preselected(&findings.plan);
+        *ticks = Ticks::read(&findings.plan, &findings.selection);
+        person.app.update(Msg::ScanDone(Tool::Purge, Ok(scanned)));
+        assert!(person.look().contains(expected), "{}", person.look());
+        person.type_key('r');
+    }
 }

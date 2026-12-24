@@ -11,7 +11,7 @@ use super::plan::{
 use crate::out::words::{find_width, say_size};
 use crate::run::{EngineSummary, Findings, find_kind, is_at};
 
-const NOTHING_PASSES: &str = "Nothing here passes the filters.\n";
+pub const NOTHING_PASSES: &str = "Nothing here passes the filters.\n";
 const INDENT: &str = "        ";
 
 pub fn describe_engines(findings: &Findings, painter: Painter) -> String {

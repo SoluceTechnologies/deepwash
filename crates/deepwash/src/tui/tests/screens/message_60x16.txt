@@ -1,0 +1,16 @@
+ ≈  1 Overview  [2 Docker]  3 Purge   4 History
+ Docker                    3 items ticked, estimated 1.8 GB
+────────────────────────────────────────────────────────────
+ Docker engine 'default' at unix:///var/run/made-up.sock
+ Containers
+›[-]     3 MB  shop-api-1        running      not available
+ [x]   2.1 MB  shop-web-1          stopped           costly
+ Images
+ [x]  ~640 MB  image without a name, 0ld0ld0ld0ld
+ [ ]   ~90 MB  shop/web:1                              data
+ Named volumes
+ [ ]   480 MB  shop_data                               data
+ Nothing more was ticked. 2 may hold data that exists
+ nowhere else: tick those one by one.
+────────────────────────────────────────────────────────────
+ Space tick  Enter review  → details  ? help  q quit

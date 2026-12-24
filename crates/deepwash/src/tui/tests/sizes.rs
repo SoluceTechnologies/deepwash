@@ -49,3 +49,16 @@ fn the_cursor_stays_in_sight_in_every_height() {
         }
     }
 }
+
+#[test]
+fn the_title_never_runs_into_the_count() {
+    for width in 60..=110 {
+        for mut person in [Person::see_folders(), Person::see_objects()] {
+            person.resize(width, 24);
+            let screen = person.look();
+            let title = screen.lines().find(|line| line.contains(" ticked, "));
+            let (before, _) = title.unwrap().split_once("3 items ticked").unwrap();
+            assert!(before.ends_with("  "), "{width}: {screen}");
+        }
+    }
+}

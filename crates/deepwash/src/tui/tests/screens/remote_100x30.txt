@@ -1,4 +1,4 @@
- ≈ deepwash 2.0.0-beta.1│ Docker  containers, images and caches    3 items ticked, estimated 1.8 GB
+ ≈ deepwash VERSION     │ Docker  containers, images and caches    3 items ticked, estimated 1.8 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ REMOTE Docker engine 'production' at tcp://build.example.net:2376
 › 2 Docker       ~1.8 GB│ ! 1 message, m to read: one engine is left out: it does not answer

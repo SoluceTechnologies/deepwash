@@ -1,4 +1,4 @@
- ≈ deepwash 2.0.0-beta.1│ Docker › removing
+ ≈ deepwash VERSION     │ Docker › removing
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
 › 2 Docker       ~1.8 GB│ ████████████████░░░░░░░░ 2 of 3 done, estimated 642 MB freed, 12 s
