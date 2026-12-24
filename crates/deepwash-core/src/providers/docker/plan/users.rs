@@ -5,8 +5,7 @@ use super::draft::Draft;
 use super::names::list_some_names;
 use super::reason::Reason;
 use crate::model::DockerKind;
-use crate::providers::docker::snapshot::identifies_its_images;
-use crate::providers::docker::{ContainerInfo, InUse, Snapshot};
+use crate::providers::docker::{ContainerInfo, InUse, Snapshot, UnclearContainers};
 
 pub struct Users<'scan> {
     by_object: HashMap<&'scan str, Vec<&'scan ContainerInfo>>,
@@ -15,22 +14,20 @@ pub struct Users<'scan> {
 
 impl<'scan> Users<'scan> {
     pub fn of_images(snapshot: &'scan Snapshot) -> Self {
-        let kind = snapshot.endpoint.kind;
         let list_images = |container: &'scan ContainerInfo| {
             let mounted = container.mounted_images.known.iter();
             let mounted = mounted.filter_map(|image| image.id.as_ref());
             container.image_id.iter().chain(mounted).collect()
         };
-        Self::read(&snapshot.containers, list_images, |container| {
-            identifies_its_images(container, kind)
-        })
+        let unclear = snapshot.unclear_containers.images;
+        Self::read(&snapshot.containers, list_images, unclear)
     }
 
     pub fn of_volumes(snapshot: &'scan Snapshot) -> Self {
         Self::read(
             &snapshot.containers,
             |container| container.volumes.known.iter().collect(),
-            |container| !container.volumes.may_be_more,
+            snapshot.unclear_containers.volumes,
         )
     }
 
@@ -38,14 +35,14 @@ impl<'scan> Users<'scan> {
         Self::read(
             &snapshot.containers,
             |container| container.networks.known.iter().collect(),
-            |container| !container.networks.may_be_more,
+            snapshot.unclear_containers.networks,
         )
     }
 
     fn read(
         containers: &'scan [ContainerInfo],
         list_objects: impl Fn(&'scan ContainerInfo) -> Vec<&'scan String>,
-        says_all_it_uses: impl Fn(&ContainerInfo) -> bool,
+        unclear_containers: UnclearContainers,
     ) -> Self {
         let mut by_object: HashMap<&str, Vec<&ContainerInfo>> = HashMap::new();
         for container in containers {
@@ -55,7 +52,7 @@ impl<'scan> Users<'scan> {
         }
         Self {
             by_object,
-            are_all_known: containers.iter().all(says_all_it_uses),
+            are_all_known: unclear_containers.are_none(),
         }
     }
 

@@ -1,5 +1,5 @@
 use super::disk_usage::VolumeUses;
-use super::facts::{ContainerInfo, ImageInfo, InUse, Snapshot, VolumeInfo};
+use super::facts::{ContainerInfo, ImageInfo, InUse, Snapshot, UnclearOfEachKind, VolumeInfo};
 use super::in_use::{settle_images, settle_networks, settle_volumes};
 use super::listed::Listed;
 use super::unknowns::{describe_missing_facts, describe_unclear_uses};
@@ -25,10 +25,15 @@ impl Engine {
             .map(|container| container.info)
             .collect();
         notes.extend(describe_missing_facts(&containers));
+        let unclear_containers = UnclearOfEachKind {
+            images: images.unclear,
+            volumes: volumes.unclear,
+            networks: networks.unclear,
+        };
         for (unclear, kind) in [
-            (volumes.unclear, "volumes"),
-            (networks.unclear, "networks"),
-            (images.unclear, "images"),
+            (unclear_containers.volumes, "volumes"),
+            (unclear_containers.networks, "networks"),
+            (unclear_containers.images, "images"),
         ] {
             notes.extend(describe_unclear_uses(unclear, kind));
         }
@@ -45,6 +50,7 @@ impl Engine {
             volumes,
             networks,
             cache: usage.cache,
+            unclear_containers,
             notes,
         })
     }

@@ -1,5 +1,5 @@
 use super::describe_container::Described;
-use super::facts::{ContainerInfo, ImageInfo, NetworkInfo, VolumeInfo};
+use super::facts::{ImageInfo, NetworkInfo, VolumeInfo};
 use super::folders::VolumeFolders;
 use super::listed::Listed;
 use super::look_up::{Clarity, look_up};
@@ -80,13 +80,6 @@ pub fn settle_networks(
     let named = look_up(named, networks.len(), find, explain, cancel)?;
     name_networks(containers, &networks, &named, is_mode);
     Ok(settle(networks, &named, None))
-}
-
-pub fn identifies_its_images(container: &ContainerInfo, kind: EngineKind) -> bool {
-    let knows_its_own = container.image_id.is_some() || podman::runs_without_image(kind, container);
-    let mounted = &container.mounted_images;
-    let knows_the_mounted = mounted.known.iter().all(|image| image.id.is_some());
-    knows_its_own && knows_the_mounted && !mounted.may_be_more
 }
 
 #[cfg(test)]

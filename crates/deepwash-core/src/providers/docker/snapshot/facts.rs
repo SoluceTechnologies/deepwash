@@ -11,7 +11,27 @@ pub struct Snapshot {
     pub volumes: Vec<VolumeInfo>,
     pub networks: Vec<NetworkInfo>,
     pub cache: Option<Vec<CacheInfo>>,
+    pub unclear_containers: UnclearOfEachKind,
     pub notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UnclearOfEachKind {
+    pub images: UnclearContainers,
+    pub volumes: UnclearContainers,
+    pub networks: UnclearContainers,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UnclearContainers {
+    pub saying_too_little: usize,
+    pub naming_something_unlisted: usize,
+}
+
+impl UnclearContainers {
+    pub fn are_none(self) -> bool {
+        self.saying_too_little == 0 && self.naming_something_unlisted == 0
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -1,9 +1,8 @@
 use std::iter::once;
 
-use super::facts::InUse;
+use super::facts::{InUse, UnclearContainers};
 use super::listed::{Listed, Usable};
 use super::look_up::{Clarity, Sightings};
-use super::unknowns::UnclearContainers;
 
 pub struct Settled<Object> {
     pub objects: Vec<Object>,

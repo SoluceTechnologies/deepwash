@@ -6,7 +6,7 @@ use crate::providers::docker::endpoint::Access;
 use crate::providers::docker::plan::{DockerOpts, build};
 use crate::providers::docker::{
     CacheInfo, ContainerInfo, ContainerState, Endpoint, EngineKind, ImageInfo, InUse, NetworkInfo,
-    Snapshot, UsedNames, VolumeInfo,
+    Snapshot, UnclearContainers, UnclearOfEachKind, UsedNames, VolumeInfo,
 };
 
 pub const DEFAULTS: DockerOpts = DockerOpts {
@@ -65,8 +65,26 @@ pub fn describe_engine() -> Snapshot {
         volumes: Vec::new(),
         networks: Vec::new(),
         cache: Some(Vec::new()),
+        unclear_containers: UnclearOfEachKind::default(),
         notes: Vec::new(),
     }
+}
+
+pub fn mark_unclear_containers(snapshot: &mut Snapshot, unclear: UnclearContainers) {
+    snapshot.unclear_containers = UnclearOfEachKind {
+        images: unclear,
+        volumes: unclear,
+        networks: unclear,
+    };
+}
+
+pub fn list_unclear_containers() -> [UnclearContainers; 2] {
+    [(1, 0), (0, 1)].map(
+        |(saying_too_little, naming_something_unlisted)| UnclearContainers {
+            saying_too_little,
+            naming_something_unlisted,
+        },
+    )
 }
 
 pub fn describe_container(id: &str, state: ContainerState) -> ContainerInfo {

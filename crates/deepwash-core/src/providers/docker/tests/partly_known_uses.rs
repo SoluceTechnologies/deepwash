@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 
 use super::fake_engine::{FakeEngine, Reply};
 use super::fixtures::read_snapshot;
+use super::images::describe_image;
 use super::in_use::{describe_container, start_engine};
 use crate::model::{Item, State};
 use crate::providers::docker::plan::{DockerOpts, build};
@@ -93,4 +94,40 @@ fn a_running_container_protects_a_mounted_image_beside_a_mount_that_is_not_under
     ];
     let items = plan_containers(&start_engine(), &containers);
     assert_protected_by(&items, "image:sha256:old", "'two'");
+}
+
+#[test]
+fn a_user_that_the_engine_counts_is_not_called_unlisted_beside_an_unclear_container() {
+    let server = start_engine();
+    let mut images = ["sha256:app", "sha256:old"].map(|id| describe_image(id, &[], 1, 0));
+    images[1]["Containers"] = json!(1);
+    server.answer("/images/json", json!(images));
+    let usage = json!({ "Name": "data", "UsageData": { "RefCount": 1, "Size": 1 } });
+    let usage = json!({ "TotalCount": 1, "Items": [usage] });
+    let usage = json!({ "VolumeUsage": usage, "BuildCacheUsage": {} });
+    server.answer("/system/df", usage);
+    let gone = json!({ "Type": "volume", "Name": "gone" });
+    let changes = json!({ "ImageID": "sha256:gone", "Mounts": [gone] });
+    let items = plan_containers(&server, &[describe_user("one", "exited", &changes)]);
+    for id in ["image:sha256:old", "volume:data"] {
+        assert_protected_by(&items, id, "maybe a container in this list");
+    }
+    let clear = describe_user("one", "exited", &json!({}));
+    let items = plan_containers(&server, &[clear]);
+    for id in ["image:sha256:old", "volume:data"] {
+        assert_protected_by(&items, id, "other than the containers in this list");
+    }
+}
+
+#[test]
+fn a_source_of_settings_is_not_called_unlisted_beside_an_unclear_container() {
+    let server = start_engine();
+    let networks = json!([
+        { "Id": "net1", "Name": "settings", "ConfigOnly": true },
+        { "Id": "net2", "Name": "child", "ConfigFrom": { "Network": "settings" } }
+    ]);
+    server.answer("/networks", networks);
+    let changes = json!({ "NetworkSettings": { "Networks": { "gone": {} } } });
+    let items = plan_containers(&server, &[describe_user("one", "exited", &changes)]);
+    assert_protected_by(&items, "network:net1", "maybe a container in this list");
 }

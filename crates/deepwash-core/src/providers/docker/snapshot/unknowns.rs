@@ -1,4 +1,4 @@
-use super::facts::ContainerInfo;
+use super::facts::{ContainerInfo, UnclearContainers};
 use crate::model::Size;
 
 const NO_SIZE_OR_DATE: &str = "do not give their size or exit date";
@@ -9,18 +9,6 @@ pub fn describe_missing_facts(containers: &[ContainerInfo]) -> Option<String> {
         containers.iter().filter(misses_one).count(),
         NO_SIZE_OR_DATE,
     )
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct UnclearContainers {
-    pub saying_too_little: usize,
-    pub naming_something_unlisted: usize,
-}
-
-impl UnclearContainers {
-    pub fn are_none(self) -> bool {
-        self.saying_too_little == 0 && self.naming_something_unlisted == 0
-    }
 }
 
 pub fn describe_unclear_uses(unclear: UnclearContainers, kind: &str) -> Vec<String> {

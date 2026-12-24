@@ -158,48 +158,33 @@ fn a_network_is_recognised_by_its_name_or_its_identifier() {
     }
 }
 
-fn describe_silent_container() -> ContainerInfo {
-    ContainerInfo {
-        image_id: None,
-        volumes: UsedNames::nothing_known(),
-        networks: UsedNames::nothing_known(),
-        ..describe_container("silent", ContainerState::Exited)
+#[test]
+fn a_use_beside_a_container_that_is_not_clear_is_not_called_unlisted() {
+    for unclear in list_unclear_containers() {
+        let mut snapshot = describe_objects(InUse::Yes, Vec::new());
+        mark_unclear_containers(&mut snapshot, unclear);
+        let plan = plan(&snapshot);
+        for id in OBJECTS {
+            let reason = read_protection(find(&plan, id));
+            assert!(
+                reason.contains("maybe a container in this list"),
+                "{reason}"
+            );
+        }
     }
 }
 
 #[test]
-fn a_use_by_a_listed_container_that_is_not_clear_is_not_called_unlisted() {
-    let silent = vec![describe_silent_container()];
-    let plan = plan(&describe_objects(InUse::Yes, silent));
-    for id in OBJECTS {
-        let reason = read_protection(find(&plan, id));
-        assert!(
-            reason.contains("maybe a container in this list"),
-            "{reason}"
-        );
+fn a_container_whose_uses_are_not_clear_is_mentioned() {
+    for unclear in list_unclear_containers() {
+        let users = vec![describe_user("one", ContainerState::Exited)];
+        let mut snapshot = describe_objects(InUse::Yes, users);
+        mark_unclear_containers(&mut snapshot, unclear);
+        let plan = plan(&snapshot);
+        for id in OBJECTS {
+            assert_not_ticked(&plan, id, "its users may not all be known");
+        }
     }
-}
-
-#[test]
-fn a_container_that_does_not_say_what_it_uses_is_mentioned() {
-    let users = vec![
-        describe_user("one", ContainerState::Exited),
-        describe_silent_container(),
-    ];
-    let plan = plan(&describe_objects(InUse::Yes, users));
-    for id in OBJECTS {
-        assert_not_ticked(&plan, id, "its users may not all be known");
-    }
-}
-
-#[test]
-fn an_image_may_have_other_users_when_the_mounted_ones_are_not_all_known() {
-    let mut silent = describe_container("silent", ContainerState::Exited);
-    silent.image_id = Some("sha256:other".into());
-    silent.mounted_images.may_be_more = true;
-    let users = vec![describe_user("one", ContainerState::Exited), silent];
-    let plan = plan(&describe_objects(InUse::Yes, users));
-    assert_not_ticked(&plan, OBJECTS[0], "its users may not all be known");
 }
 
 #[test]

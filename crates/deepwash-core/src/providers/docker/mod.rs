@@ -19,7 +19,7 @@ pub use error::EndpointError;
 pub use resolve::resolve;
 pub use snapshot::{
     CacheInfo, ContainerInfo, ContainerState, ImageInfo, InUse, MountedImage, NetworkInfo,
-    Snapshot, UsedNames, VolumeInfo,
+    Snapshot, UnclearContainers, UnclearOfEachKind, UsedNames, VolumeInfo,
 };
 
 #[cfg(test)]

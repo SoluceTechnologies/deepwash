@@ -60,12 +60,7 @@ fn a_doubt_about_other_users_stays_beside_a_stopped_container() {
 #[test]
 fn another_user_is_not_called_unlisted_when_a_container_is_not_clear() {
     let mut snapshot = describe_objects(InUse::Yes, ContainerState::Exited);
-    snapshot.containers.push(ContainerInfo {
-        image_id: None,
-        volumes: UsedNames::nothing_known(),
-        networks: UsedNames::nothing_known(),
-        ..describe_container("silent", ContainerState::Exited)
-    });
+    mark_unclear_containers(&mut snapshot, list_unclear_containers()[0]);
     let plan = plan(&snapshot);
     for id in OBJECTS {
         let reason = read_protection(find(&plan, id));

@@ -26,15 +26,11 @@ pub enum Reason {
     UsedByActiveContainer { name: String, state: &'static str },
     #[error("something other than the containers in this list uses it")]
     UsedByUnlisted,
-    #[error(
-        "something uses it, maybe a container in this list that does not say everything that it uses"
-    )]
+    #[error("something uses it, maybe a container in this list whose uses are not all clear")]
     UsedByUnclear,
     #[error("containers use it and must go first: {0}")]
     UsedByContainers(String),
-    #[error(
-        "some containers do not say everything that they use, so its users may not all be known"
-    )]
+    #[error("it is not clear what some containers use, so its users may not all be known")]
     MayHaveOtherUsers,
     #[error("the engine does not say whether something uses it")]
     UseUnknown,
