@@ -1,17 +1,22 @@
 use std::collections::HashSet;
 use std::env;
-use std::path::Path;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
 use tempfile::TempDir;
 
-use super::{RunningProgram, RunningPrograms};
-use crate::platform::resolve_path;
-use crate::safety::tests::fixtures::link_to_folder;
+use super::{RunningProgram, RunningPrograms, list_places};
+use crate::platform::{normalize_for_comparison, resolve_path};
+use crate::safety::tests::fixtures::report_not_run;
 
 const STARTED_INSIDE: &str = "DEEPWASH_TEST_STARTED_INSIDE";
 const NAME_OF_TEST_STARTED_INSIDE: &str =
     "platform::running_programs::tests::deepwash_and_the_programs_that_wait_for_it_do_not_count";
+const WAITS_FOR_INPUT: &str = "DEEPWASH_TEST_WAITS_FOR_INPUT";
+const NAME_OF_TEST_THAT_WAITS: &str =
+    "platform::running_programs::tests::a_copy_of_the_tests_waits_for_its_input_to_end";
 
 fn start_waiting_program(folder: &Path) -> Child {
     Command::new(if cfg!(windows) { "cmd" } else { "cat" })
@@ -27,8 +32,10 @@ fn a_program_started_through_a_link_is_found_in_the_real_folder() {
     let sandbox = TempDir::new().unwrap();
     let real = resolve_path(sandbox.path()).unwrap().join("real");
     let link = sandbox.path().join("link");
-    std::fs::create_dir_all(real.join("inside")).unwrap();
-    link_to_folder(&real, &link);
+    fs::create_dir_all(real.join("inside")).unwrap();
+    if !try_to_link_folder(&real, &link) {
+        return;
+    }
     let mut program = start_waiting_program(&link.join("inside"));
     let programs = RunningPrograms::read().unwrap();
     program.kill().unwrap();
@@ -37,12 +44,117 @@ fn a_program_started_through_a_link_is_found_in_the_real_folder() {
 }
 
 #[test]
+fn a_program_whose_file_was_started_through_a_link_is_found_in_the_real_folder() {
+    let sandbox = TempDir::new().unwrap();
+    let real = resolve_path(sandbox.path()).unwrap().join("real");
+    let elsewhere = resolve_path(sandbox.path()).unwrap().join("elsewhere");
+    let link = sandbox.path().join("link");
+    fs::create_dir(&real).unwrap();
+    fs::create_dir(&elsewhere).unwrap();
+    let file_name = format!("waiting{}", env::consts::EXE_SUFFIX);
+    fs::copy(env::current_exe().unwrap(), real.join(&file_name)).unwrap();
+    if !try_to_link_folder(&real, &link) {
+        return;
+    }
+    let mut program = start_copy_that_waits(&link.join(&file_name), &elsewhere);
+    let programs = RunningPrograms::read().unwrap();
+    program.kill().unwrap();
+    program.wait().unwrap();
+    assert!(programs.find_inside(&real).is_some());
+}
+
+#[test]
+fn a_copy_of_the_tests_waits_for_its_input_to_end() {
+    if env::var_os(WAITS_FOR_INPUT).is_some() {
+        io::copy(&mut io::stdin(), &mut io::sink()).unwrap();
+    }
+}
+
+fn start_copy_that_waits(file: &Path, working_folder: &Path) -> Child {
+    let mut command = Command::new(file);
+    command
+        .args(["--exact", NAME_OF_TEST_THAT_WAITS, "--nocapture"])
+        .current_dir(working_folder)
+        .env(WAITS_FOR_INPUT, "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null());
+    loop {
+        match command.spawn() {
+            Err(error) if error.kind() == io::ErrorKind::ExecutableFileBusy => {}
+            started => return started.unwrap(),
+        }
+    }
+}
+
+fn try_to_link_folder(target: &Path, link: &Path) -> bool {
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(target, link);
+    #[cfg(windows)]
+    let made = std::os::windows::fs::symlink_dir(target, link);
+    if let Err(error) = &made {
+        report_not_run(&format!("this system refuses to make a link: {error}"));
+    }
+    made.is_ok()
+}
+
+fn list_resolved_places(working_folder: &str, file: &str) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let mut asked = Vec::new();
+    let places = list_places(
+        Some(Path::new(working_folder)),
+        Some(Path::new(file)),
+        &mut |path| {
+            asked.push(path.to_path_buf());
+            Some(Path::new("real").join(asked.len().to_string()))
+        },
+    );
+    (places, asked)
+}
+
+fn normalize(paths: &[&str]) -> Vec<PathBuf> {
+    let paths = paths.iter().map(Path::new);
+    paths.map(normalize_for_comparison).collect()
+}
+
+#[test]
+fn the_folder_and_the_file_of_a_program_are_kept_as_given_and_resolved() {
+    let (places, _) = list_resolved_places("folder", "file");
+    let real_folder = Path::new("real").join("1");
+    let real_file = Path::new("real").join("2");
+    let expected = [
+        Path::new("folder"),
+        &real_folder,
+        Path::new("file"),
+        &real_file,
+    ];
+    assert_eq!(places, expected.map(normalize_for_comparison));
+}
+
+#[test]
+fn a_path_on_a_server_is_kept_and_not_resolved() {
+    for on_a_server in [
+        r"\\server\share\tool.exe",
+        "//server/share/tool.exe",
+        r"\\?\UNC\server\share\tool.exe",
+    ] {
+        let (places, asked) = list_resolved_places(on_a_server, on_a_server);
+        assert!(asked.is_empty(), "{on_a_server}");
+        assert_eq!(places, normalize(&[on_a_server, on_a_server]));
+    }
+}
+
+#[test]
+fn a_verbatim_path_of_a_local_disk_is_resolved() {
+    let (_, asked) = list_resolved_places(r"\\?\C:\project", r"C:\project\tool.exe");
+    assert_eq!(asked.len(), 2);
+}
+
+#[test]
 fn a_program_is_found_by_its_working_folder() {
     let sandbox = TempDir::new().unwrap();
     let used = resolve_path(sandbox.path()).unwrap().join("used");
     let idle = resolve_path(sandbox.path()).unwrap().join("use");
-    std::fs::create_dir_all(used.join("inside")).unwrap();
-    std::fs::create_dir(&idle).unwrap();
+    fs::create_dir_all(used.join("inside")).unwrap();
+    fs::create_dir(&idle).unwrap();
     let mut program = start_waiting_program(&used.join("inside"));
     let programs = RunningPrograms::read().unwrap();
     program.kill().unwrap();

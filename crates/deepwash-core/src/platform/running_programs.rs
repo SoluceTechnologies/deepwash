@@ -35,6 +35,16 @@ impl RunningPrograms {
         let own_process = system.process(own_id)?;
         own_process.cwd().or(own_process.exe())?;
         let waiting_for_us = list_with_ancestors(&system, own_id);
+        let mut real_paths = HashMap::new();
+        let mut resolve_once = |path: &Path| {
+            if !cfg!(windows) {
+                return None;
+            }
+            let real_path = real_paths
+                .entry(path.to_path_buf())
+                .or_insert_with(|| resolve_path(path).ok());
+            real_path.clone()
+        };
         let programs = system
             .processes()
             .iter()
@@ -44,7 +54,7 @@ impl RunningPrograms {
                 parent_id: process.parent().map(Pid::as_u32),
                 start_time: process.start_time(),
                 name: clean_text(process.name()),
-                normalized_places: list_places(process.cwd(), process.exe()),
+                normalized_places: list_places(process.cwd(), process.exe(), &mut resolve_once),
             })
             .collect();
         Some(Self {
@@ -108,15 +118,28 @@ impl RunningPrograms {
     }
 }
 
-fn list_places(working_folder: Option<&Path>, file: Option<&Path>) -> Vec<PathBuf> {
-    let real_folder = working_folder
-        .filter(|_| cfg!(windows))
-        .and_then(|folder| resolve_path(folder).ok());
-    [working_folder, real_folder.as_deref(), file]
-        .into_iter()
-        .flatten()
-        .map(normalize_for_comparison)
-        .collect()
+fn list_places(
+    working_folder: Option<&Path>,
+    file: Option<&Path>,
+    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+) -> Vec<PathBuf> {
+    let mut places = Vec::new();
+    for given in [working_folder, file].into_iter().flatten() {
+        places.push(normalize_for_comparison(given));
+        if is_on_a_server(given) {
+            continue;
+        }
+        if let Some(real) = resolve(given) {
+            places.push(normalize_for_comparison(&real));
+        }
+    }
+    places
+}
+
+fn is_on_a_server(path: &Path) -> bool {
+    let spelling = path.to_string_lossy().replace('/', r"\").to_lowercase();
+    let is_verbatim_and_local = spelling.starts_with(r"\\?\") && !spelling.starts_with(r"\\?\unc\");
+    spelling.starts_with(r"\\") && !is_verbatim_and_local
 }
 
 fn list_with_ancestors(system: &System, id: Pid) -> HashSet<Pid> {

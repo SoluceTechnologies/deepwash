@@ -154,7 +154,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - On Windows every small file outside package stores enters the hard-link tables, because listings give no link count. Measuring several million files at once uses more memory than the budget: about 270 MB for 3 million, estimated and not measured.
 - On Windows the journal is as private as `%LOCALAPPDATA%`, since Deepwash does not change rights there.
 - On Windows the gate refuses a network share unless it holds the home folder: it may be another name of a local disk.
-- On Windows the system gives the working folder of a program as it was typed, through a junction or with a short name, so the real folder is compared as well.
+- On Windows the system gives the working folder and the file of a program as they were typed, through a junction or with a short name, so the real paths are compared as well. A path on a server (`\\server\...`) is not resolved: a share that no longer answers would block the scan.
 - On Windows a volume mounted in a folder looks like a junction. The mount table lists it, and the walk also reads where each junction leads, so an item that holds one is refused.
 - Common traps: junctions on Windows are links; macOS and Windows ignore letter case; macOS privacy settings can hide a folder; bind mounts on Linux keep the same device; file names may not be valid Unicode.
 - On Windows the totals of `deepwash-bench` are file lengths, not allocated bytes, and a hard-linked file counts once per name.
