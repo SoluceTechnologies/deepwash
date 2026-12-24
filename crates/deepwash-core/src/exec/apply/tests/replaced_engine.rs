@@ -3,7 +3,6 @@ use serde_json::json;
 use super::connected_fixtures::Connected;
 use super::fake_engine::{FakeEngine, describe_object, list_objects};
 use crate::exec::EngineError;
-use crate::journal::Outcome;
 use crate::model::DockerKind::{self, BuildCache, Container, Image, Network, Volume};
 use crate::model::{CancelToken, State, Target};
 
@@ -126,6 +125,8 @@ fn a_link_that_moves_to_another_engine_never_reaches_it() {
     use std::fs;
     use std::os::unix::fs::symlink;
     use std::path::Path;
+
+    use crate::journal::Outcome;
 
     let mut connected = Connected::new();
     let other = Connected::new();
