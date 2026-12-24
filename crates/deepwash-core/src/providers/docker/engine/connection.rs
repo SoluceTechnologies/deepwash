@@ -84,6 +84,10 @@ impl Engine {
         self.endpoint.kind == EngineKind::Docker && !self.speaks_at_least(&OLDEST_SUPPORTED)
     }
 
+    pub(crate) fn longest_cache_removal(&self) -> Duration {
+        self.limits.listing + self.limits.cache_removal
+    }
+
     pub(in crate::providers::docker) fn speaks_at_least(&self, version: &ClientVersion) -> bool {
         self.client.client_version() >= *version
     }

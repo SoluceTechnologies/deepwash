@@ -11,10 +11,11 @@ use crate::units::{format_size, has_reached_age};
 const SECTION: &str = "Containers";
 const VOLUMES: &str = "Uses the volumes";
 
-pub fn draft_containers(snapshot: &Snapshot, now: SystemTime, options: &DockerOpts) -> Vec<Draft> {
+pub fn draft_containers(snapshot: &Snapshot, options: &DockerOpts) -> Vec<Draft> {
+    let engine_time = snapshot.engine_time;
     let containers = snapshot.containers.iter();
     containers
-        .map(|container| draft_container(container, now, options))
+        .map(|container| draft_container(container, engine_time, options))
         .collect()
 }
 
@@ -35,7 +36,11 @@ fn has_ended(state: ContainerState) -> bool {
     matches!(state, ContainerState::Exited | ContainerState::Dead)
 }
 
-fn draft_container(container: &ContainerInfo, now: SystemTime, options: &DockerOpts) -> Draft {
+fn draft_container(
+    container: &ContainerInfo,
+    engine_time: Option<SystemTime>,
+    options: &DockerOpts,
+) -> Draft {
     let name = container.name.clone();
     let mut draft = Draft::new(DockerKind::Container, &container.id, SECTION, name);
     draft.details = list_details(container);
@@ -47,7 +52,9 @@ fn draft_container(container: &ContainerInfo, now: SystemTime, options: &DockerO
         ContainerState::Created => vec![Reason::NeverStarted],
         ContainerState::Dead => vec![Reason::HalfRemoved],
         ContainerState::Unknown => vec![Reason::StateUnknown],
-        ContainerState::Exited => list_doubts_from_exit(container, now, options.stopped_days),
+        ContainerState::Exited => {
+            list_doubts_from_exit(container, engine_time, options.stopped_days)
+        }
         ContainerState::Running
         | ContainerState::Paused
         | ContainerState::Restarting
@@ -74,16 +81,17 @@ fn describe_consent(container: &ContainerInfo, takes_everything: bool) -> Contai
 
 fn list_doubts_from_exit(
     container: &ContainerInfo,
-    now: SystemTime,
+    engine_time: Option<SystemTime>,
     stopped_days: u32,
 ) -> Vec<Reason> {
-    let from_date = match container.finished_at {
-        None => Some(Reason::ExitDateUnknown),
-        Some(date) if date > now => Some(Reason::ExitDateInTheFuture),
-        Some(date) if !has_reached_age(date, now, stopped_days) => {
+    let from_date = match (container.finished_at, engine_time) {
+        (None, _) => Some(Reason::ExitDateUnknown),
+        (Some(_), None) => Some(Reason::EngineTimeUnknown),
+        (Some(date), Some(now)) if date > now => Some(Reason::ExitDateInTheFuture),
+        (Some(date), Some(now)) if !has_reached_age(date, now, stopped_days) => {
             Some(Reason::StoppedRecently(stopped_days))
         }
-        Some(_) => None,
+        (Some(_), Some(_)) => None,
     };
     let is_size_unknown = container.writable_bytes == Size::Unknown;
     let from_size = is_size_unknown.then_some(Reason::OwnFilesUnknown);

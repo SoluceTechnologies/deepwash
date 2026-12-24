@@ -1,4 +1,4 @@
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
@@ -133,7 +133,7 @@ impl Connected {
             cache_days: 7,
             all,
         };
-        self.workshop.plan = build(&snapshot, SystemTime::now(), &options);
+        self.workshop.plan = build(&snapshot, &options);
     }
 
     pub fn identify(&self, kind_and_object: &str) -> String {

@@ -11,11 +11,19 @@ const SECTION: &str = "Build cache";
 const OLDER: &str = "older";
 const NEWER: &str = "newer";
 const EVERY_RECORD: &str = "every unused record, including those made after this scan";
+const NO_KNOWN_AGE: &str = "unused records, whose age cannot be told";
 const EVERY_AGE: Duration = Duration::ZERO;
 const FREES_NOTHING: Size = Size::Exact(0);
 
-pub fn draft_cache(records: &[CacheInfo], now: SystemTime, cache_days: u32) -> Vec<Draft> {
+pub fn draft_cache(
+    records: &[CacheInfo],
+    engine_time: Option<SystemTime>,
+    cache_days: u32,
+) -> Vec<Draft> {
     let unused = records.iter().filter(|record| !record.in_use);
+    let Some(now) = engine_time else {
+        return draft_without_ages(&unused.collect::<Vec<_>>());
+    };
     let (gone_with_the_older, newer): (Vec<&CacheInfo>, Vec<&CacheInfo>) =
         unused.partition(|record| goes_with_the_older(record, now, cache_days));
     let is_old = |record: &&CacheInfo| is_surely_old(record, now, cache_days);
@@ -31,6 +39,16 @@ pub fn draft_cache(records: &[CacheInfo], now: SystemTime, cache_days: u32) -> V
         newer
     });
     [older].into_iter().chain(newer).collect()
+}
+
+fn draft_without_ages(records: &[&CacheInfo]) -> Vec<Draft> {
+    if records.is_empty() {
+        return Vec::new();
+    }
+    let mut draft = draft_row(OLDER, NO_KNOWN_AGE.into(), records);
+    draft.protection = Some(Reason::EngineTimeUnknown);
+    draft.risk = Risk::Costly;
+    vec![draft]
 }
 
 fn goes_with_the_older(record: &CacheInfo, now: SystemTime, days: u32) -> bool {

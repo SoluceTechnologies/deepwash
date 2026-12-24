@@ -1,5 +1,3 @@
-use std::time::SystemTime;
-
 use serde_json::{Value, json};
 
 use super::fake_engine::{FakeEngine, Reply};
@@ -32,7 +30,7 @@ fn plan_containers(server: &FakeEngine, containers: &[Value]) -> Vec<Item> {
         );
     }
     let snapshot = read_snapshot(server).unwrap();
-    build(&snapshot, SystemTime::now(), &OPTIONS).items
+    build(&snapshot, &OPTIONS).items
 }
 
 fn assert_protected_by(items: &[Item], beginning: &str, container: &str) {

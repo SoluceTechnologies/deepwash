@@ -119,10 +119,7 @@ impl FakeEngine {
 
     fn describe_empty_docker(&self, api_version: &str) {
         self.describe_version(api_version);
-        self.answer(
-            "/info",
-            json!({ "ID": "made-up-identifier", "SystemTime": write_present_time() }),
-        );
+        self.tell_time(&write_present_time());
         self.answer("/images/json", json!([]));
         self.answer("/images/json?dangling", json!([]));
         self.answer("/volumes", json!({ "Volumes": [], "Warnings": null }));
@@ -132,6 +129,16 @@ impl FakeEngine {
             "/system/df",
             json!({ "VolumeUsage": {}, "BuildCacheUsage": {} }),
         );
+    }
+
+    pub fn identify(&self, identifier: &str) {
+        let info = json!({ "ID": identifier, "SystemTime": write_present_time() });
+        self.answer("/info", info);
+    }
+
+    pub fn tell_time(&self, written: &str) {
+        let info = json!({ "ID": "made-up-identifier", "SystemTime": written });
+        self.answer("/info", info);
     }
 
     pub fn answer(&self, path: &str, content: Value) {

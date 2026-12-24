@@ -24,6 +24,7 @@ impl Engine {
     pub fn snapshot(&self, cancel: &CancelToken) -> Result<Snapshot, EngineError> {
         let mut notes = Vec::new();
         let found = self.read_objects(Depth::Everything, &mut notes, cancel)?;
+        let engine_time = self.note_engine_time(&mut notes, cancel)?;
         notes.extend(describe_missing_facts(&found.containers));
         let unclear_containers = UnclearOfEachKind {
             images: found.images.unclear,
@@ -45,6 +46,7 @@ impl Engine {
         }
         Ok(Snapshot {
             endpoint: self.endpoint.clone(),
+            engine_time,
             containers: found.containers,
             images,
             volumes: found.volumes.objects,

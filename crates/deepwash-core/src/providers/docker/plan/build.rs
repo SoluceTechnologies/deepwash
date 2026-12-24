@@ -1,5 +1,3 @@
-use std::time::SystemTime;
-
 use super::cache::draft_cache;
 use super::containers::draft_containers;
 use super::images::draft_images;
@@ -17,16 +15,17 @@ pub struct DockerOpts {
     pub all: bool,
 }
 
-pub fn build(snapshot: &Snapshot, now: SystemTime, options: &DockerOpts) -> Plan {
+pub fn build(snapshot: &Snapshot, options: &DockerOpts) -> Plan {
     let engine = &snapshot.endpoint;
     let has_cache = podman::has_build_cache(engine.kind);
     let cache = snapshot.cache.as_ref().filter(|_| has_cache);
     let records = cache.map_or(&[][..], Vec::as_slice);
-    let mut drafts = draft_containers(snapshot, now, options);
+    let mut drafts = draft_containers(snapshot, options);
     drafts.extend(draft_images(snapshot));
     drafts.extend(draft_networks(snapshot));
     drafts.extend(draft_volumes(snapshot));
-    drafts.extend(draft_cache(records, now, options.cache_days));
+    let engine_time = snapshot.engine_time;
+    drafts.extend(draft_cache(records, engine_time, options.cache_days));
     let mut notes = snapshot.notes.clone();
     if !has_cache {
         notes.push(NO_CACHE.into());

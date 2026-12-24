@@ -1,5 +1,4 @@
 use std::env::consts::OS;
-use std::time::SystemTime;
 
 use deepwash_core::exec::EngineError;
 use deepwash_core::model::{CancelToken, Plan};
@@ -87,7 +86,7 @@ impl EngineScan<'_, '_> {
                 return Ok(false);
             }
         };
-        let mut found = build(&snapshot, SystemTime::now(), &self.search.options);
+        let mut found = build(&snapshot, &self.search.options);
         put_kinds_in_order(&mut found.items);
         if engine.is_older_than_supported() {
             found.notes.push(format!(

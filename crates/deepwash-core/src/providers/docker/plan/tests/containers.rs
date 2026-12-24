@@ -87,7 +87,7 @@ fn the_limit_comes_from_the_options() {
             stopped_days,
             ..DEFAULTS
         };
-        let ticked = list_ticked(&build(&snapshot, now(), &options)).len();
+        let ticked = list_ticked(&build(&snapshot, &options)).len();
         assert_eq!(ticked, expected, "{stopped_days}");
     }
 }
@@ -128,6 +128,24 @@ fn a_date_that_proves_nothing_does_not_tick() {
         |container| container.finished_at = tomorrow,
         "in the future",
     );
+}
+
+#[test]
+fn without_the_time_of_the_engine_no_container_is_old_enough() {
+    let snapshot = Snapshot {
+        engine_time: None,
+        containers: vec![describe_container("one", ContainerState::Exited)],
+        ..describe_engine()
+    };
+    for stopped_days in [0, 7] {
+        let options = DockerOpts {
+            stopped_days,
+            ..DEFAULTS
+        };
+        let plan = build(&snapshot, &options);
+        assert_not_ticked(&plan, ID, "does not say its time");
+        assert_eq!(find(&plan, ID).risk, Risk::Data);
+    }
 }
 
 #[test]

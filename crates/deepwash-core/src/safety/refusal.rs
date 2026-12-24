@@ -157,7 +157,7 @@ pub enum Refusal {
     )]
     UnexpectedState { label: String },
     #[error(
-        "the age of the build cache '{}' cannot be told, maybe because the clock was changed, so it was left alone. Scan again",
+        "the age of the build cache '{}' cannot be told, because the engine does not say its time or its clock was changed, so it was left alone. Scan again",
         clean(.label)
     )]
     CacheAgeUnknown { label: String },

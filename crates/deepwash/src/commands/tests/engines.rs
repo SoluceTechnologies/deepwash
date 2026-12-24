@@ -26,7 +26,7 @@ impl TwoEngines {
     fn start() -> Self {
         let start = |identifier: &str| {
             let engine = Stock::usual().serve();
-            engine.answer("/info", json!({ "ID": identifier }));
+            engine.identify(identifier);
             engine
         };
         Self {
@@ -284,7 +284,7 @@ fn two_ways_to_one_engine_are_one_section() {
         return;
     }
     let engines = TwoEngines::start();
-    engines.second.answer("/info", json!({ "ID": "one" }));
+    engines.second.identify("one");
     let shown = engines.talk(&[], None).unwrap().results;
     assert_eq!(shown.matches("Docker engine").count(), 1, "{shown}");
 }

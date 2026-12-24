@@ -143,7 +143,7 @@ fn a_last_use_in_the_future_is_newer() {
         ..DEFAULTS
     };
     let snapshot = describe_cache(vec![describe_record("old", 30), future]);
-    let plan = build(&snapshot, now(), &options);
+    let plan = build(&snapshot, &options);
     assert_eq!(list_ids(&plan), [OLDER]);
     assert!(list_ticked(&plan).is_empty());
     let limit = read_limit(find(&plan, OLDER));
@@ -158,7 +158,7 @@ fn the_age_comes_from_the_options() {
         ..DEFAULTS
     };
     let records = vec![describe_record("a", 30), describe_record("b", 29)];
-    let plan = build(&describe_cache(records), now(), &options);
+    let plan = build(&describe_cache(records), &options);
     assert_eq!(list_ids(&plan), [OLDER, NEWER]);
     assert_eq!(read_limit(find(&plan, OLDER)), describe_limit(30));
 }
@@ -168,8 +168,38 @@ fn a_new_scan_moves_the_limit_and_drops_the_tick() {
     let snapshot = describe_cache(vec![describe_record("a", 30)]);
     let selection = Selection::preselected(&plan(&snapshot));
     assert!(selection.holds(find(&plan(&snapshot), OLDER)));
-    let later = build(&snapshot, now() + ONE_DAY, &DEFAULTS);
+    let later = Snapshot {
+        engine_time: Some(now() + ONE_DAY),
+        ..snapshot
+    };
+    let later = plan(&later);
     assert!(!selection.holds(find(&later, OLDER)));
+}
+
+#[test]
+fn without_the_time_of_the_engine_no_record_can_go() {
+    let snapshot = Snapshot {
+        engine_time: None,
+        ..describe_cache(vec![describe_record("a", 30), describe_record("b", 1)])
+    };
+    for cache_days in [0, 7] {
+        let options = DockerOpts {
+            cache_days,
+            ..DEFAULTS
+        };
+        let plan = build(&snapshot, &options);
+        assert_eq!(list_ids(&plan), [OLDER]);
+        let item = find(&plan, OLDER);
+        assert!(read_protection(item).contains("does not say its time"));
+        assert_eq!((read_limit(item), item.preselected), (None, false));
+        assert_eq!(item.label, "unused records, whose age cannot be told");
+        assert_eq!(item.size, Size::Estimated(20));
+    }
+    let empty = Snapshot {
+        engine_time: None,
+        ..describe_cache(Vec::new())
+    };
+    assert!(plan(&empty).items.is_empty());
 }
 
 #[test]

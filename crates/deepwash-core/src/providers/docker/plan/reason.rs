@@ -20,6 +20,8 @@ pub enum Reason {
     ExitDateUnknown,
     #[error("its exit date is in the future, so its age is not known")]
     ExitDateInTheFuture,
+    #[error("the engine does not say its time, so no age can be told")]
+    EngineTimeUnknown,
     #[error("the engine does not say how large its own files are, and they would be lost")]
     OwnFilesUnknown,
     #[error("container '{name}' uses it and is {state}")]

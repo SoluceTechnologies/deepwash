@@ -8,6 +8,7 @@ use crate::model::{
     CacheAge, CacheLimit, CancelToken, ContainerConsent, DockerKind, InUse, Item, Plan, Size,
     Target,
 };
+use crate::providers::docker::plan::tests::fixtures::now;
 use crate::safety::tests::fixtures::{SHOWN_RUN, describe_engine_object};
 use crate::safety::{Cleared, ForcePermit, LiveState};
 use crate::units::format_date;
@@ -15,7 +16,6 @@ use crate::units::format_date;
 pub const TAGGED_IMAGE: &str = "sha256:1";
 pub const CREATED: &str = "2026-01-01T10:00:00Z";
 const ADDRESS: &str = "local";
-const HALF_A_MINUTE: Duration = Duration::from_secs(30);
 pub const PANICKING: &str = "makes the engine panic";
 
 #[derive(Default)]
@@ -25,6 +25,7 @@ pub struct FakeEngine {
     pub refused: Vec<String>,
     pub failures: HashMap<String, EngineError>,
     pub gone: Vec<String>,
+    pub hides_its_time: bool,
     pub keeps_untagged_images: bool,
     pub image_of_name: HashMap<String, String>,
     pub new_tags: Vec<String>,
@@ -73,7 +74,10 @@ impl FakeEngine {
     pub fn list_removals(&self) -> Vec<String> {
         let mut calls = self.list_calls();
         let is_question = |call: &String| {
-            call == "uses" || call.starts_with("find ") || call.starts_with("state ")
+            call == "uses"
+                || call == "time"
+                || call.starts_with("find ")
+                || call.starts_with("state ")
         };
         calls.retain(|call| !is_question(call));
         calls
@@ -83,6 +87,11 @@ impl FakeEngine {
 impl EngineOps for FakeEngine {
     fn address(&self) -> &str {
         self.address.as_deref().unwrap_or(ADDRESS)
+    }
+
+    fn read_time(&self) -> Result<Option<SystemTime>, EngineError> {
+        self.calls.borrow_mut().push("time".into());
+        Ok((!self.hides_its_time).then_some(now()))
     }
 
     fn container_state(&self, id: &str) -> Result<LiveState, EngineError> {
@@ -166,8 +175,8 @@ impl EngineOps for FakeEngine {
         let records = match unused_for {
             CacheAge::EveryAge => "every unused record".into(),
             CacheAge::SecondsOrMore(seconds) => {
-                let last_use = SystemTime::now() - Duration::from_secs(seconds.get());
-                format!("unused since {}", format_date(last_use + HALF_A_MINUTE))
+                let last_use = now() - Duration::from_secs(seconds.get());
+                format!("unused since {}", format_date(last_use))
             }
         };
         self.answer("cache", &records)?;

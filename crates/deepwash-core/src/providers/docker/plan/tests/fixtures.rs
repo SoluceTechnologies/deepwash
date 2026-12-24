@@ -60,6 +60,7 @@ pub fn describe_endpoint(name: &str) -> Endpoint {
 pub fn describe_engine() -> Snapshot {
     Snapshot {
         endpoint: describe_endpoint("default"),
+        engine_time: Some(now()),
         containers: Vec::new(),
         images: Vec::new(),
         volumes: Vec::new(),
@@ -161,7 +162,7 @@ pub fn describe_record(id: &str, days: u64) -> CacheInfo {
 }
 
 pub fn plan(snapshot: &Snapshot) -> Plan {
-    build(snapshot, now(), &DEFAULTS)
+    build(snapshot, &DEFAULTS)
 }
 
 pub fn plan_containers(containers: Vec<ContainerInfo>) -> Plan {

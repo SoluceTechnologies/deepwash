@@ -10,7 +10,7 @@ fn read_consent(container: ContainerInfo, options: &DockerOpts) -> Option<Contai
         containers: vec![container],
         ..describe_engine()
     };
-    match &find(&build(&snapshot, now(), options), ID).target {
+    match &find(&build(&snapshot, options), ID).target {
         Target::Docker { consent, .. } => *consent,
         Target::Path { .. } => None,
     }
@@ -66,7 +66,7 @@ fn only_containers_carry_a_consent() {
         cache: Some(vec![describe_record("a", 30)]),
         ..describe_engine()
     };
-    let plan = build(&snapshot, now(), &EVERYTHING);
+    let plan = build(&snapshot, &EVERYTHING);
     assert_eq!(plan.items.len(), 4);
     for item in &plan.items {
         assert!(

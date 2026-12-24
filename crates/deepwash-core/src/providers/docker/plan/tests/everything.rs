@@ -33,7 +33,7 @@ fn describe_full_engine() -> Snapshot {
 }
 
 fn plan_everything() -> Plan {
-    build(&describe_full_engine(), now(), &EVERYTHING)
+    build(&describe_full_engine(), &EVERYTHING)
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn all_keeps_the_order_of_removal() {
 #[test]
 fn an_empty_engine_gives_an_empty_plan() {
     for options in [DEFAULTS, EVERYTHING] {
-        assert_eq!(build(&describe_engine(), now(), &options), Plan::default());
+        assert_eq!(build(&describe_engine(), &options), Plan::default());
     }
 }
 

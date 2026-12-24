@@ -1,8 +1,6 @@
-use std::time::SystemTime;
-
 use super::image::{ShownImage, remove_image};
 use super::{EngineError, EngineOps};
-use crate::model::{DockerKind, Size, Target};
+use crate::model::{CacheAge, CacheLimit, DockerKind, Size, Target};
 use crate::safety::{Cleared, Refusal};
 use crate::sanitize::clean_text;
 
@@ -77,13 +75,26 @@ pub fn remove_object(
             engine.remove_volume(&cleared).map_err(explain)?;
         }
         DockerKind::BuildCache => {
+            let age = match cache_limit {
+                Some(limit) => count_age(engine, *limit)?,
+                None => None,
+            };
             let label = id.clone();
-            let age = cache_limit.and_then(|limit| limit.count_age(SystemTime::now()));
             let unused_for = age.ok_or(Refusal::CacheAgeUnknown { label })?;
             return Ok(Some(engine.prune_cache(&cleared, unused_for)?));
         }
     }
     Ok(None)
+}
+
+fn count_age(engine: &dyn EngineOps, limit: CacheLimit) -> Result<Option<CacheAge>, EngineError> {
+    match limit {
+        CacheLimit::EveryUnusedRecord => Ok(Some(CacheAge::EveryAge)),
+        CacheLimit::UnusedSince { .. } => {
+            let engine_time = engine.read_time()?;
+            Ok(engine_time.and_then(|now| limit.count_age(now)))
+        }
+    }
 }
 
 fn check_same_volume(

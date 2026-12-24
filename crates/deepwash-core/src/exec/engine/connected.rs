@@ -4,6 +4,7 @@
 )]
 
 use std::collections::HashMap;
+use std::time::{Duration, SystemTime};
 
 use bollard::models::BuildPruneResponse;
 use bollard::query_parameters::{
@@ -20,6 +21,10 @@ use crate::safety::{Cleared, ForcePermit, LiveState};
 impl EngineOps for Engine {
     fn address(&self) -> &str {
         &self.endpoint().host
+    }
+
+    fn read_time(&self) -> Result<Option<SystemTime>, EngineError> {
+        self.read_engine_time(&CancelToken::new())
     }
 
     fn container_state(&self, id: &str) -> Result<LiveState, EngineError> {
@@ -101,7 +106,7 @@ impl EngineOps for Engine {
         }
         let options = PruneBuildOptions {
             all: Some(true),
-            filters: write_age(unused_for),
+            filters: write_age(unused_for, self.longest_cache_removal()),
             ..PruneBuildOptions::default()
         };
         let answer = self.request_change(Change::BuildCache, async |client| {
@@ -123,13 +128,16 @@ fn request_container_removal(engine: &Engine, id: &str, force: bool) -> Result<(
     })
 }
 
-fn write_age(unused_for: CacheAge) -> Option<HashMap<String, Vec<String>>> {
+fn write_age(unused_for: CacheAge, margin: Duration) -> Option<HashMap<String, Vec<String>>> {
     match unused_for {
         CacheAge::EveryAge => None,
-        CacheAge::SecondsOrMore(seconds) => Some(HashMap::from([(
-            "until".into(),
-            vec![format!("{seconds}s")],
-        )])),
+        CacheAge::SecondsOrMore(seconds) => {
+            let seconds = seconds.get().saturating_add(margin.as_secs());
+            Some(HashMap::from([(
+                "until".into(),
+                vec![format!("{seconds}s")],
+            )]))
+        }
     }
 }
 

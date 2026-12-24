@@ -4,6 +4,7 @@ mod blockers;
 mod cancelling;
 mod choice;
 mod connected;
+mod connected_cache;
 mod connected_changes;
 mod connected_fixtures;
 mod consent;
