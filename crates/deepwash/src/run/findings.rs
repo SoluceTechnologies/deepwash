@@ -20,7 +20,6 @@ pub struct ItemResult {
 pub struct Findings {
     pub warnings: Vec<String>,
     pub plan: Plan,
-    pub hidden_count: usize,
     pub excluded_ids: Vec<String>,
     pub selection: Selection,
     pub refused_choices: Vec<RefusedChoice>,

@@ -1,6 +1,6 @@
 use std::time::SystemTime;
 
-use deepwash_core::model::{Item, Size, State};
+use deepwash_core::model::{Item, State, add_sizes};
 use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
@@ -115,8 +115,8 @@ fn describe_totals(findings: &Findings) -> String {
         let count = say_count(unavailable.len(), "item");
         text.push_str(&format!("Not available: {count}\n"));
     }
-    if findings.hidden_count > 0 {
-        let count = say_count(findings.hidden_count, "item");
+    if !findings.plan.hidden.is_empty() {
+        let count = say_count(findings.plan.hidden.len(), "item");
         text.push_str(&format!("Hidden by the filters: {count}\n"));
     }
     if !findings.plan.items.is_empty() {
@@ -128,11 +128,8 @@ fn describe_totals(findings: &Findings) -> String {
 }
 
 fn describe_items(items: &[&Item]) -> String {
-    let sizes = items.iter().map(|item| item.size);
-    let total = sizes
-        .reduce(|total, size| total + size)
-        .unwrap_or(Size::Exact(0));
-    format!("{}, {}", say_count(items.len(), "item"), say_size(total))
+    let total = say_size(add_sizes(items));
+    format!("{}, {total}", say_count(items.len(), "item"))
 }
 
 fn find_width(texts: impl Iterator<Item = String>) -> usize {

@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::time::SystemTime;
 
 use super::{Size, Target};
@@ -42,6 +43,13 @@ pub struct Item {
 }
 
 impl Item {
+    pub fn find_path(&self) -> Option<&Path> {
+        match &self.target {
+            Target::Path { path, .. } => Some(path),
+            Target::Docker { .. } => None,
+        }
+    }
+
     pub fn list_reasons_not_ticked(&self) -> impl Iterator<Item = &str> {
         let reasons = self.details.iter().filter(|(name, _)| name == NOT_TICKED);
         reasons.map(|(_, reason)| reason.as_str())

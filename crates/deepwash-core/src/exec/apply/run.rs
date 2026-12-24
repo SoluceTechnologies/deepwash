@@ -5,6 +5,7 @@ use super::engine_items::{EngineAccess, remove_engine_items};
 use super::free_space::TouchedVolumes;
 use super::path_items::remove_path_items;
 use super::recorder::Recorder;
+use super::unticked::refuse_holders_of_unticked;
 use super::{ApplyContext, ApplyError, Report};
 use crate::model::{Item, Plan, Selection, Target};
 use crate::safety::Gate;
@@ -36,12 +37,16 @@ pub(super) fn apply_through(
         .accepted
         .into_iter()
         .partition(|item| matches!(item.target, Target::Path { .. }));
-    let volumes = TouchedVolumes::observe(&path_items);
+    let path_items = refuse_holders_of_unticked(path_items, plan);
+    let volumes = TouchedVolumes::observe(&path_items.accepted);
     let recorder = Recorder::new(plan, context.journal, context.cancel, context.events);
     for (id, reason) in choice.refused {
         recorder.skip(id, reason);
     }
-    remove_path_items(&path_items, gate, &walker, &recorder);
+    for (id, reason) in &path_items.refused {
+        recorder.skip(id, reason);
+    }
+    remove_path_items(&path_items.accepted, gate, &walker, &recorder);
     let access = EngineAccess {
         engine: context.engine,
         cache_days: settings.cache_days,

@@ -44,7 +44,7 @@ impl<'plan> SelectedPlaces<'plan> {
     }
 }
 
-fn locate_item(item: &Item) -> PathBuf {
+pub fn locate_item(item: &Item) -> PathBuf {
     match &item.target {
         Target::Path { path, .. } => find_real_place(path).unwrap_or_else(|| path.clone()),
         Target::Docker { .. } => PathBuf::new(),

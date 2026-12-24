@@ -32,7 +32,7 @@ pub fn describe_run(
         totals: Totals {
             items: items.len(),
             skipped: skipped.len(),
-            hidden: findings.hidden_count,
+            hidden: findings.plan.hidden.len(),
             ticked: findings.count_ticked(),
             ticked_size: findings.selection.total(&findings.plan).into(),
             removal: findings.report.as_ref().map(describe_removal),

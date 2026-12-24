@@ -1,5 +1,6 @@
-use super::fixtures::Workshop;
+use super::fixtures::{Applied, Workshop};
 use crate::journal::Outcome;
+use crate::model::Selection;
 
 #[test]
 fn an_item_inside_another_selected_item_is_skipped_with_that_reason() {
@@ -72,4 +73,59 @@ fn a_nested_folder_that_waited_for_another_one_is_still_recognised() {
     let applied = workshop.apply_everything();
     let reason = applied.explain_skip("nested");
     assert!(reason.contains("inside 'label of app'"), "{reason}");
+}
+
+fn tick_both_then(change: impl FnOnce(&mut Workshop)) -> (Workshop, Applied) {
+    let mut workshop = Workshop::with_projects(&["app"]);
+    let nested = workshop.home.create_file("projects/app/target/inner/file");
+    workshop.add_folder("inner", nested.parent().unwrap());
+    let mut selection = Selection::default();
+    selection.select_all(&workshop.plan);
+    change(&mut workshop);
+    let applied = workshop.apply_selection(&selection, None, |_| {});
+    (workshop, applied)
+}
+
+#[test]
+fn an_item_that_holds_an_unticked_one_is_refused_even_when_the_selection_holds_it() {
+    let changes: [fn(&mut Workshop); 2] = [
+        |workshop| workshop.plan.hide_items(|item| item.id == "inner"),
+        |workshop| {
+            let late = workshop.home.create_file("projects/app/target/late/file");
+            workshop.add_folder("late", late.parent().unwrap());
+        },
+    ];
+    for (change, name) in changes.into_iter().zip(["inner", "late"]) {
+        let (workshop, applied) = tick_both_then(change);
+        let reason = applied.explain_skip("app");
+        assert!(reason.contains(name), "{reason}");
+        assert!(reason.contains("which is not ticked"), "{reason}");
+        assert!(workshop.target("app").join(name).join("file").exists());
+        assert!(!applied.list_started().contains(&"app"));
+    }
+}
+
+#[test]
+fn the_ticked_item_inside_a_refused_one_is_still_removed() {
+    let (workshop, applied) = tick_both_then(|workshop| {
+        let late = workshop.home.create_file("projects/app/target/late/file");
+        workshop.add_folder("late", late.parent().unwrap());
+    });
+    assert_eq!(*applied.outcome("inner"), Outcome::Removed);
+    assert!(workshop.target("app").join("late").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unticked_item_reached_through_a_link_keeps_the_folder_that_holds_it() {
+    let mut workshop = Workshop::with_projects(&["app"]);
+    let mut selection = Selection::default();
+    selection.select_all(&workshop.plan);
+    workshop.home.create_folder("projects/app/target/nested");
+    let link = workshop.home.path("projects/alias");
+    std::os::unix::fs::symlink(workshop.home.path("projects/app"), &link).unwrap();
+    workshop.add_folder("nested", &link.join("target/nested"));
+    let applied = workshop.apply_selection(&selection, None, |_| {});
+    assert!(applied.explain_skip("app").contains("nested"));
+    assert!(workshop.target("app").exists());
 }

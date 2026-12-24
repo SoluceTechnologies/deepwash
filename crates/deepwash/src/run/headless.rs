@@ -162,7 +162,7 @@ fn find_items(
     }
     console.detail(&format!(
         "{} items found in {:.3} s",
-        findings.plan.items.len() + findings.hidden_count,
+        findings.plan.items.len() + findings.plan.hidden.len(),
         started.elapsed().as_secs_f64()
     ));
     Ok(())

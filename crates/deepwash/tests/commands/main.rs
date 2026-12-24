@@ -8,6 +8,7 @@ mod interruption;
 mod json;
 mod legacy;
 mod names;
+mod nested;
 mod purge;
 mod refusals;
 #[cfg(target_os = "linux")]

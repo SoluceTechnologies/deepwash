@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
+use super::containment::Containment;
 use super::lookup::collect_shared_ids;
 use crate::model::{Plan, State, Target};
 
@@ -7,6 +8,21 @@ pub(super) fn select_tickable(
     plan: &Plan,
     requested_ids: &HashSet<&str>,
 ) -> HashMap<String, Target> {
+    let containment = Containment::read(plan);
+    let mut allowed_ids = requested_ids.clone();
+    loop {
+        let ticked_targets = select_unblocked(plan, &allowed_ids);
+        let count_before_pass = allowed_ids.len();
+        for (holder, _) in containment.list_holders_of_unticked(&ticked_targets) {
+            allowed_ids.remove(holder.id.as_str());
+        }
+        if allowed_ids.len() == count_before_pass {
+            return ticked_targets;
+        }
+    }
+}
+
+fn select_unblocked(plan: &Plan, requested_ids: &HashSet<&str>) -> HashMap<String, Target> {
     let shared_ids = collect_shared_ids(plan);
     let mut ticked_targets = HashMap::new();
     loop {

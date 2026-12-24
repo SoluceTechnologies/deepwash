@@ -6,6 +6,10 @@ pub enum SelectionError {
     SharedId { id: String },
     #[error("{label} cannot be selected: {reason}")]
     Unavailable { label: String, reason: String },
+    #[error(
+        "{label} cannot be selected: removing it would also remove '{inner}', which is not ticked"
+    )]
+    HoldsUnticked { label: String, inner: String },
     #[error("{label} cannot be selected before {}", .blockers.join(", "))]
     Blocked {
         label: String,

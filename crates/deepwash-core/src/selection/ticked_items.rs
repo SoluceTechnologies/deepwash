@@ -1,11 +1,12 @@
 use std::collections::{HashMap, HashSet};
-use std::ops::Add;
 
 use super::SelectionError;
+use super::containment::Containment;
 use super::lookup::find_item;
 use super::refusal::explain_refusal;
 use super::tickable::select_tickable;
-use crate::model::{Item, Plan, Risk, Size, Target};
+use crate::model::{Item, Plan, Risk, Size, Target, add_sizes};
+use crate::sanitize::clean_text;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Selection {
@@ -88,10 +89,19 @@ impl Selection {
     }
 
     pub fn total(&self, plan: &Plan) -> Size {
-        self.iterate_ticked_items(plan)
-            .map(|item| item.size)
-            .reduce(Size::add)
-            .unwrap_or(Size::Exact(0))
+        let ticked: Vec<&Item> = self.iterate_ticked_items(plan).collect();
+        add_sizes(&ticked)
+    }
+
+    pub fn explain_what_stays_inside(&self, plan: &Plan) -> HashMap<String, String> {
+        let containment = Containment::read(plan);
+        let held_back = containment.list_holders_of_unticked(&self.ticked_targets);
+        let explain = |(holder, held): (&Item, &Item)| {
+            let held = clean_text(held.id.as_ref());
+            let reason = format!("removing it would also remove '{held}', which is not ticked");
+            (holder.id.clone(), reason)
+        };
+        held_back.map(explain).collect()
     }
 
     pub fn has_data(&self, plan: &Plan) -> bool {

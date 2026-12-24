@@ -1,7 +1,9 @@
 use std::collections::BTreeSet;
+use std::path::PathBuf;
 
 use crate::model::{
-    DockerKind, Item, Plan, Risk, Selection, SelectionError, Size, State, Target, Tool,
+    DockerKind, FileIdentity, Item, Method, Plan, Risk, Selection, SelectionError, Size, State,
+    Target, Tool,
 };
 
 pub fn build_item(id: &str) -> Item {
@@ -27,6 +29,27 @@ pub fn build_item(id: &str) -> Item {
     }
 }
 
+pub fn build_folder(names: &[&str], size: u64) -> Item {
+    let path: PathBuf = names.iter().collect();
+    Item {
+        id: names.join(">"),
+        label: names.last().unwrap().to_string(),
+        target: Target::Path {
+            path,
+            root: PathBuf::new(),
+            identity: FileIdentity {
+                volume: 1,
+                file: 1,
+                created: None,
+            },
+            method: Method::Delete,
+        },
+        size: Size::Exact(size),
+        preselected: true,
+        ..build_item("folder")
+    }
+}
+
 pub fn build_preselected_item(id: &str) -> Item {
     Item {
         preselected: true,
@@ -44,7 +67,7 @@ pub fn build_blocked_item(id: &str, blocker_id: &str) -> Item {
 pub fn build_plan(items: impl IntoIterator<Item = Item>) -> Plan {
     Plan {
         items: items.into_iter().collect(),
-        notes: Vec::new(),
+        ..Plan::default()
     }
 }
 

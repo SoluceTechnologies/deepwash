@@ -1,12 +1,23 @@
+use std::mem;
+
 use super::{Item, ScanEvent};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plan {
     pub items: Vec<Item>,
+    pub hidden: Vec<Item>,
     pub notes: Vec<String>,
 }
 
 impl Plan {
+    pub fn hide_items(&mut self, is_hidden: impl Fn(&Item) -> bool) {
+        let (hidden, shown) = mem::take(&mut self.items)
+            .into_iter()
+            .partition(|item| is_hidden(item));
+        self.items = shown;
+        self.hidden.extend(hidden);
+    }
+
     pub fn record(&mut self, event: ScanEvent) {
         match event {
             ScanEvent::Item(item) => self.items.push(item),
