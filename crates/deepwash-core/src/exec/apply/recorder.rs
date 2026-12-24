@@ -3,9 +3,10 @@ use std::sync::{Mutex, OnceLock};
 
 use super::blockers::Blockers;
 use super::panics::turn_panic_into_failure;
+use super::report::NOTHING_FREED;
 use super::{ApplyEvent, Report};
 use crate::journal::{Journal, Outcome};
-use crate::model::{CancelToken, Item, Plan};
+use crate::model::{CancelToken, Item, Plan, Size};
 use crate::scan::locking::lock;
 
 pub struct Recorder<'run, 'lock> {
@@ -37,7 +38,7 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         }
     }
 
-    pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<u64, Outcome>) {
+    pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<Size, Outcome>) {
         if self.cancel.is_cancelled() {
             lock(&self.report).cancelled = true;
             return self.skip(&item.id, "the run was cancelled before it started");
@@ -46,18 +47,18 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
             return self.skip(&item.id, &reason);
         }
         if let Err(reason) = self.write_begin(item) {
-            return self.finish(&item.id, Outcome::Failed(reason), 0);
+            return self.finish(&item.id, Outcome::Failed(reason), NOTHING_FREED);
         }
         self.send(ApplyEvent::Started(item.id.clone()));
-        let (outcome, bytes) = match turn_panic_into_failure(remove) {
-            Ok(bytes) => {
+        let (outcome, freed) = match turn_panic_into_failure(remove) {
+            Ok(freed) => {
                 self.blockers.note_removed(&item.id);
-                (Outcome::Removed, bytes)
+                (Outcome::Removed, freed)
             }
-            Err(outcome) => (outcome, 0),
+            Err(outcome) => (outcome, NOTHING_FREED),
         };
-        self.write_end(item, &outcome, bytes);
-        self.finish(&item.id, outcome, bytes);
+        self.write_end(item, &outcome, freed);
+        self.finish(&item.id, outcome, freed);
     }
 
     fn write_begin(&self, item: &Item) -> Result<(), String> {
@@ -83,18 +84,18 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         ))
     }
 
-    fn write_end(&self, item: &Item, outcome: &Outcome, bytes: u64) {
+    fn write_end(&self, item: &Item, outcome: &Outcome, freed: Size) {
         let mut journal = lock(&self.journal);
         if self.goes_on_without_journal && self.journal_failure.get().is_some() {
             return;
         }
-        if let Err(error) = journal.end(item, outcome, bytes) {
+        if let Err(error) = journal.end(item, outcome, freed) {
             let _ = self.journal_failure.set(error.to_string());
         }
     }
 
     pub fn skip(&self, id: &str, reason: &str) {
-        self.finish(id, Outcome::Skipped(reason.to_string()), 0);
+        self.finish(id, Outcome::Skipped(reason.to_string()), NOTHING_FREED);
     }
 
     pub fn conclude(self, free_space_gain: Option<i64>) -> Report {
@@ -112,12 +113,12 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         }
     }
 
-    fn finish(&self, id: &str, outcome: Outcome, bytes: u64) {
-        lock(&self.report).count(&outcome, bytes);
+    fn finish(&self, id: &str, outcome: Outcome, freed: Size) {
+        lock(&self.report).count(&outcome, freed);
         self.send(ApplyEvent::Finished {
             id: id.to_string(),
             outcome,
-            bytes,
+            freed,
         });
     }
 

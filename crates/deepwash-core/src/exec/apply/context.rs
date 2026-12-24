@@ -4,7 +4,7 @@ use std::sync::mpsc::Sender;
 use crate::config::Loaded;
 use crate::exec::EngineOps;
 use crate::journal::{Journal, Outcome};
-use crate::model::{CancelToken, Tool};
+use crate::model::{CancelToken, Size, Tool};
 use crate::platform::Dirs;
 use crate::safety::Guard;
 
@@ -25,6 +25,6 @@ pub enum ApplyEvent {
     Finished {
         id: String,
         outcome: Outcome,
-        bytes: u64,
+        freed: Size,
     },
 }

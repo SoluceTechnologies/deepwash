@@ -60,7 +60,15 @@ pub enum Certainty {
 pub struct ResultEntry {
     pub outcome: &'static str,
     pub reason: Option<String>,
-    pub bytes: u64,
+    #[serde(flatten)]
+    pub freed: FreedEntry,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct FreedEntry {
+    pub bytes: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub certainty: Option<Certainty>,
 }
 
 impl From<&Item> for Identity {
@@ -110,13 +118,23 @@ impl From<Size> for SizeEntry {
     }
 }
 
+impl From<Size> for FreedEntry {
+    fn from(size: Size) -> Self {
+        let SizeEntry { bytes, certainty } = size.into();
+        Self {
+            bytes,
+            certainty: Some(certainty).filter(|known| *known != Certainty::Exact),
+        }
+    }
+}
+
 impl From<&ItemResult> for ResultEntry {
     fn from(result: &ItemResult) -> Self {
         let (outcome, reason) = name_outcome(Some(&result.outcome));
         Self {
             outcome,
             reason,
-            bytes: result.bytes,
+            freed: result.freed.into(),
         }
     }
 }

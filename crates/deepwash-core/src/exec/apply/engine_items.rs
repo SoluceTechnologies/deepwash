@@ -2,7 +2,7 @@ use super::order::order_engine_items;
 use super::recorder::Recorder;
 use crate::exec::engine::{EngineOps, ObjectError, remove_object};
 use crate::journal::Outcome;
-use crate::model::{DockerKind, Item, Target};
+use crate::model::{DockerKind, Item, Size, Target};
 use crate::safety::{Gate, LiveState};
 use crate::sanitize::clean_text;
 
@@ -21,7 +21,7 @@ fn remove_engine_item(
     item: &Item,
     gate: &Gate,
     engine: Option<&dyn EngineOps>,
-) -> Result<u64, Outcome> {
+) -> Result<Size, Outcome> {
     let engine = engine.ok_or_else(|| {
         let reason = "no container engine is connected. Start it, then scan again";
         Outcome::Failed(reason.to_string())
@@ -31,8 +31,8 @@ fn remove_engine_item(
     let cleared = gate
         .check_engine(item, &live)
         .map_err(|refusal| Outcome::Skipped(refusal.to_string()))?;
-    let freed_bytes = remove_object(engine, cleared).map_err(explain)?;
-    Ok(freed_bytes.unwrap_or_else(|| item.size.known_bytes()))
+    let freed = remove_object(engine, cleared).map_err(explain)?;
+    Ok(freed.unwrap_or(item.size))
 }
 
 fn check_same_engine(connected: &dyn EngineOps, target: &Target) -> Result<(), Outcome> {

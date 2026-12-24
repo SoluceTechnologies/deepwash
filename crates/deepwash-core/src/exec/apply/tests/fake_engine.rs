@@ -109,7 +109,7 @@ impl EngineOps for FakeEngine {
         self.answer("network", id)
     }
 
-    fn prune_cache(&self, unused_for: CacheAge) -> Result<u64, EngineError> {
+    fn prune_cache(&self, unused_for: CacheAge) -> Result<Size, EngineError> {
         let records = match unused_for {
             CacheAge::EveryAge => "every unused record".into(),
             CacheAge::SecondsOrMore(seconds) => {
@@ -118,7 +118,7 @@ impl EngineOps for FakeEngine {
             }
         };
         self.answer("cache", &records)?;
-        Ok(1_234)
+        Ok(Size::Estimated(1_234))
     }
 }
 

@@ -4,7 +4,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use super::fake_engine::{FakeEngine, describe_cache, describe_object, list_objects};
 use super::fixtures::Workshop;
 use crate::journal::Outcome;
-use crate::model::{CacheLimit, DockerKind, Item};
+use crate::model::{CacheLimit, DockerKind, Item, Size};
 use crate::safety::LiveState;
 
 const ONE_HOUR: Duration = Duration::from_secs(3_600);
@@ -48,7 +48,7 @@ fn objects_go_one_by_one_in_the_order_of_the_plan() {
         ]
     );
     assert_eq!(applied.report.removed, 6);
-    assert_eq!(applied.report.reported_bytes, 5 * 100 + 1_234);
+    assert_eq!(applied.report.freed, Size::Estimated(5 * 100 + 1_234));
     assert_eq!(applied.report.free_space_gain, None);
     assert_eq!(workshop.read_journal().lines().count(), 12);
 }
@@ -94,7 +94,7 @@ fn one_refused_object_does_not_stop_the_others() {
     };
     let applied = workshop.apply_with_engine(&engine);
     assert_eq!((applied.report.removed, applied.report.failed), (2, 1));
-    assert_eq!(applied.report.reported_bytes, 200);
+    assert_eq!(applied.report.freed, Size::Exact(200));
 }
 
 #[test]
@@ -133,7 +133,7 @@ fn an_image_that_lost_only_some_tags_is_a_failure_that_says_so() {
         reason.contains("part of") && reason.contains("app:2"),
         "{reason}"
     );
-    assert_eq!(applied.report.reported_bytes, 0);
+    assert_eq!(applied.report.freed, Size::Exact(0));
     assert_eq!(engine.list_removals(), ["image app:1", "image app:2"]);
 }
 
@@ -169,7 +169,7 @@ fn an_object_of_another_engine_stays_and_no_engine_is_asked_about_it() {
         assert!(reason.contains("'local'"), "{kind:?}: {reason}");
         assert!(reason.contains("'other\u{fffd}'"), "{kind:?}: {reason}");
         assert!(engine.list_calls().is_empty(), "{kind:?}");
-        assert_eq!(applied.report.reported_bytes, 0);
+        assert_eq!(applied.report.freed, Size::Exact(0));
     }
 }
 

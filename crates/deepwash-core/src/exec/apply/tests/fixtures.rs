@@ -8,7 +8,7 @@ use crate::config::{Config, Loaded};
 use crate::exec::apply::run::apply_through;
 use crate::exec::{ApplyContext, ApplyEvent, EngineOps, Report};
 use crate::journal::{Journal, Outcome};
-use crate::model::{CancelToken, Item, Plan, Selection, Tool};
+use crate::model::{CancelToken, Item, Plan, Selection, Size, Tool};
 use crate::run_lock::lock;
 use crate::safety::tests::fixtures::{GateOptions, TemporaryHome};
 use crate::safety::{Gate, Guard};
@@ -26,7 +26,7 @@ pub struct Workshop {
 pub struct Applied {
     pub report: Report,
     pub events: Vec<ApplyEvent>,
-    pub outcomes: HashMap<String, (Outcome, u64)>,
+    pub outcomes: HashMap<String, (Outcome, Size)>,
 }
 
 impl Workshop {
@@ -151,11 +151,11 @@ impl Workshop {
     }
 }
 
-fn read_outcome(event: &ApplyEvent) -> Option<(String, (Outcome, u64))> {
+fn read_outcome(event: &ApplyEvent) -> Option<(String, (Outcome, Size))> {
     match event {
         ApplyEvent::Started(_) => None,
-        ApplyEvent::Finished { id, outcome, bytes } => {
-            Some((id.clone(), (outcome.clone(), *bytes)))
+        ApplyEvent::Finished { id, outcome, freed } => {
+            Some((id.clone(), (outcome.clone(), *freed)))
         }
     }
 }

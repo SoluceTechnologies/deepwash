@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 use super::Outcome;
+use crate::model::Size;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct History {
@@ -28,7 +29,7 @@ pub struct ItemRecord {
     pub method: String,
     pub time: SystemTime,
     pub outcome: Option<Outcome>,
-    pub bytes: u64,
+    pub freed: Size,
 }
 
 impl ItemRecord {

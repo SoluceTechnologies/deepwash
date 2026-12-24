@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use super::fixtures::{Sandbox, make_folder_item, make_image_item};
 use crate::journal::{Journal, JournalError, Outcome};
+use crate::model::Size;
 
 fn parse_lines(text: &str) -> Vec<Value> {
     text.lines()
@@ -20,7 +21,9 @@ fn each_line_is_in_the_file_as_soon_as_the_call_returns() {
 
     journal.begin(&item).unwrap();
     let begun = parse_lines(&sandbox.read_journal());
-    journal.end(&item, &Outcome::Removed, 42).unwrap();
+    journal
+        .end(&item, &Outcome::Removed, Size::Exact(42))
+        .unwrap();
     let ended = parse_lines(&sandbox.read_journal());
 
     assert_eq!(begun.len(), 1);
@@ -62,7 +65,9 @@ fn disabled_journal_writes_nothing() {
     let mut journal = Journal::disabled();
 
     journal.begin(&item).unwrap();
-    journal.end(&item, &Outcome::Removed, 1).unwrap();
+    journal
+        .end(&item, &Outcome::Removed, Size::Exact(1))
+        .unwrap();
 
     assert!(!sandbox.dirs.state.exists());
 }
@@ -114,7 +119,11 @@ fn a_write_error_is_returned_to_the_caller() {
     sandbox.replace_journal_by_a_folder();
 
     assert!(journal.begin(&item).is_err());
-    assert!(journal.end(&item, &Outcome::Removed, 1).is_err());
+    assert!(
+        journal
+            .end(&item, &Outcome::Removed, Size::Exact(1))
+            .is_err()
+    );
 }
 
 #[cfg(unix)]
@@ -140,4 +149,22 @@ fn journal_is_private() {
     assert_eq!(mode(&sandbox.dirs.state), 0o700);
     assert_eq!(mode(&sandbox.journal_file()), 0o600);
     assert_eq!(mode(&older_file), 0o600);
+}
+
+#[test]
+fn only_a_size_that_is_not_exact_adds_its_certainty_to_the_line() {
+    let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
+    let item = make_image_item("image");
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
+    for freed in [Size::Exact(1), Size::Estimated(2), Size::Unknown] {
+        journal.end(&item, &Outcome::Removed, freed).unwrap();
+    }
+    let lines = parse_lines(&sandbox.read_journal());
+    assert_eq!(lines[0]["bytes"], 1);
+    assert!(lines[0].get("certainty").is_none());
+    assert_eq!(lines[1]["bytes"], 2);
+    assert_eq!(lines[1]["certainty"], "estimated");
+    assert!(lines[2].get("bytes").is_none());
+    assert_eq!(lines[2]["certainty"], "unknown");
 }

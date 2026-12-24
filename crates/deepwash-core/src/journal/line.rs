@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use super::Outcome;
-use crate::model::{Item, Method, Target, Tool};
+use crate::model::{Item, Method, Size, Target, Tool};
 use crate::platform::{RawPath, encode_raw_path};
 
 pub(super) const LINE_VERSION: u32 = 1;
@@ -23,6 +23,14 @@ pub(super) enum OutcomeName {
     Trashed,
     Skipped,
     Failed,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum CertaintyName {
+    AtLeast,
+    Estimated,
+    Unknown,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -50,6 +58,8 @@ pub(super) struct Line {
     pub reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bytes: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub certainty: Option<CertaintyName>,
 }
 
 impl Line {
@@ -72,12 +82,13 @@ impl Line {
             outcome: None,
             reason: None,
             bytes: None,
+            certainty: None,
         };
         line.describe_target(&item.target);
         line
     }
 
-    pub(super) fn record_outcome(&mut self, outcome: &Outcome, bytes: u64) {
+    pub(super) fn record_outcome(&mut self, outcome: &Outcome, freed: Size) {
         let (name, reason) = match outcome {
             Outcome::Removed => (OutcomeName::Removed, None),
             Outcome::Trashed => (OutcomeName::Trashed, None),
@@ -86,7 +97,22 @@ impl Line {
         };
         self.outcome = Some(name);
         self.reason = reason;
-        self.bytes = Some(bytes);
+        (self.bytes, self.certainty) = match freed {
+            Size::Exact(bytes) => (Some(bytes), None),
+            Size::AtLeast(bytes) => (Some(bytes), Some(CertaintyName::AtLeast)),
+            Size::Estimated(bytes) => (Some(bytes), Some(CertaintyName::Estimated)),
+            Size::Unknown => (None, Some(CertaintyName::Unknown)),
+        };
+    }
+
+    pub(super) fn read_freed(&self) -> Size {
+        let bytes = self.bytes.unwrap_or(0);
+        match self.certainty {
+            None => Size::Exact(bytes),
+            Some(CertaintyName::AtLeast) => Size::AtLeast(bytes),
+            Some(CertaintyName::Estimated) => Size::Estimated(bytes),
+            Some(CertaintyName::Unknown) => Size::Unknown,
+        }
     }
 
     pub(super) fn read_outcome(&self) -> Option<Outcome> {

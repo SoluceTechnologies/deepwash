@@ -1,5 +1,5 @@
 use super::EngineError;
-use crate::model::CacheAge;
+use crate::model::{CacheAge, Size};
 use crate::safety::LiveState;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,5 +22,5 @@ pub trait EngineOps {
     fn remove_image_ref(&self, reference: &str) -> Result<(), EngineError>;
     fn remove_volume(&self, name: &str) -> Result<(), EngineError>;
     fn remove_network(&self, id: &str) -> Result<(), EngineError>;
-    fn prune_cache(&self, unused_for: CacheAge) -> Result<u64, EngineError>;
+    fn prune_cache(&self, unused_for: CacheAge) -> Result<Size, EngineError>;
 }

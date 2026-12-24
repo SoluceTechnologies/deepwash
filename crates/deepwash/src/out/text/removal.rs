@@ -18,7 +18,7 @@ pub fn describe_result(id: &str, result: &ItemResult, painter: Painter) -> Strin
     let word = painter.paint(colour, &format!("{word:<7}"));
     let id = clean_text(id.as_ref());
     match reason {
-        None => format!("{word}  {id}  {}\n", say_size(Size::Exact(result.bytes))),
+        None => format!("{word}  {id}  {}\n", say_size(result.freed)),
         Some(reason) => format!("{word}  {id}\n         {}\n", clean_text(reason.as_ref())),
     }
 }
@@ -28,7 +28,7 @@ pub fn describe_report(report: &Report) -> String {
     let mut text = format!(
         "\nRemoved {}, {}. Skipped: {}. Failed: {}.\n",
         say_count(removed, "item"),
-        say_size(Size::Exact(report.reported_bytes)),
+        say_size(report.freed),
         report.skipped,
         report.failed
     );
@@ -50,3 +50,6 @@ pub fn describe_report(report: &Report) -> String {
     }
     text
 }
+
+#[cfg(test)]
+mod tests;

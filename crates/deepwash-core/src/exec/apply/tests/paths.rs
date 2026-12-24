@@ -46,8 +46,8 @@ fn each_item_is_announced_then_reported() {
         applied.events.as_slice(),
         [
             ApplyEvent::Started(started),
-            ApplyEvent::Finished { id, outcome: Outcome::Removed, bytes },
-        ] if started == "app" && id == "app" && *bytes == applied.report.reported_bytes
+            ApplyEvent::Finished { id, outcome: Outcome::Removed, freed },
+        ] if started == "app" && id == "app" && *freed == applied.report.freed
     ));
 }
 
@@ -151,7 +151,7 @@ fn bytes_are_measured_again_and_not_copied_from_the_plan() {
         .iter()
         .sum();
     let applied = workshop.apply_everything();
-    assert_eq!(applied.report.reported_bytes, expected);
+    assert_eq!(applied.report.freed.known_bytes(), expected);
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn the_folder_that_stays_is_not_counted_as_removed() {
     let applied = workshop.apply_everything();
     assert_eq!(*applied.outcome("app"), Outcome::Removed);
     assert_eq!(fs::read_dir(&target).unwrap().count(), 0);
-    assert_eq!(applied.report.reported_bytes, expected);
+    assert_eq!(applied.report.freed.known_bytes(), expected);
 }
 
 #[test]

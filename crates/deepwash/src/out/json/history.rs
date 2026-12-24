@@ -1,7 +1,7 @@
 use deepwash_core::journal::{History, ItemRecord};
 use serde::Serialize;
 
-use super::entries::{count_seconds, name_outcome};
+use super::entries::{FreedEntry, count_seconds, name_outcome};
 
 #[derive(Debug, Serialize)]
 pub struct RunEntry {
@@ -20,7 +20,8 @@ pub struct RecordEntry {
     pub time: i64,
     pub outcome: &'static str,
     pub reason: Option<String>,
-    pub bytes: u64,
+    #[serde(flatten)]
+    pub freed: FreedEntry,
 }
 
 pub fn list_runs(history: &History) -> Vec<RunEntry> {
@@ -45,6 +46,6 @@ fn describe_record(item: &ItemRecord) -> RecordEntry {
         time: count_seconds(item.time),
         outcome,
         reason,
-        bytes: item.bytes,
+        freed: item.freed.into(),
     }
 }

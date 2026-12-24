@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, mpsc};
 use super::fixtures::Workshop;
 use crate::exec::apply::recorder::Recorder;
 use crate::journal::{Journal, Outcome, history};
-use crate::model::{Item, Target};
+use crate::model::{Item, Size, Target};
 use crate::run_lock::lock;
 use crate::safety::Guard;
 
@@ -54,7 +54,7 @@ fn journal_has_begin_before_removal() {
         assert!(workshop.target(name).join("debug/app").exists());
     }
     assert_eq!(applied.report.failed, 2);
-    assert_eq!(applied.report.reported_bytes, 0);
+    assert_eq!(applied.report.freed, Size::Exact(0));
 }
 
 #[test]
@@ -82,9 +82,9 @@ fn the_journal_keeps_the_outcome_and_the_bytes_of_every_started_item() {
     let runs = history(&workshop.home.dirs).unwrap().runs;
     assert_eq!(runs.len(), 1);
     for record in &runs[0].items {
-        let (outcome, bytes) = &applied.outcomes[&record.id];
+        let (outcome, freed) = &applied.outcomes[&record.id];
         assert_eq!(record.outcome.as_ref(), Some(outcome));
-        assert_eq!(record.bytes, *bytes);
+        assert_eq!(record.freed, *freed);
     }
     assert_eq!(runs[0].items.len(), 2);
     assert!(matches!(applied.outcome("second"), Outcome::Skipped(_)));
@@ -102,7 +102,7 @@ fn nothing_more_is_started_once_an_end_cannot_be_written() {
     let applied = workshop.apply_everything();
 
     assert!(applied.report.removed >= 1);
-    assert!(applied.report.reported_bytes > 0);
+    assert!(applied.report.freed.known_bytes() > 0);
     assert_eq!(applied.report.removed + applied.report.failed, 40);
     for name in &names {
         if *applied.outcome(name) == Outcome::Removed {
@@ -134,13 +134,13 @@ fn a_lost_end_stops_the_run_even_when_the_journal_works_again() {
 
     recorder.process(&workshop.plan.items[0], || {
         replace_by_a_folder(&journal_file);
-        Ok(1)
+        Ok(Size::Exact(1))
     });
     fs::remove_dir(&journal_file).unwrap();
     let mut was_started = false;
     recorder.process(&workshop.plan.items[1], || {
         was_started = true;
-        Ok(1)
+        Ok(Size::Exact(1))
     });
     assert!(!was_started);
 
@@ -177,11 +177,11 @@ fn a_last_line_that_cannot_be_written_turns_off_a_journal_that_may_be_lost() {
     recorder.process(&workshop.plan.items[0], || {
         fs::rename(&journal_file, &aside).unwrap();
         fs::create_dir(&journal_file).unwrap();
-        Ok(1)
+        Ok(Size::Exact(1))
     });
     fs::remove_dir(&journal_file).unwrap();
     fs::rename(&aside, &journal_file).unwrap();
-    recorder.process(&workshop.plan.items[1], || Ok(1));
+    recorder.process(&workshop.plan.items[1], || Ok(Size::Exact(1)));
 
     let report = recorder.conclude(None);
     assert_eq!((report.removed, report.failed), (2, 0));
@@ -206,9 +206,9 @@ fn a_journal_turned_off_by_a_first_line_stays_off_when_it_works_again() {
     let recorder = Recorder::new(&workshop.plan, &mut journal, true, &workshop.cancel, sender);
     recorder.process(&workshop.plan.items[0], || {
         fs::remove_dir(&journal_file).unwrap();
-        Ok(1)
+        Ok(Size::Exact(1))
     });
-    recorder.process(&workshop.plan.items[1], || Ok(1));
+    recorder.process(&workshop.plan.items[1], || Ok(Size::Exact(1)));
 
     let report = recorder.conclude(None);
     assert_eq!((report.removed, report.failed), (2, 0));

@@ -19,3 +19,16 @@ fn sizes_add_to_weakest_certainty() {
         assert_eq!(both_orders, [sum, sum], "{left:?} and {right:?}");
     }
 }
+
+#[test]
+fn leaving_something_out_keeps_the_certainty() {
+    for (whole, rest) in [
+        (Exact(10), Exact(7)),
+        (AtLeast(10), AtLeast(7)),
+        (Estimated(10), Estimated(7)),
+        (Exact(2), Exact(0)),
+        (Unknown, Unknown),
+    ] {
+        assert_eq!(whole.leave_out(3), rest, "{whole:?}");
+    }
+}

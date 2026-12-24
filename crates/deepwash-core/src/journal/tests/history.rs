@@ -1,5 +1,6 @@
 use super::fixtures::{Sandbox, make_folder_item, make_image_item};
 use crate::journal::{Journal, Outcome};
+use crate::model::Size;
 
 #[test]
 fn missing_journal_has_no_runs() {
@@ -19,7 +20,9 @@ fn begin_without_end_is_interrupted_in_history() {
     let cut = make_folder_item("cut", &sandbox.path("cut"));
     let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
     journal.begin(&done).unwrap();
-    journal.end(&done, &Outcome::Removed, 5).unwrap();
+    journal
+        .end(&done, &Outcome::Removed, Size::Exact(5))
+        .unwrap();
     journal.begin(&cut).unwrap();
 
     let history = sandbox.history();
@@ -28,7 +31,7 @@ fn begin_without_end_is_interrupted_in_history() {
     assert_eq!(items.len(), 2);
     assert!(!items[0].is_interrupted());
     assert_eq!(items[0].outcome, Some(Outcome::Removed));
-    assert_eq!(items[0].bytes, 5);
+    assert_eq!(items[0].freed, Size::Exact(5));
     assert_eq!(items[0].path, Some(sandbox.path("done")));
     assert!(items[1].is_interrupted());
     assert_eq!(items[1].path, Some(sandbox.path("cut")));
@@ -48,7 +51,7 @@ fn every_outcome_is_read_back() {
     for (index, outcome) in outcomes.iter().enumerate() {
         let item = make_image_item(&index.to_string());
         journal.begin(&item).unwrap();
-        journal.end(&item, outcome, 0).unwrap();
+        journal.end(&item, outcome, Size::Exact(0)).unwrap();
     }
 
     let history = sandbox.history();
@@ -140,4 +143,25 @@ fn a_path_that_is_not_unicode_is_kept_without_loss() {
 
     assert_eq!(history.runs[0].items[0].path, Some(path));
     assert!(sandbox.read_journal().contains("\"target_raw\""));
+}
+
+#[test]
+fn every_certainty_is_read_back() {
+    let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
+    let freed = [
+        Size::Exact(1),
+        Size::AtLeast(2),
+        Size::Estimated(3),
+        Size::Unknown,
+    ];
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
+    for (index, freed) in freed.iter().enumerate() {
+        let item = make_image_item(&index.to_string());
+        journal.begin(&item).unwrap();
+        journal.end(&item, &Outcome::Removed, *freed).unwrap();
+    }
+    let items = &sandbox.history().runs[0].items;
+    let found: Vec<Size> = items.iter().map(|item| item.freed).collect();
+    assert_eq!(found, freed);
 }

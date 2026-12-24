@@ -65,7 +65,7 @@ fn describe_removal(report: &Report) -> RemovalTotals {
         removed: report.removed,
         skipped: report.skipped,
         failed: report.failed,
-        bytes: report.reported_bytes,
+        freed: report.freed.into(),
         free_space_gain: report.free_space_gain,
     }
 }

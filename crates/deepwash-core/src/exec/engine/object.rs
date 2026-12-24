@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::time::SystemTime;
 
 use super::{EngineError, EngineOps};
-use crate::model::{DockerKind, Target};
+use crate::model::{DockerKind, Size, Target};
 use crate::safety::{Cleared, Refusal};
 use crate::sanitize::clean_text;
 
@@ -24,7 +24,10 @@ pub enum ObjectError {
     },
 }
 
-pub fn remove_object(engine: &dyn EngineOps, cleared: Cleared) -> Result<Option<u64>, ObjectError> {
+pub fn remove_object(
+    engine: &dyn EngineOps,
+    cleared: Cleared,
+) -> Result<Option<Size>, ObjectError> {
     let (kind, id, references, created, cache_limit) = match cleared.target() {
         Target::Docker {
             kind,

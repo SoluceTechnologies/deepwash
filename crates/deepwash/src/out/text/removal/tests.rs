@@ -1,0 +1,40 @@
+use deepwash_core::exec::Report;
+use deepwash_core::journal::Outcome;
+use deepwash_core::model::Size;
+
+use super::{describe_report, describe_result};
+use crate::out::text::Painter;
+use crate::run::ItemResult;
+
+const EVERY_CERTAINTY: [(Size, &str); 4] = [
+    (Size::Exact(2_000), "  2 KB\n"),
+    (Size::AtLeast(2_000), "  at least 2 KB\n"),
+    (Size::Estimated(2_000), "  estimated 2 KB\n"),
+    (Size::Unknown, "  unknown size\n"),
+];
+
+#[test]
+fn a_removed_item_shows_the_certainty_of_what_it_freed() {
+    for (freed, expected) in EVERY_CERTAINTY {
+        let outcome = Outcome::Removed;
+        let result = ItemResult { outcome, freed };
+        let text = describe_result("image", &result, Painter::plain());
+        assert!(text.ends_with(expected), "{text}");
+    }
+}
+
+#[test]
+fn the_total_shows_its_certainty() {
+    for (freed, expected) in [
+        (Size::Exact(2_000), "Removed 1 item, 2 KB."),
+        (Size::Estimated(2_000), "Removed 1 item, estimated 2 KB."),
+    ] {
+        let report = Report {
+            removed: 1,
+            freed,
+            ..Report::default()
+        };
+        let text = describe_report(&report);
+        assert!(text.contains(expected), "{text}");
+    }
+}

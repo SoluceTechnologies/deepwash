@@ -5,7 +5,7 @@ use std::process::Command;
 
 use super::fixtures::{Applied, Workshop};
 use crate::exec::removal::race::{Step, interfere};
-use crate::model::Item;
+use crate::model::{Item, Size};
 use crate::safety::Guard;
 use crate::safety::tests::fixtures::report_not_run;
 
@@ -146,7 +146,7 @@ fn a_mount_that_appears_inside_during_the_removal_is_never_emptied() {
         scene.assert_precious_files_are_intact(&format!("{step:?}"));
         let reason = applied.explain_failure("app");
         assert!(reason.contains(expected), "{step:?}: {reason}");
-        assert_eq!(applied.report.reported_bytes, 0);
+        assert_eq!(applied.report.freed, Size::Exact(0));
     }
 }
 

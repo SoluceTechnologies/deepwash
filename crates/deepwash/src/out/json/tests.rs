@@ -2,8 +2,8 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use deepwash_core::model::Size;
 
-use super::document::{Totals, escape_hidden_characters};
-use super::entries::{Certainty, SizeEntry, count_seconds};
+use super::document::{RemovalTotals, Totals, escape_hidden_characters};
+use super::entries::{Certainty, FreedEntry, SizeEntry, count_seconds};
 
 #[test]
 fn an_unknown_size_has_no_number() {
@@ -24,6 +24,31 @@ fn a_total_of_estimates_is_marked_as_an_estimate() {
     let total = SizeEntry::from(Size::Estimated(500) + Size::Estimated(500));
     let expected = serde_json::json!({ "bytes": 1_000, "certainty": "estimated" });
     assert_eq!(serde_json::to_value(total).unwrap(), expected);
+}
+
+#[test]
+fn what_was_freed_names_its_certainty_only_when_it_is_not_exact() {
+    for (freed, expected) in [
+        (Size::Exact(5), r#"{"bytes":5}"#),
+        (Size::Estimated(5), r#"{"bytes":5,"certainty":"estimated"}"#),
+        (Size::Unknown, r#"{"bytes":null,"certainty":"unknown"}"#),
+    ] {
+        let entry = FreedEntry::from(freed);
+        assert_eq!(serde_json::to_string(&entry).unwrap(), expected);
+    }
+}
+
+#[test]
+fn an_exact_removal_reads_as_it_always_did() {
+    let totals = RemovalTotals {
+        removed: 1,
+        skipped: 2,
+        failed: 3,
+        freed: Size::Exact(4).into(),
+        free_space_gain: Some(5),
+    };
+    let expected = r#"{"removed":1,"skipped":2,"failed":3,"bytes":4,"free_space_gain":5}"#;
+    assert_eq!(serde_json::to_string(&totals).unwrap(), expected);
 }
 
 #[test]

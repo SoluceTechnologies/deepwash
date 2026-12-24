@@ -2,6 +2,7 @@ use std::fs::OpenOptions;
 
 use super::fixtures::{Sandbox, make_image_item};
 use crate::journal::{Journal, Outcome};
+use crate::model::Size;
 
 const NEARLY_FULL: u64 = 9_999_990;
 
@@ -57,7 +58,9 @@ fn a_run_that_spans_two_files_is_one_run() {
     journal.begin(&item).unwrap();
     fill_journal(&sandbox);
 
-    journal.end(&item, &Outcome::Removed, 3).unwrap();
+    journal
+        .end(&item, &Outcome::Removed, Size::Exact(3))
+        .unwrap();
 
     assert!(sandbox.dirs.state.join("journal.1.jsonl").exists());
     let history = sandbox.history();

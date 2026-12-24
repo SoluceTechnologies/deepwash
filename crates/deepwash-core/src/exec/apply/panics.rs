@@ -2,11 +2,12 @@ use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::journal::Outcome;
+use crate::model::Size;
 use crate::sanitize::clean_text;
 
 pub fn turn_panic_into_failure(
-    remove: impl FnOnce() -> Result<u64, Outcome>,
-) -> Result<u64, Outcome> {
+    remove: impl FnOnce() -> Result<Size, Outcome>,
+) -> Result<Size, Outcome> {
     catch_unwind(AssertUnwindSafe(remove)).unwrap_or_else(|panic| {
         let cause = clean_text(read_message(panic.as_ref()).as_ref());
         Err(Outcome::Failed(format!(

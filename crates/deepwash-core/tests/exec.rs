@@ -106,7 +106,7 @@ fn the_public_entry_opens_the_gate_and_removes_only_what_is_ticked() {
     assert_eq!((report.removed, report.skipped), (1, 1), "{events:?}");
     assert!(events.iter().any(|event| matches!(
         event,
-        ApplyEvent::Finished { id, outcome: Outcome::Removed, bytes } if id == "app" && *bytes > 0
+        ApplyEvent::Finished { id, outcome: Outcome::Removed, freed } if id == "app" && freed.known_bytes() > 0
     )));
     assert!(!built.exists());
     assert!(!home.join("projects/app/target").exists());

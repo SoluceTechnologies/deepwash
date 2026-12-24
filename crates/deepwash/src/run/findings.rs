@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use deepwash_core::exec::Report;
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{Plan, Selection};
+use deepwash_core::model::{Plan, Selection, Size};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RefusedChoice {
@@ -13,7 +13,7 @@ pub struct RefusedChoice {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ItemResult {
     pub outcome: Outcome,
-    pub bytes: u64,
+    pub freed: Size,
 }
 
 #[derive(Debug, Default)]

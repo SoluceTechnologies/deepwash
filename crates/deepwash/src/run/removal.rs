@@ -67,8 +67,8 @@ fn collect_results(
     let mut started = HashSet::new();
     let mut results = HashMap::new();
     for event in events {
-        let (id, outcome, bytes) = match event {
-            ApplyEvent::Finished { id, outcome, bytes } => (id, outcome, bytes),
+        let (id, outcome, freed) = match event {
+            ApplyEvent::Finished { id, outcome, freed } => (id, outcome, freed),
             ApplyEvent::Started(id) => {
                 started.insert(id);
                 continue;
@@ -77,7 +77,7 @@ fn collect_results(
         let was_only_cancelled = cancel.is_cancelled()
             && !started.contains(&id)
             && matches!(outcome, Outcome::Skipped(_));
-        let result = ItemResult { outcome, bytes };
+        let result = ItemResult { outcome, freed };
         if !console.writes_json && !was_only_cancelled {
             let _ = console.show(&describe_result(&id, &result, console.painter));
         }

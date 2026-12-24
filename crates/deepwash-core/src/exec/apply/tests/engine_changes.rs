@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use super::fake_engine::{FakeEngine, TAGGED_IMAGE, describe_object, list_objects};
 use super::fixtures::Workshop;
-use crate::model::DockerKind;
+use crate::model::{DockerKind, Size};
 
 const TAGS: [&str; 3] = ["app:1", "app:2", "app:3"];
 
@@ -111,7 +111,7 @@ fn an_image_that_gained_a_name_since_the_scan_keeps_every_name() {
     let applied = list_tagged_image().apply_with_engine(&engine);
     let reason = applied.explain_skip(TAGGED_IMAGE);
     assert!(reason.contains("no longer what the scan found"), "{reason}");
-    assert_eq!(applied.report.reported_bytes, 0);
+    assert_eq!(applied.report.freed, Size::Exact(0));
     assert!(engine.list_removals().is_empty());
 
     let engine = FakeEngine {

@@ -3,7 +3,7 @@ use super::overlap::SelectedPlaces;
 use super::recorder::Recorder;
 use crate::exec::{RemovalError, remove_path};
 use crate::journal::Outcome;
-use crate::model::{Item, Method, Target};
+use crate::model::{Item, Method, Size, Target};
 use crate::parallel::share_between_threads;
 use crate::platform::metadata;
 use crate::safety::{Gate, Refusal};
@@ -29,13 +29,13 @@ pub fn remove_path_items(items: &[&Item], gate: &Gate, walker: &Walker, recorder
     }
 }
 
-fn remove_path_item(item: &Item, gate: &Gate, walker: &Walker) -> Result<u64, Outcome> {
+fn remove_path_item(item: &Item, gate: &Gate, walker: &Walker) -> Result<Size, Outcome> {
     let skip = |refusal: Refusal| Outcome::Skipped(refusal.to_string());
     let cleared = gate.check(item).map_err(skip)?;
     let measured = gate.check_contents(&cleared, walker).map_err(skip)?;
     remove_path(cleared).map_err(explain)?;
-    let bytes = measured.size.known_bytes();
-    Ok(bytes.saturating_sub(measure_kept_folder(&item.target)))
+    let kept_bytes = measure_kept_folder(&item.target);
+    Ok(measured.size.leave_out(kept_bytes))
 }
 
 fn measure_kept_folder(target: &Target) -> u64 {

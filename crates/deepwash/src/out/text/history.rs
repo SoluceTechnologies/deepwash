@@ -1,3 +1,5 @@
+use std::ops::Add;
+
 use deepwash_core::journal::{History, ItemRecord, Outcome, RunRecord};
 use deepwash_core::model::Size;
 use deepwash_core::sanitize::clean_text;
@@ -31,15 +33,12 @@ fn describe_run(run: &RunRecord, painter: Painter) -> String {
         items.filter(|item| is_counted(item)).count()
     };
     let removed = count(|item| matches!(item.outcome, Some(Outcome::Removed)));
-    let bytes = run
-        .items
-        .iter()
-        .map(|item| item.bytes)
-        .fold(0, u64::saturating_add);
+    let freed = run.items.iter().map(|item| item.freed);
+    let freed = freed.fold(Size::Exact(0), Size::add);
     let mut totals = vec![format!(
         "removed {}, {}",
         say_count(removed, "item"),
-        say_size(Size::Exact(bytes))
+        say_size(freed)
     )];
     for (count, word) in [
         (
@@ -83,6 +82,6 @@ fn describe_item(item: &ItemRecord, painter: Painter) -> String {
             "{word}  {id}\n         Deepwash was stopped, is still at work or could not write the journal any more, so part or all of it may be gone\n"
         );
     };
-    let bytes = item.bytes;
-    describe_result(&item.id, &ItemResult { outcome, bytes }, painter)
+    let freed = item.freed;
+    describe_result(&item.id, &ItemResult { outcome, freed }, painter)
 }

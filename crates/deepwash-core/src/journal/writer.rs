@@ -12,7 +12,7 @@ use super::files::{
 use super::line::{Line, Phase};
 use super::{JournalError, Outcome};
 use crate::exec::rotate_files;
-use crate::model::Item;
+use crate::model::{Item, Size};
 use crate::platform::Dirs;
 use crate::run_lock::RunLock;
 
@@ -56,11 +56,11 @@ impl<'lock> Journal<'lock> {
         }
     }
 
-    pub fn end(&mut self, item: &Item, outcome: &Outcome, bytes: u64) -> Result<(), JournalError> {
+    pub fn end(&mut self, item: &Item, outcome: &Outcome, freed: Size) -> Result<(), JournalError> {
         match &self.destination {
             Some(destination) => {
                 let mut line = Line::describe(&destination.run, Phase::End, item);
-                line.record_outcome(outcome, bytes);
+                line.record_outcome(outcome, freed);
                 destination.append(&line)
             }
             None => Ok(()),

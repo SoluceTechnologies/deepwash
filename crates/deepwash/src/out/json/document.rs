@@ -5,7 +5,7 @@ use deepwash_core::sanitize::clean_text;
 use serde::Serialize;
 
 use super::ConfigEntry;
-use super::entries::{ItemEntry, SizeEntry, SkippedEntry};
+use super::entries::{FreedEntry, ItemEntry, SizeEntry, SkippedEntry};
 use super::history::RunEntry;
 use crate::exit::{Exit, Failure};
 
@@ -44,7 +44,8 @@ pub struct RemovalTotals {
     pub removed: u32,
     pub skipped: u32,
     pub failed: u32,
-    pub bytes: u64,
+    #[serde(flatten)]
+    pub freed: FreedEntry,
     pub free_space_gain: Option<i64>,
 }
 

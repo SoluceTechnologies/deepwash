@@ -15,6 +15,16 @@ impl Size {
             Self::Unknown => 0,
         }
     }
+
+    #[must_use]
+    pub fn leave_out(self, bytes: u64) -> Self {
+        match self {
+            Self::Exact(whole) => Self::Exact(whole.saturating_sub(bytes)),
+            Self::AtLeast(whole) => Self::AtLeast(whole.saturating_sub(bytes)),
+            Self::Estimated(whole) => Self::Estimated(whole.saturating_sub(bytes)),
+            Self::Unknown => Self::Unknown,
+        }
+    }
 }
 
 impl Add for Size {

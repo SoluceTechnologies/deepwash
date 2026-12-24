@@ -60,11 +60,11 @@ impl Collector {
         let items = &mut runs[run_position].items;
         let key = (run_position, line.item.clone());
         let outcome = line.read_outcome();
-        let bytes = line.bytes.unwrap_or(0);
+        let freed = line.read_freed();
         match self.item_positions.get(&key) {
             Some(&position) if line.phase == Phase::End => {
                 items[position].outcome = outcome;
-                items[position].bytes = bytes;
+                items[position].freed = freed;
             }
             _ => {
                 self.item_positions.insert(key, items.len());
@@ -79,7 +79,7 @@ impl Collector {
                     method: line.method,
                     time,
                     outcome,
-                    bytes,
+                    freed,
                 });
             }
         }
