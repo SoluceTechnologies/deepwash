@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 
-use super::listed::Listed;
-use super::uses::{Spellings, Uses};
+use super::uses::Uses;
+use crate::exec::EngineError;
+use crate::model::CancelToken;
 
 pub struct Sightings {
     objects_of_containers: Vec<BTreeSet<usize>>,
@@ -24,28 +25,25 @@ impl Sightings {
     }
 }
 
-pub fn look_up<'uses, Object>(
+pub fn look_up<'uses>(
     containers: impl Iterator<Item = &'uses Uses>,
-    objects: &[Listed<Object>],
-    is_named: impl Fn(&Object, &str) -> bool,
+    listed_objects: usize,
+    find_objects: impl Fn(&str) -> Vec<usize>,
     may_name_nothing: impl Fn(&str) -> bool,
-) -> Sightings {
+    cancel: &CancelToken,
+) -> Result<Sightings, EngineError> {
     let mut sightings = Sightings {
         objects_of_containers: Vec::new(),
-        users_of_objects: vec![0; objects.len()],
+        users_of_objects: vec![0; listed_objects],
         unclear_containers: Vec::new(),
     };
-    let find_named = |spellings: &Spellings| -> Vec<usize> {
-        let is_found = |object: &Object| spellings.iter().any(|written| is_named(object, written));
-        let objects = objects.iter().enumerate();
-        let found = objects.filter(|(_, listed)| is_found(&listed.object));
-        found.map(|(index, _)| index).collect()
-    };
     for uses in containers {
+        stop_if_cancelled(cancel)?;
         let mut named = BTreeSet::new();
         let mut is_unclear = !uses.are_all_known();
         for spellings in uses.list_known() {
-            let found = find_named(spellings);
+            let found = spellings.iter().flat_map(|written| find_objects(written));
+            let found: Vec<usize> = found.collect();
             let may_be_missing = spellings.iter().all(|written| may_name_nothing(written));
             is_unclear |= found.is_empty() && !may_be_missing;
             named.extend(found);
@@ -56,5 +54,13 @@ pub fn look_up<'uses, Object>(
         sightings.objects_of_containers.push(named);
         sightings.unclear_containers.push(is_unclear);
     }
-    sightings
+    Ok(sightings)
+}
+
+pub fn stop_if_cancelled(cancel: &CancelToken) -> Result<(), EngineError> {
+    if cancel.is_cancelled() {
+        Err(EngineError::Cancelled)
+    } else {
+        Ok(())
+    }
 }

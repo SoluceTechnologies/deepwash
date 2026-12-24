@@ -1,6 +1,6 @@
 use bollard::models::{Mount, MountPoint, MountType};
 
-use super::names::SEPARATORS;
+use super::folders::SEPARATORS;
 use super::uses::ContainerUses;
 use crate::providers::docker::{EngineKind, podman};
 

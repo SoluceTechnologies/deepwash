@@ -1,10 +1,20 @@
+use super::directory::Directory;
 use super::facts::{ImageInfo, NetworkInfo, VolumeInfo};
+use super::listed::Listed;
 
 const IDENTIFIER_PREFIX: &str = "sha256:";
-pub const SEPARATORS: [char; 2] = ['/', '\\'];
 
-pub fn has_image_identifier(image: &ImageInfo, written: &str) -> bool {
-    remove_prefix(&image.id) == remove_prefix(written)
+pub struct ImageNames<'list>(Directory<&'list str>);
+
+impl<'list> ImageNames<'list> {
+    pub fn read(images: &'list [Listed<ImageInfo>]) -> Self {
+        let identifiers = images.iter().map(|image| remove_prefix(&image.object.id));
+        Self(Directory::read(identifiers.map(Some)))
+    }
+
+    pub fn find(&self, written: &str) -> Vec<usize> {
+        self.0.find(remove_prefix(written)).collect()
+    }
 }
 
 fn remove_prefix(identifier: &str) -> &str {
@@ -13,23 +23,29 @@ fn remove_prefix(identifier: &str) -> &str {
         .unwrap_or(identifier)
 }
 
-pub fn has_volume_name(volume: &VolumeInfo, written: &str) -> bool {
-    volume.name == written
+pub fn read_volume_names(volumes: &[Listed<VolumeInfo>]) -> Directory<&str> {
+    let names = volumes.iter().map(|volume| volume.object.name.as_str());
+    Directory::read(names.map(Some))
 }
 
-pub fn shares_its_folder(volume: &VolumeInfo, mounted: &str) -> bool {
-    let is_same_name = |(one, other): (&str, &str)| one.eq_ignore_ascii_case(other);
-    volume.folder.as_ref().is_some_and(|folder| {
-        let mut common_length = list_parts(folder).zip(list_parts(mounted));
-        common_length.all(is_same_name)
-    })
+pub struct NetworkNames<'list> {
+    names: Directory<&'list str>,
+    identifiers: Directory<&'list str>,
 }
 
-fn list_parts(path: &str) -> impl Iterator<Item = &str> {
-    let parts = path.split(SEPARATORS);
-    parts.filter(|part| !part.is_empty())
-}
+impl<'list> NetworkNames<'list> {
+    pub fn read(networks: &'list [Listed<NetworkInfo>]) -> Self {
+        let names = networks.iter().map(|network| network.object.name.as_str());
+        let identifiers = networks.iter().map(|network| network.object.id.as_str());
+        Self {
+            names: Directory::read(names.map(Some)),
+            identifiers: Directory::read(identifiers.map(Some)),
+        }
+    }
 
-pub fn has_network_name(network: &NetworkInfo, written: &str) -> bool {
-    network.name == written || network.id.starts_with(written)
+    pub fn find(&self, written: &str) -> Vec<usize> {
+        let by_name = self.names.find(written);
+        let by_identifier = self.identifiers.find_beginning_with(written);
+        by_name.chain(by_identifier).collect()
+    }
 }

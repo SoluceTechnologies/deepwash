@@ -3,28 +3,30 @@ use std::collections::BTreeSet;
 use super::describe_container::Described;
 use super::facts::{ImageInfo, MountedImage, NetworkInfo, UsedNames, VolumeInfo};
 use super::listed::Listed;
-use super::look_up::Sightings;
-use super::names::has_image_identifier;
+use super::look_up::{Sightings, stop_if_cancelled};
+use super::names::ImageNames;
 use super::uses::Uses;
+use crate::exec::EngineError;
+use crate::model::CancelToken;
 
-pub fn name_images(containers: &mut [Described], images: &[Listed<ImageInfo>], own: &Sightings) {
+pub fn name_images(
+    containers: &mut [Described],
+    images: &[Listed<ImageInfo>],
+    names: &ImageNames,
+    own: &Sightings,
+) {
+    let read_identifier = |image: &usize| images[*image].object.id.clone();
     for (index, container) in containers.iter_mut().enumerate() {
         if let Some(image) = own.list_objects(index).next() {
-            container.info.image_id = Some(images[image].object.id.clone());
+            container.info.image_id = Some(read_identifier(&image));
         }
-        let identify = |name: &String| {
-            let mut images = images.iter().map(|image| &image.object);
-            let image = images.find(|image| has_image_identifier(image, name));
-            image.map(|image| image.id.clone())
-        };
         let mounted = &container.uses.mounted_images;
-        let names = list_names(mounted).into_iter();
-        let describe = |name| MountedImage {
-            id: identify(&name),
+        let describe = |name: String| MountedImage {
+            id: names.find(&name).first().map(read_identifier),
             name,
         };
         container.info.mounted_images = UsedNames {
-            known: names.map(describe).collect(),
+            known: list_names(mounted).into_iter().map(describe).collect(),
             may_be_more: !mounted.are_all_known(),
         };
     }
@@ -34,8 +36,10 @@ pub fn name_volumes(
     containers: &mut [Described],
     volumes: &[Listed<VolumeInfo>],
     folders: &Sightings,
-) {
+    cancel: &CancelToken,
+) -> Result<(), EngineError> {
     for (index, container) in containers.iter_mut().enumerate() {
+        stop_if_cancelled(cancel)?;
         let by_folder = folders.list_objects(index);
         let by_folder = by_folder.map(|volume| volumes[volume].object.name.clone());
         let uses = &container.uses;
@@ -46,6 +50,7 @@ pub fn name_volumes(
             may_be_more: !uses.volumes.are_all_known() || !uses.folders.are_all_known(),
         };
     }
+    Ok(())
 }
 
 pub fn name_networks(

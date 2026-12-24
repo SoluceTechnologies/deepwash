@@ -16,9 +16,9 @@ impl Engine {
         let usage = self.measure_disk_usage(&mut notes, cancel)?;
         add_measures(&mut volumes, &usage.volumes.unwrap_or_default());
         let mut containers = self.list_containers(cancel)?;
-        let images = settle_images(images, &mut containers);
-        let volumes = settle_volumes(volumes, &mut containers);
-        let networks = settle_networks(networks, &mut containers, self.endpoint.kind);
+        let images = settle_images(images, &mut containers, cancel)?;
+        let volumes = settle_volumes(volumes, &mut containers, cancel)?;
+        let networks = settle_networks(networks, &mut containers, self.endpoint.kind, cancel)?;
         let containers: Vec<ContainerInfo> = containers
             .into_iter()
             .map(|container| container.info)
