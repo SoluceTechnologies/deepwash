@@ -10,11 +10,12 @@ use bollard::query_parameters::{
     PruneBuildOptions, RemoveContainerOptions, RemoveImageOptions, RemoveVolumeOptions,
 };
 
+use super::clearance::{check_age_is_cleared, check_reference_is_cleared, find_cleared_object};
 use super::names::check_name;
 use super::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
-use crate::model::{CacheAge, CancelToken, Size};
+use crate::model::{CacheAge, CancelToken, DockerKind, Size};
 use crate::providers::docker::{Change, Engine, has_build_cache};
-use crate::safety::{ForcePermit, LiveState};
+use crate::safety::{Cleared, ForcePermit, LiveState};
 
 impl EngineOps for Engine {
     fn address(&self) -> &str {
@@ -40,7 +41,8 @@ impl EngineOps for Engine {
         self.read_volume(name)
     }
 
-    fn remove_container(&self, id: &str) -> Result<(), EngineError> {
+    fn remove_container(&self, cleared: &Cleared) -> Result<(), EngineError> {
+        let id = find_cleared_object(self.address(), cleared, DockerKind::Container)?;
         request_container_removal(self, id, false)
     }
 
@@ -48,7 +50,13 @@ impl EngineOps for Engine {
         request_container_removal(self, permit.container(), true)
     }
 
-    fn remove_image_ref(&self, reference: &str) -> Result<ImageRemoval, EngineError> {
+    fn remove_image_ref(
+        &self,
+        cleared: &Cleared,
+        reference: &str,
+    ) -> Result<ImageRemoval, EngineError> {
+        find_cleared_object(self.address(), cleared, DockerKind::Image)?;
+        check_reference_is_cleared(cleared, reference)?;
         check_name(reference)?;
         let options = RemoveImageOptions {
             force: false,
@@ -65,7 +73,8 @@ impl EngineOps for Engine {
         }
     }
 
-    fn remove_volume(&self, name: &str) -> Result<(), EngineError> {
+    fn remove_volume(&self, cleared: &Cleared) -> Result<(), EngineError> {
+        let name = find_cleared_object(self.address(), cleared, DockerKind::Volume)?;
         check_name(name)?;
         let options = RemoveVolumeOptions { force: false };
         self.request_change(Change::OneObject, async |client| {
@@ -73,14 +82,17 @@ impl EngineOps for Engine {
         })
     }
 
-    fn remove_network(&self, id: &str) -> Result<(), EngineError> {
+    fn remove_network(&self, cleared: &Cleared) -> Result<(), EngineError> {
+        let id = find_cleared_object(self.address(), cleared, DockerKind::Network)?;
         check_name(id)?;
         self.request_change(Change::OneObject, async |client| {
             client.remove_network(id).await
         })
     }
 
-    fn prune_cache(&self, unused_for: CacheAge) -> Result<Size, EngineError> {
+    fn prune_cache(&self, cleared: &Cleared, unused_for: CacheAge) -> Result<Size, EngineError> {
+        find_cleared_object(self.address(), cleared, DockerKind::BuildCache)?;
+        check_age_is_cleared(cleared, unused_for)?;
         if !has_build_cache(self.endpoint().kind) {
             return Err(EngineError::Unsupported {
                 host: self.endpoint().host.clone(),

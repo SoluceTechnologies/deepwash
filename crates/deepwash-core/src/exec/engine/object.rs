@@ -60,19 +60,19 @@ pub fn remove_object(
     match kind {
         DockerKind::Container => match cleared.force_permit() {
             Some(permit) => engine.remove_running_container(permit).map_err(explain)?,
-            None => engine.remove_container(id).map_err(explain)?,
+            None => engine.remove_container(&cleared).map_err(explain)?,
         },
-        DockerKind::Image => remove_image(engine, id, references)?,
-        DockerKind::Network => engine.remove_network(id).map_err(explain)?,
+        DockerKind::Image => remove_image(engine, &cleared, id, references)?,
+        DockerKind::Network => engine.remove_network(&cleared).map_err(explain)?,
         DockerKind::Volume => {
             check_same_volume(engine, id, created.as_deref())?;
-            engine.remove_volume(id).map_err(explain)?;
+            engine.remove_volume(&cleared).map_err(explain)?;
         }
         DockerKind::BuildCache => {
             let label = id.clone();
             let age = cache_limit.and_then(|limit| limit.count_age(SystemTime::now()));
             let unused_for = age.ok_or(Refusal::CacheAgeUnknown { label })?;
-            return Ok(Some(engine.prune_cache(unused_for)?));
+            return Ok(Some(engine.prune_cache(&cleared, unused_for)?));
         }
     }
     Ok(None)
@@ -80,13 +80,14 @@ pub fn remove_object(
 
 fn remove_image(
     engine: &dyn EngineOps,
+    cleared: &Cleared,
     id: &str,
     references: &BTreeSet<String>,
 ) -> Result<(), ObjectError> {
     let last_answer = if references.is_empty() {
-        remove_reference(engine, id, id, references)?
+        remove_reference(engine, cleared, id, id, references)?
     } else {
-        remove_every_reference(engine, id, references)?
+        remove_every_reference(engine, cleared, id, references)?
     };
     match last_answer {
         ImageRemoval::WholeImage => Ok(()),
@@ -96,12 +97,13 @@ fn remove_image(
 
 fn remove_every_reference(
     engine: &dyn EngineOps,
+    cleared: &Cleared,
     id: &str,
     references: &BTreeSet<String>,
 ) -> Result<ImageRemoval, ObjectError> {
     let mut last_answer = ImageRemoval::OnlyTheName;
     for (index, reference) in references.iter().enumerate() {
-        let answer = remove_reference(engine, id, reference, references);
+        let answer = remove_reference(engine, cleared, id, reference, references);
         last_answer = answer.map_err(|cause| {
             if index == 0 {
                 return cause;
@@ -117,6 +119,7 @@ fn remove_every_reference(
 
 fn remove_reference(
     engine: &dyn EngineOps,
+    cleared: &Cleared,
     id: &str,
     reference: &str,
     shown_references: &BTreeSet<String>,
@@ -129,7 +132,7 @@ fn remove_reference(
     if found.id != id || has_new_name {
         return Err(Refusal::EngineObjectReplaced { label }.into());
     }
-    let answer = engine.remove_image_ref(reference);
+    let answer = engine.remove_image_ref(cleared, reference);
     answer.map_err(|error| ObjectError::after_removing(reference, error))
 }
 

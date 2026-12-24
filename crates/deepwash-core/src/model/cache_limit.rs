@@ -17,6 +17,16 @@ pub enum CacheAge {
 }
 
 impl CacheLimit {
+    pub fn allows(self, age: CacheAge) -> bool {
+        match (self, age) {
+            (Self::EveryUnusedRecord, _) => true,
+            (Self::UnusedSince { .. }, CacheAge::EveryAge) => false,
+            (Self::UnusedSince { shown_age, .. }, CacheAge::SecondsOrMore(seconds)) => {
+                Duration::from_secs(seconds.get()) >= shown_age
+            }
+        }
+    }
+
     pub fn count_age(self, now: SystemTime) -> Option<CacheAge> {
         match self {
             Self::EveryUnusedRecord => Some(CacheAge::EveryAge),

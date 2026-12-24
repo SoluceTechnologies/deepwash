@@ -1,6 +1,9 @@
 use serde_json::json;
 
-use super::fixtures::{describe_deleted_image, start_connected};
+use super::fixtures::{
+    describe_deleted_image, remove_container, remove_image, remove_network, remove_volume,
+    start_connected,
+};
 use crate::exec::{EngineError, EngineOps};
 use crate::providers::docker::tests::fake_engine::Reply;
 
@@ -21,9 +24,9 @@ fn a_hostile_name_stays_inside_its_own_part_of_the_path() {
         for kind in ["containers", "volumes", "networks"] {
             server.reply(&format!("DELETE /{kind}/{written}"), Reply::Nothing(204));
         }
-        engine.remove_container(name).unwrap();
-        engine.remove_volume(name).unwrap();
-        engine.remove_network(name).unwrap();
+        remove_container(&engine, name).unwrap();
+        remove_volume(&engine, name).unwrap();
+        remove_network(&engine, name).unwrap();
         assert_eq!(
             server.list_changes(),
             [
@@ -46,7 +49,7 @@ fn an_image_name_keeps_its_separators_and_nothing_else() {
         let (server, engine) = start_connected("1.57");
         let route = format!("DELETE /images/{written}");
         server.answer(&route, describe_deleted_image());
-        engine.remove_image_ref(name).unwrap();
+        remove_image(&engine, name).unwrap();
         let expected = format!("DELETE /v1.57/images/{written}?force=false&noprune=true");
         assert_eq!(server.list_changes(), [expected]);
     }
@@ -58,10 +61,10 @@ fn a_name_that_leads_elsewhere_or_is_empty_is_never_sent() {
     let asked_before = server.list_requests().len();
     for name in ["", ".", "..", "a/../b", "../containers/one", "a/."] {
         let failures = [
-            engine.remove_container(name).unwrap_err(),
-            engine.remove_volume(name).unwrap_err(),
-            engine.remove_network(name).unwrap_err(),
-            engine.remove_image_ref(name).unwrap_err(),
+            remove_container(&engine, name).unwrap_err(),
+            remove_volume(&engine, name).unwrap_err(),
+            remove_network(&engine, name).unwrap_err(),
+            remove_image(&engine, name).unwrap_err(),
             engine.container_state(name).unwrap_err(),
             engine.find_image(name).unwrap_err(),
             engine.find_volume(name).unwrap_err(),

@@ -14,7 +14,7 @@ pub enum LiveState {
 }
 
 impl Gate {
-    pub fn check_engine(&self, item: &Item, live: &LiveState) -> Result<Cleared, Refusal> {
+    pub(crate) fn check_engine(&self, item: &Item, live: &LiveState) -> Result<Cleared, Refusal> {
         check_is_available(item)?;
         let label = item.label.clone();
         let Target::Docker {

@@ -1,23 +1,30 @@
 use std::num::NonZeroU64;
+use std::time::{Duration, UNIX_EPOCH};
 
 use serde_json::json;
 
 use super::fixtures::{
-    PERMITTED, clear_running_container, describe_deleted_image, list_removals, start_connected,
+    PERMITTED, clear_cache, clear_running_container, describe_deleted_image, list_removals,
+    remove_container, remove_every_cache_record, remove_image, remove_network, remove_volume,
+    start_connected,
 };
 use crate::exec::{EngineError, EngineOps, ImageRemoval};
-use crate::model::{CacheAge, Size};
+use crate::model::{CacheAge, CacheLimit, Size};
 use crate::providers::docker::tests::fake_engine::Reply;
 use crate::providers::docker::tests::fixtures::connect;
 use crate::providers::docker::tests::podman::start_podman;
 
 const A_WEEK: Option<NonZeroU64> = NonZeroU64::new(604_801);
+const A_WEEK_AGO: CacheLimit = CacheLimit::UnusedSince {
+    moment: UNIX_EPOCH,
+    shown_age: Duration::from_secs(604_800),
+};
 
 #[test]
 fn volumes_are_never_removed_with_a_container() {
     let (server, engine) = start_connected("1.57");
     server.reply("DELETE /containers/one", Reply::Nothing(204));
-    engine.remove_container("one").unwrap();
+    remove_container(&engine, "one").unwrap();
     assert_eq!(
         server.list_changes(),
         ["DELETE /v1.57/containers/one?v=false&force=false&link=false"]
@@ -42,10 +49,7 @@ fn only_a_permit_forces_and_only_for_its_own_container() {
 fn an_image_goes_without_force_and_without_its_parents() {
     let (server, engine) = start_connected("1.44");
     server.answer("DELETE /images/app:1", describe_deleted_image());
-    assert_eq!(
-        engine.remove_image_ref("app:1"),
-        Ok(ImageRemoval::WholeImage)
-    );
+    assert_eq!(remove_image(&engine, "app:1"), Ok(ImageRemoval::WholeImage));
     assert_eq!(
         server.list_changes(),
         ["DELETE /v1.44/images/app:1?force=false&noprune=true"]
@@ -58,7 +62,7 @@ fn an_image_that_only_lost_a_name_is_told_from_one_that_is_gone() {
     for answer in [json!([{ "Untagged": "app:1" }]), json!([])] {
         server.answer("DELETE /images/app:1", answer);
         assert_eq!(
-            engine.remove_image_ref("app:1"),
+            remove_image(&engine, "app:1"),
             Ok(ImageRemoval::OnlyTheName)
         );
     }
@@ -69,8 +73,8 @@ fn a_volume_and_a_network_go_without_force() {
     let (server, engine) = start_connected("1.57");
     server.reply("DELETE /volumes/data", Reply::Nothing(204));
     server.reply("DELETE /networks/net1", Reply::Nothing(204));
-    engine.remove_volume("data").unwrap();
-    engine.remove_network("net1").unwrap();
+    remove_volume(&engine, "data").unwrap();
+    remove_network(&engine, "net1").unwrap();
     assert_eq!(
         server.list_changes(),
         [
@@ -85,8 +89,12 @@ fn the_age_of_the_cache_is_sent_as_a_duration_and_no_age_means_no_filter() {
     let (server, engine) = start_connected("1.42");
     server.answer("POST /build/prune", json!({ "SpaceReclaimed": 5_000 }));
     let week = CacheAge::SecondsOrMore(A_WEEK.unwrap());
-    assert_eq!(engine.prune_cache(week), Ok(Size::Estimated(5_000)));
-    engine.prune_cache(CacheAge::EveryAge).unwrap();
+    let cleared = clear_cache(&engine, A_WEEK_AGO);
+    assert_eq!(
+        engine.prune_cache(&cleared, week),
+        Ok(Size::Estimated(5_000))
+    );
+    remove_every_cache_record(&engine).unwrap();
     assert_eq!(
         server.list_changes(),
         [
@@ -101,7 +109,7 @@ fn a_freed_size_that_the_engine_does_not_say_is_unknown() {
     let (server, engine) = start_connected("1.57");
     for answer in [json!({}), json!({ "SpaceReclaimed": -1 })] {
         server.answer("POST /build/prune", answer);
-        assert_eq!(engine.prune_cache(CacheAge::EveryAge), Ok(Size::Unknown));
+        assert_eq!(remove_every_cache_record(&engine), Ok(Size::Unknown));
     }
 }
 
@@ -110,7 +118,7 @@ fn podman_is_never_asked_to_empty_a_build_cache() {
     let server = start_podman();
     let engine = connect(&server).unwrap();
     server.answer("POST /build/prune", json!({ "SpaceReclaimed": 5 }));
-    let refused = engine.prune_cache(CacheAge::EveryAge);
+    let refused = remove_every_cache_record(&engine);
     assert!(matches!(refused, Err(EngineError::Unsupported { .. })));
     assert!(server.list_changes().is_empty());
 }

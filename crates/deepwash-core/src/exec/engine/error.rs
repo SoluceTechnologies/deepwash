@@ -58,6 +58,11 @@ pub enum EngineError {
         clean_text(.name.as_ref())
     )]
     UnusableName { name: String },
+    #[error(
+        "'{}' was not checked for this removal, so nothing was removed. This is a defect in Deepwash, please report it",
+        clean_text(.name.as_ref())
+    )]
+    NotCleared { name: String },
     #[error("the question to the container engine was cancelled")]
     Cancelled,
 }

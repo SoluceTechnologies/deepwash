@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use super::EngineError;
 use crate::model::{CacheAge, CancelToken, DockerKind, InUse, Size};
-use crate::safety::{ForcePermit, LiveState};
+use crate::safety::{Cleared, ForcePermit, LiveState};
 
 pub type CurrentUses = HashMap<(DockerKind, String), InUse>;
 
@@ -29,10 +29,14 @@ pub trait EngineOps {
     fn read_uses(&self, cancel: &CancelToken) -> Result<CurrentUses, EngineError>;
     fn find_image(&self, name_or_id: &str) -> Result<Option<FoundImage>, EngineError>;
     fn find_volume(&self, name: &str) -> Result<Option<FoundVolume>, EngineError>;
-    fn remove_container(&self, id: &str) -> Result<(), EngineError>;
+    fn remove_container(&self, cleared: &Cleared) -> Result<(), EngineError>;
     fn remove_running_container(&self, permit: &ForcePermit) -> Result<(), EngineError>;
-    fn remove_image_ref(&self, reference: &str) -> Result<ImageRemoval, EngineError>;
-    fn remove_volume(&self, name: &str) -> Result<(), EngineError>;
-    fn remove_network(&self, id: &str) -> Result<(), EngineError>;
-    fn prune_cache(&self, unused_for: CacheAge) -> Result<Size, EngineError>;
+    fn remove_image_ref(
+        &self,
+        cleared: &Cleared,
+        reference: &str,
+    ) -> Result<ImageRemoval, EngineError>;
+    fn remove_volume(&self, cleared: &Cleared) -> Result<(), EngineError>;
+    fn remove_network(&self, cleared: &Cleared) -> Result<(), EngineError>;
+    fn prune_cache(&self, cleared: &Cleared, unused_for: CacheAge) -> Result<Size, EngineError>;
 }

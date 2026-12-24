@@ -9,7 +9,7 @@ use crate::model::{
     Target,
 };
 use crate::safety::tests::fixtures::{SHOWN_RUN, describe_engine_object};
-use crate::safety::{ForcePermit, LiveState};
+use crate::safety::{Cleared, ForcePermit, LiveState};
 use crate::units::format_date;
 
 pub const TAGGED_IMAGE: &str = "sha256:1";
@@ -130,15 +130,19 @@ impl EngineOps for FakeEngine {
         }))
     }
 
-    fn remove_container(&self, id: &str) -> Result<(), EngineError> {
-        self.answer("container", id)
+    fn remove_container(&self, cleared: &Cleared) -> Result<(), EngineError> {
+        self.answer("container", read_name(cleared))
     }
 
     fn remove_running_container(&self, permit: &ForcePermit) -> Result<(), EngineError> {
         self.answer("running container", permit.container())
     }
 
-    fn remove_image_ref(&self, reference: &str) -> Result<ImageRemoval, EngineError> {
+    fn remove_image_ref(
+        &self,
+        _cleared: &Cleared,
+        reference: &str,
+    ) -> Result<ImageRemoval, EngineError> {
         self.answer("image", reference)?;
         if self.keeps_untagged_images {
             return Ok(ImageRemoval::OnlyTheName);
@@ -146,15 +150,15 @@ impl EngineOps for FakeEngine {
         Ok(ImageRemoval::WholeImage)
     }
 
-    fn remove_volume(&self, name: &str) -> Result<(), EngineError> {
-        self.answer("volume", name)
+    fn remove_volume(&self, cleared: &Cleared) -> Result<(), EngineError> {
+        self.answer("volume", read_name(cleared))
     }
 
-    fn remove_network(&self, id: &str) -> Result<(), EngineError> {
-        self.answer("network", id)
+    fn remove_network(&self, cleared: &Cleared) -> Result<(), EngineError> {
+        self.answer("network", read_name(cleared))
     }
 
-    fn prune_cache(&self, unused_for: CacheAge) -> Result<Size, EngineError> {
+    fn prune_cache(&self, _cleared: &Cleared, unused_for: CacheAge) -> Result<Size, EngineError> {
         let records = match unused_for {
             CacheAge::EveryAge => "every unused record".into(),
             CacheAge::SecondsOrMore(seconds) => {
@@ -164,6 +168,13 @@ impl EngineOps for FakeEngine {
         };
         self.answer("cache", &records)?;
         Ok(Size::Estimated(1_234))
+    }
+}
+
+fn read_name(cleared: &Cleared) -> &str {
+    match cleared.target() {
+        Target::Docker { id, .. } => id,
+        Target::Path { .. } => panic!("an engine object was expected"),
     }
 }
 

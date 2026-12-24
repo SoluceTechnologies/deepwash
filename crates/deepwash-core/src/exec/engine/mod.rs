@@ -1,3 +1,4 @@
+mod clearance;
 mod connected;
 mod error;
 mod names;
