@@ -36,13 +36,13 @@ pub fn start(arguments: &[OsString]) -> Exit {
             io::stdin().read_line(&mut answer).map(|_| answer)
         })
     };
-    let refuses_colours = has_option(arguments, &["--no-color"]);
+    let refuses_colours = has_option(arguments, "--no-color");
     let mut console = Console {
         results: &mut io::stdout(),
         messages: &mut io::stderr(),
         painter: Painter::choose(read_colour_clues(refuses_colours)),
-        writes_json: has_option(arguments, &["--json"]),
-        writes_details: has_option(arguments, &["--debug"]),
+        writes_json: has_option(arguments, "--json"),
+        writes_details: has_option(arguments, "--debug"),
         are_results_on_screen: io::stdout().is_terminal(),
         forget_typed_input,
         read_answer: io::stdin().is_terminal().then_some(&read_answer),

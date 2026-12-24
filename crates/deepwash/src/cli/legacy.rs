@@ -2,33 +2,87 @@ use std::ffi::OsString;
 
 use super::raw::{find_command, has_option, is_option, list_options};
 
+struct OldOption {
+    letter: char,
+    long: Option<&'static str>,
+    takes_value: bool,
+    new_form: &'static str,
+}
+
+const EXECUTE: OldOption = OldOption {
+    letter: 'e',
+    long: Some("--execute"),
+    takes_value: false,
+    new_form: "--apply",
+};
+const NAME: OldOption = OldOption {
+    letter: 'n',
+    long: None,
+    takes_value: true,
+    new_form: "--name NAME",
+};
+const MIN_SIZE: OldOption = OldOption {
+    letter: 'm',
+    long: None,
+    takes_value: true,
+    new_form: "--min-size SIZE",
+};
+const SYSTEM: OldOption = OldOption {
+    letter: 's',
+    long: Some("--system"),
+    takes_value: false,
+    new_form: "'deepwash clean'",
+};
+const OF_CLEAN: [OldOption; 4] = [NAME, MIN_SIZE, EXECUTE, SYSTEM];
+
+const FULL: OldOption = OldOption {
+    letter: 'f',
+    long: Some("--full"),
+    takes_value: false,
+    new_form: "deepwash docker --all --apply",
+};
+const IMAGES: OldOption = OldOption {
+    letter: 'i',
+    long: Some("--images"),
+    takes_value: false,
+    new_form: "deepwash docker --select ID --apply",
+};
+const VOLUMES: OldOption = OldOption {
+    letter: 'v',
+    long: Some("--volumes"),
+    ..IMAGES
+};
+const OF_DOCKER: [OldOption; 3] = [FULL, IMAGES, VOLUMES];
+
 pub fn legacy_hint(arguments: &[OsString]) -> Option<String> {
     match find_command(arguments).as_deref() {
         Some("clean" | "c") => Some(explain_clean(arguments)),
         Some("docker") => Some(explain_docker(arguments)),
-        _ if has_option(arguments, &["-e", "--execute"]) => {
-            Some("-e and --execute no longer exist. The new form is --apply".into())
+        _ => {
+            let given = OF_CLEAN.iter().filter(|old| old.is_in(arguments));
+            let explanations: Vec<String> = given.map(OldOption::explain).collect();
+            (!explanations.is_empty()).then(|| explanations.join(". "))
         }
-        _ if has_short_option(arguments, "n") => {
-            Some("-n no longer exists. The new form is --name NAME".into())
-        }
-        _ => None,
     }
 }
 
 fn explain_clean(arguments: &[OsString]) -> String {
     let later = "'deepwash clean' now cleans the whole system, and arrives in a later beta";
-    if has_option(arguments, &["-s", "--system"]) {
-        return format!("{later}. --system no longer exists: the new form is 'deepwash clean'");
+    let removes = EXECUTE.is_in(arguments);
+    if SYSTEM.is_in(arguments) {
+        let apply = if removes { " --apply" } else { "" };
+        return format!(
+            "{later}. -s and --system no longer exist: the new form will be 'deepwash clean{apply}'"
+        );
     }
     let mut new_form = String::from("deepwash purge PATH");
-    if has_short_option(arguments, "n") || has_long_option(arguments, "--name") {
+    if NAME.is_in(arguments) || has_option(arguments, "--name") {
         new_form.push_str(" --name NAME");
     }
-    if has_short_option(arguments, "m") || has_long_option(arguments, "--min-size") {
+    if MIN_SIZE.is_in(arguments) || has_option(arguments, "--min-size") {
         new_form.push_str(" --min-size SIZE");
     }
-    if has_short_option(arguments, "e") || has_long_option(arguments, "--execute") {
+    if removes {
         new_form.push_str(" --apply");
     }
     format!("{later}. For the build output of projects, the new form is '{new_form}'")
@@ -36,27 +90,56 @@ fn explain_clean(arguments: &[OsString]) -> String {
 
 fn explain_docker(arguments: &[OsString]) -> String {
     let unavailable = "'deepwash docker' is not available in this build";
-    if has_short_option(arguments, "f") || has_long_option(arguments, "--full") {
-        return format!(
-            "{unavailable}. -f and --full no longer exist: the new form will be 'deepwash docker --all --apply'"
-        );
+    match OF_DOCKER.iter().find(|old| old.is_in(arguments)) {
+        None => format!("{unavailable}. It arrives in a later beta"),
+        Some(old) => format!(
+            "{unavailable}. {} no longer exist: the new form will be '{}'",
+            old.name(),
+            old.new_form
+        ),
     }
-    let old_options = ["--images", "--volumes"];
-    if has_short_option(arguments, "iv") || has_option(arguments, &old_options) {
-        return format!(
-            "{unavailable}. -i and -v no longer exist: the new form will be 'deepwash docker --select ID --apply'"
-        );
-    }
-    format!("{unavailable}. It arrives in a later beta")
 }
 
-fn has_short_option(arguments: &[OsString], letters: &str) -> bool {
-    list_options(arguments).any(|text| {
-        let first = text.strip_prefix('-').and_then(|rest| rest.chars().next());
-        first.is_some_and(|letter| letters.contains(letter))
-    })
+impl OldOption {
+    fn is_in(&self, arguments: &[OsString]) -> bool {
+        list_options(arguments).any(|text| {
+            let is_long = self.long.is_some_and(|name| is_option(&text, name));
+            is_long || holds_letter(&text, self.letter)
+        })
+    }
+
+    fn name(&self) -> String {
+        let short = format!("-{}", self.letter);
+        self.long
+            .map_or(short.clone(), |long| format!("{short} and {long}"))
+    }
+
+    fn explain(&self) -> String {
+        let verb = if self.long.is_some() {
+            "exist"
+        } else {
+            "exists"
+        };
+        format!(
+            "{} no longer {verb}: the new form is {}",
+            self.name(),
+            self.new_form
+        )
+    }
 }
 
-fn has_long_option(arguments: &[OsString], name: &str) -> bool {
-    list_options(arguments).any(|text| is_option(&text, name))
+fn holds_letter(text: &str, letter: char) -> bool {
+    let Some(letters) = text.strip_prefix('-').filter(|rest| !rest.starts_with('-')) else {
+        return false;
+    };
+    for given in letters.chars() {
+        if given == letter {
+            return true;
+        }
+        let mut known = OF_CLEAN.iter();
+        if known.any(|old| old.takes_value && old.letter == given) {
+            return false;
+        }
+    }
+    false
 }

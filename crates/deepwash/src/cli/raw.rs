@@ -15,8 +15,8 @@ pub fn list_options(arguments: &[OsString]) -> impl Iterator<Item = Cow<'_, str>
     texts.take_while(|text| text != END_OF_OPTIONS)
 }
 
-pub fn has_option(arguments: &[OsString], names: &[&str]) -> bool {
-    list_options(arguments).any(|text| names.contains(&text.as_ref()))
+pub fn has_option(arguments: &[OsString], name: &str) -> bool {
+    list_options(arguments).any(|text| is_option(&text, name))
 }
 
 pub fn find_command(arguments: &[OsString]) -> Option<String> {

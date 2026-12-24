@@ -105,6 +105,19 @@ fn an_error_is_a_document_too() {
 }
 
 #[test]
+fn a_misspelled_request_for_a_document_gives_one_too() {
+    let home = MadeUpHome::new();
+    for option in ["--json=true", "--json=false", "--json="] {
+        let ran = home.run(&["purge", option]);
+        assert_eq!(ran.code, 2, "{option}");
+        let document: Value = serde_json::from_str(&ran.results).unwrap();
+        assert_is_envelope(&document);
+        let message = document["errors"][0]["message"].as_str().unwrap();
+        assert!(message.contains("--json"), "{message}");
+    }
+}
+
+#[test]
 fn warnings_are_in_the_document() {
     let home = MadeUpHome::new();
     home.write_config("kep = []");
