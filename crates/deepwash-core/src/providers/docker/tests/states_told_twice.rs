@@ -53,9 +53,11 @@ fn the_state_that_protects_more_is_kept() {
 }
 
 #[test]
-fn an_exit_date_stays_when_both_answers_agree() {
-    let container = read_with_states("exited", Some("exited"), "exited");
-    assert!(container.finished_at.is_some());
+fn an_exit_date_stays_when_the_container_has_ended() {
+    for (inspected, second) in [("exited", "exited"), ("exited", "dead"), ("dead", "dead")] {
+        let container = read_with_states("exited", Some(inspected), second);
+        assert!(container.finished_at.is_some(), "{inspected} {second}");
+    }
 }
 
 #[test]

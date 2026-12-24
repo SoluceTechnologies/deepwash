@@ -35,6 +35,7 @@ fn a_volume_is_in_use_when_its_folder_is_mounted_by_its_path() {
         (FOLDER, "/var/lib/docker/volumes/data/_data/inside"),
         (FOLDER, "/var/lib/docker/volumes/"),
         (FOLDER, "/"),
+        ("/", "/srv"),
         (WINDOWS_FOLDER, r"c:\programdata\docker\volumes\data"),
     ] {
         let mount = json!({ "Type": "bind", "Source": source });
@@ -61,10 +62,13 @@ fn a_folder_beside_a_volume_uses_nothing() {
 }
 
 #[test]
-fn a_folder_that_is_not_named_leaves_the_volumes_uncertain() {
-    let snapshot = read_with_folder(FOLDER, &json!({ "Type": "bind" }));
-    assert_eq!(list_uses(&snapshot), [InUse::Unknown; 2]);
-    assert_eq!(snapshot.containers[0].volumes, UsedNames::nothing_known());
+fn a_folder_or_a_volume_that_is_not_named_leaves_the_volumes_uncertain() {
+    for kind in ["bind", "volume"] {
+        let snapshot = read_with_folder(FOLDER, &json!({ "Type": kind }));
+        assert_eq!(list_uses(&snapshot), [InUse::Unknown; 2], "{kind}");
+        let volumes = &snapshot.containers[0].volumes;
+        assert_eq!(*volumes, UsedNames::nothing_known(), "{kind}");
+    }
 }
 
 #[test]

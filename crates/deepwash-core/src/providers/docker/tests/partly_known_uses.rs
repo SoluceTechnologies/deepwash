@@ -107,10 +107,21 @@ fn a_user_that_the_engine_counts_is_not_called_unlisted_beside_an_unclear_contai
     let usage = json!({ "VolumeUsage": usage, "BuildCacheUsage": {} });
     server.answer("/system/df", usage);
     let gone = json!({ "Type": "volume", "Name": "gone" });
-    let changes = json!({ "ImageID": "sha256:gone", "Mounts": [gone] });
-    let items = plan_containers(&server, &[describe_user("one", "exited", &changes)]);
-    for id in ["image:sha256:old", "volume:data"] {
-        assert_protected_by(&items, id, "maybe a container in this list");
+    for (changes, unclear, clear) in [
+        (
+            json!({ "ImageID": "sha256:gone" }),
+            "image:sha256:old",
+            "volume:data",
+        ),
+        (
+            json!({ "Mounts": [gone] }),
+            "volume:data",
+            "image:sha256:old",
+        ),
+    ] {
+        let items = plan_containers(&server, &[describe_user("one", "exited", &changes)]);
+        assert_protected_by(&items, unclear, "maybe a container in this list");
+        assert_protected_by(&items, clear, "other than the containers in this list");
     }
     let clear = describe_user("one", "exited", &json!({}));
     let items = plan_containers(&server, &[clear]);

@@ -1,10 +1,13 @@
+use std::thread;
+
 use serde_json::{Value, json};
 
 use super::fake_engine::{FakeEngine, Reply};
-use super::fixtures::{SHORT, allow_long_answers, find_endpoint, read_snapshot};
+use super::fixtures::{SHORT, allow_long_answers, connect, find_endpoint, read_snapshot};
 use super::images::describe_image;
 use super::in_use::{IDENTIFIER, describe_container, list_image_uses, start_engine};
 use super::podman_in_use::{read_podman, start_podman};
+use crate::exec::EngineError;
 use crate::model::CancelToken;
 use crate::providers::docker::engine::{Engine, TimeLimits};
 use crate::providers::docker::{InUse, Snapshot};
@@ -81,6 +84,33 @@ fn the_complete_list_is_asked_after_the_containers() {
     let complete = find_last("all=true").filter(|index| requests[*index].contains("/images/"));
     assert!(complete.is_some(), "{requests:?}");
     assert!(complete > find_last("/containers/"), "{requests:?}");
+}
+
+#[test]
+fn shared_sizes_are_asked_with_the_usual_list_only() {
+    let server = start_engine();
+    read_snapshot(&server).unwrap();
+    let mut requests = server.list_requests();
+    requests.retain(|target| target.contains("shared-size=true"));
+    assert_eq!(requests.len(), 1, "{requests:?}");
+    assert!(requests[0].contains("all=false"), "{requests:?}");
+    assert!(!requests[0].contains("dangling"), "{requests:?}");
+}
+
+#[test]
+fn a_cancel_during_the_complete_list_stops_a_scan_without_containers() {
+    let server = start_engine();
+    server.reply(COMPLETE_LIST, Reply::Never);
+    let engine = connect(&server).unwrap();
+    let cancel = CancelToken::new();
+    let error = thread::scope(|scope| {
+        scope.spawn(|| {
+            thread::sleep(SHORT);
+            cancel.cancel();
+        });
+        engine.snapshot(&cancel).unwrap_err()
+    });
+    assert_eq!(error, EngineError::Cancelled);
 }
 
 #[test]

@@ -56,6 +56,18 @@ fn a_network_that_is_not_listed_makes_the_unused_ones_uncertain() {
 }
 
 #[test]
+fn a_mode_that_is_no_network_does_not_settle_a_doubt() {
+    for (network, mode) in [("gone", "host"), ("gone", "bridge")] {
+        let changes = json!({
+            "HostConfig": { "NetworkMode": mode },
+            "NetworkSettings": { "Networks": { network: {} } }
+        });
+        let snapshot = read_with_networks(list_networks(), &describe_container(&changes));
+        assert_eq!(list_uses(&snapshot), [InUse::Unknown; 2], "{mode}");
+    }
+}
+
+#[test]
 fn one_of_the_two_names_of_a_network_is_enough() {
     let networks = json!({ "shop": { "NetworkID": "made-again-since" } });
     let changes = json!({ "NetworkSettings": { "Networks": networks } });
