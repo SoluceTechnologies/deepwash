@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 use crate::journal::{History, history};
-use crate::model::{DockerKind, FileIdentity, Item, Method, Risk, Size, State, Target, Tool};
+use crate::model::{
+    DockerKind, FileIdentity, InUse, Item, Method, Risk, Size, State, Target, Tool,
+};
 use crate::platform::Dirs;
 use crate::run_lock::{RunLock, lock};
 use crate::test_dirs::make_dirs;
@@ -109,6 +111,7 @@ pub(super) fn make_image_item(id: &str) -> Item {
             created: None,
             cache_limit: None,
             consent: None,
+            used_elsewhere: InUse::No,
         },
     );
     item.tool = Tool::Docker;

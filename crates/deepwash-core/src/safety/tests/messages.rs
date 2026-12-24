@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 36;
+const VARIANTS: usize = 38;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -31,6 +31,7 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         | Refusal::EngineObjectReplaced { .. }
         | Refusal::UnexpectedState { .. }
         | Refusal::RanSinceTheScan { .. }
+        | Refusal::UseUnclear { .. }
         | Refusal::CacheAgeUnknown { .. } => "Scan again",
         Refusal::OtherFilesystemInside { .. } => {
             "Remove it with the program that made it, then scan again"
@@ -54,6 +55,7 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         Refusal::UnknownKind { .. } => "Stop that program, then scan again",
         Refusal::Kept { .. } => "Remove it from 'keep' in the config file if it may go",
         Refusal::OutsideSandbox { .. } => "Unset it to work elsewhere",
+        Refusal::InUse { .. } => "Remove what uses it first, then scan again",
         Refusal::Running { .. } => "Stop it first, then scan again",
     }
 }
@@ -162,6 +164,8 @@ fn list_refusals_about_a_label() -> Vec<Refusal> {
         Refusal::RanSinceTheScan { label: label() },
         Refusal::LastRunUnknown { label: label() },
         Refusal::BeingRemoved { label: label() },
+        Refusal::InUse { label: label() },
+        Refusal::UseUnclear { label: label() },
         Refusal::EngineObjectGone { label: label() },
         Refusal::EngineObjectReplaced { label: label() },
         Refusal::UnexpectedState { label: label() },

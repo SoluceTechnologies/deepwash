@@ -39,6 +39,7 @@ fn objects_go_one_by_one_in_the_order_of_the_plan() {
             "container web",
             "state database",
             "container database",
+            "uses",
             "find sha256:1",
             "image sha256:1",
             "network backend",
@@ -108,6 +109,7 @@ fn every_tag_of_an_image_is_removed_and_an_image_without_tag_goes_by_identifier(
     assert_eq!(
         engine.list_calls(),
         [
+            "uses",
             "find app:1",
             "image app:1",
             "find app:latest",

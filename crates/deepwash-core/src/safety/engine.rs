@@ -1,12 +1,13 @@
 use super::checks::{check_is_available, refuse_target};
 use super::{Cleared, ForcePermit, Gate, Refusal};
-use crate::model::{ContainerConsent, DockerKind, Item, LastRun, Target};
+use crate::model::{ContainerConsent, DockerKind, InUse, Item, LastRun, Target};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LiveState {
     Stopped(LastRun),
     Running,
     BeingRemoved,
+    Listed(InUse),
     Unclear,
     Gone,
     NotApplicable,
@@ -17,7 +18,11 @@ impl Gate {
         check_is_available(item)?;
         let label = item.label.clone();
         let Target::Docker {
-            kind, id, consent, ..
+            kind,
+            id,
+            consent,
+            used_elsewhere,
+            ..
         } = &item.target
         else {
             return Err(refuse_target(item));
@@ -30,7 +35,8 @@ impl Gate {
         }
         let may_force = match kind {
             DockerKind::Container => check_container(*consent, *live, label)?,
-            _ => check_other_object(*live, label)?,
+            DockerKind::BuildCache => check_cache(*live, label)?,
+            _ => check_used_object(*used_elsewhere, *live, label)?,
         };
         self.ask_guards(item)?;
         let cleared = Cleared::new(item.target.clone(), &[]);
@@ -54,7 +60,7 @@ fn check_container(
     match (live, consent) {
         (LiveState::Gone, _) => Err(Refusal::EngineObjectGone { label }),
         (LiveState::BeingRemoved, _) => Err(Refusal::BeingRemoved { label }),
-        (LiveState::Unclear | LiveState::NotApplicable, _) | (_, None) => {
+        (LiveState::Listed(_) | LiveState::Unclear | LiveState::NotApplicable, _) | (_, None) => {
             Err(Refusal::UnexpectedState { label })
         }
         (LiveState::Running, Some(ContainerConsent::EvenRunning)) => Ok(MayForce::Yes),
@@ -74,10 +80,19 @@ fn check_container(
     }
 }
 
-fn check_other_object(live: LiveState, label: String) -> Result<MayForce, Refusal> {
+fn check_used_object(shown: InUse, live: LiveState, label: String) -> Result<MayForce, Refusal> {
+    match live {
+        LiveState::Listed(InUse::Yes) => Err(Refusal::InUse { label }),
+        LiveState::Listed(current) if current > shown => Err(Refusal::UseUnclear { label }),
+        LiveState::Listed(_) => Ok(MayForce::No),
+        LiveState::Gone => Err(Refusal::EngineObjectGone { label }),
+        _ => Err(Refusal::UnexpectedState { label }),
+    }
+}
+
+fn check_cache(live: LiveState, label: String) -> Result<MayForce, Refusal> {
     match live {
         LiveState::NotApplicable => Ok(MayForce::No),
-        LiveState::Gone => Err(Refusal::EngineObjectGone { label }),
         _ => Err(Refusal::UnexpectedState { label }),
     }
 }

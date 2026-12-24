@@ -3,8 +3,11 @@ use std::collections::HashMap;
 use std::time::{Duration, SystemTime};
 
 use super::fixtures::Workshop;
-use crate::exec::{EngineError, EngineOps, FoundImage, FoundVolume};
-use crate::model::{CacheAge, CacheLimit, ContainerConsent, DockerKind, Item, Size, Target};
+use crate::exec::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume};
+use crate::model::{
+    CacheAge, CacheLimit, CancelToken, ContainerConsent, DockerKind, InUse, Item, Plan, Size,
+    Target,
+};
 use crate::safety::tests::fixtures::{SHOWN_RUN, describe_engine_object};
 use crate::safety::{ForcePermit, LiveState};
 use crate::units::format_date;
@@ -24,6 +27,10 @@ pub struct FakeEngine {
     pub image_of_name: HashMap<String, String>,
     pub new_tags: Vec<String>,
     pub creation_of_volume: HashMap<String, Option<String>>,
+    pub uses: HashMap<String, Option<InUse>>,
+    pub uses_failure: Option<EngineError>,
+    pub cancels_at_the_uses: Option<CancelToken>,
+    pub listed: RefCell<CurrentUses>,
     pub calls: RefCell<Vec<String>>,
 }
 
@@ -43,13 +50,28 @@ impl FakeEngine {
         self.gone.iter().any(|gone| gone == name)
     }
 
+    pub fn hold_objects_of(&self, plan: &Plan) {
+        let targets = plan.items.iter().filter_map(|item| match &item.target {
+            Target::Docker { kind, id, .. } => Some((*kind, id.clone())),
+            Target::Path { .. } => None,
+        });
+        let find_use = |(kind, id): (DockerKind, String)| {
+            let in_use = self.uses.get(&id).copied().unwrap_or(Some(InUse::No))?;
+            Some(((kind, id), in_use))
+        };
+        *self.listed.borrow_mut() = targets.filter_map(find_use).collect();
+    }
+
     pub fn list_calls(&self) -> Vec<String> {
         self.calls.borrow().clone()
     }
 
     pub fn list_removals(&self) -> Vec<String> {
         let mut calls = self.list_calls();
-        calls.retain(|call| !call.starts_with("find ") && !call.starts_with("state "));
+        let is_question = |call: &String| {
+            call == "uses" || call.starts_with("find ") || call.starts_with("state ")
+        };
+        calls.retain(|call| !is_question(call));
         calls
     }
 }
@@ -66,6 +88,17 @@ impl EngineOps for FakeEngine {
             .get(id)
             .copied()
             .unwrap_or(LiveState::Stopped(SHOWN_RUN)))
+    }
+
+    fn read_uses(&self, _cancel: &CancelToken) -> Result<CurrentUses, EngineError> {
+        self.calls.borrow_mut().push("uses".into());
+        if let Some(cancel) = &self.cancels_at_the_uses {
+            cancel.cancel();
+        }
+        match &self.uses_failure {
+            Some(failure) => Err(failure.clone()),
+            None => Ok(self.listed.borrow().clone()),
+        }
     }
 
     fn find_image(&self, name: &str) -> Result<Option<FoundImage>, EngineError> {
@@ -143,6 +176,7 @@ pub fn describe_object(kind: DockerKind, name: &str, references: &[&str]) -> Ite
             cache_limit: (kind == DockerKind::BuildCache).then_some(CacheLimit::EveryUnusedRecord),
             consent: (kind == DockerKind::Container)
                 .then_some(ContainerConsent::OnlyStopped(SHOWN_RUN)),
+            used_elsewhere: InUse::No,
         },
         ..describe_engine_object(kind)
     }

@@ -16,3 +16,4 @@ mod overlaps;
 mod panics;
 mod paths;
 mod report;
+mod uses;

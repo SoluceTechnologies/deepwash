@@ -132,6 +132,16 @@ pub enum Refusal {
         clean(.label)
     )]
     LastRunUnknown { label: String },
+    #[error(
+        "something uses '{}' now, or still does. Remove what uses it first, then scan again",
+        clean(.label)
+    )]
+    InUse { label: String },
+    #[error(
+        "it is no longer certain that nothing else uses '{}'. Scan again",
+        clean(.label)
+    )]
+    UseUnclear { label: String },
     #[error("the container engine is already removing '{}'", clean(.label))]
     BeingRemoved { label: String },
     #[error("'{}' no longer exists in the container engine", clean(.label))]

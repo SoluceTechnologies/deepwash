@@ -1,9 +1,10 @@
+use super::live_states::LiveStates;
 use super::order::order_engine_items;
 use super::recorder::Recorder;
 use crate::exec::engine::{EngineOps, ObjectError, remove_object};
 use crate::journal::Outcome;
-use crate::model::{DockerKind, Item, Size, Target};
-use crate::safety::{Gate, LiveState};
+use crate::model::{CancelToken, Item, Size, Target};
+use crate::safety::Gate;
 use crate::sanitize::clean_text;
 
 pub fn remove_engine_items(
@@ -11,9 +12,14 @@ pub fn remove_engine_items(
     gate: &Gate,
     engine: Option<&dyn EngineOps>,
     recorder: &Recorder,
+    cancel: &CancelToken,
 ) {
+    let mut live = LiveStates::default();
     for item in order_engine_items(items) {
-        recorder.process(item, || remove_engine_item(item, gate, engine));
+        if let Some(engine) = engine.filter(|_| !recorder.is_held_back(item)) {
+            live.prepare(engine, &item.target, cancel);
+        }
+        recorder.process(item, || remove_engine_item(item, gate, engine, &live));
     }
 }
 
@@ -21,13 +27,14 @@ fn remove_engine_item(
     item: &Item,
     gate: &Gate,
     engine: Option<&dyn EngineOps>,
+    live: &LiveStates,
 ) -> Result<Size, Outcome> {
     let engine = engine.ok_or_else(|| {
         let reason = "no container engine is connected. Start it, then scan again";
         Outcome::Failed(reason.to_string())
     })?;
     check_same_engine(engine, &item.target)?;
-    let live = read_live_state(engine, &item.target)?;
+    let live = live.read(engine, &item.target)?;
     let cleared = gate
         .check_engine(item, &live)
         .map_err(|refusal| Outcome::Skipped(refusal.to_string()))?;
@@ -49,19 +56,6 @@ fn check_same_engine(connected: &dyn EngineOps, target: &Target) -> Result<(), O
             )))
         }
         _ => Ok(()),
-    }
-}
-
-fn read_live_state(engine: &dyn EngineOps, target: &Target) -> Result<LiveState, Outcome> {
-    match target {
-        Target::Docker {
-            kind: DockerKind::Container,
-            id,
-            ..
-        } => engine
-            .container_state(id)
-            .map_err(|error| Outcome::Failed(error.to_string())),
-        _ => Ok(LiveState::NotApplicable),
     }
 }
 

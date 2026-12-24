@@ -1,6 +1,7 @@
 mod cache_limit;
 mod cancel;
 mod filters;
+mod in_use;
 mod item;
 mod last_run;
 mod nesting;
@@ -13,6 +14,7 @@ pub use crate::selection::{Selection, SelectionError};
 pub use cache_limit::{CacheAge, CacheLimit};
 pub use cancel::CancelToken;
 pub use filters::Filters;
+pub use in_use::InUse;
 pub use item::{Item, NOT_TICKED, Risk, State, Tool};
 pub use last_run::{ContainerConsent, LastRun};
 pub use nesting::{add_sizes, list_outermost};

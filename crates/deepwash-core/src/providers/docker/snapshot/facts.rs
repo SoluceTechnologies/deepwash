@@ -1,5 +1,6 @@
 use std::time::SystemTime;
 
+pub use crate::model::InUse;
 use crate::model::{LastRun, Size};
 use crate::providers::docker::Endpoint;
 
@@ -32,13 +33,6 @@ impl UnclearContainers {
     pub fn are_none(self) -> bool {
         self.saying_too_little == 0 && self.naming_something_unlisted == 0
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum InUse {
-    No,
-    Unknown,
-    Yes,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

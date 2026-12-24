@@ -62,6 +62,7 @@ impl<'scan> Users<'scan> {
         (in_use, used_elsewhere): (InUse, InUse),
         names_of_object: &[&str],
     ) {
+        draft.used_elsewhere = used_elsewhere;
         let users = self.find(names_of_object);
         if users.is_empty() {
             match in_use {

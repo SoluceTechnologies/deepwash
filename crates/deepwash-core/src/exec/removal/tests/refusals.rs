@@ -1,6 +1,6 @@
 use super::fixtures::{Project, exists};
 use crate::exec::removal::{RemovalError, remove_path};
-use crate::model::{DockerKind, Method};
+use crate::model::{DockerKind, InUse, Method};
 use crate::safety::tests::fixtures::describe_engine_object;
 use crate::safety::{LiveState, Refusal};
 
@@ -21,7 +21,7 @@ fn a_container_object_is_not_removed_as_a_path() {
     let image = describe_engine_object(DockerKind::Image);
     let gate = project.home.open_gate();
     let cleared = gate
-        .check_engine(&image, &LiveState::NotApplicable)
+        .check_engine(&image, &LiveState::Listed(InUse::No))
         .unwrap();
     assert!(matches!(
         remove_path(cleared),

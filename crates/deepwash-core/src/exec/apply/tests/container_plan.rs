@@ -70,6 +70,7 @@ fn apply_every_item(workshop: &Workshop, engine: &FakeEngine) -> Applied {
     let ids: Vec<String> = items.map(|item| item.id.clone()).collect();
     let mut selection = Selection::default();
     assert!(selection.tick_what_may_go(&workshop.plan, &ids).is_empty());
+    engine.hold_objects_of(&workshop.plan);
     workshop.apply_selection(&selection, Some(engine), |_| {})
 }
 
@@ -79,6 +80,7 @@ fn what_is_ticked_by_default_is_all_that_goes() {
     assert_eq!(list_ticked(&workshop.plan).len(), 3);
     let engine = describe_live_engine();
     let selection = Selection::preselected(&workshop.plan);
+    engine.hold_objects_of(&workshop.plan);
     workshop.apply_selection(&selection, Some(&engine), |_| {});
     assert_eq!(
         engine.list_removals(),

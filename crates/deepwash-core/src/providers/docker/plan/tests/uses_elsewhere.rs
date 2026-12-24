@@ -1,4 +1,5 @@
 use super::fixtures::*;
+use crate::model::Target;
 use crate::providers::docker::{
     ContainerInfo, ContainerState, ImageInfo, InUse, NetworkInfo, Snapshot, UsedNames, VolumeInfo,
 };
@@ -77,5 +78,18 @@ fn a_running_container_is_named_before_something_unlisted() {
     for id in OBJECTS {
         let reason = read_protection(find(&plan, id));
         assert!(reason.contains("name-of-one"), "{id}: {reason}");
+    }
+}
+
+#[test]
+fn the_target_keeps_the_doubt_that_was_shown() {
+    for shown in [InUse::No, InUse::Unknown, InUse::Yes] {
+        let plan = plan(&describe_objects(shown, ContainerState::Exited));
+        for id in OBJECTS {
+            let Target::Docker { used_elsewhere, .. } = &find(&plan, id).target else {
+                panic!("{id} is no container object");
+            };
+            assert_eq!(*used_elsewhere, shown, "{id}");
+        }
     }
 }

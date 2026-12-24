@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use crate::model::{
-    DockerKind, FileIdentity, Item, Method, Plan, Risk, Selection, SelectionError, Size, State,
-    Target, Tool,
+    DockerKind, FileIdentity, InUse, Item, Method, Plan, Risk, Selection, SelectionError, Size,
+    State, Target, Tool,
 };
 
 pub fn build_item(id: &str) -> Item {
@@ -21,6 +21,7 @@ pub fn build_item(id: &str) -> Item {
             created: None,
             cache_limit: None,
             consent: None,
+            used_elsewhere: InUse::No,
         },
         size: Size::Exact(1),
         risk: Risk::Safe,

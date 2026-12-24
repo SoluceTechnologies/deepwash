@@ -4,7 +4,8 @@ use std::time::SystemTime;
 use super::identity::{identify, name_group};
 use super::reason::Reason;
 use crate::model::{
-    CacheLimit, ContainerConsent, DockerKind, Item, NOT_TICKED, Risk, Size, State, Target, Tool,
+    CacheLimit, ContainerConsent, DockerKind, InUse, Item, NOT_TICKED, Risk, Size, State, Target,
+    Tool,
 };
 use crate::providers::docker::Endpoint;
 use crate::sanitize::escape_text;
@@ -18,6 +19,7 @@ pub struct Draft {
     pub created: Option<String>,
     pub cache_limit: Option<CacheLimit>,
     pub consent: Option<ContainerConsent>,
+    pub used_elsewhere: InUse,
     pub details: Vec<(&'static str, String)>,
     pub size: Size,
     pub risk: Risk,
@@ -38,6 +40,7 @@ impl Draft {
             created: None,
             cache_limit: None,
             consent: None,
+            used_elsewhere: InUse::No,
             details: Vec::new(),
             size: Size::Unknown,
             risk: Risk::Data,
@@ -87,6 +90,7 @@ impl Draft {
                 created: self.created,
                 cache_limit: self.cache_limit,
                 consent: self.consent,
+                used_elsewhere: self.used_elsewhere,
             },
         }
     }

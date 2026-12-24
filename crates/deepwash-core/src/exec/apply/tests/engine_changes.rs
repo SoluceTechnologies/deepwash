@@ -38,7 +38,7 @@ fn each_name_is_checked_right_before_its_own_removal() {
     assert!(reason.contains("'app:2'"), "{reason}");
     assert_eq!(
         engine.list_calls(),
-        ["find app:1", "image app:1", "find app:2"]
+        ["uses", "find app:1", "image app:1", "find app:2"]
     );
 }
 

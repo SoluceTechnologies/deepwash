@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::{CacheLimit, ContainerConsent};
+use super::{CacheLimit, ContainerConsent, InUse};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -55,6 +55,7 @@ pub enum Target {
         created: Option<String>,
         cache_limit: Option<CacheLimit>,
         consent: Option<ContainerConsent>,
+        used_elsewhere: InUse,
     },
 }
 

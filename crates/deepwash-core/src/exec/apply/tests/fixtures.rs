@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc;
 
+use super::fake_engine::FakeEngine;
 use crate::config::{Config, Loaded};
 use crate::exec::apply::run::apply_through;
 use crate::exec::{ApplyContext, ApplyEvent, EngineOps, Report};
@@ -106,7 +107,8 @@ impl Workshop {
         self.apply(None, |_| {})
     }
 
-    pub fn apply_with_engine(&self, engine: &dyn EngineOps) -> Applied {
+    pub fn apply_with_engine(&self, engine: &FakeEngine) -> Applied {
+        engine.hold_objects_of(&self.plan);
         self.apply(Some(engine), |_| {})
     }
 

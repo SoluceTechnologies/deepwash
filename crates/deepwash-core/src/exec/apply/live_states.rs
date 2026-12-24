@@ -1,0 +1,61 @@
+use super::panics::turn_panic_into_failure;
+use crate::exec::engine::{CurrentUses, EngineError, EngineOps};
+use crate::journal::Outcome;
+use crate::model::{CancelToken, DockerKind, Target};
+use crate::safety::LiveState;
+
+#[derive(Default)]
+pub struct LiveStates {
+    uses: Option<Result<CurrentUses, Outcome>>,
+}
+
+impl LiveStates {
+    pub fn prepare(&mut self, engine: &dyn EngineOps, target: &Target, cancel: &CancelToken) {
+        if self.uses.is_some() || !is_used_by_containers(engine, target) {
+            return;
+        }
+        let read = || engine.read_uses(cancel).map_err(explain);
+        self.uses = Some(turn_panic_into_failure(read));
+    }
+
+    pub fn read(&self, engine: &dyn EngineOps, target: &Target) -> Result<LiveState, Outcome> {
+        let Target::Docker { kind, id, .. } = target else {
+            return Ok(LiveState::NotApplicable);
+        };
+        match kind {
+            DockerKind::Container => engine.container_state(id).map_err(explain),
+            DockerKind::BuildCache => Ok(LiveState::NotApplicable),
+            DockerKind::Image | DockerKind::Network | DockerKind::Volume => {
+                self.find_use(*kind, id)
+            }
+        }
+    }
+
+    fn find_use(&self, kind: DockerKind, id: &str) -> Result<LiveState, Outcome> {
+        match &self.uses {
+            None => Ok(LiveState::Unclear),
+            Some(Err(failure)) => Err(failure.clone()),
+            Some(Ok(uses)) => {
+                let in_use = uses.get(&(kind, id.to_string()));
+                Ok(in_use.map_or(LiveState::Gone, |in_use| LiveState::Listed(*in_use)))
+            }
+        }
+    }
+}
+
+fn is_used_by_containers(connected: &dyn EngineOps, target: &Target) -> bool {
+    match target {
+        Target::Docker { engine, kind, .. } => {
+            engine == connected.address()
+                && matches!(
+                    kind,
+                    DockerKind::Image | DockerKind::Network | DockerKind::Volume
+                )
+        }
+        Target::Path { .. } => false,
+    }
+}
+
+fn explain(error: EngineError) -> Outcome {
+    Outcome::Failed(error.to_string())
+}

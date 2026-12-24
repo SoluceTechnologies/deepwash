@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use super::fixtures::{GateOptions, TemporaryHome, with_method};
-use crate::model::{FileIdentity, Method, Size, Target};
+use crate::model::{FileIdentity, InUse, Method, Size, Target};
 use crate::platform::{DirEntryMeta, Kind, Meta, metadata};
 use crate::safety::contents::Inspection;
 use crate::safety::{Cleared, Gate, Refusal};
@@ -172,7 +172,7 @@ fn a_container_object_has_no_contents_to_inspect() {
     let gate = home.open_gate();
     let image = super::fixtures::describe_engine_object(crate::model::DockerKind::Image);
     let cleared = gate
-        .check_engine(&image, &crate::safety::LiveState::NotApplicable)
+        .check_engine(&image, &crate::safety::LiveState::Listed(InUse::No))
         .unwrap();
     assert!(matches!(cleared.target(), Target::Docker { .. }));
     assert!(matches!(

@@ -38,6 +38,10 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         }
     }
 
+    pub fn is_held_back(&self, item: &Item) -> bool {
+        self.cancel.is_cancelled() || self.blockers.explain_what_blocks(item).is_some()
+    }
+
     pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<Size, Outcome>) {
         if self.cancel.is_cancelled() {
             lock(&self.report).cancelled = true;

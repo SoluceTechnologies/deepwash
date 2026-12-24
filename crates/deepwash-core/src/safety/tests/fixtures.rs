@@ -8,7 +8,7 @@ use tempfile::TempDir;
 
 use crate::config::{Config, Loaded};
 use crate::model::{
-    ContainerConsent, DockerKind, Item, LastRun, Method, Risk, Size, State, Target, Tool,
+    ContainerConsent, DockerKind, InUse, Item, LastRun, Method, Risk, Size, State, Target, Tool,
 };
 use crate::platform::{Dirs, Mount, Mounts, metadata, resolve_path};
 use crate::safety::environment::{AccountHomeLookup, Environment};
@@ -170,6 +170,7 @@ pub fn describe_engine_object(kind: DockerKind) -> Item {
         cache_limit: None,
         consent: (kind == DockerKind::Container)
             .then_some(ContainerConsent::OnlyStopped(SHOWN_RUN)),
+        used_elsewhere: InUse::No,
     };
     make_item(Tool::Docker, target)
 }

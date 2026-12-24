@@ -1,7 +1,7 @@
 use std::time::UNIX_EPOCH;
 
 use super::fixtures::{SHOWN_RUN, TemporaryHome, describe_engine_object};
-use crate::model::{ContainerConsent, DockerKind, Item, LastRun, Target};
+use crate::model::{ContainerConsent, DockerKind, InUse, Item, LastRun, Target};
 use crate::safety::{Cleared, LiveState, Refusal};
 
 const RAN_LATER: LastRun = LastRun::Ended {
@@ -12,13 +12,16 @@ const UNDATED: LastRun = LastRun::Ended {
     started: Some(UNIX_EPOCH),
     finished: None,
 };
-const EVERY_STATE: [LiveState; 9] = [
+pub const EVERY_STATE: [LiveState; 12] = [
     LiveState::Stopped(SHOWN_RUN),
     LiveState::Stopped(RAN_LATER),
     LiveState::Stopped(UNDATED),
     LiveState::Stopped(LastRun::NeverStarted),
     LiveState::Running,
     LiveState::BeingRemoved,
+    LiveState::Listed(InUse::No),
+    LiveState::Listed(InUse::Unknown),
+    LiveState::Listed(InUse::Yes),
     LiveState::Unclear,
     LiveState::Gone,
     LiveState::NotApplicable,
@@ -96,6 +99,7 @@ fn only_a_container_that_runs_now_gets_a_permit_to_force() {
 fn a_consent_to_a_running_container_does_not_cover_an_unclear_state() {
     for live in [
         LiveState::BeingRemoved,
+        LiveState::Listed(InUse::No),
         LiveState::Unclear,
         LiveState::Gone,
         LiveState::NotApplicable,

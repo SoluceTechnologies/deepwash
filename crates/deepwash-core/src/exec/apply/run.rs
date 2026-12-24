@@ -54,6 +54,12 @@ pub(super) fn apply_through(
         recorder.skip(id, reason);
     }
     remove_path_items(&path_items.accepted, gate, &walker, &recorder);
-    remove_engine_items(&engine_items, gate, context.engine, &recorder);
+    remove_engine_items(
+        &engine_items,
+        gate,
+        context.engine,
+        &recorder,
+        context.cancel,
+    );
     Ok(recorder.conclude(volumes.measure_gain()))
 }
