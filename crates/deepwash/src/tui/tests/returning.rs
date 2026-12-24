@@ -1,5 +1,6 @@
-use deepwash_core::model::{Item, Tool};
+use deepwash_core::model::{Item, State, Target, Tool};
 
+use super::objects::list_objects;
 use super::person::Person;
 use super::plans::list_folders;
 use crate::exit::{Exit, Failure};
@@ -117,5 +118,94 @@ fn unticking_everything_counts_for_absent_items_too() {
         person.list_ticked().is_empty(),
         "{:?}",
         person.list_ticked()
+    );
+}
+
+#[test]
+fn a_missing_item_is_named_with_its_place() {
+    let mut person = Person::see_folders();
+    scan_again(&mut person, list_folders_without("old-game/target"));
+    let notice = person.read_notice();
+    assert!(notice.contains("Projects/old-game/target"), "{notice}");
+
+    let mut person = Person::see_objects();
+    person.type_key('r');
+    let mut objects = list_objects();
+    objects.retain(|item| item.label != "shop-web-1");
+    person.finish_scan(Tool::Docker, objects);
+    let notice = person.read_notice();
+    let expected = "shop-web-1 in Containers (default)";
+    assert!(notice.contains(expected), "{notice}");
+}
+
+#[test]
+fn a_dropped_tick_is_named_with_its_place() {
+    let mut person = Person::see_folders();
+    person.go_to("shop-api/target");
+    person.type_key(' ');
+    let mut folders = list_folders();
+    let place = folders.iter_mut().find(|item| item.id.contains("shop-api"));
+    if let Some(Target::Path { identity, .. }) = place.map(|item| &mut item.target) {
+        identity.file += 1;
+    }
+    scan_again(&mut person, folders);
+    let notice = person.read_notice();
+    assert!(notice.contains("Projects/shop-api/target"), "{notice}");
+}
+
+#[test]
+fn an_item_ticked_by_hand_that_comes_back_ticked_is_said() {
+    let mut person = Person::see_folders();
+    person.go_to(".terragrunt-cache");
+    person.type_key(' ');
+    scan_again(&mut person, list_folders_without(".terragrunt-cache"));
+    assert!(person.read_notice().contains("no longer"));
+    scan_again(&mut person, list_folders());
+    assert!(is_ticked(&person, ".terragrunt-cache"));
+    let notice = person.read_notice();
+    assert!(
+        notice.contains("ticked again") && notice.contains("data-lab/.terragrunt-cache"),
+        "{notice}"
+    );
+    person.type_key('m');
+    assert!(person.look().contains("ticked again"));
+    scan_again(&mut person, list_folders());
+    assert!(person.read_notice().is_empty(), "{}", person.read_notice());
+}
+
+#[test]
+fn unticking_everything_counts_for_an_absent_item_that_only_the_scan_had_ticked() {
+    let mut person = Person::see_folders();
+    scan_again(&mut person, list_folders_without("old-game/target"));
+    person.type_key('n');
+    scan_again(&mut person, list_folders());
+    assert!(
+        person.list_ticked().is_empty(),
+        "{:?}",
+        person.list_ticked()
+    );
+
+    let mut untouched = Person::see_folders();
+    scan_again(&mut untouched, list_folders_without("old-game/target"));
+    scan_again(&mut untouched, list_folders());
+    assert!(is_ticked(&untouched, "old-game/target"));
+}
+
+#[test]
+fn an_item_that_comes_back_protected_is_not_said_to_be_ticked_again() {
+    let mut person = Person::see_folders();
+    person.go_to(".venv");
+    person.type_key(' ');
+    scan_again(&mut person, list_folders_without("data-lab/.venv"));
+    let mut folders = list_folders();
+    for item in folders.iter_mut().filter(|item| item.label == ".venv") {
+        item.state = State::Protected("a program runs there".into());
+    }
+    scan_again(&mut person, folders);
+    let notice = person.read_notice();
+    assert!(!notice.contains("ticked again"), "{notice}");
+    assert!(
+        notice.contains("dropped") && notice.contains("data-lab/.venv"),
+        "{notice}"
     );
 }

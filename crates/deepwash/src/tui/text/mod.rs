@@ -2,7 +2,7 @@ mod help;
 
 pub use help::list_help;
 
-use super::list::{Lost, Sort, TickedMany};
+use super::list::{ChangedTicks, Sort, TickedMany};
 use crate::out::words::say_count;
 
 pub const NAME: &str = "deepwash";
@@ -139,18 +139,24 @@ pub fn say_not_written_as_kept(path: &str, problem: &str) -> String {
     )
 }
 
-pub fn say_lost_ticks(lost: &Lost) -> String {
+pub fn say_changed_ticks(changed: &ChangedTicks) -> String {
     let mut sentences = Vec::new();
-    if !lost.dropped.is_empty() {
+    if !changed.dropped.is_empty() {
         sentences.push(format!(
             "Your tick was dropped where something changed since the last scan, so the scan chose again: {}.",
-            list_some(&lost.dropped)
+            list_some(&changed.dropped)
         ));
     }
-    if !lost.no_longer_listed.is_empty() {
+    if !changed.no_longer_listed.is_empty() {
         sentences.push(format!(
             "Ticked before and no longer in the list: {}.",
-            list_some(&lost.no_longer_listed)
+            list_some(&changed.no_longer_listed)
+        ));
+    }
+    if !changed.ticked_again.is_empty() {
+        sentences.push(format!(
+            "Back in the list and ticked again, as you had left it: {}.",
+            list_some(&changed.ticked_again)
         ));
     }
     sentences.join(" ")

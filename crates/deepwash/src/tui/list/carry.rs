@@ -18,7 +18,7 @@ pub struct Earlier {
 #[derive(Debug, Clone)]
 struct Choice {
     target: Target,
-    label: String,
+    name: String,
     touch: Touch,
 }
 
@@ -26,9 +26,10 @@ struct Choice {
 pub struct ChoicesOfAbsentItems(HashMap<String, Choice>);
 
 #[derive(Debug, Default, PartialEq, Eq)]
-pub struct Lost {
+pub struct ChangedTicks {
     pub dropped: Vec<String>,
     pub no_longer_listed: Vec<String>,
+    pub ticked_again: Vec<String>,
 }
 
 impl ChoicesOfAbsentItems {
@@ -39,9 +40,9 @@ impl ChoicesOfAbsentItems {
     }
 }
 
-impl Lost {
+impl ChangedTicks {
     pub fn is_empty(&self) -> bool {
-        self.dropped.is_empty() && self.no_longer_listed.is_empty()
+        self.dropped.is_empty() && self.no_longer_listed.is_empty() && self.ticked_again.is_empty()
     }
 }
 
@@ -49,10 +50,18 @@ impl Choice {
     fn read(item: &Item, touch: Touch) -> Self {
         Self {
             target: item.target.clone(),
-            label: clean_text(item.label.as_ref()),
+            name: name_with_place(item),
             touch,
         }
     }
+}
+
+fn name_with_place(item: &Item) -> String {
+    let name = match &item.target {
+        Target::Path { .. } => item.id.clone(),
+        Target::Docker { .. } => format!("{} in {}", item.label, item.group),
+    };
+    clean_text(name.as_ref())
 }
 
 pub fn note_named_items(scanned: &Scanned) -> Vec<Touch> {
@@ -78,28 +87,25 @@ struct Carrying<'scan> {
     plan: &'scan Plan,
     touches: Vec<Touch>,
     wanted: Wanted,
-    lost: Lost,
 }
 
 impl Carrying<'_> {
-    fn choose(&mut self, position: usize, target: &Target, touch: Touch, label: &str) {
+    fn choose(&mut self, position: usize, target: &Target, touch: Touch) -> bool {
         let is_same = self
             .plan
             .items
             .get(position)
             .is_some_and(|item| item.target == *target);
         match touch {
-            Touch::Never | Touch::Gone => return,
+            Touch::Never | Touch::Gone => return true,
             Touch::Unticked => self.wanted.unticked.push(position),
             Touch::Ticked if is_same => self.wanted.ticked.push(position),
-            Touch::Ticked => {
-                self.lost.dropped.push(clean_text(label.as_ref()));
-                return;
-            }
+            Touch::Ticked => return false,
         }
         if let Some(kept) = self.touches.get_mut(position) {
             *kept = touch;
         }
+        true
     }
 }
 
@@ -108,7 +114,7 @@ impl Earlier {
         self,
         scanned: &mut Scanned,
         absent: &mut ChoicesOfAbsentItems,
-    ) -> (Vec<Touch>, Lost) {
+    ) -> (Vec<Touch>, ChangedTicks) {
         let Scanned {
             findings, ticks, ..
         } = scanned;
@@ -118,11 +124,16 @@ impl Earlier {
             plan,
             touches: vec![Touch::Never; plan.items.len()],
             wanted: Wanted::default(),
-            lost: Lost::default(),
         };
+        let mut changed = ChangedTicks::default();
+        let mut returned = Vec::new();
         absent.0.retain(|id, choice| match ticks.find(id) {
             Some(position) => {
-                carrying.choose(position, &choice.target, choice.touch, &choice.label);
+                if !carrying.choose(position, &choice.target, choice.touch) {
+                    changed.dropped.push(choice.name.clone());
+                } else if choice.touch == Touch::Ticked {
+                    returned.push(position);
+                }
                 false
             }
             None => true,
@@ -133,21 +144,22 @@ impl Earlier {
                 continue;
             }
             if let Some(position) = ticks.find(&item.id) {
-                carrying.choose(position, &item.target, touch, &item.label);
+                if !carrying.choose(position, &item.target, touch) {
+                    changed.dropped.push(name_with_place(item));
+                }
                 continue;
             }
-            if self.ticks.holds(earlier) {
-                let label = clean_text(item.label.as_ref());
-                carrying.lost.no_longer_listed.push(label);
+            let was_ticked = self.ticks.holds(earlier);
+            if was_ticked {
+                changed.no_longer_listed.push(name_with_place(item));
             }
-            if touch != Touch::Never {
+            if was_ticked || touch != Touch::Never {
                 absent.0.insert(item.id.clone(), Choice::read(item, touch));
             }
         }
         let Carrying {
             mut touches,
             wanted,
-            mut lost,
             ..
         } = carrying;
         ticks.untick(plan, selection, wanted.unticked);
@@ -157,9 +169,13 @@ impl Earlier {
             if let Some(touch) = touches.get_mut(position) {
                 *touch = Touch::Never;
             }
-            let label = plan.items.get(position).map(|item| item.label.as_ref());
-            lost.dropped.extend(label.map(clean_text));
+            let item = plan.items.get(position);
+            changed.dropped.extend(item.map(name_with_place));
         }
-        (touches, lost)
+        returned.retain(|position| ticks.holds(*position));
+        let returned = returned.into_iter();
+        let returned = returned.filter_map(|position| plan.items.get(position));
+        changed.ticked_again = returned.map(name_with_place).collect();
+        (touches, changed)
     }
 }

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use deepwash_core::model::{Item, PlanRecorder, ScanEvent, Size, Ticks, Tool};
 
-pub use carry::Lost;
+pub use carry::ChangedTicks;
 use carry::{ChoicesOfAbsentItems, Earlier};
 pub use choices::TickedMany;
 pub use rows::{Grouping, Row, Sort, name_group, put_titles_between};
@@ -115,9 +115,9 @@ impl ToolList {
         }
     }
 
-    pub fn finish_scan(&mut self, result: Result<Scanned, Failure>) -> Lost {
+    pub fn finish_scan(&mut self, result: Result<Scanned, Failure>) -> ChangedTicks {
         if !self.is_scanning() {
-            return Lost::default();
+            return ChangedTicks::default();
         }
         let mut scanned = match result {
             Ok(scanned) => scanned,
@@ -125,12 +125,12 @@ impl ToolList {
                 self.phase = Phase::Failed(failure);
                 self.findings = Arc::default();
                 self.view.clear_rows();
-                return Lost::default();
+                return ChangedTicks::default();
             }
         };
-        let (touches, lost) = match self.earlier.take() {
+        let (touches, changed) = match self.earlier.take() {
             Some(earlier) => earlier.carry_over(&mut scanned, &mut self.absent),
-            None => (carry::note_named_items(&scanned), Lost::default()),
+            None => (carry::note_named_items(&scanned), ChangedTicks::default()),
         };
         self.touches = touches;
         self.findings = Arc::new(scanned.findings);
@@ -143,7 +143,7 @@ impl ToolList {
         };
         self.phase = Phase::Ready;
         self.view.show(&self.findings.plan);
-        lost
+        changed
     }
 
     pub fn forget_removed<'removal>(&mut self, ids: impl Iterator<Item = &'removal str>) {
