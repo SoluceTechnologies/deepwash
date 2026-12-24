@@ -2,7 +2,7 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use deepwash_core::model::Size;
 
-use super::document::escape_hidden_characters;
+use super::document::{Totals, escape_hidden_characters};
 use super::entries::{Certainty, SizeEntry, count_seconds};
 
 #[test]
@@ -17,6 +17,12 @@ fn an_unknown_size_has_no_number() {
         (partial.bytes, partial.certainty),
         (Some(5), Certainty::AtLeast)
     );
+}
+
+#[test]
+fn a_document_without_items_has_a_size_of_zero() {
+    let totals = Totals::default();
+    assert_eq!(totals.ticked_size, SizeEntry::from(Size::Exact(0)));
 }
 
 #[test]

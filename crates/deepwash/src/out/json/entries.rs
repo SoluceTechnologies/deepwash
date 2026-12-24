@@ -41,16 +41,15 @@ pub struct DetailEntry {
     pub value: String,
 }
 
-#[derive(Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct SizeEntry {
     pub bytes: Option<u64>,
     pub certainty: Certainty,
 }
 
-#[derive(Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Certainty {
-    #[default]
     Exact,
     AtLeast,
     Estimated,
@@ -87,6 +86,12 @@ impl From<&Item> for Identity {
                 })
                 .collect(),
         }
+    }
+}
+
+impl Default for SizeEntry {
+    fn default() -> Self {
+        Size::Exact(0).into()
     }
 }
 
