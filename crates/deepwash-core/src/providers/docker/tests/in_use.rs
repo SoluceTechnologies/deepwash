@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use super::fake_engine::{FakeEngine, Reply};
 use super::fixtures::read_snapshot;
 use super::images::describe_image;
-use crate::providers::docker::{InUse, MountedImage, Snapshot};
+use crate::providers::docker::{InUse, MountedImage, Snapshot, UsedNames};
 
 pub const IDENTIFIER: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
@@ -84,7 +84,7 @@ fn the_network_asked_for_a_container_is_in_use() {
     for no_network in ["default", "container:two"] {
         let asked = json!({ "HostConfig": { "NetworkMode": no_network } });
         let snapshot = read_with_listed(&describe_container(&asked));
-        assert_eq!(snapshot.containers[0].networks, Some(Vec::new()));
+        assert_eq!(snapshot.containers[0].networks, UsedNames::all(Vec::new()));
     }
 }
 
@@ -121,10 +121,10 @@ fn a_mounted_image_is_no_volume_and_makes_every_other_image_uncertain() {
     let listed = describe_container(&json!({ "Mounts": [mount] }));
     let snapshot = read_with_listed(&listed);
     let container = &snapshot.containers[0];
-    assert_eq!(container.volumes, Some(Vec::new()));
+    assert_eq!(container.volumes, UsedNames::all(Vec::new()));
     assert_eq!(
         container.mounted_images,
-        Some(vec![MountedImage {
+        UsedNames::all(vec![MountedImage {
             name: "tools:1".into(),
             id: None
         }])

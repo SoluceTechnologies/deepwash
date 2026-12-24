@@ -1,7 +1,9 @@
 use std::time::Instant;
 
 use super::fixtures::*;
-use crate::providers::docker::{ContainerInfo, ContainerState, InUse, Snapshot, VolumeInfo};
+use crate::providers::docker::{
+    ContainerInfo, ContainerState, InUse, Snapshot, UsedNames, VolumeInfo,
+};
 
 const FEW: usize = 1_000;
 const MANY: usize = 16 * FEW;
@@ -12,8 +14,8 @@ fn describe_engine_with(count: usize) -> Snapshot {
     let names = || (0..count).map(|index| format!("object-{index}"));
     let containers = names().map(|name| ContainerInfo {
         image_id: Some(name.clone()),
-        volumes: Some(vec![name.clone(), "shared".into()]),
-        networks: Some(vec![name.clone()]),
+        volumes: UsedNames::all(vec![name.clone(), "shared".into()]),
+        networks: UsedNames::all(vec![name.clone()]),
         ..describe_container(&name, ContainerState::Exited)
     });
     let shared = VolumeInfo {

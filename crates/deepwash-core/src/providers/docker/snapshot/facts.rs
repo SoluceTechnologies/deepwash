@@ -66,10 +66,32 @@ pub struct ContainerInfo {
     pub state: ContainerState,
     pub finished_at: Option<SystemTime>,
     pub writable_bytes: Size,
-    pub volumes: Option<Vec<String>>,
-    pub mounted_images: Option<Vec<MountedImage>>,
-    pub networks: Option<Vec<String>>,
+    pub volumes: UsedNames<String>,
+    pub mounted_images: UsedNames<MountedImage>,
+    pub networks: UsedNames<String>,
     pub compose_project: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsedNames<Name> {
+    pub known: Vec<Name>,
+    pub may_be_more: bool,
+}
+
+impl<Name> UsedNames<Name> {
+    pub fn nothing_known() -> Self {
+        Self {
+            known: Vec::new(),
+            may_be_more: true,
+        }
+    }
+
+    pub fn all(known: Vec<Name>) -> Self {
+        Self {
+            known,
+            may_be_more: false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]

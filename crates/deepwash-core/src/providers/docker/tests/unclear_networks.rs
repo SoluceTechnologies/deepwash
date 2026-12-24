@@ -40,7 +40,7 @@ fn a_network_named_by_a_short_identifier_is_in_use() {
     ] {
         let snapshot = read_with_networks(list_networks(), &describe_container(&changes));
         assert_eq!(list_uses(&snapshot), [InUse::Yes, InUse::No], "{changes}");
-        let named = snapshot.containers[0].networks.as_ref().unwrap();
+        let named = &snapshot.containers[0].networks.known;
         assert!(named.contains(&"0123456789abcdef".into()), "{named:?}");
     }
 }

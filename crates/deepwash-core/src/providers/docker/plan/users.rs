@@ -17,7 +17,7 @@ impl<'scan> Users<'scan> {
     pub fn of_images(snapshot: &'scan Snapshot) -> Self {
         let kind = snapshot.endpoint.kind;
         let list_images = |container: &'scan ContainerInfo| {
-            let mounted = container.mounted_images.iter().flatten();
+            let mounted = container.mounted_images.known.iter();
             let mounted = mounted.filter_map(|image| image.id.as_ref());
             container.image_id.iter().chain(mounted).collect()
         };
@@ -29,16 +29,16 @@ impl<'scan> Users<'scan> {
     pub fn of_volumes(snapshot: &'scan Snapshot) -> Self {
         Self::read(
             &snapshot.containers,
-            |container| container.volumes.iter().flatten().collect(),
-            |container| container.volumes.is_some(),
+            |container| container.volumes.known.iter().collect(),
+            |container| !container.volumes.may_be_more,
         )
     }
 
     pub fn of_networks(snapshot: &'scan Snapshot) -> Self {
         Self::read(
             &snapshot.containers,
-            |container| container.networks.iter().flatten().collect(),
-            |container| container.networks.is_some(),
+            |container| container.networks.known.iter().collect(),
+            |container| !container.networks.may_be_more,
         )
     }
 

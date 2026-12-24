@@ -23,7 +23,7 @@ mod volumes;
 
 pub use facts::{
     CacheInfo, ContainerInfo, ContainerState, ImageInfo, InUse, MountedImage, NetworkInfo,
-    Snapshot, VolumeInfo,
+    Snapshot, UsedNames, VolumeInfo,
 };
 pub(super) use in_use::identifies_its_images;
 #[cfg(test)]

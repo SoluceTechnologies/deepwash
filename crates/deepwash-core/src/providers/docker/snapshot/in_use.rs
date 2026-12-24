@@ -46,8 +46,7 @@ pub fn settle_networks(
 
 pub fn identifies_its_images(container: &ContainerInfo, kind: EngineKind) -> bool {
     let knows_its_own = container.image_id.is_some() || podman::runs_without_image(kind, container);
-    let mounted = container.mounted_images.as_ref();
-    let knows_the_mounted =
-        mounted.is_some_and(|images| images.iter().all(|image| image.id.is_some()));
-    knows_its_own && knows_the_mounted
+    let mounted = &container.mounted_images;
+    let knows_the_mounted = mounted.known.iter().all(|image| image.id.is_some());
+    knows_its_own && knows_the_mounted && !mounted.may_be_more
 }

@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use super::fake_engine::Reply;
 use super::fixtures::read_snapshot;
 use super::in_use::{describe_container, start_engine};
-use crate::providers::docker::{InUse, Snapshot};
+use crate::providers::docker::{InUse, Snapshot, UsedNames};
 
 const FOLDER: &str = "/var/lib/docker/volumes/data/_data";
 const WINDOWS_FOLDER: &str = r"C:\ProgramData\docker\volumes\data\_data";
@@ -40,7 +40,7 @@ fn a_volume_is_in_use_when_its_folder_is_mounted_by_its_path() {
         let mount = json!({ "Type": "bind", "Source": source });
         let snapshot = read_with_folder(folder, &mount);
         assert_eq!(list_uses(&snapshot), [InUse::Yes, InUse::No], "{source}");
-        let used = snapshot.containers[0].volumes.as_ref().unwrap();
+        let used = &snapshot.containers[0].volumes.known;
         assert_eq!(used[..], ["data"], "{source}");
     }
 }
@@ -55,7 +55,7 @@ fn a_folder_beside_a_volume_uses_nothing() {
         let mount = json!({ "Type": "bind", "Source": source });
         let snapshot = read_with_folder(FOLDER, &mount);
         assert_eq!(list_uses(&snapshot), [InUse::No; 2], "{source}");
-        assert_eq!(snapshot.containers[0].volumes, Some(Vec::new()));
+        assert_eq!(snapshot.containers[0].volumes, UsedNames::all(Vec::new()));
         assert!(!snapshot.notes.iter().any(|note| note.contains("volumes")));
     }
 }
@@ -64,7 +64,7 @@ fn a_folder_beside_a_volume_uses_nothing() {
 fn a_folder_that_is_not_named_leaves_the_volumes_uncertain() {
     let snapshot = read_with_folder(FOLDER, &json!({ "Type": "bind" }));
     assert_eq!(list_uses(&snapshot), [InUse::Unknown; 2]);
-    assert_eq!(snapshot.containers[0].volumes, None);
+    assert_eq!(snapshot.containers[0].volumes, UsedNames::nothing_known());
 }
 
 #[test]

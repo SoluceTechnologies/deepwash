@@ -5,7 +5,7 @@ use super::fixtures::read_snapshot;
 use super::images::describe_image;
 use super::in_use::{IDENTIFIER, describe_container, list_image_uses, start_engine};
 use crate::model::Size;
-use crate::providers::docker::{InUse, Snapshot};
+use crate::providers::docker::{InUse, Snapshot, UsedNames};
 
 fn describe_inspected(mounts: &Value, asked: &Value) -> Value {
     json!({
@@ -47,7 +47,10 @@ fn a_volume_that_only_one_answer_shows_is_in_use() {
     for (listed, inspected) in [(&shown, &nothing), (&nothing, &shown)] {
         let snapshot = read_both(listed, &describe_inspected(inspected, &json!(null)));
         assert_eq!(snapshot.volumes[0].in_use, InUse::Yes);
-        assert_eq!(snapshot.containers[0].volumes, Some(vec!["data".into()]));
+        assert_eq!(
+            snapshot.containers[0].volumes,
+            UsedNames::all(vec!["data".into()])
+        );
     }
 }
 

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use bollard::models::{ContainerInspectResponse, ContainerSummary, EndpointSettings};
 
 use super::dates::read_date;
-use super::facts::{ContainerInfo, ContainerState, keep_filled, read_size};
+use super::facts::{ContainerInfo, ContainerState, UsedNames, keep_filled, read_size};
 use super::mounts::{read_asked_mounts, read_binds, read_mounts};
 use super::uses::ContainerUses;
 use crate::exec::EngineError;
@@ -36,9 +36,9 @@ pub fn describe_listed(
         state: state.map_or(ContainerState::Unknown, |state| read_state(state.as_ref())),
         finished_at: None,
         writable_bytes: Size::Unknown,
-        volumes: None,
-        mounted_images: None,
-        networks: None,
+        volumes: UsedNames::nothing_known(),
+        mounted_images: UsedNames::nothing_known(),
+        networks: UsedNames::nothing_known(),
         compose_project: keep_filled(labels.remove(COMPOSE_PROJECT)),
         id,
     };

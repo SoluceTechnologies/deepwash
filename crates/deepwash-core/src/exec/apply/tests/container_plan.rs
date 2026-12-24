@@ -7,7 +7,9 @@ use crate::providers::docker::plan::tests::fixtures::{
     describe_container, describe_dangling_image, describe_endpoint, describe_engine,
     describe_network, describe_record, describe_volume, list_ticked, plan,
 };
-use crate::providers::docker::{ContainerInfo, ContainerState, ImageInfo, InUse, Snapshot};
+use crate::providers::docker::{
+    ContainerInfo, ContainerState, ImageInfo, InUse, Snapshot, UsedNames,
+};
 use crate::safety::LiveState;
 
 const CONTAINER: &str = "container:web@default";
@@ -27,8 +29,8 @@ fn list_engine_named(name: &str) -> Workshop {
     workshop.plan = plan(&Snapshot {
         endpoint: describe_endpoint(name),
         containers: vec![ContainerInfo {
-            volumes: Some(vec!["data".into()]),
-            networks: Some(vec!["shop".into()]),
+            volumes: UsedNames::all(vec!["data".into()]),
+            networks: UsedNames::all(vec!["shop".into()]),
             ..describe_container("web", ContainerState::Exited)
         }],
         images: vec![

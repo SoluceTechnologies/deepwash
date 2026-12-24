@@ -6,7 +6,7 @@ use crate::providers::docker::endpoint::Access;
 use crate::providers::docker::plan::{DockerOpts, build};
 use crate::providers::docker::{
     CacheInfo, ContainerInfo, ContainerState, Endpoint, EngineKind, ImageInfo, InUse, NetworkInfo,
-    Snapshot, VolumeInfo,
+    Snapshot, UsedNames, VolumeInfo,
 };
 
 pub const DEFAULTS: DockerOpts = DockerOpts {
@@ -78,9 +78,9 @@ pub fn describe_container(id: &str, state: ContainerState) -> ContainerInfo {
         state,
         finished_at: days_ago(30),
         writable_bytes: Size::Exact(100),
-        volumes: Some(Vec::new()),
-        mounted_images: Some(Vec::new()),
-        networks: Some(Vec::new()),
+        volumes: UsedNames::all(Vec::new()),
+        mounted_images: UsedNames::all(Vec::new()),
+        networks: UsedNames::all(Vec::new()),
         compose_project: None,
     }
 }

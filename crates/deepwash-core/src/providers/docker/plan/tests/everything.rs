@@ -1,12 +1,12 @@
 use super::fixtures::*;
 use crate::model::{Plan, Risk, Selection, State};
 use crate::providers::docker::plan::build;
-use crate::providers::docker::{ContainerInfo, ImageInfo, InUse, Snapshot, VolumeInfo};
+use crate::providers::docker::{ContainerInfo, ImageInfo, InUse, Snapshot, UsedNames, VolumeInfo};
 
 fn describe_full_engine() -> Snapshot {
     let containers = EVERY_STATE.map(|state| ContainerInfo {
-        volumes: Some(vec!["data".into()]),
-        networks: Some(vec!["shop".into()]),
+        volumes: UsedNames::all(vec!["data".into()]),
+        networks: UsedNames::all(vec!["shop".into()]),
         ..describe_container(&format!("{state:?}").to_lowercase(), state)
     });
     Snapshot {

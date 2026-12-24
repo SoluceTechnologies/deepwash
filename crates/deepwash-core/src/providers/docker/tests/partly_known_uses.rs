@@ -1,0 +1,96 @@
+use std::time::SystemTime;
+
+use serde_json::{Value, json};
+
+use super::fake_engine::{FakeEngine, Reply};
+use super::fixtures::read_snapshot;
+use super::in_use::{describe_container, start_engine};
+use crate::model::{Item, State};
+use crate::providers::docker::plan::{DockerOpts, build};
+
+const OPTIONS: DockerOpts = DockerOpts {
+    stopped_days: 7,
+    cache_days: 7,
+    all: false,
+};
+
+fn describe_user(id: &str, state: &str, changes: &Value) -> Value {
+    let mut container = describe_container(changes);
+    container["Id"] = json!(id);
+    container["State"] = json!(state);
+    container
+}
+
+fn plan_containers(server: &FakeEngine, containers: &[Value]) -> Vec<Item> {
+    server.answer("/containers/json", json!(containers));
+    for container in containers {
+        let id = container["Id"].as_str().unwrap();
+        server.reply(
+            &format!("/containers/{id}/json"),
+            Reply::Json(500, json!({})),
+        );
+    }
+    let snapshot = read_snapshot(server).unwrap();
+    build(&snapshot, SystemTime::now(), &OPTIONS).items
+}
+
+fn assert_protected_by(items: &[Item], beginning: &str, container: &str) {
+    let mut items = items.iter();
+    let item = items.find(|item| item.id.starts_with(beginning)).unwrap();
+    let State::Protected(reason) = &item.state else {
+        panic!("{beginning}: {:?}", item.state);
+    };
+    assert!(reason.contains(container), "{beginning}: {reason}");
+}
+
+#[test]
+fn a_running_container_protects_what_it_names_beside_a_mount_that_is_not_understood() {
+    let (data, new_kind) = (
+        json!({ "Type": "volume", "Name": "data" }),
+        json!({ "Type": "new" }),
+    );
+    let by_its_path = json!({ "Type": "bind", "Source": "/made/up" });
+    let unnamed = json!({ "Type": "bind" });
+    for mounts in [
+        json!([data, new_kind]),
+        json!([data, unnamed]),
+        json!([by_its_path, new_kind]),
+    ] {
+        let containers = [
+            describe_user("one", "exited", &json!({ "Mounts": [data] })),
+            describe_user("two", "running", &json!({ "Mounts": mounts })),
+        ];
+        let items = plan_containers(&start_engine(), &containers);
+        assert_protected_by(&items, "volume:data", "'two'");
+    }
+}
+
+#[test]
+fn a_running_container_protects_its_network_beside_one_that_is_not_listed() {
+    let known = json!({ "NetworkSettings": { "Networks": { "shop": {} } } });
+    let partly = json!({ "NetworkSettings": { "Networks": { "shop": {}, "gone": {} } } });
+    let unnamed = json!({ "NetworkSettings": { "Networks": { "shop": {}, "": {} } } });
+    for changes in [partly, unnamed] {
+        let containers = [
+            describe_user("one", "exited", &known),
+            describe_user("two", "running", &changes),
+        ];
+        let items = plan_containers(&start_engine(), &containers);
+        assert_protected_by(&items, "network:net1", "'two'");
+    }
+}
+
+#[test]
+fn a_running_container_protects_a_mounted_image_beside_a_mount_that_is_not_understood() {
+    let old = json!({ "Type": "image", "Name": "sha256:old" });
+    let containers = [
+        describe_user("one", "exited", &json!({ "ImageID": "sha256:old" })),
+        describe_user(
+            "two",
+            "running",
+            &json!({ "Mounts": [old, { "Type": "new" }] }),
+        ),
+    ];
+    let items = plan_containers(&start_engine(), &containers);
+    assert_protected_by(&items, "image:sha256:old", "'two'");
+}

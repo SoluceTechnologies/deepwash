@@ -88,10 +88,13 @@ fn list_details(container: &ContainerInfo) -> Vec<(&'static str, String)> {
     if let Some(project) = &container.compose_project {
         details.push(("Compose project", project.clone()));
     }
-    match &container.volumes {
-        None => details.push((VOLUMES, UNKNOWN.into())),
-        Some(volumes) if volumes.is_empty() => {}
-        Some(volumes) => details.push((VOLUMES, volumes.join(", "))),
+    let volumes = &container.volumes;
+    let names = volumes.known.join(", ");
+    match (names.is_empty(), volumes.may_be_more) {
+        (true, true) => details.push((VOLUMES, UNKNOWN.into())),
+        (true, false) => {}
+        (false, true) => details.push((VOLUMES, format!("{names}, maybe others"))),
+        (false, false) => details.push((VOLUMES, names)),
     }
     details
 }

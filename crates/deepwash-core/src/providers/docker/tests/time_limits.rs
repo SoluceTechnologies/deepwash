@@ -8,7 +8,7 @@ use super::fixtures::{SHORT, allow_long_answers, connect, find_endpoint, refuse_
 use crate::exec::EngineError;
 use crate::model::{CancelToken, Size};
 use crate::providers::docker::engine::{Engine, TimeLimits};
-use crate::providers::docker::{ContainerState, Snapshot};
+use crate::providers::docker::{ContainerState, Snapshot, UsedNames};
 
 const FAR_BELOW_THE_LIMIT: Duration = Duration::from_secs(10);
 
@@ -109,9 +109,9 @@ fn slow_inspections_share_one_limit_and_keep_what_is_known() {
         assert_eq!(container.writable_bytes, Size::Unknown);
     }
     let container = &snapshot.containers[0];
-    assert_eq!(container.volumes, None);
-    assert_eq!(container.mounted_images, None);
-    assert_eq!(container.networks, None);
+    assert_eq!(container.volumes, UsedNames::nothing_known());
+    assert_eq!(container.mounted_images, UsedNames::nothing_known());
+    assert_eq!(container.networks, UsedNames::nothing_known());
     for expected in ["size", "volumes", "networks", "images"] {
         let is_named = |note: &String| note.contains(expected) && note.ends_with(": 50");
         assert!(snapshot.notes.iter().any(is_named), "{expected}");

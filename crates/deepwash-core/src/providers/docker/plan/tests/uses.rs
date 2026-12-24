@@ -2,7 +2,7 @@ use super::fixtures::*;
 use crate::model::{Item, Plan, Selection, State};
 use crate::providers::docker::{
     ContainerInfo, ContainerState, ImageInfo, InUse, MountedImage, NetworkInfo, Snapshot,
-    VolumeInfo,
+    UsedNames, VolumeInfo,
 };
 
 const OBJECTS: [&str; 3] = [
@@ -13,8 +13,8 @@ const OBJECTS: [&str; 3] = [
 
 fn describe_user(id: &str, state: ContainerState) -> ContainerInfo {
     ContainerInfo {
-        volumes: Some(vec!["data".into()]),
-        networks: Some(vec!["name-of-shop".into(), "shop".into()]),
+        volumes: UsedNames::all(vec!["data".into()]),
+        networks: UsedNames::all(vec!["name-of-shop".into(), "shop".into()]),
         ..describe_container(id, state)
     }
 }
@@ -137,7 +137,7 @@ fn an_image_mounted_by_its_identifier_waits_for_that_container() {
     };
     let container = ContainerInfo {
         image_id: Some("sha256:other".into()),
-        mounted_images: Some(vec![mounted]),
+        mounted_images: UsedNames::all(vec![mounted]),
         ..describe_container("one", ContainerState::Exited)
     };
     let plan = plan(&describe_objects(InUse::Yes, vec![container]));
@@ -149,7 +149,7 @@ fn an_image_mounted_by_its_identifier_waits_for_that_container() {
 fn a_network_is_recognised_by_its_name_or_its_identifier() {
     for written in ["shop", "name-of-shop"] {
         let container = ContainerInfo {
-            networks: Some(vec![written.into()]),
+            networks: UsedNames::all(vec![written.into()]),
             ..describe_container("one", ContainerState::Running)
         };
         let plan = plan(&describe_objects(InUse::Yes, vec![container]));
@@ -161,8 +161,8 @@ fn a_network_is_recognised_by_its_name_or_its_identifier() {
 fn describe_silent_container() -> ContainerInfo {
     ContainerInfo {
         image_id: None,
-        volumes: None,
-        networks: None,
+        volumes: UsedNames::nothing_known(),
+        networks: UsedNames::nothing_known(),
         ..describe_container("silent", ContainerState::Exited)
     }
 }
@@ -190,6 +190,16 @@ fn a_container_that_does_not_say_what_it_uses_is_mentioned() {
     for id in OBJECTS {
         assert_not_ticked(&plan, id, "its users may not all be known");
     }
+}
+
+#[test]
+fn an_image_may_have_other_users_when_the_mounted_ones_are_not_all_known() {
+    let mut silent = describe_container("silent", ContainerState::Exited);
+    silent.image_id = Some("sha256:other".into());
+    silent.mounted_images.may_be_more = true;
+    let users = vec![describe_user("one", ContainerState::Exited), silent];
+    let plan = plan(&describe_objects(InUse::Yes, users));
+    assert_not_ticked(&plan, OBJECTS[0], "its users may not all be known");
 }
 
 #[test]

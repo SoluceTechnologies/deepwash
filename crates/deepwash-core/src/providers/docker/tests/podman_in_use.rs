@@ -38,7 +38,7 @@ fn podman_writes_the_name_of_a_mounted_image_in_another_place() {
     server.answer("/containers/json", json!([listed]));
     server.reply("/containers/one/json", Reply::Json(500, json!({})));
     let snapshot = read_podman(&server);
-    let mounted = snapshot.containers[0].mounted_images.as_ref().unwrap();
+    let mounted = &snapshot.containers[0].mounted_images.known;
     assert_eq!(mounted[0].name, "localhost/tools:1");
     assert_eq!(list_image_uses(&snapshot), [InUse::Yes, InUse::Unknown]);
 }

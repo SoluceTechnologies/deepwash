@@ -1,13 +1,13 @@
 use super::fixtures::*;
 use crate::model::{Item, State, Target};
 use crate::providers::docker::{
-    ContainerInfo, ContainerState, ImageInfo, InUse, NetworkInfo, Snapshot, VolumeInfo,
+    ContainerInfo, ContainerState, ImageInfo, InUse, NetworkInfo, Snapshot, UsedNames, VolumeInfo,
 };
 
 const HOSTILE: &str = "a\u{1b}[31mb\u{202E}c\nd";
 
 fn describe_hostile_engine(state: ContainerState) -> Snapshot {
-    let hostile = || Some(vec![HOSTILE.to_string()]);
+    let hostile = || UsedNames::all(vec![HOSTILE.to_string()]);
     Snapshot {
         endpoint: describe_endpoint(HOSTILE),
         containers: vec![ContainerInfo {

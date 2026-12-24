@@ -1,6 +1,6 @@
 use super::fixtures::*;
 use crate::providers::docker::{
-    ContainerInfo, ContainerState, ImageInfo, InUse, NetworkInfo, Snapshot, VolumeInfo,
+    ContainerInfo, ContainerState, ImageInfo, InUse, NetworkInfo, Snapshot, UsedNames, VolumeInfo,
 };
 
 const OBJECTS: [&str; 3] = [
@@ -12,8 +12,8 @@ const OBJECTS: [&str; 3] = [
 fn describe_objects(used_elsewhere: InUse, state: ContainerState) -> Snapshot {
     Snapshot {
         containers: vec![ContainerInfo {
-            volumes: Some(vec!["data".into()]),
-            networks: Some(vec!["shop".into()]),
+            volumes: UsedNames::all(vec!["data".into()]),
+            networks: UsedNames::all(vec!["shop".into()]),
             ..describe_container("one", state)
         }],
         images: vec![ImageInfo {
@@ -62,8 +62,8 @@ fn another_user_is_not_called_unlisted_when_a_container_is_not_clear() {
     let mut snapshot = describe_objects(InUse::Yes, ContainerState::Exited);
     snapshot.containers.push(ContainerInfo {
         image_id: None,
-        volumes: None,
-        networks: None,
+        volumes: UsedNames::nothing_known(),
+        networks: UsedNames::nothing_known(),
         ..describe_container("silent", ContainerState::Exited)
     });
     let plan = plan(&snapshot);

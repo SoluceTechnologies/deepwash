@@ -3,7 +3,7 @@ use std::time::Duration;
 use super::fixtures::*;
 use crate::model::{Item, Risk, Selection, Size, State};
 use crate::providers::docker::plan::{DockerOpts, build};
-use crate::providers::docker::{ContainerInfo, ContainerState, Snapshot};
+use crate::providers::docker::{ContainerInfo, ContainerState, Snapshot, UsedNames};
 
 const ID: &str = "container:one@default";
 
@@ -133,7 +133,7 @@ fn what_would_be_lost_must_be_known() {
 fn the_details_show_what_would_be_lost_and_what_stays() {
     let item = plan_one(|container| {
         container.compose_project = Some("shop".into());
-        container.volumes = Some(vec!["data".into(), "logs".into()]);
+        container.volumes = UsedNames::all(vec!["data".into(), "logs".into()]);
         container.writable_bytes = Size::Exact(1_200_000);
     });
     for (name, expected) in [
@@ -155,10 +155,20 @@ fn a_missing_detail_is_never_shown_as_empty() {
         container.image = None;
         container.finished_at = None;
         container.writable_bytes = Size::Unknown;
-        container.volumes = None;
+        container.volumes = UsedNames::nothing_known();
     });
     for name in ["Image", "Stopped", "Own files", "Volumes, which stay"] {
         assert_eq!(read_detail(&item, name), Some("unknown"), "{name}");
     }
     assert_eq!(item.size, Size::Unknown);
+}
+
+#[test]
+fn volumes_that_may_not_be_all_are_shown_as_such() {
+    let item = plan_one(|container| {
+        container.volumes.known = vec!["data".into()];
+        container.volumes.may_be_more = true;
+    });
+    let shown = read_detail(&item, "Volumes, which stay");
+    assert_eq!(shown, Some("data, maybe others"));
 }

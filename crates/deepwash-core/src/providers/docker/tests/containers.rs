@@ -5,7 +5,7 @@ use super::fixtures::{at_second, read_snapshot};
 use super::in_use::start_engine;
 use crate::exec::EngineError;
 use crate::model::Size;
-use crate::providers::docker::{ContainerInfo, ContainerState};
+use crate::providers::docker::{ContainerInfo, ContainerState, UsedNames};
 
 pub const EXIT_DATE: &str = "2024-03-01T10:20:30.123456789Z";
 const EXIT_SECOND: u64 = 1_709_288_430;
@@ -70,8 +70,11 @@ fn a_stopped_container_is_described_completely() {
     let after_the_second = container.finished_at.unwrap().duration_since(whole_second);
     assert_eq!(after_the_second.unwrap().as_nanos() / 100, 1_234_567);
     assert_eq!(container.writable_bytes, Size::Exact(4_096));
-    assert_eq!(container.volumes, Some(vec!["data".into()]));
-    assert_eq!(container.networks, Some(vec!["net1".into(), "shop".into()]));
+    assert_eq!(container.volumes, UsedNames::all(vec!["data".into()]));
+    assert_eq!(
+        container.networks,
+        UsedNames::all(vec!["net1".into(), "shop".into()])
+    );
     assert_eq!(container.compose_project.as_deref(), Some("shop"));
 }
 
@@ -143,8 +146,11 @@ fn a_container_that_cannot_be_inspected_stays_with_what_is_known() {
         let (container, notes) = read_one(&describe_listed("one", "exited"), reply.clone());
         assert_eq!(container.state, ContainerState::Exited);
         assert_eq!(container.image_id.as_deref(), Some("sha256:app"));
-        assert_eq!(container.volumes, Some(vec!["data".into()]));
-        assert_eq!(container.networks, Some(vec!["net1".into(), "shop".into()]));
+        assert_eq!(container.volumes, UsedNames::all(vec!["data".into()]));
+        assert_eq!(
+            container.networks,
+            UsedNames::all(vec!["net1".into(), "shop".into()])
+        );
         assert_eq!(container.finished_at, None);
         assert_eq!(container.writable_bytes, Size::Unknown);
         assert_eq!(notes.len(), 1, "{reply:?}");

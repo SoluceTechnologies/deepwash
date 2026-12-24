@@ -11,6 +11,7 @@ mod images;
 mod in_use;
 mod missing_inspections;
 mod old_engines;
+mod partly_known_uses;
 mod podman;
 mod podman_in_use;
 mod same_engine;
