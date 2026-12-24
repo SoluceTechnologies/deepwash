@@ -1,7 +1,7 @@
 use super::facts::{ImageInfo, NetworkInfo, VolumeInfo};
 
 const IDENTIFIER_PREFIX: &str = "sha256:";
-const SEPARATORS: [char; 2] = ['/', '\\'];
+pub const SEPARATORS: [char; 2] = ['/', '\\'];
 
 pub fn has_image_identifier(image: &ImageInfo, written: &str) -> bool {
     remove_prefix(&image.id) == remove_prefix(written)

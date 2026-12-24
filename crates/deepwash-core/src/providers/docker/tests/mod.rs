@@ -1,4 +1,5 @@
 mod addresses;
+mod binds;
 mod certificates;
 mod choosing;
 mod connecting;

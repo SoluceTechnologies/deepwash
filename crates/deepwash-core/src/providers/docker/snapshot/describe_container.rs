@@ -4,7 +4,7 @@ use bollard::models::{ContainerInspectResponse, ContainerSummary, EndpointSettin
 
 use super::dates::read_date;
 use super::facts::{ContainerInfo, ContainerState, keep_filled, read_size};
-use super::mounts::{read_asked_mounts, read_mounts};
+use super::mounts::{read_asked_mounts, read_binds, read_mounts};
 use super::uses::ContainerUses;
 use crate::exec::EngineError;
 use crate::model::Size;
@@ -74,6 +74,7 @@ impl Described {
         read_own_image(&mut self.uses, image_id);
         read_mounts(&mut self.uses, answer.mounts, kind);
         read_asked_mounts(&mut self.uses, asked.mounts);
+        read_binds(&mut self.uses, asked.binds);
         read_networks(&mut self.uses, networks, asked.network_mode);
     }
 
