@@ -69,7 +69,7 @@ pub enum EngineError {
     )]
     NotCleared { name: String },
     #[error(
-        "another container engine answers at '{}' since the scan. Scan again",
+        "another container engine took the place of the first one at '{}'. Scan again",
         clean_text(.host.as_ref())
     )]
     Replaced { host: String },

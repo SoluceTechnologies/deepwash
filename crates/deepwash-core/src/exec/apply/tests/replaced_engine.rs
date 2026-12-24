@@ -5,6 +5,7 @@ use super::fake_engine::{FakeEngine, describe_object, list_objects};
 use crate::exec::EngineError;
 use crate::model::DockerKind::{self, BuildCache, Container, Image, Network, Volume};
 use crate::model::{CancelToken, State, Target};
+use crate::providers::docker::tests::fake_engine::Reply;
 
 const REPLACED: &str = "another container engine took the place";
 const NOT_IDENTIFIED: &str = "does not say which one it is";
@@ -98,7 +99,10 @@ fn an_engine_replaced_during_the_scan_gives_no_list() {
     let connected = Connected::new();
     connected.server.identify("another-engine");
     let scanned = connected.engine.snapshot(&CancelToken::new());
-    assert!(matches!(scanned, Err(EngineError::Replaced { .. })));
+    let Err(error @ EngineError::Replaced { .. }) = scanned else {
+        panic!("this scan must fail");
+    };
+    assert!(!error.to_string().contains("since the scan"), "{error}");
 }
 
 #[test]
@@ -117,6 +121,17 @@ fn an_engine_without_an_identity_offers_nothing_even_with_all() {
             assert!(reason.contains("which one it is"), "{reason}");
         }
     }
+}
+
+#[test]
+fn the_reason_why_an_engine_does_not_say_which_one_it_is_is_told() {
+    let mut connected = Connected::new();
+    let broken = Reply::Json(500, json!({ "message": "the storage is broken" }));
+    connected.server.reply("/info", broken);
+    connected.connect_again();
+    let objection = connected.engine.find_objection().unwrap().to_string();
+    assert!(objection.contains("which one it is"), "{objection}");
+    assert!(objection.contains("the storage is broken"), "{objection}");
 }
 
 #[cfg(unix)]

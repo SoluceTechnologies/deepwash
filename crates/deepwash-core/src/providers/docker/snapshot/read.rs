@@ -47,7 +47,7 @@ impl Engine {
         Ok(Snapshot {
             endpoint: self.endpoint.clone(),
             engine_identity: self.identity.clone(),
-            objection: self.find_objection().map(Into::into),
+            objection: self.find_objection(),
             engine_time,
             containers: found.containers,
             images,

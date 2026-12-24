@@ -20,7 +20,8 @@ const OLDEST_SUPPORTED: ClientVersion = ClientVersion {
 };
 
 const TOO_OLD: &str = "this engine is older than Docker 23, the oldest version that Deepwash supports, so nothing is removed from it. Update it";
-const NOT_IDENTIFIED: &str = "this engine does not say which one it is, so nothing is removed from it: another one could take its place unseen. Check that it runs well, then try again";
+const NOT_IDENTIFIED: &str = "this engine does not say which one it is, so nothing is removed from it: another one could take its place unseen";
+const TRY_AGAIN: &str = "Check that it runs well, then try again";
 
 type AskProgram = fn(&[&OsStr], Duration, &CancelToken) -> Result<Vec<u8>, ProbeError>;
 
@@ -31,6 +32,7 @@ pub struct Engine {
     pub(in crate::providers::docker) hides_manifest_lists: bool,
     pub(in crate::providers::docker) ask_program: AskProgram,
     pub(in crate::providers::docker) identity: Option<String>,
+    identity_failure: Option<EngineError>,
     runtime: OwnRuntime,
 }
 
@@ -60,7 +62,13 @@ impl Engine {
             opening.await.map_err(|error| explain(&error, host))
         })?;
         let kind = podman::read_kind(&version);
-        let identity = read_identity_within(&runtime, &client, kind, limits.opening, cancel)?;
+        let question = async { client.info().await.map_err(|error| explain(&error, host)) };
+        let (identity, identity_failure) = match runtime.wait_for(limits.opening, cancel, question)
+        {
+            Err(EngineError::Cancelled) => return Err(EngineError::Cancelled),
+            Err(error) => (None, Some(error)),
+            Ok(info) => (read_identity(kind, &info), None),
+        };
         let endpoint = Endpoint {
             kind,
             ..endpoint.clone()
@@ -72,6 +80,7 @@ impl Engine {
             hides_manifest_lists: podman::hides_manifest_lists(&version),
             ask_program: ask_docker_program,
             identity,
+            identity_failure,
             runtime,
         })
     }
@@ -84,11 +93,14 @@ impl Engine {
         self.endpoint.kind == EngineKind::Docker && !self.speaks_at_least(&OLDEST_SUPPORTED)
     }
 
-    pub fn find_objection(&self) -> Option<&'static str> {
+    pub fn find_objection(&self) -> Option<String> {
         if self.is_older_than_supported() {
-            Some(TOO_OLD)
-        } else {
-            self.identity.is_none().then_some(NOT_IDENTIFIED)
+            return Some(TOO_OLD.into());
+        }
+        match (&self.identity, &self.identity_failure) {
+            (Some(_), _) => None,
+            (None, None) => Some(format!("{NOT_IDENTIFIED}. {TRY_AGAIN}")),
+            (None, Some(cause)) => Some(format!("{NOT_IDENTIFIED}. The question failed: {cause}")),
         }
     }
 
@@ -134,20 +146,6 @@ impl Engine {
         question: impl Future<Output = Result<Answer, EngineError>>,
     ) -> Result<Answer, EngineError> {
         self.runtime.wait_for(limit, cancel, question)
-    }
-}
-
-fn read_identity_within(
-    runtime: &OwnRuntime,
-    client: &Docker,
-    kind: EngineKind,
-    limit: Duration,
-    cancel: &CancelToken,
-) -> Result<Option<String>, EngineError> {
-    let question = async { Ok(client.info().await.ok()) };
-    match runtime.wait_for(limit, cancel, question) {
-        Err(EngineError::TooSlow { .. }) => Ok(None),
-        answer => Ok(answer?.and_then(|info| read_identity(kind, &info))),
     }
 }
 
