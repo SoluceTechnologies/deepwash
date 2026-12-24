@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::env;
 use std::fs;
 use std::io::{self, BufRead, BufReader};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
 
 use tempfile::TempDir;
@@ -46,13 +46,8 @@ fn a_program_started_through_a_link_is_found_in_the_real_folder() {
 #[test]
 fn a_program_whose_file_was_started_through_a_link_is_found_in_the_real_folder() {
     let sandbox = TempDir::new().unwrap();
-    let real = resolve_path(sandbox.path()).unwrap().join("real");
-    let elsewhere = resolve_path(sandbox.path()).unwrap().join("elsewhere");
+    let (real, elsewhere, file_name) = create_copy_of_the_tests(&sandbox);
     let link = sandbox.path().join("link");
-    fs::create_dir(&real).unwrap();
-    fs::create_dir(&elsewhere).unwrap();
-    let file_name = format!("waiting{}", env::consts::EXE_SUFFIX);
-    fs::copy(env::current_exe().unwrap(), real.join(&file_name)).unwrap();
     if !try_to_link_folder(&real, &link) {
         return;
     }
@@ -61,6 +56,29 @@ fn a_program_whose_file_was_started_through_a_link_is_found_in_the_real_folder()
     program.kill().unwrap();
     program.wait().unwrap();
     assert!(programs.find_inside(&real).is_some());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_program_started_by_a_relative_path_is_found_by_its_file() {
+    let sandbox = TempDir::new().unwrap();
+    let (real, elsewhere, file_name) = create_copy_of_the_tests(&sandbox);
+    let relative = Path::new("../real").join(file_name);
+    let (mut program, _output) = start_copy_that_waits(&relative, &elsewhere);
+    let programs = RunningPrograms::read().unwrap();
+    program.kill().unwrap();
+    program.wait().unwrap();
+    assert!(programs.find_inside(&real).is_some());
+}
+
+fn create_copy_of_the_tests(sandbox: &TempDir) -> (PathBuf, PathBuf, String) {
+    let real = resolve_path(sandbox.path()).unwrap().join("real");
+    let elsewhere = resolve_path(sandbox.path()).unwrap().join("elsewhere");
+    fs::create_dir(&real).unwrap();
+    fs::create_dir(&elsewhere).unwrap();
+    let file_name = format!("waiting{}", env::consts::EXE_SUFFIX);
+    fs::copy(env::current_exe().unwrap(), real.join(&file_name)).unwrap();
+    (real, elsewhere, file_name)
 }
 
 #[test]
