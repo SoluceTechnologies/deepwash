@@ -110,7 +110,7 @@ fn was_cut(error: &ClientError) -> bool {
                 | io::ErrorKind::ConnectionAborted
         )
     );
-    !was_never_sent(error) && (has_no_end || has_broken_off)
+    has_no_end || has_broken_off
 }
 
 fn find_cause_of<Cause: Error + 'static>(

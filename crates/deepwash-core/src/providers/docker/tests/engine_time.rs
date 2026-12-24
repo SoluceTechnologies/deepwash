@@ -1,8 +1,10 @@
 use serde_json::json;
 
 use super::fake_engine::{FakeEngine, Reply};
-use super::fixtures::{at_second, read_snapshot};
+use super::fixtures::{at_second, connect, read_snapshot};
 use super::podman::start_podman;
+use crate::exec::EngineError;
+use crate::model::CancelToken;
 
 #[test]
 fn the_time_of_the_engine_is_read_with_its_offset() {
@@ -31,4 +33,30 @@ fn a_time_that_is_missing_is_unknown_and_said() {
         assert_eq!(snapshot.notes.len(), 1, "{reply:?}");
         assert!(snapshot.notes[0].contains("does not say its time"));
     }
+}
+
+#[test]
+fn cancelling_the_question_about_the_time_cancels_the_snapshot() {
+    let server = FakeEngine::start("1.57");
+    let engine = connect(&server).unwrap();
+    server.reply("/info", Reply::Never);
+    let cancel = CancelToken::new();
+    let answer = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let asks_for_the_time = |path: &String| path.ends_with("/info");
+            let count_questions = || {
+                server
+                    .list_requests()
+                    .iter()
+                    .filter(|path| asks_for_the_time(path))
+                    .count()
+            };
+            while count_questions() < 2 {
+                std::thread::yield_now();
+            }
+            cancel.cancel();
+        });
+        engine.snapshot(&cancel)
+    });
+    assert_eq!(answer, Err(EngineError::Cancelled));
 }
