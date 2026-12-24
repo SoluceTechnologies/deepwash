@@ -39,6 +39,9 @@ jobs:
             target: aarch64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+    env:
+      CC_aarch64_apple_darwin: "true"
+      AR_aarch64_apple_darwin: "true"
     steps:
       - uses: actions/checkout@v4
         with:

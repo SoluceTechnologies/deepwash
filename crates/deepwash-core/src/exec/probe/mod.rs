@@ -1,6 +1,7 @@
 #[cfg(any(target_os = "macos", test))]
 mod apple_stub;
 mod arguments;
+mod docker;
 mod error;
 mod find;
 mod git;

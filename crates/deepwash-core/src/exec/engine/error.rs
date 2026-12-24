@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use crate::sanitize::clean_text;
 
 #[non_exhaustive]
@@ -10,4 +12,31 @@ pub enum EngineError {
         clean_text(.message.as_ref())
     )]
     Unreachable { message: String },
+    #[error(
+        "no container engine answers at '{}'. Start it, then try again",
+        clean_text(.host.as_ref())
+    )]
+    NotRunning { host: String },
+    #[error(
+        "you may not use the container engine at '{}'. Ask for access to it (on Linux, the group that owns this file gives it, and is as powerful as root), or use a rootless engine",
+        clean_text(.host.as_ref())
+    )]
+    PermissionDenied { host: String },
+    #[error(
+        "'{}' cannot be used: {reason}",
+        clean_text(.host.as_ref())
+    )]
+    Unsupported { host: String, reason: &'static str },
+    #[error(
+        "the container engine did not answer within {} s. Try again when it is less busy, or restart it",
+        .limit.as_secs_f64()
+    )]
+    TooSlow { limit: Duration },
+    #[error(
+        "the answer of the container engine was not understood: {}. Check that this address is a container engine, and that it is up to date",
+        clean_text(.message.as_ref())
+    )]
+    UnexpectedAnswer { message: String },
+    #[error("the question to the container engine was cancelled")]
+    Cancelled,
 }

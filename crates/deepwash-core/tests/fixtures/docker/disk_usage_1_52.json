@@ -1,0 +1,70 @@
+{
+  "VolumeUsage": {
+    "ActiveCount": 1,
+    "TotalCount": 3,
+    "Reclaimable": 0,
+    "TotalSize": 1500000,
+    "Items": [
+      {
+        "CreatedAt": "2024-01-01T00:00:00Z",
+        "Driver": "local",
+        "Labels": null,
+        "Mountpoint": "/made/up/data",
+        "Name": "data",
+        "Options": null,
+        "Scope": "local",
+        "UsageData": { "RefCount": 1, "Size": 1500000 }
+      },
+      {
+        "CreatedAt": "2024-01-01T00:00:00Z",
+        "Driver": "local",
+        "Labels": {},
+        "Mountpoint": "/made/up/logs",
+        "Name": "logs",
+        "Options": {},
+        "Scope": "local",
+        "UsageData": { "RefCount": 0, "Size": 0 }
+      },
+      {
+        "CreatedAt": "2024-01-01T00:00:00Z",
+        "Driver": "network",
+        "Labels": null,
+        "Mountpoint": "/made/up/remote",
+        "Name": "remote",
+        "Options": null,
+        "Scope": "global",
+        "UsageData": { "RefCount": -1, "Size": -1 }
+      }
+    ]
+  },
+  "BuildCacheUsage": {
+    "ActiveCount": 1,
+    "TotalCount": 2,
+    "Reclaimable": 2000000,
+    "TotalSize": 2000000,
+    "Items": [
+      {
+        "ID": "cache1",
+        "Type": "regular",
+        "Description": "made up",
+        "InUse": false,
+        "Shared": true,
+        "Size": 2000000,
+        "CreatedAt": "2024-01-01T00:00:00Z",
+        "LastUsedAt": "2024-03-01T10:20:30Z",
+        "UsageCount": 3
+      },
+      {
+        "ID": "cache2",
+        "Type": "source.local",
+        "Description": "made up",
+        "InUse": true,
+        "Shared": false,
+        "Size": -1,
+        "CreatedAt": "2024-01-01T00:00:00Z",
+        "LastUsedAt": null,
+        "UsageCount": 0
+      }
+    ]
+  }
+}

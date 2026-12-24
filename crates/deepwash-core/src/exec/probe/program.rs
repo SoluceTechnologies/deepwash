@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use super::ProbeError;
 use super::arguments::find_risky_argument;
+use super::docker::isolate_docker;
 use super::find::{Surroundings, find_program};
 use super::git::isolate_git;
 use super::run::{Limits, run_within};
@@ -17,6 +18,7 @@ const LARGEST_OUTPUT: u64 = 64_000_000;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Program {
     Git,
+    Docker,
 }
 
 impl Program {
@@ -24,6 +26,8 @@ impl Program {
         match self {
             Self::Git if cfg!(windows) => "git.exe",
             Self::Git => "git",
+            Self::Docker if cfg!(windows) => "docker.exe",
+            Self::Docker => "docker",
         }
     }
 }
@@ -32,6 +36,7 @@ impl Display for Program {
     fn fmt(&self, formatter: &mut Formatter) -> fmt::Result {
         formatter.write_str(match self {
             Self::Git => "git",
+            Self::Docker => "docker",
         })
     }
 }
@@ -80,6 +85,7 @@ fn prepare(program: Program, file: &Path, arguments: &[&OsStr]) -> Command {
     let mut command = Command::new(file);
     match program {
         Program::Git => isolate_git(&mut command, arguments),
+        Program::Docker => isolate_docker(&mut command),
     }
     command.args(arguments);
     command

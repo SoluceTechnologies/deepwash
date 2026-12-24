@@ -77,6 +77,12 @@ Decisions that shape the code, and why:
 | `sysinfo` stays at 0.38 | Later versions need a newer Rust than our minimum |
 | Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |
 | On macOS `/usr/bin/git` is never started. The Git of the developer tools is started by its own path, or Git counts as missing | That file only hands over to the developer tools, and opens an installation window when they are missing |
+| `ssh://` engines go through the container client, which starts the `ssh` program of the system. This is the one exception to "only `exec` can start a process" | The client offers no other way. It happens only for an engine named by the user, on Linux and macOS, with a checked address and a server whose key is already known |
+| Everything that chooses an engine goes through `DockerEnv`, and the functions of the client that read the environment themselves are banned | The rule about remote engines holds only if there is one place that chooses, and no test may reach the engine of the developer |
+| The time limits of the engine are ours, on whole questions: 10 s to open (45 s over ssh), 60 s for a list, 120 s for all inspections together, 300 s for the disk usage | The limit of the client covers only the headers of an answer, and computing the disk usage reads every volume |
+| Containers are read after images, volumes and networks, and every one is inspected, 8 at a time | An object used by a container that appeared meanwhile is seen as used. The list leaves out a size of zero, so only the inspection tells zero from unknown |
+| Engines older than API 1.52 give their disk usage through `docker system df`, always with `--host` | The client reads only the newer answer. The sizes of the program are rounded, so they are estimated |
+| Dates are read with `time` | The other usual library has an open advisory without a fix |
 
 ### Risk levels
 
@@ -110,7 +116,11 @@ When hesitating between two levels, take the higher one.
 - Never follow a link. Remove the link itself.
 - Never cross into another filesystem.
 - Running containers, tagged images and volumes are never ticked by default. Removing a container never removes its volumes.
-- A container engine that is not local is refused, scan included, unless the user names it.
+- A container engine that is not local is refused, scan included, unless the user names it. Local means a Unix socket or a named pipe of this computer: `tcp://127.0.0.1` is not local. Only `--context` and `--host` name an engine; `DOCKER_HOST`, `DOCKER_CONTEXT`, the current context and `--context default` do not. The refusal comes before any connection.
+- What an engine does not say is `None` or `Size::Unknown`, with a note when a whole part is missing, never zero or an empty list. `-1`, an absent field and a count that differs from the list all mean unknown.
+- An image is dangling only when the engine says so and it has no tag: a missing tag alone also describes an image pulled by digest.
+- The differences of Podman are in `providers/docker/podman.rs`: its identifier changes at each question, it computes no shared size, its build cache is always given as empty, and its default network has another name.
+- `docker` runs only through `probe`, only for `system df`, with an explicit `--host`, and without the settings and variables that could lead it elsewhere or start a helper program.
 - One failure never stops the other items, and is always reported with its cause.
 - File and container names are untrusted: clean them before display, and never pass them through a shell.
 - `git` runs with repository hooks and programs disabled, only through `probe`, and only for `ls-files`, `rev-parse` and `check-ignore`. To ask about many paths at once, give them to `probe_with_input` with `check-ignore --stdin -z -v`, each starting with `./` so that none is read as a pattern; one path outside the repository or behind a link makes the whole question fail, and code 1 means that no pattern matches. Read the pattern of each answer: one that starts with `!` means that the path is not ignored, and without `-v` a Git older than 2.26 reports such a path as ignored. Two traps that settings do not close: `ls-files -m` runs the filters of the repository, so it is refused; a missing object of a partial clone starts a transport program, so fetching is off.
@@ -124,7 +134,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-All three must pass before a commit. The minimum Rust version is 1.90. CI also runs them for Linux, macOS and Windows (macOS code is linted on a Linux machine, because macOS machines are scarce), builds with the minimum version, and checks dependency licences and advisories.
+All three must pass before a commit. The minimum Rust version is 1.90. CI also runs them for Linux, macOS and Windows (macOS code is linted on a Linux machine, because macOS machines are scarce; the encryption library compiles C, so `CC_aarch64_apple_darwin` and `AR_aarch64_apple_darwin` are set to `true` there, which is enough because nothing is linked), builds with the minimum version, and checks dependency licences and advisories for the systems that are shipped (`targets` in `deny.toml`).
 
 ## Code style
 

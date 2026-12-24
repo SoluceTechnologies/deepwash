@@ -1,14 +1,17 @@
 use std::ffi::OsStr;
 
 use super::Program;
+use super::docker::find_risky_docker_argument;
 use crate::sanitize::clean_text;
 
 const START_OF_PATHS: &str = "--";
 
 pub(super) fn find_risky_argument(program: Program, arguments: &[&OsStr]) -> Option<String> {
     match program {
-        Program::Git => find_risky_git_argument(arguments).map(clean_text),
+        Program::Git => find_risky_git_argument(arguments),
+        Program::Docker => find_risky_docker_argument(arguments),
     }
+    .map(clean_text)
 }
 
 fn find_risky_git_argument<'a>(arguments: &[&'a OsStr]) -> Option<&'a OsStr> {

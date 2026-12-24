@@ -1,0 +1,120 @@
+use std::ffi::OsStr;
+use std::future::Future;
+use std::time::Duration;
+
+use bollard::errors::Error as ClientError;
+use bollard::{ClientVersion, Docker};
+
+use super::TimeLimits;
+use super::client::open_client;
+use super::failure::explain;
+use super::identifier::read_identifier;
+use super::runtime::OwnRuntime;
+use crate::exec::{EngineError, ProbeError, Program, probe};
+use crate::model::CancelToken;
+use crate::providers::docker::{Endpoint, podman};
+
+type AskProgram = fn(&[&OsStr], Duration, &CancelToken) -> Result<Vec<u8>, ProbeError>;
+
+pub struct Engine {
+    pub(in crate::providers::docker) client: Docker,
+    pub(in crate::providers::docker) endpoint: Endpoint,
+    pub(in crate::providers::docker) limits: TimeLimits,
+    pub(in crate::providers::docker) ask_program: AskProgram,
+    pub(super) identifier: Option<String>,
+    runtime: OwnRuntime,
+}
+
+impl Engine {
+    pub fn connect(endpoint: &Endpoint, cancel: &CancelToken) -> Result<Self, EngineError> {
+        let limits = TimeLimits::choose_for(&endpoint.access.address);
+        Self::connect_within(endpoint, limits, cancel)
+    }
+
+    pub(in crate::providers::docker) fn connect_within(
+        endpoint: &Endpoint,
+        limits: TimeLimits,
+        cancel: &CancelToken,
+    ) -> Result<Self, EngineError> {
+        let host = endpoint.host.as_str();
+        let runtime = OwnRuntime::start().map_err(|error| EngineError::Unreachable {
+            message: error.to_string(),
+        })?;
+        let client = open_client(endpoint)?;
+        let opening = async {
+            let client = client.negotiate_version().await?;
+            let version = client.version().await?;
+            Ok((client, podman::read_kind(&version)))
+        };
+        let (client, kind) = runtime.wait_for(limits.opening, cancel, async {
+            opening.await.map_err(|error| explain(&error, host))
+        })?;
+        let identifier = if podman::has_lasting_identifier(kind) {
+            read_identifier_within(&runtime, &client, limits.opening, cancel)?
+        } else {
+            None
+        };
+        let endpoint = Endpoint {
+            kind,
+            ..endpoint.clone()
+        };
+        Ok(Self {
+            client,
+            endpoint,
+            limits,
+            ask_program: ask_docker_program,
+            identifier,
+            runtime,
+        })
+    }
+
+    pub fn endpoint(&self) -> &Endpoint {
+        &self.endpoint
+    }
+
+    pub(in crate::providers::docker) fn speaks_at_least(&self, version: &ClientVersion) -> bool {
+        self.client.client_version() >= *version
+    }
+
+    pub(in crate::providers::docker) fn ask<Answer>(
+        &self,
+        limit: Duration,
+        cancel: &CancelToken,
+        question: impl Future<Output = Result<Answer, ClientError>>,
+    ) -> Result<Answer, EngineError> {
+        let host = &self.endpoint.host;
+        self.wait_for(limit, cancel, async {
+            question.await.map_err(|error| explain(&error, host))
+        })
+    }
+
+    pub(in crate::providers::docker) fn wait_for<Answer>(
+        &self,
+        limit: Duration,
+        cancel: &CancelToken,
+        question: impl Future<Output = Result<Answer, EngineError>>,
+    ) -> Result<Answer, EngineError> {
+        self.runtime.wait_for(limit, cancel, question)
+    }
+}
+
+fn read_identifier_within(
+    runtime: &OwnRuntime,
+    client: &Docker,
+    limit: Duration,
+    cancel: &CancelToken,
+) -> Result<Option<String>, EngineError> {
+    let question = async { Ok(read_identifier(client).await) };
+    match runtime.wait_for(limit, cancel, question) {
+        Err(EngineError::TooSlow { .. }) => Ok(None),
+        answer => answer,
+    }
+}
+
+fn ask_docker_program(
+    arguments: &[&OsStr],
+    limit: Duration,
+    cancel: &CancelToken,
+) -> Result<Vec<u8>, ProbeError> {
+    probe(Program::Docker, arguments, None, limit, cancel)
+}

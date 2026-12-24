@@ -10,14 +10,19 @@ repository.workspace = true
 homepage.workspace = true
 
 [dependencies]
+bollard = { workspace = true, features = ["http", "pipe", "ssl"] }
+futures-util = { workspace = true, features = ["std"] }
 rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sysinfo = { workspace = true, features = ["system"] }
 thiserror.workspace = true
+time = { workspace = true, features = ["parsing"] }
+tokio = { workspace = true, features = ["net", "rt", "time"] }
 toml_edit.workspace = true
 
 [target.'cfg(unix)'.dependencies]
+bollard = { workspace = true, features = ["ssh"] }
 libc.workspace = true
 rustix = { workspace = true, features = ["fs", "process", "termios"] }
 
@@ -38,3 +43,4 @@ windows = { workspace = true, features = [
 
 [dev-dependencies]
 tempfile.workspace = true
+tokio = { workspace = true, features = ["io-util", "net", "rt", "sync"] }

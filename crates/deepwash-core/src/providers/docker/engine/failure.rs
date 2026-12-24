@@ -1,0 +1,83 @@
+use std::error::Error;
+use std::io;
+
+use bollard::errors::Error as ClientError;
+
+use crate::exec::EngineError;
+
+const NOT_FOUND: u16 = 404;
+
+pub fn is_gone(error: &ClientError) -> bool {
+    matches!(
+        error,
+        ClientError::DockerResponseServerError {
+            status_code: NOT_FOUND,
+            ..
+        }
+    )
+}
+
+pub fn explain(error: &ClientError, host: &str) -> EngineError {
+    let host = host.to_string();
+    let message = describe_causes(error);
+    match error {
+        ClientError::DockerResponseServerError {
+            status_code,
+            message,
+        } if message.is_empty() => EngineError::Refused {
+            message: format!("code {status_code}, without a reason"),
+        },
+        ClientError::DockerResponseServerError { message, .. } => EngineError::Refused {
+            message: message.clone(),
+        },
+        ClientError::JsonDataError { .. }
+        | ClientError::JsonSerdeError { .. }
+        | ClientError::APIVersionParseError {}
+        | ClientError::HyperResponseError { .. } => EngineError::UnexpectedAnswer { message },
+        ClientError::CertPathError { .. }
+        | ClientError::CertParseError { .. }
+        | ClientError::CertMultipleKeys { .. } => EngineError::Unsupported {
+            host,
+            reason: "the files ca.pem, cert.pem and key.pem of this engine are missing or damaged",
+        },
+        ClientError::SocketNotFoundError(_) => EngineError::NotRunning { host },
+        _ => match find_system_error(error) {
+            Some(io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused) => {
+                EngineError::NotRunning { host }
+            }
+            Some(io::ErrorKind::PermissionDenied) => EngineError::PermissionDenied { host },
+            None if was_connected(error) => EngineError::UnexpectedAnswer { message },
+            _ => EngineError::Unreachable { message },
+        },
+    }
+}
+
+fn list_causes<'a>(
+    error: &'a (dyn Error + 'static),
+) -> impl Iterator<Item = &'a (dyn Error + 'static)> {
+    std::iter::successors(Some(error), |error: &&'a (dyn Error + 'static)| {
+        (*error).source()
+    })
+}
+
+fn was_connected(error: &ClientError) -> bool {
+    matches!(error, ClientError::HyperLegacyError { err } if !err.is_connect())
+}
+
+fn find_system_error(error: &ClientError) -> Option<io::ErrorKind> {
+    if let ClientError::IOError { err } = error {
+        return Some(err.kind());
+    }
+    let found = list_causes(error).filter_map(|cause| cause.downcast_ref::<io::Error>());
+    found.last().map(io::Error::kind)
+}
+
+fn describe_causes(error: &ClientError) -> String {
+    let mut causes: Vec<String> = Vec::new();
+    for cause in list_causes(error).map(ToString::to_string) {
+        if !causes.iter().any(|known| known.contains(&cause)) {
+            causes.push(cause);
+        }
+    }
+    causes.join(": ")
+}

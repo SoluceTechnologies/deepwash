@@ -1,0 +1,72 @@
+{
+  "Images": [],
+  "Containers": [],
+  "Volumes": [
+    {
+      "Availability": "N/A",
+      "Driver": "local",
+      "Group": "N/A",
+      "Labels": "",
+      "Links": "1",
+      "Mountpoint": "/made/up/data",
+      "Name": "data",
+      "Scope": "local",
+      "Size": "1.093GB",
+      "Status": "N/A"
+    },
+    {
+      "Availability": "N/A",
+      "Driver": "local",
+      "Group": "N/A",
+      "Labels": "",
+      "Links": "0",
+      "Mountpoint": "/made/up/logs",
+      "Name": "logs",
+      "Scope": "local",
+      "Size": "0B",
+      "Status": "N/A"
+    },
+    {
+      "Availability": "N/A",
+      "Driver": "network",
+      "Group": "N/A",
+      "Labels": "",
+      "Links": "N/A",
+      "Mountpoint": "/made/up/remote",
+      "Name": "remote",
+      "Scope": "global",
+      "Size": "N/A",
+      "Status": "N/A"
+    }
+  ],
+  "BuildCache": [
+    {
+      "CacheType": "regular",
+      "CreatedAt": "2024-01-01 00:00:00 +0000 UTC",
+      "CreatedSince": "2 months ago",
+      "Description": "made up",
+      "ID": "cache1",
+      "InUse": "false",
+      "LastUsedAt": "2024-03-01 10:20:30.5 +0000 UTC",
+      "LastUsedSince": "3 days ago",
+      "Parent": "",
+      "Shared": "false",
+      "Size": "12.3kB",
+      "UsageCount": "2"
+    },
+    {
+      "CacheType": "source.local",
+      "CreatedAt": "2024-01-01 00:00:00 +0100 CET",
+      "CreatedSince": "2 months ago",
+      "Description": "made up",
+      "ID": "cache2*",
+      "InUse": "true",
+      "LastUsedAt": "",
+      "LastUsedSince": "",
+      "Parent": "cache1",
+      "Shared": "true",
+      "Size": "45.6MB",
+      "UsageCount": "1"
+    }
+  ]
+}

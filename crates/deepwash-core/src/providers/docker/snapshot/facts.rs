@@ -1,0 +1,86 @@
+use std::time::SystemTime;
+
+use crate::model::Size;
+use crate::providers::docker::Endpoint;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Snapshot {
+    pub endpoint: Endpoint,
+    pub containers: Vec<ContainerInfo>,
+    pub images: Vec<ImageInfo>,
+    pub volumes: Vec<VolumeInfo>,
+    pub networks: Vec<NetworkInfo>,
+    pub cache: Option<Vec<CacheInfo>>,
+    pub notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ContainerState {
+    Created,
+    Running,
+    Paused,
+    Restarting,
+    Removing,
+    Exited,
+    Dead,
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContainerInfo {
+    pub id: String,
+    pub name: String,
+    pub image: Option<String>,
+    pub image_id: Option<String>,
+    pub state: ContainerState,
+    pub finished_at: Option<SystemTime>,
+    pub writable_bytes: Size,
+    pub volumes: Vec<String>,
+    pub networks: Vec<String>,
+    pub compose_project: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImageInfo {
+    pub id: String,
+    pub tags: Vec<String>,
+    pub dangling: bool,
+    pub size: Size,
+    pub shared: Size,
+    pub created: Option<SystemTime>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VolumeInfo {
+    pub name: String,
+    pub anonymous: bool,
+    pub size: Size,
+    pub created: Option<String>,
+    pub created_at: Option<SystemTime>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NetworkInfo {
+    pub id: String,
+    pub name: String,
+    pub builtin: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CacheInfo {
+    pub id: String,
+    pub size: Size,
+    pub in_use: bool,
+    pub shared: bool,
+    pub last_used: Option<SystemTime>,
+    pub created: Option<SystemTime>,
+}
+
+pub fn read_size(bytes: Option<i64>) -> Size {
+    let known = bytes.and_then(|bytes| u64::try_from(bytes).ok());
+    known.map_or(Size::Unknown, Size::Exact)
+}
+
+pub fn keep_filled(text: Option<String>) -> Option<String> {
+    text.filter(|text| !text.is_empty())
+}

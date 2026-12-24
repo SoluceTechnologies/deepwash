@@ -1,5 +1,6 @@
 mod apple_stub;
 mod arguments;
+mod docker;
 mod finding;
 mod fixtures;
 mod git;
