@@ -139,6 +139,30 @@ fn without_an_engine_container_objects_fail_and_folders_still_go() {
 }
 
 #[test]
+fn an_object_of_another_engine_stays_and_no_engine_is_asked_about_it() {
+    for kind in [
+        DockerKind::Container,
+        DockerKind::Image,
+        DockerKind::Network,
+        DockerKind::Volume,
+        DockerKind::BuildCache,
+        DockerKind::BuildRecords,
+    ] {
+        let workshop = list_objects(&[(kind, "object")]);
+        let engine = FakeEngine {
+            address: Some("other\u{1b}".into()),
+            ..FakeEngine::default()
+        };
+        let applied = workshop.apply_with_engine(&engine);
+        let reason = applied.explain_skip("object");
+        assert!(reason.contains("'local'"), "{kind:?}: {reason}");
+        assert!(reason.contains("'other\u{fffd}'"), "{kind:?}: {reason}");
+        assert!(engine.list_calls().is_empty(), "{kind:?}");
+        assert_eq!(applied.report.reported_bytes, 0);
+    }
+}
+
+#[test]
 fn each_row_of_the_cache_goes_with_its_own_age_and_the_older_one_first() {
     let mut workshop = Workshop::new();
     workshop.add_item(Item {

@@ -15,6 +15,7 @@ pub struct FoundVolume {
 }
 
 pub trait EngineOps {
+    fn address(&self) -> &str;
     fn container_state(&self, id: &str) -> Result<LiveState, EngineError>;
     fn find_image(&self, name_or_id: &str) -> Result<Option<FoundImage>, EngineError>;
     fn find_volume(&self, name: &str) -> Result<Option<FoundVolume>, EngineError>;

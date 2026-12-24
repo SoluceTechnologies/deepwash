@@ -10,11 +10,13 @@ use crate::safety::tests::fixtures::describe_engine_object;
 
 pub const TAGGED_IMAGE: &str = "sha256:1";
 pub const CREATED: &str = "2026-01-01T10:00:00Z";
+const ADDRESS: &str = "local";
 const ONE_DAY: Duration = Duration::from_secs(86_400);
 pub const PANICKING: &str = "makes the engine panic";
 
 #[derive(Default)]
 pub struct FakeEngine {
+    pub address: Option<String>,
     pub states: HashMap<String, LiveState>,
     pub refused: Vec<String>,
     pub gone: Vec<String>,
@@ -52,6 +54,10 @@ impl FakeEngine {
 }
 
 impl EngineOps for FakeEngine {
+    fn address(&self) -> &str {
+        self.address.as_deref().unwrap_or(ADDRESS)
+    }
+
     fn container_state(&self, id: &str) -> Result<LiveState, EngineError> {
         self.answer("state", id)?;
         Ok(self.states.get(id).copied().unwrap_or(LiveState::Stopped))
@@ -119,7 +125,7 @@ pub fn describe_object(kind: DockerKind, name: &str, references: &[&str]) -> Ite
         label: format!("label of {name}"),
         size: Size::Exact(100),
         target: Target::Docker {
-            engine: "local".into(),
+            engine: ADDRESS.into(),
             kind,
             id: name.into(),
             refs: references.iter().map(ToString::to_string).collect(),

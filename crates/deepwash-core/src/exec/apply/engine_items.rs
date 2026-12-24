@@ -4,6 +4,7 @@ use crate::exec::engine::{EngineOps, ObjectError, remove_object};
 use crate::journal::Outcome;
 use crate::model::{DockerKind, Item, Target};
 use crate::safety::{Gate, LiveState};
+use crate::sanitize::clean_text;
 
 pub fn remove_engine_items(
     items: &[&Item],
@@ -25,12 +26,26 @@ fn remove_engine_item(
         let reason = "no container engine is connected. Start it, then scan again";
         Outcome::Failed(reason.to_string())
     })?;
+    check_same_engine(engine, &item.target)?;
     let live = read_live_state(engine, &item.target)?;
     let cleared = gate
         .check_engine(item, &live)
         .map_err(|refusal| Outcome::Skipped(refusal.to_string()))?;
     let freed_bytes = remove_object(engine, cleared).map_err(explain)?;
     Ok(freed_bytes.unwrap_or_else(|| item.size.known_bytes()))
+}
+
+fn check_same_engine(connected: &dyn EngineOps, target: &Target) -> Result<(), Outcome> {
+    match target {
+        Target::Docker { engine, .. } if engine != connected.address() => {
+            Err(Outcome::Skipped(format!(
+                "it belongs to the container engine at '{}', and the connected one is at '{}'. Connect to its own engine, then scan again",
+                clean_text(engine.as_ref()),
+                clean_text(connected.address().as_ref())
+            )))
+        }
+        _ => Ok(()),
+    }
 }
 
 fn read_live_state(engine: &dyn EngineOps, target: &Target) -> Result<LiveState, Outcome> {

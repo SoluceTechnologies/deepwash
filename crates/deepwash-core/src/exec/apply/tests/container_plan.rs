@@ -4,8 +4,8 @@ use super::fake_engine::FakeEngine;
 use super::fixtures::{Applied, Workshop};
 use crate::model::Selection;
 use crate::providers::docker::plan::tests::fixtures::{
-    describe_container, describe_dangling_image, describe_engine, describe_network,
-    describe_record, describe_volume, list_ticked, plan,
+    describe_container, describe_dangling_image, describe_endpoint, describe_engine,
+    describe_network, describe_record, describe_volume, list_ticked, plan,
 };
 use crate::providers::docker::{ContainerInfo, ContainerState, ImageInfo, InUse, Snapshot};
 use crate::safety::LiveState;
@@ -18,8 +18,13 @@ const USED_BY_THE_CONTAINER: [&str; 3] = [
 ];
 
 fn list_engine() -> Workshop {
+    list_engine_named("default")
+}
+
+fn list_engine_named(name: &str) -> Workshop {
     let mut workshop = Workshop::new();
     workshop.plan = plan(&Snapshot {
+        endpoint: describe_endpoint(name),
         containers: vec![ContainerInfo {
             volumes: Some(vec!["data".into()]),
             networks: Some(vec!["shop".into()]),
@@ -43,6 +48,7 @@ fn list_engine() -> Workshop {
 fn describe_live_engine() -> FakeEngine {
     let created = Some("2025-10-01T10:00:00Z".to_string());
     FakeEngine {
+        address: Some(describe_endpoint("default").host),
         creation_of_volume: HashMap::from([("data".into(), created)]),
         ..FakeEngine::default()
     }
@@ -115,4 +121,23 @@ fn newer_records_stay_when_the_older_ones_did_not_go() {
     let applied = apply_every_item(&list_engine(), &engine);
     let reason = applied.explain_skip("build_cache:newer@default");
     assert!(reason.contains("must go first"), "{reason}");
+}
+
+#[test]
+fn of_two_engines_only_the_connected_one_loses_something() {
+    let mut workshop = list_engine();
+    let other = list_engine_named("other").plan.items;
+    let ids_of_other: Vec<String> = other.iter().map(|item| item.id.clone()).collect();
+    workshop.plan.items.extend(other);
+    let engine = describe_live_engine();
+    let applied = apply_every_item(&workshop, &engine);
+    assert_eq!(applied.report.removed, 7);
+    for id in ids_of_other {
+        applied.explain_skip(&id);
+    }
+    let mut removals = engine.list_removals();
+    let count = removals.len();
+    removals.sort();
+    removals.dedup();
+    assert_eq!((count, removals.len()), (7, 7));
 }
