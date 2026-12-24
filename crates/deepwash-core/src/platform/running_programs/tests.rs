@@ -1,14 +1,14 @@
 use std::collections::HashSet;
 use std::env;
 use std::fs;
-use std::io;
-use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::io::{self, BufRead, BufReader};
+use std::path::Path;
+use std::process::{Child, ChildStdout, Command, Stdio};
 
 use tempfile::TempDir;
 
-use super::{RunningProgram, RunningPrograms, list_places};
-use crate::platform::{normalize_for_comparison, resolve_path};
+use super::{RunningProgram, RunningPrograms};
+use crate::platform::resolve_path;
 use crate::safety::tests::fixtures::report_not_run;
 
 const STARTED_INSIDE: &str = "DEEPWASH_TEST_STARTED_INSIDE";
@@ -56,7 +56,7 @@ fn a_program_whose_file_was_started_through_a_link_is_found_in_the_real_folder()
     if !try_to_link_folder(&real, &link) {
         return;
     }
-    let mut program = start_copy_that_waits(&link.join(&file_name), &elsewhere);
+    let (mut program, _output) = start_copy_that_waits(&link.join(&file_name), &elsewhere);
     let programs = RunningPrograms::read().unwrap();
     program.kill().unwrap();
     program.wait().unwrap();
@@ -70,20 +70,23 @@ fn a_copy_of_the_tests_waits_for_its_input_to_end() {
     }
 }
 
-fn start_copy_that_waits(file: &Path, working_folder: &Path) -> Child {
+fn start_copy_that_waits(file: &Path, working_folder: &Path) -> (Child, BufReader<ChildStdout>) {
     let mut command = Command::new(file);
     command
         .args(["--exact", NAME_OF_TEST_THAT_WAITS, "--nocapture"])
         .current_dir(working_folder)
         .env(WAITS_FOR_INPUT, "1")
         .stdin(Stdio::piped())
-        .stdout(Stdio::null());
-    loop {
+        .stdout(Stdio::piped());
+    let mut program = loop {
         match command.spawn() {
             Err(error) if error.kind() == io::ErrorKind::ExecutableFileBusy => {}
-            started => return started.unwrap(),
+            started => break started.unwrap(),
         }
-    }
+    };
+    let mut output = BufReader::new(program.stdout.take().unwrap());
+    assert!(output.read_line(&mut String::new()).unwrap() > 0);
+    (program, output)
 }
 
 fn try_to_link_folder(target: &Path, link: &Path) -> bool {
@@ -95,39 +98,6 @@ fn try_to_link_folder(target: &Path, link: &Path) -> bool {
         report_not_run(&format!("this system refuses to make a link: {error}"));
     }
     made.is_ok()
-}
-
-fn list_resolved_places(working_folder: &str, file: &str) -> (Vec<PathBuf>, Vec<PathBuf>) {
-    let mut asked = Vec::new();
-    let places = list_places(
-        Some(Path::new(working_folder)),
-        Some(Path::new(file)),
-        &mut |path| {
-            asked.push(path.to_path_buf());
-            Some(Path::new("real").join(asked.len().to_string()))
-        },
-    );
-    (places, asked)
-}
-
-#[test]
-fn the_folder_and_the_file_of_a_program_are_kept_as_given_and_resolved() {
-    let (places, _) = list_resolved_places("folder", "file");
-    let real_folder = Path::new("real").join("1");
-    let real_file = Path::new("real").join("2");
-    let expected = [
-        Path::new("folder"),
-        &real_folder,
-        Path::new("file"),
-        &real_file,
-    ];
-    assert_eq!(places, expected.map(normalize_for_comparison));
-}
-
-#[test]
-fn a_path_on_a_share_is_resolved_like_any_other() {
-    let (_, asked) = list_resolved_places(r"\\server\share\project", r"\\server\share\tool.exe");
-    assert_eq!(asked.len(), 2);
 }
 
 #[test]

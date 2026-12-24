@@ -5,6 +5,9 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind, ge
 
 use super::system::{normalize_for_comparison, resolve_path};
 use crate::sanitize::clean_text;
+use places::{list_places, resolve_once};
+
+mod places;
 
 pub(crate) struct RunningPrograms {
     own_id: u32,
@@ -35,15 +38,12 @@ impl RunningPrograms {
         let own_process = system.process(own_id)?;
         own_process.cwd().or(own_process.exe())?;
         let waiting_for_us = list_with_ancestors(&system, own_id);
-        let mut real_paths = HashMap::new();
-        let mut resolve_once = |path: &Path| {
+        let mut known_paths = HashMap::new();
+        let mut resolve = |path: &Path| {
             if !cfg!(windows) {
                 return None;
             }
-            let real_path = real_paths
-                .entry(path.to_path_buf())
-                .or_insert_with(|| resolve_path(path).ok());
-            real_path.clone()
+            resolve_once(&mut known_paths, path, |path| resolve_path(path).ok())
         };
         let programs = system
             .processes()
@@ -54,7 +54,7 @@ impl RunningPrograms {
                 parent_id: process.parent().map(Pid::as_u32),
                 start_time: process.start_time(),
                 name: clean_text(process.name()),
-                normalized_places: list_places(process.cwd(), process.exe(), &mut resolve_once),
+                normalized_places: list_places(process.cwd(), process.exe(), &mut resolve),
             })
             .collect();
         Some(Self {
@@ -116,21 +116,6 @@ impl RunningPrograms {
             })
             .map(|program| program.name.as_str())
     }
-}
-
-fn list_places(
-    working_folder: Option<&Path>,
-    file: Option<&Path>,
-    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
-) -> Vec<PathBuf> {
-    let mut places = Vec::new();
-    for given in [working_folder, file].into_iter().flatten() {
-        places.push(normalize_for_comparison(given));
-        if let Some(real) = resolve(given) {
-            places.push(normalize_for_comparison(&real));
-        }
-    }
-    places
 }
 
 fn list_with_ancestors(system: &System, id: Pid) -> HashSet<Pid> {
