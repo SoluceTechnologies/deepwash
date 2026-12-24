@@ -5,7 +5,7 @@ mod probe;
 mod removal;
 
 pub use apply::{ApplyContext, ApplyError, ApplyEvent, Report, apply};
-pub use engine::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume};
+pub use engine::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
 pub use own_files::OwnFileError;
 pub(crate) use own_files::{number_file, replace_file, rotate_files};
 #[cfg(unix)]

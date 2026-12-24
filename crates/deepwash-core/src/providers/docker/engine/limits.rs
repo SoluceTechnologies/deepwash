@@ -10,6 +10,14 @@ pub struct TimeLimits {
     pub listing: Duration,
     pub inspections: Duration,
     pub disk_usage: Duration,
+    pub removal: Duration,
+    pub cache_removal: Duration,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Change {
+    OneObject,
+    BuildCache,
 }
 
 impl TimeLimits {
@@ -18,7 +26,16 @@ impl TimeLimits {
         listing: Duration::from_secs(60),
         inspections: Duration::from_secs(120),
         disk_usage: Duration::from_secs(300),
+        removal: Duration::from_secs(300),
+        cache_removal: Duration::from_secs(1_800),
     };
+
+    pub fn choose_for_change(self, change: Change) -> Duration {
+        match change {
+            Change::OneObject => self.removal,
+            Change::BuildCache => self.cache_removal,
+        }
+    }
 
     pub fn choose_for(address: &Address) -> Self {
         match address {

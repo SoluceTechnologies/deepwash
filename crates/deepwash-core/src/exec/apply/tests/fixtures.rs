@@ -21,6 +21,7 @@ pub struct Workshop {
     pub loaded: Loaded,
     pub reads_real_mounts: bool,
     pub goes_on_without_journal: bool,
+    pub sandbox: Option<PathBuf>,
     guard: Option<Arc<dyn Guard>>,
 }
 
@@ -42,6 +43,7 @@ impl Workshop {
             },
             reads_real_mounts: false,
             goes_on_without_journal: false,
+            sandbox: None,
             guard: None,
         }
     }
@@ -95,6 +97,7 @@ impl Workshop {
     fn open_gate(&self) -> Gate {
         let gate = self.home.build_gate(GateOptions {
             reads_real_mounts: self.reads_real_mounts,
+            sandbox: self.sandbox.as_deref().map(Path::as_os_str),
             ..GateOptions::default()
         });
         match &self.guard {

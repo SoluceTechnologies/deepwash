@@ -1,0 +1,128 @@
+#![allow(
+    clippy::disallowed_methods,
+    reason = "this is the only place that changes a container engine"
+)]
+
+use std::collections::HashMap;
+
+use bollard::models::BuildPruneResponse;
+use bollard::query_parameters::{
+    PruneBuildOptions, RemoveContainerOptions, RemoveImageOptions, RemoveVolumeOptions,
+};
+
+use super::names::check_name;
+use super::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
+use crate::model::{CacheAge, CancelToken, Size};
+use crate::providers::docker::{Change, Engine, has_build_cache};
+use crate::safety::{ForcePermit, LiveState};
+
+impl EngineOps for Engine {
+    fn address(&self) -> &str {
+        &self.endpoint().host
+    }
+
+    fn container_state(&self, id: &str) -> Result<LiveState, EngineError> {
+        check_name(id)?;
+        self.read_container_state(id)
+    }
+
+    fn read_uses(&self, cancel: &CancelToken) -> Result<CurrentUses, EngineError> {
+        self.read_current_uses(cancel)
+    }
+
+    fn find_image(&self, name_or_id: &str) -> Result<Option<FoundImage>, EngineError> {
+        check_name(name_or_id)?;
+        self.read_image(name_or_id)
+    }
+
+    fn find_volume(&self, name: &str) -> Result<Option<FoundVolume>, EngineError> {
+        check_name(name)?;
+        self.read_volume(name)
+    }
+
+    fn remove_container(&self, id: &str) -> Result<(), EngineError> {
+        request_container_removal(self, id, false)
+    }
+
+    fn remove_running_container(&self, permit: &ForcePermit) -> Result<(), EngineError> {
+        request_container_removal(self, permit.container(), true)
+    }
+
+    fn remove_image_ref(&self, reference: &str) -> Result<ImageRemoval, EngineError> {
+        check_name(reference)?;
+        let options = RemoveImageOptions {
+            force: false,
+            noprune: true,
+            platforms: None,
+        };
+        let removed = self.request_change(Change::OneObject, async |client| {
+            client.remove_image(reference, Some(options), None).await
+        })?;
+        if removed.iter().any(|entry| entry.deleted.is_some()) {
+            Ok(ImageRemoval::WholeImage)
+        } else {
+            Ok(ImageRemoval::OnlyTheName)
+        }
+    }
+
+    fn remove_volume(&self, name: &str) -> Result<(), EngineError> {
+        check_name(name)?;
+        let options = RemoveVolumeOptions { force: false };
+        self.request_change(Change::OneObject, async |client| {
+            client.remove_volume(name, Some(options)).await
+        })
+    }
+
+    fn remove_network(&self, id: &str) -> Result<(), EngineError> {
+        check_name(id)?;
+        self.request_change(Change::OneObject, async |client| {
+            client.remove_network(id).await
+        })
+    }
+
+    fn prune_cache(&self, unused_for: CacheAge) -> Result<Size, EngineError> {
+        if !has_build_cache(self.endpoint().kind) {
+            return Err(EngineError::Unsupported {
+                host: self.endpoint().host.clone(),
+                reason: "it has no build cache of its own, so nothing was removed",
+            });
+        }
+        let options = PruneBuildOptions {
+            all: Some(true),
+            filters: write_age(unused_for),
+            ..PruneBuildOptions::default()
+        };
+        let answer = self.request_change(Change::BuildCache, async |client| {
+            client.prune_build(Some(options)).await
+        })?;
+        Ok(read_freed_size(&answer))
+    }
+}
+
+fn request_container_removal(engine: &Engine, id: &str, force: bool) -> Result<(), EngineError> {
+    check_name(id)?;
+    let options = RemoveContainerOptions {
+        force,
+        v: false,
+        link: false,
+    };
+    engine.request_change(Change::OneObject, async |client| {
+        client.remove_container(id, Some(options)).await
+    })
+}
+
+fn write_age(unused_for: CacheAge) -> Option<HashMap<String, Vec<String>>> {
+    match unused_for {
+        CacheAge::EveryAge => None,
+        CacheAge::SecondsOrMore(seconds) => Some(HashMap::from([(
+            "until".into(),
+            vec![format!("{seconds}s")],
+        )])),
+    }
+}
+
+fn read_freed_size(answer: &BuildPruneResponse) -> Size {
+    let freed = answer.space_reclaimed;
+    let freed = freed.and_then(|bytes| u64::try_from(bytes).ok());
+    freed.map_or(Size::Unknown, Size::Estimated)
+}

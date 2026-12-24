@@ -65,8 +65,7 @@ impl Engine {
     }
 
     fn describe_image(&self, image: ImageSummary, dangling: &HashSet<String>) -> Listed<ImageInfo> {
-        let mut tags = image.repo_tags;
-        tags.retain(|tag| tag != NO_TAG);
+        let tags = keep_tags(image.repo_tags);
         let may_serve_a_hidden_list = tags.is_empty() && self.hides_manifest_lists;
         Listed {
             counted_containers: image.containers.try_into().unwrap_or(0),
@@ -91,4 +90,9 @@ impl Engine {
             },
         }
     }
+}
+
+pub fn keep_tags(mut tags: Vec<String>) -> Vec<String> {
+    tags.retain(|tag| tag != NO_TAG);
+    tags
 }

@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const METHODS_THAT_CHANGE_AN_ENGINE: [&str; 64] = [
     "attach_container",
@@ -79,4 +79,38 @@ fn every_client_method_that_changes_an_engine_is_banned() {
     let methods = METHODS_THAT_CHANGE_AN_ENGINE.iter();
     let allowed: Vec<&&str> = methods.filter(is_allowed).collect();
     assert!(allowed.is_empty(), "{allowed:?}");
+}
+
+fn list_sources(folder: &Path) -> Vec<PathBuf> {
+    let entries = fs::read_dir(folder).unwrap();
+    let paths = entries.map(|entry| entry.unwrap().path());
+    paths
+        .flat_map(|path| {
+            if path.is_dir() {
+                list_sources(&path)
+            } else {
+                vec![path]
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn only_one_file_sends_changes_to_an_engine() {
+    let sources = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mentions_a_change = |path: &PathBuf| {
+        let source = fs::read_to_string(path).unwrap_or_default();
+        source.contains("request_change") || source.contains("bollard::Docker")
+    };
+    let mut found: Vec<PathBuf> = list_sources(&sources)
+        .into_iter()
+        .filter(mentions_a_change)
+        .map(|path| path.strip_prefix(&sources).unwrap().to_path_buf())
+        .collect();
+    found.sort();
+    let sender = Path::new("exec").join("engine").join("connected.rs");
+    let connection = Path::new("providers").join("docker").join("engine");
+    assert!(found.contains(&sender));
+    found.retain(|path| *path != sender && !path.starts_with(&connection));
+    assert!(found.is_empty(), "{found:?}");
 }

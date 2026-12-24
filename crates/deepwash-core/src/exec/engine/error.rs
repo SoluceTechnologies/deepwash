@@ -37,6 +37,27 @@ pub enum EngineError {
         clean_text(.message.as_ref())
     )]
     UnexpectedAnswer { message: String },
+    #[error("the container engine does not know it any more")]
+    NotFound,
+    #[error(
+        "the container engine keeps it, because it is in use or already being removed: {}. Remove what uses it first, then scan again",
+        clean_text(.message.as_ref())
+    )]
+    Busy { message: String },
+    #[error(
+        "the container engine reported a failure, so it may be partly or wholly gone: {}. Scan again to see what is left",
+        clean_text(.message.as_ref())
+    )]
+    FailedMeanwhile { message: String },
+    #[error(
+        "it is not known whether it was removed, because the request was sent and no usable answer came back: {cause}. Scan again to see what is left"
+    )]
+    OutcomeUnknown { cause: Box<EngineError> },
+    #[error(
+        "'{}' cannot be written in a request to the container engine, so nothing was removed. Remove it with the program of the engine",
+        clean_text(.name.as_ref())
+    )]
+    UnusableName { name: String },
     #[error("the question to the container engine was cancelled")]
     Cancelled,
 }

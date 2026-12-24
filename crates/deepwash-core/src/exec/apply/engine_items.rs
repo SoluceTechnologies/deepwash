@@ -62,8 +62,8 @@ fn check_same_engine(connected: &dyn EngineOps, target: &Target) -> Result<(), O
 fn explain(error: ObjectError) -> Outcome {
     match error {
         ObjectError::Refused(refusal) => Outcome::Skipped(refusal.to_string()),
-        ObjectError::NotRemoved(_) | ObjectError::PartlyRemoved { .. } => {
-            Outcome::Failed(error.to_string())
-        }
+        ObjectError::NotRemoved(_)
+        | ObjectError::OnlyNamesRemoved
+        | ObjectError::PartlyRemoved { .. } => Outcome::Failed(error.to_string()),
     }
 }

@@ -6,6 +6,8 @@ use bollard::errors::Error as ClientError;
 use crate::exec::EngineError;
 
 const NOT_FOUND: u16 = 404;
+const CONFLICT: u16 = 409;
+const FIRST_FAILURE_OF_THE_ENGINE: u16 = 500;
 
 pub fn is_not_found(error: &ClientError) -> bool {
     matches!(
@@ -15,6 +17,29 @@ pub fn is_not_found(error: &ClientError) -> bool {
             ..
         }
     )
+}
+
+pub fn explain_change(error: &ClientError, host: &str) -> EngineError {
+    let cause = explain(error, host);
+    if was_never_sent(error) {
+        return cause;
+    }
+    let (
+        ClientError::DockerResponseServerError { status_code, .. },
+        EngineError::Refused { message },
+    ) = (error, &cause)
+    else {
+        return EngineError::OutcomeUnknown {
+            cause: Box::new(cause),
+        };
+    };
+    let message = message.clone();
+    match *status_code {
+        NOT_FOUND => EngineError::NotFound,
+        CONFLICT => EngineError::Busy { message },
+        FIRST_FAILURE_OF_THE_ENGINE.. => EngineError::FailedMeanwhile { message },
+        _ => cause,
+    }
 }
 
 pub fn explain(error: &ClientError, host: &str) -> EngineError {
@@ -58,6 +83,14 @@ fn list_causes<'a>(
     std::iter::successors(Some(error), |error: &&'a (dyn Error + 'static)| {
         (*error).source()
     })
+}
+
+fn was_never_sent(error: &ClientError) -> bool {
+    match error {
+        ClientError::HyperLegacyError { err } => err.is_connect(),
+        ClientError::SocketNotFoundError(_) | ClientError::InvalidRequestPathError { .. } => true,
+        _ => false,
+    }
 }
 
 fn was_connected(error: &ClientError) -> bool {

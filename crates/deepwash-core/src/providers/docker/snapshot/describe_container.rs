@@ -94,7 +94,7 @@ impl Described {
     }
 }
 
-fn read_known_date(written: Option<String>) -> Option<SystemTime> {
+pub fn read_known_date(written: Option<String>) -> Option<SystemTime> {
     read_date(&written?).ok().flatten()
 }
 
@@ -135,7 +135,7 @@ fn remove_slash(name: &str) -> String {
     name.strip_prefix('/').unwrap_or(name).into()
 }
 
-fn read_state(written: &str) -> ContainerState {
+pub fn read_state(written: &str) -> ContainerState {
     match written {
         "created" => ContainerState::Created,
         "running" | "stopping" => ContainerState::Running,

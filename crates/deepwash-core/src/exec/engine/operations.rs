@@ -17,6 +17,12 @@ pub struct FoundVolume {
     pub created: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImageRemoval {
+    OnlyTheName,
+    WholeImage,
+}
+
 pub trait EngineOps {
     fn address(&self) -> &str;
     fn container_state(&self, id: &str) -> Result<LiveState, EngineError>;
@@ -25,7 +31,7 @@ pub trait EngineOps {
     fn find_volume(&self, name: &str) -> Result<Option<FoundVolume>, EngineError>;
     fn remove_container(&self, id: &str) -> Result<(), EngineError>;
     fn remove_running_container(&self, permit: &ForcePermit) -> Result<(), EngineError>;
-    fn remove_image_ref(&self, reference: &str) -> Result<(), EngineError>;
+    fn remove_image_ref(&self, reference: &str) -> Result<ImageRemoval, EngineError>;
     fn remove_volume(&self, name: &str) -> Result<(), EngineError>;
     fn remove_network(&self, id: &str) -> Result<(), EngineError>;
     fn prune_cache(&self, unused_for: CacheAge) -> Result<Size, EngineError>;

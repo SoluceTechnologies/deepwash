@@ -1,4 +1,5 @@
 mod containers;
+mod current_uses;
 mod dates;
 mod describe_container;
 mod directory;
@@ -17,6 +18,7 @@ mod networks;
 mod program_report;
 mod public_names;
 mod read;
+mod recheck;
 mod settle;
 mod unknowns;
 mod usage_answer;

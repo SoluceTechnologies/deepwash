@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::time::SystemTime;
 
-use super::{EngineError, EngineOps};
+use super::{EngineError, EngineOps, ImageRemoval};
 use crate::model::{DockerKind, Size, Target};
 use crate::safety::{Cleared, Refusal};
 use crate::sanitize::clean_text;
@@ -13,6 +13,10 @@ pub enum ObjectError {
     #[error(transparent)]
     NotRemoved(#[from] EngineError),
     #[error(
+        "the names of the image are gone, but the engine keeps the image, because something else still needs it. Scan again to see what is left"
+    )]
+    OnlyNamesRemoved,
+    #[error(
         "part of the image is gone, but its name '{}' was not removed: {cause}. Scan again to see what is left",
         clean_text(.reference.as_ref())
     )]
@@ -20,6 +24,18 @@ pub enum ObjectError {
         reference: String,
         cause: Box<ObjectError>,
     },
+}
+
+impl ObjectError {
+    fn after_removing(label: &str, error: EngineError) -> Self {
+        match error {
+            EngineError::NotFound => Refusal::EngineObjectGone {
+                label: label.into(),
+            }
+            .into(),
+            other => other.into(),
+        }
+    }
 }
 
 pub fn remove_object(
@@ -40,17 +56,17 @@ pub fn remove_object(
             return Err(Refusal::WrongTarget { label }.into());
         }
     };
+    let explain = |error| ObjectError::after_removing(id, error);
     match kind {
         DockerKind::Container => match cleared.force_permit() {
-            Some(permit) => engine.remove_running_container(permit)?,
-            None => engine.remove_container(id)?,
+            Some(permit) => engine.remove_running_container(permit).map_err(explain)?,
+            None => engine.remove_container(id).map_err(explain)?,
         },
-        DockerKind::Image if references.is_empty() => remove_reference(engine, id, id, references)?,
-        DockerKind::Image => remove_every_reference(engine, id, references)?,
-        DockerKind::Network => engine.remove_network(id)?,
+        DockerKind::Image => remove_image(engine, id, references)?,
+        DockerKind::Network => engine.remove_network(id).map_err(explain)?,
         DockerKind::Volume => {
             check_same_volume(engine, id, created.as_deref())?;
-            engine.remove_volume(id)?;
+            engine.remove_volume(id).map_err(explain)?;
         }
         DockerKind::BuildCache => {
             let label = id.clone();
@@ -62,13 +78,31 @@ pub fn remove_object(
     Ok(None)
 }
 
-fn remove_every_reference(
+fn remove_image(
     engine: &dyn EngineOps,
     id: &str,
     references: &BTreeSet<String>,
 ) -> Result<(), ObjectError> {
+    let last_answer = if references.is_empty() {
+        remove_reference(engine, id, id, references)?
+    } else {
+        remove_every_reference(engine, id, references)?
+    };
+    match last_answer {
+        ImageRemoval::WholeImage => Ok(()),
+        ImageRemoval::OnlyTheName => Err(ObjectError::OnlyNamesRemoved),
+    }
+}
+
+fn remove_every_reference(
+    engine: &dyn EngineOps,
+    id: &str,
+    references: &BTreeSet<String>,
+) -> Result<ImageRemoval, ObjectError> {
+    let mut last_answer = ImageRemoval::OnlyTheName;
     for (index, reference) in references.iter().enumerate() {
-        remove_reference(engine, id, reference, references).map_err(|cause| {
+        let answer = remove_reference(engine, id, reference, references);
+        last_answer = answer.map_err(|cause| {
             if index == 0 {
                 return cause;
             }
@@ -78,7 +112,7 @@ fn remove_every_reference(
             }
         })?;
     }
-    Ok(())
+    Ok(last_answer)
 }
 
 fn remove_reference(
@@ -86,7 +120,7 @@ fn remove_reference(
     id: &str,
     reference: &str,
     shown_references: &BTreeSet<String>,
-) -> Result<(), ObjectError> {
+) -> Result<ImageRemoval, ObjectError> {
     let label = reference.to_string();
     let Some(found) = engine.find_image(reference)? else {
         return Err(Refusal::EngineObjectGone { label }.into());
@@ -95,7 +129,8 @@ fn remove_reference(
     if found.id != id || has_new_name {
         return Err(Refusal::EngineObjectReplaced { label }.into());
     }
-    Ok(engine.remove_image_ref(reference)?)
+    let answer = engine.remove_image_ref(reference);
+    answer.map_err(|error| ObjectError::after_removing(reference, error))
 }
 
 fn check_same_volume(

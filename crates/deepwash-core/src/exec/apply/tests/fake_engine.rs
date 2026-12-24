@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::time::{Duration, SystemTime};
 
 use super::fixtures::Workshop;
-use crate::exec::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume};
+use crate::exec::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
 use crate::model::{
     CacheAge, CacheLimit, CancelToken, ContainerConsent, DockerKind, InUse, Item, Plan, Size,
     Target,
@@ -24,6 +24,7 @@ pub struct FakeEngine {
     pub states: HashMap<String, LiveState>,
     pub refused: Vec<String>,
     pub gone: Vec<String>,
+    pub keeps_untagged_images: bool,
     pub image_of_name: HashMap<String, String>,
     pub new_tags: Vec<String>,
     pub creation_of_volume: HashMap<String, Option<String>>,
@@ -137,8 +138,12 @@ impl EngineOps for FakeEngine {
         self.answer("running container", permit.container())
     }
 
-    fn remove_image_ref(&self, reference: &str) -> Result<(), EngineError> {
-        self.answer("image", reference)
+    fn remove_image_ref(&self, reference: &str) -> Result<ImageRemoval, EngineError> {
+        self.answer("image", reference)?;
+        if self.keeps_untagged_images {
+            return Ok(ImageRemoval::OnlyTheName);
+        }
+        Ok(ImageRemoval::WholeImage)
     }
 
     fn remove_volume(&self, name: &str) -> Result<(), EngineError> {

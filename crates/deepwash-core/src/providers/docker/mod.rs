@@ -13,9 +13,11 @@ mod snapshot;
 mod standard_sockets;
 
 pub use endpoint::{Endpoint, EndpointRequest, EngineKind};
+pub(crate) use engine::Change;
 pub use engine::{Engine, keep_distinct_engines};
 pub use environment::DockerEnv;
 pub use error::EndpointError;
+pub(crate) use podman::has_build_cache;
 pub use resolve::resolve;
 pub use snapshot::{
     CacheInfo, ContainerInfo, ContainerState, ImageInfo, InUse, MountedImage, NetworkInfo,
@@ -27,4 +29,4 @@ pub use snapshot::{
     clippy::disallowed_methods,
     reason = "tests create settings and sockets in their own temporary folders"
 )]
-mod tests;
+pub(crate) mod tests;

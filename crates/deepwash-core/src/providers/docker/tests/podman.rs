@@ -8,7 +8,7 @@ use crate::providers::docker::{EngineKind, keep_distinct_engines};
 
 const REPORT: &str = include_str!("../../../../tests/fixtures/docker/program_report.json");
 
-fn start_podman() -> FakeEngine {
+pub fn start_podman() -> FakeEngine {
     let server = FakeEngine::start("1.41");
     let components = json!([{ "Name": "Podman Engine", "Version": "5.0" }]);
     server.answer(

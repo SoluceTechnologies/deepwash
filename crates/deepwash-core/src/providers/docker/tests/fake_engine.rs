@@ -9,6 +9,7 @@ use tempfile::TempDir;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::oneshot;
 
+const REMOVED: &str = "DELETE /containers/";
 const END_OF_REQUEST: &[u8] = b"\r\n\r\n";
 const FOREVER: Duration = Duration::from_secs(3_600);
 const PAUSE_OF_A_SLOW_ANSWER: Duration = Duration::from_millis(30);
@@ -17,6 +18,8 @@ const PAUSE_OF_A_SLOW_ANSWER: Duration = Duration::from_millis(30);
 pub enum Reply {
     Json(u16, Value),
     Text(String),
+    Nothing(u16),
+    HangsUp,
     CutInTheMiddle,
     StopsAfterHeaders,
     Never,
@@ -27,6 +30,7 @@ struct Shared {
     first_replies: Mutex<HashMap<String, VecDeque<Reply>>>,
     replies: Mutex<HashMap<String, Reply>>,
     requests: Mutex<Vec<String>>,
+    changes: Mutex<Vec<String>>,
     running_inspections: AtomicUsize,
     most_inspections: AtomicUsize,
 }
@@ -39,6 +43,14 @@ impl Shared {
         let (plain, _) = route.split_once('?').unwrap_or((route, ""));
         let known = replies.get(route).or_else(|| replies.get(plain));
         waiting.or_else(|| known.cloned())
+    }
+
+    fn forget_container(&self, id: &str) {
+        let mut replies = self.replies.lock().unwrap();
+        replies.remove(&format!("/containers/{id}/json"));
+        if let Some(Reply::Json(_, Value::Array(listed))) = replies.get_mut("/containers/json") {
+            listed.retain(|container| container["Id"] != id);
+        }
     }
 }
 
@@ -121,19 +133,29 @@ impl FakeEngine {
         self.shared.requests.lock().unwrap().clone()
     }
 
+    pub fn list_changes(&self) -> Vec<String> {
+        self.shared.changes.lock().unwrap().clone()
+    }
+
     pub fn count_most_inspections(&self) -> usize {
         self.shared.most_inspections.load(Ordering::SeqCst)
     }
 }
 
-impl Drop for FakeEngine {
-    fn drop(&mut self) {
+impl FakeEngine {
+    pub fn stop(&mut self) {
         if let Some(stop) = self.stop.take() {
             let _ = stop.send(());
         }
         if let Some(server) = self.server.take() {
             let _ = server.join();
         }
+    }
+}
+
+impl Drop for FakeEngine {
+    fn drop(&mut self) {
+        self.stop();
     }
 }
 
@@ -182,10 +204,15 @@ async fn answer_one_request(
     mut connection: impl AsyncRead + AsyncWrite + Unpin,
     shared: Arc<Shared>,
 ) {
-    let Some(target) = read_target(&mut connection).await else {
+    let Some((method, target)) = read_target(&mut connection).await else {
         return;
     };
-    let route = find_route(&target);
+    let mut route = find_route(&target);
+    if method != "GET" {
+        let mut changes = shared.changes.lock().unwrap();
+        changes.push(format!("{method} {target}"));
+        route = format!("{method} {route}");
+    }
     shared.requests.lock().unwrap().push(target);
     let is_inspection = route.starts_with("/containers/") && route != "/containers/json";
     if is_inspection {
@@ -195,18 +222,23 @@ async fn answer_one_request(
         shared.running_inspections.fetch_sub(1, Ordering::SeqCst);
     }
     let reply = shared.choose_reply(&route);
+    if let (Some(id), Some(Reply::Nothing(204))) = (route.strip_prefix(REMOVED), &reply) {
+        shared.forget_container(id);
+    }
     let missing = Reply::Json(404, json!({ "message": format!("no answer for {route}") }));
     write_reply(&mut connection, reply.unwrap_or(missing)).await;
     let _ = connection.shutdown().await;
 }
 
-async fn read_target(connection: &mut (impl AsyncRead + Unpin)) -> Option<String> {
+async fn read_target(connection: &mut (impl AsyncRead + Unpin)) -> Option<(String, String)> {
     let mut request = Vec::new();
     while !request.ends_with(END_OF_REQUEST) {
         request.push(connection.read_u8().await.ok()?);
     }
     let request = String::from_utf8(request).ok()?;
-    request.split(' ').nth(1).map(str::to_string)
+    let (method, rest) = request.split_once(' ')?;
+    let (target, _) = rest.split_once(' ')?;
+    Some((method.into(), target.into()))
 }
 
 fn find_route(target: &str) -> String {
@@ -231,6 +263,8 @@ async fn write_reply(connection: &mut (impl AsyncWrite + Unpin), reply: Reply) {
     match reply {
         Reply::Json(status, content) => write_text(connection, status, &content.to_string()).await,
         Reply::Text(content) => write_text(connection, 200, &content).await,
+        Reply::Nothing(status) => write_text(connection, status, "").await,
+        Reply::HangsUp => {}
         Reply::CutInTheMiddle => write_head(connection, 200, 1_000, "[{\"Id\":").await,
         Reply::StopsAfterHeaders => {
             write_head(connection, 200, 1_000, "[").await;

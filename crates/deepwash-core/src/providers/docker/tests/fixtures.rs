@@ -151,15 +151,27 @@ pub fn allow_long_answers() -> TimeLimits {
         listing: LONG,
         inspections: LONG,
         disk_usage: LONG,
+        removal: LONG,
+        cache_removal: LONG,
     }
 }
 
 pub fn connect(server: &FakeEngine) -> Result<Engine, EngineError> {
-    let mut engine = Engine::connect_within(
-        &find_endpoint(&server.host),
-        allow_long_answers(),
-        &CancelToken::new(),
-    )?;
+    connect_with(server, allow_long_answers())
+}
+
+pub fn connect_without_patience_for_removals(server: &FakeEngine) -> Engine {
+    let limits = TimeLimits {
+        removal: SHORT,
+        cache_removal: SHORT,
+        ..allow_long_answers()
+    };
+    connect_with(server, limits).unwrap()
+}
+
+fn connect_with(server: &FakeEngine, limits: TimeLimits) -> Result<Engine, EngineError> {
+    let endpoint = find_endpoint(&server.host);
+    let mut engine = Engine::connect_within(&endpoint, limits, &CancelToken::new())?;
     engine.ask_program = refuse_program;
     Ok(engine)
 }

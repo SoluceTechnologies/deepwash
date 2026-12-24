@@ -5,11 +5,11 @@ use std::time::Duration;
 use bollard::errors::Error as ClientError;
 use bollard::{ClientVersion, Docker};
 
-use super::TimeLimits;
 use super::client::open_client;
-use super::failure::explain;
+use super::failure::{explain, explain_change};
 use super::identifier::read_identifier;
 use super::runtime::OwnRuntime;
+use super::{Change, TimeLimits};
 use crate::exec::{EngineError, ProbeError, Program, probe};
 use crate::model::CancelToken;
 use crate::providers::docker::{Endpoint, podman};
@@ -88,6 +88,25 @@ impl Engine {
         let host = &self.endpoint.host;
         self.wait_for(limit, cancel, async {
             question.await.map_err(|error| explain(&error, host))
+        })
+    }
+
+    pub(crate) fn request_change<Answer>(
+        &self,
+        change: Change,
+        request: impl AsyncFnOnce(&Docker) -> Result<Answer, ClientError>,
+    ) -> Result<Answer, EngineError> {
+        let limit = self.limits.choose_for_change(change);
+        let host = &self.endpoint.host;
+        let answer = self.wait_for(limit, &CancelToken::new(), async {
+            let answer = request(&self.client).await;
+            answer.map_err(|error| explain_change(&error, host))
+        });
+        answer.map_err(|error| match error {
+            EngineError::TooSlow { .. } | EngineError::Cancelled => EngineError::OutcomeUnknown {
+                cause: Box::new(error),
+            },
+            other => other,
         })
     }
 
