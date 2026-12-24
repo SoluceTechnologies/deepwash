@@ -1,8 +1,6 @@
-use std::collections::BTreeSet;
-
 use serde_json::json;
 
-use super::engine::Engine;
+use super::engine::{Answer, Engine};
 
 const BLOCK: usize = 512;
 const EXECUTABLE: u32 = 0o755;
@@ -55,22 +53,24 @@ impl Program {
     }
 }
 
-pub fn import(engine: &Engine, name: Option<&str>, program: Program, content: &str) -> String {
+pub fn import(
+    engine: &Engine,
+    name: Option<&str>,
+    program: Program,
+    content: &str,
+) -> Result<String, String> {
     let archive = archive_files(program, content);
     let name = write_name(name);
     let path = format!("/images/create?fromSrc=-{name}");
-    find_new_image(engine, || {
-        engine.change("POST", &path, &archive);
-    })
+    find_new_image(engine, || engine.change("POST", &path, &archive))
 }
 
-pub fn commit(engine: &Engine, container: &str, name: Option<&str>) -> String {
+pub fn commit(engine: &Engine, container: &str, name: Option<&str>) -> Result<String, String> {
     let name = write_name(name);
     let path =
         format!("/commit?container={container}&pause=false&comment=made-from-{container}{name}");
-    find_new_image(engine, || {
-        engine.change("POST", &path, json!({}).to_string().as_bytes());
-    })
+    let settings = json!({}).to_string();
+    find_new_image(engine, || engine.change("POST", &path, settings.as_bytes()))
 }
 
 fn write_name(name: Option<&str>) -> String {
@@ -80,13 +80,21 @@ fn write_name(name: Option<&str>) -> String {
     })
 }
 
-fn find_new_image(engine: &Engine, create: impl FnOnce()) -> String {
+fn find_new_image(
+    engine: &Engine,
+    create: impl FnOnce() -> Result<Answer, String>,
+) -> Result<String, String> {
     let before = engine.list_images(true);
-    create();
+    let answer = create()?;
     let after = engine.list_images(true);
-    let new: BTreeSet<&String> = after.difference(&before).collect();
-    assert_eq!(new.len(), 1, "one image was expected: {new:?}");
-    new.first().unwrap().to_string()
+    let new: Vec<&String> = after.difference(&before).collect();
+    match new[..] {
+        [image] => Ok(image.clone()),
+        _ => Err(format!(
+            "one new image was expected, not {new:?}: {}",
+            answer.text
+        )),
+    }
 }
 
 pub fn archive_files(program: Program, content: &str) -> Vec<u8> {

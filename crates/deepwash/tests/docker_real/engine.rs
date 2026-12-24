@@ -27,7 +27,14 @@ impl Answer {
         serde_json::from_str(&self.text).unwrap_or_else(|error| panic!("{error}: {}", self.text))
     }
 
-    pub fn is_success(&self) -> bool {
+    pub fn expect_success(self, asked: &str) -> Result<Self, String> {
+        if self.is_success() {
+            return Ok(self);
+        }
+        Err(format!("{asked}: {} {}", self.status, self.text.trim_end()))
+    }
+
+    fn is_success(&self) -> bool {
         (200..300).contains(&self.status)
     }
 }
@@ -55,6 +62,13 @@ impl Engine {
         self.podman_version.is_none()
     }
 
+    pub fn describe(&self) -> String {
+        match self.podman_version {
+            Some(version) => format!("Podman {version}"),
+            None => format!("Docker with API 1.{}", self.minor_version),
+        }
+    }
+
     pub fn write_host(&self) -> String {
         format!("unix://{}", self.socket.display())
     }
@@ -74,10 +88,9 @@ impl Engine {
         answer.read_json()
     }
 
-    pub fn change(&self, method: &str, path: &str, body: &[u8]) -> Answer {
+    pub fn change(&self, method: &str, path: &str, body: &[u8]) -> Result<Answer, String> {
         let answer = self.ask(method, path, body);
-        assert!(answer.is_success(), "{method} {path}: {}", answer.text);
-        answer
+        answer.expect_success(&format!("{method} {path}"))
     }
 
     pub fn has(&self, path: &str) -> bool {

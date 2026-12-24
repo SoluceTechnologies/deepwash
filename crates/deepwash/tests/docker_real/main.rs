@@ -8,6 +8,7 @@ mod programs;
 mod refusals;
 mod scenario;
 mod throwaway;
+mod unable;
 mod workshop;
 
 use throwaway::find_throwaway_engine;

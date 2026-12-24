@@ -1,14 +1,17 @@
 use super::build_cache;
 use super::deepwash::Deepwash;
 use super::engine::Engine;
-use super::workshop::{Workshop, read_date, run_until_it_ends};
+use super::unable::Unable;
+use super::workshop::{Family, Workshop, read_date, run_until_it_ends};
 
 const FIRST_PODMAN_THAT_COUNTS_MANIFEST_LISTS: u32 = 5;
+const LAST_LINE: &str = "THE REAL ENGINE WAS CHECKED TO THE END";
 const ENOUGH_RUNS: usize = 3;
 
 pub fn play(engine: &Engine) {
     let deepwash = Deepwash::new(engine);
-    let workshop = Workshop::build(engine);
+    let mut unable = Unable::new(engine);
+    let workshop = Workshop::build(engine, &mut unable).unwrap();
     announce("a preview changes nothing");
     preview(engine, &deepwash, &workshop);
     announce("the default selection");
@@ -21,6 +24,8 @@ pub fn play(engine: &Engine) {
     build_cache::check(engine, &deepwash);
     announce("everything");
     remove_everything(engine, &deepwash);
+    unable.fail_when_a_step_is_missing();
+    println!("{LAST_LINE}");
 }
 
 fn announce(step: &str) {
@@ -41,8 +46,10 @@ fn preview(engine: &Engine, deepwash: &Deepwash, workshop: &Workshop) {
     assert!(listed.is_ticked("container", "stopped"));
     assert!(!listed.is_ticked("container", "running"));
     let is_expected = knows_unused_images(engine);
-    assert_eq!(listed.is_ticked("image", &workshop.dangling), is_expected);
-    assert_eq!(listed.is_ticked("image", &workshop.child), is_expected);
+    let child = workshop.family.as_ref().map(|family| &family.child);
+    for image in workshop.dangling.iter().chain(child) {
+        assert_eq!(listed.is_ticked("image", image), is_expected, "{image}");
+    }
     let kept = [&workshop.image_that_runs, &workshop.with_names];
     for image in kept.into_iter().chain(&workshop.mounted) {
         assert!(!listed.is_ticked("image", image), "{image}");
@@ -56,22 +63,30 @@ fn preview(engine: &Engine, deepwash: &Deepwash, workshop: &Workshop) {
 }
 
 fn remove_the_default_selection(engine: &Engine, deepwash: &Deepwash, workshop: &Workshop) {
-    let is_parent_hidden = !engine.list_images(false).contains(&workshop.parent);
-    let is_rebuilt_hidden = !engine.list_images(false).contains(&workshop.rebuilt);
-    println!("Hidden: parent {is_parent_hidden}, rebuilt image {is_rebuilt_hidden}");
+    let shown = engine.list_images(false);
+    let is_hidden = |image: &String| !shown.contains(image);
+    let is_rebuilt_hidden = workshop.rebuilt.as_ref().is_some_and(is_hidden);
+    println!("The old version of the rebuilt image is hidden: {is_rebuilt_hidden}");
     let default = ["--stopped-older-than", "0"];
     deepwash.remove(&default).assert_success();
 
     assert!(!engine.has("/containers/stopped/json"));
     let is_removed = knows_unused_images(engine);
-    assert_eq!(engine.has_image(&workshop.dangling), !is_removed);
-    assert_eq!(engine.has_image(&workshop.child), !is_removed);
-    let is_parent_kept = is_parent_hidden || !is_removed;
-    assert_eq!(engine.has_image(&workshop.parent), is_parent_kept);
+    if let Some(dangling) = &workshop.dangling {
+        assert_eq!(engine.has_image(dangling), !is_removed);
+    }
+    if let Some(Family { parent, child }) = &workshop.family {
+        println!("The parent is hidden: {}", is_hidden(parent));
+        assert_eq!(engine.has_image(child), !is_removed);
+        let is_kept = is_hidden(parent) || !is_removed;
+        assert_eq!(engine.has_image(parent), is_kept);
+    }
     assert_that_the_rest_is_there(engine, workshop);
 
     deepwash.remove(&default).assert_success();
-    assert_eq!(engine.has_image(&workshop.parent), !is_removed);
+    if let Some(Family { parent, .. }) = &workshop.family {
+        assert_eq!(engine.has_image(parent), !is_removed);
+    }
     let last = deepwash.remove(&default);
     last.assert_success();
     assert_eq!(last.count_ticked(), 0);
@@ -85,9 +100,9 @@ fn assert_that_the_rest_is_there(engine: &Engine, workshop: &Workshop) {
         &workshop.image_that_runs,
         &workshop.image_that_stopped,
         &workshop.with_names,
-        &workshop.rebuilt,
     ];
-    for image in kept.into_iter().chain(&workshop.mounted) {
+    let others = workshop.rebuilt.iter().chain(&workshop.mounted);
+    for image in kept.into_iter().chain(others) {
         assert!(engine.has_image(image), "{image}");
     }
     let volumes = engine.list_volumes();
@@ -96,7 +111,7 @@ fn assert_that_the_rest_is_there(engine: &Engine, workshop: &Workshop) {
 }
 
 fn remove_a_network_after_its_container(engine: &Engine, deepwash: &Deepwash, workshop: &Workshop) {
-    run_until_it_ends(engine, "stopped-again", &workshop.image_that_stopped);
+    run_until_it_ends(engine, "stopped-again", &workshop.image_that_stopped).unwrap();
     let listed = deepwash.list(&[]);
     let network = listed.identify("network", "only-stopped");
     let container = listed.identify("container", "stopped-again");

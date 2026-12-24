@@ -37,7 +37,7 @@ fn keep_what_was_used_after_a_moment(engine: &Engine) {
     let age = SystemTime::now().duration_since(written).unwrap().as_secs();
     let filters = format!("%7B%22until%22%3A%5B%22{age}s%22%5D%7D");
     let path = format!("/build/prune?all=true&filters={filters}");
-    engine.change("POST", &path, &[]);
+    engine.change("POST", &path, &[]).unwrap();
     assert_eq!(list_records(engine, |_| true), new);
 }
 
