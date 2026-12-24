@@ -23,7 +23,6 @@ fn objects_go_one_by_one_in_the_order_of_the_plan() {
         (DockerKind::Network, "backend"),
         (DockerKind::Volume, "data"),
         (DockerKind::BuildCache, "cache"),
-        (DockerKind::BuildRecords, "records"),
     ]);
     let engine = FakeEngine::default();
     let applied = workshop.apply_with_engine(&engine);
@@ -40,13 +39,12 @@ fn objects_go_one_by_one_in_the_order_of_the_plan() {
             "find data",
             "volume data",
             "cache every unused record",
-            "records all",
         ]
     );
-    assert_eq!(applied.report.removed, 7);
-    assert_eq!(applied.report.reported_bytes, 6 * 100 + 1_234);
+    assert_eq!(applied.report.removed, 6);
+    assert_eq!(applied.report.reported_bytes, 5 * 100 + 1_234);
     assert_eq!(applied.report.free_space_gain, None);
-    assert_eq!(workshop.read_journal().lines().count(), 14);
+    assert_eq!(workshop.read_journal().lines().count(), 12);
 }
 
 #[test]
@@ -154,7 +152,6 @@ fn an_object_of_another_engine_stays_and_no_engine_is_asked_about_it() {
         DockerKind::Network,
         DockerKind::Volume,
         DockerKind::BuildCache,
-        DockerKind::BuildRecords,
     ] {
         let workshop = list_objects(&[(kind, "object")]);
         let engine = FakeEngine {

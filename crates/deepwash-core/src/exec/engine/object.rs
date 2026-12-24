@@ -54,7 +54,6 @@ pub fn remove_object(engine: &dyn EngineOps, cleared: Cleared) -> Result<Option<
             let unused_for = age.ok_or(Refusal::CacheAgeUnknown { label })?;
             return Ok(Some(engine.prune_cache(unused_for)?));
         }
-        DockerKind::BuildRecords => engine.remove_build_records()?,
     }
     Ok(None)
 }

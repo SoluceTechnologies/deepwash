@@ -24,5 +24,4 @@ pub trait EngineOps {
     fn remove_volume(&self, name: &str) -> Result<(), EngineError>;
     fn remove_network(&self, id: &str) -> Result<(), EngineError>;
     fn prune_cache(&self, unused_for: Duration) -> Result<u64, EngineError>;
-    fn remove_build_records(&self) -> Result<(), EngineError>;
 }

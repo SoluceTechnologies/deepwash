@@ -118,10 +118,6 @@ impl EngineOps for FakeEngine {
         self.answer("cache", &records)?;
         Ok(1_234)
     }
-
-    fn remove_build_records(&self) -> Result<(), EngineError> {
-        self.answer("records", "all")
-    }
 }
 
 pub fn describe_object(kind: DockerKind, name: &str, references: &[&str]) -> Item {

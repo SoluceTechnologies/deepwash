@@ -23,7 +23,6 @@ pub enum DockerKind {
     Network,
     Volume,
     BuildCache,
-    BuildRecords,
 }
 
 impl DockerKind {
@@ -34,7 +33,6 @@ impl DockerKind {
             Self::Network => "network",
             Self::Volume => "volume",
             Self::BuildCache => "build_cache",
-            Self::BuildRecords => "build_records",
         }
     }
 }

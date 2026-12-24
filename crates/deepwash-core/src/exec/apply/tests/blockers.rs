@@ -68,7 +68,6 @@ fn a_kept_folder_blocks_too() {
 fn engine_objects_go_in_the_order_of_their_dependencies_whatever_the_plan_says() {
     let mut workshop = Workshop::new();
     for (kind, name, blocker) in [
-        (DockerKind::BuildRecords, "records", None),
         (DockerKind::BuildCache, "cache", None),
         (DockerKind::Volume, "data", Some("web")),
         (DockerKind::Network, "backend", Some("web")),
@@ -92,7 +91,6 @@ fn engine_objects_go_in_the_order_of_their_dependencies_whatever_the_plan_says()
             "network backend",
             "volume data",
             "cache every unused record",
-            "records all",
         ]
     );
 }

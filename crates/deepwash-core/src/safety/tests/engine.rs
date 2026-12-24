@@ -36,7 +36,6 @@ fn other_objects_have_no_running_state() {
         DockerKind::Network,
         DockerKind::Volume,
         DockerKind::BuildCache,
-        DockerKind::BuildRecords,
     ] {
         let item = describe_engine_object(kind);
         assert!(gate.check_engine(&item, &LiveState::NotApplicable).is_ok());
