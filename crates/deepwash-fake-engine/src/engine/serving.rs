@@ -1,3 +1,4 @@
+use std::net::TcpListener;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
@@ -12,8 +13,29 @@ const END_OF_REQUEST: &[u8] = b"\r\n\r\n";
 const FOREVER: Duration = Duration::from_secs(3_600);
 const PAUSE_OF_A_SLOW_ANSWER: Duration = Duration::from_millis(30);
 
+pub enum Place {
+    OnThisComputer(String),
+    OnTheNetwork(TcpListener),
+}
+
+pub async fn serve(place: Place, shared: Arc<Shared>, ready: mpsc::Sender<()>) {
+    match place {
+        Place::OnThisComputer(path) => serve_locally(path, shared, ready).await,
+        Place::OnTheNetwork(listener) => serve_on_the_network(listener, shared, ready).await,
+    }
+}
+
+async fn serve_on_the_network(listener: TcpListener, shared: Arc<Shared>, ready: mpsc::Sender<()>) {
+    listener.set_nonblocking(true).unwrap();
+    let listener = tokio::net::TcpListener::from_std(listener).unwrap();
+    ready.send(()).unwrap();
+    while let Ok((connection, _)) = listener.accept().await {
+        tokio::spawn(answer_one_request(connection, Arc::clone(&shared)));
+    }
+}
+
 #[cfg(unix)]
-pub async fn serve(path: String, shared: Arc<Shared>, ready: mpsc::Sender<()>) {
+async fn serve_locally(path: String, shared: Arc<Shared>, ready: mpsc::Sender<()>) {
     let listener = tokio::net::UnixListener::bind(path).unwrap();
     ready.send(()).unwrap();
     while let Ok((connection, _)) = listener.accept().await {
@@ -22,7 +44,7 @@ pub async fn serve(path: String, shared: Arc<Shared>, ready: mpsc::Sender<()>) {
 }
 
 #[cfg(windows)]
-pub async fn serve(path: String, shared: Arc<Shared>, ready: mpsc::Sender<()>) {
+async fn serve_locally(path: String, shared: Arc<Shared>, ready: mpsc::Sender<()>) {
     use tokio::net::windows::named_pipe::ServerOptions;
 
     let mut waiting = ServerOptions::new()
@@ -45,7 +67,7 @@ async fn answer_one_request(
         return;
     };
     let mut route = find_route(&target);
-    if method != "GET" {
+    if !["GET", "HEAD"].contains(&method.as_str()) {
         let mut changes = shared.changes.lock().unwrap();
         changes.push(format!("{method} {target}"));
         route = format!("{method} {route}");

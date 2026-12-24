@@ -1,4 +1,5 @@
 use std::collections::{HashMap, VecDeque};
+use std::net::TcpListener;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread::{self, JoinHandle};
@@ -9,7 +10,7 @@ use tempfile::TempDir;
 use tokio::sync::oneshot;
 
 use crate::clock::write_present_time;
-use serving::serve;
+use serving::{Place, serve};
 
 mod serving;
 
@@ -65,18 +66,30 @@ pub struct FakeEngine {
 impl FakeEngine {
     pub fn start(api_version: &str) -> Self {
         let folder = TempDir::new().unwrap();
+        let path = choose_path(&folder);
+        let host = make_host(&path);
+        Self::start_at(Place::OnThisComputer(path), host, folder, api_version)
+    }
+
+    pub fn start_on_the_network(api_version: &str) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let host = format!("tcp://{}", listener.local_addr().unwrap());
+        let folder = TempDir::new().unwrap();
+        Self::start_at(Place::OnTheNetwork(listener), host, folder, api_version)
+    }
+
+    fn start_at(place: Place, host: String, folder: TempDir, api_version: &str) -> Self {
         let shared = Arc::new(Shared::default());
         let (stop, stopped) = oneshot::channel();
         let (ready, is_ready) = mpsc::channel();
-        let (path, served) = (choose_path(&folder), Arc::clone(&shared));
-        let host = make_host(&path);
+        let served = Arc::clone(&shared);
         let server = thread::spawn(move || {
             let runtime = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
                 .unwrap();
             runtime.block_on(async move {
-                let serving = tokio::spawn(serve(path, served, ready));
+                let serving = tokio::spawn(serve(place, served, ready));
                 let _ = stopped.await;
                 serving.abort();
             });
@@ -93,7 +106,7 @@ impl FakeEngine {
         engine
     }
 
-    fn describe_empty_docker(&self, api_version: &str) {
+    pub fn describe_version(&self, api_version: &str) {
         self.answer(
             "/version",
             json!({
@@ -102,6 +115,10 @@ impl FakeEngine {
                 "Components": [{ "Name": "Engine", "Version": "1.0" }]
             }),
         );
+    }
+
+    fn describe_empty_docker(&self, api_version: &str) {
+        self.describe_version(api_version);
         self.answer(
             "/info",
             json!({ "ID": "made-up-identifier", "SystemTime": write_present_time() }),
@@ -152,6 +169,7 @@ impl FakeEngine {
         }
         if let Some(server) = self.server.take() {
             let _ = server.join();
+            wait_until_programs_being_started_let_go(&self.host);
         }
     }
 }
@@ -161,6 +179,19 @@ impl Drop for FakeEngine {
         self.stop();
     }
 }
+
+#[cfg(unix)]
+fn wait_until_programs_being_started_let_go(host: &str) {
+    use std::os::unix::net::UnixStream;
+
+    let path = host.trim_start_matches("unix://");
+    while UnixStream::connect(path).is_ok() {
+        thread::yield_now();
+    }
+}
+
+#[cfg(windows)]
+fn wait_until_programs_being_started_let_go(_host: &str) {}
 
 #[cfg(unix)]
 fn choose_path(folder: &TempDir) -> String {

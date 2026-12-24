@@ -63,6 +63,12 @@ impl Stock {
         engine
     }
 
+    pub fn serve_on_the_network(&self) -> FakeEngine {
+        let engine = FakeEngine::start_on_the_network("1.57");
+        self.put_in(&engine);
+        engine
+    }
+
     pub fn put_in(&self, engine: &FakeEngine) {
         engine.answer("/containers/json", json!(self.containers));
         for container in &self.containers {
@@ -79,7 +85,8 @@ impl Stock {
             let tags = image["RepoTags"].as_array().into_iter().flatten();
             let names = tags.filter_map(Value::as_str).chain([id]);
             for name in names {
-                engine.answer(&format!("/images/{name}/json"), image.clone());
+                let found = json!({ "Id": id, "RepoTags": image["RepoTags"] });
+                engine.answer(&format!("/images/{name}/json"), found);
                 let deleted = json!([{ "Deleted": id }]);
                 engine.answer(&format!("DELETE /images/{name}"), deleted);
             }
