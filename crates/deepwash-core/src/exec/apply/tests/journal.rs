@@ -50,7 +50,7 @@ fn journal_has_begin_before_removal() {
         replace_by_a_folder(&workshop.journal_file());
     });
     for name in ["first", "second"] {
-        assert!(applied.explain_failure(name).contains("journal"));
+        assert!(applied.explain_failure(name).contains("--no-journal"));
         assert!(workshop.target(name).join("debug/app").exists());
     }
     assert_eq!(applied.report.failed, 2);
@@ -108,7 +108,7 @@ fn nothing_more_is_started_once_an_end_cannot_be_written() {
         if *applied.outcome(name) == Outcome::Removed {
             assert!(!workshop.target(name).exists());
         } else {
-            assert!(applied.explain_failure(name).contains("journal"));
+            assert!(applied.explain_failure(name).contains("--no-journal"));
             assert!(workshop.target(name).join("debug/app").exists());
         }
     }
@@ -124,7 +124,13 @@ fn a_lost_end_stops_the_run_even_when_the_journal_works_again() {
     let mut journal = Journal::open(&workshop.home.dirs, &run_lock).unwrap();
     let journal_file = workshop.journal_file();
     let (sender, _receiver) = mpsc::channel();
-    let recorder = Recorder::new(&workshop.plan, &mut journal, &workshop.cancel, sender);
+    let recorder = Recorder::new(
+        &workshop.plan,
+        &mut journal,
+        false,
+        &workshop.cancel,
+        sender,
+    );
 
     recorder.process(&workshop.plan.items[0], || {
         replace_by_a_folder(&journal_file);
@@ -141,4 +147,59 @@ fn a_lost_end_stops_the_run_even_when_the_journal_works_again() {
     let report = recorder.conclude(None);
     assert_eq!((report.removed, report.failed), (1, 1));
     assert!(!journal_file.exists());
+}
+
+#[test]
+fn a_first_line_that_cannot_be_written_turns_off_a_journal_that_may_be_lost() {
+    let mut workshop = Workshop::with_projects(&["first", "second"]);
+    workshop.goes_on_without_journal = true;
+    let applied = workshop.apply(None, |workshop| {
+        replace_by_a_folder(&workshop.journal_file());
+    });
+    for name in ["first", "second"] {
+        assert_eq!(*applied.outcome(name), Outcome::Removed);
+        assert!(!workshop.target(name).exists());
+    }
+    assert_eq!(applied.report.journal_failure, None);
+    let reason = applied.report.journal_turned_off.unwrap();
+    assert!(reason.contains("journal"), "{reason}");
+}
+
+#[test]
+fn a_last_line_that_cannot_be_written_turns_off_a_journal_that_may_be_lost() {
+    let workshop = Workshop::with_projects(&["first", "second"]);
+    let run_lock = lock(&workshop.home.dirs).unwrap();
+    let mut journal = Journal::open(&workshop.home.dirs, &run_lock).unwrap();
+    let journal_file = workshop.journal_file();
+    let aside = journal_file.with_file_name("aside");
+    let (sender, _receiver) = mpsc::channel();
+    let recorder = Recorder::new(&workshop.plan, &mut journal, true, &workshop.cancel, sender);
+    recorder.process(&workshop.plan.items[0], || {
+        fs::rename(&journal_file, &aside).unwrap();
+        fs::create_dir(&journal_file).unwrap();
+        Ok(1)
+    });
+    fs::remove_dir(&journal_file).unwrap();
+    fs::rename(&aside, &journal_file).unwrap();
+    recorder.process(&workshop.plan.items[1], || Ok(1));
+
+    let report = recorder.conclude(None);
+    assert_eq!((report.removed, report.failed), (2, 0));
+    assert_eq!(report.journal_failure, None);
+    assert!(report.journal_turned_off.is_some());
+    let runs = history(&workshop.home.dirs).unwrap().runs;
+    let recorded = runs[0]
+        .items
+        .iter()
+        .map(|item| (item.id.as_str(), &item.outcome));
+    assert_eq!(recorded.collect::<Vec<_>>(), [("first", &None)]);
+}
+
+#[test]
+fn a_journal_that_works_is_written_even_when_it_may_be_lost() {
+    let mut workshop = Workshop::with_projects(&["app"]);
+    workshop.goes_on_without_journal = true;
+    let applied = workshop.apply_everything();
+    assert_eq!(applied.report.journal_turned_off, None);
+    assert_eq!(workshop.read_journal().lines().count(), 2);
 }

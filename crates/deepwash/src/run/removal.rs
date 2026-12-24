@@ -19,15 +19,18 @@ pub fn remove(
     session: &Session,
     findings: &mut Findings,
     journal: &mut Journal,
+    goes_on_without_journal: bool,
     console: &mut Console,
 ) -> Result<(), Failure> {
     let cancel = job.cancel;
     let (sender, events) = mpsc::channel();
+    let output = &mut *console;
     let context = ApplyContext {
         dirs: &session.dirs,
         loaded: &session.loaded,
         guards: vec![(job.provider.tool(), job.guard.clone())],
         journal,
+        goes_on_without_journal,
         cancel,
         engine: None,
         events: sender,
@@ -35,7 +38,7 @@ pub fn remove(
     let outcome = thread::scope(|scope| {
         let printer = thread::Builder::new()
             .name(PRINTER_THREAD.into())
-            .spawn_scoped(scope, move || collect_results(&events, cancel, console))
+            .spawn_scoped(scope, move || collect_results(&events, cancel, output))
             .map_err(|error| {
                 Failure::refused(format!("a thread could not be started: {error}. Try again"))
             })?;
@@ -46,6 +49,11 @@ pub fn remove(
             .map_err(Failure::refused)
     });
     let (report, results) = outcome?;
+    if let Some(reason) = &report.journal_turned_off {
+        let warning = format!("the history of this run is incomplete: {reason}");
+        console.warn(&warning);
+        findings.warnings.push(warning);
+    }
     findings.report = Some(report);
     findings.results = results;
     Ok(())

@@ -1,3 +1,5 @@
+use std::fs;
+
 use crate::refusals::Obstacle;
 use crate::support::MadeUpHome;
 
@@ -41,4 +43,19 @@ fn history_tells_what_failed_and_why() {
     let ran = home.run(&["history"]);
     assert!(ran.results.contains("failed 1"), "{}", ran.results);
     assert!(ran.results.contains("cannot be removed"));
+}
+
+#[test]
+fn an_item_without_a_last_line_may_be_gone_and_history_says_why() {
+    let home = MadeUpHome::new();
+    home.create_project("app");
+    home.run(&["purge", "--apply"]);
+    let journal = home.locate_dirs().state.join("journal.jsonl");
+    let lines = fs::read_to_string(&journal).unwrap();
+    let first_line = lines.lines().next().unwrap();
+    fs::write(&journal, format!("{first_line}\n")).unwrap();
+    let ran = home.run(&["history"]);
+    assert!(ran.results.contains("not finished 1"), "{}", ran.results);
+    assert!(ran.results.contains("could not write"), "{}", ran.results);
+    assert!(ran.results.contains("part or all of it may be gone"));
 }

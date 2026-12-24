@@ -19,6 +19,7 @@ pub struct Workshop {
     pub cancel: CancelToken,
     pub loaded: Loaded,
     pub reads_real_mounts: bool,
+    pub goes_on_without_journal: bool,
     guard: Option<Arc<dyn Guard>>,
 }
 
@@ -39,6 +40,7 @@ impl Workshop {
                 ..Loaded::default()
             },
             reads_real_mounts: false,
+            goes_on_without_journal: false,
             guard: None,
         }
     }
@@ -133,6 +135,7 @@ impl Workshop {
             loaded: &self.loaded,
             guards: Vec::new(),
             journal: &mut journal,
+            goes_on_without_journal: self.goes_on_without_journal,
             cancel: &self.cancel,
             engine,
             events: sender,

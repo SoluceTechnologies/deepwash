@@ -117,7 +117,14 @@ fn remove_what_is_ticked(
     if !console.writes_json {
         let _ = console.show("\n");
     }
-    remove(job, session, findings, &mut opened.journal, console)
+    remove(
+        job,
+        session,
+        findings,
+        &mut opened.journal,
+        global.no_journal,
+        console,
+    )
 }
 
 fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> Result<(), Failure> {

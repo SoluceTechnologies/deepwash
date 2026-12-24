@@ -39,7 +39,13 @@ pub(super) fn apply_through(
         .partition(|item| matches!(item.target, Target::Path { .. }));
     let path_items = refuse_holders_of_unticked(path_items, plan);
     let volumes = TouchedVolumes::observe(&path_items.accepted);
-    let recorder = Recorder::new(plan, context.journal, context.cancel, context.events);
+    let recorder = Recorder::new(
+        plan,
+        context.journal,
+        context.goes_on_without_journal,
+        context.cancel,
+        context.events,
+    );
     for (id, reason) in choice.refused {
         recorder.skip(id, reason);
     }

@@ -10,6 +10,7 @@ pub struct Report {
     pub free_space_gain: Option<i64>,
     pub cancelled: bool,
     pub journal_failure: Option<String>,
+    pub journal_turned_off: Option<String>,
 }
 
 impl Report {

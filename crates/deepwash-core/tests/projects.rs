@@ -88,6 +88,7 @@ fn remove(dirs: &Dirs, plan: &Plan, selection: &Selection) -> Report {
         loaded: &load(dirs),
         guards: vec![(Tool::Purge, Arc::new(guard))],
         journal: &mut journal,
+        goes_on_without_journal: false,
         cancel: &CancelToken::new(),
         engine: None,
         events,

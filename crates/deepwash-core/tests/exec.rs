@@ -67,6 +67,7 @@ fn apply_preselected(dirs: &Dirs, plan: &Plan) -> (Report, Vec<ApplyEvent>) {
         loaded: &load(dirs),
         guards: vec![(Tool::Purge, Arc::new(AgreeingGuard))],
         journal: &mut journal,
+        goes_on_without_journal: false,
         cancel: &CancelToken::new(),
         engine: None,
         events: sender,

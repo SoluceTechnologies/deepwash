@@ -13,6 +13,7 @@ pub struct ApplyContext<'run, 'lock> {
     pub loaded: &'run Loaded,
     pub guards: Vec<(Tool, Arc<dyn Guard>)>,
     pub journal: &'run mut Journal<'lock>,
+    pub goes_on_without_journal: bool,
     pub cancel: &'run CancelToken,
     pub engine: Option<&'run dyn EngineOps>,
     pub events: Sender<ApplyEvent>,

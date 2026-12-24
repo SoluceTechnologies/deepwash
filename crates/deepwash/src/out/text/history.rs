@@ -75,7 +75,7 @@ fn describe_item(item: &ItemRecord, painter: Painter) -> String {
         let word = painter.paint(Colour::Red, "not finished");
         let id = clean_text(item.id.as_ref());
         return format!(
-            "{word}  {id}\n         Deepwash stopped before the end or is still at work, so part of it may be gone\n"
+            "{word}  {id}\n         Deepwash was stopped, is still at work or could not write the journal any more, so part or all of it may be gone\n"
         );
     };
     let bytes = item.bytes;

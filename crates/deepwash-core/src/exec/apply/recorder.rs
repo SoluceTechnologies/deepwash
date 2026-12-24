@@ -11,6 +11,7 @@ use crate::scan::locking::lock;
 pub struct Recorder<'run, 'lock> {
     journal: Mutex<&'run mut Journal<'lock>>,
     journal_failure: OnceLock<String>,
+    goes_on_without_journal: bool,
     cancel: &'run CancelToken,
     blockers: Blockers<'run>,
     events: Sender<ApplyEvent>,
@@ -21,12 +22,14 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
     pub fn new(
         plan: &'run Plan,
         journal: &'run mut Journal<'lock>,
+        goes_on_without_journal: bool,
         cancel: &'run CancelToken,
         events: Sender<ApplyEvent>,
     ) -> Self {
         Self {
             journal: Mutex::new(journal),
             journal_failure: OnceLock::new(),
+            goes_on_without_journal,
             cancel,
             blockers: Blockers::new(plan),
             events,
@@ -60,15 +63,31 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
     fn write_begin(&self, item: &Item) -> Result<(), String> {
         let mut journal = lock(&self.journal);
         if let Some(failure) = self.journal_failure.get() {
-            return Err(format!("it was not started, because {failure}"));
+            return self.accept_loss(&format!("it was not started, because {failure}"));
         }
-        journal
-            .begin(item)
-            .map_err(|error| format!("nothing was removed, because {error}"))
+        let Err(error) = journal.begin(item) else {
+            return Ok(());
+        };
+        if self.goes_on_without_journal {
+            let _ = self.journal_failure.set(error.to_string());
+        }
+        self.accept_loss(&format!("nothing was removed, because {error}"))
+    }
+
+    fn accept_loss(&self, reason: &str) -> Result<(), String> {
+        if self.goes_on_without_journal {
+            return Ok(());
+        }
+        Err(format!(
+            "{reason}. To remove all the same, without writing what was removed, add --no-journal"
+        ))
     }
 
     fn write_end(&self, item: &Item, outcome: &Outcome, bytes: u64) {
         let mut journal = lock(&self.journal);
+        if self.goes_on_without_journal && self.journal_failure.get().is_some() {
+            return;
+        }
         if let Err(error) = journal.end(item, outcome, bytes) {
             let _ = self.journal_failure.set(error.to_string());
         }
@@ -79,9 +98,16 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
     }
 
     pub fn conclude(self, free_space_gain: Option<i64>) -> Report {
+        let failure = self.journal_failure.into_inner();
+        let (journal_turned_off, journal_failure) = if self.goes_on_without_journal {
+            (failure, None)
+        } else {
+            (None, failure)
+        };
         Report {
             free_space_gain,
-            journal_failure: self.journal_failure.into_inner(),
+            journal_failure,
+            journal_turned_off,
             ..lock(&self.report).clone()
         }
     }

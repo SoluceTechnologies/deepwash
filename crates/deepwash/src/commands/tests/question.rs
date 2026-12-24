@@ -1,6 +1,6 @@
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use deepwash_core::model::CancelToken;
@@ -10,12 +10,16 @@ use crate::exit::Exit;
 
 const QUESTION: &str = "[y/N]";
 
-fn break_journal(home: &Path) {
+fn list_journals(home: &Path) -> [PathBuf; 3] {
     let on_macos = home.join("Library").join("Logs").join("deepwash");
     let on_linux = home.join("own").join("deepwash");
     let on_windows = on_linux.join("log");
-    for state in [on_macos, on_linux, on_windows] {
-        fs::create_dir_all(state.join("journal.jsonl")).unwrap();
+    [on_macos, on_linux, on_windows].map(|state| state.join("journal.jsonl"))
+}
+
+fn break_journal(home: &Path) {
+    for journal in list_journals(home) {
+        fs::create_dir_all(journal).unwrap();
     }
 }
 
@@ -116,4 +120,36 @@ fn with_json_the_list_and_the_question_are_messages() {
         assert_eq!(document["totals"]["removal"].is_null(), stays);
         assert_eq!(target.exists(), stays);
     }
+}
+
+#[test]
+fn a_journal_that_fails_after_the_question_follows_the_option() {
+    let Some(home) = find_made_up_home(
+        "commands::tests::question::a_journal_that_fails_after_the_question_follows_the_option",
+    ) else {
+        return;
+    };
+    let target = create_project(&home);
+    let journals = list_journals(&home);
+    let break_then_accept = || {
+        let opened = journals.iter().find(|journal| journal.is_file());
+        fs::remove_file(opened.unwrap()).unwrap();
+        break_journal(&home);
+        Ok("y".to_string())
+    };
+    let run = |arguments: &[&str]| talk(arguments, &CancelToken::new(), &break_then_accept);
+    let strict = run(&["--apply"]);
+    assert_eq!(strict.exit, Exit::SomeFailed, "{}", strict.results);
+    assert!(strict.results.contains("--no-journal"));
+    assert!(target.join("app").exists());
+
+    for journal in list_journals(&home) {
+        fs::remove_dir(journal).unwrap();
+    }
+    let lenient = run(&["--apply", "--no-journal"]);
+    assert_eq!(lenient.exit, Exit::Success, "{}", lenient.results);
+    assert_eq!(lenient.messages.matches("warning:").count(), 1);
+    let warning = "warning: the history of this run is incomplete";
+    assert!(lenient.messages.contains(warning), "{}", lenient.messages);
+    assert!(!target.exists());
 }
