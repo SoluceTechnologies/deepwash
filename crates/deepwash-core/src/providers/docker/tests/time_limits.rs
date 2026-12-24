@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 
 use super::fake_engine::{FakeEngine, Reply};
-use super::fixtures::{SHORT, allow_long_answers, find_endpoint, refuse_program};
+use super::fixtures::{SHORT, allow_long_answers, connect, find_endpoint, refuse_program};
 use crate::exec::EngineError;
 use crate::model::{CancelToken, Size};
 use crate::providers::docker::engine::{Engine, TimeLimits};
@@ -109,4 +109,14 @@ fn slow_inspections_share_one_limit_and_keep_what_is_known() {
         assert_eq!(container.writable_bytes, Size::Unknown);
     }
     assert!(snapshot.notes[0].contains("50 containers"));
+}
+
+#[test]
+fn an_engine_can_be_dropped_inside_another_runtime() {
+    let server = FakeEngine::start("1.57");
+    let engine = connect(&server).unwrap();
+    let other = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    other.block_on(async move { drop(engine) });
 }

@@ -10,7 +10,6 @@ use crate::exec::EngineError;
 use crate::model::CancelToken;
 
 const LONGEST_WAIT_BEFORE_CANCELLING: Duration = Duration::from_millis(20);
-const LONGEST_END: Duration = Duration::from_secs(1);
 
 pub struct OwnRuntime(Option<Runtime>);
 
@@ -52,7 +51,7 @@ impl OwnRuntime {
 impl Drop for OwnRuntime {
     fn drop(&mut self) {
         if let Some(runtime) = self.0.take() {
-            runtime.shutdown_timeout(LONGEST_END);
+            runtime.shutdown_background();
         }
     }
 }
