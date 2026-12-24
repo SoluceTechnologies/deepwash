@@ -84,6 +84,14 @@ fn a_password_in_an_address_is_never_repeated() {
         &["docker", "me:secret@server"],
         &["docker", "--hots=tcp://me:secret@server"],
         &["docker", "--all=tcp://me:secret@server"],
+        &["docker", "tcp://container:secret@server"],
+        &["docker", "container:secret@server:2375"],
+        &["docker", "container:secret@tcp://me:secret@server"],
+        &["docker", "container:me:secret@server@server"],
+        &["docker", "containers:secret@server"],
+        &["docker", "--host", "container:secret@server"],
+        &["docker", "--host=container:secret@server", "--unknown"],
+        &["docker", "--context", "volume:secret@server"],
     ] {
         for json in [&[][..], &["--json"]] {
             let ran = home.run(&[arguments, json].concat());
@@ -91,5 +99,21 @@ fn a_password_in_an_address_is_never_repeated() {
             let shown = format!("{}{}", ran.results, ran.messages);
             assert!(!shown.contains("secret"), "{arguments:?} {shown}");
         }
+    }
+}
+
+#[test]
+fn an_identifier_given_in_the_wrong_place_is_shown_as_it_is() {
+    let home = MadeUpHome::new();
+    for identifier in [
+        "container:abc@default",
+        "image:sha256:abc@my-context",
+        "volume:data@unix:///run/made-up/docker.sock",
+        "network:n@npipe:////./pipe/docker_engine",
+        "build_cache:older@tcp://server:2376",
+    ] {
+        let ran = home.run(&["docker", identifier]);
+        assert_eq!(ran.code, 2);
+        assert!(ran.messages.contains(identifier), "{}", ran.messages);
     }
 }
