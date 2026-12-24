@@ -1,0 +1,177 @@
+use std::time::Duration;
+
+use deepwash_core::model::{Item, Tool};
+use ratatui::Terminal;
+use ratatui::backend::TestBackend;
+use ratatui::buffer::Buffer;
+use ratatui::crossterm::event::{
+    KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+};
+
+use super::objects::{build_engine, list_objects};
+use super::plans::{finish, list_folders, tell_opening};
+use crate::tui::app::App;
+use crate::tui::list::ToolList;
+use crate::tui::message::{Effect, Msg, Screen};
+use crate::tui::theme::{Theme, ThemeClues};
+
+pub const PATIENT: Duration = Duration::from_secs(3);
+
+pub struct Person {
+    pub app: App,
+    pub now: Duration,
+}
+
+pub fn choose_theme(change: impl FnOnce(&mut ThemeClues)) -> Theme {
+    let mut clues = ThemeClues {
+        terminal: "xterm-256color".into(),
+        colour_support: "truecolor".into(),
+        character_set: "en_GB.UTF-8".into(),
+        ..ThemeClues::default()
+    };
+    change(&mut clues);
+    clues.choose_theme(&deepwash_core::config::Config::default())
+}
+
+impl Person {
+    pub fn open(screen: Screen) -> Self {
+        Self::open_with(screen, choose_theme(|_| {}))
+    }
+
+    pub fn open_with(screen: Screen, theme: Theme) -> Self {
+        let mut app = App::new(screen, theme, tell_opening());
+        app.open();
+        app.update(Msg::Resize(100, 30));
+        Self {
+            app,
+            now: Duration::ZERO,
+        }
+    }
+
+    pub fn see_folders() -> Self {
+        Self::see(Tool::Purge, list_folders())
+    }
+
+    pub fn see_objects() -> Self {
+        Self::see(Tool::Docker, list_objects())
+    }
+
+    pub fn see(tool: Tool, items: Vec<Item>) -> Self {
+        let screen = if tool == Tool::Docker {
+            Screen::Docker
+        } else {
+            Screen::Purge
+        };
+        let mut person = Self::open(screen);
+        person.finish_scan(tool, items);
+        person
+    }
+
+    pub fn finish_scan(&mut self, tool: Tool, items: Vec<Item>) {
+        let engines = if tool == Tool::Docker {
+            vec![build_engine(true)]
+        } else {
+            Vec::new()
+        };
+        self.app
+            .update(Msg::ScanDone(tool, Ok(finish(items, engines))));
+    }
+
+    pub fn resize(&mut self, width: u16, height: u16) {
+        self.app.update(Msg::Resize(width, height));
+    }
+
+    pub fn wait(&mut self, time: Duration) {
+        self.now += time;
+        self.app.update(Msg::Tick(self.now));
+    }
+
+    pub fn press_now(&mut self, code: KeyCode) -> Vec<Effect> {
+        let key = KeyEvent::new(code, KeyModifiers::NONE);
+        self.app.update(Msg::Key(key))
+    }
+
+    pub fn press(&mut self, code: KeyCode) -> Vec<Effect> {
+        self.wait(PATIENT);
+        self.press_now(code)
+    }
+
+    pub fn type_key(&mut self, letter: char) -> Vec<Effect> {
+        self.press(KeyCode::Char(letter))
+    }
+
+    pub fn interrupt(&mut self) -> Vec<Effect> {
+        let key = KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL);
+        self.app.update(Msg::Key(key))
+    }
+
+    pub fn click(&mut self, column: u16, row: u16) -> Vec<Effect> {
+        self.app.update(Msg::Mouse(MouseEvent {
+            kind: MouseEventKind::Down(MouseButton::Left),
+            column,
+            row,
+            modifiers: KeyModifiers::NONE,
+        }))
+    }
+
+    pub fn list(&self) -> &ToolList {
+        self.app.find_list().unwrap()
+    }
+
+    pub fn list_ticked(&self) -> Vec<&str> {
+        let findings = &self.list().findings;
+        let ticked = findings.iterate_ticked();
+        ticked.map(|item| item.id.as_str()).collect()
+    }
+
+    pub fn name_item_at_cursor(&self) -> &str {
+        &self.list().find_item_at_cursor().unwrap().1.id
+    }
+
+    pub fn go_to(&mut self, wanted: &str) {
+        self.press(KeyCode::Home);
+        for _ in 0..self.list().view.rows.len() {
+            if self.name_item_at_cursor().contains(wanted) {
+                return;
+            }
+            self.press(KeyCode::Down);
+        }
+        panic!("{wanted} is not in the list");
+    }
+
+    pub fn read_notice(&self) -> &str {
+        let notice = self.app.notice.as_ref();
+        notice.map_or("", |notice| &notice.text)
+    }
+
+    pub fn draw(&self) -> Buffer {
+        let (width, height) = self.app.size;
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        let drawn = terminal.draw(|frame| self.app.draw(frame)).unwrap();
+        drawn.buffer.clone()
+    }
+
+    pub fn look(&self) -> String {
+        write_down(&self.draw())
+    }
+}
+
+pub fn write_down(buffer: &Buffer) -> String {
+    let width = usize::from(buffer.area.width);
+    let mut text = String::new();
+    for cells in buffer.content.chunks(width) {
+        let mut line = String::new();
+        let mut covered = 0;
+        for cell in cells {
+            if covered > 0 {
+                covered -= 1;
+                continue;
+            }
+            line.push_str(cell.symbol());
+            covered = crate::tui::view::measure(cell.symbol()).saturating_sub(1);
+        }
+        text.push_str(line.trim_end());
+        text.push('\n');
+    }
+    text
+}

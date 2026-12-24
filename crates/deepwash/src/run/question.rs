@@ -68,18 +68,21 @@ pub fn describe_question(
         ));
     }
     question.push_str(&count_from_each_engine(findings, painter));
-    let unique = findings.iterate_ticked();
-    let unique = unique.filter(|item| item.risk == Risk::Data).count();
-    if unique > 0 {
-        let items = say_count(unique, "item");
-        question.push_str(&format!(
-            "{items} may hold something that exists nowhere else.\n"
-        ));
+    if let Some(unique) = say_what_may_be_unique(findings) {
+        question.push_str(&format!("{unique}\n"));
     }
     question.push_str(&describe_stakes(findings, painter));
     let items = say_count(ticked, "item");
     question.push_str(&format!("Remove {items} ({size}) for good?"));
     question
+}
+
+pub fn say_what_may_be_unique(findings: &Findings) -> Option<String> {
+    let items = findings.plan.items.iter();
+    let unique = items.filter(|item| item.risk == Risk::Data);
+    let unique = unique.filter(|item| findings.selection.holds(item)).count();
+    let items = say_count(unique, "item");
+    (unique > 0).then(|| format!("{items} may hold something that exists nowhere else."))
 }
 
 fn count_from_each_engine(findings: &Findings, painter: Painter) -> String {

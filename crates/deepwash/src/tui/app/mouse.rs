@@ -1,0 +1,54 @@
+use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
+
+use super::keys::Action;
+use super::{App, Focus};
+use crate::tui::message::{Effect, Stage};
+use crate::tui::view;
+
+const ROWS_OF_THE_WHEEL: usize = 3;
+
+impl App {
+    pub(super) fn react_to_mouse(&mut self, mouse: MouseEvent) -> Vec<Effect> {
+        if self.is_too_small() {
+            return Vec::new();
+        }
+        match mouse.kind {
+            MouseEventKind::ScrollUp => self.scroll(Action::Up),
+            MouseEventKind::ScrollDown => self.scroll(Action::Down),
+            MouseEventKind::Down(MouseButton::Left) => {
+                return self.click(mouse.column, mouse.row);
+            }
+            _ => {}
+        }
+        Vec::new()
+    }
+
+    fn scroll(&mut self, action: Action) {
+        for _ in 0..ROWS_OF_THE_WHEEL {
+            match self.stage {
+                _ if self.overlay.is_some() => self.act_on_overlay(action),
+                Stage::List => self.move_cursor(action),
+                _ => self.scroll_removal(action),
+            }
+        }
+    }
+
+    fn click(&mut self, column: u16, line: u16) -> Vec<Effect> {
+        if self.stage != Stage::List || self.overlay.is_some() {
+            return Vec::new();
+        }
+        if let Some(screen) = view::find_screen_at(self, column, line) {
+            return self.open_screen(screen);
+        }
+        let Some(row) = view::find_row_at(self, column, line) else {
+            return Vec::new();
+        };
+        self.focus = Focus::Panel;
+        self.notice = None;
+        let list = self.find_list_mut();
+        if list.is_some_and(|list| list.view.point_at(row) && list.is_ready()) {
+            self.toggle_at_cursor();
+        }
+        Vec::new()
+    }
+}

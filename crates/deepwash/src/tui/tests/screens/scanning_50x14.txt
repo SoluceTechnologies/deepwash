@@ -1,0 +1,14 @@
+The terminal is too small.
+It has 50x14, and 60x16 are needed.
+Enlarge it, or quit with q and add --no-tui.
+
+
+
+
+
+
+
+
+
+
+

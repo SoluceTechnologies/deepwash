@@ -6,6 +6,7 @@ use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
 use super::engines::describe_engines;
+use super::facts::KIND;
 use super::mark::Mark;
 use super::painter::Colour;
 use super::stakes::describe_stakes;
@@ -15,7 +16,6 @@ use crate::run::{Age, Findings};
 const INDENT_OF_REASONS: &str = "        ";
 pub(super) const LEGEND: &str = "[x] ticked   [ ] not ticked   [-] not available\n";
 pub const NOTHING_FOUND: &str = "Nothing that can be removed was found.\n";
-const KIND: &str = "Kind";
 
 pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
     if !findings.engines.is_empty() {

@@ -2,7 +2,7 @@ use clap::Args;
 
 use super::ItemChoice;
 
-#[derive(Debug, Default, Args)]
+#[derive(Debug, Default, Clone, Args)]
 #[command(
     mut_arg("select", |option| option.help(
         "Tick these items too. Give the identifier that the list shows below each item. Can be repeated",

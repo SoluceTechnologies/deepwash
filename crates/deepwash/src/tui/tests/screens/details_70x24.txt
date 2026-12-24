@@ -1,0 +1,24 @@
+ ≈  1 Overview  [2 Docker]  3 Purge   4 History
+ Docker › details                    3 items ticked, estimated 1.8 GB
+──────────────────────────────────────────────────────────────────────
+ Docker engine 'default' at unix:///var/run/made-up.sock
+ image:shop/web:1@default
+ estimated 90 MB
+ not ticked: it has a name, and pulling or building it again may not
+ give the same content
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Esc close  ↑↓ scroll  ? help  q quit

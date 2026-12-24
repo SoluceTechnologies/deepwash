@@ -1,0 +1,30 @@
+ ≈ deepwash 2.0.0-beta.1│ Docker › removing
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
+› 2 Docker       ~1.8 GB│ ████████████████░░░░░░░░ 2 of 3 done, estimated 642 MB freed, 3 s
+  3 Purge               │ ⠋ Now: records unused for 7 days or more
+  4 History             │ ! Stopping: what is being removed is finished first, the rest stays.
+                        │   Ctrl-C leaves at once, and may leave an item half removed.
+                        │ Waiting for the engine: still removing records unused for 7 days or
+                        │ more. An engine can take up to 5 minutes for one object, and up to 30
+                        │ minutes for its build cache.
+                        │
+                        │ removed image without a name, 0ld0ld0ld0ld  estimated 640 MB  Images
+                        │ removed shop-web-1  2.1 MB  Containers
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Ctrl-C leave at once

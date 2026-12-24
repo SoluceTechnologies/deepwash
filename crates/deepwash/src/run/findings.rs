@@ -18,7 +18,7 @@ pub struct ItemResult {
     pub freed: Size,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Findings {
     pub warnings: Vec<String>,
     pub engines: Vec<EngineSummary>,
@@ -34,6 +34,15 @@ pub struct Findings {
 impl Findings {
     pub fn count_ticked(&self) -> usize {
         self.iterate_ticked().count()
+    }
+
+    pub fn find_only_engine(&self) -> Option<&EngineSummary> {
+        let mut usable = self
+            .engines
+            .iter()
+            .filter(|engine| engine.problem.is_none());
+        let first = usable.next()?;
+        usable.next().is_none().then_some(first)
     }
 
     pub fn iterate_ticked(&self) -> impl Iterator<Item = &Item> {

@@ -1,0 +1,146 @@
+use deepwash_core::exec::{ApplyEvent, Report};
+
+use super::App;
+use super::keys::Action;
+use crate::exit::Failure;
+use crate::tui::message::{Effect, NotStarted, Stage};
+use crate::tui::removal::Removal;
+use crate::tui::{text, view};
+
+impl App {
+    fn go_to_stage(&mut self, stage: Stage) {
+        self.stage = stage;
+        self.pace.note_stage(self.now);
+    }
+
+    pub(super) fn open_review(&mut self) {
+        let Some(list) = self.find_list() else {
+            return;
+        };
+        if list.ticks.count() == 0 {
+            self.tell(text::NOTHING_IS_TICKED.into());
+            return;
+        }
+        self.removal = Some(Removal::review(list));
+        self.go_to_stage(Stage::Review);
+    }
+
+    pub(super) fn act_on_review(&mut self, action: Action) {
+        match action {
+            Action::Back | Action::Left => self.leave_removal(),
+            Action::Enter if self.pace.is_last_press_deliberate() => {
+                if let Some(removal) = &mut self.removal {
+                    removal.first_row = 0;
+                }
+                self.go_to_stage(Stage::Confirm);
+            }
+            Action::Enter => self.tell(text::TOO_FAST.into()),
+            _ => self.scroll_removal(action),
+        }
+    }
+
+    pub(super) fn act_on_confirm(&mut self, action: Action) -> Vec<Effect> {
+        let Some(removal) = &mut self.removal else {
+            self.go_to_stage(Stage::List);
+            return Vec::new();
+        };
+        let is_agreed = match action {
+            Action::Yes => true,
+            Action::Enter => removal.is_enter_enough(),
+            _ => false,
+        };
+        match action {
+            Action::Back | Action::Left => {
+                removal.first_row = 0;
+                self.go_to_stage(Stage::Review);
+            }
+            Action::Enter if !is_agreed => self.tell(text::ENTER_DOES_NOT_COUNT.into()),
+            Action::Enter | Action::Yes if !self.pace.is_last_press_deliberate() => {
+                self.tell(text::TOO_FAST.into());
+            }
+            _ if is_agreed => {
+                removal.start(self.now);
+                let approved = removal.approved.clone();
+                self.go_to_stage(Stage::Progress);
+                return vec![Effect::Apply(approved)];
+            }
+            _ => self.scroll_removal(action),
+        }
+        Vec::new()
+    }
+
+    pub(super) fn act_during_removal(&mut self, action: Action) -> Vec<Effect> {
+        let Some(removal) = &mut self.removal else {
+            return Vec::new();
+        };
+        let asks_to_stop = matches!(action, Action::Interrupt | Action::Back | Action::Quit);
+        if asks_to_stop && !removal.is_stopping {
+            removal.is_stopping = true;
+            return vec![Effect::CancelApply];
+        }
+        if action == Action::Interrupt {
+            return vec![Effect::LeaveAtOnce];
+        }
+        self.scroll_removal(action);
+        Vec::new()
+    }
+
+    pub(super) fn act_on_result(&mut self, action: Action) -> Vec<Effect> {
+        match action {
+            Action::Enter if !self.pace.is_last_press_deliberate() => Vec::new(),
+            Action::Enter | Action::Back | Action::ScanAgain => {
+                self.leave_removal();
+                self.start_scan()
+            }
+            _ => {
+                self.scroll_removal(action);
+                Vec::new()
+            }
+        }
+    }
+
+    pub(super) fn scroll_removal(&mut self, action: Action) {
+        let page = view::count_lines_of_a_page(self);
+        if let Some((distance, removal)) = action.find_distance(page).zip(self.removal.as_mut()) {
+            removal.first_row = removal.first_row.saturating_add_signed(distance);
+        }
+    }
+
+    pub(super) fn follow_removal(&mut self, event: ApplyEvent) {
+        let now = self.now;
+        if let Some(removal) = self
+            .removal
+            .as_mut()
+            .filter(|_| self.stage == Stage::Progress)
+        {
+            removal.follow(event, now);
+        }
+    }
+
+    pub(super) fn finish_removal(&mut self, result: Result<Report, NotStarted>) {
+        let Some(removal) = self
+            .removal
+            .as_mut()
+            .filter(|_| self.stage == Stage::Progress)
+        else {
+            return;
+        };
+        let result = match result {
+            Err(NotStarted::WouldNotBeWrittenDown(problem)) if !removal.is_stopping => {
+                removal.ask_again_without_journal(problem);
+                return self.go_to_stage(Stage::Confirm);
+            }
+            Err(NotStarted::WouldNotBeWrittenDown(problem)) => Err(Failure::refused(problem)),
+            Err(NotStarted::Refused(failure)) => Err(failure),
+            Ok(report) => Ok(report),
+        };
+        removal.finish(result);
+        self.tally.note_removal(removal);
+        self.go_to_stage(Stage::Result);
+    }
+
+    fn leave_removal(&mut self) {
+        self.removal = None;
+        self.go_to_stage(Stage::List);
+    }
+}

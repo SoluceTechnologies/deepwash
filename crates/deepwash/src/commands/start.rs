@@ -19,6 +19,8 @@ use crate::exit::{Exit, Failure};
 use crate::interrupt::Interrupt;
 use crate::out::json::Document;
 use crate::out::text::{ColourClues, Painter};
+use crate::terminal::{TerminalClues, understands_codes};
+use crate::tui::{Opening, open};
 
 const COMMANDS: [&str; 6] = [
     "clean",
@@ -88,6 +90,11 @@ fn run(cli: &Cli, interrupt: &Interrupt, console: &mut Console) -> Exit {
         let help = Cli::command().render_help().to_string();
         return console.deliver(&help, Exit::Success);
     };
+    if let Some(opening) = Opening::choose(command, global, TerminalClues::read()) {
+        let outcome = open(opening);
+        return outcome
+            .unwrap_or_else(|failure| fail(console, Some(command.name()), true, &failure));
+    }
     let outcome = match command {
         Command::Purge(arguments) => {
             interrupt.listen();
@@ -115,10 +122,9 @@ fn fail(console: &mut Console, command: Option<&str>, dry_run: bool, failure: &F
 }
 
 fn read_colour_clues(is_refused_by_option: bool, is_terminal: bool) -> ColourClues {
-    let is_dumb = env::var_os("TERM").is_some_and(|terminal| terminal == "dumb");
     ColourClues {
         is_terminal,
-        understands_colours: cfg!(unix) && !is_dumb,
+        understands_colours: is_terminal && understands_codes(),
         is_refused_by_option,
         is_refused_by_environment: env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty()),
     }

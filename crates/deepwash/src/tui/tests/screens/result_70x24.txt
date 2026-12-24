@@ -1,0 +1,24 @@
+ ≈  1 Overview  [2 Docker]  3 Purge   4 History
+ Docker › result
+──────────────────────────────────────────────────────────────────────
+ Docker engine 'default' at unix:///var/run/made-up.sock
+ Removed 2 items, estimated 642 MB. Skipped: 1. Failed: 0.
+ The disk has 638 MB more free space than before, other programs
+ included.
+
+ skipped records unused for 7 days or more  Build cache
+         another engine answers at this address now, so nothing is
+         removed from it. Scan again to see what it holds
+ removed shop-web-1  2.1 MB  Containers
+ removed image without a name, 0ld0ld0ld0ld  estimated 640 MB  Images
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter back to the list, scanned again  ↑↓ scroll  ? help  q quit

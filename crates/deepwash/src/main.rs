@@ -6,6 +6,8 @@ mod interrupt;
 mod out;
 mod run;
 mod session;
+mod terminal;
+mod tui;
 
 use std::env;
 use std::process::ExitCode;

@@ -1,0 +1,40 @@
+ ≈ deepwash 2.0.0-beta.1│ Purge  build output of your projects                                                           ⠋ looking, 4 items
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │›      1.2 GB      41 days  node_modules                        /home/zoe/Projects/shop-front
+  2 Docker              │      unknown  unknown age  .next                               /home/zoe/Projects/shop-front
+› 3 Purge       scanning│      unknown  unknown age  target                              /home/zoe/Projects/shop-api
+  4 History             │      unknown  unknown age  target                              /home/zoe/Projects/old-game
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ ↑↓ move  ? help  q quit

@@ -1,0 +1,15 @@
+mod choosing;
+mod clicking;
+mod ending;
+mod endless_keys;
+mod filtering;
+mod objects;
+mod person;
+mod plans;
+mod random_events;
+mod removing;
+mod scanning;
+mod screens;
+mod sizes;
+mod speed;
+mod strange_names;

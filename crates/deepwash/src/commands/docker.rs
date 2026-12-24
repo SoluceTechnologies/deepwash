@@ -27,6 +27,13 @@ pub fn docker(
     clean_engines(endpoints, arguments, global, cancel, console)
 }
 
+pub fn open_engine_search(arguments: &DockerArgs) -> Result<(Session, EngineSearch), Failure> {
+    let endpoints = find_engines(arguments)?;
+    let session = open_session()?;
+    let options = read_options(arguments, &session.loaded.config);
+    Ok((session, EngineSearch { endpoints, options }))
+}
+
 fn find_engines(arguments: &DockerArgs) -> Result<Vec<Endpoint>, Failure> {
     let request = EndpointRequest {
         context: arguments.context.clone(),

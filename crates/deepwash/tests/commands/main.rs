@@ -6,6 +6,8 @@ mod filters;
 mod full_disk;
 mod help;
 mod history;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod interface;
 #[cfg(unix)]
 mod interruption;
 mod json;

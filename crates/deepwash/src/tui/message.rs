@@ -1,0 +1,97 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use deepwash_core::exec::{ApplyEvent, Report};
+use deepwash_core::model::{ScanEvent, Ticks, Tool};
+use ratatui::crossterm::event::{KeyEvent, MouseEvent};
+
+use crate::exit::Failure;
+use crate::run::Findings;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Screen {
+    Overview,
+    Docker,
+    Purge,
+    History,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    List,
+    Review,
+    Confirm,
+    Progress,
+    Result,
+}
+
+#[derive(Debug)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "a message is moved once through a channel, boxing it would buy nothing"
+)]
+pub enum Msg {
+    Key(KeyEvent),
+    Mouse(MouseEvent),
+    Paste(String),
+    Resize(u16, u16),
+    Interrupt,
+    Scan(Tool, ScanEvent),
+    ScanWaits(Tool, String),
+    ScanDone(Tool, Result<Scanned, Failure>),
+    Kept(PathBuf, Result<PathBuf, String>),
+    Apply(ApplyEvent),
+    Applied(Result<Report, NotStarted>),
+    Tick(Duration),
+}
+
+#[derive(Debug)]
+pub enum Effect {
+    StartScan(Tool),
+    Apply(Approved),
+    CancelApply,
+    LeaveAtOnce,
+    Keep(PathBuf),
+    Quit,
+}
+
+#[derive(Debug, Default)]
+pub struct Scanned {
+    pub findings: Findings,
+    pub ticks: Ticks,
+}
+
+#[derive(Debug, Clone)]
+pub struct Approved {
+    pub tool: Tool,
+    pub findings: Arc<Findings>,
+    pub goes_on_without_journal: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NotStarted {
+    WouldNotBeWrittenDown(String),
+    Refused(Failure),
+}
+
+impl Screen {
+    pub const ALL: [Self; 4] = [Self::Overview, Self::Docker, Self::Purge, Self::History];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Overview => "Overview",
+            Self::Docker => "Docker",
+            Self::Purge => "Purge",
+            Self::History => "History",
+        }
+    }
+
+    pub fn find_tool(self) -> Option<Tool> {
+        match self {
+            Self::Docker => Some(Tool::Docker),
+            Self::Purge => Some(Tool::Purge),
+            Self::Overview | Self::History => None,
+        }
+    }
+}

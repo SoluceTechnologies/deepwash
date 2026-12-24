@@ -1,0 +1,197 @@
+use deepwash_core::model::Tool;
+use deepwash_core::units::format_size;
+use ratatui::layout::{Position, Rect};
+use ratatui::text::{Line, Span};
+
+use super::areas::Areas;
+use super::banners::list_banners;
+use super::footer::write_footer;
+use super::notice::wrap_notice;
+use super::page::Page;
+use crate::out::words::{say_count, say_size};
+use crate::tui::app::{App, Focus, OverlayKind};
+use crate::tui::list::Phase;
+use crate::tui::message::{Screen, Stage};
+use crate::tui::text;
+
+const FIRST_LINE_OF_THE_SCREENS: usize = 2;
+
+pub fn draw_around(app: &App, page: &mut Page, areas: &Areas) {
+    if let Some(area) = areas.sidebar {
+        draw_sidebar(app, page, area);
+    }
+    if let Some(area) = areas.menu {
+        draw_menu(app, page, area);
+    }
+    draw_title(app, page, areas.title);
+    let width = usize::from(areas.body.width);
+    page.put_all(areas.banners, list_banners(app, width));
+    page.put_all(areas.notice, wrap_notice(app, width));
+    page.put_rule(areas.footer, 0);
+    page.put(areas.footer, 1, &write_footer(app, width));
+    if let Some(area) = areas.sidebar {
+        join_rules(page, area, areas);
+    }
+}
+
+fn draw_sidebar(app: &App, page: &mut Page, area: Rect) {
+    let palette = app.theme.palette;
+    let symbols = app.theme.symbols;
+    let inside = Rect {
+        width: area.width - 1,
+        ..area
+    };
+    let name = Line::from(vec![
+        Span::styled(format!(" {} {}", symbols.wave, text::NAME), palette.title),
+        Span::styled(format!(" {}", env!("CARGO_PKG_VERSION")), palette.faint),
+    ]);
+    page.put(inside, 0, &name);
+    page.put_rule(inside, 1);
+    for (index, screen) in Screen::ALL.into_iter().enumerate() {
+        let line = FIRST_LINE_OF_THE_SCREENS + index;
+        let is_pointed = app.focus == Focus::Sidebar && app.pointed == screen;
+        let is_open = app.screen == screen;
+        let pointer = if is_open || is_pointed {
+            symbols.pointer
+        } else {
+            " "
+        };
+        let status = say_status(app, screen);
+        let room = usize::from(inside.width).saturating_sub(14);
+        let entry = format!(
+            "{pointer} {} {:<9} {status:>room$} ",
+            index + 1,
+            screen.name()
+        );
+        let style = if is_pointed {
+            palette.cursor
+        } else if is_open {
+            palette.title
+        } else {
+            ratatui::style::Style::new()
+        };
+        page.put(inside, line, &Line::styled(entry, style));
+    }
+    let edge = Rect {
+        x: area.x + inside.width,
+        width: 1,
+        ..area
+    };
+    let lines = (0..area.height).map(|_| Line::styled(symbols.vertical, palette.accent));
+    page.put_all(edge, lines);
+}
+
+fn join_rules(page: &mut Page, sidebar: Rect, areas: &Areas) {
+    let symbols = page.theme.symbols;
+    let style = page.theme.palette.accent;
+    let edge = Rect {
+        x: sidebar.x + sidebar.width - 1,
+        y: 0,
+        width: 1,
+        height: sidebar.height,
+    };
+    let below_the_title = Line::styled(symbols.crossing, style);
+    page.put(edge, usize::from(areas.title.y) + 1, &below_the_title);
+    let above_the_footer = Line::styled(symbols.branch, style);
+    page.put(edge, areas.footer.y.into(), &above_the_footer);
+}
+
+fn say_status(app: &App, screen: Screen) -> String {
+    let Some(list) = screen.find_tool().map(|tool| app.list_of(tool)) else {
+        return String::new();
+    };
+    match &list.phase {
+        Phase::NotStarted => String::new(),
+        Phase::Scanning { .. } => "scanning".into(),
+        Phase::Failed(_) => "problem".into(),
+        Phase::Ready => format_size(list.total).replace('≥', app.theme.symbols.at_least),
+    }
+}
+
+fn draw_menu(app: &App, page: &mut Page, area: Rect) {
+    let palette = &app.theme.palette;
+    let mut spans = vec![Span::styled(
+        format!(" {}", app.theme.symbols.wave),
+        palette.title,
+    )];
+    for (index, screen) in Screen::ALL.into_iter().enumerate() {
+        let is_open = app.screen == screen;
+        let is_pointed = app.focus == Focus::Sidebar && app.pointed == screen;
+        let entry = if is_open {
+            format!("[{} {}]", index + 1, screen.name())
+        } else {
+            format!(" {} {} ", index + 1, screen.name())
+        };
+        let style = if is_pointed {
+            palette.cursor
+        } else if is_open {
+            palette.title
+        } else {
+            palette.faint
+        };
+        spans.push(Span::raw(" "));
+        spans.push(Span::styled(entry, style));
+    }
+    page.put(area, 0, &Line::from(spans));
+}
+
+fn draw_title(app: &App, page: &mut Page, area: Rect) {
+    let palette = &app.theme.palette;
+    let crumb = app.theme.symbols.crumb;
+    let place = match (&app.overlay, app.stage) {
+        (Some(overlay), _) => Some(match overlay.kind {
+            OverlayKind::Help => "help",
+            OverlayKind::Details => "details",
+            OverlayKind::Messages => "messages",
+        }),
+        (None, Stage::List) => None,
+        (None, Stage::Review) => Some("review"),
+        (None, Stage::Confirm) => Some("confirm"),
+        (None, Stage::Progress) => Some("removing"),
+        (None, Stage::Result) => Some("result"),
+    };
+    let mut spans = vec![Span::styled(
+        format!(" {}", app.screen.name()),
+        palette.title,
+    )];
+    match place {
+        Some(place) => spans.push(Span::styled(format!(" {crumb} {place}"), palette.title)),
+        None => spans.push(Span::styled(
+            format!("  {}", describe_screen(app.screen)),
+            palette.faint,
+        )),
+    }
+    page.put(area, 0, &Line::from(spans));
+    let Some(list) = app.find_list() else {
+        return page.put_rule(area, 1);
+    };
+    if list.is_scanning() {
+        let found = say_count(list.findings.plan.items.len(), "item");
+        let spinner = app.choose_frame_of_spinner();
+        let scanning = format!("{spinner} {} {found}", text::LOOKING);
+        page.put_right(area, 0, &Line::styled(scanning, palette.accent));
+    }
+    if list.is_ready() && matches!(app.stage, Stage::List | Stage::Review | Stage::Confirm) {
+        let count = say_count(list.ticks.count(), "item");
+        let ticked = Line::from(vec![
+            Span::raw(format!("{count} ticked, ")),
+            Span::styled(say_size(list.total), palette.size),
+        ]);
+        page.put_right(area, 0, &ticked);
+    }
+    page.put_rule(area, 1);
+}
+
+fn describe_screen(screen: Screen) -> &'static str {
+    match screen.find_tool() {
+        Some(Tool::Docker) => text::ABOUT_DOCKER,
+        Some(_) => text::ABOUT_PURGE,
+        None => "",
+    }
+}
+
+pub fn find_screen_at(areas: &Areas, position: Position) -> Option<Screen> {
+    let inside = areas.sidebar.filter(|area| area.contains(position))?;
+    let line = usize::from(position.y - inside.y).checked_sub(FIRST_LINE_OF_THE_SCREENS)?;
+    Screen::ALL.get(line).copied()
+}

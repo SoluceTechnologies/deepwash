@@ -1,7 +1,8 @@
-use deepwash_core::model::{DockerKind, Item, NOT_TICKED, Size};
-use deepwash_core::sanitize::{clean_text, escape_text};
+use deepwash_core::model::{DockerKind, Item, Size};
+use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
+use super::facts::list_facts;
 use super::painter::Colour;
 use super::plan::{
     LEGEND, NOTHING_FOUND, advise_to_choose, describe_mark, describe_notes, describe_totals,
@@ -12,9 +13,6 @@ use crate::run::{EngineSummary, Findings, find_kind, is_at};
 
 const NOTHING_PASSES: &str = "Nothing here passes the filters.\n";
 const INDENT: &str = "        ";
-const NAME: &str = "Name";
-const STATE: &str = "State";
-const COMPOSE_PROJECT: &str = "Compose project";
 
 pub fn describe_engines(findings: &Findings, painter: Painter) -> String {
     let items = &findings.plan.items;
@@ -47,6 +45,11 @@ pub fn name_engine(engine: &EngineSummary, painter: Painter) -> String {
     painter.paint(colour, &engine.describe())
 }
 
+pub fn name_section<'title>(title: &'title str, engine: &EngineSummary) -> &'title str {
+    let end_of_title = format!(" ({})", engine.write_name());
+    title.strip_suffix(&end_of_title).unwrap_or(title)
+}
+
 struct Table<'a> {
     findings: &'a Findings,
     painter: Painter,
@@ -68,10 +71,9 @@ impl Table<'_> {
                 NOTHING_FOUND
             });
         }
-        let end_of_title = format!(" ({})", escape_text(engine.name.as_ref()));
         for group in items.chunk_by(|item, next| item.group == next.group) {
             let title = group.first().map_or("", |item| &item.group);
-            let title = title.strip_suffix(&end_of_title).unwrap_or(title);
+            let title = name_section(title, engine);
             text.push_str(&format!("\n{}\n", clean_text(title.as_ref())));
             for item in group {
                 text.push_str(&self.describe_item(item));
@@ -86,7 +88,8 @@ impl Table<'_> {
         let label = clean_text(item.label.as_ref());
         let width = self.size_width;
         let mut row = format!("  {mark} {size:>width$}  {label}\n");
-        let facts = describe_facts(item);
+        let facts = list_facts(item);
+        let facts = (!facts.is_empty()).then(|| facts.join("; "));
         let reasons = explain(item, self.findings);
         for line in facts.into_iter().chain(reasons).chain([item.id.clone()]) {
             let line = self.painter.paint(Colour::Dim, &clean_text(line.as_ref()));
@@ -103,22 +106,4 @@ pub fn say_size_of(item: &Item) -> String {
     } else {
         say_size(item.size)
     }
-}
-
-fn describe_facts(item: &Item) -> Option<String> {
-    let facts = list_facts(item);
-    (!facts.is_empty()).then(|| facts.join("; "))
-}
-
-pub fn list_facts(item: &Item) -> Vec<String> {
-    let is_shown = |name: &str| name != NOT_TICKED && name != NAME;
-    let details = item.details.iter().filter(|(name, _)| is_shown(name));
-    let mut facts: Vec<String> = details
-        .map(|(name, value)| format!("{name}: {value}"))
-        .collect();
-    let has = |wanted: &str| item.details.iter().any(|(name, _)| name == wanted);
-    if has(STATE) && !has(COMPOSE_PROJECT) {
-        facts.push(format!("{COMPOSE_PROJECT}: none"));
-    }
-    facts
 }

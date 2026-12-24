@@ -1,0 +1,30 @@
+ ≈ deepwash 2.0.0-beta.1│ Docker  containers, images and caches    3 items ticked, estimated 1.8 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
+› 2 Docker       ~1.8 GB│ Containers
+  3 Purge               │ [-]     3 MB               shop-api-1          running      not available
+  4 History             │ [x]   2.1 MB      41 days  shop-web-1          stopped             costly
+                        │ Images
+                        │ [x]  ~640 MB               image without a name, 0ld0ld0ld0ld
+                        │ [ ]   ~90 MB               shop/web:1                                data
+                        │ Named volumes
+                        │›[ ]   480 MB               shop_data                                 data
+                        │ Build cache
+                        │ [x]  ~1.2 GB               records unused for 7 days or more
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ shop_data ───────────────────────────────────────────────────────────────
+                        │ volume:shop_data@default
+                        │ 480 MB
+                        │ not ticked: it may hold data that exists nowhere else
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Space tick  Enter review  → details  a all  n none  ? help  q quit

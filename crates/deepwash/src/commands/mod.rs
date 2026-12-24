@@ -8,6 +8,8 @@ mod rights;
 mod start;
 
 pub use config::ConfigReport;
+pub use docker::open_engine_search;
+pub use purge::open_project_search;
 pub use start::start;
 
 #[cfg(test)]

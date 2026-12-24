@@ -1,0 +1,188 @@
+use std::sync::Arc;
+use std::time::Duration;
+
+use deepwash_core::exec::{ApplyEvent, Report};
+use deepwash_core::journal::Outcome;
+use deepwash_core::model::{Size, Ticks};
+use deepwash_core::sanitize::clean_text;
+
+use super::list::{Row, ToolList, put_titles_between};
+use super::message::Approved;
+use super::view::wrap;
+use crate::exit::Failure;
+use crate::out::text::{Painter, describe_stakes, describe_totals, name_outcome};
+use crate::run::{Findings, ItemResult, describe_question, say_what_may_be_unique};
+
+pub const INDENT: usize = 9;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReviewRow {
+    GoesAlong,
+    Title(usize),
+    Item(usize),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResultRow {
+    Item(usize),
+    Reason(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DoneItem {
+    pub id: String,
+    pub position: Option<usize>,
+    pub result: ItemResult,
+}
+
+#[derive(Debug)]
+pub struct Removal {
+    pub approved: Approved,
+    pub totals: Vec<String>,
+    pub warnings: Vec<String>,
+    pub question: Vec<String>,
+    pub review_rows: Vec<ReviewRow>,
+    pub first_row: usize,
+    pub count: usize,
+    pub started_at: Duration,
+    pub last_event_at: Duration,
+    pub is_stopping: bool,
+    pub at_work: Vec<String>,
+    pub done: Vec<DoneItem>,
+    pub freed: Size,
+    pub outcome: Option<Result<Report, Failure>>,
+    pub result_rows: Vec<ResultRow>,
+    width_of_the_rows: usize,
+    holds_data: bool,
+    ticks: Ticks,
+}
+
+impl Removal {
+    pub fn review(list: &ToolList) -> Self {
+        let findings = Arc::clone(&list.findings);
+        let stakes = describe_stakes(&findings, Painter::plain());
+        let totals = describe_totals(&findings, Painter::plain());
+        let is_stake = |line: &&str| stakes.lines().any(|stake| stake == *line);
+        let (warnings, totals): (Vec<&str>, Vec<&str>) = totals.lines().partition(is_stake);
+        let unique = say_what_may_be_unique(&findings);
+        let warnings = unique
+            .into_iter()
+            .chain(warnings.into_iter().map(Into::into));
+        let holds_data = findings.selection.has_data(&findings.plan);
+        Self {
+            totals: totals.into_iter().map(Into::into).collect(),
+            warnings: warnings.collect(),
+            question: ask(&findings, None),
+            review_rows: list_review_rows(&findings, &list.ticks),
+            first_row: 0,
+            count: list.ticks.count(),
+            started_at: Duration::ZERO,
+            last_event_at: Duration::ZERO,
+            is_stopping: false,
+            at_work: Vec::new(),
+            done: Vec::new(),
+            freed: Size::Exact(0),
+            outcome: None,
+            result_rows: Vec::new(),
+            width_of_the_rows: 0,
+            holds_data,
+            ticks: list.ticks.clone(),
+            approved: Approved {
+                tool: list.tool,
+                findings,
+                goes_on_without_journal: false,
+            },
+        }
+    }
+
+    pub fn is_enter_enough(&self) -> bool {
+        !self.holds_data
+    }
+
+    pub fn start(&mut self, now: Duration) {
+        self.first_row = 0;
+        self.started_at = now;
+        self.last_event_at = now;
+        self.is_stopping = false;
+    }
+
+    pub fn ask_again_without_journal(&mut self, problem: String) {
+        self.question = ask(&self.approved.findings, Some(&problem));
+        self.approved.goes_on_without_journal = true;
+        self.first_row = 0;
+    }
+
+    pub fn follow(&mut self, event: ApplyEvent, now: Duration) {
+        self.last_event_at = now;
+        match event {
+            ApplyEvent::Started(id) => self.at_work.push(id),
+            ApplyEvent::Finished { id, outcome, freed } => {
+                self.at_work.retain(|started| *started != id);
+                self.freed = self.freed + freed;
+                self.done.push(DoneItem {
+                    position: self.ticks.find(&id),
+                    id,
+                    result: ItemResult { outcome, freed },
+                });
+            }
+        }
+    }
+
+    pub fn finish(&mut self, outcome: Result<Report, Failure>) {
+        self.first_row = 0;
+        self.at_work.clear();
+        self.done.sort_by_key(|done| match done.result.outcome {
+            Outcome::Failed(_) => 0,
+            Outcome::Skipped(_) => 1,
+            Outcome::Removed | Outcome::Trashed => 2,
+        });
+        self.outcome = Some(outcome);
+    }
+
+    pub fn lay_out(&mut self, width: usize) {
+        if self.outcome.is_none() || self.width_of_the_rows == width {
+            return;
+        }
+        self.width_of_the_rows = width;
+        self.result_rows.clear();
+        for (index, done) in self.done.iter().enumerate() {
+            self.result_rows.push(ResultRow::Item(index));
+            let (_, reason) = name_outcome(&done.result.outcome);
+            let reason = reason.map(|reason| clean_text(reason.as_ref()));
+            let lines = reason.map(|reason| wrap(&reason, width.saturating_sub(INDENT + 1)));
+            let lines = lines.into_iter().flatten();
+            self.result_rows.extend(lines.map(ResultRow::Reason));
+        }
+    }
+
+    pub fn find_label<'removal>(&'removal self, id: &'removal str) -> &'removal str {
+        let position = self.ticks.find(id);
+        let item = position.and_then(|position| self.approved.findings.plan.items.get(position));
+        item.map_or(id, |item| &item.label)
+    }
+}
+
+fn ask(findings: &Findings, journal_problem: Option<&str>) -> Vec<String> {
+    let question = describe_question(findings, journal_problem, Painter::plain());
+    question.lines().map(Into::into).collect()
+}
+
+fn list_review_rows(findings: &Findings, ticks: &Ticks) -> Vec<ReviewRow> {
+    let plan = &findings.plan;
+    let ticked = (0..plan.items.len()).filter(|position| ticks.holds(*position));
+    let (along, alone): (Vec<usize>, Vec<usize>) =
+        ticked.partition(|position| ticks.goes_with_another(*position));
+    let group = |positions: &[usize]| {
+        let rows = put_titles_between(plan, positions).into_iter();
+        rows.map(|row| match row {
+            Row::Title(position) => ReviewRow::Title(position),
+            Row::Item(position) => ReviewRow::Item(position),
+        })
+    };
+    let mut rows: Vec<ReviewRow> = group(&alone).collect();
+    if !along.is_empty() {
+        rows.push(ReviewRow::GoesAlong);
+        rows.extend(group(&along));
+    }
+    rows
+}

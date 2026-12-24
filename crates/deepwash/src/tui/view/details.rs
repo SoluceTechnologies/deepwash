@@ -1,0 +1,71 @@
+use deepwash_core::model::SelectionError;
+use deepwash_core::sanitize::clean_text;
+use ratatui::layout::Rect;
+use ratatui::style::Style;
+use ratatui::text::Line;
+
+use super::item_row::say_item_age;
+use super::page::{Page, wrap_styled};
+use crate::out::text::{explain_mark, list_facts, say_size_of};
+use crate::tui::app::App;
+use crate::tui::text;
+
+pub fn draw(app: &App, page: &mut Page, area: Rect) {
+    let list = app.find_list();
+    let item = list.and_then(|list| list.find_item_at_cursor());
+    let label = item.map_or(String::new(), |(_, item)| clean_text(item.label.as_ref()));
+    page.put_titled_rule(area, 0, &label);
+    let inside = Rect {
+        y: area.y + 1,
+        height: area.height - 1,
+        ..area
+    };
+    let lines = describe_item_at_cursor(app, area.width.into());
+    let height = usize::from(inside.height);
+    let is_cut = lines.len() > height;
+    page.put_all(inside, lines);
+    if is_cut {
+        let right = app.theme.symbols.right;
+        let more = format!(" {} {right} ", text::MORE_WITH);
+        page.put_right(area, 0, &Line::styled(more, app.theme.palette.accent));
+    }
+}
+
+pub fn describe_item_at_cursor(app: &App, width: usize) -> Vec<Line<'static>> {
+    let found = app
+        .find_list()
+        .and_then(|list| Some((list, list.find_item_at_cursor()?)));
+    let Some((list, (position, item))) = found else {
+        return Vec::new();
+    };
+    let palette = &app.theme.palette;
+    let findings = &list.findings;
+    let is_ticked = list.ticks.holds(position);
+    let refusal = list
+        .ticks
+        .explain_refusal(&findings.plan, &findings.selection, position);
+    let refusal = refusal.filter(|refusal| {
+        !matches!(
+            refusal,
+            SelectionError::Unavailable { .. } | SelectionError::Blocked { .. }
+        )
+    });
+    let age = say_item_age(app, item, findings);
+    let age = (!age.is_empty()).then(|| format!("{}: {age}", text::LAST_USE));
+    let size = say_size_of(item);
+    let size = (!size.is_empty()).then_some(size);
+    let facts = size.into_iter().chain(age);
+    let facts: Vec<String> = facts.chain(list_facts(item)).collect();
+    let plain = Style::new();
+    let sentences = [(item.id.clone(), plain), (facts.join("; "), palette.faint)]
+        .into_iter()
+        .chain(refusal.map(|refusal| (refusal.to_string(), palette.danger)))
+        .chain(
+            explain_mark(item, is_ticked)
+                .into_iter()
+                .map(|reason| (reason, plain)),
+        );
+    sentences
+        .flat_map(|(sentence, style)| wrap_styled(&clean_text(sentence.as_ref()), width, style))
+        .collect()
+}

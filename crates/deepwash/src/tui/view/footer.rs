@@ -1,0 +1,114 @@
+use ratatui::text::{Line, Span};
+
+use crate::tui::app::{App, Focus, OverlayKind};
+use crate::tui::list::Phase;
+use crate::tui::message::Stage;
+
+type Hint = (&'static str, &'static str);
+
+const HELP: Hint = ("?", "help");
+const QUIT: Hint = ("q", "quit");
+const SPACE_BETWEEN_HINTS: usize = 2;
+
+pub fn write_footer(app: &App, width: usize) -> Line<'static> {
+    let (first, always) = list_hints(app);
+    let measure = |(key, label): &Hint| key.chars().count() + label.len() + 1 + SPACE_BETWEEN_HINTS;
+    let mut room = width.saturating_sub(1 + always.iter().map(measure).sum::<usize>());
+    let mut shown: Vec<Hint> = Vec::new();
+    for hint in first {
+        let needed = measure(&hint);
+        if needed > room {
+            break;
+        }
+        room -= needed;
+        shown.push(hint);
+    }
+    let mut spans = vec![Span::raw(" ")];
+    for (key, label) in shown.into_iter().chain(always) {
+        spans.push(Span::styled(key, app.theme.palette.title));
+        spans.push(Span::raw(format!(
+            " {label}{}",
+            " ".repeat(SPACE_BETWEEN_HINTS)
+        )));
+    }
+    Line::from(spans)
+}
+
+fn list_hints(app: &App) -> (Vec<Hint>, Vec<Hint>) {
+    let symbols = &app.theme.symbols;
+    let scroll = (symbols.up_and_down, "scroll");
+    let shows_help = app
+        .overlay
+        .is_some_and(|overlay| overlay.kind == OverlayKind::Help);
+    if app.overlay.is_some() {
+        let always = if shows_help {
+            vec![QUIT]
+        } else {
+            vec![HELP, QUIT]
+        };
+        return (vec![("Esc", "close"), scroll], always);
+    }
+    match app.stage {
+        Stage::List => (list_hints_of_the_list(app), vec![HELP, QUIT]),
+        Stage::Review => (
+            vec![("Enter", "go on"), ("Esc", "back"), scroll],
+            vec![HELP, QUIT],
+        ),
+        Stage::Confirm => {
+            let removal = app.removal.as_ref();
+            let is_enter_enough = removal.is_some_and(|removal| removal.is_enter_enough());
+            let key = if is_enter_enough { "Enter" } else { "y" };
+            (
+                vec![(key, "remove"), ("Esc", "back"), scroll],
+                vec![HELP, QUIT],
+            )
+        }
+        Stage::Progress => {
+            let removal = app.removal.as_ref();
+            if removal.is_some_and(|removal| removal.is_stopping) {
+                (vec![], vec![("Ctrl-C", "leave at once")])
+            } else {
+                (vec![scroll], vec![("Esc", "stop after the current items")])
+            }
+        }
+        Stage::Result => (
+            vec![("Enter", "back to the list, scanned again"), scroll],
+            vec![HELP, QUIT],
+        ),
+    }
+}
+
+fn list_hints_of_the_list(app: &App) -> Vec<Hint> {
+    if app.focus == Focus::Sidebar {
+        return vec![
+            ("Enter", "open"),
+            (app.theme.symbols.up_and_down, "choose"),
+            ("Tab", "back"),
+        ];
+    }
+    let Some(list) = app.find_list() else {
+        return vec![("2", "Docker"), ("3", "Purge")];
+    };
+    if list.view.is_typing_filter {
+        return vec![("Enter", "keep the filter"), ("Esc", "clear it")];
+    }
+    match list.phase {
+        Phase::Ready => {}
+        Phase::Scanning { .. } => return vec![(app.theme.symbols.up_and_down, "move")],
+        Phase::NotStarted | Phase::Failed(_) => return vec![("r", "scan again")],
+    }
+    if list.findings.plan.items.is_empty() {
+        return vec![("r", "scan again")];
+    }
+    vec![
+        ("Space", "tick"),
+        ("Enter", "review"),
+        (app.theme.symbols.right, "details"),
+        ("a", "all"),
+        ("n", "none"),
+        ("/", "filter"),
+        ("s", "sort"),
+        ("K", "keep"),
+        ("r", "scan again"),
+    ]
+}

@@ -1,0 +1,106 @@
+use std::any::Any;
+use std::io::{self, Write};
+use std::process;
+use std::sync::mpsc::Receiver;
+use std::time::{Duration, Instant};
+
+use super::news::News;
+use super::panics::panic_when_a_test_asks;
+use super::screen::LiveScreen;
+use super::signals::{CODE_AFTER_SIGTERM, Signals};
+use super::workshop::Workshop;
+use crate::exit::Exit;
+use crate::tui::app::App;
+use crate::tui::message::{Effect, Msg};
+use crate::tui::text;
+
+const TIME_BETWEEN_FRAMES: Duration = Duration::from_micros(16_667);
+const TIME_BETWEEN_TICKS: Duration = Duration::from_millis(60);
+
+pub enum Ending {
+    Quit,
+    Panicked(Box<dyn Any + Send>),
+}
+
+pub struct Running<'run> {
+    pub app: &'run mut App,
+    pub screen: &'run mut LiveScreen,
+    pub workshop: &'run mut Workshop,
+    pub news: &'run Receiver<News>,
+    pub signals: &'run Signals,
+}
+
+impl Running<'_> {
+    pub fn run(mut self) -> io::Result<Ending> {
+        let started = Instant::now();
+        let (width, height) = self.screen.measure()?;
+        self.app.update(Msg::Resize(width, height));
+        let first_effects = self.app.open();
+        self.perform(first_effects)?;
+        let mut last_drawn: Option<Instant> = None;
+        let mut must_draw = false;
+        loop {
+            must_draw |= self.app.take_need_for_drawing();
+            let since_last = last_drawn.map_or(TIME_BETWEEN_FRAMES, |drawn| drawn.elapsed());
+            let until_next = TIME_BETWEEN_FRAMES.saturating_sub(since_last);
+            if must_draw && until_next.is_zero() {
+                self.screen.draw(self.app)?;
+                last_drawn = Some(Instant::now());
+                must_draw = false;
+                panic_when_a_test_asks("screen");
+            }
+            let wait = if must_draw {
+                until_next
+            } else {
+                TIME_BETWEEN_TICKS
+            };
+            let first = self.news.recv_timeout(wait).ok();
+            let received = Instant::now();
+            for news in first.into_iter().chain(self.news.try_iter()) {
+                if let Some(ending) = self.take(news, started)? {
+                    return Ok(ending);
+                }
+                if received.elapsed() >= TIME_BETWEEN_FRAMES {
+                    break;
+                }
+            }
+            if self.signals.is_asked_to_end() {
+                self.leave(text::ENDED_FROM_OUTSIDE, CODE_AFTER_SIGTERM);
+            }
+            self.app.update(Msg::Tick(started.elapsed()));
+        }
+    }
+
+    fn take(&mut self, news: News, started: Instant) -> io::Result<Option<Ending>> {
+        let msg = match news {
+            News::Msg(msg) => msg,
+            News::InputLost(error) => return Err(error),
+            News::Panicked(panic) => return Ok(Some(Ending::Panicked(panic))),
+        };
+        self.app.update(Msg::Tick(started.elapsed()));
+        let effects = self.app.update(msg);
+        self.perform(effects)
+    }
+
+    fn perform(&mut self, effects: Vec<Effect>) -> io::Result<Option<Ending>> {
+        for effect in effects {
+            match effect {
+                Effect::StartScan(tool) => self.workshop.start_scan(tool)?,
+                Effect::Apply(approved) => self.workshop.start_removal(approved)?,
+                Effect::CancelApply => self.workshop.cancel_removal(),
+                Effect::Keep(path) => self.workshop.start_keeping(path)?,
+                Effect::LeaveAtOnce => {
+                    self.leave(text::LEFT_AT_ONCE, Exit::Cancelled.code().into());
+                }
+                Effect::Quit => return Ok(Some(Ending::Quit)),
+            }
+        }
+        Ok(None)
+    }
+
+    fn leave(&mut self, farewell: &str, code: i32) -> ! {
+        self.screen.leave();
+        let _ = writeln!(io::stderr(), "{farewell}");
+        process::exit(code);
+    }
+}

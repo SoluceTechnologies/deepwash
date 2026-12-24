@@ -13,15 +13,20 @@ pub struct Stakes {
 
 impl Stakes {
     pub fn read(findings: &Findings) -> Self {
-        let ticked = || findings.iterate_ticked();
-        let is_of = |item: &&Item, wanted| find_kind(item) == Some(wanted);
-        let containers = ticked().filter(|item| is_of(item, DockerKind::Container));
+        let ticked_of = |is_wanted: fn(&Item) -> bool| {
+            let items = findings
+                .plan
+                .items
+                .iter()
+                .filter(move |item| is_wanted(item));
+            items.filter(|item| findings.selection.holds(item))
+        };
+        let containers = ticked_of(|item| find_kind(item) == Some(DockerKind::Container));
+        let volumes = ticked_of(|item| find_kind(item) == Some(DockerKind::Volume));
         Self {
             own_files: containers.map(|item| item.size).reduce(Size::add),
-            running: ticked().filter(|item| runs_now(item)).count(),
-            volumes: ticked()
-                .filter(|item| is_of(item, DockerKind::Volume))
-                .count(),
+            running: ticked_of(runs_now).count(),
+            volumes: volumes.count(),
         }
     }
 }

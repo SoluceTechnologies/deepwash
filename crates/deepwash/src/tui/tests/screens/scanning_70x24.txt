@@ -1,0 +1,24 @@
+ ≈  1 Overview   2 Docker  [3 Purge]  4 History
+ Purge  build output of your projects              ⠋ looking, 4 items
+──────────────────────────────────────────────────────────────────────
+›      1.2 GB  node_modules            /home/zoe/Projects/shop-front
+      unknown  .next                   /home/zoe/Projects/shop-front
+      unknown  target                  /home/zoe/Projects/shop-api
+      unknown  target                  /home/zoe/Projects/old-game
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ ↑↓ move  ? help  q quit

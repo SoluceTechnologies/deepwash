@@ -1,0 +1,169 @@
+use deepwash_core::model::{Item, Risk};
+use deepwash_core::sanitize::clean_text;
+use deepwash_core::units::format_size;
+use ratatui::layout::Rect;
+use ratatui::text::{Line, Span};
+
+use super::fitting::{cut_end, cut_middle, measure};
+use crate::out::text::{Mark, find_short_fact, name_section, say_size_of};
+use crate::out::words::say_age;
+use crate::run::{Age, Findings};
+use crate::tui::app::App;
+use crate::tui::text;
+use crate::tui::theme::Theme;
+
+const WIDTH_OF_A_SIZE: usize = 8;
+const WIDTH_OF_AN_AGE: usize = 11;
+const LEAST_WIDTH_WITH_AN_AGE: usize = 72;
+const LEAST_ROOM_FOR_A_LABEL: usize = 24;
+const LEAST_ROOM_BESIDE: usize = 12;
+
+pub struct ItemRow<'draw> {
+    pub item: &'draw Item,
+    pub findings: &'draw Findings,
+    pub mark: Option<Mark>,
+    pub is_at_cursor: bool,
+    pub names_its_group: bool,
+}
+
+impl ItemRow<'_> {
+    pub fn write(&self, app: &App, area: Rect) -> Line<'static> {
+        let palette = &app.theme.palette;
+        let width = usize::from(area.width);
+        let mut line = LineWriter::new(width);
+        let pointer = if self.is_at_cursor {
+            app.theme.symbols.pointer
+        } else {
+            " "
+        };
+        line.push(Span::styled(pointer, palette.title));
+        line.push(self.write_mark(app));
+        let size = write_short_size(self.item, &app.theme);
+        line.push(Span::styled(
+            format!(" {size:>WIDTH_OF_A_SIZE$}  "),
+            palette.size,
+        ));
+        if width >= LEAST_WIDTH_WITH_AN_AGE {
+            let age = say_item_age(app, self.item, self.findings);
+            line.push(Span::styled(
+                format!("{age:>WIDTH_OF_AN_AGE$}  "),
+                palette.faint,
+            ));
+        }
+        let hint = self.write_hint(app);
+        let room = line.room.saturating_sub(measure(&hint.content) + 2);
+        self.write_name(app, room, &mut line);
+        line.push(Span::raw(
+            " ".repeat(line.room.saturating_sub(measure(&hint.content) + 1)),
+        ));
+        line.push(hint);
+        line.push(Span::raw(" "));
+        let mut spans = line.spans;
+        if self.is_at_cursor {
+            for span in &mut spans {
+                span.style = span.style.patch(palette.cursor);
+            }
+        }
+        Line::from(spans)
+    }
+
+    fn write_mark(&self, app: &App) -> Span<'static> {
+        let palette = &app.theme.palette;
+        match self.mark {
+            None => Span::raw("   "),
+            Some(mark @ Mark::Ticked) => Span::styled(mark.write(), palette.success),
+            Some(mark @ Mark::NotTicked) => Span::raw(mark.write()),
+            Some(mark @ Mark::NotAvailable) => Span::styled(mark.write(), palette.faint),
+        }
+    }
+
+    fn write_hint(&self, app: &App) -> Span<'static> {
+        let palette = &app.theme.palette;
+        if self.mark == Some(Mark::NotAvailable) {
+            return Span::styled(text::NOT_AVAILABLE, palette.faint);
+        }
+        if self.findings.selection.excludes(self.item) {
+            return Span::styled(text::STAYS, palette.accent);
+        }
+        match self.item.risk {
+            Risk::Data => Span::styled(text::MAY_BE_UNIQUE, palette.danger),
+            Risk::Costly => Span::styled(text::COSTLY, palette.size),
+            Risk::Safe => Span::raw(""),
+        }
+    }
+
+    fn write_name(&self, app: &App, room: usize, line: &mut LineWriter) {
+        let label = clean_text(self.item.label.as_ref());
+        let fact = find_short_fact(self.item).map(|fact| clean_text(fact.as_ref()));
+        let beside = if self.names_its_group {
+            let group = self.item.group.as_str();
+            let engine = self.findings.find_only_engine();
+            let group = engine.map_or(group, |engine| name_section(group, engine));
+            Some(clean_text(group.as_ref()))
+        } else {
+            fact
+        };
+        let symbols = &app.theme.symbols;
+        let label_room = room.min(measure(&label));
+        let left = room.saturating_sub(label_room + 2);
+        let least = LEAST_ROOM_FOR_A_LABEL;
+        let (label_room, beside_room) = if self.names_its_group && room > 2 * least && left < least
+        {
+            (room - least - 2, least)
+        } else {
+            (label_room, left)
+        };
+        let label = cut_middle(&label, label_room, symbols);
+        let Some(beside) = beside.filter(|_| beside_room >= LEAST_ROOM_BESIDE) else {
+            line.push(Span::raw(label));
+            return;
+        };
+        let column = line.room * 2 / 5;
+        let gap = column
+            .saturating_sub(measure(&label))
+            .min(beside_room - LEAST_ROOM_BESIDE);
+        let beside = if self.names_its_group {
+            cut_middle(&beside, beside_room - gap, symbols)
+        } else {
+            cut_end(&beside, beside_room - gap, symbols)
+        };
+        line.push(Span::raw(format!("{label}{}  ", " ".repeat(gap))));
+        line.push(Span::styled(beside, app.theme.palette.faint));
+    }
+}
+
+struct LineWriter {
+    room: usize,
+    spans: Vec<Span<'static>>,
+}
+
+impl LineWriter {
+    fn new(room: usize) -> Self {
+        Self {
+            room,
+            spans: Vec::new(),
+        }
+    }
+
+    fn push(&mut self, span: Span<'static>) {
+        self.room = self.room.saturating_sub(span.width());
+        self.spans.push(span);
+    }
+}
+
+pub fn write_short_size(item: &Item, theme: &Theme) -> String {
+    if say_size_of(item).is_empty() {
+        return String::new();
+    }
+    format_size(item.size).replace('≥', theme.symbols.at_least)
+}
+
+pub fn say_item_age(app: &App, item: &Item, findings: &Findings) -> String {
+    if findings.engines.is_empty() {
+        return say_age(item.last_used, app.tell_time());
+    }
+    match Age::read(item, &findings.engines) {
+        Age::Known { last_used, now } => say_age(Some(last_used), now),
+        Age::Unknown(_) => String::new(),
+    }
+}
