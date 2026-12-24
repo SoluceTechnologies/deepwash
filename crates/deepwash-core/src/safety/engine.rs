@@ -9,6 +9,7 @@ pub enum LiveState {
     BeingRemoved,
     Listed(InUse),
     Unclear,
+    NoLongerListed,
     Gone,
     NotApplicable,
 }
@@ -60,9 +61,14 @@ fn check_container(
     match (live, consent) {
         (LiveState::Gone, _) => Err(Refusal::EngineObjectGone { label }),
         (LiveState::BeingRemoved, _) => Err(Refusal::BeingRemoved { label }),
-        (LiveState::Listed(_) | LiveState::Unclear | LiveState::NotApplicable, _) | (_, None) => {
-            Err(Refusal::UnexpectedState { label })
-        }
+        (
+            LiveState::Listed(_)
+            | LiveState::Unclear
+            | LiveState::NoLongerListed
+            | LiveState::NotApplicable,
+            _,
+        )
+        | (_, None) => Err(Refusal::UnexpectedState { label }),
         (LiveState::Running, Some(ContainerConsent::EvenRunning)) => Ok(MayForce::Yes),
         (LiveState::Running, Some(ContainerConsent::OnlyStopped(_))) => {
             Err(Refusal::Running { label })
@@ -86,6 +92,7 @@ fn check_used_object(shown: InUse, live: LiveState, label: String) -> Result<May
         LiveState::Listed(current) if current > shown => Err(Refusal::UseUnclear { label }),
         LiveState::Listed(_) => Ok(MayForce::No),
         LiveState::Gone => Err(Refusal::EngineObjectGone { label }),
+        LiveState::NoLongerListed => Err(Refusal::NoLongerListed { label }),
         _ => Err(Refusal::UnexpectedState { label }),
     }
 }

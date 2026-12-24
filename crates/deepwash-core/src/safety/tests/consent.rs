@@ -12,7 +12,7 @@ const UNDATED: LastRun = LastRun::Ended {
     started: Some(UNIX_EPOCH),
     finished: None,
 };
-pub const EVERY_STATE: [LiveState; 12] = [
+pub const EVERY_STATE: [LiveState; 13] = [
     LiveState::Stopped(SHOWN_RUN),
     LiveState::Stopped(RAN_LATER),
     LiveState::Stopped(UNDATED),
@@ -23,6 +23,7 @@ pub const EVERY_STATE: [LiveState; 12] = [
     LiveState::Listed(InUse::Unknown),
     LiveState::Listed(InUse::Yes),
     LiveState::Unclear,
+    LiveState::NoLongerListed,
     LiveState::Gone,
     LiveState::NotApplicable,
 ];
@@ -101,6 +102,7 @@ fn a_consent_to_a_running_container_does_not_cover_an_unclear_state() {
         LiveState::BeingRemoved,
         LiveState::Listed(InUse::No),
         LiveState::Unclear,
+        LiveState::NoLongerListed,
         LiveState::Gone,
         LiveState::NotApplicable,
     ] {

@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 38;
+const VARIANTS: usize = 39;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -29,6 +29,7 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         Refusal::UnlistedLink { .. }
         | Refusal::NotAFolder { .. }
         | Refusal::EngineObjectReplaced { .. }
+        | Refusal::NoLongerListed { .. }
         | Refusal::UnexpectedState { .. }
         | Refusal::RanSinceTheScan { .. }
         | Refusal::UseUnclear { .. }
@@ -167,6 +168,7 @@ fn list_refusals_about_a_label() -> Vec<Refusal> {
         Refusal::InUse { label: label() },
         Refusal::UseUnclear { label: label() },
         Refusal::EngineObjectGone { label: label() },
+        Refusal::NoLongerListed { label: label() },
         Refusal::EngineObjectReplaced { label: label() },
         Refusal::UnexpectedState { label: label() },
         Refusal::CacheAgeUnknown { label: label() },

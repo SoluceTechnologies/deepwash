@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use super::fake_engine::{FakeEngine, describe_object, list_objects};
+use super::fake_engine::{FakeEngine, TAGGED_IMAGE, describe_object, list_objects};
 use super::fixtures::Workshop;
 use crate::exec::EngineError;
 use crate::exec::apply::live_states::LiveStates;
@@ -47,15 +47,16 @@ fn a_doubt_that_was_shown_does_not_keep_the_object() {
 
 #[test]
 fn an_object_that_the_engine_does_not_list_any_more_stays() {
-    for kind in USED_OBJECTS {
+    for (kind, expected) in [
+        (DockerKind::Image, "or something was built on it since"),
+        (DockerKind::Network, "no longer exists"),
+        (DockerKind::Volume, "no longer exists"),
+    ] {
         let workshop = list_objects(&[(kind, "sha256:1")]);
         let engine = find_a_use("sha256:1", None);
         let applied = workshop.apply_with_engine(&engine);
-        assert!(
-            applied
-                .explain_skip("sha256:1")
-                .contains("no longer exists")
-        );
+        let reason = applied.explain_skip("sha256:1");
+        assert!(reason.contains(expected), "{reason}");
         assert!(engine.list_removals().is_empty());
     }
 }
@@ -72,6 +73,32 @@ fn the_uses_are_asked_once_after_the_containers_and_before_everything_else() {
     workshop.apply_with_engine(&engine);
     let calls = engine.list_calls();
     assert_eq!(calls[..3], ["state web", "container web", "uses"]);
+    assert_eq!(calls.iter().filter(|call| *call == "uses").count(), 1);
+}
+
+#[test]
+fn an_image_with_several_names_keeps_them_all_when_it_found_a_user_meanwhile() {
+    let mut workshop = list_objects(&[(DockerKind::Image, "sha256:0")]);
+    let names = ["app:1", "app:2"];
+    workshop.add_item(describe_object(DockerKind::Image, TAGGED_IMAGE, &names));
+    let engine = FakeEngine {
+        new_uses: HashMap::from([(TAGGED_IMAGE.into(), InUse::Yes)]),
+        ..FakeEngine::default()
+    };
+    let applied = workshop.apply_with_engine(&engine);
+    let reason = applied.explain_skip(TAGGED_IMAGE);
+    assert!(reason.contains("something uses"), "{reason}");
+    assert_eq!(engine.list_removals(), ["image sha256:0"]);
+}
+
+#[test]
+fn an_image_with_one_name_does_not_ask_for_the_uses_again() {
+    let mut workshop = list_objects(&[(DockerKind::Image, "sha256:0")]);
+    workshop.add_item(describe_object(DockerKind::Image, TAGGED_IMAGE, &["app:1"]));
+    let engine = FakeEngine::default();
+    let applied = workshop.apply_with_engine(&engine);
+    assert_eq!(applied.report.removed, 2);
+    let calls = engine.list_calls();
     assert_eq!(calls.iter().filter(|call| *call == "uses").count(), 1);
 }
 

@@ -12,7 +12,8 @@ pub struct LiveStates {
 
 impl LiveStates {
     pub fn prepare(&mut self, engine: &dyn EngineOps, target: &Target, cancel: &CancelToken) {
-        if self.uses.is_some() || !is_used_by_containers(engine, target) {
+        let is_known = self.uses.is_some() && !loses_names_one_by_one(target);
+        if is_known || !is_used_by_containers(engine, target) {
             return;
         }
         let read = || engine.read_uses(cancel).map_err(explain);
@@ -38,10 +39,18 @@ impl LiveStates {
             Some(Err(failure)) => Err(failure.clone()),
             Some(Ok(uses)) => {
                 let in_use = uses.get(&(kind, id.to_string()));
-                Ok(in_use.map_or(LiveState::Gone, |in_use| LiveState::Listed(*in_use)))
+                Ok(match in_use {
+                    Some(in_use) => LiveState::Listed(*in_use),
+                    None if kind == DockerKind::Image => LiveState::NoLongerListed,
+                    None => LiveState::Gone,
+                })
             }
         }
     }
+}
+
+fn loses_names_one_by_one(target: &Target) -> bool {
+    matches!(target, Target::Docker { refs, .. } if refs.len() > 1)
 }
 
 fn is_used_by_containers(connected: &dyn EngineOps, target: &Target) -> bool {

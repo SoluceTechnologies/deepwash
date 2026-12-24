@@ -32,6 +32,7 @@ pub struct FakeEngine {
     pub new_digests: Vec<String>,
     pub creation_of_volume: HashMap<String, Option<String>>,
     pub uses: HashMap<String, Option<InUse>>,
+    pub new_uses: HashMap<String, InUse>,
     pub uses_failure: Option<EngineError>,
     pub cancels_at_the_uses: Option<CancelToken>,
     pub listed: RefCell<CurrentUses>,
@@ -65,6 +66,14 @@ impl FakeEngine {
             Some(((kind, id), in_use))
         };
         *self.listed.borrow_mut() = targets.filter_map(find_use).collect();
+    }
+
+    fn list_new_uses(&self) -> CurrentUses {
+        let mut listed = self.listed.borrow().clone();
+        for ((_, id), in_use) in &mut listed {
+            *in_use = self.new_uses.get(id).copied().unwrap_or(*in_use);
+        }
+        listed
     }
 
     pub fn list_calls(&self) -> Vec<String> {
@@ -104,12 +113,14 @@ impl EngineOps for FakeEngine {
     }
 
     fn read_uses(&self, _cancel: &CancelToken) -> Result<CurrentUses, EngineError> {
+        let was_asked_before = self.calls.borrow().iter().any(|call| call == "uses");
         self.calls.borrow_mut().push("uses".into());
         if let Some(cancel) = &self.cancels_at_the_uses {
             cancel.cancel();
         }
         match &self.uses_failure {
             Some(failure) => Err(failure.clone()),
+            None if was_asked_before => Ok(self.list_new_uses()),
             None => Ok(self.listed.borrow().clone()),
         }
     }

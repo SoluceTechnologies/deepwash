@@ -147,6 +147,11 @@ pub enum Refusal {
     #[error("'{}' no longer exists in the container engine", clean(.label))]
     EngineObjectGone { label: String },
     #[error(
+        "the container engine does not list '{}' any more: it is gone, or something was built on it since. Scan again",
+        clean(.label)
+    )]
+    NoLongerListed { label: String },
+    #[error(
         "'{}' is no longer what the scan found in the container engine. Scan again",
         clean(.label)
     )]
