@@ -33,6 +33,30 @@ pub enum ContainerState {
     Unknown,
 }
 
+impl ContainerState {
+    pub fn has_ended(self) -> bool {
+        matches!(self, Self::Exited | Self::Dead)
+    }
+
+    pub fn choose_the_one_that_protects(self, other: Self) -> Self {
+        if other.rank_protection() > self.rank_protection() {
+            other
+        } else {
+            self
+        }
+    }
+
+    fn rank_protection(self) -> u8 {
+        match self {
+            Self::Exited => 0,
+            Self::Created => 1,
+            Self::Dead => 2,
+            Self::Unknown => 3,
+            Self::Running | Self::Paused | Self::Restarting | Self::Removing => 4,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContainerInfo {
     pub id: String,

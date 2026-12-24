@@ -1,4 +1,4 @@
-use super::facts::{ContainerInfo, ContainerState};
+use super::facts::ContainerInfo;
 use crate::model::Size;
 
 const NO_SIZE_OR_DATE: &str = "do not give their size or exit date";
@@ -23,9 +23,6 @@ fn describe(containers: usize, finding: &str) -> Option<String> {
 }
 
 fn misses_its_size_or_exit_date(container: &ContainerInfo) -> bool {
-    let has_ended = matches!(
-        container.state,
-        ContainerState::Exited | ContainerState::Dead
-    );
+    let has_ended = container.state.has_ended();
     container.writable_bytes == Size::Unknown || (has_ended && container.finished_at.is_none())
 }

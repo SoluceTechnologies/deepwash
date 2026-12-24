@@ -26,7 +26,7 @@ impl Engine {
             let found_again = present.remove(&container.info.id);
             let is_gone = found_again.is_none() && !was_found;
             if let Some(again) = found_again {
-                container.uses.unite(again.uses);
+                container.unite(again);
             }
             if !is_gone {
                 containers.push(container);

@@ -57,10 +57,9 @@ impl Described {
         let info = &mut self.info;
         let found = answer.state.unwrap_or_default();
         let state = found.status.as_ref();
-        info.state = state.map_or(ContainerState::Unknown, |state| read_state(state.as_ref()));
-        let has_ended = matches!(info.state, ContainerState::Exited | ContainerState::Dead);
-        let ended = found.finished_at.filter(|_| has_ended);
-        info.finished_at = ended.and_then(|date| read_date(&date).ok().flatten());
+        let state = state.map_or(ContainerState::Unknown, |state| read_state(state.as_ref()));
+        let finished_at = found.finished_at;
+        info.finished_at = finished_at.and_then(|date| read_date(&date).ok().flatten());
         info.writable_bytes = read_size(answer.size_rw);
         if let Some(name) = keep_filled(answer.name) {
             info.name = remove_slash(&name);
@@ -71,10 +70,22 @@ impl Described {
         }
         let networks = answer.network_settings.and_then(|found| found.networks);
         let asked = answer.host_config.unwrap_or_default();
+        self.add_state(state);
         read_own_image(&mut self.uses, image_id);
         read_mounts(&mut self.uses, answer.mounts, kind);
         read_asked_mounts(&mut self.uses, asked.mounts);
         read_networks(&mut self.uses, networks, asked.network_mode);
+    }
+
+    pub fn unite(&mut self, again: Self) {
+        self.uses.unite(again.uses);
+        self.add_state(again.info.state);
+    }
+
+    fn add_state(&mut self, state: ContainerState) {
+        let info = &mut self.info;
+        info.state = info.state.choose_the_one_that_protects(state);
+        info.finished_at = info.finished_at.filter(|_| info.state.has_ended());
     }
 }
 
