@@ -43,6 +43,7 @@ fn a_preview_offers_nothing_of_an_engine_that_is_too_old() {
         assert!(!shown.results.contains("[x]  "), "{}", shown.results);
         assert!(!shown.results.contains("Use --apply"), "{}", shown.results);
         assert!(shown.results.contains(TOO_OLD), "{}", shown.results);
+        assert!(!shown.results.contains("--select"), "{}", shown.results);
     }
     let shown = engines.talk(&["--json"], None).unwrap().results;
     let document: Value = serde_json::from_str(&shown).unwrap();
@@ -52,4 +53,26 @@ fn a_preview_offers_nothing_of_an_engine_that_is_too_old() {
         let reason = item["reason"].as_str().unwrap();
         assert!(reason.contains(TOO_OLD), "{reason}");
     }
+}
+
+#[test]
+fn a_preview_of_everything_warns_once_about_an_engine_that_is_too_old() {
+    let name = "commands::tests::unusable_engines::a_preview_of_everything_warns_once_about_an_engine_that_is_too_old";
+    if find_made_up_home_for_engines(name).is_none() {
+        return;
+    }
+    let engines = TwoEngines::start();
+    engines.first.describe_version("1.40");
+    let shown = engines.talk_to_the_first(&["--all"]).unwrap();
+    assert_eq!(shown.exit, Exit::Success, "{}", shown.messages);
+    assert!(
+        !shown.messages.contains("is not ticked"),
+        "{}",
+        shown.messages
+    );
+    assert!(!shown.results.contains("--exclude"), "{}", shown.results);
+    let document = engines.talk_to_the_first(&["--all", "--json"]).unwrap();
+    let document: Value = serde_json::from_str(&document.results).unwrap();
+    assert_eq!(document["errors"], json!([]));
+    assert_eq!(document["totals"]["ticked"], 0);
 }

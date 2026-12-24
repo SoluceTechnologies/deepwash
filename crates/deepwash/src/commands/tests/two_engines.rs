@@ -59,25 +59,13 @@ impl TwoEngines {
         arguments: &[&str],
         read_answer: Option<AnswerReader>,
     ) -> Result<Conversation, Failure> {
-        let cli = Cli::parse_from(["deepwash", "docker"].iter().chain(arguments));
-        let Some(Command::Docker(options)) = &cli.command else {
-            panic!("these tests only run 'docker'");
-        };
-        let (mut results, mut messages) = (Vec::new(), Vec::new());
-        let streams = Streams {
-            results: &mut results,
-            messages: &mut messages,
-            are_results_on_screen: true,
-        };
-        let mut console = open_console(streams, cli.global.json, read_answer);
-        let endpoints = self.list_endpoints();
-        let cancel = CancelToken::new();
-        let exit = clean_engines(endpoints, options, &cli.global, &cancel, &mut console)?;
-        Ok(Conversation {
-            exit,
-            results: String::from_utf8(results).unwrap(),
-            messages: String::from_utf8(messages).unwrap(),
-        })
+        talk_to(self.list_endpoints(), arguments, read_answer)
+    }
+
+    pub fn talk_to_the_first(&self, arguments: &[&str]) -> Result<Conversation, Failure> {
+        let mut endpoints = self.list_endpoints();
+        endpoints.truncate(1);
+        talk_to(endpoints, arguments, None)
     }
 
     pub fn count_changes(&self) -> [usize; 2] {
@@ -95,4 +83,29 @@ impl TwoEngines {
             thread::sleep(PAUSE);
         }
     }
+}
+
+fn talk_to(
+    endpoints: Vec<Endpoint>,
+    arguments: &[&str],
+    read_answer: Option<AnswerReader>,
+) -> Result<Conversation, Failure> {
+    let cli = Cli::parse_from(["deepwash", "docker"].iter().chain(arguments));
+    let Some(Command::Docker(options)) = &cli.command else {
+        panic!("these tests only run 'docker'");
+    };
+    let (mut results, mut messages) = (Vec::new(), Vec::new());
+    let streams = Streams {
+        results: &mut results,
+        messages: &mut messages,
+        are_results_on_screen: true,
+    };
+    let mut console = open_console(streams, cli.global.json, read_answer);
+    let cancel = CancelToken::new();
+    let exit = clean_engines(endpoints, options, &cli.global, &cancel, &mut console)?;
+    Ok(Conversation {
+        exit,
+        results: String::from_utf8(results).unwrap(),
+        messages: String::from_utf8(messages).unwrap(),
+    })
 }

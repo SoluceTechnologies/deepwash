@@ -73,7 +73,12 @@ fn tick_everything_else(plan: &mut Plan, selection: &mut Selection) -> Vec<Refus
             item.details.insert(0, (NOT_TICKED.into(), reason));
         }
     }
-    refused.into_iter().map(report_refusal).collect()
+    let is_unavailable =
+        |error: &SelectionError| matches!(error, SelectionError::Unavailable { .. });
+    let unexpected = refused
+        .into_iter()
+        .filter(|(_, error)| !is_unavailable(error));
+    unexpected.map(report_refusal).collect()
 }
 
 fn report_refusal((id, error): (String, SelectionError)) -> RefusedChoice {

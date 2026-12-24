@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use deepwash_core::model::{Filters, Item, Risk, State};
@@ -60,6 +61,7 @@ fn everything_but_what_is_excluded_is_ticked_and_what_cannot_be_is_reported() {
     let mut findings = Findings::default();
     let mut unavailable = describe_item("unavailable");
     unavailable.state = State::Skipped("it is a doubt".into());
+    let twins = [describe_item("twin"), describe_item("twin")];
     let mut blocked = describe_item("blocked");
     blocked.blocked_by = vec!["excluded".into()];
     let others = ["excluded", "unticked"].map(|name| Item {
@@ -67,7 +69,7 @@ fn everything_but_what_is_excluded_is_ticked_and_what_cannot_be_is_reported() {
         preselected: false,
         ..describe_item(name)
     });
-    findings.plan.items = [vec![unavailable, blocked], others.into()].concat();
+    findings.plan.items = [vec![unavailable, blocked], others.into(), twins.into()].concat();
     let choice = ItemChoice {
         exclude: vec!["excluded".into()],
         ..ItemChoice::default()
@@ -78,8 +80,7 @@ fn everything_but_what_is_excluded_is_ticked_and_what_cannot_be_is_reported() {
         .map(|item| item.id.as_str())
         .collect();
     assert_eq!(ticked, ["unticked"]);
-    let [refused] = findings.refused_choices.as_slice() else {
-        panic!("{:?}", findings.refused_choices);
-    };
-    assert_eq!(refused.id, "unavailable");
+    let refused = findings.refused_choices.iter();
+    let refused: HashSet<&str> = refused.map(|choice| choice.id.as_str()).collect();
+    assert_eq!(refused, HashSet::from(["twin"]));
 }

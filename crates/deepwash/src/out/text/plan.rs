@@ -135,7 +135,8 @@ pub(super) fn describe_totals(findings: &Findings, painter: Painter) -> String {
         text.push_str(&format!("Hidden by the filters: {count}{reasons}\n"));
     }
     text.push_str(&describe_stakes(findings, painter));
-    if !findings.plan.items.is_empty() {
+    let can_choose = findings.engines.is_empty() || !ticked.is_empty() || !unticked.is_empty();
+    if can_choose && !findings.plan.items.is_empty() {
         text.push_str(advise_to_choose(findings));
     }
     text
