@@ -77,7 +77,7 @@ fn describe_run(run: &RunRecord, painter: Painter) -> String {
 }
 
 fn describe_item(item: &ItemRecord, painter: Painter) -> String {
-    let label = Some(item.label.as_str()).filter(|_| item.tool == CONTAINER_TOOL);
+    let label = (item.tool == CONTAINER_TOOL).then_some(item.label.as_str());
     let Some(outcome) = item.outcome.clone() else {
         let word = painter.paint(Colour::Red, "not finished");
         let id = clean_text(item.id.as_ref());
