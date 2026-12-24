@@ -2,6 +2,7 @@ use serde_json::json;
 
 use super::fake_engine::{FakeEngine, Reply};
 use super::fixtures::connect;
+use super::images::describe_image;
 use super::in_use::{describe_container, fill_engine, list_image_uses, read_with_listed};
 use crate::model::CancelToken;
 use crate::providers::docker::{InUse, Snapshot};
@@ -9,9 +10,13 @@ use crate::providers::docker::{InUse, Snapshot};
 const PROGRAM_REPORT: &str = r#"{"Volumes":[],"BuildCache":[]}"#;
 
 fn start_podman() -> FakeEngine {
+    start_podman_version("5.0.0")
+}
+
+fn start_podman_version(version: &str) -> FakeEngine {
     let server = FakeEngine::start("1.41");
     fill_engine(&server);
-    let components = json!([{ "Name": "Podman Engine", "Version": "5.0" }]);
+    let components = json!([{ "Name": "Podman Engine", "Version": version }]);
     server.answer(
         "/version",
         json!({ "ApiVersion": "1.41", "Components": components }),
@@ -52,4 +57,42 @@ fn a_podman_container_without_an_image_leaves_no_doubt() {
     assert_eq!(list_image_uses(&read_podman(&server)), [InUse::Unknown; 2]);
     let snapshot = read_with_listed(&without_image);
     assert_eq!(list_image_uses(&snapshot), [InUse::Unknown; 2]);
+}
+
+#[test]
+fn an_untagged_image_of_an_older_podman_may_be_needed_by_a_manifest_list() {
+    for (version, expected) in [
+        ("4.9.3", InUse::Unknown),
+        ("3.4.4", InUse::Unknown),
+        ("", InUse::Unknown),
+        ("made up", InUse::Unknown),
+        ("5.0.0", InUse::No),
+        ("5.7.0-dev", InUse::No),
+        ("10.0.0", InUse::No),
+    ] {
+        let snapshot = read_podman(&start_podman_version(version));
+        assert_eq!(list_image_uses(&snapshot), [expected; 2], "{version}");
+        let is_explained = snapshot.notes.iter().any(|note| note.contains("manifest"));
+        assert_eq!(is_explained, expected == InUse::Unknown, "{version}");
+    }
+}
+
+#[test]
+fn an_older_podman_leaves_no_doubt_about_an_image_that_has_a_name_or_a_container() {
+    let server = start_podman_version("4.9.3");
+    let mut images = [
+        describe_image("sha256:app", &[], 1, 0),
+        describe_image("sha256:named", &["localhost/tools:1"], 1, 0),
+        describe_image("sha256:counted", &[], 1, 0),
+    ];
+    images[2]["Containers"] = json!(1);
+    server.answer("/images/json", json!(images));
+    server.answer("/containers/json", json!([describe_container(&json!({}))]));
+    server.reply("/containers/one/json", Reply::Json(500, json!({})));
+    let snapshot = read_podman(&server);
+    assert_eq!(
+        list_image_uses(&snapshot),
+        [InUse::Yes, InUse::No, InUse::Yes]
+    );
+    assert!(!snapshot.notes.iter().any(|note| note.contains("manifest")));
 }

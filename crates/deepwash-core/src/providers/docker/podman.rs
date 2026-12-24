@@ -9,6 +9,9 @@ use crate::platform::resolve_path;
 
 const COMPONENT: &str = "Podman Engine";
 const DEFAULT_NETWORK: &str = "podman";
+const FIRST_VERSION_THAT_COUNTS_MANIFEST_LISTS: u32 = 5;
+
+pub const HIDDEN_MANIFEST_LISTS: &str = "This version of Podman does not say whether a manifest list needs an image without a name, so no such image is known to be unused";
 
 pub fn guess_kind(address: &Address) -> EngineKind {
     let place = match address {
@@ -28,12 +31,25 @@ pub fn guess_kind(address: &Address) -> EngineKind {
 }
 
 pub fn read_kind(version: &SystemVersion) -> EngineKind {
-    let components = version.components.iter().flatten();
-    if components.into_iter().any(|part| part.name == COMPONENT) {
+    if find_version_of_podman(version).is_some() {
         Podman
     } else {
         Docker
     }
+}
+
+pub fn hides_manifest_lists(version: &SystemVersion) -> bool {
+    find_version_of_podman(version).is_some_and(|version| {
+        let major = version.split('.').next().unwrap_or_default();
+        let major = major.parse::<u32>();
+        !major.is_ok_and(|major| major >= FIRST_VERSION_THAT_COUNTS_MANIFEST_LISTS)
+    })
+}
+
+fn find_version_of_podman(version: &SystemVersion) -> Option<&str> {
+    let mut components = version.components.iter().flatten();
+    let podman = components.find(|part| part.name == COMPONENT)?;
+    Some(&podman.version)
 }
 
 pub fn has_lasting_identifier(kind: EngineKind) -> bool {

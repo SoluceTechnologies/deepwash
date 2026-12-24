@@ -20,6 +20,7 @@ pub struct Engine {
     pub(in crate::providers::docker) client: Docker,
     pub(in crate::providers::docker) endpoint: Endpoint,
     pub(in crate::providers::docker) limits: TimeLimits,
+    pub(in crate::providers::docker) hides_manifest_lists: bool,
     pub(in crate::providers::docker) ask_program: AskProgram,
     pub(super) identifier: Option<String>,
     runtime: OwnRuntime,
@@ -44,11 +45,12 @@ impl Engine {
         let opening = async {
             let client = client.negotiate_version().await?;
             let version = client.version().await?;
-            Ok((client, podman::read_kind(&version)))
+            Ok((client, version))
         };
-        let (client, kind) = runtime.wait_for(limits.opening, cancel, async {
+        let (client, version) = runtime.wait_for(limits.opening, cancel, async {
             opening.await.map_err(|error| explain(&error, host))
         })?;
+        let kind = podman::read_kind(&version);
         let identifier = if podman::has_lasting_identifier(kind) {
             read_identifier_within(&runtime, &client, limits.opening, cancel)?
         } else {
@@ -62,6 +64,7 @@ impl Engine {
             client,
             endpoint,
             limits,
+            hides_manifest_lists: podman::hides_manifest_lists(&version),
             ask_program: ask_docker_program,
             identifier,
             runtime,

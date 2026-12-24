@@ -1,10 +1,10 @@
 use super::disk_usage::VolumeUses;
-use super::facts::{InUse, Snapshot, VolumeInfo};
+use super::facts::{ImageInfo, InUse, Snapshot, VolumeInfo};
 use super::in_use::{mark_images_in_use, mark_networks_in_use, mark_volumes_in_use};
 use super::unknowns::describe_unknowns;
 use crate::exec::EngineError;
 use crate::model::CancelToken;
-use crate::providers::docker::Engine;
+use crate::providers::docker::{Engine, podman};
 
 impl Engine {
     pub fn snapshot(&self, cancel: &CancelToken) -> Result<Snapshot, EngineError> {
@@ -20,6 +20,11 @@ impl Engine {
         mark_volumes_in_use(&mut volumes, &containers);
         mark_networks_in_use(&mut networks, &containers);
         notes.extend(describe_unknowns(&containers, kind));
+        let is_uncertain =
+            |image: &ImageInfo| image.tags.is_empty() && image.in_use == InUse::Unknown;
+        if self.hides_manifest_lists && images.iter().any(is_uncertain) {
+            notes.push(podman::HIDDEN_MANIFEST_LISTS.into());
+        }
         Ok(Snapshot {
             endpoint: self.endpoint.clone(),
             containers,
