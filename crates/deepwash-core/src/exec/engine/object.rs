@@ -44,13 +44,13 @@ pub fn remove_object(
             engine.remove_volume(&cleared).map_err(explain)?;
         }
         DockerKind::BuildCache => {
+            check_still_the_same_engine(engine, cleared.target())?;
             let age = match cache_limit {
                 Some(limit) => count_age(engine, *limit)?,
                 None => None,
             };
             let label = id.clone();
             let unused_for = age.ok_or(Refusal::CacheAgeUnknown { label })?;
-            check_still_the_same_engine(engine, cleared.target())?;
             return Ok(Some(engine.prune_cache(&cleared, unused_for)?));
         }
     }

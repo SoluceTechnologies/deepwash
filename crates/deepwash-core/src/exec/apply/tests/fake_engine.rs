@@ -78,8 +78,14 @@ impl FakeEngine {
         listed
     }
 
-    pub fn list_calls(&self) -> Vec<String> {
+    pub fn list_every_call(&self) -> Vec<String> {
         self.calls.borrow().clone()
+    }
+
+    pub fn list_calls(&self) -> Vec<String> {
+        let mut calls = self.list_every_call();
+        calls.retain(|call| call != "identity");
+        calls
     }
 
     pub fn list_removals(&self) -> Vec<String> {
@@ -101,6 +107,7 @@ impl EngineOps for FakeEngine {
     }
 
     fn read_identity(&self) -> Result<Option<String>, EngineError> {
+        self.calls.borrow_mut().push("identity".into());
         let mut identities = self.identities.borrow_mut();
         Ok(identities.pop().unwrap_or(Some("made-up".into())))
     }

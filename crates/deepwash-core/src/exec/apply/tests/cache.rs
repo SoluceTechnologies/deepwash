@@ -29,10 +29,13 @@ fn each_row_of_the_cache_goes_with_its_own_age_and_the_older_one_first() {
     let engine = FakeEngine::default();
     let applied = workshop.apply_with_engine(&engine);
     assert_eq!(
-        engine.list_calls(),
+        engine.list_every_call(),
         [
+            "identity",
+            "identity",
             "time",
             "cache unused since 1970-01-10 00:00 UTC",
+            "identity",
             "cache every unused record"
         ]
     );
