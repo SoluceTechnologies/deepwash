@@ -62,7 +62,7 @@ fn an_identifier_needs_no_quotes_in_any_shell() {
     let hostile = "a b,c'd\"e$f`g\\h&i|j;k(l)m{n}o*p?q!r~s^t<u>v#w=x%y@z\u{202E}é\n[]";
     let id = identify(DockerKind::Volume, hostile, &describe_endpoint(hostile));
     let is_plain =
-        |character: char| character.is_ascii_alphanumeric() || "-_.+:/@%".contains(character);
+        |character: char| character.is_ascii_alphanumeric() || "-_.+:/@".contains(character);
     assert!(id.chars().all(is_plain), "{id}");
     assert_eq!(id.matches('@').count(), 1);
 }
@@ -73,7 +73,7 @@ fn different_names_never_give_the_same_identifier() {
         identify(DockerKind::Volume, object, &describe_endpoint(engine))
     };
     assert_ne!(identify("a@b", "c"), identify("a", "b@c"));
-    assert_ne!(identify("a b", "c"), identify("a%20b", "c"));
+    assert_ne!(identify("a b", "c"), identify("a+20b", "c"));
 }
 
 #[test]

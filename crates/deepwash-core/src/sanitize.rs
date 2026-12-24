@@ -2,7 +2,8 @@ use std::ffi::OsStr;
 use std::fmt::Write;
 
 const ESCAPE_MARK: char = '%';
-const PLAIN_IN_EVERY_SHELL: &str = "-_.+:/";
+const ESCAPE_MARK_FOR_SHELLS: char = '+';
+const PLAIN_IN_EVERY_SHELL: &str = "-_.:/";
 
 pub fn clean_text(text: &OsStr) -> String {
     text.to_string_lossy()
@@ -22,12 +23,16 @@ pub fn escape_text(text: &OsStr) -> String {
     for chunk in text.as_encoded_bytes().utf8_chunks() {
         for character in chunk.valid().chars() {
             if character == ESCAPE_MARK || is_unsafe_to_display(character) {
-                escape_bytes(character.encode_utf8(&mut [0; 4]).as_bytes(), &mut escaped);
+                escape_bytes(
+                    character.encode_utf8(&mut [0; 4]).as_bytes(),
+                    ESCAPE_MARK,
+                    &mut escaped,
+                );
             } else {
                 escaped.push(character);
             }
         }
-        escape_bytes(chunk.invalid(), &mut escaped);
+        escape_bytes(chunk.invalid(), ESCAPE_MARK, &mut escaped);
     }
     escaped
 }
@@ -38,15 +43,19 @@ pub fn escape_for_shells(text: &str) -> String {
         if character.is_ascii_alphanumeric() || PLAIN_IN_EVERY_SHELL.contains(character) {
             escaped.push(character);
         } else {
-            escape_bytes(character.encode_utf8(&mut [0; 4]).as_bytes(), &mut escaped);
+            escape_bytes(
+                character.encode_utf8(&mut [0; 4]).as_bytes(),
+                ESCAPE_MARK_FOR_SHELLS,
+                &mut escaped,
+            );
         }
     }
     escaped
 }
 
-fn escape_bytes(bytes: &[u8], escaped: &mut String) {
+fn escape_bytes(bytes: &[u8], mark: char, escaped: &mut String) {
     for byte in bytes {
-        let _ = write!(escaped, "{ESCAPE_MARK}{byte:02X}");
+        let _ = write!(escaped, "{mark}{byte:02X}");
     }
 }
 
