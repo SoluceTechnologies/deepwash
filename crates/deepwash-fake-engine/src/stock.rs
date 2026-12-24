@@ -83,12 +83,17 @@ impl Stock {
         for image in &self.images {
             let id = read(image, "Id");
             let tags = image["RepoTags"].as_array().into_iter().flatten();
-            let names = tags.filter_map(Value::as_str).chain([id]);
-            for name in names {
+            let tags: Vec<&str> = tags.filter_map(Value::as_str).collect();
+            for name in tags.iter().copied().chain([id]) {
                 let found = json!({ "Id": id, "RepoTags": image["RepoTags"] });
                 engine.answer(&format!("/images/{name}/json"), found);
-                let deleted = json!([{ "Deleted": id }]);
-                engine.answer(&format!("DELETE /images/{name}"), deleted);
+                let is_a_name_among_others = tags.contains(&name) && tags.last() != Some(&name);
+                let removed = if is_a_name_among_others {
+                    json!([{ "Untagged": name }])
+                } else {
+                    json!([{ "Untagged": name }, { "Deleted": id }])
+                };
+                engine.answer(&format!("DELETE /images/{name}"), removed);
             }
         }
         engine.answer("/volumes", json!({ "Volumes": self.volumes }));

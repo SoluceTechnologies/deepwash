@@ -14,12 +14,12 @@ pub fn remove_image(
     cleared: &Cleared,
     shown: &ShownImage,
 ) -> Result<(), ObjectError> {
-    let last_answer = if shown.references.is_empty() {
+    let answer = if shown.references.is_empty() {
         remove_reference(engine, cleared, shown, shown.id)?
     } else {
-        remove_every_reference(engine, cleared, shown)?
+        remove_references_until_it_is_gone(engine, cleared, shown)?
     };
-    match last_answer {
+    match answer {
         ImageRemoval::WholeImage => Ok(()),
         ImageRemoval::OnlyTheName => Err(ObjectError::OnlyNamesRemoved {
             removed: shown.references.iter().cloned().collect(),
@@ -27,15 +27,14 @@ pub fn remove_image(
     }
 }
 
-fn remove_every_reference(
+fn remove_references_until_it_is_gone(
     engine: &dyn EngineOps,
     cleared: &Cleared,
     shown: &ShownImage,
 ) -> Result<ImageRemoval, ObjectError> {
-    let mut last_answer = ImageRemoval::OnlyTheName;
     for (index, reference) in shown.references.iter().enumerate() {
         let answer = remove_reference(engine, cleared, shown, reference);
-        last_answer = answer.map_err(|cause| {
+        let answer = answer.map_err(|cause| {
             if index == 0 {
                 return cause;
             }
@@ -45,8 +44,11 @@ fn remove_every_reference(
                 cause: Box::new(cause),
             }
         })?;
+        if answer == ImageRemoval::WholeImage {
+            return Ok(answer);
+        }
     }
-    Ok(last_answer)
+    Ok(ImageRemoval::OnlyTheName)
 }
 
 fn remove_reference(

@@ -72,9 +72,14 @@ impl Connected {
                 let route = format!("/images/{name}/json");
                 let found = json!({ "Id": id, "RepoTags": tags });
                 self.server.answer(&route, found);
-                let deleted = json!([{ "Deleted": id }]);
+                let is_a_name_among_others = tags.len() > 1 && tags.last() != Some(name);
+                let removed = if is_a_name_among_others {
+                    json!([{ "Untagged": name }])
+                } else {
+                    json!([{ "Untagged": name }, { "Deleted": id }])
+                };
                 self.server
-                    .answer(&format!("DELETE /images/{name}"), deleted);
+                    .answer(&format!("DELETE /images/{name}"), removed);
             }
         }
         self.server.answer("/images/json", json!(listed));

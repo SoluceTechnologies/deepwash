@@ -44,6 +44,19 @@ fn each_name_is_checked_right_before_its_own_removal() {
 }
 
 #[test]
+fn an_image_that_goes_whole_with_one_name_is_removed_whatever_its_other_names_answer() {
+    let engine = FakeEngine {
+        whole_image_goes_with: Some("app:2".into()),
+        gone: vec!["app:3".into()],
+        ..FakeEngine::default()
+    };
+    let applied = list_tagged_image().apply_with_engine(&engine);
+    assert_eq!(applied.report.removed, 1);
+    assert_eq!(applied.report.freed, Size::Exact(100));
+    assert_eq!(engine.list_removals(), ["image app:1", "image app:2"]);
+}
+
+#[test]
 fn a_name_that_is_gone_skips_the_image() {
     let engine = FakeEngine {
         gone: vec!["app:1".into()],

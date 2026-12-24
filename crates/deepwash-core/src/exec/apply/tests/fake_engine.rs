@@ -27,6 +27,7 @@ pub struct FakeEngine {
     pub gone: Vec<String>,
     pub hides_its_time: bool,
     pub keeps_untagged_images: bool,
+    pub whole_image_goes_with: Option<String>,
     pub image_of_name: HashMap<String, String>,
     pub new_tags: Vec<String>,
     pub new_digests: Vec<String>,
@@ -165,11 +166,14 @@ impl EngineOps for FakeEngine {
 
     fn remove_image_ref(
         &self,
-        _cleared: &Cleared,
+        cleared: &Cleared,
         reference: &str,
     ) -> Result<ImageRemoval, EngineError> {
         self.answer("image", reference)?;
-        if self.keeps_untagged_images {
+        let last_name = self.whole_image_goes_with.as_deref();
+        let last_name = last_name.or_else(|| read_last_reference(cleared));
+        let is_last = last_name.is_none_or(|last| last == reference);
+        if self.keeps_untagged_images || !is_last {
             return Ok(ImageRemoval::OnlyTheName);
         }
         Ok(ImageRemoval::WholeImage)
@@ -200,6 +204,13 @@ fn read_name(cleared: &Cleared) -> &str {
     match cleared.target() {
         Target::Docker { id, .. } => id,
         Target::Path { .. } => panic!("an engine object was expected"),
+    }
+}
+
+fn read_last_reference(cleared: &Cleared) -> Option<&str> {
+    match cleared.target() {
+        Target::Docker { refs, .. } => refs.last().map(String::as_str),
+        Target::Path { .. } => None,
     }
 }
 
