@@ -49,17 +49,12 @@ impl RunningPrograms {
             .processes()
             .iter()
             .filter(|(id, _)| !waiting_for_us.contains(id))
-            .map(|(id, process)| {
-                let mut normalized_places = list_places(process.cwd(), process.exe(), &mut resolve);
-                let real_file = find_real_file(id.as_u32());
-                normalized_places.extend(real_file.as_deref().map(normalize_for_comparison));
-                RunningProgram {
-                    id: id.as_u32(),
-                    parent_id: process.parent().map(Pid::as_u32),
-                    start_time: process.start_time(),
-                    name: clean_text(process.name()),
-                    normalized_places,
-                }
+            .map(|(id, process)| RunningProgram {
+                id: id.as_u32(),
+                parent_id: process.parent().map(Pid::as_u32),
+                start_time: process.start_time(),
+                name: clean_text(process.name()),
+                normalized_places: list_places(process.cwd(), process.exe(), &mut resolve),
             })
             .collect();
         Some(Self {
@@ -121,16 +116,6 @@ impl RunningPrograms {
             })
             .map(|program| program.name.as_str())
     }
-}
-
-#[cfg(target_os = "macos")]
-fn find_real_file(process_id: u32) -> Option<PathBuf> {
-    super::macos::find_program_file(process_id)
-}
-
-#[cfg(not(target_os = "macos"))]
-fn find_real_file(_process_id: u32) -> Option<PathBuf> {
-    None
 }
 
 fn list_with_ancestors(system: &System, id: Pid) -> HashSet<Pid> {
