@@ -12,6 +12,7 @@ use crate::support::{MadeUpHome, report_not_run};
 const DEADLINE: Duration = Duration::from_secs(30);
 pub const PURGE_THAT_TELLS_ITS_NUMBER: &str =
     "sh -c 'echo $$ > \"$PID_FILE\"; exec \"$DEEPWASH\" purge'";
+const LONGEST_LIFE_IN_SECONDS: u32 = 180;
 const PAUSE: Duration = Duration::from_millis(10);
 const LONG_ENOUGH_TO_READ: Duration = Duration::from_millis(1_300);
 const ENTERS_THE_SCREEN: &str = "\u{1b}[?1049h";
@@ -21,6 +22,8 @@ pub struct LiveTerminal {
     program: Child,
     keyboard: ChildStdin,
     pid_file: PathBuf,
+    group_file: PathBuf,
+    has_ended: bool,
     written: Arc<Mutex<Vec<u8>>>,
 }
 
@@ -33,6 +36,7 @@ pub struct Settings<'a> {
     pub size: (usize, usize),
     pub variables: &'a [(&'a str, &'a str)],
     pub is_in_sandbox: bool,
+    pub longest_life_in_seconds: u32,
 }
 
 impl Default for Settings<'_> {
@@ -41,12 +45,17 @@ impl Default for Settings<'_> {
             size: (WIDTH, HEIGHT),
             variables: &[],
             is_in_sandbox: true,
+            longest_life_in_seconds: LONGEST_LIFE_IN_SECONDS,
         }
     }
 }
 
 fn locate_pid_file(home: &MadeUpHome) -> PathBuf {
     home.sandbox.join("pid")
+}
+
+fn locate_group_file(home: &MadeUpHome) -> PathBuf {
+    home.sandbox.join("group")
 }
 
 #[allow(
@@ -64,6 +73,7 @@ fn start(home: &MadeUpHome, script: &str, settings: &Settings) -> Option<Child> 
         .envs(home.list_variables())
         .env("DEEPWASH", env!("CARGO_BIN_EXE_deepwash"))
         .env("PID_FILE", locate_pid_file(home))
+        .env("GROUP_FILE", locate_group_file(home))
         .env("SHELL", "/bin/sh")
         .env("TERM", "xterm-256color")
         .env("LC_ALL", "C.UTF-8")
@@ -88,8 +98,11 @@ impl LiveTerminal {
 
     pub fn open_with(home: &MadeUpHome, command: &str, settings: &Settings) -> Option<Self> {
         let (width, height) = settings.size;
+        let longest_life = settings.longest_life_in_seconds;
         let script = format!(
-            "stty rows {height} cols {width}; before=$(stty -g); {command}; code=$?; \
+            "echo $$ > \"$GROUP_FILE\"; \
+             (sleep {longest_life}; kill -s KILL -- -$$) </dev/null >/dev/null 2>&1 & \
+             stty rows {height} cols {width}; before=$(stty -g); {command}; code=$?; \
              [ \"$before\" = \"$(stty -g)\" ] && echo TERMINAL-AS-BEFORE; exit $code"
         );
         let Some(mut program) = start(home, &script, settings) else {
@@ -110,6 +123,8 @@ impl LiveTerminal {
             program,
             keyboard,
             pid_file: locate_pid_file(home),
+            group_file: locate_group_file(home),
+            has_ended: false,
             written,
         })
     }
@@ -141,17 +156,13 @@ impl LiveTerminal {
         self.type_text(text);
     }
 
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "the test sends signals to the program that it started"
-    )]
     pub fn signal(&self, signal: &str) -> bool {
+        send_signal(signal, &self.read_number())
+    }
+
+    pub fn read_number(&self) -> String {
         let number = fs::read_to_string(&self.pid_file).unwrap();
-        let sent = Command::new("kill")
-            .args([&format!("-{signal}"), number.trim()])
-            .stderr(Stdio::null())
-            .status();
-        sent.unwrap().success()
+        number.trim().into()
     }
 
     pub fn close(&mut self) {
@@ -160,14 +171,7 @@ impl LiveTerminal {
     }
 
     pub fn wait_for_the_end_after_closing(&self) {
-        let started = Instant::now();
-        while self.signal("0") {
-            if started.elapsed() > DEADLINE {
-                self.signal("KILL");
-                panic!("the program goes on without its terminal");
-            }
-            thread::sleep(PAUSE);
-        }
+        wait_until_gone(&self.read_number());
     }
 
     pub fn end(mut self) -> Ended {
@@ -176,18 +180,53 @@ impl LiveTerminal {
             if let Some(status) = self.program.try_wait().unwrap() {
                 break status;
             }
-            if started.elapsed() > DEADLINE {
-                let _ = self.program.kill();
-                panic!("the program does not end:\n{}", self.look());
-            }
+            assert!(
+                started.elapsed() < DEADLINE,
+                "the program does not end:\n{}",
+                self.look()
+            );
             thread::sleep(PAUSE);
         };
+        self.has_ended = true;
         thread::sleep(PAUSE * 10);
         let written = self.written.lock().unwrap();
         Ended {
             code: status.code().unwrap(),
             text: String::from_utf8_lossy(&written).into_owned(),
         }
+    }
+}
+
+impl Drop for LiveTerminal {
+    fn drop(&mut self) {
+        if self.has_ended {
+            return;
+        }
+        if let Ok(group) = fs::read_to_string(&self.group_file) {
+            send_signal("KILL", &format!("-{}", group.trim()));
+        }
+        let _ = self.program.kill();
+        let _ = self.program.wait();
+    }
+}
+
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the test sends signals to the programs that it started"
+)]
+fn send_signal(signal: &str, number: &str) -> bool {
+    let sent = Command::new("kill")
+        .args(["-s", signal, "--", number])
+        .stderr(Stdio::null())
+        .status();
+    sent.is_ok_and(|status| status.success())
+}
+
+pub fn wait_until_gone(number: &str) {
+    let started = Instant::now();
+    while send_signal("0", number) {
+        assert!(started.elapsed() < DEADLINE, "the program is still there");
+        thread::sleep(PAUSE);
     }
 }
 
