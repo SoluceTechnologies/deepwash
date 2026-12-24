@@ -44,6 +44,10 @@ Decisions that shape the code, and why:
 | The journal writes each line at once but never forces it to disk | It survives a crash of the program, not a power cut, and removals stay fast |
 | Threads and channels everywhere; the async runtime stays inside the container provider | The container client needs it, nothing else does |
 | Objects are removed one by one, by identifier | What was previewed is exactly what goes |
+| The container plan is a pure function of the snapshot, the time and the options, in `providers/docker/plan/`. An item is ticked exactly when no reason stands against it, and starts as `Data` until its file lowers the level | A forgotten case stays unticked, and every unticked item can say why |
+| The identifier of a container object is `KIND:OBJECT@ENGINE`, with the whole identifier or name of the object and the name of the engine. Every character that some shell reads is written `%XX` | It is copied to `--select` on three systems, and must differ between engines and kinds. The target keeps the raw names, and the address of the engine |
+| The build cache has two rows at most, `older` and `newer`. The newer one waits for the older one. The older one is not ticked when it holds a record without a proven age | Removing by age takes every older record too, and always the ones that were never used |
+| Build records have no row | `docker buildx history` works on the selected builder, which a setting or a variable can make another one than the engine of `--host`, and its documentation does not tell whether it asks a question. Its plugin may be in the settings folder that Deepwash hides |
 | The age that a row of the build cache stands for is part of its target, and a row without an age is refused | The engine removes cache records by age of last use, so the age is all that says what goes. An age of zero means every unused record |
 | Each name of an image, all its names together, and the creation date of a volume, are asked again right before the removal | A name can point to something newer than the preview. An engine offers no removal that checks this itself, so a very short moment remains |
 | The gate compares loosely to refuse (letter case, links, identity on disk) and exactly to accept (root, sandbox) | Another spelling of a path can only cost a refusal |
@@ -118,6 +122,9 @@ When hesitating between two levels, take the higher one.
 - Hidden folders and installed software are not searched for projects, except the worktrees of coding agents in the places that their documentation gives.
 - Never follow a link. Remove the link itself.
 - Never cross into another filesystem.
+- A container stopped for `stopped_days` or more is `Costly` and ticked: the only exception to "`Costly` is not ticked", decided by the owner. An unknown exit date, state or size of its own files makes it `Data`. A dead container, which the engine could not remove completely, is `Data` too, and one being removed is protected.
+- An object used by a container that is not stopped, or by something that is not in the list, is protected. One used only by containers that may go is blocked by them, and never ticked.
+- With `all`, every item is available and marked, and keeps its reasons and its risk. `Data` is still not preselected: the command names each item to the selection.
 - Running containers, tagged images and volumes are never ticked by default. Removing a container never removes its volumes.
 - A container engine that is not local is refused, scan included, unless the user names it. Local means a Unix socket or a named pipe of this computer: `tcp://127.0.0.1` is not local. Only `--context` and `--host` name an engine; `DOCKER_HOST`, `DOCKER_CONTEXT`, the current context and `--context default` do not. The refusal comes before any connection.
 - What an engine does not say is `None` or `Size::Unknown`, with a note when a whole part is missing, never zero or an empty list. `-1`, an absent field and a count that differs from the list all mean unknown.

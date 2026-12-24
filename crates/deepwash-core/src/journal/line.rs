@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use super::Outcome;
-use crate::model::{DockerKind, Item, Method, Target, Tool};
+use crate::model::{Item, Method, Target, Tool};
 use crate::platform::{RawPath, encode_raw_path};
 
 pub(super) const LINE_VERSION: u32 = 1;
@@ -120,7 +120,7 @@ impl Line {
             } => {
                 self.engine = Some(engine.clone());
                 self.references = refs.iter().cloned().collect();
-                (name_docker_kind(*kind), id.clone(), "remove")
+                (kind.name(), id.clone(), "remove")
             }
         };
         self.kind = kind.to_string();
@@ -149,16 +149,5 @@ fn name_method(method: Method) -> &'static str {
         Method::Delete => "delete",
         Method::EmptyContents => "empty_contents",
         Method::Trash => "trash",
-    }
-}
-
-fn name_docker_kind(kind: DockerKind) -> &'static str {
-    match kind {
-        DockerKind::Container => "container",
-        DockerKind::Image => "image",
-        DockerKind::Network => "network",
-        DockerKind::Volume => "volume",
-        DockerKind::BuildCache => "build_cache",
-        DockerKind::BuildRecords => "build_records",
     }
 }

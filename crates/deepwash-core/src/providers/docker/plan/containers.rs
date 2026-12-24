@@ -1,0 +1,110 @@
+use std::time::SystemTime;
+
+use super::draft::Draft;
+use super::names::{UNKNOWN, write_date};
+use super::reason::Reason;
+use crate::model::{DockerKind, Risk, Size};
+use crate::providers::docker::{ContainerInfo, ContainerState, Snapshot};
+use crate::units::{format_size, has_reached_age};
+
+const SECTION: &str = "Containers";
+const VOLUMES: &str = "Volumes, which stay";
+
+pub fn draft_containers(snapshot: &Snapshot, now: SystemTime, stopped_days: u32) -> Vec<Draft> {
+    let containers = snapshot.containers.iter();
+    containers
+        .map(|container| draft_container(container, now, stopped_days))
+        .collect()
+}
+
+pub fn find_protection(state: ContainerState) -> Option<Reason> {
+    match state {
+        ContainerState::Running => Some(Reason::Running),
+        ContainerState::Paused => Some(Reason::Paused),
+        ContainerState::Restarting => Some(Reason::Restarting),
+        ContainerState::Removing => Some(Reason::BeingRemoved),
+        ContainerState::Created
+        | ContainerState::Exited
+        | ContainerState::Dead
+        | ContainerState::Unknown => None,
+    }
+}
+
+fn draft_container(container: &ContainerInfo, now: SystemTime, stopped_days: u32) -> Draft {
+    let name = container.name.clone();
+    let mut draft = Draft::new(DockerKind::Container, &container.id, SECTION, name);
+    draft.details = list_details(container);
+    draft.size = container.writable_bytes;
+    draft.last_used = container.finished_at;
+    draft.protection = find_protection(container.state);
+    draft.doubts = match container.state {
+        ContainerState::Created => vec![Reason::NeverStarted],
+        ContainerState::Dead => vec![Reason::HalfRemoved],
+        ContainerState::Unknown => vec![Reason::StateUnknown],
+        ContainerState::Exited => list_doubts_from_exit(container, now, stopped_days),
+        ContainerState::Running
+        | ContainerState::Paused
+        | ContainerState::Restarting
+        | ContainerState::Removing => Vec::new(),
+    };
+    if draft.may_be_ticked() {
+        draft.risk = Risk::Costly;
+    }
+    draft
+}
+
+fn list_doubts_from_exit(
+    container: &ContainerInfo,
+    now: SystemTime,
+    stopped_days: u32,
+) -> Vec<Reason> {
+    let from_date = match container.finished_at {
+        None => Some(Reason::ExitDateUnknown),
+        Some(date) if date > now => Some(Reason::ExitDateInTheFuture),
+        Some(date) if !has_reached_age(date, now, stopped_days) => {
+            Some(Reason::StoppedRecently(stopped_days))
+        }
+        Some(_) => None,
+    };
+    let is_size_unknown = container.writable_bytes == Size::Unknown;
+    let from_size = is_size_unknown.then_some(Reason::OwnFilesUnknown);
+    from_date.into_iter().chain(from_size).collect()
+}
+
+fn list_details(container: &ContainerInfo) -> Vec<(&'static str, String)> {
+    let image = container.image.clone();
+    let mut details = vec![
+        ("Name", container.name.clone()),
+        ("State", name_state(container.state).into()),
+        ("Image", image.unwrap_or(UNKNOWN.into())),
+    ];
+    if matches!(
+        container.state,
+        ContainerState::Exited | ContainerState::Dead
+    ) {
+        details.push(("Stopped", write_date(container.finished_at)));
+    }
+    details.push(("Own files", format_size(container.writable_bytes)));
+    if let Some(project) = &container.compose_project {
+        details.push(("Compose project", project.clone()));
+    }
+    match &container.volumes {
+        None => details.push((VOLUMES, UNKNOWN.into())),
+        Some(volumes) if volumes.is_empty() => {}
+        Some(volumes) => details.push((VOLUMES, volumes.join(", "))),
+    }
+    details
+}
+
+fn name_state(state: ContainerState) -> &'static str {
+    match state {
+        ContainerState::Created => "never started",
+        ContainerState::Running => "running",
+        ContainerState::Paused => "paused",
+        ContainerState::Restarting => "restarting",
+        ContainerState::Removing => "being removed",
+        ContainerState::Exited => "stopped",
+        ContainerState::Dead => "partly removed",
+        ContainerState::Unknown => UNKNOWN,
+    }
+}

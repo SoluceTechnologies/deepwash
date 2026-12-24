@@ -1,0 +1,53 @@
+use super::draft::Draft;
+use super::names::write_date;
+use super::reason::Reason;
+use super::users::Users;
+use crate::model::{DockerKind, Risk, Size};
+use crate::providers::docker::{ImageInfo, Snapshot};
+use crate::units::format_size;
+
+const SECTION: &str = "Images";
+const SHOWN_DIGITS: usize = 12;
+
+pub fn draft_images(snapshot: &Snapshot) -> Vec<Draft> {
+    let users = Users::of_images(snapshot);
+    let images = snapshot.images.iter();
+    images.map(|image| draft_image(image, &users)).collect()
+}
+
+fn draft_image(image: &ImageInfo, users: &Users) -> Draft {
+    let mut draft = Draft::new(DockerKind::Image, &image.id, SECTION, write_label(image));
+    draft.references = image.tags.iter().cloned().collect();
+    draft.size = count_own_bytes(image);
+    draft.details = vec![
+        ("Created", write_date(image.created)),
+        ("Whole size", format_size(image.size)),
+        ("Shared with other images", format_size(image.shared)),
+    ];
+    users.judge(&mut draft, image.in_use, &[&image.id]);
+    if !image.tags.is_empty() {
+        draft.doubts.push(Reason::Named);
+    } else if !image.dangling {
+        draft.doubts.push(Reason::NotDangling);
+    }
+    if draft.may_be_ticked() {
+        draft.risk = Risk::Safe;
+    }
+    draft
+}
+
+fn write_label(image: &ImageInfo) -> String {
+    if !image.tags.is_empty() {
+        return image.tags.join(", ");
+    }
+    let (_, digits) = image.id.split_once(':').unwrap_or(("", &image.id));
+    let digits: String = digits.chars().take(SHOWN_DIGITS).collect();
+    format!("image without a name, {digits}")
+}
+
+fn count_own_bytes(image: &ImageInfo) -> Size {
+    let (Size::Exact(whole), Size::Exact(shared)) = (image.size, image.shared) else {
+        return Size::Unknown;
+    };
+    whole.checked_sub(shared).map_or(Size::Unknown, Size::Exact)
+}

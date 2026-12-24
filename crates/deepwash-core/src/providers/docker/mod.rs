@@ -5,6 +5,7 @@ mod endpoint;
 mod engine;
 mod environment;
 mod error;
+pub mod plan;
 mod podman;
 mod resolve;
 mod same_place;

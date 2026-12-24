@@ -26,6 +26,19 @@ pub enum DockerKind {
     BuildRecords,
 }
 
+impl DockerKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Container => "container",
+            Self::Image => "image",
+            Self::Network => "network",
+            Self::Volume => "volume",
+            Self::BuildCache => "build_cache",
+            Self::BuildRecords => "build_records",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
     Path {

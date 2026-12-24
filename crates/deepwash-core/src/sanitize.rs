@@ -2,6 +2,7 @@ use std::ffi::OsStr;
 use std::fmt::Write;
 
 const ESCAPE_MARK: char = '%';
+const PLAIN_IN_EVERY_SHELL: &str = "-_.+:/";
 
 pub fn clean_text(text: &OsStr) -> String {
     text.to_string_lossy()
@@ -27,6 +28,18 @@ pub fn escape_text(text: &OsStr) -> String {
             }
         }
         escape_bytes(chunk.invalid(), &mut escaped);
+    }
+    escaped
+}
+
+pub fn escape_for_shells(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        if character.is_ascii_alphanumeric() || PLAIN_IN_EVERY_SHELL.contains(character) {
+            escaped.push(character);
+        } else {
+            escape_bytes(character.encode_utf8(&mut [0; 4]).as_bytes(), &mut escaped);
+        }
     }
     escaped
 }

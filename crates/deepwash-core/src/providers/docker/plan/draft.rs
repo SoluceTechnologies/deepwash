@@ -1,0 +1,92 @@
+use std::collections::BTreeSet;
+use std::time::{Duration, SystemTime};
+
+use super::identity::{identify, name_group};
+use super::reason::Reason;
+use crate::model::{DockerKind, Item, NOT_TICKED, Risk, Size, State, Target, Tool};
+use crate::providers::docker::Endpoint;
+use crate::sanitize::escape_text;
+
+pub struct Draft {
+    pub kind: DockerKind,
+    pub object: String,
+    pub section: &'static str,
+    pub label: String,
+    pub references: BTreeSet<String>,
+    pub created: Option<String>,
+    pub unused_for: Option<Duration>,
+    pub details: Vec<(&'static str, String)>,
+    pub size: Size,
+    pub risk: Risk,
+    pub last_used: Option<SystemTime>,
+    pub protection: Option<Reason>,
+    pub doubts: Vec<Reason>,
+    pub blockers: Vec<(DockerKind, String)>,
+}
+
+impl Draft {
+    pub fn new(kind: DockerKind, object: &str, section: &'static str, label: String) -> Self {
+        Self {
+            kind,
+            object: object.into(),
+            section,
+            label,
+            references: BTreeSet::new(),
+            created: None,
+            unused_for: None,
+            details: Vec::new(),
+            size: Size::Unknown,
+            risk: Risk::Data,
+            last_used: None,
+            protection: None,
+            doubts: Vec::new(),
+            blockers: Vec::new(),
+        }
+    }
+
+    pub fn may_be_ticked(&self) -> bool {
+        self.protection.is_none() && self.doubts.is_empty()
+    }
+
+    pub fn finish(self, engine: &Endpoint, takes_everything: bool) -> Item {
+        let preselected = takes_everything || self.may_be_ticked();
+        let (state, overruled) = match self.protection {
+            Some(reason) if !takes_everything => {
+                (State::Protected(clean(&reason.to_string())), None)
+            }
+            protection => (State::Available, protection),
+        };
+        let details = self.details.into_iter();
+        let details = details.map(|(name, value)| (name.to_string(), clean(&value)));
+        let reasons = overruled.into_iter().chain(self.doubts);
+        let reasons = reasons.map(|reason| (NOT_TICKED.to_string(), clean(&reason.to_string())));
+        let blockers = self.blockers.iter();
+        Item {
+            id: identify(self.kind, &self.object, engine),
+            tool: Tool::Docker,
+            group: clean(&name_group(self.section, engine)),
+            label: clean(&self.label),
+            details: details.chain(reasons).collect(),
+            size: self.size,
+            risk: self.risk,
+            preselected,
+            state,
+            last_used: self.last_used,
+            blocked_by: blockers
+                .map(|(kind, object)| identify(*kind, object, engine))
+                .collect(),
+            target: Target::Docker {
+                engine: engine.host.clone(),
+                kind: self.kind,
+                id: self.object,
+                refs: self.references,
+                created: self.created,
+                unused_for: self.unused_for,
+            },
+        }
+    }
+}
+
+fn clean(text: &str) -> String {
+    escape_text(text.as_ref())
+}

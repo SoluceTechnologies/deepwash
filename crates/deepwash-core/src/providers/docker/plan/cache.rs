@@ -1,0 +1,105 @@
+use std::ops::Add;
+use std::time::{Duration, SystemTime};
+
+use super::draft::Draft;
+use super::reason::Reason;
+use crate::model::{DockerKind, Risk, Size};
+use crate::providers::docker::CacheInfo;
+use crate::units::{count_days, has_reached_age};
+
+const SECTION: &str = "Build cache";
+const OLDER: &str = "older";
+const NEWER: &str = "newer";
+const EVERY_AGE: Duration = Duration::ZERO;
+const FREES_NOTHING: Size = Size::Exact(0);
+
+pub fn draft_cache(records: &[CacheInfo], now: SystemTime, cache_days: u32) -> Vec<Draft> {
+    let unused = records.iter().filter(|record| !record.in_use);
+    let (gone_with_the_older, newer): (Vec<&CacheInfo>, Vec<&CacheInfo>) =
+        unused.partition(|record| goes_with_the_older(record, now, cache_days));
+    let is_old = |record: &&CacheInfo| is_surely_old(record, now, cache_days);
+    let ageless = gone_with_the_older.iter().filter(|record| !is_old(record));
+    let ageless = ageless.count();
+    if ageless == gone_with_the_older.len() {
+        let every_record = [gone_with_the_older, newer].concat();
+        return draft_newer(&every_record, cache_days).into_iter().collect();
+    }
+    let older = draft_older(&gone_with_the_older, ageless, cache_days);
+    let newer = draft_newer(&newer, cache_days).map(|mut newer| {
+        newer.blockers = vec![(DockerKind::BuildCache, OLDER.into())];
+        newer
+    });
+    [older].into_iter().chain(newer).collect()
+}
+
+fn goes_with_the_older(record: &CacheInfo, now: SystemTime, days: u32) -> bool {
+    let every_age_goes = count_days(days) == EVERY_AGE;
+    let has_reached_the_age = |last_used| has_reached_age(last_used, now, days);
+    every_age_goes || record.last_used.is_none_or(has_reached_the_age)
+}
+
+fn is_surely_old(record: &CacheInfo, now: SystemTime, days: u32) -> bool {
+    find_last_use(record).is_some_and(|last_use| has_reached_age(last_use, now, days))
+}
+
+fn find_last_use(record: &CacheInfo) -> Option<SystemTime> {
+    record.last_used.or(record.created)
+}
+
+fn draft_older(records: &[&CacheInfo], ageless: usize, cache_days: u32) -> Draft {
+    let label = format!("records unused for {cache_days} days or more");
+    let mut draft = draft_row(OLDER, label, records, count_days(cache_days));
+    if ageless > 0 {
+        draft.doubts.push(Reason::HoldsAgelessRecords(ageless));
+    }
+    draft.risk = if draft.may_be_ticked() {
+        Risk::Safe
+    } else {
+        Risk::Costly
+    };
+    draft
+}
+
+fn draft_newer(records: &[&CacheInfo], cache_days: u32) -> Option<Draft> {
+    if records.is_empty() {
+        return None;
+    }
+    let mut draft = draft_row(NEWER, "newer records".into(), records, EVERY_AGE);
+    draft.doubts = vec![Reason::CacheStillUseful(cache_days)];
+    draft.risk = Risk::Costly;
+    Some(draft)
+}
+
+fn draft_row(row: &str, label: String, records: &[&CacheInfo], unused_for: Duration) -> Draft {
+    let mut draft = Draft::new(DockerKind::BuildCache, row, SECTION, label);
+    draft.unused_for = Some(unused_for);
+    draft.size = estimate_what_is_freed(records);
+    draft.last_used = find_newest_use(records);
+    draft.details = vec![("Records", records.len().to_string())];
+    let shared = records.iter().filter(|record| record.shared).count();
+    if shared > 0 {
+        let name = "Records shared with images, which free nothing";
+        draft.details.push((name, shared.to_string()));
+    }
+    draft
+}
+
+fn estimate_what_is_freed(records: &[&CacheInfo]) -> Size {
+    let sizes = records.iter().map(|record| {
+        if record.shared {
+            FREES_NOTHING
+        } else {
+            record.size
+        }
+    });
+    match sizes.reduce(Size::add) {
+        Some(Size::Exact(bytes)) => Size::Estimated(bytes),
+        total => total.unwrap_or(Size::Unknown),
+    }
+}
+
+fn find_newest_use(records: &[&CacheInfo]) -> Option<SystemTime> {
+    let uses: Option<Vec<SystemTime>> =
+        records.iter().map(|record| find_last_use(record)).collect();
+    uses?.into_iter().max()
+}

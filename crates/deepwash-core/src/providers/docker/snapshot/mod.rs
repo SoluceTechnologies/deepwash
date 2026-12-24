@@ -19,5 +19,6 @@ pub use facts::{
     CacheInfo, ContainerInfo, ContainerState, ImageInfo, InUse, MountedImage, NetworkInfo,
     Snapshot, VolumeInfo,
 };
+pub(super) use in_use::identifies_its_images;
 #[cfg(test)]
 pub(super) use {human_size::read_human_size, program_report::list_program_arguments};

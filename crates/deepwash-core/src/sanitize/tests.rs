@@ -1,4 +1,4 @@
-use super::{clean_text, escape_text};
+use super::{clean_text, escape_for_shells, escape_text};
 use std::ffi::OsStr;
 
 #[test]
@@ -52,4 +52,12 @@ fn escaped_invalid_unicode_stays_distinct() {
     use std::os::unix::ffi::OsStrExt;
     assert_eq!(escape_text(OsStr::from_bytes(b"a\xffb")), "a%FFb");
     assert_eq!(escape_text(OsStr::from_bytes(b"a\xfeb")), "a%FEb");
+}
+
+#[test]
+fn only_characters_that_every_shell_leaves_alone_are_kept() {
+    let plain = "abcXYZ019-_.+:/";
+    assert_eq!(escape_for_shells(plain), plain);
+    assert_eq!(escape_for_shells("a b,c$d%e@f"), "a%20b%2Cc%24d%25e%40f");
+    assert_eq!(escape_for_shells("é\u{202E}"), "%C3%A9%E2%80%AE");
 }

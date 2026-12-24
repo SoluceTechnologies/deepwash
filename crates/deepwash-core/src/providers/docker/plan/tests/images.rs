@@ -1,0 +1,108 @@
+use super::fixtures::*;
+use crate::model::{Item, Plan, Risk, Selection, Size, Target};
+use crate::providers::docker::{ImageInfo, InUse, Snapshot};
+
+const ID: &str = "image:sha256:app@default";
+
+fn plan_images(images: Vec<ImageInfo>) -> Plan {
+    plan(&Snapshot {
+        images,
+        ..describe_engine()
+    })
+}
+
+fn plan_one(image: ImageInfo) -> Item {
+    find(&plan_images(vec![image]), ID).clone()
+}
+
+#[test]
+fn dangling_image_is_ticked() {
+    let plan = plan_images(vec![describe_dangling_image("sha256:app")]);
+    assert_eq!(list_ticked(&plan), [ID]);
+    assert_eq!(find(&plan, ID).risk, Risk::Safe);
+}
+
+#[test]
+fn tagged_image_is_unticked_data() {
+    let plan = plan_images(vec![describe_tagged_image("sha256:app", &["app:1"])]);
+    assert_not_ticked(&plan, ID, "it has a name");
+    assert_eq!(find(&plan, ID).risk, Risk::Data);
+}
+
+#[test]
+fn an_image_without_a_name_that_the_engine_does_not_call_dangling_stays() {
+    let plan = plan_images(vec![describe_tagged_image("sha256:app", &[])]);
+    assert_not_ticked(&plan, ID, "digest");
+    assert_eq!(find(&plan, ID).risk, Risk::Data);
+}
+
+#[test]
+fn a_name_wins_over_what_the_engine_calls_dangling() {
+    let plan = plan_images(vec![ImageInfo {
+        dangling: true,
+        ..describe_tagged_image("sha256:app", &["app:1"])
+    }]);
+    assert_not_ticked(&plan, ID, "it has a name");
+}
+
+#[test]
+fn an_unknown_use_keeps_a_dangling_image_even_from_select_all() {
+    let plan = plan_images(vec![ImageInfo {
+        in_use: InUse::Unknown,
+        ..describe_dangling_image("sha256:app")
+    }]);
+    assert_not_ticked(&plan, ID, "whether something uses it");
+    let mut selection = Selection::default();
+    selection.select_all(&plan);
+    assert_eq!(selection, Selection::default());
+}
+
+#[test]
+fn an_image_with_three_tags_is_one_item_that_keeps_them_all() {
+    let tags = ["app:2", "app:1", "app:latest"];
+    let item = plan_one(describe_tagged_image("sha256:app", &tags));
+    assert_eq!(item.label, "app:2, app:1, app:latest");
+    let Target::Docker { id, refs, .. } = &item.target else {
+        panic!("an image is an engine object");
+    };
+    assert_eq!(id, "sha256:app");
+    assert_eq!(*refs, tags.map(String::from).into());
+}
+
+#[test]
+fn shared_layers_are_not_counted() {
+    let item = plan_one(describe_dangling_image("sha256:app"));
+    assert_eq!(item.size, Size::Exact(500));
+    assert_eq!(read_detail(&item, "Whole size"), Some("900 B"));
+    assert_eq!(
+        read_detail(&item, "Shared with other images"),
+        Some("400 B")
+    );
+}
+
+#[test]
+fn an_unknown_part_makes_the_size_unknown_and_not_zero_or_whole() {
+    let known = Size::Exact(900);
+    for (size, shared) in [
+        (known, Size::Unknown),
+        (Size::Unknown, known),
+        (Size::Unknown, Size::Unknown),
+        (Size::Exact(400), known),
+    ] {
+        let image = describe_dangling_image("sha256:app");
+        let item = plan_one(ImageInfo {
+            size,
+            shared,
+            ..image
+        });
+        assert_eq!(item.size, Size::Unknown, "{size:?} {shared:?}");
+        assert!(item.preselected);
+    }
+}
+
+#[test]
+fn the_creation_date_is_shown_and_never_taken_for_a_last_use() {
+    let item = plan_one(describe_dangling_image("sha256:app"));
+    assert_eq!(item.last_used, None);
+    assert_eq!(read_detail(&item, "Created"), Some("2025-10-25 10:00 UTC"));
+}
