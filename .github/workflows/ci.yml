@@ -74,7 +74,7 @@ jobs:
       - name: Allow unprivileged user namespaces
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --no-fail-fast
       - run: cargo run --release --locked -p deepwash-bench -- speedup --files 200000
       - name: Time the folder listing of macOS
         if: ${{ !cancelled() && runner.os == 'macOS' }}
