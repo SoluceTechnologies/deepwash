@@ -10,6 +10,7 @@ use serde_json::Value;
 use tempfile::TempDir;
 
 pub const NOTHING_REMOVED: &str = "Nothing was removed. Use --apply to remove.";
+pub const NO_ENGINE: &str = "tcp://a-test-forgot-its-engine.invalid:1";
 const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 const OLD: u32 = 30;
 
@@ -104,6 +105,12 @@ impl MadeUpHome {
             ("XDG_STATE_HOME", self.locate(&["own", "state"])),
             ("XDG_CACHE_HOME", self.locate(&["own", "cache"])),
             ("XDG_DATA_HOME", self.locate(&["own", "data"])),
+            ("DOCKER_HOST", NO_ENGINE.into()),
+            ("DOCKER_CONFIG", self.locate(&["own", "docker"])),
+            ("DOCKER_CONTEXT", PathBuf::new()),
+            ("DOCKER_CERT_PATH", PathBuf::new()),
+            ("DOCKER_TLS", PathBuf::new()),
+            ("DOCKER_TLS_VERIFY", PathBuf::new()),
         ]
     }
 

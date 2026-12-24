@@ -16,6 +16,7 @@ use crate::exit::Exit;
 use crate::out::text::Painter;
 
 const MADE_UP_HOME: &str = "DEEPWASH_TEST_HOME";
+const NO_ENGINE: &str = "tcp://a-test-forgot-its-engine.invalid:1";
 const THIRTY_DAYS: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 pub struct Conversation {
@@ -40,6 +41,9 @@ pub fn find_made_up_home(test_name: &str) -> Option<PathBuf> {
         .envs(["HOME", "USERPROFILE"].map(|name| (name, &home)))
         .envs(["APPDATA", "LOCALAPPDATA"].map(|name| (name, &own)))
         .envs(["XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"].map(|name| (name, &own)))
+        .env("DOCKER_HOST", NO_ENGINE)
+        .env("DOCKER_CONFIG", own.join("docker"))
+        .envs(["DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY"].map(|name| (name, "")))
         .env_remove("SUDO_UID")
         .output()
         .unwrap();
