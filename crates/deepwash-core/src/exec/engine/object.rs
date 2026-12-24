@@ -25,7 +25,7 @@ pub fn remove_object(
     let explain = |error| ObjectError::after_removing(id, error);
     match kind {
         DockerKind::Container => match cleared.force_permit() {
-            Some(permit) => engine.remove_running_container(permit).map_err(explain)?,
+            Some(_) => engine.remove_running_container(&cleared).map_err(explain)?,
             None => engine.remove_container(&cleared).map_err(explain)?,
         },
         DockerKind::Image => {

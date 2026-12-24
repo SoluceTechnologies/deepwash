@@ -3,7 +3,7 @@ use std::time::SystemTime;
 
 use super::EngineError;
 use crate::model::{CacheAge, CancelToken, DockerKind, InUse, Size};
-use crate::safety::{Cleared, ForcePermit, LiveState};
+use crate::safety::{Cleared, LiveState};
 
 pub type CurrentUses = HashMap<(DockerKind, String), InUse>;
 
@@ -33,7 +33,7 @@ pub trait EngineOps {
     fn find_image(&self, name_or_id: &str) -> Result<Option<FoundImage>, EngineError>;
     fn find_volume(&self, name: &str) -> Result<Option<FoundVolume>, EngineError>;
     fn remove_container(&self, cleared: &Cleared) -> Result<(), EngineError>;
-    fn remove_running_container(&self, permit: &ForcePermit) -> Result<(), EngineError>;
+    fn remove_running_container(&self, cleared: &Cleared) -> Result<(), EngineError>;
     fn remove_image_ref(
         &self,
         cleared: &Cleared,

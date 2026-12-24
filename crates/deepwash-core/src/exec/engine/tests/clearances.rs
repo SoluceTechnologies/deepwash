@@ -1,7 +1,7 @@
 use std::num::NonZeroU64;
 use std::time::{Duration, UNIX_EPOCH};
 
-use super::fixtures::{clear_cache, clear_object, start_connected};
+use super::fixtures::{clear_cache, clear_object, clear_running_container, start_connected};
 use crate::exec::{EngineError, EngineOps};
 use crate::model::{CacheAge, CacheLimit, DockerKind};
 use crate::providers::docker::Engine;
@@ -45,6 +45,25 @@ fn a_clearance_only_serves_its_own_kind_and_its_own_engine() {
     for kind in EVERY_KIND {
         try_every_removal(&engine, &engine, kind);
         try_every_removal(&engine, &other_engine, kind);
+    }
+    assert!(server.list_changes().is_empty());
+}
+
+#[test]
+fn a_permit_to_force_only_serves_its_own_engine() {
+    let (server, engine) = start_connected("1.57");
+    let (_other_server, other_engine) = start_connected("1.57");
+    let cleared = clear_running_container(&other_engine);
+    assert_not_cleared(engine.remove_running_container(&cleared));
+    assert!(server.list_changes().is_empty());
+}
+
+#[test]
+fn nothing_is_forced_without_a_permit() {
+    let (server, engine) = start_connected("1.57");
+    for kind in EVERY_KIND {
+        let cleared = clear_object(&engine, kind, "one");
+        assert_not_cleared(engine.remove_running_container(&cleared));
     }
     assert!(server.list_changes().is_empty());
 }

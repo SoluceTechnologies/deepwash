@@ -10,7 +10,7 @@ use crate::model::{
 };
 use crate::providers::docker::plan::tests::fixtures::now;
 use crate::safety::tests::fixtures::{SHOWN_RUN, describe_engine_object};
-use crate::safety::{Cleared, ForcePermit, LiveState};
+use crate::safety::{Cleared, LiveState};
 use crate::units::format_date;
 
 pub const TAGGED_IMAGE: &str = "sha256:1";
@@ -158,7 +158,8 @@ impl EngineOps for FakeEngine {
         self.answer("container", read_name(cleared))
     }
 
-    fn remove_running_container(&self, permit: &ForcePermit) -> Result<(), EngineError> {
+    fn remove_running_container(&self, cleared: &Cleared) -> Result<(), EngineError> {
+        let permit = cleared.force_permit().unwrap();
         self.answer("running container", permit.container())
     }
 

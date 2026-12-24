@@ -11,12 +11,14 @@ use bollard::query_parameters::{
     PruneBuildOptions, RemoveContainerOptions, RemoveImageOptions, RemoveVolumeOptions,
 };
 
-use super::clearance::{check_age_is_cleared, check_reference_is_cleared, find_cleared_object};
+use super::clearance::{
+    check_age_is_cleared, check_reference_is_cleared, find_cleared_object, find_container_to_force,
+};
 use super::names::check_name;
 use super::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
 use crate::model::{CacheAge, CancelToken, DockerKind, Size};
 use crate::providers::docker::{Change, Engine, has_build_cache};
-use crate::safety::{Cleared, ForcePermit, LiveState};
+use crate::safety::{Cleared, LiveState};
 
 impl EngineOps for Engine {
     fn address(&self) -> &str {
@@ -51,8 +53,9 @@ impl EngineOps for Engine {
         request_container_removal(self, id, false)
     }
 
-    fn remove_running_container(&self, permit: &ForcePermit) -> Result<(), EngineError> {
-        request_container_removal(self, permit.container(), true)
+    fn remove_running_container(&self, cleared: &Cleared) -> Result<(), EngineError> {
+        let id = find_container_to_force(self.address(), cleared)?;
+        request_container_removal(self, id, true)
     }
 
     fn remove_image_ref(

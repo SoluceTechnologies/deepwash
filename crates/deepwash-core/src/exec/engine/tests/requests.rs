@@ -36,9 +36,8 @@ fn only_a_permit_forces_and_only_for_its_own_container() {
     let (server, engine) = start_connected("1.57");
     let route = format!("DELETE /containers/{PERMITTED}");
     server.reply(&route, Reply::Nothing(204));
-    let cleared = clear_running_container();
-    let permit = cleared.force_permit().unwrap();
-    engine.remove_running_container(permit).unwrap();
+    let cleared = clear_running_container(&engine);
+    engine.remove_running_container(&cleared).unwrap();
     assert_eq!(
         server.list_changes(),
         ["DELETE /v1.57/containers/sha256:abc?v=false&force=true&link=false"]

@@ -16,9 +16,13 @@ pub fn start_connected(api_version: &str) -> (FakeEngine, Engine) {
     (server, engine)
 }
 
-pub fn clear_running_container() -> Cleared {
+pub fn clear_running_container(connected: &Engine) -> Cleared {
     let mut item = describe_engine_object(DockerKind::Container);
-    if let Target::Docker { consent, .. } = &mut item.target {
+    if let Target::Docker {
+        engine, consent, ..
+    } = &mut item.target
+    {
+        *engine = connected.address().into();
         *consent = Some(ContainerConsent::EvenRunning);
     }
     clear(&item, LiveState::Running)
@@ -106,10 +110,7 @@ pub fn list_removals() -> [Removal; 6] {
         Removal {
             route: "DELETE /containers/sha256:abc",
             done: Reply::Nothing(204),
-            run: |engine| {
-                let cleared = clear_running_container();
-                engine.remove_running_container(cleared.force_permit().unwrap())
-            },
+            run: |engine| engine.remove_running_container(&clear_running_container(engine)),
         },
         Removal {
             route: "DELETE /images/app:1",

@@ -15,6 +15,17 @@ pub fn find_cleared_object<'cleared>(
     }
 }
 
+pub fn find_container_to_force<'cleared>(
+    host: &str,
+    cleared: &'cleared Cleared,
+) -> Result<&'cleared str, EngineError> {
+    let id = find_cleared_object(host, cleared, DockerKind::Container)?;
+    match cleared.force_permit() {
+        Some(permit) if permit.container() == id => Ok(id),
+        _ => Err(refuse(id)),
+    }
+}
+
 pub fn check_reference_is_cleared(cleared: &Cleared, reference: &str) -> Result<(), EngineError> {
     match cleared.target() {
         Target::Docker { id, refs, .. }
