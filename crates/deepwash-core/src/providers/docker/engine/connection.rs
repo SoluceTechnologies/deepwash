@@ -12,7 +12,12 @@ use super::runtime::OwnRuntime;
 use super::{Change, TimeLimits};
 use crate::exec::{EngineError, ProbeError, Program, probe};
 use crate::model::CancelToken;
-use crate::providers::docker::{Endpoint, podman};
+use crate::providers::docker::{Endpoint, EngineKind, podman};
+
+const OLDEST_SUPPORTED: ClientVersion = ClientVersion {
+    major_version: 1,
+    minor_version: 42,
+};
 
 type AskProgram = fn(&[&OsStr], Duration, &CancelToken) -> Result<Vec<u8>, ProbeError>;
 
@@ -73,6 +78,10 @@ impl Engine {
 
     pub fn endpoint(&self) -> &Endpoint {
         &self.endpoint
+    }
+
+    pub fn is_older_than_supported(&self) -> bool {
+        self.endpoint.kind == EngineKind::Docker && !self.speaks_at_least(&OLDEST_SUPPORTED)
     }
 
     pub(in crate::providers::docker) fn speaks_at_least(&self, version: &ClientVersion) -> bool {

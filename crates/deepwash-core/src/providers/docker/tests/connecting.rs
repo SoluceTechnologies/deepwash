@@ -163,3 +163,18 @@ fn a_program_that_is_no_container_engine_is_not_understood() {
         "{error}"
     );
 }
+
+#[test]
+fn docker_is_supported_from_version_23_on() {
+    for (version, is_too_old) in [("1.41", true), ("1.42", false), ("1.57", false)] {
+        let server = FakeEngine::start(version);
+        let engine = connect(&server).unwrap();
+        assert_eq!(engine.is_older_than_supported(), is_too_old, "{version}");
+    }
+    let podman = FakeEngine::start("1.41");
+    podman.answer(
+        "/version",
+        json!({ "ApiVersion": "1.41", "Components": [{ "Name": "Podman Engine", "Version": "5" }] }),
+    );
+    assert!(!connect(&podman).unwrap().is_older_than_supported());
+}

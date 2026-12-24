@@ -22,8 +22,11 @@ fn draft_image(image: &ImageInfo, users: &Users) -> Draft {
     draft.details = vec![
         ("Created", write_date(image.created)),
         ("Whole size", format_size(image.size)),
-        ("Shared with other images", format_size(image.shared)),
     ];
+    if image.shared != Size::Exact(0) {
+        let shared = format_size(image.shared);
+        draft.details.push(("Shared with other images", shared));
+    }
     users.judge(
         &mut draft,
         (image.in_use, image.used_elsewhere),

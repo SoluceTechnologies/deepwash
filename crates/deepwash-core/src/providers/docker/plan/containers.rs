@@ -9,7 +9,7 @@ use crate::providers::docker::{ContainerInfo, ContainerState, Snapshot};
 use crate::units::{format_size, has_reached_age};
 
 const SECTION: &str = "Containers";
-const VOLUMES: &str = "Volumes, which stay";
+const VOLUMES: &str = "Volumes, which do not go with it";
 
 pub fn draft_containers(snapshot: &Snapshot, now: SystemTime, options: &DockerOpts) -> Vec<Draft> {
     let containers = snapshot.containers.iter();
