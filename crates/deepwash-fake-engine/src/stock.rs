@@ -85,7 +85,11 @@ impl Stock {
             let tags = image["RepoTags"].as_array().into_iter().flatten();
             let tags: Vec<&str> = tags.filter_map(Value::as_str).collect();
             for name in tags.iter().copied().chain([id]) {
-                let found = json!({ "Id": id, "RepoTags": image["RepoTags"] });
+                let found = json!({
+                    "Id": id,
+                    "RepoTags": image["RepoTags"],
+                    "RepoDigests": image["RepoDigests"]
+                });
                 engine.answer(&format!("/images/{name}/json"), found);
                 let is_a_name_among_others = tags.contains(&name) && tags.last() != Some(&name);
                 let removed = if is_a_name_among_others {

@@ -2,6 +2,7 @@ use super::fixtures::*;
 use crate::model::{Item, Plan, Risk, Selection, Size, Target};
 use crate::providers::docker::{ImageInfo, InUse, Snapshot};
 
+const FROM: &str = "Repository and digest";
 const ID: &str = "image:sha256:app@default";
 
 fn plan_images(images: Vec<ImageInfo>) -> Plan {
@@ -32,6 +33,38 @@ fn the_digests_of_an_image_are_part_of_what_was_agreed_to() {
         panic!("an image was expected");
     };
     assert_eq!(*digests, ["app@sha256:1".into()].into());
+}
+
+#[test]
+fn an_unused_image_with_only_a_digest_is_ticked_and_says_where_it_comes_from() {
+    let describe = |digests: &[&str]| {
+        let digests = digests.iter().map(ToString::to_string).collect();
+        plan_one(ImageInfo {
+            digests,
+            ..describe_dangling_image("sha256:app")
+        })
+    };
+    let item = describe(&["shop/app@sha256:1", "mirror:5000/app@sha256:1"]);
+    assert!(item.preselected);
+    assert_eq!(item.risk, Risk::Safe);
+    let expected = "image without a tag, from shop/app, mirror:5000/app, app";
+    assert_eq!(item.label, expected);
+    let expected = "shop/app@sha256:1, mirror:5000/app@sha256:1";
+    assert_eq!(read_detail(&item, FROM), Some(expected));
+
+    let many = ["a@1", "b@1", "c@1", "d@1", "e@1", "f@1", "a@2"];
+    let item = describe(&many);
+    let expected = "image without a tag, from a, b, c, d, e and 1 more, app";
+    assert_eq!(item.label, expected);
+    let expected = "a@1, b@1, c@1, d@1, e@1 and 2 more";
+    assert_eq!(read_detail(&item, FROM), Some(expected));
+
+    let item = describe(&["evil\u{1b}[2J\n@sha256:1"]);
+    let detail = read_detail(&item, FROM).unwrap();
+    for text in [&item.label, detail] {
+        assert!(!text.contains(['\u{1b}', '\n']), "{text:?}");
+    }
+    assert_eq!(read_detail(&describe(&[]), FROM), None);
 }
 
 #[test]
