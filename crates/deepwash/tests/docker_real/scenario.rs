@@ -1,6 +1,7 @@
 use super::build_cache;
 use super::deepwash::Deepwash;
 use super::engine::Engine;
+use super::two_repositories;
 use super::unable::Unable;
 use super::workshop::{Family, Workshop, read_date, run_until_it_ends};
 
@@ -20,6 +21,8 @@ pub fn play(engine: &Engine) {
     remove_a_network_after_its_container(engine, &deepwash, &workshop);
     announce("an image with several names, and a volume");
     remove_what_is_named(engine, &deepwash, &workshop);
+    announce("an image known by its digest in two repositories");
+    two_repositories::check(engine, &deepwash, &mut unable);
     announce("the build cache");
     build_cache::check(engine, &deepwash);
     announce("everything");

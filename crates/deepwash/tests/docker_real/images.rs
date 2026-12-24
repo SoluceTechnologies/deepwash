@@ -80,7 +80,7 @@ fn write_name(name: Option<&str>) -> String {
     })
 }
 
-fn find_new_image(
+pub fn find_new_image(
     engine: &Engine,
     create: impl FnOnce() -> Result<Answer, String>,
 ) -> Result<String, String> {
@@ -98,12 +98,16 @@ fn find_new_image(
 }
 
 pub fn archive_files(program: Program, content: &str) -> Vec<u8> {
-    [
-        archive_file("program", &program.assemble()),
-        archive_file("content", content.as_bytes()),
-        vec![0; 2 * BLOCK],
-    ]
-    .concat()
+    archive_entries(&[
+        ("program".into(), program.assemble()),
+        ("content".into(), content.into()),
+    ])
+}
+
+pub fn archive_entries(entries: &[(String, Vec<u8>)]) -> Vec<u8> {
+    let files = entries.iter();
+    let files = files.map(|(name, content)| archive_file(name, content));
+    files.chain([vec![0; 2 * BLOCK]]).flatten().collect()
 }
 
 fn archive_file(name: &str, content: &[u8]) -> Vec<u8> {

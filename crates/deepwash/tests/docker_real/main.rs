@@ -8,6 +8,7 @@ mod programs;
 mod refusals;
 mod scenario;
 mod throwaway;
+mod two_repositories;
 mod unable;
 mod workshop;
 
