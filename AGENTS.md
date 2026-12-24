@@ -13,6 +13,7 @@ Goals, in order: never remove something the user did not agree to, find more rec
 | `crates/deepwash-core` | Scanning, plan, safety checks, removal, journal. Never prints, reads arguments or touches the terminal |
 | `crates/deepwash` | Command line, text and JSON output, terminal interface |
 | `crates/deepwash-bench` | Unpublished. Generates test data and measures speed |
+| `crates/deepwash-fake-engine` | Unpublished. A container engine with made-up answers, for the tests of the two crates |
 
 ## Architecture
 

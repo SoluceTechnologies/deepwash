@@ -2,11 +2,13 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::sync::oneshot;
 
+use crate::clock::write_present_time;
 use serving::serve;
 
 mod serving;
@@ -20,6 +22,7 @@ pub enum Reply {
     CutInTheMiddle,
     StopsAfterHeaders,
     Never,
+    Late(Duration, Box<Reply>),
 }
 
 #[derive(Default)]
@@ -99,7 +102,10 @@ impl FakeEngine {
                 "Components": [{ "Name": "Engine", "Version": "1.0" }]
             }),
         );
-        self.answer("/info", json!({ "ID": "made-up-identifier" }));
+        self.answer(
+            "/info",
+            json!({ "ID": "made-up-identifier", "SystemTime": write_present_time() }),
+        );
         self.answer("/images/json", json!([]));
         self.answer("/images/json?dangling", json!([]));
         self.answer("/volumes", json!({ "Volumes": [], "Warnings": null }));

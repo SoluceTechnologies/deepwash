@@ -13,6 +13,7 @@ homepage = "https://github.com/SoluceTechnologies/deepwash"
 
 [workspace.dependencies]
 deepwash-core = { path = "crates/deepwash-core", version = "=2.0.0-beta.1" }
+deepwash-fake-engine = { path = "crates/deepwash-fake-engine" }
 
 clap = { version = "4.6", features = ["derive"] }
 clap_complete = "4.6"

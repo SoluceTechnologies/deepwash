@@ -42,5 +42,5 @@ windows = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
+deepwash-fake-engine.workspace = true
 tempfile.workspace = true
-tokio = { workspace = true, features = ["io-util", "net", "rt", "sync"] }

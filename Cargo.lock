@@ -322,6 +322,7 @@ dependencies = [
  "clap_complete",
  "ctrlc",
  "deepwash-core",
+ "deepwash-fake-engine",
  "predicates",
  "serde",
  "serde_json",
@@ -348,6 +349,7 @@ name = "deepwash-core"
 version = "2.0.0-beta.1"
 dependencies = [
  "bollard",
+ "deepwash-fake-engine",
  "futures-util",
  "libc",
  "rayon",
@@ -361,6 +363,16 @@ dependencies = [
  "tokio",
  "toml_edit",
  "windows 0.101.0",
+]
+
+[[package]]
+name = "deepwash-fake-engine"
+version = "2.0.0-beta.1"
+dependencies = [
+ "serde_json",
+ "tempfile",
+ "time",
+ "tokio",
 ]
 
 [[package]]
@@ -1528,6 +1540,7 @@ dependencies = [
  "deranged",
  "num-conv",
  "powerfmt",
+ "serde_core",
  "time-core",
  "time-macros",
 ]

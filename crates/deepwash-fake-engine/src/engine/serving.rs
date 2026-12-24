@@ -62,6 +62,13 @@ async fn answer_one_request(
     if let (Some(id), Some(Reply::Nothing(204))) = (route.strip_prefix(REMOVED), &reply) {
         shared.forget_container(id);
     }
+    let reply = match reply {
+        Some(Reply::Late(delay, late_reply)) => {
+            tokio::time::sleep(delay).await;
+            Some(*late_reply)
+        }
+        other => other,
+    };
     let missing = Reply::Json(404, json!({ "message": format!("no answer for {route}") }));
     write_reply(&mut connection, reply.unwrap_or(missing)).await;
     let _ = connection.shutdown().await;
@@ -107,7 +114,7 @@ async fn write_reply(connection: &mut (impl AsyncWrite + Unpin), reply: Reply) {
             write_head(connection, 200, 1_000, "[").await;
             tokio::time::sleep(FOREVER).await;
         }
-        Reply::Never => tokio::time::sleep(FOREVER).await,
+        Reply::Late(..) | Reply::Never => tokio::time::sleep(FOREVER).await,
     }
 }
 

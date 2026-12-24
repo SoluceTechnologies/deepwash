@@ -6,7 +6,6 @@ mod connecting;
 pub mod containers;
 mod contexts;
 mod current_uses;
-pub mod fake_engine;
 pub mod fixtures;
 mod hidden_images;
 pub mod images;
@@ -25,3 +24,5 @@ mod usage;
 mod uses_elsewhere;
 mod uses_of_volumes;
 mod uses_told_twice;
+
+pub use deepwash_fake_engine as fake_engine;
