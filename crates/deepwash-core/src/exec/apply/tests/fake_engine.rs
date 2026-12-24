@@ -10,6 +10,7 @@ use crate::safety::tests::fixtures::describe_engine_object;
 
 pub const TAGGED_IMAGE: &str = "sha256:1";
 pub const CREATED: &str = "2026-01-01T10:00:00Z";
+const ONE_DAY: Duration = Duration::from_secs(86_400);
 pub const PANICKING: &str = "makes the engine panic";
 
 #[derive(Default)]
@@ -102,7 +103,7 @@ impl EngineOps for FakeEngine {
     }
 
     fn prune_cache(&self, unused_for: Duration) -> Result<u64, EngineError> {
-        let days = unused_for.as_secs() / 86_400;
+        let days = unused_for.as_secs() / ONE_DAY.as_secs();
         self.answer("cache", &format!("unused for {days} days"))?;
         Ok(1_234)
     }
@@ -123,9 +124,18 @@ pub fn describe_object(kind: DockerKind, name: &str, references: &[&str]) -> Ite
             id: name.into(),
             refs: references.iter().map(ToString::to_string).collect(),
             created: (kind == DockerKind::Volume).then(|| CREATED.into()),
+            unused_for: (kind == DockerKind::BuildCache).then_some(ONE_DAY * 7),
         },
         ..describe_engine_object(kind)
     }
+}
+
+pub fn describe_cache(name: &str, days: Option<u32>) -> Item {
+    let mut item = describe_object(DockerKind::BuildCache, name, &[]);
+    if let Target::Docker { unused_for, .. } = &mut item.target {
+        *unused_for = days.map(|days| ONE_DAY * days);
+    }
+    item
 }
 
 pub fn list_objects(objects: &[(DockerKind, &str)]) -> Workshop {

@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use super::order::order_engine_items;
 use super::recorder::Recorder;
 use crate::exec::engine::{EngineOps, ObjectError, remove_object};
@@ -7,26 +5,23 @@ use crate::journal::Outcome;
 use crate::model::{DockerKind, Item, Target};
 use crate::safety::{Gate, LiveState};
 
-const SECONDS_PER_DAY: u64 = 86_400;
-
-pub struct EngineAccess<'run> {
-    pub engine: Option<&'run dyn EngineOps>,
-    pub cache_days: u32,
-}
-
 pub fn remove_engine_items(
     items: &[&Item],
     gate: &Gate,
-    access: &EngineAccess,
+    engine: Option<&dyn EngineOps>,
     recorder: &Recorder,
 ) {
     for item in order_engine_items(items) {
-        recorder.process(item, || remove_engine_item(item, gate, access));
+        recorder.process(item, || remove_engine_item(item, gate, engine));
     }
 }
 
-fn remove_engine_item(item: &Item, gate: &Gate, access: &EngineAccess) -> Result<u64, Outcome> {
-    let engine = access.engine.ok_or_else(|| {
+fn remove_engine_item(
+    item: &Item,
+    gate: &Gate,
+    engine: Option<&dyn EngineOps>,
+) -> Result<u64, Outcome> {
+    let engine = engine.ok_or_else(|| {
         let reason = "no container engine is connected. Start it, then scan again";
         Outcome::Failed(reason.to_string())
     })?;
@@ -34,8 +29,7 @@ fn remove_engine_item(item: &Item, gate: &Gate, access: &EngineAccess) -> Result
     let cleared = gate
         .check_engine(item, &live)
         .map_err(|refusal| Outcome::Skipped(refusal.to_string()))?;
-    let cache_unused_for = Duration::from_secs(u64::from(access.cache_days) * SECONDS_PER_DAY);
-    let freed_bytes = remove_object(engine, cleared, cache_unused_for).map_err(explain)?;
+    let freed_bytes = remove_object(engine, cleared).map_err(explain)?;
     Ok(freed_bytes.unwrap_or_else(|| item.size.known_bytes()))
 }
 

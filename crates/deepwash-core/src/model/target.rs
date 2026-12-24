@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -40,6 +40,7 @@ pub enum Target {
         id: String,
         refs: BTreeSet<String>,
         created: Option<String>,
+        unused_for: Option<Duration>,
     },
 }
 

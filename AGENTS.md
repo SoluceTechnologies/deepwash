@@ -44,6 +44,7 @@ Decisions that shape the code, and why:
 | The journal writes each line at once but never forces it to disk | It survives a crash of the program, not a power cut, and removals stay fast |
 | Threads and channels everywhere; the async runtime stays inside the container provider | The container client needs it, nothing else does |
 | Objects are removed one by one, by identifier | What was previewed is exactly what goes |
+| The age that a row of the build cache stands for is part of its target, and a row without an age is refused | The engine removes cache records by age of last use, so the age is all that says what goes. An age of zero means every unused record |
 | Each name of an image, all its names together, and the creation date of a volume, are asked again right before the removal | A name can point to something newer than the preview. An engine offers no removal that checks this itself, so a very short moment remains |
 | The gate compares loosely to refuse (letter case, links, identity on disk) and exactly to accept (root, sandbox) | Another spelling of a path can only cost a refusal |
 | No gate opens without a readable keep list, and a path whose tool has no guard is refused | A forgotten connection fails closed |

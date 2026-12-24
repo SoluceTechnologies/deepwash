@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use super::choice::Choice;
-use super::engine_items::{EngineAccess, remove_engine_items};
+use super::engine_items::remove_engine_items;
 use super::excluded::refuse_what_is_excluded;
 use super::free_space::TouchedVolumes;
 use super::path_items::remove_path_items;
@@ -30,9 +30,8 @@ pub(super) fn apply_through(
     selection: &Selection,
     context: ApplyContext,
 ) -> Result<Report, ApplyError> {
-    let settings = &context.loaded.config;
     let mounts = gate.load_mounts().map_err(ApplyError::UnknownMounts)?;
-    let walker = Walker::new(settings.threads, mounts)?;
+    let walker = Walker::new(context.loaded.config.threads, mounts)?;
     let choice = Choice::read(plan, selection);
     let (path_items, engine_items): (Vec<&Item>, Vec<&Item>) = choice
         .accepted
@@ -55,10 +54,6 @@ pub(super) fn apply_through(
         recorder.skip(id, reason);
     }
     remove_path_items(&path_items.accepted, gate, &walker, &recorder);
-    let access = EngineAccess {
-        engine: context.engine,
-        cache_days: settings.cache_days,
-    };
-    remove_engine_items(&engine_items, gate, &access, &recorder);
+    remove_engine_items(&engine_items, gate, context.engine, &recorder);
     Ok(recorder.conclude(volumes.measure_gain()))
 }

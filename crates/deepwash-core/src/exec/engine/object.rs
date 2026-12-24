@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::time::Duration;
 
 use super::{EngineError, EngineOps};
 use crate::model::{DockerKind, Target};
@@ -24,19 +23,16 @@ pub enum ObjectError {
     },
 }
 
-pub fn remove_object(
-    engine: &dyn EngineOps,
-    cleared: Cleared,
-    cache_unused_for: Duration,
-) -> Result<Option<u64>, ObjectError> {
-    let (kind, id, references, created) = match cleared.target() {
+pub fn remove_object(engine: &dyn EngineOps, cleared: Cleared) -> Result<Option<u64>, ObjectError> {
+    let (kind, id, references, created, unused_for) = match cleared.target() {
         Target::Docker {
             kind,
             id,
             refs,
             created,
+            unused_for,
             ..
-        } => (kind, id, refs, created),
+        } => (kind, id, refs, created, unused_for),
         Target::Path { path, .. } => {
             let label = path.display().to_string();
             return Err(Refusal::WrongTarget { label }.into());
@@ -51,7 +47,11 @@ pub fn remove_object(
             check_same_volume(engine, id, created.as_deref())?;
             engine.remove_volume(id)?;
         }
-        DockerKind::BuildCache => return Ok(Some(engine.prune_cache(cache_unused_for)?)),
+        DockerKind::BuildCache => {
+            let label = id.clone();
+            let unused_for = unused_for.ok_or(Refusal::UnexpectedState { label })?;
+            return Ok(Some(engine.prune_cache(unused_for)?));
+        }
         DockerKind::BuildRecords => engine.remove_build_records()?,
     }
     Ok(None)

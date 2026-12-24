@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
-use super::fake_engine::{FakeEngine, describe_object, list_objects};
+use super::fake_engine::{FakeEngine, describe_cache, describe_object, list_objects};
 use super::fixtures::Workshop;
 use crate::journal::Outcome;
-use crate::model::DockerKind;
+use crate::model::{DockerKind, Item};
 use crate::safety::LiveState;
 
 #[test]
@@ -139,12 +139,47 @@ fn without_an_engine_container_objects_fail_and_folders_still_go() {
 }
 
 #[test]
-fn the_age_of_the_cache_comes_from_the_settings() {
-    let mut workshop = list_objects(&[(DockerKind::BuildCache, "cache")]);
-    workshop.loaded.config.cache_days = 30;
+fn each_row_of_the_cache_goes_with_its_own_age_and_the_older_one_first() {
+    let mut workshop = Workshop::new();
+    workshop.add_item(Item {
+        blocked_by: vec!["older".into()],
+        ..describe_cache("newer", Some(0))
+    });
+    workshop.add_item(describe_cache("older", Some(30)));
     let engine = FakeEngine::default();
-    workshop.apply_with_engine(&engine);
+    let applied = workshop.apply_with_engine(&engine);
+    assert_eq!(
+        engine.list_calls(),
+        ["cache unused for 30 days", "cache unused for 0 days"]
+    );
+    assert_eq!(applied.report.removed, 2);
+}
+
+#[test]
+fn the_newer_cache_stays_when_the_older_one_was_not_removed() {
+    let mut workshop = Workshop::new();
+    workshop.add_item(describe_cache("older", Some(30)));
+    workshop.add_item(Item {
+        blocked_by: vec!["older".into()],
+        ..describe_cache("newer", Some(0))
+    });
+    let engine = FakeEngine {
+        refused: vec!["unused for 30 days".into()],
+        ..FakeEngine::default()
+    };
+    let applied = workshop.apply_with_engine(&engine);
+    assert!(applied.explain_skip("newer").contains("must go first"));
     assert_eq!(engine.list_calls(), ["cache unused for 30 days"]);
+}
+
+#[test]
+fn a_cache_without_an_age_stays_whatever_the_settings_say() {
+    let mut workshop = Workshop::new();
+    workshop.add_item(describe_cache("cache", None));
+    let engine = FakeEngine::default();
+    let applied = workshop.apply_with_engine(&engine);
+    assert!(applied.explain_skip("cache").contains("no usable state"));
+    assert!(engine.list_calls().is_empty());
 }
 
 #[test]
