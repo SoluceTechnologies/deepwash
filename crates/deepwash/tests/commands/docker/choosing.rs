@@ -103,6 +103,25 @@ fn a_password_in_an_address_is_never_repeated() {
 }
 
 #[test]
+fn a_password_in_a_misspelled_option_is_never_repeated() {
+    let home = MadeUpHome::new();
+    for arguments in [
+        &["purge", "--host:me:secret@server"][..],
+        &["docker", "--host:me:secret@server"],
+        &["purge", "-xme:secret@server"],
+        &["history", "-me:secret@server"],
+        &["config", "--context:tcp://me:secret@server"],
+    ] {
+        for json in [&[][..], &["--json"]] {
+            let ran = home.run(&[arguments, json].concat());
+            assert_eq!(ran.code, 2, "{arguments:?} {}", ran.messages);
+            let shown = format!("{}{}", ran.results, ran.messages);
+            assert!(!shown.contains("secret"), "{arguments:?} {shown}");
+        }
+    }
+}
+
+#[test]
 fn an_identifier_given_in_the_wrong_place_is_shown_as_it_is() {
     let home = MadeUpHome::new();
     for identifier in [

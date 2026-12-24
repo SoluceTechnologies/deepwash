@@ -44,7 +44,7 @@ pub fn make_error_safe_to_show(
     parse(&clean, colours).err().ok_or_else(|| {
         let text = error.render().to_string();
         let first_line = text.lines().next().unwrap_or_default();
-        let message = first_line.trim_start_matches("error: ");
+        let message = hide_credentials(first_line.trim_start_matches("error: "));
         Failure::usage(format!(
             "{message}. Run 'deepwash --help' to see what exists"
         ))
