@@ -1,15 +1,15 @@
  ≈ deepwash VERSION     │ Docker › confirm                         4 items ticked, estimated 2.3 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
-› 2 Docker       ~2.3 GB│ Docker engine 'default' at unix:///var/run/made-up.sock: 1 container, 1
-  3 Purge               │ image, 1 volume, 1 build cache row
-  4 History             │ ! 1 item may hold something that exists nowhere else.
-                        │ ! Volumes, which hold data that may exist nowhere else: 1
+› 2 Docker       ~2.3 GB│ 1 container, 1 image, 1 volume, 1 build cache row
+  3 Purge               │ ! 1 item may hold something that exists nowhere else.
+  4 History             │ ! Volumes, which hold data that may exist nowhere else: 1
                         │ ! Own files of the ticked containers, lost for good: 2.1 MB
                         │
                         │ Remove 4 items (estimated 2.3 GB) for good?
                         │ Press y to remove, Esc to go back. Enter does not count here, because
                         │ something ticked may exist nowhere else.
+                        │
                         │
                         │
                         │

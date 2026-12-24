@@ -9,7 +9,9 @@ mod list;
 mod notice;
 mod page;
 mod progress;
-mod removal;
+mod question;
+mod result;
+mod review;
 mod shell;
 
 use ratatui::Frame;
@@ -71,10 +73,10 @@ fn draw_body(app: &App, page: &mut Page, areas: &Areas) {
                 details::draw(app, page, area);
             }
         }
-        Stage::Review => removal::draw_review(app, page, areas.body),
-        Stage::Confirm => removal::draw_confirm(app, page, areas.body),
+        Stage::Review => review::draw(app, page, areas.body),
+        Stage::Confirm => question::draw(app, page, areas.body),
         Stage::Progress => progress::draw(app, page, areas.body),
-        Stage::Result => removal::draw_result(app, page, areas.body),
+        Stage::Result => result::draw(app, page, areas.body),
     }
 }
 
@@ -124,10 +126,15 @@ fn count_lines_below(app: &App, areas: &Areas) -> usize {
 }
 
 fn count_lines_of_a_removal(app: &App, body: Rect) -> (usize, usize) {
+    let Some(removal) = &app.removal else {
+        return (0, 0);
+    };
     match app.stage {
         Stage::List => (0, 0),
         Stage::Progress => progress::count_lines(app, body),
-        Stage::Review | Stage::Confirm | Stage::Result => removal::count_lines(app, body),
+        Stage::Review => review::count_lines(app, removal, body),
+        Stage::Confirm => question::count_lines(app, removal, body),
+        Stage::Result => result::count_lines(app, removal, body),
     }
 }
 
@@ -148,13 +155,28 @@ pub fn keep_in_sight(app: &mut App) {
             list.view.keep_cursor_in_sight(height);
         }
     } else {
-        if let Some(removal) = &mut app.removal {
-            removal.lay_out(width);
-        }
+        lay_out_removal(app, areas.body);
         let (count, room) = count_lines_of_a_removal(app, areas.body);
         if let Some(removal) = &mut app.removal {
             removal.first_row = removal.first_row.min(count.saturating_sub(room));
         }
+    }
+}
+
+fn lay_out_removal(app: &mut App, body: Rect) {
+    let width = usize::from(body.width);
+    let removal = app.removal.as_ref();
+    let is_new_review = app.stage == Stage::Review
+        && removal.is_some_and(|removal| removal.width_of_the_review != width);
+    let rows = removal
+        .filter(|_| is_new_review)
+        .map(|removal| review::lay_out(app, removal, body));
+    if let Some(removal) = &mut app.removal {
+        if let Some(rows) = rows {
+            removal.review_rows = rows;
+            removal.width_of_the_review = width;
+        }
+        removal.lay_out_result(width);
     }
 }
 

@@ -28,6 +28,19 @@ impl Page<'_> {
         }
     }
 
+    pub fn put_scrolled<Row>(
+        &mut self,
+        area: Rect,
+        first_row: usize,
+        head: Vec<Line<'static>>,
+        rows: &[Row],
+        write: impl Fn(&Row) -> Line<'static>,
+    ) {
+        let rows = rows.iter().skip(first_row.saturating_sub(head.len()));
+        let lines = head.into_iter().skip(first_row).chain(rows.map(write));
+        self.put_all(area, lines);
+    }
+
     pub fn cover(&mut self, area: Rect) {
         for position in area.positions() {
             if let Some(cell) = self.buffer.cell_mut(position) {

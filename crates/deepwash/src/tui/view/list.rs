@@ -124,7 +124,7 @@ pub fn clean_title(findings: &Findings, title: &str) -> String {
     clean_text(title.as_ref())
 }
 
-pub fn write_title(app: &App, findings: &Findings, title: &str, width: usize) -> Line<'static> {
+fn write_title(app: &App, findings: &Findings, title: &str, width: usize) -> Line<'static> {
     let title = clean_title(findings, title);
     let title = cut_middle(&title, width.saturating_sub(2), &app.theme.symbols);
     Line::styled(format!(" {title}"), app.theme.palette.title)

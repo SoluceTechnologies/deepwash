@@ -104,6 +104,19 @@ fn a_journal_that_cannot_be_written_asks_again() {
 }
 
 #[test]
+fn going_back_from_the_question_about_the_journal_takes_its_answer_back() {
+    let mut person = Person::see_folders();
+    confirm(&mut person);
+    let problem = NotStarted::WouldNotBeWrittenDown("the disk is full".into());
+    person.app.update(Msg::Applied(Err(problem)));
+    person.press(KeyCode::Esc);
+    person.press(KeyCode::Enter);
+    assert!(!person.look().contains("will not be written down"));
+    let effects = person.press(KeyCode::Enter);
+    assert!(!read_approved(&effects).goes_on_without_journal);
+}
+
+#[test]
 fn a_refused_removal_says_that_nothing_went() {
     let mut person = Person::see_folders();
     confirm(&mut person);

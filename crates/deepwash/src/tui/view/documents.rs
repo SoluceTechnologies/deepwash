@@ -10,7 +10,7 @@ const WIDTH_OF_THE_KEYS: usize = 16;
 
 pub fn list_overlay_lines(app: &App, kind: OverlayKind, width: usize) -> Vec<Line<'static>> {
     match kind {
-        OverlayKind::Details => describe_item_at_cursor(app, width),
+        OverlayKind::Details => describe_item_at_cursor(app, width, true),
         OverlayKind::Messages => {
             let messages = app.find_list().map(list_messages).unwrap_or_default();
             if messages.is_empty() {

@@ -11,6 +11,7 @@ mod random_events;
 mod recorded;
 mod removing;
 mod returning;
+mod reviewing;
 mod scanning;
 mod screens;
 mod sizes;

@@ -16,7 +16,12 @@ const WIDTH_OF_A_SIZE: usize = 8;
 const WIDTH_OF_AN_AGE: usize = 11;
 const LEAST_WIDTH_WITH_AN_AGE: usize = 72;
 const LEAST_ROOM_FOR_A_LABEL: usize = 24;
+const WIDTH_BESIDE_THE_LABEL: usize = 48;
 const LEAST_ROOM_BESIDE: usize = 12;
+
+pub fn shows_an_age(width: usize) -> bool {
+    width >= LEAST_WIDTH_WITH_AN_AGE
+}
 
 pub struct ItemRow<'draw> {
     pub item: &'draw Item,
@@ -43,7 +48,7 @@ impl ItemRow<'_> {
             format!(" {size:>WIDTH_OF_A_SIZE$}  "),
             palette.size,
         ));
-        if width >= LEAST_WIDTH_WITH_AN_AGE {
+        if shows_an_age(width) {
             let age = say_item_age(app, self.item, self.findings);
             line.push(Span::styled(
                 format!("{age:>WIDTH_OF_AN_AGE$}  "),
@@ -65,6 +70,14 @@ impl ItemRow<'_> {
             }
         }
         Line::from(spans)
+    }
+
+    pub fn shows_whole_label(&self, app: &App, area: Rect, label: &str) -> bool {
+        if label.len() + WIDTH_BESIDE_THE_LABEL <= area.width.into() {
+            return true;
+        }
+        let row = self.write(app, area);
+        row.spans.iter().any(|span| span.content.starts_with(label))
     }
 
     fn write_mark(&self, app: &App) -> Span<'static> {

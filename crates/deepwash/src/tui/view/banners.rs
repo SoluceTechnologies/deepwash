@@ -22,7 +22,13 @@ pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
             ..
         })
     );
-    let mut lines = name_engines(app, list, width);
+    let is_named_in_the_question =
+        app.stage == Stage::Confirm && list.findings.find_only_engine().is_none();
+    let mut lines = if is_named_in_the_question {
+        Vec::new()
+    } else {
+        name_engines(app, list, width)
+    };
     if app.stage != Stage::List || is_help {
         return lines;
     }

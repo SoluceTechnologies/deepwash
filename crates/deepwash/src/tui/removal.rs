@@ -16,10 +16,18 @@ use crate::run::{Findings, ItemResult, describe_question, say_what_may_be_unique
 pub const INDENT: usize = 9;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReviewRow {
-    GoesAlong,
-    Title(usize),
+pub enum Going {
+    Along,
+    Group(usize),
     Item(usize),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReviewRow {
+    Title(String),
+    Group(String),
+    Item(usize),
+    Fact(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,7 +49,9 @@ pub struct Removal {
     pub totals: Vec<String>,
     pub warnings: Vec<String>,
     pub question: Vec<String>,
+    pub going: Vec<Going>,
     pub review_rows: Vec<ReviewRow>,
+    pub width_of_the_review: usize,
     pub first_row: usize,
     pub count: usize,
     pub started_at: Duration,
@@ -72,8 +82,10 @@ impl Removal {
         Self {
             totals: totals.into_iter().map(Into::into).collect(),
             warnings: warnings.collect(),
-            question: ask(&findings, None),
-            review_rows: list_review_rows(&findings, &list.ticks),
+            question: Vec::new(),
+            going: list_what_goes(&findings, &list.ticks),
+            review_rows: Vec::new(),
+            width_of_the_review: 0,
             first_row: 0,
             count: list.ticks.count(),
             started_at: Duration::ZERO,
@@ -104,6 +116,12 @@ impl Removal {
         self.started_at = now;
         self.last_event_at = now;
         self.is_stopping = false;
+    }
+
+    pub fn prepare_question(&mut self) {
+        self.question = ask(&self.approved.findings, None);
+        self.approved.goes_on_without_journal = false;
+        self.first_row = 0;
     }
 
     pub fn iterate_removed_ids(&self) -> impl Iterator<Item = &str> {
@@ -147,7 +165,7 @@ impl Removal {
         self.outcome = Some(outcome);
     }
 
-    pub fn lay_out(&mut self, width: usize) {
+    pub fn lay_out_result(&mut self, width: usize) {
         if self.outcome.is_none() || self.width_of_the_rows == width {
             return;
         }
@@ -175,7 +193,7 @@ fn ask(findings: &Findings, journal_problem: Option<&str>) -> Vec<String> {
     question.lines().map(Into::into).collect()
 }
 
-fn list_review_rows(findings: &Findings, ticks: &Ticks) -> Vec<ReviewRow> {
+fn list_what_goes(findings: &Findings, ticks: &Ticks) -> Vec<Going> {
     let plan = &findings.plan;
     let ticked = (0..plan.items.len()).filter(|position| ticks.holds(*position));
     let (along, alone): (Vec<usize>, Vec<usize>) =
@@ -183,13 +201,13 @@ fn list_review_rows(findings: &Findings, ticks: &Ticks) -> Vec<ReviewRow> {
     let group = |positions: &[usize]| {
         let rows = put_titles_between(plan, positions).into_iter();
         rows.map(|row| match row {
-            Row::Title(position) => ReviewRow::Title(position),
-            Row::Item(position) => ReviewRow::Item(position),
+            Row::Title(position) => Going::Group(position),
+            Row::Item(position) => Going::Item(position),
         })
     };
-    let mut rows: Vec<ReviewRow> = group(&alone).collect();
+    let mut rows: Vec<Going> = group(&alone).collect();
     if !along.is_empty() {
-        rows.push(ReviewRow::GoesAlong);
+        rows.push(Going::Along);
         rows.extend(group(&along));
     }
     rows

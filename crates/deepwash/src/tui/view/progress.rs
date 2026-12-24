@@ -7,7 +7,7 @@ use ratatui::text::{Line, Span};
 
 use super::fitting::cut_end;
 use super::page::{Page, wrap_styled, wrap_with_mark};
-use super::removal::write_done;
+use super::result::write_done;
 use crate::out::words::say_size;
 use crate::run::{PATIENCE, say_what_is_awaited};
 use crate::tui::app::App;

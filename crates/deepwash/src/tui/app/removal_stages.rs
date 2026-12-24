@@ -31,7 +31,7 @@ impl App {
             Action::Back | Action::Left => self.leave_removal(),
             Action::Enter if self.pace.is_last_press_deliberate() => {
                 if let Some(removal) = &mut self.removal {
-                    removal.first_row = 0;
+                    removal.prepare_question();
                 }
                 self.go_to_stage(Stage::Confirm);
             }

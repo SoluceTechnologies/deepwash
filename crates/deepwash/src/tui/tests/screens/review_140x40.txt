@@ -11,14 +11,14 @@
                         │ Goes for good
                         │ Containers
                         │ [x]   2.1 MB      41 days  shop-web-1                          stopped                                     costly
+                        │      Last use: 41 days; State: stopped; Image: shop/web:1; Stopped: 2026-12-01 10:20 UTC; Own files: 2.1 MB;
+                        │      Compose project: shop
                         │ Images
                         │ [x]  ~640 MB               image without a name, 0ld0ld0ld0ld
                         │ Named volumes
                         │ [x]   480 MB               shop_data                                                                         data
                         │ Build cache
                         │ [x]  ~1.2 GB               records unused for 7 days or more
-                        │
-                        │
                         │
                         │
                         │

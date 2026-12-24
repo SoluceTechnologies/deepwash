@@ -114,8 +114,9 @@ Decisions that shape the code, and why:
 | `purge` and `docker` open the interface when standard input and output are a terminal that can draw and tells its name (`TERM`) and its size. `--no-tui`, `--json`, `--debug`, `--dry-run`, `--apply`, `--yes`, `--no-journal` and `docker --all` give text | A script never meets the interface, and an engine is emptied only after its name was typed |
 | The interface takes the lock and the journal after the confirmation. A journal that cannot be written brings the confirm page back, with the reason | Looking at a list leaves no trace, and `--no-journal` cannot be typed there |
 | A panic is written down by the hook and shown after the terminal was given back. A panic in a thread of the interface ends the main loop | The hook also runs for a panic that the core turns into a failure of one item, while the interface goes on |
-| In a list, a message covers the last lines instead of moving the others, and a second click at the same place within 0.5 s does nothing | A double click must not tick two items |
 | `SIGTERM`, `SIGHUP` and a terminal that is gone give the terminal back and end the program at once, as they end the text commands | The journal tells what was being removed. Reading a terminal that is gone gives no error, and would keep one processor busy |
+| In a list, a message covers the last lines instead of moving the others, and a second click at the same place within 0.5 s does nothing | A double click must not tick two items |
+| The review writes in full what a row cuts: every name of an image, the path of a folder, the facts of a container | What goes is what was read |
 | `sysinfo` stays at 0.38 | Later versions need a newer Rust than our minimum |
 | Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |
 | On macOS `/usr/bin/git` is never started. The Git of the developer tools is started by its own path, or Git counts as missing | That file only hands over to the developer tools, and opens an installation window when they are missing |

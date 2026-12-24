@@ -1,14 +1,18 @@
-use deepwash_core::model::SelectionError;
+use deepwash_core::model::{Item, SelectionError, Tool};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::Line;
 
+use super::fitting::measure;
 use super::item_row::say_item_age;
 use super::page::{Page, wrap_styled};
 use crate::out::text::{explain_mark, list_facts, say_size_of};
+use crate::run::Findings;
 use crate::tui::app::App;
 use crate::tui::text;
+
+const WIDTH_AROUND_THE_TITLE: usize = 4;
 
 pub fn draw(app: &App, page: &mut Page, area: Rect) {
     let list = app.find_list();
@@ -20,7 +24,8 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
         height: area.height - 1,
         ..area
     };
-    let lines = describe_item_at_cursor(app, area.width.into());
+    let is_title_cut = measure(&label) + WIDTH_AROUND_THE_TITLE > area.width.into();
+    let lines = describe_item_at_cursor(app, area.width.into(), is_title_cut);
     let height = usize::from(inside.height);
     let is_cut = lines.len() > height;
     page.put_all(inside, lines);
@@ -31,7 +36,13 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
     }
 }
 
-pub fn describe_item_at_cursor(app: &App, width: usize) -> Vec<Line<'static>> {
+pub fn list_facts_and_age(app: &App, item: &Item, findings: &Findings) -> Vec<String> {
+    let age = say_item_age(app, item, findings);
+    let age = (!age.is_empty()).then(|| format!("{}: {age}", text::LAST_USE));
+    age.into_iter().chain(list_facts(item)).collect()
+}
+
+pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<Line<'static>> {
     let found = app
         .find_list()
         .and_then(|list| Some((list, list.find_item_at_cursor()?)));
@@ -50,15 +61,17 @@ pub fn describe_item_at_cursor(app: &App, width: usize) -> Vec<Line<'static>> {
             SelectionError::Unavailable { .. } | SelectionError::Blocked { .. }
         )
     });
-    let age = say_item_age(app, item, findings);
-    let age = (!age.is_empty()).then(|| format!("{}: {age}", text::LAST_USE));
     let size = say_size_of(item);
     let size = (!size.is_empty()).then_some(size);
-    let facts = size.into_iter().chain(age);
-    let facts: Vec<String> = facts.chain(list_facts(item)).collect();
-    let plain = Style::new();
-    let sentences = [(item.id.clone(), plain), (facts.join("; "), palette.faint)]
+    let facts = size
         .into_iter()
+        .chain(list_facts_and_age(app, item, findings));
+    let facts: Vec<String> = facts.collect();
+    let plain = Style::new();
+    let label = (names_it && item.tool == Tool::Docker).then(|| (item.label.clone(), plain));
+    let sentences = label
+        .into_iter()
+        .chain([(item.id.clone(), plain), (facts.join("; "), palette.faint)])
         .chain(refusal.map(|refusal| (refusal.to_string(), palette.danger)))
         .chain(
             explain_mark(item, is_ticked)
