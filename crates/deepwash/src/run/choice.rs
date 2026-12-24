@@ -31,7 +31,7 @@ pub fn choose(
         .map_err(Failure::refused)?;
     let excluded: HashSet<String> = excluded.into_iter().collect();
     if takes_everything {
-        findings.refused_choices = tick_everything_else(plan, &mut selection, &excluded);
+        findings.refused_choices = tick_everything_else(plan, &mut selection);
         findings.selection = selection;
         note_what_stays(findings, &excluded);
         return Ok(());
@@ -52,16 +52,8 @@ pub fn choose(
     Ok(())
 }
 
-fn tick_everything_else(
-    plan: &mut Plan,
-    selection: &mut Selection,
-    excluded: &HashSet<String>,
-) -> Vec<RefusedChoice> {
-    let items = plan
-        .items
-        .iter()
-        .filter(|item| !excluded.contains(&item.id));
-    let named: Vec<String> = items.map(|item| item.id.clone()).collect();
+fn tick_everything_else(plan: &mut Plan, selection: &mut Selection) -> Vec<RefusedChoice> {
+    let named: Vec<String> = plan.items.iter().map(|item| item.id.clone()).collect();
     let refused = selection.tick_what_may_go(plan, &named);
     let is_blocked =
         |(_, error): &(String, SelectionError)| matches!(error, SelectionError::Blocked { .. });
