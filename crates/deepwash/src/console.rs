@@ -15,6 +15,7 @@ pub struct Console<'a> {
     pub writes_json: bool,
     pub writes_details: bool,
     pub are_results_on_screen: bool,
+    pub forget_typed_input: fn() -> io::Result<()>,
     pub read_answer: Option<AnswerReader<'a>>,
 }
 

@@ -1,6 +1,7 @@
 mod account;
 mod elevation;
 mod handles;
+mod keyboard;
 mod long_path;
 mod metadata;
 mod one_by_one;
@@ -14,6 +15,7 @@ mod status;
 pub(crate) use account::read_account_home;
 pub use elevation::{is_elevated_by_sudo, is_root_user};
 pub(crate) use handles::{ANY_ENTRY, FOLDER};
+pub use keyboard::forget_typed_input;
 pub use long_path::{is_too_long_for_one_call, list_folder_in_steps};
 #[cfg(target_os = "linux")]
 pub use metadata::describe;

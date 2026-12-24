@@ -107,6 +107,7 @@ pub fn talk_through(
         writes_json: cli.global.json,
         writes_details: false,
         are_results_on_screen: streams.are_results_on_screen,
+        forget_typed_input: || Ok(()),
         read_answer: Some(read_answer),
     };
     purge(purge_arguments, &cli.global, cancel, &mut console).unwrap()

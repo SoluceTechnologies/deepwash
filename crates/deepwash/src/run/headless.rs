@@ -106,6 +106,7 @@ fn remove_what_is_ticked(
         return Ok(());
     }
     if let Some(read_answer) = read_answer {
+        (console.forget_typed_input)().map_err(refuse_earlier_answers)?;
         let question = write_question(findings, opened.problem.as_deref());
         console.ask(&question).map_err(refuse_unseen)?;
         if !read_answer().is_ok_and(|answer| is_yes(&answer)) {
@@ -138,6 +139,12 @@ fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> R
         console.ask(&text).map_err(refuse_unseen)?;
     }
     Ok(())
+}
+
+fn refuse_earlier_answers(error: io::Error) -> Failure {
+    Failure::refused(format!(
+        "what was typed before the question cannot be put aside: {error}. Try again, or add --yes to remove without a question"
+    ))
 }
 
 fn refuse_unseen(error: io::Error) -> Failure {

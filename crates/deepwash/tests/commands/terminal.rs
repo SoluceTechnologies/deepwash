@@ -98,6 +98,18 @@ fn a_terminal_asks_before_removing_and_shows_colours() {
 }
 
 #[test]
+fn an_answer_typed_before_the_list_does_not_count() {
+    let Some(terminal) = Terminal::open() else {
+        return;
+    };
+    let late_start = format!("sleep 0.5; {APPLY}");
+    let screen = terminal.run(&late_start, "y\ny\n", "\n").unwrap();
+    assert_eq!(screen.code, 0, "{}", screen.text);
+    assert!(screen.text.contains("Nothing was removed"));
+    assert!(terminal.is_untouched());
+}
+
+#[test]
 fn an_interruption_at_the_question_still_gives_the_document() {
     let Some(terminal) = Terminal::open() else {
         return;

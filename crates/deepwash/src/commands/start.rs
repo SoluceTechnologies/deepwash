@@ -4,6 +4,7 @@ use std::io::{self, IsTerminal};
 
 use clap::error::ErrorKind;
 use clap::{ColorChoice, CommandFactory, FromArgMatches};
+use deepwash_core::platform::forget_typed_input;
 
 use super::completion::print_completion;
 use super::config::show_config;
@@ -43,6 +44,7 @@ pub fn start(arguments: &[OsString]) -> Exit {
         writes_json: has_option(arguments, &["--json"]),
         writes_details: has_option(arguments, &["--debug"]),
         are_results_on_screen: io::stdout().is_terminal(),
+        forget_typed_input,
         read_answer: io::stdin().is_terminal().then_some(&read_answer),
     };
     let command = find_command(arguments).filter(|name| COMMANDS.contains(&name.as_str()));
