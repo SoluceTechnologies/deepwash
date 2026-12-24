@@ -169,3 +169,24 @@ fn an_item_reached_through_a_link_is_not_removed_from_an_excluded_folder() {
     );
     assert!(workshop.target("app").join("nested").exists());
 }
+
+#[cfg(unix)]
+#[test]
+fn an_exclusion_given_through_a_link_covers_the_real_folder() {
+    let mut workshop = Workshop::new();
+    let nested = workshop.home.create_folder("projects/app/target/nested");
+    let link = workshop.home.path("projects/alias");
+    std::os::unix::fs::symlink(workshop.home.path("projects/app"), &link).unwrap();
+    workshop.add_folder("outer", &link.join("target"));
+    workshop.add_folder("nested", &nested);
+    let mut selection = Selection::default();
+    let excluded = ["outer".to_string()];
+    selection
+        .apply_flags(&workshop.plan, &[], &excluded)
+        .unwrap();
+    selection.select_all(&workshop.plan);
+    let applied = workshop.apply_selection(&selection, None, |_| {});
+    let reason = applied.explain_skip("nested");
+    assert_eq!(reason, "it is inside 'outer', which is excluded");
+    assert!(nested.exists());
+}

@@ -196,6 +196,27 @@ fn a_last_line_that_cannot_be_written_turns_off_a_journal_that_may_be_lost() {
 }
 
 #[test]
+fn a_journal_turned_off_by_a_first_line_stays_off_when_it_works_again() {
+    let workshop = Workshop::with_projects(&["first", "second"]);
+    let run_lock = lock(&workshop.home.dirs).unwrap();
+    let mut journal = Journal::open(&workshop.home.dirs, &run_lock).unwrap();
+    let journal_file = workshop.journal_file();
+    replace_by_a_folder(&journal_file);
+    let (sender, _receiver) = mpsc::channel();
+    let recorder = Recorder::new(&workshop.plan, &mut journal, true, &workshop.cancel, sender);
+    recorder.process(&workshop.plan.items[0], || {
+        fs::remove_dir(&journal_file).unwrap();
+        Ok(1)
+    });
+    recorder.process(&workshop.plan.items[1], || Ok(1));
+
+    let report = recorder.conclude(None);
+    assert_eq!((report.removed, report.failed), (2, 0));
+    assert!(report.journal_turned_off.is_some());
+    assert!(!journal_file.exists());
+}
+
+#[test]
 fn a_journal_that_works_is_written_even_when_it_may_be_lost() {
     let mut workshop = Workshop::with_projects(&["app"]);
     workshop.goes_on_without_journal = true;
