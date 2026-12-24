@@ -120,6 +120,7 @@ When hesitating between two levels, take the higher one.
 - What an engine does not say is `None` or `Size::Unknown`, with a note when a whole part is missing, never zero or an empty list. `-1`, an absent field and a count that differs from the list all mean unknown.
 - An image is dangling only when the engine says so and it has no tag: a missing tag alone also describes an image pulled by digest.
 - The differences of Podman are in `providers/docker/podman.rs`: its identifier changes at each question, it computes no shared size, its build cache is always given as empty, and its default network has another name.
+- `unix://` is refused on Windows, and a socket path that starts with two separators is refused everywhere: Windows would contact the server of that name just by looking at the path.
 - `docker` runs only through `probe`, only for `system df`, with an explicit `--host`, and without the settings and variables that could lead it elsewhere or start a helper program.
 - One failure never stops the other items, and is always reported with its cause.
 - File and container names are untrusted: clean them before display, and never pass them through a shell.

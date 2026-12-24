@@ -20,12 +20,7 @@ fn fail_to_connect(host: &str) -> EngineError {
 fn stopped_engine_is_not_running() {
     let machine = Machine::new();
     let missing = machine.folder.path().join("missing.sock");
-    let host = if cfg!(windows) {
-        "npipe:////./pipe/deepwash-test-missing".to_string()
-    } else {
-        make_host(&missing)
-    };
-    let error = fail_to_connect(&host);
+    let error = fail_to_connect(&make_host(&missing));
     assert!(matches!(error, EngineError::NotRunning { .. }), "{error}");
     assert!(error.to_string().contains("Start"), "{error}");
 }
@@ -71,14 +66,10 @@ fn refused_socket_is_permission_denied() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn an_address_of_another_system_is_not_supported() {
-    let host = if cfg!(windows) {
-        "unix:///var/run/made-up.sock"
-    } else {
-        "npipe:////./pipe/made-up"
-    };
-    let error = fail_to_connect(host);
+    let error = fail_to_connect("npipe:////./pipe/made-up");
     assert!(matches!(error, EngineError::Unsupported { .. }), "{error}");
 }
 

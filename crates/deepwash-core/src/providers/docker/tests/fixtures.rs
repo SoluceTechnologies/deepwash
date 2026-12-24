@@ -103,8 +103,23 @@ pub fn describe_context(name: &str, host: &str) -> String {
     .to_string()
 }
 
+#[cfg(unix)]
 pub fn make_host(path: &Path) -> String {
     format!("unix://{}", path.to_str().unwrap())
+}
+
+#[cfg(windows)]
+pub fn make_host(path: &Path) -> String {
+    let name = path.to_str().unwrap().replace([':', '\\', '/'], "-");
+    format!("npipe:////./pipe/{name}")
+}
+
+pub fn name_local_host(name: &str) -> String {
+    if cfg!(windows) {
+        format!("npipe:////./pipe/{name}")
+    } else {
+        format!("unix:///made/up/{name}")
+    }
 }
 
 pub fn list_names(endpoints: &[Endpoint]) -> Vec<&str> {

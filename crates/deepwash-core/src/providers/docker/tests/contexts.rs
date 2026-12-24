@@ -2,11 +2,15 @@ use std::path::PathBuf;
 
 use serde_json::json;
 
-use super::fixtures::{Machine, describe_context};
+use super::fixtures::{Machine, describe_context, name_local_host};
 use crate::platform::VariableLookup;
 use crate::providers::docker::{DockerEnv, EndpointError};
 
-const LOCAL: &str = "unix:///made/up/engine.sock";
+const LOCAL: &str = if cfg!(windows) {
+    "npipe:////./pipe/engine"
+} else {
+    "unix:///made/up/engine"
+};
 
 fn read_environment(variables: &[(&str, &str)]) -> DockerEnv {
     let lookup: VariableLookup = &|name| {
@@ -56,9 +60,9 @@ fn contexts_are_read_from_the_settings_folder_only() {
 fn a_context_is_found_by_the_name_written_in_its_file() {
     let machine = Machine::new();
     machine.write_context("work", &describe_context("other", LOCAL));
-    machine.write_context("zzz", &describe_context("work", "unix:///right.sock"));
+    machine.write_context("zzz", &describe_context("work", &name_local_host("right")));
     let endpoints = machine.resolve_context("work").unwrap();
-    assert_eq!(endpoints[0].host, "unix:///right.sock");
+    assert_eq!(endpoints[0].host, name_local_host("right"));
 }
 
 #[test]
@@ -98,7 +102,7 @@ fn a_context_without_a_docker_engine_is_refused() {
 fn two_files_that_describe_one_context_are_refused() {
     let machine = Machine::new();
     machine.add_context("work", LOCAL);
-    machine.add_context("work", "unix:///another.sock");
+    machine.add_context("work", &name_local_host("another"));
     let error = machine.resolve_context("work").unwrap_err();
     assert!(matches!(error, EndpointError::UnusableContext { .. }));
 }

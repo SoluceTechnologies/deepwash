@@ -1,24 +1,24 @@
-use std::fs;
-use std::path::PathBuf;
-
 use super::fake_engine::FakeEngine;
-use super::fixtures::{Machine, connect, list_names, make_host};
+#[cfg(unix)]
+use super::fixtures::make_host;
+use super::fixtures::{Machine, connect, list_names};
 use crate::providers::docker::{EngineKind, keep_distinct_engines};
 
-fn create_file(machine: &Machine, name: &str) -> PathBuf {
-    let file = machine.folder.path().join(name);
-    fs::write(&file, "").unwrap();
-    file
+fn spell_differently(host: &str) -> String {
+    if cfg!(windows) {
+        return host.replace("deepwash", "DEEPWASH");
+    }
+    let (folder, name) = host.rsplit_once('/').unwrap();
+    format!("{folder}/./{name}")
 }
 
 #[test]
 fn docker_and_podman_sockets_give_two_endpoints() {
     let mut machine = Machine::new();
-    let docker = make_host(&create_file(&machine, "docker.sock"));
-    let podman = make_host(&create_file(&machine, "podman.sock"));
-    machine.environment.default_host = docker.clone();
-    machine.add_standard_socket("docker", EngineKind::Docker, docker);
-    machine.add_standard_socket("podman", EngineKind::Podman, podman);
+    let (docker, podman) = (FakeEngine::start("1.57"), FakeEngine::start("1.41"));
+    machine.environment.default_host = docker.host.clone();
+    machine.add_standard_socket("docker", EngineKind::Docker, docker.host.clone());
+    machine.add_standard_socket("podman", EngineKind::Podman, podman.host.clone());
     let endpoints = machine.resolve().unwrap();
     assert_eq!(list_names(&endpoints), ["default", "podman"]);
     assert_eq!(endpoints[0].kind, EngineKind::Docker);
@@ -29,13 +29,12 @@ fn docker_and_podman_sockets_give_two_endpoints() {
 #[test]
 fn same_socket_is_listed_once() {
     let mut machine = Machine::new();
-    let socket = create_file(&machine, "docker.sock");
-    let folder = socket.parent().unwrap();
-    let other_spelling = folder.join("..").join(folder.file_name().unwrap());
-    let other_spelling = other_spelling.join("docker.sock");
-    machine.add_context("work", &make_host(&socket));
+    let server = FakeEngine::start("1.57");
+    let other_spelling = spell_differently(&server.host);
+    assert_ne!(other_spelling, server.host);
+    machine.add_context("work", &server.host);
     machine.use_context("work");
-    machine.add_standard_socket("docker", EngineKind::Docker, make_host(&other_spelling));
+    machine.add_standard_socket("docker", EngineKind::Docker, other_spelling);
     assert_eq!(list_names(&machine.resolve().unwrap()), ["work"]);
 }
 
@@ -43,7 +42,8 @@ fn same_socket_is_listed_once() {
 #[test]
 fn a_link_to_a_socket_is_the_same_engine() {
     let mut machine = Machine::new();
-    let podman = create_file(&machine, "podman.sock");
+    let podman = machine.folder.path().join("podman.sock");
+    std::fs::write(&podman, "").unwrap();
     let link = machine.folder.path().join("docker.sock");
     std::os::unix::fs::symlink(&podman, &link).unwrap();
     machine.environment.default_host = make_host(&link);
@@ -56,13 +56,12 @@ fn a_link_to_a_socket_is_the_same_engine() {
 #[test]
 fn two_engines_never_share_a_name() {
     let mut machine = Machine::new();
-    let first = make_host(&create_file(&machine, "first.sock"));
-    let second = make_host(&create_file(&machine, "second.sock"));
-    machine.add_context("podman", &first);
+    let (first, second) = (FakeEngine::start("1.57"), FakeEngine::start("1.41"));
+    machine.add_context("podman", &first.host);
     machine.use_context("podman");
-    machine.add_standard_socket("podman", EngineKind::Podman, second.clone());
+    machine.add_standard_socket("podman", EngineKind::Podman, second.host.clone());
     let endpoints = machine.resolve().unwrap();
-    assert_eq!(list_names(&endpoints), ["podman", second.as_str()]);
+    assert_eq!(list_names(&endpoints), ["podman", second.host.as_str()]);
 }
 
 #[test]

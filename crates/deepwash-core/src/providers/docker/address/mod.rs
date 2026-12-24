@@ -1,5 +1,5 @@
 mod pipe;
-mod socket;
+pub mod socket;
 mod ssh;
 mod tcp;
 
@@ -33,7 +33,7 @@ impl Address {
             .split_once(SCHEME_END)
             .unwrap_or((USUAL_SCHEME, completed));
         let read = match scheme {
-            "unix" => socket::read(place).map(Self::Socket),
+            "unix" => socket::read(place, cfg!(unix)).map(Self::Socket),
             "npipe" => pipe::read(place).map(Self::Pipe),
             "tcp" => tcp::read(place).map(Self::Tcp),
             "ssh" => ssh::read(place).map(Self::Ssh),

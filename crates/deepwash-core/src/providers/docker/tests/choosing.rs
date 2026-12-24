@@ -1,10 +1,10 @@
 use std::net::TcpListener;
 
-use super::fixtures::{Machine, list_names, make_host};
+use super::fake_engine::FakeEngine;
+use super::fixtures::{Machine, list_names, make_host, name_local_host};
 use crate::providers::docker::{EndpointError, EndpointRequest, EngineKind, resolve};
 
 const REMOTE: &str = "tcp://prod.example:2375";
-const LOCAL: &str = "unix:///made/up/engine.sock";
 
 fn assert_remote_refused(machine: &Machine, expected_name: &str) {
     match machine.resolve() {
@@ -50,9 +50,8 @@ fn remote_current_context_is_refused_unless_named() {
 #[test]
 fn a_remote_engine_is_refused_even_when_a_local_one_exists() {
     let mut machine = Machine::new();
-    let socket = machine.folder.path().join("docker.sock");
-    std::fs::write(&socket, "").unwrap();
-    machine.add_standard_socket("docker", EngineKind::Docker, make_host(&socket));
+    let local = FakeEngine::start("1.57");
+    machine.add_standard_socket("docker", EngineKind::Docker, local.host.clone());
     machine.environment.host = Some(REMOTE.into());
     assert_remote_refused(&machine, "default");
 }
@@ -83,20 +82,20 @@ fn the_default_context_does_not_name_the_remote_engine_of_docker_host() {
 #[test]
 fn the_engine_is_chosen_in_the_order_of_the_docker_program() {
     let mut machine = Machine::new();
-    machine.add_context("from-settings", "unix:///from/settings.sock");
-    machine.add_context("from-variable", "unix:///from/variable.sock");
+    machine.add_context("from-settings", &name_local_host("settings"));
+    machine.add_context("from-variable", &name_local_host("variable"));
     machine.use_context("from-settings");
     assert_eq!(machine.resolve().unwrap()[0].name, "from-settings");
     machine.environment.context = Some("from-variable".into());
     assert_eq!(machine.resolve().unwrap()[0].name, "from-variable");
-    machine.environment.host = Some(LOCAL.into());
+    machine.environment.host = Some(name_local_host("engine"));
     let chosen = &machine.resolve().unwrap()[0];
     assert_eq!(
         (chosen.name.as_str(), chosen.host.as_str()),
-        ("default", LOCAL)
+        ("default", name_local_host("engine").as_str())
     );
     let named = &machine.resolve_context("from-settings").unwrap()[0];
-    assert_eq!(named.host, "unix:///from/settings.sock");
+    assert_eq!(named.host, name_local_host("settings"));
 }
 
 #[test]
@@ -104,7 +103,7 @@ fn a_context_and_a_host_together_are_refused() {
     let machine = Machine::new();
     let request = EndpointRequest {
         context: Some("a".into()),
-        host: Some(LOCAL.into()),
+        host: Some(name_local_host("engine")),
     };
     let refusal = resolve(&request, &machine.environment).unwrap_err();
     assert!(matches!(refusal, EndpointError::ContextAndHost));
@@ -128,6 +127,33 @@ fn an_engine_that_was_not_chosen_is_listed_only_when_it_exists() {
     let missing = machine.folder.path().join("missing.sock");
     machine.add_standard_socket("podman", EngineKind::Podman, make_host(&missing));
     assert!(matches!(machine.resolve(), Err(EndpointError::NoneFound)));
-    machine.environment.host = Some(LOCAL.into());
+    machine.environment.host = Some(name_local_host("engine"));
+    assert_eq!(list_names(&machine.resolve().unwrap()), ["default"]);
+}
+
+#[test]
+fn a_socket_on_a_network_share_is_refused_wherever_it_is_written() {
+    let share = "unix:////prod/share/docker.sock";
+    let mut machine = Machine::new();
+    machine.add_context("work", share);
+    machine.use_context("work");
+    let assert_refused = |answer: Result<_, EndpointError>| {
+        let is_refused = matches!(answer, Err(EndpointError::InvalidAddress { .. }));
+        assert!(is_refused);
+    };
+    assert_refused(machine.resolve());
+    assert_refused(machine.resolve_context("work"));
+    assert_refused(machine.resolve_host(share));
+    machine.environment.host = Some(share.into());
+    assert_refused(machine.resolve());
+}
+
+#[test]
+fn a_usual_place_that_is_no_full_path_is_skipped() {
+    let mut machine = Machine::new();
+    machine.environment.host = Some(name_local_host("engine"));
+    for host in ["unix://run/me/docker.sock", "unix:////prod/me/docker.sock"] {
+        machine.add_standard_socket("docker", EngineKind::Docker, host.into());
+    }
     assert_eq!(list_names(&machine.resolve().unwrap()), ["default"]);
 }

@@ -31,7 +31,7 @@ pub enum EndpointError {
     )]
     UnreadableSettings { path: PathBuf, message: String },
     #[error(
-        "'{}' is not an address of a container engine. Write unix:///full/path, npipe:////./pipe/name, tcp://server:port or ssh://user@server",
+        "'{}' is not an address of a container engine. Write unix:///full/path (Linux and macOS), npipe:////./pipe/name (Windows), tcp://server:port or ssh://user@server",
         clean_text(.host.as_ref())
     )]
     InvalidAddress { host: String },

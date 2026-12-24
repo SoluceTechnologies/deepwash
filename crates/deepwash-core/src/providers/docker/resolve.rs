@@ -31,7 +31,7 @@ fn list_unnamed(environment: &DockerEnv) -> Result<Vec<Endpoint>, EndpointError>
         endpoints.push(current);
     }
     for socket in &environment.standard_sockets {
-        add_standard_socket(&mut endpoints, socket, environment)?;
+        add_standard_socket(&mut endpoints, socket, environment);
     }
     if endpoints.is_empty() {
         return Err(EndpointError::NoneFound);
@@ -58,19 +58,20 @@ fn add_standard_socket(
     endpoints: &mut Vec<Endpoint>,
     socket: &StandardSocket,
     environment: &DockerEnv,
-) -> Result<(), EndpointError> {
-    let mut endpoint = describe_host(socket.name, &socket.host, environment)?;
+) {
+    let Ok(mut endpoint) = describe_host(socket.name, &socket.host, environment) else {
+        return;
+    };
     let place = find_place(&endpoint.access.address);
     let is_known = |known: &Endpoint| find_place(&known.access.address) == place;
     if !is_present(&endpoint.access.address) || endpoints.iter().any(is_known) {
-        return Ok(());
+        return;
     }
     endpoint.kind = socket.kind;
     if endpoints.iter().any(|known| known.name == endpoint.name) {
         endpoint.name.clone_from(&endpoint.host);
     }
     endpoints.push(endpoint);
-    Ok(())
 }
 
 fn describe_named_host(host: &str, environment: &DockerEnv) -> Result<Endpoint, EndpointError> {
