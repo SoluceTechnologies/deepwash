@@ -1,20 +1,24 @@
+use std::os::unix::fs::MetadataExt;
 use std::process::{Command, Output};
 
 use crate::support::{MadeUpHome, is_there, report_not_run};
 
 const MOUNT_THEN_RUN: &str = "mount -t tmpfs -o size=4k,nr_inodes=1 tmpfs \"$XDG_STATE_HOME\" \
-    && exec unshare --user --map-user=1000 --map-group=1000 \"$@\"";
+    && exec unshare --user --map-user=\"$USER_ID\" --map-group=\"$GROUP_ID\" \"$@\"";
 
 #[allow(
     clippy::disallowed_methods,
     reason = "the test runs the program where its own folder is on a full disk"
 )]
 fn run_on_a_full_disk(home: &MadeUpHome, program: &[&str]) -> Option<Output> {
+    let user = std::fs::metadata("/proc/self").unwrap();
     let output = Command::new("unshare")
         .args(["--user", "--map-root-user", "--mount"])
         .args(["sh", "-c", MOUNT_THEN_RUN, "sh"])
         .args(program)
         .envs(home.list_variables())
+        .env("USER_ID", user.uid().to_string())
+        .env("GROUP_ID", user.gid().to_string())
         .env_remove("SUDO_UID")
         .output();
     output.ok()
