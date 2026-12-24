@@ -68,7 +68,7 @@ fn explain(error: ObjectError) -> Unfinished {
             Unfinished::left_whole(Outcome::Failed(reason))
         }
         ObjectError::NotRemoved(_)
-        | ObjectError::OnlyNamesRemoved
+        | ObjectError::OnlyNamesRemoved { .. }
         | ObjectError::PartlyRemoved { .. } => Unfinished::maybe_partly_gone(reason),
     }
 }

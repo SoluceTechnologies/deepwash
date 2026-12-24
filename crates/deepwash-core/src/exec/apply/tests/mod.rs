@@ -1,6 +1,7 @@
 #[cfg(target_os = "linux")]
 mod bind_mounts;
 mod blockers;
+mod cache;
 mod cancelling;
 mod choice;
 mod connected;

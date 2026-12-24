@@ -21,7 +21,9 @@ pub fn remove_image(
     };
     match last_answer {
         ImageRemoval::WholeImage => Ok(()),
-        ImageRemoval::OnlyTheName => Err(ObjectError::OnlyNamesRemoved),
+        ImageRemoval::OnlyTheName => Err(ObjectError::OnlyNamesRemoved {
+            removed: shown.references.iter().cloned().collect(),
+        }),
     }
 }
 
@@ -38,6 +40,7 @@ fn remove_every_reference(
                 return cause;
             }
             ObjectError::PartlyRemoved {
+                removed: shown.references.iter().take(index).cloned().collect(),
                 reference: reference.clone(),
                 cause: Box::new(cause),
             }

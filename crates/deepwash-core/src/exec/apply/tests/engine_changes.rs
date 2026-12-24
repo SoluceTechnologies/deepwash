@@ -34,8 +34,9 @@ fn each_name_is_checked_right_before_its_own_removal() {
     let engine = give_to_another_image("app:2");
     let applied = list_tagged_image().apply_with_engine(&engine);
     let reason = applied.explain_failure(TAGGED_IMAGE);
-    assert!(reason.contains("part of"), "{reason}");
-    assert!(reason.contains("'app:2'"), "{reason}");
+    assert!(reason.contains("names 'app:1' of the image"), "{reason}");
+    assert!(reason.contains("stopped at its name 'app:2'"), "{reason}");
+    assert!(reason.contains("not known whether the image"), "{reason}");
     assert_eq!(
         engine.list_calls(),
         ["uses", "find app:1", "image app:1", "find app:2"]
