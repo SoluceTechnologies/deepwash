@@ -77,7 +77,12 @@ jobs:
         if: ${{ !cancelled() && runner.os == 'macOS' }}
         continue-on-error: true
         timeout-minutes: 6
-        run: cargo run --release --locked -p deepwash-bench -- listing --files 100000
+        run: cargo run --release --locked -p deepwash-bench -- listing --files 200000
+      - name: Time the walk of a smaller tree on macOS
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        continue-on-error: true
+        timeout-minutes: 6
+        run: cargo run --release --locked -p deepwash-bench -- speedup --files 100000
 
   msrv:
     name: build (Rust 1.90)
