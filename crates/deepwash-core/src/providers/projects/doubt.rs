@@ -1,5 +1,5 @@
 use std::ffi::OsString;
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 use super::candidate::Candidate;
 use super::contents::{Contents, Installation};
@@ -7,8 +7,7 @@ use super::git::GitAnswer;
 use crate::model::Size;
 use crate::platform::RunningPrograms;
 use crate::sanitize::escape_text;
-
-const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
+use crate::units::has_reached_age;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Doubt {
@@ -90,7 +89,7 @@ pub fn list_doubts_from_contents(
     let is_partial = matches!(contents.measured.size, Size::AtLeast(_) | Size::Unknown);
     let from_age = match contents.measured.newest {
         None => Some(Doubt::AgeUnknown),
-        Some(newest) if !is_older_than(newest, now, recent_days) => {
+        Some(newest) if !has_reached_age(newest, now, recent_days) => {
             Some(Doubt::Recent(recent_days))
         }
         Some(_) => None,
@@ -114,9 +113,4 @@ pub fn list_doubts_from_contents(
         .chain(from_names)
         .chain(set_aside)
         .collect()
-}
-
-fn is_older_than(modified: SystemTime, now: SystemTime, days: u32) -> bool {
-    now.duration_since(modified)
-        .is_ok_and(|age| age >= ONE_DAY * days)
 }

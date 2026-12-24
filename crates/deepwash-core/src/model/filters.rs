@@ -1,8 +1,7 @@
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 use super::Size;
-
-const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
+use crate::units::has_reached_age;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Filters {
@@ -29,8 +28,7 @@ impl Filters {
             return true;
         };
         let was_read_whole = matches!(size, Size::Exact(_) | Size::Estimated(_));
-        let age = last_used.and_then(|last_used| now.duration_since(last_used).ok());
-        was_read_whole && age.is_some_and(|age| age >= ONE_DAY * days)
+        was_read_whole && last_used.is_some_and(|date| has_reached_age(date, now, days))
     }
 }
 

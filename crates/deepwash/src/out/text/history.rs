@@ -1,11 +1,12 @@
 use deepwash_core::journal::{History, ItemRecord, Outcome, RunRecord};
 use deepwash_core::model::Size;
 use deepwash_core::sanitize::clean_text;
+use deepwash_core::units::format_date;
 
 use super::Painter;
 use super::painter::Colour;
 use super::removal::describe_result;
-use crate::out::words::{say_count, say_date, say_size};
+use crate::out::words::{say_count, say_size};
 use crate::run::ItemResult;
 
 pub fn describe_history(history: &History, painter: Painter) -> String {
@@ -60,7 +61,11 @@ fn describe_run(run: &RunRecord, painter: Painter) -> String {
         }
     }
     let tool = run.items.first().map_or("", |item| &item.tool);
-    let title = format!("{}, {}", say_date(run.started), clean_text(tool.as_ref()));
+    let title = format!(
+        "{}, {}",
+        format_date(run.started),
+        clean_text(tool.as_ref())
+    );
     let title = painter.paint(Colour::Bold, &title);
     let items = run.items.iter().map(|item| describe_item(item, painter));
     format!(
