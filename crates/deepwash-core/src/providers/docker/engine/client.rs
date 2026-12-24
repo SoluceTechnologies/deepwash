@@ -52,7 +52,15 @@ fn open_ssh(host: &str) -> Result<Docker, EngineError> {
 
     use bollard::{KnownHosts, SshOptions};
 
+    use crate::exec::is_ssh_trusted;
+
     const LONGEST_CONNECTION: Duration = Duration::from_secs(30);
+    if !is_ssh_trusted() {
+        return refuse(
+            host,
+            "the first ssh program in the folders of PATH is missing, or belongs to the current folder or project. Correct PATH, or run Deepwash from another folder",
+        );
+    }
     let options = SshOptions::new()
         .with_known_hosts_check(KnownHosts::Strict)
         .with_connect_timeout(LONGEST_CONNECTION)

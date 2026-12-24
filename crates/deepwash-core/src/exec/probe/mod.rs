@@ -11,6 +11,8 @@ mod run;
 
 pub use error::ProbeError;
 pub(crate) use find::find_repository;
+#[cfg(unix)]
+pub(crate) use find::is_ssh_trusted;
 pub(crate) use own_programs::read_other_programs;
 pub use program::{Program, probe, probe_with_input};
 

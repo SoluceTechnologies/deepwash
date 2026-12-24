@@ -175,3 +175,34 @@ fn a_current_folder_outside_every_repository_excludes_only_itself() {
         Some(usual.join(NAME))
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn a_program_that_the_system_would_find_first_elsewhere_is_not_trusted() {
+    use crate::exec::probe::find::is_first_found_trusted;
+
+    let folders = Folders::new();
+    let (system, project) = (
+        folders.add_program("system"),
+        folders.add_program("project"),
+    );
+    let empty = folders.root.join("empty");
+    let elsewhere = folders.root.join("elsewhere");
+    let surroundings = Surroundings::new(Some(&project), Some(&elsewhere));
+    let is_trusted = |path: &[&Path]| is_first_found_trusted(NAME, &join(path), &surroundings);
+    assert!(is_trusted(&[&empty, &system, &project]));
+    assert!(!is_trusted(&[&project, &system]));
+    assert!(!is_trusted(&[&project]));
+    assert!(!is_trusted(&[&empty]));
+    let relative = write_from_the_current_folder(&folders.add_program("other"));
+    assert!(relative.is_relative() && relative.join(NAME).is_file());
+    assert!(!is_trusted(&[&relative, &system]));
+}
+
+#[cfg(unix)]
+fn write_from_the_current_folder(folder: &Path) -> PathBuf {
+    let current = resolve_path(&env::current_dir().unwrap()).unwrap();
+    let way_up = current.components().skip(1).map(|_| "..");
+    let way_down = folder.strip_prefix("/").unwrap();
+    way_up.collect::<PathBuf>().join(way_down)
+}

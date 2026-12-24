@@ -46,6 +46,26 @@ pub(super) fn find_program(
         .find_map(avoid_apple_stub)
 }
 
+#[cfg(unix)]
+pub(crate) fn is_ssh_trusted() -> bool {
+    let surroundings = Surroundings::new(None, env::current_dir().ok().as_deref());
+    let search_path = env::var_os("PATH").unwrap_or_default();
+    is_first_found_trusted("ssh", &search_path, &surroundings)
+}
+
+#[cfg(unix)]
+pub(super) fn is_first_found_trusted(
+    file_name: &str,
+    search_path: &OsStr,
+    surroundings: &Surroundings,
+) -> bool {
+    let first_found = env::split_paths(search_path)
+        .map(|folder| folder.join(file_name))
+        .find(|program| is_executable(program));
+    let trusted = find_program(file_name, search_path, surroundings);
+    first_found.is_some() && first_found.as_deref().map(resolve) == trusted.as_deref().map(resolve)
+}
+
 #[cfg(target_os = "macos")]
 fn avoid_apple_stub(program: PathBuf) -> Option<PathBuf> {
     super::apple_stub::avoid_stub(program)
