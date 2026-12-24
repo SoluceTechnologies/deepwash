@@ -121,6 +121,29 @@ fn an_engine_without_an_identity_offers_nothing_even_with_all() {
 
 #[cfg(unix)]
 #[test]
+fn a_short_link_to_a_socket_with_a_long_path_can_be_used() {
+    use std::fs;
+    use std::os::unix::fs::symlink;
+    use std::path::Path;
+
+    const LONGER_THAN_A_SOCKET_ADDRESS: usize = 120;
+
+    let mut connected = Connected::new();
+    let folder = tempfile::TempDir::new().unwrap();
+    let deep = folder.path().join("a".repeat(LONGER_THAN_A_SOCKET_ADDRESS));
+    fs::create_dir(&deep).unwrap();
+    let socket = connected.server.host.strip_prefix("unix://").unwrap();
+    fs::rename(Path::new(socket), deep.join("s")).unwrap();
+    let link = folder.path().join("l");
+    symlink(deep.join("s"), &link).unwrap();
+    connected.connect_through(&link);
+    connected.scan(false);
+    let applied = connected.remove(&["volume:data"]);
+    assert_eq!(applied.report.removed, 1);
+}
+
+#[cfg(unix)]
+#[test]
 fn a_link_that_moves_to_another_engine_never_reaches_it() {
     use std::fs;
     use std::os::unix::fs::symlink;

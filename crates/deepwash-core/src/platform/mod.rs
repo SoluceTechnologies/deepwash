@@ -33,7 +33,7 @@ pub(crate) use paths::read_path_from_output;
 pub(crate) use raw_path::RawPath;
 pub(crate) use running_programs::RunningPrograms;
 pub use system::read_dir_meta;
-pub(crate) use system::resolve_path;
+pub(crate) use system::{can_be_a_socket_address, resolve_path};
 
 #[cfg(test)]
 pub(crate) use mounts::Mount;

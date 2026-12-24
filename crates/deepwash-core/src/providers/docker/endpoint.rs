@@ -2,7 +2,7 @@ use std::path::Path;
 
 use super::address::Address;
 use super::certificates::Certificates;
-use crate::platform::resolve_path;
+use crate::platform::{can_be_a_socket_address, resolve_path};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EngineKind {
@@ -36,6 +36,7 @@ impl Endpoint {
         let mut endpoint = self.clone();
         if let Address::Socket(path) = &mut endpoint.access.address
             && let Ok(real_path) = resolve_path(Path::new(path))
+            && can_be_a_socket_address(&real_path)
             && let Some(real_path) = real_path.to_str()
         {
             *path = real_path.into();

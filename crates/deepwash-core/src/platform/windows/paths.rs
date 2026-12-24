@@ -3,6 +3,10 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf, Prefix};
 
+pub fn can_be_a_socket_address(_path: &Path) -> bool {
+    false
+}
+
 pub fn resolve_path(path: &Path) -> io::Result<PathBuf> {
     Ok(simplify_verbatim_prefix(&fs::canonicalize(path)?))
 }
