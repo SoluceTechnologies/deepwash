@@ -1,55 +1,124 @@
-use std::io::Write;
+use std::fs;
+use std::io::{Read, Write};
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
+
+use serde_json::Value;
 
 use crate::support::{MadeUpHome, is_there, report_not_run};
 
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the test runs the program inside a terminal made by another one"
-)]
-fn run_in_terminal(home: &MadeUpHome, command: &str, typed: &str) -> Option<(i32, String)> {
-    let mut terminal = Command::new("script")
-        .args(["-qec", command, "/dev/null"])
-        .envs(home.list_variables())
-        .env("DEEPWASH", env!("CARGO_BIN_EXE_deepwash"))
-        .env("SHELL", "/bin/sh")
-        .env("TERM", "xterm")
-        .env_remove("NO_COLOR")
-        .env_remove("SUDO_UID")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .ok()?;
-    let mut keyboard = terminal.stdin.take().unwrap();
-    keyboard.write_all(typed.as_bytes()).unwrap();
-    let output = terminal.wait_with_output().unwrap();
-    let screen = String::from_utf8_lossy(&output.stdout).into_owned();
-    Some((output.status.code().unwrap(), screen))
+const QUESTION: &str = "[y/N]";
+const CTRL_C: &str = "\u{3}";
+const APPLY: &str = "\"$DEEPWASH\" purge --apply";
+
+struct Terminal {
+    home: MadeUpHome,
+    target: PathBuf,
+}
+
+struct Screen {
+    code: i32,
+    text: String,
+}
+
+impl Terminal {
+    fn open() -> Option<Self> {
+        let home = MadeUpHome::new();
+        let target = home.create_project("app");
+        let terminal = Self { home, target };
+        if terminal.run("true", "", "").is_none() {
+            report_not_run("the program 'script' is not installed");
+            return None;
+        }
+        Some(terminal)
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "the test runs the program inside a terminal made by another one"
+    )]
+    fn run(&self, command: &str, typed_early: &str, answer: &str) -> Option<Screen> {
+        let mut terminal = Command::new("script")
+            .args(["-qec", command, "/dev/null"])
+            .envs(self.home.list_variables())
+            .env("DEEPWASH", env!("CARGO_BIN_EXE_deepwash"))
+            .env("RESULTS", self.locate_results())
+            .env("SHELL", "/bin/sh")
+            .env("TERM", "xterm")
+            .env_remove("NO_COLOR")
+            .env_remove("SUDO_UID")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .ok()?;
+        let mut keyboard = terminal.stdin.take().unwrap();
+        keyboard.write_all(typed_early.as_bytes()).unwrap();
+        let mut output = terminal.stdout.take().unwrap();
+        let (mut text, mut byte, mut is_answered) = (Vec::new(), [0], false);
+        while output.read(&mut byte).unwrap() > 0 {
+            text.push(byte[0]);
+            if !is_answered && text.ends_with(QUESTION.as_bytes()) {
+                keyboard.write_all(answer.as_bytes()).unwrap();
+                is_answered = true;
+            }
+        }
+        let status = terminal.wait().unwrap();
+        Some(Screen {
+            code: status.code().unwrap(),
+            text: String::from_utf8_lossy(&text).into_owned(),
+        })
+    }
+
+    fn locate_results(&self) -> PathBuf {
+        self.home.sandbox.join("results")
+    }
+
+    fn is_untouched(&self) -> bool {
+        is_there(&self.target.join("debug").join("app"))
+    }
 }
 
 #[test]
 fn a_terminal_asks_before_removing_and_shows_colours() {
-    let home = MadeUpHome::new();
-    let target = home.create_project("app");
-    let apply = "\"$DEEPWASH\" purge --apply";
-    let Some((code, screen)) = run_in_terminal(&home, apply, "\n") else {
-        report_not_run("the program 'script' is not installed");
+    let Some(terminal) = Terminal::open() else {
         return;
     };
-    assert_eq!(code, 0, "{screen}");
-    assert!(screen.contains("[y/N]"), "{screen}");
-    assert!(screen.contains("\x1b[32m[x]"), "{screen}");
-    assert!(is_there(&target));
+    let asked = terminal.run(APPLY, "", "\n").unwrap();
+    assert_eq!(asked.code, 0, "{}", asked.text);
+    assert!(asked.text.contains(QUESTION), "{}", asked.text);
+    assert!(asked.text.contains("\x1b[32m[x]"), "{}", asked.text);
+    for plain in [format!("{APPLY} --no-color"), format!("NO_COLOR=1 {APPLY}")] {
+        let screen = terminal.run(&plain, "", "n\n").unwrap().text;
+        assert!(!screen.contains('\x1b') && screen.contains("[x]"));
+    }
+    assert!(terminal.is_untouched());
+    let accepted = terminal.run(APPLY, "", "y\n").unwrap();
+    assert_eq!(accepted.code, 0, "{}", accepted.text);
+    assert!(!is_there(&terminal.target));
+}
 
-    let plain = format!("{apply} --no-color");
-    let (_, screen) = run_in_terminal(&home, &plain, "n\n").unwrap();
-    assert!(!screen.contains('\x1b') && screen.contains("[x]"));
-    let refused = format!("NO_COLOR=1 {apply}");
-    let (_, screen) = run_in_terminal(&home, &refused, "n\n").unwrap();
-    assert!(!screen.contains('\x1b') && screen.contains("[x]"));
-    assert!(is_there(&target));
+#[test]
+fn an_interruption_at_the_question_still_gives_the_document() {
+    let Some(terminal) = Terminal::open() else {
+        return;
+    };
+    let into_a_file = format!("{APPLY} --json >\"$RESULTS\"");
+    let screen = terminal.run(&into_a_file, "", CTRL_C).unwrap();
+    assert_eq!(screen.code, 130, "{}", screen.text);
+    let document = fs::read(terminal.locate_results()).unwrap();
+    let document: Value = serde_json::from_slice(&document).unwrap();
+    assert_eq!(document["cancelled"], true);
+    assert_eq!(document["totals"]["removal"], Value::Null);
+    assert!(terminal.is_untouched());
+}
 
-    let (code, screen) = run_in_terminal(&home, apply, "y\n").unwrap();
-    assert_eq!(code, 0, "{screen}");
-    assert!(!is_there(&target));
+#[test]
+fn the_list_is_shown_when_the_results_go_to_a_file() {
+    let Some(terminal) = Terminal::open() else {
+        return;
+    };
+    let into_a_file = format!("{APPLY} >\"$RESULTS\"");
+    let screen = terminal.run(&into_a_file, "", "n\n").unwrap();
+    assert!(screen.text.contains("Ticked: 1 item"), "{}", screen.text);
+    assert!(terminal.is_untouched());
 }

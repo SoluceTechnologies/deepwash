@@ -10,7 +10,7 @@ use super::values::{read_folder_name, read_size};
     name = "deepwash",
     version,
     about = "Free disk space by removing what can be rebuilt",
-    after_help = "Nothing is ever removed without --apply. The commands 'docker' and 'clean' are not available yet."
+    after_help = "Nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document. The commands 'docker' and 'clean' are not available yet."
 )]
 pub struct Cli {
     #[command(subcommand)]

@@ -173,6 +173,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 Scripts depend on these, so changing one is a breaking change:
 
 - Exit codes: 0 success or nothing to do, 1 some items failed, 2 bad usage, 3 refused for safety, 4 a required service is unavailable, 130 cancelled.
+- The first Ctrl-C cancels: the items being removed are finished, the run ends normally and the document has `cancelled: true`, also at the question, where a thread of its own reads the answer. A second one leaves at once with 130, without a document.
 - When several codes apply: 130, then 1, then 3 when everything chosen was refused, then 0. Answering no to the question gives 0.
 - `--json` writes one document to standard output, with a `schema_version`, also after an error. Messages go to standard error. Sizes are bytes with their certainty, dates are seconds since 1970.
 - The identifier of a path item is its full path in the form of `escape_text`. In JSON, `path` is the exact path, and `null` when it is not valid Unicode: the identifier then stands for it.

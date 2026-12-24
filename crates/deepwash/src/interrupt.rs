@@ -1,22 +1,25 @@
 use std::io::{self, Write};
 use std::process;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread;
+use std::time::Duration;
 
 use deepwash_core::model::CancelToken;
 
 use crate::exit::Exit;
 
+const ANSWER_THREAD: &str = "deepwash-answer";
+const TIME_BETWEEN_LOOKS: Duration = Duration::from_millis(50);
+
 #[derive(Debug, Clone, Default)]
 pub struct Interrupt {
     pub cancel: CancelToken,
-    is_waiting_for_an_answer: Arc<AtomicBool>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 enum Reaction {
     Cancel,
-    Leave(&'static str),
+    Leave,
 }
 
 impl Interrupt {
@@ -25,11 +28,26 @@ impl Interrupt {
         let _ = ctrlc::set_handler(move || listener.react());
     }
 
-    pub fn wait_for_answer<Answer>(&self, read: impl FnOnce() -> Answer) -> Answer {
-        self.is_waiting_for_an_answer.store(true, Ordering::SeqCst);
-        let answer = read();
-        self.is_waiting_for_an_answer.store(false, Ordering::SeqCst);
-        answer
+    pub fn wait_for_answer(
+        &self,
+        read: impl FnOnce() -> io::Result<String> + Send + 'static,
+    ) -> io::Result<String> {
+        let (sender, answers) = mpsc::channel();
+        let reader = thread::Builder::new().name(ANSWER_THREAD.into());
+        reader.spawn(move || sender.send(read()))?;
+        loop {
+            let answer = answers.recv_timeout(TIME_BETWEEN_LOOKS);
+            if self.cancel.is_cancelled() {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+            match answer {
+                Ok(answer) => return answer,
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => {
+                    return Err(io::ErrorKind::BrokenPipe.into());
+                }
+            }
+        }
     }
 
     fn react(&self) {
@@ -38,8 +56,8 @@ impl Interrupt {
                 self.cancel.cancel();
                 tell("\nCancelling. Press Ctrl-C again to leave at once.\n");
             }
-            Reaction::Leave(message) => {
-                tell(message);
+            Reaction::Leave => {
+                tell("\nStopped at once. 'deepwash history' shows what was being removed.\n");
                 process::exit(Exit::Cancelled.code().into());
             }
         }
@@ -47,14 +65,10 @@ impl Interrupt {
 
     fn choose_reaction(&self) -> Reaction {
         if self.cancel.is_cancelled() {
-            return Reaction::Leave(
-                "\nStopped at once. 'deepwash history' shows what was being removed.\n",
-            );
+            Reaction::Leave
+        } else {
+            Reaction::Cancel
         }
-        if self.is_waiting_for_an_answer.load(Ordering::SeqCst) {
-            return Reaction::Leave("\nCancelled. Nothing was removed.\n");
-        }
-        Reaction::Cancel
     }
 }
 
