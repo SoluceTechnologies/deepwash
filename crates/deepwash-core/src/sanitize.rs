@@ -4,6 +4,10 @@ use std::fmt::Write;
 const ESCAPE_MARK: char = '%';
 const ESCAPE_MARK_FOR_SHELLS: char = '+';
 const PLAIN_IN_EVERY_SHELL: &str = "-_.:/";
+const END_OF_CREDENTIALS: char = '@';
+const END_OF_SCHEME: &str = "://";
+const BEFORE_A_VALUE: [char; 4] = [' ', '=', '\'', '"'];
+const HIDDEN_CREDENTIALS: &str = "***";
 
 pub fn clean_text(text: &OsStr) -> String {
     text.to_string_lossy()
@@ -51,6 +55,21 @@ pub fn escape_for_shells(text: &str) -> String {
         }
     }
     escaped
+}
+
+pub fn hide_credentials(text: &str) -> String {
+    let parts = text.rsplit_once(END_OF_CREDENTIALS);
+    let Some((before, server)) = parts.filter(|(before, _)| before.contains(':')) else {
+        return text.into();
+    };
+    let (head, tail) = before.split_at(before.find(':').unwrap_or_default());
+    let kept = if tail.starts_with(END_OF_SCHEME) {
+        head.len() + END_OF_SCHEME.len()
+    } else {
+        head.rfind(BEFORE_A_VALUE).map_or(0, |index| index + 1)
+    };
+    let kept = &before[..kept];
+    format!("{kept}{HIDDEN_CREDENTIALS}{END_OF_CREDENTIALS}{server}")
 }
 
 fn escape_bytes(bytes: &[u8], mark: char, escaped: &mut String) {

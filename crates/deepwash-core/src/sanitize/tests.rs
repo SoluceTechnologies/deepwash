@@ -1,4 +1,4 @@
-use super::{clean_text, escape_for_shells, escape_text};
+use super::{clean_text, escape_for_shells, escape_text, hide_credentials};
 use std::ffi::OsStr;
 
 #[test]
@@ -63,4 +63,25 @@ fn only_characters_that_every_shell_leaves_alone_are_kept() {
         "a+20b+2Cc+24d+25e+40f+2Bg"
     );
     assert_eq!(escape_for_shells("é\u{202E}"), "+C3+A9+E2+80+AE");
+}
+
+#[test]
+fn what_stands_before_the_server_of_an_address_is_hidden() {
+    for (text, shown) in [
+        ("tcp://me:secret@server:1", "tcp://***@server:1"),
+        ("ssh://me@server", "ssh://***@server"),
+        ("tcp://me:se@cr/et@server", "tcp://***@server"),
+        ("me:secret@server", "***@server"),
+        ("--host=me:secret@server", "--host=***@server"),
+        ("--host=tcp://me:secret@server", "--host=tcp://***@server"),
+        (
+            "argument 'me:secret@server' found",
+            "argument '***@server' found",
+        ),
+        ("tcp://server:1", "tcp://server:1"),
+        ("/home/me/@scope", "/home/me/@scope"),
+        ("", ""),
+    ] {
+        assert_eq!(hide_credentials(text), shown);
+    }
 }

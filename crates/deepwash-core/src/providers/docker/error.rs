@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::sanitize::clean_text;
+use crate::sanitize::{clean_text, hide_credentials};
 
 pub(super) const DEFAULT_CONTEXT: &str = "default";
 
@@ -16,7 +16,7 @@ pub enum EndpointError {
     RemoteNotNamed { name: String, host: String },
     #[error(
         "the Docker context '{}' does not exist. List them with 'docker context ls'",
-        clean_text(.name.as_ref())
+        clean_text(hide_credentials(.name).as_ref())
     )]
     UnknownContext { name: String },
     #[error(
@@ -32,7 +32,7 @@ pub enum EndpointError {
     UnreadableSettings { path: PathBuf, message: String },
     #[error(
         "'{}' is not an address of a container engine. Write unix:///full/path (Linux and macOS), npipe:////./pipe/name (Windows), tcp://server:port or ssh://user@server",
-        clean_text(.host.as_ref())
+        clean_text(hide_credentials(.host).as_ref())
     )]
     InvalidAddress { host: String },
     #[error(

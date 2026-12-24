@@ -157,3 +157,18 @@ fn a_usual_place_that_is_no_full_path_is_skipped() {
     }
     assert_eq!(list_names(&machine.resolve().unwrap()), ["default"]);
 }
+
+#[test]
+fn a_refused_address_never_shows_its_password() {
+    let mut machine = Machine::new();
+    let address = "tcp://me:secret@server:1";
+    let as_host = machine.resolve_host(address).unwrap_err();
+    let as_context = machine.resolve_context(address).unwrap_err();
+    machine.environment.host = Some(address.into());
+    let from_environment = machine.resolve().unwrap_err();
+    for refusal in [as_host, as_context, from_environment] {
+        let shown = refusal.to_string();
+        assert!(shown.contains("tcp://***@server:1"), "{shown}");
+        assert!(!shown.contains("secret"), "{shown}");
+    }
+}
