@@ -91,7 +91,7 @@ fn engine_objects_go_in_the_order_of_their_dependencies_whatever_the_plan_says()
             "image sha256:base",
             "network backend",
             "volume data",
-            "cache unused for 7 days",
+            "cache every unused record",
             "records all",
         ]
     );

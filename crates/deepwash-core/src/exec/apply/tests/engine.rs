@@ -1,10 +1,18 @@
 use std::collections::HashMap;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::fake_engine::{FakeEngine, describe_cache, describe_object, list_objects};
 use super::fixtures::Workshop;
 use crate::journal::Outcome;
-use crate::model::{DockerKind, Item};
+use crate::model::{CacheLimit, DockerKind, Item};
 use crate::safety::LiveState;
+
+const NINE_DAYS_AFTER_1970: Duration = Duration::from_secs(9 * 86_400);
+
+fn describe_old_limit() -> Option<CacheLimit> {
+    let moment = UNIX_EPOCH + NINE_DAYS_AFTER_1970;
+    Some(CacheLimit::UnusedSince(moment))
+}
 
 #[test]
 fn objects_go_one_by_one_in_the_order_of_the_plan() {
@@ -31,7 +39,7 @@ fn objects_go_one_by_one_in_the_order_of_the_plan() {
             "network backend",
             "find data",
             "volume data",
-            "cache unused for 7 days",
+            "cache every unused record",
             "records all",
         ]
     );
@@ -167,14 +175,17 @@ fn each_row_of_the_cache_goes_with_its_own_age_and_the_older_one_first() {
     let mut workshop = Workshop::new();
     workshop.add_item(Item {
         blocked_by: vec!["older".into()],
-        ..describe_cache("newer", Some(0))
+        ..describe_cache("newer", Some(CacheLimit::EveryUnusedRecord))
     });
-    workshop.add_item(describe_cache("older", Some(30)));
+    workshop.add_item(describe_cache("older", describe_old_limit()));
     let engine = FakeEngine::default();
     let applied = workshop.apply_with_engine(&engine);
     assert_eq!(
         engine.list_calls(),
-        ["cache unused for 30 days", "cache unused for 0 days"]
+        [
+            "cache unused since 1970-01-10 00:00 UTC",
+            "cache every unused record"
+        ]
     );
     assert_eq!(applied.report.removed, 2);
 }
@@ -182,27 +193,40 @@ fn each_row_of_the_cache_goes_with_its_own_age_and_the_older_one_first() {
 #[test]
 fn the_newer_cache_stays_when_the_older_one_was_not_removed() {
     let mut workshop = Workshop::new();
-    workshop.add_item(describe_cache("older", Some(30)));
+    workshop.add_item(describe_cache("older", describe_old_limit()));
     workshop.add_item(Item {
         blocked_by: vec!["older".into()],
-        ..describe_cache("newer", Some(0))
+        ..describe_cache("newer", Some(CacheLimit::EveryUnusedRecord))
     });
     let engine = FakeEngine {
-        refused: vec!["unused for 30 days".into()],
+        refused: vec!["unused since 1970-01-10 00:00 UTC".into()],
         ..FakeEngine::default()
     };
     let applied = workshop.apply_with_engine(&engine);
     assert!(applied.explain_skip("newer").contains("must go first"));
-    assert_eq!(engine.list_calls(), ["cache unused for 30 days"]);
+    assert_eq!(
+        engine.list_calls(),
+        ["cache unused since 1970-01-10 00:00 UTC"]
+    );
 }
 
 #[test]
 fn a_cache_without_an_age_stays_whatever_the_settings_say() {
+    refuse_cache_with(None);
+}
+
+#[test]
+fn a_clock_that_went_back_beyond_the_limit_keeps_the_cache() {
+    let tomorrow = SystemTime::now() + Duration::from_secs(86_400);
+    refuse_cache_with(Some(CacheLimit::UnusedSince(tomorrow)));
+}
+
+fn refuse_cache_with(limit: Option<CacheLimit>) {
     let mut workshop = Workshop::new();
-    workshop.add_item(describe_cache("cache", None));
+    workshop.add_item(describe_cache("cache", limit));
     let engine = FakeEngine::default();
     let applied = workshop.apply_with_engine(&engine);
-    assert!(applied.explain_skip("cache").contains("no usable state"));
+    assert!(applied.explain_skip("cache").contains("cannot be told"));
     assert!(engine.list_calls().is_empty());
 }
 

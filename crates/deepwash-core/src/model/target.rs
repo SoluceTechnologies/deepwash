@@ -39,6 +39,24 @@ impl DockerKind {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CacheLimit {
+    UnusedSince(SystemTime),
+    EveryUnusedRecord,
+}
+
+impl CacheLimit {
+    pub fn count_age(self, now: SystemTime) -> Option<Duration> {
+        match self {
+            Self::EveryUnusedRecord => Some(Duration::ZERO),
+            Self::UnusedSince(moment) => {
+                let age = now.duration_since(moment).ok();
+                age.filter(|age| !age.is_zero())
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
     Path {
@@ -53,7 +71,7 @@ pub enum Target {
         id: String,
         refs: BTreeSet<String>,
         created: Option<String>,
-        unused_for: Option<Duration>,
+        cache_limit: Option<CacheLimit>,
     },
 }
 
@@ -65,3 +83,6 @@ impl Target {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

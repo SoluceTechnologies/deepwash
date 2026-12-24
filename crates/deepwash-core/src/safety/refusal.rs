@@ -137,6 +137,11 @@ pub enum Refusal {
         clean(.label)
     )]
     UnexpectedState { label: String },
+    #[error(
+        "the age of the build cache '{}' cannot be told, maybe because the clock was changed, so it was left alone. Scan again",
+        clean(.label)
+    )]
+    CacheAgeUnknown { label: String },
 }
 
 fn advise(overlap: Overlap) -> &'static str {

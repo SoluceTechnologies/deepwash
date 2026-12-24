@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use super::fixtures::*;
-use crate::model::{Item, Plan, Risk, Size, Target};
+use crate::model::{CacheLimit, Item, Plan, Risk, Selection, Size, Target};
 use crate::providers::docker::plan::{DockerOpts, build};
 use crate::providers::docker::{CacheInfo, EngineKind, Snapshot};
 
@@ -24,9 +24,9 @@ fn list_ids(plan: &Plan) -> Vec<&str> {
     plan.items.iter().map(|item| item.id.as_str()).collect()
 }
 
-fn read_age(item: &Item) -> Option<Duration> {
+fn read_limit(item: &Item) -> Option<CacheLimit> {
     match &item.target {
-        Target::Docker { unused_for, .. } => *unused_for,
+        Target::Docker { cache_limit, .. } => *cache_limit,
         Target::Path { .. } => None,
     }
 }
@@ -49,8 +49,8 @@ fn cache_8_days_ticked_6_days_not() {
         (Size::Estimated(10), Size::Estimated(10))
     );
     assert_eq!(newer.blocked_by, [OLDER]);
-    assert_eq!(read_age(older), Some(ONE_DAY * 7));
-    assert_eq!(read_age(newer), Some(Duration::ZERO));
+    assert_eq!(read_limit(older), days_ago(7).map(CacheLimit::UnusedSince));
+    assert_eq!(read_limit(newer), Some(CacheLimit::EveryUnusedRecord));
     assert_eq!(
         (older.last_used, newer.last_used),
         (days_ago(8), days_ago(6))
@@ -130,6 +130,8 @@ fn a_last_use_in_the_future_is_newer() {
     let plan = build(&snapshot, now(), &options);
     assert_eq!(list_ids(&plan), [OLDER]);
     assert!(list_ticked(&plan).is_empty());
+    let limit = read_limit(find(&plan, OLDER));
+    assert_eq!(limit, Some(CacheLimit::EveryUnusedRecord));
 }
 
 #[test]
@@ -141,7 +143,19 @@ fn the_age_comes_from_the_options() {
     let records = vec![describe_record("a", 30), describe_record("b", 29)];
     let plan = build(&describe_cache(records), now(), &options);
     assert_eq!(list_ids(&plan), [OLDER, NEWER]);
-    assert_eq!(read_age(find(&plan, OLDER)), Some(ONE_DAY * 30));
+    assert_eq!(
+        read_limit(find(&plan, OLDER)),
+        days_ago(30).map(CacheLimit::UnusedSince)
+    );
+}
+
+#[test]
+fn a_new_scan_moves_the_limit_and_drops_the_tick() {
+    let snapshot = describe_cache(vec![describe_record("a", 30)]);
+    let selection = Selection::preselected(&plan(&snapshot));
+    assert!(selection.holds(find(&plan(&snapshot), OLDER)));
+    let later = build(&snapshot, now() + ONE_DAY, &DEFAULTS);
+    assert!(!selection.holds(find(&later, OLDER)));
 }
 
 #[test]

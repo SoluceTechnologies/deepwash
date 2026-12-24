@@ -11,6 +11,7 @@ use crate::providers::docker::{ContainerInfo, ContainerState, ImageInfo, InUse, 
 use crate::safety::LiveState;
 
 const CONTAINER: &str = "container:web@default";
+const THE_OLDER_RECORDS: &str = "cache unused since 2025-12-17 10:00 UTC";
 const USED_BY_THE_CONTAINER: [&str; 3] = [
     "image:sha256:app@default",
     "network:shop@default",
@@ -71,11 +72,7 @@ fn what_is_ticked_by_default_is_all_that_goes() {
     workshop.apply_selection(&selection, Some(&engine), |_| {});
     assert_eq!(
         engine.list_removals(),
-        [
-            "container web",
-            "image sha256:old",
-            "cache unused for 7 days"
-        ]
+        ["container web", "image sha256:old", THE_OLDER_RECORDS]
     );
 }
 
@@ -92,8 +89,8 @@ fn everything_goes_in_an_order_that_the_engine_accepts() {
             "image sha256:old",
             "network shop",
             "volume data",
-            "cache unused for 7 days",
-            "cache unused for 0 days"
+            THE_OLDER_RECORDS,
+            "cache every unused record"
         ]
     );
 }
@@ -115,7 +112,7 @@ fn what_a_restarted_container_uses_stays_with_it() {
 #[test]
 fn newer_records_stay_when_the_older_ones_did_not_go() {
     let engine = FakeEngine {
-        refused: vec!["unused for 7 days".into()],
+        refused: vec!["unused since 2025-12-17 10:00 UTC".into()],
         ..describe_live_engine()
     };
     let applied = apply_every_item(&list_engine(), &engine);

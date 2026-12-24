@@ -19,7 +19,7 @@ pub fn build_item(id: &str) -> Item {
             id: id.into(),
             refs: BTreeSet::new(),
             created: None,
-            unused_for: None,
+            cache_limit: None,
         },
         size: Size::Exact(1),
         risk: Risk::Safe,

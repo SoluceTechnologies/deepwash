@@ -3,7 +3,7 @@ use std::time::{Duration, SystemTime};
 
 use super::draft::Draft;
 use super::reason::Reason;
-use crate::model::{DockerKind, Risk, Size};
+use crate::model::{CacheLimit, DockerKind, Risk, Size};
 use crate::providers::docker::CacheInfo;
 use crate::units::{count_days, has_reached_age};
 
@@ -24,7 +24,7 @@ pub fn draft_cache(records: &[CacheInfo], now: SystemTime, cache_days: u32) -> V
         let every_record = [gone_with_the_older, newer].concat();
         return draft_newer(&every_record, cache_days).into_iter().collect();
     }
-    let older = draft_older(&gone_with_the_older, ageless, cache_days);
+    let older = draft_older(&gone_with_the_older, ageless, now, cache_days);
     let newer = draft_newer(&newer, cache_days).map(|mut newer| {
         newer.blockers = vec![(DockerKind::BuildCache, OLDER.into())];
         newer
@@ -46,9 +46,10 @@ fn find_last_use(record: &CacheInfo) -> Option<SystemTime> {
     record.last_used.or(record.created)
 }
 
-fn draft_older(records: &[&CacheInfo], ageless: usize, cache_days: u32) -> Draft {
+fn draft_older(records: &[&CacheInfo], ageless: usize, now: SystemTime, cache_days: u32) -> Draft {
     let label = format!("records unused for {cache_days} days or more");
-    let mut draft = draft_row(OLDER, label, records, count_days(cache_days));
+    let mut draft = draft_row(OLDER, label, records);
+    draft.cache_limit = find_limit(now, cache_days);
     if ageless > 0 {
         draft.doubts.push(Reason::HoldsAgelessRecords(ageless));
     }
@@ -64,15 +65,22 @@ fn draft_newer(records: &[&CacheInfo], cache_days: u32) -> Option<Draft> {
     if records.is_empty() {
         return None;
     }
-    let mut draft = draft_row(NEWER, "newer records".into(), records, EVERY_AGE);
+    let mut draft = draft_row(NEWER, "newer records".into(), records);
+    draft.cache_limit = Some(CacheLimit::EveryUnusedRecord);
     draft.doubts = vec![Reason::CacheStillUseful(cache_days)];
     draft.risk = Risk::Costly;
     Some(draft)
 }
 
-fn draft_row(row: &str, label: String, records: &[&CacheInfo], unused_for: Duration) -> Draft {
+fn find_limit(now: SystemTime, cache_days: u32) -> Option<CacheLimit> {
+    match count_days(cache_days) {
+        EVERY_AGE => Some(CacheLimit::EveryUnusedRecord),
+        age => now.checked_sub(age).map(CacheLimit::UnusedSince),
+    }
+}
+
+fn draft_row(row: &str, label: String, records: &[&CacheInfo]) -> Draft {
     let mut draft = Draft::new(DockerKind::BuildCache, row, SECTION, label);
-    draft.unused_for = Some(unused_for);
     draft.size = estimate_what_is_freed(records);
     draft.last_used = find_newest_use(records);
     draft.details = vec![("Records", records.len().to_string())];

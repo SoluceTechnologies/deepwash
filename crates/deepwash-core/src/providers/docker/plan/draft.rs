@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 use super::identity::{identify, name_group};
 use super::reason::Reason;
-use crate::model::{DockerKind, Item, NOT_TICKED, Risk, Size, State, Target, Tool};
+use crate::model::{CacheLimit, DockerKind, Item, NOT_TICKED, Risk, Size, State, Target, Tool};
 use crate::providers::docker::Endpoint;
 use crate::sanitize::escape_text;
 
@@ -14,7 +14,7 @@ pub struct Draft {
     pub label: String,
     pub references: BTreeSet<String>,
     pub created: Option<String>,
-    pub unused_for: Option<Duration>,
+    pub cache_limit: Option<CacheLimit>,
     pub details: Vec<(&'static str, String)>,
     pub size: Size,
     pub risk: Risk,
@@ -33,7 +33,7 @@ impl Draft {
             label,
             references: BTreeSet::new(),
             created: None,
-            unused_for: None,
+            cache_limit: None,
             details: Vec::new(),
             size: Size::Unknown,
             risk: Risk::Data,
@@ -81,7 +81,7 @@ impl Draft {
                 id: self.object,
                 refs: self.references,
                 created: self.created,
-                unused_for: self.unused_for,
+                cache_limit: self.cache_limit,
             },
         }
     }

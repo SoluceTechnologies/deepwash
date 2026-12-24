@@ -1,17 +1,17 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use super::fixtures::Workshop;
 use crate::exec::{EngineError, EngineOps, FoundImage, FoundVolume};
-use crate::model::{DockerKind, Item, Size, Target};
+use crate::model::{CacheLimit, DockerKind, Item, Size, Target};
 use crate::safety::LiveState;
 use crate::safety::tests::fixtures::describe_engine_object;
+use crate::units::format_date;
 
 pub const TAGGED_IMAGE: &str = "sha256:1";
 pub const CREATED: &str = "2026-01-01T10:00:00Z";
 const ADDRESS: &str = "local";
-const ONE_DAY: Duration = Duration::from_secs(86_400);
 pub const PANICKING: &str = "makes the engine panic";
 
 #[derive(Default)]
@@ -109,8 +109,13 @@ impl EngineOps for FakeEngine {
     }
 
     fn prune_cache(&self, unused_for: Duration) -> Result<u64, EngineError> {
-        let days = unused_for.as_secs() / ONE_DAY.as_secs();
-        self.answer("cache", &format!("unused for {days} days"))?;
+        let records = if unused_for.is_zero() {
+            "every unused record".into()
+        } else {
+            let last_use = SystemTime::now() - unused_for;
+            format!("unused since {}", format_date(last_use))
+        };
+        self.answer("cache", &records)?;
         Ok(1_234)
     }
 
@@ -130,16 +135,16 @@ pub fn describe_object(kind: DockerKind, name: &str, references: &[&str]) -> Ite
             id: name.into(),
             refs: references.iter().map(ToString::to_string).collect(),
             created: (kind == DockerKind::Volume).then(|| CREATED.into()),
-            unused_for: (kind == DockerKind::BuildCache).then_some(ONE_DAY * 7),
+            cache_limit: (kind == DockerKind::BuildCache).then_some(CacheLimit::EveryUnusedRecord),
         },
         ..describe_engine_object(kind)
     }
 }
 
-pub fn describe_cache(name: &str, days: Option<u32>) -> Item {
+pub fn describe_cache(name: &str, limit: Option<CacheLimit>) -> Item {
     let mut item = describe_object(DockerKind::BuildCache, name, &[]);
-    if let Target::Docker { unused_for, .. } = &mut item.target {
-        *unused_for = days.map(|days| ONE_DAY * days);
+    if let Target::Docker { cache_limit, .. } = &mut item.target {
+        *cache_limit = limit;
     }
     item
 }

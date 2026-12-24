@@ -15,4 +15,4 @@ pub use nesting::{add_sizes, list_outermost};
 pub use plan::Plan;
 pub use provider::{Provider, ProviderError, ScanEvent};
 pub use size::Size;
-pub use target::{DockerKind, FileIdentity, Method, Target};
+pub use target::{CacheLimit, DockerKind, FileIdentity, Method, Target};
