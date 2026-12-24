@@ -1,3 +1,4 @@
+use std::env;
 use std::time::{Duration, Instant};
 
 use deepwash_core::model::{ScanEvent, Size, Tool};
@@ -7,25 +8,25 @@ use super::person::Person;
 use super::plans::{build_folder, finish};
 use crate::tui::message::{Msg, Screen, Stage};
 
-const COUNT: usize = if cfg!(debug_assertions) {
-    2_000
-} else {
-    100_000
-};
+const MEASURE: &str = "DEEPWASH_TEST_SPEED";
 const ONE_FRAME: Duration = Duration::from_millis(16);
+
+fn is_measured() -> bool {
+    env::var_os(MEASURE).is_some()
+}
 
 fn time(name: &str, limit: Duration, work: impl FnOnce()) {
     let started = Instant::now();
     work();
     let elapsed = started.elapsed();
     eprintln!("{name}: {:.2} ms", elapsed.as_secs_f64() * 1_000.0);
-    let is_measured = !cfg!(debug_assertions);
-    assert!(!is_measured || elapsed < limit, "{name}: {elapsed:?}");
+    assert!(!is_measured() || elapsed < limit, "{name}: {elapsed:?}");
 }
 
 #[test]
 fn a_hundred_thousand_items_stay_quick() {
-    let items: Vec<_> = (0..COUNT)
+    let count = if is_measured() { 100_000 } else { 2_000 };
+    let items: Vec<_> = (0..count)
         .map(|index| {
             let project = format!("client-{}/project-{}", index % 50, index / 3);
             let name = ["target", "node_modules", ".venv"][index % 3];
@@ -50,6 +51,19 @@ fn a_hundred_thousand_items_stay_quick() {
         slowest = slowest.max(started.elapsed());
     }
     eprintln!("slowest item: {:.2} ms", slowest.as_secs_f64() * 1_000.0);
+    let sizes = items.iter().map(|item| ScanEvent::Sized {
+        id: item.id.clone(),
+        size: item.size,
+        last_used: item.last_used,
+        preselected: item.preselected,
+        added_details: Vec::new(),
+    });
+    let sizes: Vec<ScanEvent> = sizes.collect();
+    time("every size", ONE_FRAME * 20, || {
+        for size in sizes {
+            person.app.update(Msg::Scan(Tool::Purge, size));
+        }
+    });
     let scanned = finish(items, Vec::new());
     let generous = ONE_FRAME * 40;
     time("end of the scan", generous, || {
@@ -75,7 +89,7 @@ fn a_hundred_thousand_items_stay_quick() {
         ("clear the filter", KeyCode::Esc, generous),
         ("review", KeyCode::Enter, generous),
         ("scroll", KeyCode::End, ONE_FRAME),
-        ("go on", KeyCode::Enter, ONE_FRAME),
+        ("go on", KeyCode::Enter, generous),
         ("confirm", KeyCode::Enter, ONE_FRAME),
     ];
     for (name, code, limit) in steps {

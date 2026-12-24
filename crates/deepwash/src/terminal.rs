@@ -10,13 +10,23 @@ pub struct TerminalClues {
 
 impl TerminalClues {
     pub fn read() -> Self {
-        let is_on_screen = io::stdout().is_terminal() && understands_codes();
+        let is_on_screen = io::stdout().is_terminal() && understands_codes() && has_a_name();
         Self {
             reads_keys: io::stdin().is_terminal(),
             shows_a_screen: is_on_screen
                 && size().is_ok_and(|(width, height)| width > 0 && height > 0),
         }
     }
+}
+
+#[cfg(unix)]
+fn has_a_name() -> bool {
+    std::env::var_os("TERM").is_some_and(|terminal| !terminal.is_empty())
+}
+
+#[cfg(windows)]
+fn has_a_name() -> bool {
+    true
 }
 
 #[cfg(unix)]

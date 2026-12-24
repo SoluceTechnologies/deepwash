@@ -1,4 +1,6 @@
+use std::fs;
 use std::io::{Read, Write};
+use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -8,6 +10,8 @@ use super::screen::{HEIGHT, Screen, WIDTH};
 use crate::support::{MadeUpHome, report_not_run};
 
 const DEADLINE: Duration = Duration::from_secs(30);
+pub const PURGE_THAT_TELLS_ITS_NUMBER: &str =
+    "sh -c 'echo $$ > \"$PID_FILE\"; exec \"$DEEPWASH\" purge'";
 const PAUSE: Duration = Duration::from_millis(10);
 const LONG_ENOUGH_TO_READ: Duration = Duration::from_millis(1_300);
 const ENTERS_THE_SCREEN: &str = "\u{1b}[?1049h";
@@ -16,6 +20,7 @@ const LEAVES_THE_SCREEN: &str = "\u{1b}[?1049l";
 pub struct LiveTerminal {
     program: Child,
     keyboard: ChildStdin,
+    pid_file: PathBuf,
     written: Arc<Mutex<Vec<u8>>>,
 }
 
@@ -40,6 +45,10 @@ impl Default for Settings<'_> {
     }
 }
 
+fn locate_pid_file(home: &MadeUpHome) -> PathBuf {
+    home.sandbox.join("pid")
+}
+
 #[allow(
     clippy::disallowed_methods,
     reason = "the test runs the program inside a terminal made by another one"
@@ -54,6 +63,7 @@ fn start(home: &MadeUpHome, script: &str, settings: &Settings) -> Option<Child> 
     terminal
         .envs(home.list_variables())
         .env("DEEPWASH", env!("CARGO_BIN_EXE_deepwash"))
+        .env("PID_FILE", locate_pid_file(home))
         .env("SHELL", "/bin/sh")
         .env("TERM", "xterm-256color")
         .env("LC_ALL", "C.UTF-8")
@@ -99,6 +109,7 @@ impl LiveTerminal {
         Some(Self {
             program,
             keyboard,
+            pid_file: locate_pid_file(home),
             written,
         })
     }
@@ -128,6 +139,35 @@ impl LiveTerminal {
         self.wait_for(wanted);
         thread::sleep(LONG_ENOUGH_TO_READ);
         self.type_text(text);
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "the test sends signals to the program that it started"
+    )]
+    pub fn signal(&self, signal: &str) -> bool {
+        let number = fs::read_to_string(&self.pid_file).unwrap();
+        let sent = Command::new("kill")
+            .args([&format!("-{signal}"), number.trim()])
+            .stderr(Stdio::null())
+            .status();
+        sent.unwrap().success()
+    }
+
+    pub fn close(&mut self) {
+        self.program.kill().unwrap();
+        self.program.wait().unwrap();
+    }
+
+    pub fn wait_for_the_end_after_closing(&self) {
+        let started = Instant::now();
+        while self.signal("0") {
+            if started.elapsed() > DEADLINE {
+                self.signal("KILL");
+                panic!("the program goes on without its terminal");
+            }
+            thread::sleep(PAUSE);
+        }
     }
 
     pub fn end(mut self) -> Ended {

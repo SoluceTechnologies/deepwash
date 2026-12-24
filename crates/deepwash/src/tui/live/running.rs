@@ -1,5 +1,5 @@
 use std::any::Any;
-use std::io::{self, Write};
+use std::io::{self, IsTerminal, Write};
 use std::process;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use super::news::News;
 use super::panics::panic_when_a_test_asks;
 use super::screen::LiveScreen;
-use super::signals::{CODE_AFTER_SIGTERM, Signals};
+use super::signals::{CODE_AFTER_A_CLOSED_TERMINAL, Signals};
 use super::workshop::Workshop;
 use crate::exit::Exit;
 use crate::tui::app::App;
@@ -64,8 +64,11 @@ impl Running<'_> {
                     break;
                 }
             }
-            if self.signals.is_asked_to_end() {
-                self.leave(text::ENDED_FROM_OUTSIDE, CODE_AFTER_SIGTERM);
+            let code = self.signals.find_code_of_the_end();
+            let code = code
+                .or_else(|| (!io::stdin().is_terminal()).then_some(CODE_AFTER_A_CLOSED_TERMINAL));
+            if let Some(code) = code {
+                self.leave(text::ENDED_FROM_OUTSIDE, code);
             }
             self.app.update(Msg::Tick(started.elapsed()));
         }

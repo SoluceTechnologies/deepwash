@@ -6,6 +6,7 @@ use std::thread::{self, JoinHandle};
 
 use ratatui::crossterm::event::{Event, read};
 
+use super::panics::panic_when_a_test_asks;
 use crate::tui::message::Msg;
 
 const INPUT_THREAD: &str = "deepwash-input";
@@ -21,7 +22,9 @@ pub enum News {
 }
 
 pub fn read_input(sender: Sender<News>) -> io::Result<()> {
+    let forwarded = sender.clone();
     let forward = move || {
+        panic_when_a_test_asks("input");
         loop {
             let news = match read() {
                 Ok(Event::Key(key)) => News::Msg(Msg::Key(key)),
@@ -32,13 +35,12 @@ pub fn read_input(sender: Sender<News>) -> io::Result<()> {
                 Err(error) => News::InputLost(error),
             };
             let is_last = matches!(news, News::InputLost(_));
-            if sender.send(news).is_err() || is_last {
+            if forwarded.send(news).is_err() || is_last {
                 return;
             }
         }
     };
-    let reader = thread::Builder::new().name(INPUT_THREAD.into());
-    reader.spawn(forward).map(|_| ())
+    start_task(INPUT_THREAD, sender, forward).map(|_| ())
 }
 
 pub fn start_task<Answer: Send + 'static>(

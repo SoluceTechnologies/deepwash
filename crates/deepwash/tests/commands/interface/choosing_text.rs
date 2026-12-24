@@ -42,6 +42,8 @@ fn a_pipe_or_a_terminal_that_cannot_draw_gets_text() {
         ("\"$DEEPWASH\" purge </dev/null", (100, 30), "xterm"),
         ("\"$DEEPWASH\" purge", (0, 0), "xterm"),
         ("\"$DEEPWASH\" purge", (100, 30), "dumb"),
+        ("\"$DEEPWASH\" purge", (100, 30), ""),
+        ("unset TERM; \"$DEEPWASH\" purge", (100, 30), "xterm"),
     ];
     for (command, size, terminal_name) in cases {
         let settings = Settings {
