@@ -10,6 +10,7 @@ use crate::units::{count_days, has_reached_age};
 const SECTION: &str = "Build cache";
 const OLDER: &str = "older";
 const NEWER: &str = "newer";
+const EVERY_RECORD: &str = "every unused record, including those made after this scan";
 const EVERY_AGE: Duration = Duration::ZERO;
 const FREES_NOTHING: Size = Size::Exact(0);
 
@@ -47,11 +48,14 @@ fn find_last_use(record: &CacheInfo) -> Option<SystemTime> {
 }
 
 fn draft_older(records: &[&CacheInfo], ageless: usize, now: SystemTime, cache_days: u32) -> Draft {
-    let label = format!("records unused for {cache_days} days or more");
+    let label = write_label_of_older(ageless, cache_days);
     let mut draft = draft_row(OLDER, label, records);
     draft.cache_limit = find_limit(now, cache_days);
     if ageless > 0 {
-        draft.doubts.push(Reason::HoldsAgelessRecords(ageless));
+        draft.doubts.push(Reason::TakesAgelessRecords {
+            days: cache_days,
+            count: ageless,
+        });
     }
     draft.risk = if draft.may_be_ticked() {
         Risk::Safe
@@ -61,11 +65,22 @@ fn draft_older(records: &[&CacheInfo], ageless: usize, now: SystemTime, cache_da
     draft
 }
 
+fn write_label_of_older(ageless: usize, cache_days: u32) -> String {
+    if count_days(cache_days) == EVERY_AGE {
+        return EVERY_RECORD.into();
+    }
+    let label = format!("records unused for {cache_days} days or more");
+    if ageless == 0 {
+        return label;
+    }
+    format!("{label}, and those without a date of last use")
+}
+
 fn draft_newer(records: &[&CacheInfo], cache_days: u32) -> Option<Draft> {
     if records.is_empty() {
         return None;
     }
-    let mut draft = draft_row(NEWER, "newer records".into(), records);
+    let mut draft = draft_row(NEWER, EVERY_RECORD.into(), records);
     draft.cache_limit = Some(CacheLimit::EveryUnusedRecord);
     draft.doubts = vec![Reason::CacheStillUseful(cache_days)];
     draft.risk = Risk::Costly;

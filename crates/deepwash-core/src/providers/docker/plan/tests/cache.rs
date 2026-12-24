@@ -7,6 +7,7 @@ use crate::providers::docker::{CacheInfo, EngineKind, Snapshot};
 
 const OLDER: &str = "build_cache:older@default";
 const NEWER: &str = "build_cache:newer@default";
+const EVERY_RECORD: &str = "every unused record, including those made after this scan";
 const ONE_DAY: Duration = Duration::from_secs(86_400);
 
 fn describe_cache(records: Vec<CacheInfo>) -> Snapshot {
@@ -41,8 +42,10 @@ fn cache_8_days_ticked_6_days_not() {
     let plan = plan_cache(records);
     assert_eq!(list_ids(&plan), [OLDER, NEWER]);
     assert_eq!(list_ticked(&plan), [OLDER]);
-    assert_not_ticked(&plan, NEWER, "in the last 7 days");
+    assert_not_ticked(&plan, NEWER, "used or made in the last 7 days");
     let (older, newer) = (find(&plan, OLDER), find(&plan, NEWER));
+    assert_eq!(older.label, "records unused for 7 days or more");
+    assert_eq!(newer.label, EVERY_RECORD);
     assert_eq!((older.risk, newer.risk), (Risk::Safe, Risk::Costly));
     assert_eq!(
         (older.size, newer.size),
@@ -69,6 +72,7 @@ fn a_record_changes_row_at_exactly_7_days() {
 fn newer_records_alone_wait_for_nothing() {
     let plan = plan_cache(vec![describe_record("a", 1)]);
     assert!(find(&plan, NEWER).blocked_by.is_empty());
+    assert_eq!(find(&plan, NEWER).label, EVERY_RECORD);
     assert!(list_ticked(&plan).is_empty());
 }
 
@@ -104,8 +108,13 @@ fn a_recent_record_that_the_engine_would_take_with_the_older_ones_unticks_them()
         };
         let plan = plan_cache(vec![describe_record("old", 30), doubtful]);
         assert_eq!(list_ids(&plan), [OLDER]);
-        assert_not_ticked(&plan, OLDER, "would also remove them: 1");
+        let expected = "also takes records without a date of last use that were made in the last 7 days, or whose age is not known: 1";
+        assert_not_ticked(&plan, OLDER, expected);
         let older = find(&plan, OLDER);
+        assert_eq!(
+            older.label,
+            "records unused for 7 days or more, and those without a date of last use"
+        );
         assert_eq!(
             (older.size, older.risk),
             (Size::Estimated(20), Risk::Costly)
@@ -132,6 +141,7 @@ fn a_last_use_in_the_future_is_newer() {
     assert!(list_ticked(&plan).is_empty());
     let limit = read_limit(find(&plan, OLDER));
     assert_eq!(limit, Some(CacheLimit::EveryUnusedRecord));
+    assert_eq!(find(&plan, OLDER).label, EVERY_RECORD);
 }
 
 #[test]
@@ -192,15 +202,14 @@ fn podman_has_no_build_cache_row() {
 }
 
 #[test]
-fn unavailable_cache_is_a_note() {
-    let plan = plan(&Snapshot {
+fn only_an_engine_that_has_no_build_cache_is_said_to_have_none() {
+    let mut snapshot = Snapshot {
         cache: None,
         notes: vec!["from the scan".into()],
         ..describe_engine()
-    });
-    assert!(plan.items.is_empty());
-    assert_eq!(
-        plan.notes,
-        ["from the scan", "Build cache: not available on this engine"]
-    );
+    };
+    assert_eq!(plan(&snapshot).notes, ["from the scan"]);
+    snapshot.endpoint.kind = EngineKind::Podman;
+    let expected = ["from the scan", "Build cache: not available on this engine"];
+    assert_eq!(plan(&snapshot).notes, expected);
 }

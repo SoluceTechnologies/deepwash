@@ -45,9 +45,11 @@ pub enum Reason {
     #[error("it may have been made by hand, and its settings are saved nowhere else")]
     SettingsWouldBeLost,
     #[error(
-        "it was used in the last {0} days or its age is not certain, so the next builds may need it"
+        "these records were used or made in the last {0} days, or their age is not known, so the next builds may need them"
     )]
     CacheStillUseful(u32),
-    #[error("the age of some records is not certain, and the engine would also remove them: {0}")]
-    HoldsAgelessRecords(usize),
+    #[error(
+        "it also takes records without a date of last use that were made in the last {days} days, or whose age is not known: {count}"
+    )]
+    TakesAgelessRecords { days: u32, count: usize },
 }
