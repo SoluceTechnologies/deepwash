@@ -6,7 +6,7 @@ use bollard::models::ImageSummary;
 use bollard::query_parameters::ListImagesOptions;
 
 use super::dates::read_seconds;
-use super::facts::{ImageInfo, read_size};
+use super::facts::{ImageInfo, InUse, read_size};
 use crate::exec::EngineError;
 use crate::model::{CancelToken, Size};
 use crate::providers::docker::{Engine, EngineKind, podman};
@@ -42,6 +42,11 @@ fn describe_image(image: ImageSummary, dangling: &HashSet<String>, kind: EngineK
     ImageInfo {
         dangling: tags.is_empty() && dangling.contains(&image.id),
         tags,
+        in_use: if image.containers > 0 {
+            InUse::Yes
+        } else {
+            InUse::No
+        },
         size: read_size(Some(image.size)),
         shared: if podman::computes_shared_size(kind) {
             read_size(Some(image.shared_size))

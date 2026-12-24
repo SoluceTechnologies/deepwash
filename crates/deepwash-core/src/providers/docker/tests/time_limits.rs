@@ -108,7 +108,14 @@ fn slow_inspections_share_one_limit_and_keep_what_is_known() {
         assert_eq!(container.finished_at, None);
         assert_eq!(container.writable_bytes, Size::Unknown);
     }
-    assert!(snapshot.notes[0].contains("50 containers"));
+    let container = &snapshot.containers[0];
+    assert_eq!(container.volumes, None);
+    assert_eq!(container.mounted_images, None);
+    assert_eq!(container.networks, None);
+    for expected in ["size", "volumes", "networks", "images"] {
+        let is_named = |note: &String| note.contains(expected) && note.ends_with(": 50");
+        assert!(snapshot.notes.iter().any(is_named), "{expected}");
+    }
 }
 
 #[test]

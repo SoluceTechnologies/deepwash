@@ -1,7 +1,8 @@
 use std::path::Path;
 
-use bollard::models::SystemVersion;
+use bollard::models::{MountPoint, SystemVersion};
 
+use super::ContainerInfo;
 use super::EngineKind::{self, Docker, Podman};
 use super::address::Address;
 use crate::platform::resolve_path;
@@ -45,6 +46,17 @@ pub fn computes_shared_size(kind: EngineKind) -> bool {
 
 pub fn has_build_cache(kind: EngineKind) -> bool {
     kind == Docker
+}
+
+pub fn runs_without_image(kind: EngineKind, container: &ContainerInfo) -> bool {
+    kind == Podman && container.image.is_none() && container.image_id.is_none()
+}
+
+pub fn name_mounted_image(kind: EngineKind, mount: MountPoint) -> Option<String> {
+    match kind {
+        Docker => mount.name,
+        Podman => mount.source,
+    }
 }
 
 pub fn is_default_network(kind: EngineKind, name: &str) -> bool {

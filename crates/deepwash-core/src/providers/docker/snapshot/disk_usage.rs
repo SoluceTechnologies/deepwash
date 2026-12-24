@@ -17,9 +17,16 @@ const FIRST_DETAILED_ANSWER: ClientVersion = ClientVersion {
 };
 const ONLY_VOLUMES_AND_CACHE: &str = "&type=volume&type=build-cache";
 
+pub type VolumeUses = HashMap<String, VolumeUse>;
+
+pub struct VolumeUse {
+    pub size: Size,
+    pub is_referenced: bool,
+}
+
 #[derive(Default)]
 pub struct DiskUsage {
-    pub volume_sizes: Option<HashMap<String, Size>>,
+    pub volumes: Option<VolumeUses>,
     pub cache: Option<Vec<CacheInfo>>,
 }
 
@@ -57,7 +64,7 @@ impl Engine {
             notes
                 .push("Build cache is not available: the engine did not describe all of it".into());
         }
-        if usage.volume_sizes.is_none() {
+        if usage.volumes.is_none() {
             notes
                 .push("Volume sizes are not available: the engine did not give all of them".into());
         }

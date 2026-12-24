@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use serde::Deserialize;
 
 use super::dates::read_date_of_the_program;
-use super::disk_usage::DiskUsage;
+use super::disk_usage::{DiskUsage, VolumeUse};
 use super::facts::CacheInfo;
 use super::human_size::read_human_size;
 use crate::providers::docker::Endpoint;
@@ -26,6 +26,8 @@ struct ReportedVolume {
     name: String,
     #[serde(rename = "Size")]
     size: String,
+    #[serde(rename = "Links")]
+    links: String,
 }
 
 #[derive(Deserialize)]
@@ -65,11 +67,17 @@ pub fn list_program_arguments(endpoint: &Endpoint) -> Option<Vec<OsString>> {
 
 pub fn read_report(written: &[u8]) -> Option<DiskUsage> {
     let report: ProgramReport = serde_json::from_slice(written).ok()?;
-    let sizes = report.volumes.into_iter();
-    let sizes = sizes.map(|volume| (volume.name, read_human_size(&volume.size)));
+    let describe = |volume: ReportedVolume| {
+        let described = VolumeUse {
+            size: read_human_size(&volume.size),
+            is_referenced: volume.links.parse().is_ok_and(|links: i64| links > 0),
+        };
+        (volume.name, described)
+    };
+    let volumes = report.volumes.into_iter().map(describe);
     let cache: Option<Vec<CacheInfo>> = report.cache.into_iter().map(describe_cache).collect();
     Some(DiskUsage {
-        volume_sizes: Some(sizes.collect()),
+        volumes: Some(volumes.collect()),
         cache,
     })
 }
@@ -80,8 +88,8 @@ fn describe_cache(record: ReportedCache) -> Option<CacheInfo> {
         in_use: record.in_use.parse::<bool>().ok()? || marked_id.is_some(),
         shared: record.shared.parse().ok()?,
         size: read_human_size(&record.size),
-        last_used: read_date_of_the_program(&record.last_used),
-        created: read_date_of_the_program(&record.created),
+        last_used: read_date_of_the_program(&record.last_used).ok()?,
+        created: read_date_of_the_program(&record.created).ok().flatten(),
         id: marked_id.unwrap_or(&record.id).into(),
     })
 }

@@ -1,20 +1,25 @@
-use super::facts::Snapshot;
+use super::disk_usage::VolumeUses;
+use super::facts::{InUse, Snapshot, VolumeInfo};
+use super::in_use::{mark_images_in_use, mark_networks_in_use, mark_volumes_in_use};
+use super::unknowns::describe_unknowns;
 use crate::exec::EngineError;
-use crate::model::{CancelToken, Size};
+use crate::model::CancelToken;
 use crate::providers::docker::Engine;
 
 impl Engine {
     pub fn snapshot(&self, cancel: &CancelToken) -> Result<Snapshot, EngineError> {
         let mut notes = Vec::new();
-        let images = self.list_images(cancel)?;
+        let kind = self.endpoint.kind;
+        let mut images = self.list_images(cancel)?;
         let mut volumes = self.list_volumes(&mut notes, cancel)?;
-        let networks = self.list_networks(cancel)?;
+        let mut networks = self.list_networks(cancel)?;
         let usage = self.measure_disk_usage(&mut notes, cancel)?;
-        let sizes = usage.volume_sizes.unwrap_or_default();
-        for volume in &mut volumes {
-            volume.size = sizes.get(&volume.name).copied().unwrap_or(Size::Unknown);
-        }
-        let containers = self.list_containers(&mut notes, cancel)?;
+        add_volume_uses(&mut volumes, &usage.volumes.unwrap_or_default());
+        let containers = self.list_containers(cancel)?;
+        mark_images_in_use(&mut images, &containers, kind);
+        mark_volumes_in_use(&mut volumes, &containers);
+        mark_networks_in_use(&mut networks, &containers);
+        notes.extend(describe_unknowns(&containers, kind));
         Ok(Snapshot {
             endpoint: self.endpoint.clone(),
             containers,
@@ -24,5 +29,17 @@ impl Engine {
             cache: usage.cache,
             notes,
         })
+    }
+}
+
+fn add_volume_uses(volumes: &mut [VolumeInfo], uses: &VolumeUses) {
+    for volume in volumes {
+        let Some(found) = uses.get(&volume.name) else {
+            continue;
+        };
+        volume.size = found.size;
+        if found.is_referenced {
+            volume.in_use = InUse::Yes;
+        }
     }
 }

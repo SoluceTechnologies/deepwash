@@ -7,7 +7,7 @@ use crate::exec::EngineError;
 
 const NOT_FOUND: u16 = 404;
 
-pub fn is_gone(error: &ClientError) -> bool {
+pub fn is_not_found(error: &ClientError) -> bool {
     matches!(
         error,
         ClientError::DockerResponseServerError {

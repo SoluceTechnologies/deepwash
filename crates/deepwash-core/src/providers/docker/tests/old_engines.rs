@@ -4,11 +4,11 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use super::fake_engine::FakeEngine;
-use super::fixtures::{at_second, connect, find_endpoint, read_snapshot};
+use super::fixtures::{at_second, connect, find_endpoint, name_local_host, read_snapshot};
 use crate::exec::{ProbeError, Program};
 use crate::model::{CancelToken, Size};
 use crate::providers::docker::snapshot::{list_program_arguments, read_human_size};
-use crate::providers::docker::{CacheInfo, Snapshot};
+use crate::providers::docker::{CacheInfo, InUse, Snapshot};
 
 const REPORT: &str = include_str!("../../../../tests/fixtures/docker/program_report.json");
 
@@ -24,6 +24,12 @@ fn give_part_of_the_report(_: &[&OsStr], _: Duration, _: &CancelToken) -> Answer
 
 fn give_report_without_cache(_: &[&OsStr], _: Duration, _: &CancelToken) -> Answer {
     Ok(b"{\"Volumes\":[]}".into())
+}
+
+fn give_report_with_an_unreadable_last_use(_: &[&OsStr], _: Duration, _: &CancelToken) -> Answer {
+    let changed = REPORT.replace("2024-03-01 10:20:30.5 +0000 UTC", "3 days ago");
+    assert_ne!(changed, REPORT);
+    Ok(changed.into())
 }
 
 fn check_question(arguments: &[&OsStr], _: Duration, _: &CancelToken) -> Answer {
@@ -71,6 +77,9 @@ fn old_disk_usage_shape_is_read() {
             Size::Unknown
         ]
     );
+    let in_use = snapshot.volumes.iter().map(|volume| volume.in_use);
+    let expected = [InUse::Yes, InUse::No, InUse::No, InUse::No];
+    assert!(in_use.eq(expected));
     let last_used = at_second(1_709_288_430) + Duration::from_nanos(500_000_000);
     assert_eq!(
         snapshot.cache.unwrap(),
@@ -150,7 +159,10 @@ fn the_program_is_asked_only_below_version_1_52() {
 
 #[test]
 fn the_program_is_always_told_which_engine_to_ask() {
-    for host in ["unix:///made/up.sock", "tcp://prod.example:2375"] {
+    for host in [
+        name_local_host("engine").as_str(),
+        "tcp://prod.example:2375",
+    ] {
         let arguments = list_program_arguments(&find_endpoint(host)).unwrap();
         assert_eq!(arguments[..2], ["--host", host]);
         assert_eq!(
@@ -182,4 +194,12 @@ fn sizes_written_for_people_are_estimates() {
     ] {
         assert_eq!(read_human_size(written), expected, "{written}");
     }
+}
+
+#[test]
+fn a_last_use_that_the_program_writes_differently_makes_the_cache_unavailable() {
+    let snapshot = read_through_program(give_report_with_an_unreadable_last_use).unwrap();
+    assert_eq!(snapshot.cache, None);
+    assert_eq!(snapshot.notes.len(), 1);
+    assert_eq!(snapshot.volumes[0].size, Size::Estimated(1_093_000_000));
 }

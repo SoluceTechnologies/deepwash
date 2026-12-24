@@ -4,7 +4,7 @@ use super::fake_engine::{FakeEngine, Reply};
 use super::fixtures::{at_second, read_snapshot};
 use crate::exec::EngineError;
 use crate::model::Size;
-use crate::providers::docker::{ImageInfo, NetworkInfo};
+use crate::providers::docker::{ImageInfo, InUse, NetworkInfo};
 
 pub fn describe_image(id: &str, tags: &[&str], size: i64, shared: i64) -> Value {
     json!({
@@ -37,6 +37,7 @@ fn an_image_with_several_tags_keeps_them_all() {
             id: "sha256:1".into(),
             tags: vec!["app:1".into(), "app:latest".into()],
             dangling: false,
+            in_use: InUse::No,
             size: Size::Exact(900),
             shared: Size::Exact(400),
             created: Some(at_second(1_700_000_000)),
@@ -123,7 +124,8 @@ fn networks_of_the_engine_are_marked() {
         NetworkInfo {
             id: "id of shop".into(),
             name: "shop".into(),
-            builtin: false
+            builtin: false,
+            in_use: InUse::No
         }
     );
     let builtin: Vec<bool> = found.iter().map(|network| network.builtin).collect();

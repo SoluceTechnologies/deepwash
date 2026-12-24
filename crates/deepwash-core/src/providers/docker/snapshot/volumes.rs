@@ -1,8 +1,8 @@
-use bollard::models::Volume;
+use bollard::models::{Volume, VolumeScopeEnum};
 use bollard::query_parameters::ListVolumesOptions;
 
 use super::dates::read_date;
-use super::facts::{VolumeInfo, keep_filled};
+use super::facts::{InUse, VolumeInfo, keep_filled};
 use crate::exec::EngineError;
 use crate::model::{CancelToken, Size};
 use crate::providers::docker::Engine;
@@ -30,11 +30,20 @@ impl Engine {
 
 fn describe_volume(volume: Volume) -> VolumeInfo {
     let created = keep_filled(volume.created_at);
+    let may_serve_other_computers =
+        volume.cluster_volume.is_some() || volume.scope == Some(VolumeScopeEnum::GLOBAL);
     VolumeInfo {
         anonymous: volume.labels.contains_key(ANONYMOUS_LABEL) || is_generated(&volume.name),
         name: volume.name,
+        in_use: if may_serve_other_computers {
+            InUse::Unknown
+        } else {
+            InUse::No
+        },
         size: Size::Unknown,
-        created_at: created.as_deref().and_then(read_date),
+        created_at: created
+            .as_deref()
+            .and_then(|date| read_date(date).ok().flatten()),
         created,
     }
 }

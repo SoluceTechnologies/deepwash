@@ -6,10 +6,10 @@ use crate::exec::EngineError;
 use crate::model::Size;
 use crate::providers::docker::{ContainerInfo, ContainerState};
 
-const EXIT_DATE: &str = "2024-03-01T10:20:30.123456789Z";
+pub const EXIT_DATE: &str = "2024-03-01T10:20:30.123456789Z";
 const EXIT_SECOND: u64 = 1_709_288_430;
 
-fn describe_listed(id: &str, state: &str) -> Value {
+pub fn describe_listed(id: &str, state: &str) -> Value {
     json!({
         "Id": id,
         "Names": [format!("/other/{id}"), format!("/{id}-name")],
@@ -25,7 +25,7 @@ fn describe_listed(id: &str, state: &str) -> Value {
     })
 }
 
-fn describe_inspected(state: &str, finished: &str, size: Option<i64>) -> Value {
+pub fn describe_inspected(state: &str, finished: &str, size: Option<i64>) -> Value {
     let mut answer = json!({
         "Id": "one",
         "Name": "/one-name",
@@ -69,8 +69,8 @@ fn a_stopped_container_is_described_completely() {
     let after_the_second = container.finished_at.unwrap().duration_since(whole_second);
     assert_eq!(after_the_second.unwrap().as_nanos() / 100, 1_234_567);
     assert_eq!(container.writable_bytes, Size::Exact(4_096));
-    assert_eq!(container.volumes, ["data"]);
-    assert_eq!(container.networks, ["net1", "shop"]);
+    assert_eq!(container.volumes, Some(vec!["data".into()]));
+    assert_eq!(container.networks, Some(vec!["net1".into(), "shop".into()]));
     assert_eq!(container.compose_project.as_deref(), Some("shop"));
 }
 
@@ -133,22 +133,6 @@ fn every_state_is_recognised_and_a_missing_one_is_unknown() {
 }
 
 #[test]
-fn a_container_that_vanishes_before_its_inspection_is_left_out() {
-    let server = FakeEngine::start("1.57");
-    let listed = [
-        describe_listed("gone", "exited"),
-        describe_listed("one", "exited"),
-    ];
-    server.answer("/containers/json", json!(listed));
-    let inspected = describe_inspected("exited", EXIT_DATE, Some(1));
-    server.answer("/containers/one/json", inspected);
-    let snapshot = read_snapshot(&server).unwrap();
-    assert_eq!(snapshot.containers.len(), 1);
-    assert_eq!(snapshot.containers[0].id, "one");
-    assert!(snapshot.notes.is_empty(), "{:?}", snapshot.notes);
-}
-
-#[test]
 fn a_container_that_cannot_be_inspected_stays_with_what_is_known() {
     for reply in [
         Reply::Json(500, json!({ "message": "broken" })),
@@ -158,12 +142,12 @@ fn a_container_that_cannot_be_inspected_stays_with_what_is_known() {
         let (container, notes) = read_one(&describe_listed("one", "exited"), reply.clone());
         assert_eq!(container.state, ContainerState::Exited);
         assert_eq!(container.image_id.as_deref(), Some("sha256:app"));
-        assert_eq!(container.volumes, ["data"]);
-        assert_eq!(container.networks, ["net1", "shop"]);
+        assert_eq!(container.volumes, Some(vec!["data".into()]));
+        assert_eq!(container.networks, Some(vec!["net1".into(), "shop".into()]));
         assert_eq!(container.finished_at, None);
         assert_eq!(container.writable_bytes, Size::Unknown);
         assert_eq!(notes.len(), 1, "{reply:?}");
-        assert!(notes[0].contains("1 container"), "{notes:?}");
+        assert!(notes[0].contains("exit date: 1"), "{notes:?}");
     }
 }
 

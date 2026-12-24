@@ -174,3 +174,26 @@ fn a_list_of_volumes_that_may_be_incomplete_says_so() {
     assert!(notes[0].contains("may be incomplete"), "{notes:?}");
     assert!(!notes[0].contains('\u{1b}'), "{notes:?}");
 }
+
+#[test]
+fn a_last_use_that_cannot_be_read_is_not_taken_for_never() {
+    let read_cache = |last_used: Value| {
+        let record = json!({
+            "ID": "a", "InUse": false, "Shared": false, "Size": 1, "LastUsedAt": last_used
+        });
+        let cache = json!({ "TotalCount": 1, "Items": [record] });
+        read_with_usage(Reply::Json(
+            200,
+            json!({ "VolumeUsage": {}, "BuildCacheUsage": cache }),
+        ))
+    };
+    for unreadable in ["yesterday", "2024-13-01T00:00:00Z"] {
+        let snapshot = read_cache(json!(unreadable));
+        assert_eq!(snapshot.cache, None, "{unreadable}");
+        assert_eq!(snapshot.notes.len(), 1, "{unreadable}");
+    }
+    for never in [json!(null), json!(""), json!("0001-01-01T00:00:00Z")] {
+        let cache = read_cache(never).cache.unwrap();
+        assert_eq!(cache[0].last_used, None);
+    }
+}

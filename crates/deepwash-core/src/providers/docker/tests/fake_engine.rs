@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread::{self, JoinHandle};
@@ -10,6 +10,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::oneshot;
 
 const END_OF_REQUEST: &[u8] = b"\r\n\r\n";
+const SIZE_QUESTION: &str = "?size";
 const FOREVER: Duration = Duration::from_secs(3_600);
 const PAUSE_OF_A_SLOW_ANSWER: Duration = Duration::from_millis(30);
 
@@ -24,10 +25,22 @@ pub enum Reply {
 
 #[derive(Default)]
 struct Shared {
+    first_replies: Mutex<HashMap<String, VecDeque<Reply>>>,
     replies: Mutex<HashMap<String, Reply>>,
     requests: Mutex<Vec<String>>,
     running_inspections: AtomicUsize,
     most_inspections: AtomicUsize,
+}
+
+impl Shared {
+    fn choose_reply(&self, route: &str) -> Option<Reply> {
+        let mut first_replies = self.first_replies.lock().unwrap();
+        let waiting = first_replies.get_mut(route).and_then(VecDeque::pop_front);
+        let replies = self.replies.lock().unwrap();
+        let without_size = route.trim_end_matches(SIZE_QUESTION);
+        let known = replies.get(route).or_else(|| replies.get(without_size));
+        waiting.or_else(|| known.cloned())
+    }
 }
 
 pub struct FakeEngine {
@@ -97,6 +110,12 @@ impl FakeEngine {
     pub fn reply(&self, path: &str, reply: Reply) {
         let mut replies = self.shared.replies.lock().unwrap();
         replies.insert(path.into(), reply);
+    }
+
+    pub fn answer_once(&self, path: &str, content: Value) {
+        let mut replies = self.shared.first_replies.lock().unwrap();
+        let waiting = replies.entry(path.into()).or_default();
+        waiting.push_back(Reply::Json(200, content));
     }
 
     pub fn list_requests(&self) -> Vec<String> {
@@ -176,7 +195,7 @@ async fn answer_one_request(
         tokio::time::sleep(PAUSE_OF_A_SLOW_ANSWER).await;
         shared.running_inspections.fetch_sub(1, Ordering::SeqCst);
     }
-    let reply = shared.replies.lock().unwrap().get(&route).cloned();
+    let reply = shared.choose_reply(&route);
     let missing = Reply::Json(404, json!({ "message": format!("no answer for {route}") }));
     write_reply(&mut connection, reply.unwrap_or(missing)).await;
     let _ = connection.shutdown().await;
@@ -197,6 +216,9 @@ fn find_route(target: &str) -> String {
         .strip_prefix("/v1.")
         .and_then(|rest| rest.split_once('/'))
         .map_or(path.to_string(), |(_, route)| format!("/{route}"));
+    if query.contains("size=true") && unversioned.starts_with("/containers/") {
+        return format!("{unversioned}{SIZE_QUESTION}");
+    }
     if query.contains("dangling") {
         return format!("{unversioned}?dangling");
     }

@@ -15,6 +15,13 @@ pub struct Snapshot {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InUse {
+    Yes,
+    No,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ContainerState {
     Created,
     Running,
@@ -35,9 +42,16 @@ pub struct ContainerInfo {
     pub state: ContainerState,
     pub finished_at: Option<SystemTime>,
     pub writable_bytes: Size,
-    pub volumes: Vec<String>,
-    pub networks: Vec<String>,
+    pub volumes: Option<Vec<String>>,
+    pub mounted_images: Option<Vec<MountedImage>>,
+    pub networks: Option<Vec<String>>,
     pub compose_project: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct MountedImage {
+    pub name: String,
+    pub id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +59,7 @@ pub struct ImageInfo {
     pub id: String,
     pub tags: Vec<String>,
     pub dangling: bool,
+    pub in_use: InUse,
     pub size: Size,
     pub shared: Size,
     pub created: Option<SystemTime>,
@@ -54,6 +69,7 @@ pub struct ImageInfo {
 pub struct VolumeInfo {
     pub name: String,
     pub anonymous: bool,
+    pub in_use: InUse,
     pub size: Size,
     pub created: Option<String>,
     pub created_at: Option<SystemTime>,
@@ -64,6 +80,7 @@ pub struct NetworkInfo {
     pub id: String,
     pub name: String,
     pub builtin: bool,
+    pub in_use: InUse,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

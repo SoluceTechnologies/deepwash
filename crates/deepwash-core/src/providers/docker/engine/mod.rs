@@ -6,6 +6,6 @@ mod limits;
 mod runtime;
 
 pub use connection::Engine;
-pub(super) use failure::{explain, is_gone};
+pub(super) use failure::{explain, is_not_found};
 pub use identifier::keep_distinct_engines;
 pub(super) use limits::TimeLimits;
