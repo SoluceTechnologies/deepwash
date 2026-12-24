@@ -52,6 +52,7 @@ pub enum Target {
         kind: DockerKind,
         id: String,
         refs: BTreeSet<String>,
+        digests: BTreeSet<String>,
         created: Option<String>,
         cache_limit: Option<CacheLimit>,
         consent: Option<ContainerConsent>,

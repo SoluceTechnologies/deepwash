@@ -2,19 +2,20 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::UNIX_EPOCH;
 
 use tempfile::TempDir;
 
 use crate::config::{Config, Loaded};
-use crate::model::{
-    ContainerConsent, DockerKind, InUse, Item, LastRun, Method, Risk, Size, State, Target, Tool,
-};
-use crate::platform::{Dirs, Mount, Mounts, metadata, resolve_path};
+use crate::model::{Item, Target, Tool};
+use crate::platform::{Dirs, Mount, Mounts, resolve_path};
 use crate::safety::environment::{AccountHomeLookup, Environment};
 use crate::safety::protected::ProtectedPaths;
 use crate::safety::system::System;
 use crate::safety::{Gate, GateError, Guard};
+
+mod items;
+
+pub use items::{SHOWN_RUN, describe_engine_object, describe_folder, with_method};
 
 pub fn report_not_run(reason: &str) {
     let must_run = std::env::var_os("DEEPWASH_TEST_RUN_ALL").is_some();
@@ -143,74 +144,6 @@ pub fn create_mount_table(mount_points: &[PathBuf]) -> Arc<Mounts> {
         })
         .collect();
     Arc::new(Mounts::from_entries(entries).unwrap())
-}
-
-pub fn describe_folder(path: &Path, root: &Path) -> Item {
-    let target = Target::Path {
-        path: path.to_path_buf(),
-        root: root.to_path_buf(),
-        identity: metadata(path).unwrap().identity,
-        method: Method::Delete,
-    };
-    make_item(Tool::Purge, target)
-}
-
-pub const SHOWN_RUN: LastRun = LastRun::Ended {
-    started: Some(UNIX_EPOCH),
-    finished: Some(UNIX_EPOCH),
-};
-
-pub fn describe_engine_object(kind: DockerKind) -> Item {
-    let target = Target::Docker {
-        engine: "local".into(),
-        kind,
-        id: "sha256:abc".into(),
-        refs: ["app:latest".into()].into(),
-        created: None,
-        cache_limit: None,
-        consent: (kind == DockerKind::Container)
-            .then_some(ContainerConsent::OnlyStopped(SHOWN_RUN)),
-        used_elsewhere: InUse::No,
-    };
-    make_item(Tool::Docker, target)
-}
-
-fn make_item(tool: Tool, target: Target) -> Item {
-    Item {
-        id: "item".into(),
-        tool,
-        group: "group".into(),
-        label: "label".into(),
-        details: Vec::new(),
-        target,
-        size: Size::Exact(1),
-        risk: Risk::Safe,
-        preselected: true,
-        state: State::Available,
-        last_used: None,
-        blocked_by: Vec::new(),
-    }
-}
-
-pub fn with_method(item: Item, wanted: Method) -> Item {
-    let Target::Path {
-        path,
-        root,
-        identity,
-        ..
-    } = item.target
-    else {
-        panic!("only a path has a method");
-    };
-    Item {
-        target: Target::Path {
-            path,
-            root,
-            identity,
-            method: wanted,
-        },
-        ..item
-    }
 }
 
 pub fn read_cleared_path(gate: &Gate, item: &Item) -> PathBuf {

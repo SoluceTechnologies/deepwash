@@ -36,6 +36,7 @@ fn an_image_with_several_tags_keeps_them_all() {
         [ImageInfo {
             id: "sha256:1".into(),
             tags: vec!["app:1".into(), "app:latest".into()],
+            digests: vec!["app@sha256:abc".into()],
             dangling: false,
             in_use: InUse::No,
             used_elsewhere: InUse::No,
@@ -56,6 +57,14 @@ fn only_the_engine_says_that_an_image_without_a_tag_is_dangling() {
     assert!(images.iter().all(|image| image.tags.is_empty()));
     let dangling: Vec<bool> = images.iter().map(|image| image.dangling).collect();
     assert_eq!(dangling, [true, false, true]);
+}
+
+#[test]
+fn a_digest_that_stands_for_none_is_left_out() {
+    let mut image = describe_image("sha256:1", &[], 1, 0);
+    image["RepoDigests"] = json!(["<none>@<none>"]);
+    let images = read_images(std::slice::from_ref(&image), std::slice::from_ref(&image));
+    assert!(images[0].digests.is_empty());
 }
 
 #[test]

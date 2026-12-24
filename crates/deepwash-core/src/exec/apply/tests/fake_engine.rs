@@ -1,5 +1,5 @@
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, SystemTime};
 
 use super::fixtures::Workshop;
@@ -28,6 +28,7 @@ pub struct FakeEngine {
     pub keeps_untagged_images: bool,
     pub image_of_name: HashMap<String, String>,
     pub new_tags: Vec<String>,
+    pub new_digests: Vec<String>,
     pub creation_of_volume: HashMap<String, Option<String>>,
     pub uses: HashMap<String, Option<InUse>>,
     pub uses_failure: Option<EngineError>,
@@ -118,6 +119,7 @@ impl EngineOps for FakeEngine {
                 .map_or(usual, String::as_str)
                 .into(),
             tags: self.new_tags.clone(),
+            digests: self.new_digests.clone(),
         }))
     }
 
@@ -190,6 +192,7 @@ pub fn describe_object(kind: DockerKind, name: &str, references: &[&str]) -> Ite
             kind,
             id: name.into(),
             refs: references.iter().map(ToString::to_string).collect(),
+            digests: BTreeSet::new(),
             created: (kind == DockerKind::Volume).then(|| CREATED.into()),
             cache_limit: (kind == DockerKind::BuildCache).then_some(CacheLimit::EveryUnusedRecord),
             consent: (kind == DockerKind::Container)

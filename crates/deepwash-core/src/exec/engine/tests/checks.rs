@@ -11,12 +11,15 @@ fn an_image_is_found_with_its_identifier_and_its_names() {
         (json!(["<none>:<none>"]), vec![]),
         (json!(null), vec![]),
     ] {
-        let answer = json!({ "Id": "sha256:1", "RepoTags": tags });
+        let answer = json!({
+            "Id": "sha256:1", "RepoTags": tags, "RepoDigests": ["app@sha256:2", "<none>@<none>"]
+        });
         server.answer("/images/team/app:1/json", answer);
         let found = engine.find_image("team/app:1").unwrap().unwrap();
         let tags = expected.into_iter().map(str::to_string).collect();
         let id = "sha256:1".into();
-        assert_eq!(found, FoundImage { id, tags });
+        let digests = vec!["app@sha256:2".into()];
+        assert_eq!(found, FoundImage { id, tags, digests });
     }
 }
 

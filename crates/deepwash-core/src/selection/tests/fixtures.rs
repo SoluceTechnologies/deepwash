@@ -18,6 +18,7 @@ pub fn build_item(id: &str) -> Item {
             kind: DockerKind::Image,
             id: id.into(),
             refs: BTreeSet::new(),
+            digests: BTreeSet::new(),
             created: None,
             cache_limit: None,
             consent: None,

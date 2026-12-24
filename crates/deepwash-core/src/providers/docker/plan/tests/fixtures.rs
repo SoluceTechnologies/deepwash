@@ -108,6 +108,7 @@ pub fn describe_dangling_image(id: &str) -> ImageInfo {
     ImageInfo {
         id: id.into(),
         tags: Vec::new(),
+        digests: Vec::new(),
         dangling: true,
         in_use: InUse::No,
         used_elsewhere: InUse::No,

@@ -76,6 +76,18 @@ fn an_image_that_got_a_name_stays() {
 }
 
 #[test]
+fn an_image_that_was_pulled_again_by_its_digest_stays() {
+    let mut connected = Connected::new();
+    connected.scan(false);
+    let pulled = json!({
+        "Id": "sha256:old", "RepoTags": [], "RepoDigests": ["registry.example/precious@sha256:1"]
+    });
+    let route = "/images/sha256:old/json";
+    connected.server.answer(route, pulled);
+    assert_stays(&connected, "image:sha256:old", "no longer what the scan");
+}
+
+#[test]
 fn an_image_that_a_new_container_mounts_stays() {
     let mounts = json!([{ "Type": "image", "Name": "tools:1", "Source": "/made/up" }]);
     let connected = scan_with(&mounts, &json!({}));

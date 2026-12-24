@@ -13,6 +13,7 @@ use crate::model::{CancelToken, Size};
 use crate::providers::docker::{Engine, podman};
 
 const NO_TAG: &str = "<none>:<none>";
+const NO_DIGEST: &str = "<none>@<none>";
 const NO_COMPLETE_LIST: &str = "The complete list of images is not available, so an image that the usual list leaves out cannot be recognised";
 
 #[derive(PartialEq, Eq)]
@@ -79,6 +80,7 @@ impl Engine {
                 used_elsewhere: InUse::Unknown,
                 dangling: tags.is_empty() && dangling.contains(&image.id),
                 tags,
+                digests: keep_digests(image.repo_digests),
                 size: read_size(Some(image.size)),
                 shared: if podman::computes_shared_size(self.endpoint.kind) {
                     read_size(Some(image.shared_size))
@@ -95,4 +97,9 @@ impl Engine {
 pub fn keep_tags(mut tags: Vec<String>) -> Vec<String> {
     tags.retain(|tag| tag != NO_TAG);
     tags
+}
+
+pub fn keep_digests(mut digests: Vec<String>) -> Vec<String> {
+    digests.retain(|digest| digest != NO_DIGEST);
+    digests
 }

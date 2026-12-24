@@ -1,6 +1,7 @@
 mod clearance;
 mod connected;
 mod error;
+mod image;
 mod names;
 mod object;
 mod operations;

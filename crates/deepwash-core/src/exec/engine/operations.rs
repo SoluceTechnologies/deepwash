@@ -10,6 +10,7 @@ pub type CurrentUses = HashMap<(DockerKind, String), InUse>;
 pub struct FoundImage {
     pub id: String,
     pub tags: Vec<String>,
+    pub digests: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

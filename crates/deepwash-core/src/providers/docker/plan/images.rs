@@ -18,6 +18,7 @@ pub fn draft_images(snapshot: &Snapshot) -> Vec<Draft> {
 fn draft_image(image: &ImageInfo, users: &Users) -> Draft {
     let mut draft = Draft::new(DockerKind::Image, &image.id, SECTION, write_label(image));
     draft.references = image.tags.iter().cloned().collect();
+    draft.digests = image.digests.iter().cloned().collect();
     draft.size = estimate_own_bytes(image);
     draft.details = vec![
         ("Created", write_date(image.created)),

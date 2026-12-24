@@ -44,6 +44,7 @@ pub fn describe_object(kind: DockerKind, group: &str, name: &str, bytes: u64) ->
             kind,
             id: name.into(),
             refs: BTreeSet::new(),
+            digests: BTreeSet::new(),
             created: None,
             cache_limit: None,
             consent: None,

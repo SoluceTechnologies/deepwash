@@ -9,6 +9,7 @@ mod connected_fixtures;
 mod consent;
 mod container_plan;
 mod deep;
+mod digests;
 mod engine;
 mod engine_changes;
 mod fake_engine;

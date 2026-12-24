@@ -23,6 +23,18 @@ fn dangling_image_is_ticked() {
 }
 
 #[test]
+fn the_digests_of_an_image_are_part_of_what_was_agreed_to() {
+    let item = plan_one(ImageInfo {
+        digests: vec!["app@sha256:1".into()],
+        ..describe_dangling_image("sha256:app")
+    });
+    let Target::Docker { digests, .. } = &item.target else {
+        panic!("an image was expected");
+    };
+    assert_eq!(*digests, ["app@sha256:1".into()].into());
+}
+
+#[test]
 fn tagged_image_is_unticked_data() {
     let plan = plan_images(vec![describe_tagged_image("sha256:app", &["app:1"])]);
     assert_not_ticked(&plan, ID, "it has a name");

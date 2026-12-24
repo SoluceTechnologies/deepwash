@@ -130,6 +130,7 @@ pub struct MountedImage {
 pub struct ImageInfo {
     pub id: String,
     pub tags: Vec<String>,
+    pub digests: Vec<String>,
     pub dangling: bool,
     pub in_use: InUse,
     pub used_elsewhere: InUse,

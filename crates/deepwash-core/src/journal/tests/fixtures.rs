@@ -108,6 +108,7 @@ pub(super) fn make_image_item(id: &str) -> Item {
             kind: DockerKind::Image,
             id: "sha256:abc".to_string(),
             refs: ["app:latest".to_string()].into(),
+            digests: [].into(),
             created: None,
             cache_limit: None,
             consent: None,

@@ -33,6 +33,7 @@ fn list_images(count: usize) -> Vec<Listed<ImageInfo>> {
     list(count, |name| ImageInfo {
         id: format!("sha256:{name}"),
         tags: Vec::new(),
+        digests: Vec::new(),
         dangling: true,
         in_use: InUse::Unknown,
         used_elsewhere: InUse::Unknown,
