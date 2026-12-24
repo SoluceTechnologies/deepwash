@@ -70,14 +70,23 @@ fn an_image_with_three_tags_is_one_item_that_keeps_them_all() {
 }
 
 #[test]
-fn shared_layers_are_not_counted() {
+fn shared_layers_are_not_counted_and_the_rest_is_an_estimate() {
     let item = plan_one(describe_dangling_image("sha256:app"));
-    assert_eq!(item.size, Size::Exact(500));
+    assert_eq!(item.size, Size::Estimated(500));
     assert_eq!(read_detail(&item, "Whole size"), Some("900 B"));
     assert_eq!(
         read_detail(&item, "Shared with other images"),
         Some("400 B")
     );
+}
+
+#[test]
+fn the_total_of_two_images_that_share_layers_is_an_estimate() {
+    let images = ["sha256:one", "sha256:two"].map(describe_dangling_image);
+    let plan = plan_images(images.into());
+    let selection = Selection::preselected(&plan);
+    assert_eq!(list_ticked(&plan).len(), 2);
+    assert_eq!(selection.total(&plan), Size::Estimated(1_000));
 }
 
 #[test]

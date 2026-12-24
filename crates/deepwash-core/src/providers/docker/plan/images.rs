@@ -18,7 +18,7 @@ pub fn draft_images(snapshot: &Snapshot) -> Vec<Draft> {
 fn draft_image(image: &ImageInfo, users: &Users) -> Draft {
     let mut draft = Draft::new(DockerKind::Image, &image.id, SECTION, write_label(image));
     draft.references = image.tags.iter().cloned().collect();
-    draft.size = count_own_bytes(image);
+    draft.size = estimate_own_bytes(image);
     draft.details = vec![
         ("Created", write_date(image.created)),
         ("Whole size", format_size(image.size)),
@@ -49,9 +49,10 @@ fn write_label(image: &ImageInfo) -> String {
     format!("image without a name, {digits}")
 }
 
-fn count_own_bytes(image: &ImageInfo) -> Size {
+fn estimate_own_bytes(image: &ImageInfo) -> Size {
     let (Size::Exact(whole), Size::Exact(shared)) = (image.size, image.shared) else {
         return Size::Unknown;
     };
-    whole.checked_sub(shared).map_or(Size::Unknown, Size::Exact)
+    let own = whole.checked_sub(shared);
+    own.map_or(Size::Unknown, Size::Estimated)
 }

@@ -20,6 +20,13 @@ fn an_unknown_size_has_no_number() {
 }
 
 #[test]
+fn a_total_of_estimates_is_marked_as_an_estimate() {
+    let total = SizeEntry::from(Size::Estimated(500) + Size::Estimated(500));
+    let expected = serde_json::json!({ "bytes": 1_000, "certainty": "estimated" });
+    assert_eq!(serde_json::to_value(total).unwrap(), expected);
+}
+
+#[test]
 fn a_document_without_items_has_a_size_of_zero() {
     let totals = Totals::default();
     assert_eq!(totals.ticked_size, SizeEntry::from(Size::Exact(0)));
