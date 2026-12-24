@@ -11,6 +11,7 @@ fn wait_for(work: Duration) -> String {
         results: &mut results,
         messages: &mut messages,
         painter: Painter::plain(),
+        message_painter: Painter::plain(),
         writes_json: true,
         writes_details: false,
         are_results_on_screen: false,

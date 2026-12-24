@@ -23,6 +23,7 @@ pub struct Findings {
     pub warnings: Vec<String>,
     pub engines: Vec<EngineSummary>,
     pub filters: Filters,
+    pub takes_everything: bool,
     pub plan: Plan,
     pub selection: Selection,
     pub refused_choices: Vec<RefusedChoice>,

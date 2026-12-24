@@ -55,6 +55,8 @@ fn the_review_of_everything_counts_what_runs_and_what_is_unique() {
     ] {
         assert!(shown.contains(expected), "{expected:?} is not in {shown}");
     }
+    assert!(!shown.contains("--select"), "{shown}");
+    assert!(shown.contains("give the last line below it, its identifier, to --exclude"));
 }
 
 #[test]

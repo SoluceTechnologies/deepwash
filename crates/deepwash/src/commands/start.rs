@@ -41,7 +41,14 @@ pub fn start(arguments: &[OsString]) -> Exit {
     let mut console = Console {
         results: &mut io::stdout(),
         messages: &mut io::stderr(),
-        painter: Painter::choose(read_colour_clues(refuses_colours)),
+        painter: Painter::choose(read_colour_clues(
+            refuses_colours,
+            io::stdout().is_terminal(),
+        )),
+        message_painter: Painter::choose(read_colour_clues(
+            refuses_colours,
+            io::stderr().is_terminal(),
+        )),
         writes_json: has_option(arguments, "--json"),
         writes_details: has_option(arguments, "--debug"),
         are_results_on_screen: io::stdout().is_terminal(),
@@ -107,10 +114,10 @@ fn fail(console: &mut Console, command: Option<&str>, dry_run: bool, failure: &F
     console.deliver_document(&document, failure.exit)
 }
 
-fn read_colour_clues(is_refused_by_option: bool) -> ColourClues {
+fn read_colour_clues(is_refused_by_option: bool, is_terminal: bool) -> ColourClues {
     let is_dumb = env::var_os("TERM").is_some_and(|terminal| terminal == "dumb");
     ColourClues {
-        is_terminal: io::stdout().is_terminal(),
+        is_terminal,
         understands_colours: cfg!(unix) && !is_dumb,
         is_refused_by_option,
         is_refused_by_environment: env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty()),

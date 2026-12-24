@@ -12,6 +12,7 @@ pub struct Console<'a> {
     pub results: &'a mut (dyn Write + Send),
     pub messages: &'a mut (dyn Write + Send),
     pub painter: Painter,
+    pub message_painter: Painter,
     pub writes_json: bool,
     pub writes_details: bool,
     pub are_results_on_screen: bool,

@@ -7,6 +7,7 @@ mod removal;
 mod stakes;
 
 pub use config::describe_config;
+pub use engines::name_engine;
 pub use history::describe_history;
 pub use painter::{ColourClues, Painter};
 pub use plan::describe_plan;

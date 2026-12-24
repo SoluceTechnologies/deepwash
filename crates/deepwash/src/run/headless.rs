@@ -21,6 +21,8 @@ use crate::out::json::describe_run;
 use crate::out::text::{Painter, describe_plan, describe_report};
 use crate::session::Session;
 
+const NOTHING_TICKED: &str = "Nothing was removed, because no item is ticked.\n";
+
 pub struct Job<'a> {
     pub command: &'static str,
     pub work: Work<'a>,
@@ -78,8 +80,11 @@ fn show_what_would_go(
         return Ok(());
     }
     let mut text = describe_plan(findings, console.painter);
+    let has_nothing_to_offer = !findings.engines.is_empty() && findings.count_ticked() == 0;
     text.push_str(if global.apply {
         "Nothing was removed, because --dry-run wins over --apply.\n"
+    } else if has_nothing_to_offer {
+        NOTHING_TICKED
     } else {
         "Nothing was removed. Use --apply to remove.\n"
     });
@@ -118,7 +123,12 @@ fn remove_what_is_ticked(
     }
     if let Some(read_answer) = read_answer {
         (console.forget_typed_input)().map_err(refuse_earlier_answers)?;
-        let question = write_question(findings, &job.agreement, opened.problem.as_deref());
+        let question = write_question(
+            findings,
+            &job.agreement,
+            opened.problem.as_deref(),
+            console.message_painter,
+        );
         console.ask(&question).map_err(refuse_unseen)?;
         if !read_answer().is_ok_and(|answer| job.agreement.is_reached_by(&answer)) {
             console.tell("Nothing was removed.\n");
@@ -143,7 +153,7 @@ fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> R
     let describe = |painter: Painter| {
         let mut text = describe_plan(findings, painter);
         if has_nothing_to_remove {
-            text.push_str("Nothing was removed, because no item is ticked.\n");
+            text.push_str(NOTHING_TICKED);
         }
         text
     };

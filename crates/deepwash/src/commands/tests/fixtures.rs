@@ -135,6 +135,7 @@ pub fn open_console<'a>(
         results: streams.results,
         messages: streams.messages,
         painter: Painter::plain(),
+        message_painter: Painter::plain(),
         writes_json,
         writes_details: false,
         are_results_on_screen: streams.are_results_on_screen,

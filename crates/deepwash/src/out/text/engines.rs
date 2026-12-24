@@ -29,9 +29,18 @@ pub fn describe_engines(findings: &Findings, painter: Painter) -> String {
         text.push_str(&table.describe_engine(engine));
     }
     text.push('\n');
-    text.push_str(&describe_totals(findings));
+    text.push_str(&describe_totals(findings, painter));
     text.push_str(&describe_notes(findings));
     text
+}
+
+pub fn name_engine(engine: &EngineSummary, painter: Painter) -> String {
+    let colour = if engine.is_local {
+        Colour::Bold
+    } else {
+        Colour::Red
+    };
+    painter.paint(colour, &engine.describe())
 }
 
 struct Table<'a> {
@@ -42,12 +51,7 @@ struct Table<'a> {
 
 impl Table<'_> {
     fn describe_engine(&self, engine: &EngineSummary) -> String {
-        let colour = if engine.is_local {
-            Colour::Bold
-        } else {
-            Colour::Red
-        };
-        let title = self.painter.paint(colour, &engine.describe());
+        let title = name_engine(engine, self.painter);
         let mut text = format!("\n{title}\n");
         let items = self.findings.plan.items.iter();
         let items: Vec<&Item> = items.filter(|item| is_at(item, engine)).collect();

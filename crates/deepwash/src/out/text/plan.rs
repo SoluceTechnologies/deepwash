@@ -37,7 +37,7 @@ pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
         text.push_str(&table.describe_project(project));
     }
     text.push('\n');
-    text.push_str(&describe_totals(findings));
+    text.push_str(&describe_totals(findings, painter));
     text.push_str(&describe_notes(findings));
     text
 }
@@ -112,7 +112,7 @@ pub(super) fn explain(item: &Item, findings: &Findings) -> Vec<String> {
     reasons
 }
 
-pub(super) fn describe_totals(findings: &Findings) -> String {
+pub(super) fn describe_totals(findings: &Findings, painter: Painter) -> String {
     let (available, unavailable): (Vec<&Item>, Vec<&Item>) = findings
         .plan
         .items
@@ -134,18 +134,21 @@ pub(super) fn describe_totals(findings: &Findings) -> String {
         let reasons = explain_hidden(findings);
         text.push_str(&format!("Hidden by the filters: {count}{reasons}\n"));
     }
-    text.push_str(&describe_stakes(findings));
+    text.push_str(&describe_stakes(findings, painter));
     if !findings.plan.items.is_empty() {
-        let name = if findings.engines.is_empty() {
-            "the full path of an item"
-        } else {
-            "the last line below an item, its identifier,"
-        };
-        text.push_str(&format!(
-            "To change what is ticked, give {name} to --select or --exclude.\n"
-        ));
+        text.push_str(advise_to_choose(findings));
     }
     text
+}
+
+fn advise_to_choose(findings: &Findings) -> &'static str {
+    if findings.takes_everything {
+        "To keep something, give the last line below it, its identifier, to --exclude.\n"
+    } else if findings.engines.is_empty() {
+        "To change what is ticked, give the full path of an item to --select or --exclude.\n"
+    } else {
+        "To change what is ticked, give the last line below an item, its identifier, to --select or --exclude.\n"
+    }
 }
 
 fn explain_hidden(findings: &Findings) -> String {

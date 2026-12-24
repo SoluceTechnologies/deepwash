@@ -21,6 +21,7 @@ pub fn choose(
     let selected = names.find_ids(&choice.select)?;
     let excluded = names.find_ids(&choice.exclude)?;
     findings.filters = filters;
+    findings.takes_everything = takes_everything;
     let plan = &mut findings.plan;
     let engines = &findings.engines;
     plan.hide_items(|item| !passes(&filters, item, engines));

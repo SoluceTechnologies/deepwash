@@ -12,9 +12,6 @@ use super::{EngineSummary, Findings};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
 
-const TOO_OLD: &str =
-    "this engine is older than Docker 23, the oldest version that Deepwash supports";
-
 pub struct EngineSearch {
     pub endpoints: Vec<Endpoint>,
     pub options: DockerOpts,
@@ -59,17 +56,22 @@ impl EngineScan<'_, '_> {
             Engine::connect(endpoint, self.cancel)
         });
         match answer {
-            Ok(engine) if self.may_remove && engine.is_older_than_supported() => {
-                let problem = format!("{TOO_OLD}, so nothing is removed from it. Update it");
-                self.leave_out(summary, problem);
-                Ok(None)
-            }
-            Ok(engine) => Ok(Some(engine)),
+            Ok(engine) => Ok(self.accept(engine, summary)),
             Err(error) => {
                 self.explain(summary, &error)?;
                 Ok(None)
             }
         }
+    }
+
+    fn accept(&mut self, engine: Engine, summary: EngineSummary) -> Option<Engine> {
+        let objection = engine.find_objection().filter(|_| self.may_remove);
+        let Some(objection) = objection else {
+            return Some(engine);
+        };
+        let problem = format!("{}: {objection}", summary.describe());
+        self.leave_out(summary, problem);
+        None
     }
 
     fn add_objects(&mut self, engine: &Engine) -> Result<bool, Failure> {
@@ -89,11 +91,7 @@ impl EngineScan<'_, '_> {
         summary.time = snapshot.engine_time;
         let mut found = build(&snapshot, &self.search.options);
         put_kinds_in_order(&mut found.items);
-        if engine.is_older_than_supported() {
-            found.notes.push(format!(
-                "{TOO_OLD}, so --apply would remove nothing from it"
-            ));
-        }
+        found.notes.extend(snapshot.objection);
         if !found.items.is_empty() {
             found.notes.extend(explain_disk_file(&summary, OS));
         }

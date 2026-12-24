@@ -2,6 +2,7 @@ use deepwash_core::model::{Item, Plan, Risk, Selection, Size};
 use deepwash_core::providers::docker::EngineKind;
 
 use super::fixtures::{describe_engine, describe_item};
+use crate::out::text::Painter;
 use crate::run::question::{is_yes, write_question};
 use crate::run::{Agreement, EngineSummary, Findings};
 
@@ -54,7 +55,7 @@ fn the_question_counts_what_is_ticked_and_names_what_is_unique() {
             selection: selection.clone(),
             ..Findings::default()
         };
-        write_question(&findings, &Agreement::YesOrNo, None)
+        write_question(&findings, &Agreement::YesOrNo, None, Painter::plain())
     };
     assert_eq!(ask(&selection), "Remove 1 item (10 B) for good? [y/N] ");
     selection.toggle(&plan, "data").unwrap();

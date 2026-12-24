@@ -97,8 +97,9 @@ Decisions that shape the code, and why:
 | `--all` accepts `--exclude`, and what the excluded item uses stays too. `--select`, `--min-size`, `--older-than`, `--stopped-older-than` and `--cache-older-than` are refused with it, and `--confirm` without `--all --apply` | "Everything, but only some of it" has no clear meaning, while keeping something always has one |
 | `--older-than` hides every image, volume and network, and `--min-size` what has no known size, and the list says how many and why | An engine does not say when these were last used, and an age counts only when it is known |
 | The filters count the age of a container object with the time that its engine told at the scan (`run/ages.rs`). Without this time, `--older-than` hides everything, and it always hides the row of every unused build record | Every date of an engine comes from its own clock. That row also takes what is made after the scan |
-| A Docker engine below API 1.42 (Docker 23) is listed with a note, and nothing is removed from it | Its filter of the build cache and its answers were never checked |
-| `sudo deepwash docker` is allowed, while `purge` refuses it | The socket of an engine often belongs to root, and no file of the user is touched |
+| A Docker engine below API 1.42 (Docker 23) is listed with a note, its items are not available, and with `--apply` it is left out | Its filter of the build cache and its answers were never checked |
+| An engine that is left out is named in a warning, beside the totals and in the question | The warning stands above a list that can be long |
+| `sudo deepwash docker` is allowed, while `purge` refuses it. A root login without `sudo` gets the same warning from both | The socket of an engine often belongs to root, and no file of the user is touched |
 | `docker` and the scan say on standard error what they wait for after 2 s, also with `--json` | Measuring the volumes of an engine can take minutes, and a silent program looks stuck |
 | `clean` and the options of 1.x are answered before clap reads the command line | clap would only say that they are unknown |
 | Colours are for Linux and macOS until the terminal interface comes | An older Windows console shows the codes instead of colours |
@@ -148,7 +149,7 @@ When hesitating between two levels, take the higher one.
 - Never cross into another filesystem.
 - A container stopped for `stopped_days` or more is `Costly` and ticked: the only exception to "`Costly` is not ticked", decided by the owner. An unknown exit date, state or size of its own files, or an engine that does not say its time, makes it `Data`. A dead container, which the engine could not remove completely, is `Data` too, and one being removed is protected.
 - An object used by a container that is not stopped, or by something that is not in the list, is protected. One used only by containers that may go is blocked by them, and never ticked.
-- With `all`, every item is available and marked, and keeps its reasons and its risk. `Data` is still not preselected: the command names each item to the selection.
+- With `all`, every item of an engine that may be changed is available and marked, and keeps its reasons and its risk. `Data` is still not preselected: the command names each item to the selection.
 - Running containers, tagged images and volumes are never ticked by default. Removing a container never removes its volumes.
 - A container engine that is not local is refused, scan included, unless the user names it. Local means a Unix socket or a named pipe of this computer: `tcp://127.0.0.1` is not local. Only `--context` and `--host` name an engine; `DOCKER_HOST`, `DOCKER_CONTEXT`, the current context and `--context default` do not. The refusal comes before any connection.
 - What an engine does not say is `None` or `Size::Unknown`, with a note when a whole part is missing, never zero or an empty list. `-1`, an absent field and a count that differs from the list all mean unknown.

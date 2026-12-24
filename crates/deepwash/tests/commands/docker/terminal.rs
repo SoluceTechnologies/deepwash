@@ -113,3 +113,14 @@ fn the_question_repeats_what_the_containers_lose() {
     assert_eq!(screen.text.matches(lost).count(), 2, "{}", screen.text);
     assert_eq!(list_changes(&engine), [""; 0]);
 }
+
+#[test]
+fn a_remote_engine_is_red_in_the_list_and_in_the_question() {
+    if !has_a_terminal() {
+        return;
+    }
+    let engine = Stock::usual().serve_on_the_network();
+    let screen = run(&engine, "--apply", YES_OR_NO, "n\n").unwrap();
+    let red = "\u{1b}[31mREMOTE Docker engine";
+    assert_eq!(screen.text.matches(red).count(), 2, "{}", screen.text);
+}

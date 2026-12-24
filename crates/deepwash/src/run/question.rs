@@ -1,7 +1,7 @@
 use deepwash_core::model::{DockerKind, Risk};
 
 use super::{EngineSummary, Findings, find_kind, is_at};
-use crate::out::text::describe_stakes;
+use crate::out::text::{Painter, describe_stakes, name_engine};
 use crate::out::words::{say_count, say_size};
 
 const NAMED_KINDS: [(DockerKind, &str); 5] = [
@@ -48,6 +48,7 @@ pub fn write_question(
     findings: &Findings,
     agreement: &Agreement,
     journal_problem: Option<&str>,
+    painter: Painter,
 ) -> String {
     let ticked = findings.count_ticked();
     let size = say_size(findings.selection.total(&findings.plan));
@@ -57,7 +58,7 @@ pub fn write_question(
             "What is removed will not be written down: {problem}.\n"
         ));
     }
-    question.push_str(&count_from_each_engine(findings));
+    question.push_str(&count_from_each_engine(findings, painter));
     let unique = findings.iterate_ticked();
     let unique = unique.filter(|item| item.risk == Risk::Data).count();
     if unique > 0 {
@@ -66,14 +67,14 @@ pub fn write_question(
             "{items} may hold something that exists nowhere else.\n"
         ));
     }
-    question.push_str(&describe_stakes(findings));
+    question.push_str(&describe_stakes(findings, painter));
     let items = say_count(ticked, "item");
     let ask = agreement.ask();
     question.push_str(&format!("Remove {items} ({size}) for good? {ask}"));
     question
 }
 
-fn count_from_each_engine(findings: &Findings) -> String {
+fn count_from_each_engine(findings: &Findings, painter: Painter) -> String {
     let mut lines = String::new();
     for engine in &findings.engines {
         let ticked = findings.iterate_ticked().filter(|item| is_at(item, engine));
@@ -84,7 +85,8 @@ fn count_from_each_engine(findings: &Findings) -> String {
         });
         if !kinds.is_empty() {
             let counts: Vec<String> = counts.collect();
-            lines.push_str(&format!("{}: {}\n", engine.describe(), counts.join(", ")));
+            let name = name_engine(engine, painter);
+            lines.push_str(&format!("{name}: {}\n", counts.join(", ")));
         }
     }
     lines
