@@ -2,6 +2,7 @@ mod choice;
 mod findings;
 mod headless;
 mod journal;
+mod names;
 mod order;
 mod preparation;
 mod question;

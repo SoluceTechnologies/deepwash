@@ -67,7 +67,7 @@ pub struct ItemChoice {
     #[arg(
         long,
         value_name = "ID,...",
-        help = "Tick these items too. The identifier of an item is its full path. Can be repeated"
+        help = "Tick these items too. Give the full path of each item, or its identifier in the JSON document. Can be repeated"
     )]
     pub select: Vec<String>,
     #[arg(

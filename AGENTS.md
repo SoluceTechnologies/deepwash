@@ -176,7 +176,8 @@ Scripts depend on these, so changing one is a breaking change:
 - The first Ctrl-C cancels: the items being removed are finished, the run ends normally and the document has `cancelled: true`, also at the question, where a thread of its own reads the answer. A second one leaves at once with 130, without a document.
 - When several codes apply: 130, then 1, then 3 when everything chosen was refused, then 0. Answering no to the question gives 0.
 - `--json` writes one document to standard output, with a `schema_version`, also after an error. Messages go to standard error. Sizes are bytes with their certainty, dates are seconds since 1970.
-- The identifier of a path item is its full path in the form of `escape_text`. In JSON, `path` is the exact path, and `null` when it is not valid Unicode: the identifier then stands for it.
+- The identifier of a path item is its full path in the form of `escape_text`. In JSON, `path` is the exact path, and `null` when it is not valid Unicode: the identifier then stands for it. `--select` and `--exclude` accept both, and refuse a text that is the identifier of one item and the path of another.
+- `errors` names every chosen item that is still there after a removal, refused or failed, with its reason.
 - Options removed since 1.x are rejected with the new form printed. They are never silently given another meaning.
 
 ## Adding a provider

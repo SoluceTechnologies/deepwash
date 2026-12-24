@@ -160,3 +160,43 @@ fn a_repeated_filter_is_an_error_and_a_repeated_choice_adds_up() {
     assert_eq!(ran.code, 0, "{}", ran.messages);
     assert!(targets.iter().all(|target| is_there(target)));
 }
+
+#[test]
+fn the_real_path_of_an_item_is_accepted_like_its_identifier() {
+    let home = MadeUpHome::new();
+    let targets = ["100%", "50%"].map(|name| home.create_project(name));
+    let ids = targets.each_ref().map(|target| home.identify(target));
+    assert!(ids[0].contains("100%25"), "{}", ids[0]);
+    let (_, document) = home.run_json(&["purge"]);
+    let items = document["items"].as_array().unwrap();
+    let find_path = |id: &str| {
+        let item = items.iter().find(|item| item["id"] == id);
+        item.unwrap()["path"].as_str().unwrap().to_string()
+    };
+    let path = find_path(&ids[0]);
+    let ran = home.run(&["purge", "--apply", "--exclude", &path]);
+    assert_eq!(ran.code, 0, "{}", ran.messages);
+    assert!(is_there(&targets[0]));
+    assert!(!is_there(&targets[1]));
+    let with_end = format!("{path}{MAIN_SEPARATOR}");
+    let ran = home.run(&["purge", "--apply", "--select", &with_end]);
+    assert_eq!(ran.code, 0, "{}", ran.messages);
+    assert!(!is_there(&targets[0]));
+}
+
+#[test]
+fn a_name_that_means_two_items_is_refused() {
+    let home = MadeUpHome::new();
+    let targets = ["100%", "100%25"].map(|name| home.create_project(name));
+    let ids = targets.each_ref().map(|target| home.identify(target));
+    for option in ["--exclude", "--select"] {
+        let ran = home.run(&["purge", "--apply", option, &ids[0]]);
+        assert_eq!(ran.code, 2, "{}", ran.results);
+        assert!(ran.messages.contains("two items"), "{}", ran.messages);
+        assert!(targets.iter().all(|target| is_there(target)));
+    }
+    let ran = home.run(&["purge", "--apply", "--exclude", &ids[1]]);
+    assert_eq!(ran.code, 0, "{}", ran.messages);
+    assert!(is_there(&targets[1]));
+    assert!(!is_there(&targets[0]));
+}
