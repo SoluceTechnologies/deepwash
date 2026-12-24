@@ -1,3 +1,4 @@
+mod choice;
 mod fixtures;
 mod lock;
 mod order;

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use deepwash_core::exec::Report;
 use deepwash_core::journal::Outcome;
@@ -20,7 +20,7 @@ pub struct ItemResult {
 pub struct Findings {
     pub warnings: Vec<String>,
     pub plan: Plan,
-    pub excluded_ids: Vec<String>,
+    pub excluded_ids: HashSet<String>,
     pub selection: Selection,
     pub refused_choices: Vec<RefusedChoice>,
     pub results: HashMap<String, ItemResult>,

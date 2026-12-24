@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use super::fixtures::*;
 use crate::model::{Item, Risk, Selection, State};
 
@@ -95,4 +97,29 @@ fn items_sharing_an_id_are_never_ticked_in_bulk() {
     let mut selection = Selection::default();
     selection.select_all(&plan);
     assert_eq!(list_ticked_ids(&selection), ["container"]);
+}
+
+#[test]
+fn thousands_of_blocked_or_holding_items_are_explained_quickly() {
+    let names: Vec<String> = (0..3_000).map(|index| format!("app-{index}")).collect();
+    let items = names.iter().flat_map(|name| {
+        let mut inner = build_folder(&[name, "target", "inner"], 1);
+        inner.risk = Risk::Data;
+        let blocked = build_blocked_item(&format!("blocked-{name}"), "gone");
+        [build_folder(&[name, "target"], 2), inner, blocked]
+    });
+    let plan = build_plan(items);
+    let holders = names.iter().map(|name| format!("{name}>target"));
+    let blocked = names.iter().map(|name| format!("blocked-{name}"));
+    let named: Vec<String> = holders.chain(blocked).collect();
+    let started = Instant::now();
+    let refused = Selection::default().tick_what_may_go(&plan, &named);
+    assert!(started.elapsed() < Duration::from_secs(10));
+    assert_eq!(refused.len(), 6_000);
+    let find_reason = |id: &str| {
+        let mut found = refused.iter().filter(|(refused, _)| refused == id);
+        found.next().unwrap().1.to_string()
+    };
+    assert!(find_reason("app-7>target").contains("'app-7>target>inner'"));
+    assert!(find_reason("blocked-app-7").contains("before gone"));
 }

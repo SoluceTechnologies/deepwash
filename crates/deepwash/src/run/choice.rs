@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-use std::slice;
 use std::time::SystemTime;
 
 use deepwash_core::model::{Filters, NOT_TICKED, Plan, Selection};
@@ -23,14 +22,26 @@ pub fn choose(
     let now = SystemTime::now();
     plan.hide_items(|item| !filters.accept(item.size, item.last_used, now));
     let visible = list_ids(plan);
-    findings.selection = Selection::preselected(plan);
+    let mut selection = Selection::preselected(plan);
+    selection
+        .apply_flags(plan, &[], &excluded)
+        .map_err(Failure::refused)?;
+    findings.excluded_ids = excluded.into_iter().collect();
     let (named, hidden): (Vec<String>, Vec<String>) = selected
         .into_iter()
-        .filter(|id| !excluded.contains(id))
+        .filter(|id| !findings.excluded_ids.contains(id))
         .partition(|id| visible.contains(id));
-    findings.excluded_ids = excluded;
-    findings.refused_choices = hidden.into_iter().map(refuse_hidden).collect();
-    tick(findings, named)?;
+    let refused = selection.tick_what_may_go(plan, &named);
+    let refused = refused.into_iter().map(|(id, error)| RefusedChoice {
+        id,
+        reason: error.to_string(),
+    });
+    findings.refused_choices = hidden
+        .into_iter()
+        .map(refuse_hidden)
+        .chain(refused)
+        .collect();
+    findings.selection = selection;
     note_what_stays(findings);
     Ok(())
 }
@@ -38,39 +49,6 @@ pub fn choose(
 fn refuse_hidden(id: String) -> RefusedChoice {
     let reason = HIDDEN.into();
     RefusedChoice { id, reason }
-}
-
-fn tick(findings: &mut Findings, named: Vec<String>) -> Result<(), Failure> {
-    let Findings {
-        plan,
-        selection,
-        excluded_ids,
-        refused_choices,
-        ..
-    } = findings;
-    selection
-        .apply_flags(plan, &[], excluded_ids)
-        .map_err(Failure::refused)?;
-    if selection.apply_flags(plan, &named, excluded_ids).is_ok() {
-        return Ok(());
-    }
-    let mut waiting = named;
-    loop {
-        let count_before_pass = waiting.len();
-        let mut refused = Vec::new();
-        for id in waiting {
-            let one = slice::from_ref(&id);
-            if let Err(error) = selection.apply_flags(plan, one, excluded_ids) {
-                let reason = error.to_string();
-                refused.push(RefusedChoice { id, reason });
-            }
-        }
-        if refused.len() == count_before_pass {
-            refused_choices.extend(refused);
-            return Ok(());
-        }
-        waiting = refused.into_iter().map(|refused| refused.id).collect();
-    }
 }
 
 fn note_what_stays(findings: &mut Findings) {

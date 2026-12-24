@@ -5,7 +5,7 @@ use super::SelectionError;
 use super::containment::Containment;
 use super::exclusion::Exclusions;
 use super::lookup::ItemIndex;
-use super::refusal::explain_refusal;
+use super::refusal::Refusals;
 use super::tickable::select_tickable;
 use crate::model::{Item, Plan, Risk, Size, Target, add_sizes};
 use crate::sanitize::clean_text;
@@ -39,7 +39,7 @@ impl Selection {
         let ticked_targets = self.select_what_may_go(plan, &requested_ids);
         if should_tick && !ticked_targets.contains_key(id) {
             let exclusions = Exclusions::read(&self.excluded_targets);
-            return Err(explain_refusal(plan, item, &ticked_targets, &exclusions));
+            return Err(Refusals::read(plan, &ticked_targets, &exclusions).explain(item));
         }
         self.ticked_targets = ticked_targets;
         Ok(should_tick)
@@ -66,25 +66,38 @@ impl Selection {
         select: &[String],
         exclude: &[String],
     ) -> Result<(), SelectionError> {
-        let index = ItemIndex::read(&plan.items);
-        let named_items = select.iter().map(|id| index.find(id));
-        let named_items = named_items.collect::<Result<Vec<_>, _>>()?;
-        let mut excluded_targets = self.excluded_targets.clone();
-        let index = ItemIndex::read(plan.items.iter().chain(&plan.hidden));
-        for id in exclude {
-            excluded_targets.insert(id.clone(), index.find(id)?.target.clone());
+        let mut changed = self.clone();
+        changed.exclude(plan, exclude)?;
+        let refused = changed.tick_what_may_go(plan, select);
+        if let Some((_, error)) = refused.into_iter().next() {
+            return Err(error);
         }
+        *self = changed;
+        Ok(())
+    }
+
+    pub fn tick_what_may_go(
+        &mut self,
+        plan: &Plan,
+        named_ids: &[String],
+    ) -> Vec<(String, SelectionError)> {
         let mut requested_ids = self.collect_ticked_ids(plan);
-        requested_ids.extend(select.iter().map(String::as_str));
-        let exclusions = Exclusions::read(&excluded_targets);
+        requested_ids.extend(named_ids.iter().map(String::as_str));
+        let exclusions = Exclusions::read(&self.excluded_targets);
         let ticked_targets = select_tickable(plan, &requested_ids, &exclusions);
-        let is_refused =
-            |item: &&Item| !exclusions.cover(item) && !ticked_targets.contains_key(&item.id);
-        if let Some(refused) = named_items.into_iter().find(is_refused) {
-            return Err(explain_refusal(plan, refused, &ticked_targets, &exclusions));
-        }
+        let refusals = Refusals::read(plan, &ticked_targets, &exclusions);
+        let explain = |id: &String| Some((id.clone(), refusals.explain_name(id)?));
+        let refused = named_ids.iter().filter_map(explain).collect();
         self.ticked_targets = ticked_targets;
-        self.excluded_targets = excluded_targets;
+        refused
+    }
+
+    fn exclude(&mut self, plan: &Plan, ids: &[String]) -> Result<(), SelectionError> {
+        let index = ItemIndex::read(plan.items.iter().chain(&plan.hidden));
+        for id in ids {
+            let target = index.find(id)?.target.clone();
+            self.excluded_targets.insert(id.clone(), target);
+        }
         Ok(())
     }
 

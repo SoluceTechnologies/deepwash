@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::ptr;
 
 use super::SelectionError;
 use super::containment::Containment;
@@ -8,39 +7,66 @@ use super::lookup::ItemIndex;
 use crate::model::{Item, Plan, State, Target};
 use crate::sanitize::clean_text;
 
-pub(super) fn explain_refusal(
-    plan: &Plan,
-    item: &Item,
-    ticked_targets: &HashMap<String, Target>,
-    exclusions: &Exclusions,
-) -> SelectionError {
-    let label = clean_text(item.label.as_ref());
-    if let State::Protected(reason) | State::Skipped(reason) = &item.state {
-        let reason = clean_text(reason.as_ref());
-        return SelectionError::Unavailable { label, reason };
+pub(super) struct Refusals<'run> {
+    index: ItemIndex<'run>,
+    unticked_inside: HashMap<&'run str, &'run Item>,
+    ticked_targets: &'run HashMap<String, Target>,
+    exclusions: &'run Exclusions<'run>,
+}
+
+impl<'run> Refusals<'run> {
+    pub(super) fn read(
+        plan: &'run Plan,
+        ticked_targets: &'run HashMap<String, Target>,
+        exclusions: &'run Exclusions<'run>,
+    ) -> Self {
+        let containment = Containment::read(plan);
+        let mut unticked_inside = HashMap::new();
+        for (holder, held) in containment.list_holders_of_unticked(ticked_targets) {
+            unticked_inside.entry(holder.id.as_str()).or_insert(held);
+        }
+        Self {
+            index: ItemIndex::read(&plan.items),
+            unticked_inside,
+            ticked_targets,
+            exclusions,
+        }
     }
-    if exclusions.name(item) {
-        return SelectionError::Excluded { label };
+
+    pub(super) fn explain_name(&self, id: &str) -> Option<SelectionError> {
+        match self.index.find(id) {
+            Err(error) => Some(error),
+            Ok(_) if self.ticked_targets.contains_key(id) => None,
+            Ok(item) if self.exclusions.cover(item) => None,
+            Ok(item) => Some(self.explain(item)),
+        }
     }
-    if let Some(outer) = exclusions.find_folder_around(item) {
-        let outer = clean_text(outer.as_ref());
-        return SelectionError::InsideExcluded { label, outer };
+
+    pub(super) fn explain(&self, item: &Item) -> SelectionError {
+        let label = clean_text(item.label.as_ref());
+        if let State::Protected(reason) | State::Skipped(reason) = &item.state {
+            let reason = clean_text(reason.as_ref());
+            return SelectionError::Unavailable { label, reason };
+        }
+        if self.exclusions.name(item) {
+            return SelectionError::Excluded { label };
+        }
+        if let Some(outer) = self.exclusions.find_folder_around(item) {
+            let outer = clean_text(outer.as_ref());
+            return SelectionError::InsideExcluded { label, outer };
+        }
+        if let Some(held) = self.unticked_inside.get(item.id.as_str()) {
+            let inner = clean_text(held.id.as_ref());
+            return SelectionError::HoldsUnticked { label, inner };
+        }
+        let blockers = item.blocked_by.iter();
+        let blockers = blockers
+            .filter(|id| !self.ticked_targets.contains_key(*id))
+            .map(|id| {
+                let blocker = self.index.find(id);
+                clean_text(blocker.map_or(id, |blocker| &blocker.label).as_ref())
+            })
+            .collect();
+        SelectionError::Blocked { label, blockers }
     }
-    let containment = Containment::read(plan);
-    let mut held_back = containment.list_holders_of_unticked(ticked_targets);
-    if let Some((_, held)) = held_back.find(|(holder, _)| ptr::eq(*holder, item)) {
-        let inner = clean_text(held.id.as_ref());
-        return SelectionError::HoldsUnticked { label, inner };
-    }
-    let index = ItemIndex::read(&plan.items);
-    let blockers = item
-        .blocked_by
-        .iter()
-        .filter(|id| !ticked_targets.contains_key(*id))
-        .map(|id| {
-            let name = index.find(id).map_or(id, |blocker| &blocker.label);
-            clean_text(name.as_ref())
-        })
-        .collect();
-    SelectionError::Blocked { label, blockers }
 }
