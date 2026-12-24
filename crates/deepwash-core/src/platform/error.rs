@@ -18,4 +18,12 @@ pub enum PlatformError {
         .folder.display()
     )]
     HomeNotReachable { folder: PathBuf, source: io::Error },
+    #[error(
+        "the account of the administrator cannot be read: {0}. Run the same command without sudo, or with 'sudo -H'"
+    )]
+    AccountNotRead(#[source] io::Error),
+    #[error(
+        "the account of the administrator has no home folder, so there is no place to write what is removed. Run the same command without sudo"
+    )]
+    AccountWithoutHome,
 }

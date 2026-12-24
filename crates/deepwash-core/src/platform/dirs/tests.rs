@@ -99,3 +99,80 @@ fn linked_home_is_resolved() {
         fs::canonicalize(sandbox.path().join("home")).unwrap()
     );
 }
+
+#[cfg(unix)]
+mod with_sudo {
+    use std::io;
+
+    use super::*;
+
+    struct Accounts {
+        _sandbox: TempDir,
+        user: Dirs,
+        administrator: PathBuf,
+    }
+
+    fn create_accounts() -> Accounts {
+        let sandbox = TempDir::new().unwrap();
+        let folder = resolve_path(sandbox.path()).unwrap();
+        let (user, administrator) = (folder.join("user"), folder.join("administrator"));
+        fs::create_dir(&user).unwrap();
+        fs::create_dir(&administrator).unwrap();
+        Accounts {
+            _sandbox: sandbox,
+            user: resolve(&[("HOME", user)]).unwrap(),
+            administrator,
+        }
+    }
+
+    #[test]
+    fn nothing_is_written_in_the_home_of_another_account() {
+        let accounts = create_accounts();
+        let user = accounts.user.clone();
+        let is_mine = |place: &Path| !place.starts_with(&user.home);
+        let find_home = || Ok(Some(accounts.administrator.clone()));
+        let dirs = accounts.user.keep_out_of_other_accounts(is_mine, find_home);
+        let dirs = dirs.unwrap();
+        assert!(dirs.state.starts_with(&accounts.administrator));
+        assert!(dirs.cache.starts_with(&accounts.administrator));
+        assert_eq!((dirs.home, dirs.config), (user.home, user.config));
+    }
+
+    #[test]
+    fn a_place_of_the_administrator_is_kept_without_reading_the_account() {
+        let accounts = create_accounts();
+        let user = accounts.user.clone();
+        let fail = || Err(io::ErrorKind::Other.into());
+        let dirs = accounts.user.keep_out_of_other_accounts(|_| true, fail);
+        assert_eq!(dirs.unwrap(), user);
+    }
+
+    #[test]
+    fn a_folder_left_by_an_earlier_run_does_not_make_its_place_mine() {
+        let accounts = create_accounts();
+        let state = accounts.user.state.clone();
+        fs::create_dir_all(&state).unwrap();
+        let is_mine = |place: &Path| place == state;
+        let find_home = || Ok(Some(accounts.administrator.clone()));
+        let dirs = accounts.user.keep_out_of_other_accounts(is_mine, find_home);
+        assert!(dirs.unwrap().state.starts_with(&accounts.administrator));
+    }
+
+    #[test]
+    fn without_a_home_of_the_administrator_the_run_stops() {
+        for (home, words) in [
+            (Ok(None), "has no home folder"),
+            (
+                Err(io::Error::from(io::ErrorKind::TimedOut)),
+                "cannot be read",
+            ),
+        ] {
+            let home = std::cell::RefCell::new(Some(home));
+            let find_home = || home.take().unwrap();
+            let user = create_accounts().user;
+            let refusal = user.keep_out_of_other_accounts(|_| false, find_home);
+            let refusal = refusal.unwrap_err().to_string();
+            assert!(refusal.contains(words), "{refusal}");
+        }
+    }
+}
