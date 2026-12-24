@@ -3,15 +3,17 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use deepwash_core::model::{CancelToken, Filters, Provider};
+use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::Guard;
 
-use super::Findings;
+use super::engines::EngineSearch;
 use super::journal::open_journal;
 use super::lock::take_lock;
 use super::preparation::{prepare, scan};
-use super::question::{is_yes, write_question};
-use super::removal::remove;
+use super::question::write_question;
+use super::removal::{Removal, remove};
 use super::verdict::judge;
+use super::{Agreement, Findings};
 use crate::cli::{Global, ItemChoice};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -21,11 +23,19 @@ use crate::session::Session;
 
 pub struct Job<'a> {
     pub command: &'static str,
-    pub provider: &'a dyn Provider,
-    pub guard: Arc<dyn Guard>,
+    pub work: Work<'a>,
+    pub agreement: Agreement,
     pub cancel: &'a CancelToken,
     pub choice: &'a ItemChoice,
     pub filters: Filters,
+}
+
+pub enum Work<'a> {
+    Folders {
+        provider: &'a dyn Provider,
+        guard: Arc<dyn Guard>,
+    },
+    Engines(EngineSearch),
 }
 
 pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut Console) -> Exit {
@@ -89,7 +99,8 @@ fn remove_what_is_ticked(
     console: &mut Console,
     findings: &mut Findings,
 ) -> Result<(), Failure> {
-    let read_answer = console.read_answer.filter(|_| !global.yes);
+    let must_ask = job.agreement != Agreement::Given;
+    let read_answer = console.read_answer.filter(|_| must_ask);
     let taken = take_lock(&session.dirs, global.no_journal)?;
     let mut opened = open_journal(
         &session.dirs,
@@ -100,16 +111,16 @@ fn remove_what_is_ticked(
     if let Some(problem) = &opened.problem {
         findings.warnings.push(problem.clone());
     }
-    find_items(job, session, global, console, findings)?;
+    let engines = find_items(job, session, global, console, findings)?;
     show_preview(console, findings, read_answer.is_some())?;
     if findings.count_ticked() == 0 {
         return Ok(());
     }
     if let Some(read_answer) = read_answer {
         (console.forget_typed_input)().map_err(refuse_earlier_answers)?;
-        let question = write_question(findings, opened.problem.as_deref());
+        let question = write_question(findings, &job.agreement, opened.problem.as_deref());
         console.ask(&question).map_err(refuse_unseen)?;
-        if !read_answer().is_ok_and(|answer| is_yes(&answer)) {
+        if !read_answer().is_ok_and(|answer| job.agreement.is_reached_by(&answer)) {
             console.tell("Nothing was removed.\n");
             return Ok(());
         }
@@ -117,14 +128,14 @@ fn remove_what_is_ticked(
     if !console.writes_json {
         let _ = console.show("\n");
     }
-    remove(
-        job,
+    let removal = Removal {
         session,
-        findings,
-        &mut opened.journal,
-        global.no_journal,
+        cancel: job.cancel,
+        journal: &mut opened.journal,
+        goes_on_without_journal: global.no_journal,
         console,
-    )
+    };
+    remove(job, findings, &engines, removal)
 }
 
 fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> Result<(), Failure> {
@@ -166,9 +177,9 @@ fn find_items(
     global: &Global,
     console: &mut Console,
     findings: &mut Findings,
-) -> Result<(), Failure> {
+) -> Result<Vec<Engine>, Failure> {
     let started = Instant::now();
-    findings.plan = scan(job.provider, job.cancel)?;
+    let engines = scan(job, global.may_remove(), console, findings)?;
     let outcome = prepare(findings, job, session, global);
     for warning in &findings.warnings {
         console.warn(warning);
@@ -185,5 +196,5 @@ fn find_items(
         findings.plan.items.len() + findings.plan.hidden.len(),
         started.elapsed().as_secs_f64()
     ));
-    Ok(())
+    Ok(engines)
 }

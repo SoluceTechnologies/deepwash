@@ -86,7 +86,15 @@ Decisions that shape the code, and why:
 | Only options without a value may stand before the command. `--select`, `--exclude`, `--min-size` and `--older-than` belong to the commands that choose items, through `ItemChoice` | clap keeps one side only of an option given before and after the command, so a wish to keep something could be lost |
 | An item that the filters hide is not removed, even named by `--select`, and an age counts only when the whole item was read | A filter is a promise about what stays |
 | An item named by `--select` and refused is reported, and the others go on | One failure never stops the other items |
-| `docker`, `clean` and the options of 1.x are answered before clap reads the command line | clap would only say that they are unknown |
+| `docker` asks every engine first and shows one list, one question and one report, but calls `apply` once per engine, with only the items of that engine. When the journal fails in one engine, the items of the next ones are reported as not started | An engine is one connection, and a run that lost its journal must not go on elsewhere |
+| An engine that fails during the scan is reported with its cause, and the others go on. The exit code is 4 only when none could be used | One stopped engine must not hide the others |
+| `--all` works on exactly one engine and needs its name: typed in a terminal, also with `--yes`, or given with `--confirm` where no terminal can ask. A wrong name, a missing one and several engines are refused before any connection. A terminal, `--yes` and the right `--confirm` together ask nothing | It takes running containers and volumes, and `--yes` is a habit |
+| `--all` accepts `--exclude`, and what the excluded item uses stays too. `--select`, `--min-size`, `--older-than`, `--stopped-older-than` and `--cache-older-than` are refused with it, and `--confirm` without `--all --apply` | "Everything, but only some of it" has no clear meaning, while keeping something always has one |
+| `--older-than` hides every image, volume and network, and `--min-size` what has no known size, and the list says how many and why | An engine does not say when these were last used, and an age counts only when it is known |
+| A Docker engine below API 1.42 (Docker 23) is listed with a note, and nothing is removed from it | Its filter of the build cache and its answers were never checked |
+| `sudo deepwash docker` is allowed, while `purge` refuses it | The socket of an engine often belongs to root, and no file of the user is touched |
+| `docker` and the scan say on standard error what they wait for after 2 s, also with `--json` | Measuring the volumes of an engine can take minutes, and a silent program looks stuck |
+| `clean` and the options of 1.x are answered before clap reads the command line | clap would only say that they are unknown |
 | Colours are for Linux and macOS until the terminal interface comes | An older Windows console shows the codes instead of colours |
 | `sysinfo` stays at 0.38 | Later versions need a newer Rust than our minimum |
 | Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |
@@ -180,7 +188,7 @@ Windows code can be checked from Linux, without running it: `cargo clippy -p dee
 - Tests live in their own file next to the code (`selection/tests.rs`) or in the crate's `tests/` folder, never at the end of a source file.
 - A test name states the expected behaviour: `running_container_is_never_removed`. Check what must stay as well as what must go.
 - Tests never touch the real home folder or a real container engine. Use temporary folders and fakes. `DEEPWASH_SANDBOX` makes the gate refuse everything outside one folder, container objects included.
-- Tests of the command line start the program through `tests/commands/support.rs`, which gives it a made-up home and the sandbox. Tests of the question run in the program itself and start themselves again with that environment.
+- Tests of the command line start the program through `tests/commands/support.rs`, which gives it a made-up home, the sandbox and a `DOCKER_HOST` that leads nowhere, so that a test which forgets `--host` fails. Tests of `docker` use `deepwash-fake-engine` and leave the sandbox out, because the sandbox refuses every container object. Tests of the question run in the program itself and start themselves again with that environment.
 - A test that the machine cannot run (a mount, a symbolic link on Windows) says `NOT RUN` and passes, because `cargo test` has no other way. `DEEPWASH_TEST_RUN_ALL=1` turns that into a failure, and CI sets it.
 - Keep decisions in pure functions, so that they are tested without a disk, an engine or a terminal.
 - The totals walk of `deepwash-bench` stays independent of the walker it tests: they share no code.
@@ -216,6 +224,8 @@ Scripts depend on these, so changing one is a breaking change:
 - When several codes apply: 130, then 1, then 3 when everything chosen was refused, then 0. Answering no to the question gives 0.
 - `--json` writes one document to standard output, with a `schema_version`, also after an error. Messages go to standard error. Sizes are bytes with their certainty, dates are seconds since 1970. What a removal freed is `bytes`, with a `certainty` beside it only when it is not exact, and `null` when it is unknown. The lines of the journal follow the same rule, without `bytes` when it is unknown.
 - The identifier of a path item is its full path in the form of `escape_text`. In JSON, `path` is the exact path, and `null` when it is not valid Unicode: the identifier then stands for it. `--select` and `--exclude` accept both, and refuse a text that is the identifier of one item and the path of another.
+- `docker` adds `engines` to the document (`name`, `address`, `kind`, `local`, and `problem` when it was left out), and `kind` and `engine` to each item. `purge` has none of them.
+- An engine that is remote and not named, or a context that cannot be used, gives 3. An unknown context or a wrong address gives 2, and no engine at all 4.
 - `errors` names every chosen item that is still there after a removal, refused or failed, with its reason.
 - Options removed since 1.x are rejected with the new form printed. They are never silently given another meaning.
 

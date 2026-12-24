@@ -2,7 +2,7 @@ use std::ffi::OsString;
 
 use clap::error::ErrorKind;
 use clap::{ColorChoice, CommandFactory, FromArgMatches};
-use deepwash_core::sanitize::clean_text;
+use deepwash_core::sanitize::{clean_text, hide_credentials};
 
 use crate::cli::Cli;
 use crate::console::Console;
@@ -22,12 +22,13 @@ pub fn make_error_safe_to_show(
     colours: ColorChoice,
     error: &clap::Error,
 ) -> Result<clap::Error, Failure> {
-    let clean = arguments.iter().map(|argument| clean_text(argument).into());
+    let make_safe = |argument: &OsString| hide_credentials(&clean_text(argument)).into();
+    let clean = arguments.iter().map(make_safe);
     let clean: Vec<OsString> = clean.collect();
     parse(&clean, colours).err().ok_or_else(|| {
         let text = error.render().to_string();
         let first_line = text.lines().next().unwrap_or_default();
-        let message = first_line.trim_start_matches("error: ");
+        let message = hide_credentials(first_line.trim_start_matches("error: "));
         Failure::usage(format!(
             "{message}. Run 'deepwash --help' to see what exists"
         ))

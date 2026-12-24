@@ -35,6 +35,15 @@ fn an_option_without_effect_is_a_conflict() {
         &["history", "--apply"],
         &["config", "--no-journal"],
         &["completion", "bash", "--json"],
+        &["docker", "--yes"],
+        &["docker", "--confirm", "default"],
+        &["docker", "--all", "--confirm", "default"],
+        &["docker", "--apply", "--confirm", "default"],
+        &["docker", "--all", "--select", "x"],
+        &["docker", "--all", "--min-size", "1M"],
+        &["docker", "--all", "--older-than", "1"],
+        &["docker", "--all", "--stopped-older-than", "1"],
+        &["docker", "--all", "--cache-older-than", "1"],
         &["--apply"],
         &["--json"],
     ] {
@@ -44,6 +53,17 @@ fn an_option_without_effect_is_a_conflict() {
         &["--apply", "purge", "--yes"][..],
         &["purge", "--json", "--no-tui"],
         &["history", "--json", "--no-color"],
+        &["docker", "--all", "--exclude", "x"],
+        &[
+            "docker",
+            "--all",
+            "--apply",
+            "--yes",
+            "--confirm",
+            "default",
+        ],
+        &["docker", "--all", "--apply", "--dry-run", "--confirm", "x"],
+        &["docker", "--stopped-older-than", "0", "--select", "x"],
         &[],
     ] {
         assert_eq!(find(arguments), None, "{arguments:?}");
@@ -62,6 +82,20 @@ fn an_option_with_a_value_is_never_read_before_the_command() {
         let before = ["deepwash", option, "1", "purge"];
         assert!(Cli::try_parse_from(before).is_err(), "{option}");
         let elsewhere = ["deepwash", "history", option, "1"];
+        assert!(Cli::try_parse_from(elsewhere).is_err(), "{option}");
+    }
+    for option in [
+        "--context",
+        "--host",
+        "--confirm",
+        "--stopped-older-than",
+        "--cache-older-than",
+    ] {
+        let before = ["deepwash", option, "1", "docker"];
+        assert!(Cli::try_parse_from(before).is_err(), "{option}");
+        let after = ["deepwash", "docker", option, "1"];
+        assert!(Cli::try_parse_from(after).is_ok(), "{option}");
+        let elsewhere = ["deepwash", "purge", option, "1"];
         assert!(Cli::try_parse_from(elsewhere).is_err(), "{option}");
     }
     let command = Cli::command();

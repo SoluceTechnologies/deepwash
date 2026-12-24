@@ -43,6 +43,10 @@ fn old_forms_are_rejected() {
         (&["docker", "-i"], "--select ID"),
         (&["docker", "-v"], "--select ID"),
         (&["docker", "-iv"], "--select ID"),
+        (&["docker", "-e"], "the new form is --apply"),
+        (&["docker", "--execute"], "the new form is --apply"),
+        (&["docker", "-ef"], "deepwash docker --all --apply"),
+        (&["docker", "-m", "1G"], "--min-size SIZE"),
     ] {
         let ran = home.run(arguments);
         assert_eq!(ran.code, 2, "{arguments:?}");
@@ -58,14 +62,11 @@ fn old_forms_are_rejected() {
 }
 
 #[test]
-fn commands_of_later_versions_say_so() {
+fn a_command_of_a_later_version_says_so() {
     let home = MadeUpHome::new();
     let clean = home.run(&["clean"]);
     assert_eq!(clean.code, 2);
     assert!(clean.messages.contains("later beta"), "{}", clean.messages);
-    let docker = home.run(&["docker"]);
-    assert_eq!(docker.code, 2);
-    assert!(docker.messages.contains("not available in this build"));
 }
 
 #[test]

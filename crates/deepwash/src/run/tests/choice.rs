@@ -29,7 +29,7 @@ fn choose_all(refuse: impl Fn(usize) -> bool) -> Findings {
         ..ItemChoice::default()
     };
     let started = Instant::now();
-    choose(&mut findings, &choice, Filters::default()).unwrap();
+    choose(&mut findings, &choice, Filters::default(), false).unwrap();
     assert!(started.elapsed() < LIMIT, "{:?}", started.elapsed());
     findings
 }

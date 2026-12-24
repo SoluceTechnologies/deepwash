@@ -52,12 +52,15 @@ const VOLUMES: OldOption = OldOption {
     long: Some("--volumes"),
     ..IMAGES
 };
-const OF_DOCKER: [OldOption; 3] = [FULL, IMAGES, VOLUMES];
+const OF_DOCKER: [OldOption; 5] = [FULL, IMAGES, VOLUMES, EXECUTE, MIN_SIZE];
 
 pub fn legacy_hint(arguments: &[OsString]) -> Option<String> {
     match find_command(arguments).as_deref() {
         Some("clean" | "c") => Some(explain_clean(arguments)),
-        Some("docker") => Some(explain_docker(arguments)),
+        Some("docker") => {
+            let mut given = OF_DOCKER.iter().filter(|old| old.is_in(arguments));
+            given.next().map(OldOption::explain)
+        }
         _ => {
             let given = OF_CLEAN.iter().filter(|old| old.is_in(arguments));
             let explanations: Vec<String> = given.map(OldOption::explain).collect();
@@ -86,18 +89,6 @@ fn explain_clean(arguments: &[OsString]) -> String {
         new_form.push_str(" --apply");
     }
     format!("{later}. For the build output of projects, the new form is '{new_form}'")
-}
-
-fn explain_docker(arguments: &[OsString]) -> String {
-    let unavailable = "'deepwash docker' is not available in this build";
-    match OF_DOCKER.iter().find(|old| old.is_in(arguments)) {
-        None => format!("{unavailable}. It arrives in a later beta"),
-        Some(old) => format!(
-            "{unavailable}. {} no longer exist: the new form will be '{}'",
-            old.name(),
-            old.new_form
-        ),
-    }
 }
 
 impl OldOption {

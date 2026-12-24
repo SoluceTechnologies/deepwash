@@ -1,8 +1,26 @@
 use deepwash_core::model::{Item, Plan, Risk, Selection, Size};
+use deepwash_core::providers::docker::EngineKind;
 
-use super::fixtures::describe_item;
-use crate::run::Findings;
+use super::fixtures::{describe_engine, describe_item};
 use crate::run::question::{is_yes, write_question};
+use crate::run::{Agreement, EngineSummary, Findings};
+
+#[test]
+fn the_name_of_an_engine_is_accepted_as_it_is_or_as_it_is_shown() {
+    let engine = EngineSummary {
+        name: "my\u{1b}engine".into(),
+        ..describe_engine(EngineKind::Docker, "unix:///run/docker.sock")
+    };
+    let shown = engine.write_name();
+    let agreement = Agreement::NameOfEngine(engine);
+    assert!(!shown.contains('\u{1b}'));
+    for answer in ["my\u{1b}engine\n", &shown, &format!(" {shown}\r\n")] {
+        assert!(agreement.is_reached_by(answer), "{answer:?}");
+    }
+    for answer in ["", "\n", "y", "yes", "MY", "default", "my"] {
+        assert!(!agreement.is_reached_by(answer), "{answer:?}");
+    }
+}
 
 #[test]
 fn only_y_and_yes_mean_yes() {
@@ -36,7 +54,7 @@ fn the_question_counts_what_is_ticked_and_names_what_is_unique() {
             selection: selection.clone(),
             ..Findings::default()
         };
-        write_question(&findings, None)
+        write_question(&findings, &Agreement::YesOrNo, None)
     };
     assert_eq!(ask(&selection), "Remove 1 item (10 B) for good? [y/N] ");
     selection.toggle(&plan, "data").unwrap();

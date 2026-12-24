@@ -11,7 +11,7 @@ use super::rights::{refuse_sudo, warn_about_administrator};
 use crate::cli::{Global, PurgeArgs};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
-use crate::run::{Job, run_headless};
+use crate::run::{Agreement, Job, Work, run_headless};
 use crate::session::Session;
 
 pub fn purge(
@@ -49,8 +49,11 @@ pub fn purge(
     };
     let job = Job {
         command: "purge",
-        provider: &provider,
-        guard: Arc::new(guard),
+        work: Work::Folders {
+            provider: &provider,
+            guard: Arc::new(guard),
+        },
+        agreement: Agreement::ask_unless(global.yes),
         cancel,
         choice: &arguments.choice,
         filters,

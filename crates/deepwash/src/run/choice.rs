@@ -1,7 +1,7 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::time::SystemTime;
 
-use deepwash_core::model::{Filters, NOT_TICKED, Plan, Selection};
+use deepwash_core::model::{Filters, NOT_TICKED, Plan, Selection, SelectionError};
 
 use super::names::ItemNames;
 use super::{Findings, RefusedChoice};
@@ -15,10 +15,12 @@ pub fn choose(
     findings: &mut Findings,
     choice: &ItemChoice,
     filters: Filters,
+    takes_everything: bool,
 ) -> Result<(), Failure> {
     let names = ItemNames::read(&findings.plan.items);
     let selected = names.find_ids(&choice.select)?;
     let excluded = names.find_ids(&choice.exclude)?;
+    findings.filters = filters;
     let plan = &mut findings.plan;
     let now = SystemTime::now();
     plan.hide_items(|item| !filters.accept(item.size, item.last_used, now));
@@ -28,6 +30,12 @@ pub fn choose(
         .apply_flags(plan, &[], &excluded)
         .map_err(Failure::refused)?;
     let excluded: HashSet<String> = excluded.into_iter().collect();
+    if takes_everything {
+        tick_everything_else(plan, &mut selection, &excluded);
+        findings.selection = selection;
+        note_what_stays(findings, &excluded);
+        return Ok(());
+    }
     let (named, hidden): (Vec<String>, Vec<String>) = selected
         .into_iter()
         .filter(|id| !excluded.contains(id))
@@ -45,6 +53,22 @@ pub fn choose(
     findings.selection = selection;
     note_what_stays(findings, &excluded);
     Ok(())
+}
+
+fn tick_everything_else(plan: &mut Plan, selection: &mut Selection, excluded: &HashSet<String>) {
+    let items = plan
+        .items
+        .iter()
+        .filter(|item| !excluded.contains(&item.id));
+    let named: Vec<String> = items.map(|item| item.id.clone()).collect();
+    let refused = selection.tick_what_may_go(plan, &named);
+    let mut refused: HashMap<String, SelectionError> = refused.into_iter().collect();
+    for item in &mut plan.items {
+        if let Some(SelectionError::Blocked { blockers, .. }) = refused.remove(&item.id) {
+            let reason = format!("what uses it stays: {}", blockers.join(", "));
+            item.details.insert(0, (NOT_TICKED.into(), reason));
+        }
+    }
 }
 
 fn refuse_hidden(id: String) -> RefusedChoice {

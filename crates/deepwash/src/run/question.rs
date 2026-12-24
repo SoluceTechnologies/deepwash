@@ -1,9 +1,54 @@
-use deepwash_core::model::Risk;
+use deepwash_core::model::{DockerKind, Risk};
 
-use super::Findings;
+use super::{EngineSummary, Findings, find_kind, is_at};
+use crate::out::text::describe_stakes;
 use crate::out::words::{say_count, say_size};
 
-pub fn write_question(findings: &Findings, journal_problem: Option<&str>) -> String {
+const NAMED_KINDS: [(DockerKind, &str); 5] = [
+    (DockerKind::Container, "container"),
+    (DockerKind::Image, "image"),
+    (DockerKind::Network, "network"),
+    (DockerKind::Volume, "volume"),
+    (DockerKind::BuildCache, "build cache row"),
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Agreement {
+    Given,
+    YesOrNo,
+    NameOfEngine(EngineSummary),
+}
+
+impl Agreement {
+    pub fn ask_unless(is_given: bool) -> Self {
+        if is_given { Self::Given } else { Self::YesOrNo }
+    }
+
+    fn ask(&self) -> String {
+        match self {
+            Self::Given => String::new(),
+            Self::YesOrNo => "[y/N] ".into(),
+            Self::NameOfEngine(engine) => format!(
+                "To confirm, type the name of the engine, '{}': ",
+                engine.write_name()
+            ),
+        }
+    }
+
+    pub fn is_reached_by(&self, answer: &str) -> bool {
+        match self {
+            Self::Given => true,
+            Self::YesOrNo => is_yes(answer),
+            Self::NameOfEngine(engine) => engine.is_named(answer),
+        }
+    }
+}
+
+pub fn write_question(
+    findings: &Findings,
+    agreement: &Agreement,
+    journal_problem: Option<&str>,
+) -> String {
     let ticked = findings.count_ticked();
     let size = say_size(findings.selection.total(&findings.plan));
     let mut question = String::new();
@@ -12,19 +57,37 @@ pub fn write_question(findings: &Findings, journal_problem: Option<&str>) -> Str
             "What is removed will not be written down: {problem}.\n"
         ));
     }
-    let items = findings.plan.items.iter();
-    let unique = items
-        .filter(|item| findings.selection.holds(item) && item.risk == Risk::Data)
-        .count();
+    question.push_str(&count_from_each_engine(findings));
+    let unique = findings.iterate_ticked();
+    let unique = unique.filter(|item| item.risk == Risk::Data).count();
     if unique > 0 {
         let items = say_count(unique, "item");
         question.push_str(&format!(
             "{items} may hold something that exists nowhere else.\n"
         ));
     }
+    question.push_str(&describe_stakes(findings));
     let items = say_count(ticked, "item");
-    question.push_str(&format!("Remove {items} ({size}) for good? [y/N] "));
+    let ask = agreement.ask();
+    question.push_str(&format!("Remove {items} ({size}) for good? {ask}"));
     question
+}
+
+fn count_from_each_engine(findings: &Findings) -> String {
+    let mut lines = String::new();
+    for engine in &findings.engines {
+        let ticked = findings.iterate_ticked().filter(|item| is_at(item, engine));
+        let kinds: Vec<DockerKind> = ticked.filter_map(find_kind).collect();
+        let counts = NAMED_KINDS.iter().filter_map(|(kind, name)| {
+            let count = kinds.iter().filter(|found| *found == kind).count();
+            (count > 0).then(|| say_count(count, name))
+        });
+        if !kinds.is_empty() {
+            let counts: Vec<String> = counts.collect();
+            lines.push_str(&format!("{}: {}\n", engine.describe(), counts.join(", ")));
+        }
+    }
+    lines
 }
 
 pub fn is_yes(answer: &str) -> bool {

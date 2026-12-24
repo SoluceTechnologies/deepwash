@@ -26,6 +26,20 @@ pub struct Conversation {
 }
 
 pub fn find_made_up_home(test_name: &str) -> Option<PathBuf> {
+    find_home_with(test_name, Sandbox::AroundTheHome)
+}
+
+pub fn find_made_up_home_for_engines(test_name: &str) -> Option<PathBuf> {
+    find_home_with(test_name, Sandbox::None)
+}
+
+#[derive(PartialEq, Eq)]
+enum Sandbox {
+    AroundTheHome,
+    None,
+}
+
+fn find_home_with(test_name: &str, sandbox: Sandbox) -> Option<PathBuf> {
     if let Some(home) = env::var_os(MADE_UP_HOME) {
         return Some(home.into());
     }
@@ -34,10 +48,14 @@ pub fn find_made_up_home(test_name: &str) -> Option<PathBuf> {
     let home = folder.path().join("home");
     let own = home.join("own");
     fs::create_dir_all(&own).unwrap();
-    let output = Command::new(&program)
+    let mut command = Command::new(&program);
+    command.env_remove("DEEPWASH_SANDBOX");
+    if sandbox == Sandbox::AroundTheHome {
+        command.env("DEEPWASH_SANDBOX", folder.path());
+    }
+    let output = command
         .args(["--exact", "--nocapture", test_name])
         .env(MADE_UP_HOME, &home)
-        .env("DEEPWASH_SANDBOX", folder.path())
         .envs(["HOME", "USERPROFILE"].map(|name| (name, &home)))
         .envs(["APPDATA", "LOCALAPPDATA"].map(|name| (name, &own)))
         .envs(["XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"].map(|name| (name, &own)))
@@ -94,27 +112,35 @@ pub fn talk(arguments: &[&str], cancel: &CancelToken, read_answer: AnswerReader)
     }
 }
 
-pub fn talk_through(
-    streams: Streams,
+pub fn talk_through<'a>(
+    streams: Streams<'a>,
     arguments: &[&str],
     cancel: &CancelToken,
-    read_answer: AnswerReader,
+    read_answer: AnswerReader<'a>,
 ) -> Exit {
     let cli = Cli::parse_from(["deepwash", "purge"].iter().chain(arguments));
     let Some(DeepwashCommand::Purge(purge_arguments)) = &cli.command else {
         panic!("these tests only run 'purge'");
     };
-    let mut console = Console {
+    let mut console = open_console(streams, cli.global.json, Some(read_answer));
+    purge(purge_arguments, &cli.global, cancel, &mut console).unwrap()
+}
+
+pub fn open_console<'a>(
+    streams: Streams<'a>,
+    writes_json: bool,
+    read_answer: Option<AnswerReader<'a>>,
+) -> Console<'a> {
+    Console {
         results: streams.results,
         messages: streams.messages,
         painter: Painter::plain(),
-        writes_json: cli.global.json,
+        writes_json,
         writes_details: false,
         are_results_on_screen: streams.are_results_on_screen,
         forget_typed_input: || Ok(()),
-        read_answer: Some(read_answer),
-    };
-    purge(purge_arguments, &cli.global, cancel, &mut console).unwrap()
+        read_answer,
+    }
 }
 
 pub fn answer(arguments: &[&str], text: &str) -> Conversation {

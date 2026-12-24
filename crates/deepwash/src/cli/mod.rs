@@ -1,11 +1,13 @@
 mod arguments;
 mod conflicts;
+mod docker_arguments;
 mod legacy;
 mod raw;
 mod values;
 
 pub use arguments::{Cli, Command, Global, ItemChoice, PurgeArgs};
 pub use conflicts::find_conflict;
+pub use docker_arguments::DockerArgs;
 pub use legacy::legacy_hint;
 pub use raw::{explain_misplaced_option, find_command, has_option};
 

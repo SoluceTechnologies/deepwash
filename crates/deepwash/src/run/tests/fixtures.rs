@@ -1,6 +1,12 @@
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use deepwash_core::model::{FileIdentity, Item, Method, Risk, Size, State, Target, Tool};
+use deepwash_core::model::{
+    DockerKind, FileIdentity, InUse, Item, Method, Risk, Size, State, Target, Tool,
+};
+use deepwash_core::providers::docker::EngineKind;
+
+use crate::run::EngineSummary;
 
 pub fn describe_item(id: &str) -> Item {
     Item {
@@ -25,5 +31,34 @@ pub fn describe_item(id: &str) -> Item {
         state: State::Available,
         last_used: None,
         blocked_by: Vec::new(),
+    }
+}
+
+pub fn describe_object(kind: DockerKind, group: &str, name: &str, bytes: u64) -> Item {
+    Item {
+        tool: Tool::Docker,
+        group: group.into(),
+        size: Size::Exact(bytes),
+        target: Target::Docker {
+            engine: "unix:///run/docker.sock".into(),
+            kind,
+            id: name.into(),
+            refs: BTreeSet::new(),
+            created: None,
+            cache_limit: None,
+            consent: None,
+            used_elsewhere: InUse::No,
+        },
+        ..describe_item(name)
+    }
+}
+
+pub fn describe_engine(kind: EngineKind, address: &str) -> EngineSummary {
+    EngineSummary {
+        name: "default".into(),
+        address: address.into(),
+        kind,
+        is_local: true,
+        problem: None,
     }
 }

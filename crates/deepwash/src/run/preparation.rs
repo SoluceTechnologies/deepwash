@@ -1,17 +1,41 @@
 use std::sync::mpsc;
 
 use deepwash_core::model::{CancelToken, Plan, Provider, ProviderError};
+use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::mark_refused_items;
 
-use super::Findings;
 use super::choice::choose;
-use super::headless::Job;
+use super::engines::EngineScan;
 use super::order::put_biggest_projects_first;
+use super::{Findings, Job, Work};
 use crate::cli::Global;
+use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::session::Session;
 
-pub fn scan(provider: &dyn Provider, cancel: &CancelToken) -> Result<Plan, Failure> {
+pub fn scan(
+    job: &Job,
+    may_remove: bool,
+    console: &mut Console,
+    findings: &mut Findings,
+) -> Result<Vec<Engine>, Failure> {
+    match &job.work {
+        Work::Folders { provider, .. } => {
+            findings.plan = scan_folders(*provider, job.cancel)?;
+            Ok(Vec::new())
+        }
+        Work::Engines(search) => EngineScan {
+            search,
+            may_remove,
+            cancel: job.cancel,
+            console,
+            findings,
+        }
+        .run(),
+    }
+}
+
+fn scan_folders(provider: &dyn Provider, cancel: &CancelToken) -> Result<Plan, Failure> {
     let (sender, events) = mpsc::channel();
     let outcome = provider.scan(cancel, &sender);
     drop(sender);
@@ -38,7 +62,11 @@ pub fn prepare(
             .warnings
             .push(format!("--apply would be refused: {error}"));
     }
-    choose(findings, job.choice, job.filters)
+    let takes_everything = match &job.work {
+        Work::Folders { .. } => false,
+        Work::Engines(search) => search.options.all,
+    };
+    choose(findings, job.choice, job.filters, takes_everything)
 }
 
 fn explain(error: ProviderError) -> Failure {

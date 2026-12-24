@@ -1,5 +1,6 @@
 mod choices;
 mod closed_pipe;
+mod docker;
 mod filters;
 #[cfg(target_os = "linux")]
 mod full_disk;

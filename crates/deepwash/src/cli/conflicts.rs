@@ -2,7 +2,7 @@ use super::{Cli, Command, Global};
 
 pub fn find_conflict(cli: &Cli) -> Option<String> {
     let global = &cli.global;
-    if !matches!(cli.command, Some(Command::Purge(_)))
+    if !matches!(cli.command, Some(Command::Purge(_) | Command::Docker(_)))
         && let Some(option) = find_removal_option(global)
     {
         return Some(match &cli.command {
@@ -16,7 +16,8 @@ pub fn find_conflict(cli: &Cli) -> Option<String> {
     if global.yes && !global.apply {
         return Some("--yes only works with --apply. Add --apply to remove, or leave --yes out to only see the list".into());
     }
-    match cli.command {
+    match &cli.command {
+        Some(Command::Docker(arguments)) => arguments.find_conflict(global.apply),
         Some(Command::Completion { .. }) if global.json => {
             Some("a completion script has no JSON form. Run it without --json".into())
         }

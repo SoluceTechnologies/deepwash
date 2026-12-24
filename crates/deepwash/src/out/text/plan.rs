@@ -1,22 +1,28 @@
 use std::time::SystemTime;
 
-use deepwash_core::model::{Item, State, add_sizes};
+use deepwash_core::model::{Item, Size, State, add_sizes};
 use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
+use super::engines::describe_engines;
 use super::painter::Colour;
-use crate::out::words::{say_age, say_count, say_size};
+use super::stakes::describe_stakes;
+use crate::out::words::{find_width, say_age, say_count, say_size};
 use crate::run::Findings;
 
 const INDENT_OF_REASONS: &str = "        ";
-const LEGEND: &str = "[x] ticked   [ ] not ticked   [-] not available\n";
+pub(super) const LEGEND: &str = "[x] ticked   [ ] not ticked   [-] not available\n";
+pub(super) const NOTHING_FOUND: &str = "Nothing that can be removed was found.\n";
 const KIND: &str = "Kind";
 
 pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
+    if !findings.engines.is_empty() {
+        return describe_engines(findings, painter);
+    }
     let items = &findings.plan.items;
     let mut text = String::new();
     if items.is_empty() {
-        text.push_str("Nothing that can be removed was found.\n");
+        text.push_str(NOTHING_FOUND);
     } else {
         text.push_str(LEGEND);
     }
@@ -31,10 +37,15 @@ pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
     }
     text.push('\n');
     text.push_str(&describe_totals(findings));
-    for note in &findings.plan.notes {
-        text.push_str(&format!("Note: {}\n", clean_text(note.as_ref())));
-    }
+    text.push_str(&describe_notes(findings));
     text
+}
+
+pub(super) fn describe_notes(findings: &Findings) -> String {
+    let notes = findings.plan.notes.iter();
+    notes
+        .map(|note| format!("Note: {}\n", clean_text(note.as_ref())))
+        .collect()
 }
 
 struct Table<'a> {
@@ -53,12 +64,7 @@ impl Table<'_> {
     }
 
     fn describe_item(&self, item: &Item) -> String {
-        let (mark, colour) = match item.state {
-            State::Protected(_) | State::Skipped(_) => ("[-]", Colour::Red),
-            State::Available if self.findings.selection.holds(item) => ("[x]", Colour::Green),
-            State::Available => ("[ ]", Colour::Yellow),
-        };
-        let mark = self.painter.paint(colour, mark);
+        let mark = describe_mark(item, self.findings, self.painter);
         let size = say_size(item.size);
         let age = say_age(item.last_used, self.now);
         let label = clean_text(item.label.as_ref());
@@ -68,7 +74,7 @@ impl Table<'_> {
         });
         let width = self.size_width;
         let mut row = format!("  {mark} {size:>width$}  {age:>11}  {label}{kind}\n");
-        for reason in self.explain(item) {
+        for reason in explain(item, self.findings) {
             let reason = self
                 .painter
                 .paint(Colour::Dim, &clean_text(reason.as_ref()));
@@ -76,27 +82,36 @@ impl Table<'_> {
         }
         row
     }
-
-    fn explain(&self, item: &Item) -> Vec<String> {
-        if let State::Protected(reason) | State::Skipped(reason) = &item.state {
-            return vec![format!("not available: {reason}")];
-        }
-        let is_ticked = self.findings.selection.holds(item);
-        let start = if is_ticked {
-            "ticked, although"
-        } else {
-            "not ticked:"
-        };
-        let reasons = item.list_reasons_not_ticked();
-        let mut reasons: Vec<String> = reasons.map(|reason| format!("{start} {reason}")).collect();
-        if !is_ticked && reasons.is_empty() {
-            reasons.push("not ticked: name it with --select to remove it".into());
-        }
-        reasons
-    }
 }
 
-fn describe_totals(findings: &Findings) -> String {
+pub(super) fn describe_mark(item: &Item, findings: &Findings, painter: Painter) -> String {
+    let (mark, colour) = match item.state {
+        State::Protected(_) | State::Skipped(_) => ("[-]", Colour::Red),
+        State::Available if findings.selection.holds(item) => ("[x]", Colour::Green),
+        State::Available => ("[ ]", Colour::Yellow),
+    };
+    painter.paint(colour, mark)
+}
+
+pub(super) fn explain(item: &Item, findings: &Findings) -> Vec<String> {
+    if let State::Protected(reason) | State::Skipped(reason) = &item.state {
+        return vec![format!("not available: {reason}")];
+    }
+    let is_ticked = findings.selection.holds(item);
+    let start = if is_ticked {
+        "ticked, although"
+    } else {
+        "not ticked:"
+    };
+    let reasons = item.list_reasons_not_ticked();
+    let mut reasons: Vec<String> = reasons.map(|reason| format!("{start} {reason}")).collect();
+    if !is_ticked && reasons.is_empty() {
+        reasons.push("not ticked: name it with --select to remove it".into());
+    }
+    reasons
+}
+
+pub(super) fn describe_totals(findings: &Findings) -> String {
     let (available, unavailable): (Vec<&Item>, Vec<&Item>) = findings
         .plan
         .items
@@ -115,21 +130,52 @@ fn describe_totals(findings: &Findings) -> String {
     }
     if !findings.plan.hidden.is_empty() {
         let count = say_count(findings.plan.hidden.len(), "item");
-        text.push_str(&format!("Hidden by the filters: {count}\n"));
+        let reasons = explain_hidden(findings);
+        text.push_str(&format!("Hidden by the filters: {count}{reasons}\n"));
     }
+    text.push_str(&describe_stakes(findings));
     if !findings.plan.items.is_empty() {
-        text.push_str(
-            "To change what is ticked, give the full path of an item to --select or --exclude.\n",
-        );
+        let name = if findings.engines.is_empty() {
+            "the full path of an item"
+        } else {
+            "the last line below an item, its identifier,"
+        };
+        text.push_str(&format!(
+            "To change what is ticked, give {name} to --select or --exclude.\n"
+        ));
     }
     text
+}
+
+fn explain_hidden(findings: &Findings) -> String {
+    if findings.engines.is_empty() {
+        return String::new();
+    }
+    let hidden = findings.plan.hidden.iter();
+    let ageless = hidden.clone().filter(|item| item.last_used.is_none());
+    let unmeasured = hidden.filter(|item| item.size == Size::Unknown);
+    let given = &findings.filters;
+    let mut reasons = Vec::new();
+    for (is_given, count, reason) in [
+        (
+            given.older_than.is_some(),
+            ageless.count(),
+            "the engine does not say when they were last used",
+        ),
+        (
+            given.min_size.is_some(),
+            unmeasured.count(),
+            "their size is not known",
+        ),
+    ] {
+        if is_given && count > 0 {
+            reasons.push(format!(", {count} of them because {reason}"));
+        }
+    }
+    reasons.concat()
 }
 
 fn describe_items(items: &[&Item]) -> String {
     let total = say_size(add_sizes(items));
     format!("{}, {total}", say_count(items.len(), "item"))
-}
-
-fn find_width(texts: impl Iterator<Item = String>) -> usize {
-    texts.map(|text| text.chars().count()).max().unwrap_or(0)
 }

@@ -1,0 +1,101 @@
+use std::collections::{HashMap, HashSet};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+
+use deepwash_core::exec::ApplyEvent;
+use deepwash_core::journal::Outcome;
+use deepwash_core::model::{CancelToken, Plan, Tool};
+use deepwash_core::sanitize::clean_text;
+
+use super::ItemResult;
+use super::waiting::PATIENCE;
+use crate::console::Console;
+use crate::out::text::describe_result;
+
+pub type Results = HashMap<String, ItemResult>;
+
+pub struct ResultPrinter<'run, 'console> {
+    console: &'run mut Console<'console>,
+    cancel: &'run CancelToken,
+    labels: HashMap<&'run str, &'run str>,
+    at_work: Vec<String>,
+    started: HashSet<String>,
+    results: Results,
+}
+
+impl<'run, 'console> ResultPrinter<'run, 'console> {
+    pub fn new(
+        plan: &'run Plan,
+        cancel: &'run CancelToken,
+        console: &'run mut Console<'console>,
+    ) -> Self {
+        let objects = plan.items.iter().filter(|item| item.tool == Tool::Docker);
+        Self {
+            console,
+            cancel,
+            labels: objects
+                .map(|item| (item.id.as_str(), item.label.as_str()))
+                .collect(),
+            at_work: Vec::new(),
+            started: HashSet::new(),
+            results: Results::new(),
+        }
+    }
+
+    pub fn collect(mut self, events: &Receiver<ApplyEvent>) -> Results {
+        let mut has_told = false;
+        loop {
+            match events.recv_timeout(PATIENCE) {
+                Ok(event) => {
+                    self.note(event);
+                    has_told = false;
+                }
+                Err(RecvTimeoutError::Timeout) if has_told => {}
+                Err(RecvTimeoutError::Timeout) => {
+                    self.tell_what_is_awaited();
+                    has_told = true;
+                }
+                Err(RecvTimeoutError::Disconnected) => return self.results,
+            }
+        }
+    }
+
+    fn note(&mut self, event: ApplyEvent) {
+        match event {
+            ApplyEvent::Started(id) => {
+                self.at_work.push(id.clone());
+                self.started.insert(id);
+            }
+            ApplyEvent::Finished { id, outcome, freed } => {
+                self.at_work.retain(|started| *started != id);
+                self.finish(id, ItemResult { outcome, freed });
+            }
+        }
+    }
+
+    fn finish(&mut self, id: String, result: ItemResult) {
+        let was_only_cancelled = self.cancel.is_cancelled()
+            && !self.started.contains(&id)
+            && matches!(result.outcome, Outcome::Skipped(_));
+        if !self.console.writes_json && !was_only_cancelled {
+            let label = self.labels.get(id.as_str()).copied();
+            let text = describe_result(&id, label, &result, self.console.painter);
+            let _ = self.console.show(&text);
+        }
+        self.results.insert(id, result);
+    }
+
+    fn tell_what_is_awaited(&mut self) {
+        if self.labels.is_empty() {
+            return;
+        }
+        let message = match self.at_work.first() {
+            Some(id) => {
+                let label = self.labels.get(id.as_str()).copied().unwrap_or(id);
+                let label = clean_text(label.as_ref());
+                format!("Waiting for the engine: still removing {label}.\n")
+            }
+            None => "Waiting for the engine: asking again what the containers use.\n".into(),
+        };
+        self.console.tell(&message);
+    }
+}

@@ -1,5 +1,6 @@
 mod completion;
 mod config;
+mod docker;
 mod history;
 mod parsing;
 mod purge;

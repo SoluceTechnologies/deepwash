@@ -1,5 +1,6 @@
 mod config;
 mod document;
+mod engine;
 mod entries;
 mod history;
 mod run;

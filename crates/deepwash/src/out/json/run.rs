@@ -6,7 +6,8 @@ use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Item, State};
 
 use super::document::{Document, ErrorEntry, RemovalTotals, Totals};
-use super::entries::{ItemEntry, ResultEntry, SkippedEntry, count_seconds, name_risk};
+use super::engine::EngineEntry;
+use super::entries::{Identity, ItemEntry, ResultEntry, SkippedEntry, count_seconds, name_risk};
 use crate::cli::Global;
 use crate::exit::{Exit, Failure};
 use crate::run::Findings;
@@ -24,7 +25,7 @@ pub fn describe_run(
         match &item.state {
             State::Available => items.push(describe_item(item, findings)),
             State::Protected(reason) | State::Skipped(reason) => skipped.push(SkippedEntry {
-                identity: item.into(),
+                identity: Identity::describe(item, &findings.engines),
                 reason: reason.clone(),
             }),
         }
@@ -40,6 +41,7 @@ pub fn describe_run(
             ticked_size: findings.selection.total(&findings.plan).into(),
             removal: findings.report.as_ref().map(describe_removal),
         },
+        engines: describe_engines(findings),
         items,
         skipped,
         notes: notes.cloned().collect(),
@@ -48,9 +50,14 @@ pub fn describe_run(
     }
 }
 
+fn describe_engines(findings: &Findings) -> Option<Vec<EngineEntry>> {
+    let engines = findings.engines.iter().map(EngineEntry::from);
+    (!findings.engines.is_empty()).then(|| engines.collect())
+}
+
 fn describe_item(item: &Item, findings: &Findings) -> ItemEntry {
     ItemEntry {
-        identity: item.into(),
+        identity: Identity::describe(item, &findings.engines),
         size: item.size.into(),
         last_used: item.last_used.map(count_seconds),
         risk: name_risk(item.risk),

@@ -33,5 +33,9 @@ pub fn say_age(changed: Option<SystemTime>, now: SystemTime) -> String {
     }
 }
 
+pub fn find_width(texts: impl Iterator<Item = String>) -> usize {
+    texts.map(|text| text.chars().count()).max().unwrap_or(0)
+}
+
 #[cfg(test)]
 mod tests;

@@ -1,0 +1,155 @@
+use deepwash_core::exec::EngineError;
+use deepwash_core::providers::docker::EngineKind::{self, Docker, Podman};
+
+use super::fixtures::describe_engine;
+use crate::run::EngineSummary;
+use crate::run::advice::{advise_to_start_any, explain_disk_file, explain_problem};
+
+fn explain_stopped(engine: &EngineSummary, system: &str) -> String {
+    let host = engine.address.clone();
+    explain_problem(&EngineError::NotRunning { host }, engine, system)
+}
+
+#[test]
+fn a_stopped_engine_is_started_in_the_way_of_its_system() {
+    let cases: [(EngineKind, &str, &str, &str); 12] = [
+        (
+            Docker,
+            "/var/run/docker.sock",
+            "linux",
+            "'sudo systemctl start docker'",
+        ),
+        (
+            Docker,
+            "/run/user/1000/docker.sock",
+            "linux",
+            "'systemctl --user start docker'",
+        ),
+        (
+            Docker,
+            "/home/a/.docker/desktop/docker.sock",
+            "linux",
+            "'systemctl --user start docker-desktop'",
+        ),
+        (
+            Podman,
+            "/run/user/1000/podman/podman.sock",
+            "linux",
+            "'systemctl --user start podman.socket'",
+        ),
+        (
+            Podman,
+            "/run/podman/podman.sock",
+            "linux",
+            "'sudo systemctl start podman.socket'",
+        ),
+        (
+            Docker,
+            "/home/a/.colima/default/docker.sock",
+            "linux",
+            "'colima start'",
+        ),
+        (
+            Docker,
+            "/Users/a/.colima/default/docker.sock",
+            "macos",
+            "'colima start'",
+        ),
+        (
+            Docker,
+            "/Users/a/.orbstack/run/docker.sock",
+            "macos",
+            "open OrbStack",
+        ),
+        (Docker, "/var/run/docker.sock", "macos", "Docker Desktop"),
+        (
+            Podman,
+            "/tmp/podman.sock",
+            "macos",
+            "'podman machine start'",
+        ),
+        (
+            Docker,
+            "//./pipe/docker_engine",
+            "windows",
+            "open Docker Desktop",
+        ),
+        (
+            Podman,
+            "//./pipe/podman-machine-default",
+            "windows",
+            "'podman machine start'",
+        ),
+    ];
+    for (kind, address, system, expected) in cases {
+        let explained = explain_stopped(&describe_engine(kind, address), system);
+        assert!(
+            explained.contains(expected),
+            "{system} {address}: {explained}"
+        );
+        assert!(explained.contains("never starts an engine"), "{explained}");
+    }
+}
+
+#[test]
+fn an_engine_of_another_computer_gets_no_advice_for_this_one() {
+    let engine = EngineSummary {
+        is_local: false,
+        ..describe_engine(Docker, "tcp://server:2376")
+    };
+    let explained = explain_stopped(&engine, "linux");
+    assert!(explained.contains("another computer"), "{explained}");
+    assert!(!explained.contains("systemctl"), "{explained}");
+    let host = engine.address.clone();
+    let refused = explain_problem(&EngineError::PermissionDenied { host }, &engine, "linux");
+    assert!(!refused.contains("sudo"), "{refused}");
+    assert_eq!(explain_disk_file(&engine, "windows"), None);
+}
+
+#[test]
+fn a_disk_file_is_mentioned_only_for_a_virtual_machine() {
+    let explain =
+        |kind, address, system| explain_disk_file(&describe_engine(kind, address), system);
+    assert_eq!(explain(Docker, "/var/run/docker.sock", "linux"), None);
+    assert_eq!(explain(Podman, "/run/podman/podman.sock", "linux"), None);
+    for (kind, address, system, expected) in [
+        (
+            Docker,
+            "/home/a/.docker/desktop/docker.sock",
+            "linux",
+            "disk settings",
+        ),
+        (
+            Docker,
+            "/home/a/.colima/default/docker.sock",
+            "linux",
+            "fstrim",
+        ),
+        (Docker, "/var/run/docker.sock", "macos", "disk settings"),
+        (Podman, "/tmp/podman.sock", "macos", "podman machine ssh"),
+        (
+            Docker,
+            "//./pipe/docker_engine",
+            "windows",
+            "wsl --shutdown",
+        ),
+    ] {
+        let explained = explain(kind, address, system).unwrap();
+        assert!(explained.contains("may not shrink"), "{explained}");
+        assert!(
+            explained.contains(expected),
+            "{system} {address}: {explained}"
+        );
+    }
+}
+
+#[test]
+fn each_system_has_an_engine_to_start() {
+    for (system, expected) in [
+        ("linux", "systemctl start docker"),
+        ("macos", "Docker Desktop"),
+        ("windows", "Docker Desktop"),
+    ] {
+        assert!(advise_to_start_any(system).contains(expected));
+    }
+}

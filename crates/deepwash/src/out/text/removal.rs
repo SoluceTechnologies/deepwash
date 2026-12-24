@@ -8,7 +8,14 @@ use super::painter::Colour;
 use crate::out::words::{say_count, say_size};
 use crate::run::ItemResult;
 
-pub fn describe_result(id: &str, result: &ItemResult, painter: Painter) -> String {
+const INDENT: &str = "         ";
+
+pub fn describe_result(
+    id: &str,
+    label: Option<&str>,
+    result: &ItemResult,
+    painter: Painter,
+) -> String {
     let (word, colour, reason) = match &result.outcome {
         Outcome::Removed => ("removed", Colour::Green, None),
         Outcome::Trashed => ("moved to the trash", Colour::Green, None),
@@ -16,11 +23,16 @@ pub fn describe_result(id: &str, result: &ItemResult, painter: Painter) -> Strin
         Outcome::Failed(reason) => ("failed", Colour::Red, Some(reason)),
     };
     let word = painter.paint(colour, &format!("{word:<7}"));
-    let id = clean_text(id.as_ref());
-    match reason {
-        None => format!("{word}  {id}  {}\n", say_size(result.freed)),
-        Some(reason) => format!("{word}  {id}\n         {}\n", clean_text(reason.as_ref())),
+    let name = clean_text(label.unwrap_or(id).as_ref());
+    let mut text = match reason {
+        None => format!("{word}  {name}  {}\n", say_size(result.freed)),
+        Some(_) => format!("{word}  {name}\n"),
+    };
+    let id = label.map(|_| id);
+    for line in id.into_iter().chain(reason.map(String::as_str)) {
+        text.push_str(&format!("{INDENT}{}\n", clean_text(line.as_ref())));
     }
+    text
 }
 
 pub fn describe_report(report: &Report) -> String {

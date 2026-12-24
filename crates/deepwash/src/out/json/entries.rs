@@ -4,7 +4,8 @@ use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Item, NOT_TICKED, Risk, Size, Target, Tool};
 use serde::Serialize;
 
-use crate::run::ItemResult;
+use super::engine::ObjectEntry;
+use crate::run::{EngineSummary, ItemResult};
 
 #[derive(Debug, Serialize)]
 pub struct ItemEntry {
@@ -30,6 +31,8 @@ pub struct Identity {
     pub id: String,
     pub path: Option<String>,
     pub tool: &'static str,
+    #[serde(flatten)]
+    pub object: Option<ObjectEntry>,
     pub project: String,
     pub name: String,
     pub details: Vec<DetailEntry>,
@@ -71,8 +74,8 @@ pub struct FreedEntry {
     pub certainty: Option<Certainty>,
 }
 
-impl From<&Item> for Identity {
-    fn from(item: &Item) -> Self {
+impl Identity {
+    pub fn describe(item: &Item, engines: &[EngineSummary]) -> Self {
         let details = item.details.iter().filter(|(name, _)| name != NOT_TICKED);
         Self {
             id: item.id.clone(),
@@ -85,6 +88,7 @@ impl From<&Item> for Identity {
                 Tool::Purge => "purge",
                 _ => "unknown",
             },
+            object: ObjectEntry::describe(item, engines),
             project: item.group.clone(),
             name: item.label.clone(),
             details: details

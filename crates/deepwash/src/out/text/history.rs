@@ -11,6 +11,8 @@ use super::removal::describe_result;
 use crate::out::words::{say_count, say_size};
 use crate::run::ItemResult;
 
+const CONTAINER_TOOL: &str = "docker";
+
 pub fn describe_history(history: &History, painter: Painter) -> String {
     let mut text = String::new();
     if history.runs.is_empty() {
@@ -75,13 +77,17 @@ fn describe_run(run: &RunRecord, painter: Painter) -> String {
 }
 
 fn describe_item(item: &ItemRecord, painter: Painter) -> String {
+    let label = Some(item.label.as_str()).filter(|_| item.tool == CONTAINER_TOOL);
     let Some(outcome) = item.outcome.clone() else {
         let word = painter.paint(Colour::Red, "not finished");
         let id = clean_text(item.id.as_ref());
+        let name = label.map_or(id.clone(), |label| {
+            format!("{}\n         {id}", clean_text(label.as_ref()))
+        });
         return format!(
-            "{word}  {id}\n         Deepwash was stopped, is still at work or could not write the journal any more, so part or all of it may be gone\n"
+            "{word}  {name}\n         Deepwash was stopped, is still at work or could not write the journal any more, so part or all of it may be gone\n"
         );
     };
     let freed = item.freed;
-    describe_result(&item.id, &ItemResult { outcome, freed }, painter)
+    describe_result(&item.id, label, &ItemResult { outcome, freed }, painter)
 }

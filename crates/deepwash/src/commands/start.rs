@@ -7,6 +7,7 @@ use deepwash_core::platform::forget_typed_input;
 
 use super::completion::print_completion;
 use super::config::show_config;
+use super::docker::docker;
 use super::history::show_history;
 use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
@@ -84,6 +85,10 @@ fn run(cli: &Cli, interrupt: &Interrupt, console: &mut Console) -> Exit {
         Command::Purge(arguments) => {
             interrupt.listen();
             purge(arguments, global, &interrupt.cancel, console)
+        }
+        Command::Docker(arguments) => {
+            interrupt.listen();
+            docker(arguments, global, &interrupt.cancel, console)
         }
         Command::History => show_history(console),
         Command::Completion { shell } => Ok(print_completion(*shell, console)),

@@ -18,7 +18,7 @@ fn a_removed_item_shows_the_certainty_of_what_it_freed() {
     for (freed, expected) in EVERY_CERTAINTY {
         let outcome = Outcome::Removed;
         let result = ItemResult { outcome, freed };
-        let text = describe_result("image", &result, Painter::plain());
+        let text = describe_result("image", None, &result, Painter::plain());
         assert!(text.ends_with(expected), "{text}");
     }
 }

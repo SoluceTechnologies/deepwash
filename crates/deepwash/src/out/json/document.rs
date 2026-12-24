@@ -5,6 +5,7 @@ use deepwash_core::sanitize::clean_text;
 use serde::Serialize;
 
 use super::ConfigEntry;
+use super::engine::EngineEntry;
 use super::entries::{FreedEntry, ItemEntry, SizeEntry, SkippedEntry};
 use super::history::RunEntry;
 use crate::exit::{Exit, Failure};
@@ -18,6 +19,8 @@ pub struct Document {
     pub platform: &'static str,
     pub dry_run: bool,
     pub cancelled: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub engines: Option<Vec<EngineEntry>>,
     pub items: Vec<ItemEntry>,
     pub skipped: Vec<SkippedEntry>,
     pub totals: Totals,
@@ -74,6 +77,7 @@ impl Document {
             platform: OS,
             dry_run,
             cancelled: false,
+            engines: None,
             items: Vec::new(),
             skipped: Vec::new(),
             totals: Totals::default(),

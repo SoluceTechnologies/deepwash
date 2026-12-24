@@ -1,4 +1,8 @@
+mod advice;
 mod choice;
+mod engine_removal;
+mod engine_summary;
+mod engines;
 mod findings;
 mod headless;
 mod journal;
@@ -8,10 +12,18 @@ mod order;
 mod preparation;
 mod question;
 mod removal;
+mod results;
+mod stakes;
 mod verdict;
+mod waiting;
 
+pub use advice::advise_to_start_any;
+pub use engine_summary::EngineSummary;
+pub use engines::EngineSearch;
 pub use findings::{Findings, ItemResult, RefusedChoice};
-pub use headless::{Job, run_headless};
+pub use headless::{Job, Work, run_headless};
+pub use question::Agreement;
+pub use stakes::{Stakes, find_kind, is_at};
 
 #[cfg(test)]
 mod tests;

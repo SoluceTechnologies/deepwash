@@ -2,7 +2,9 @@ use std::collections::HashMap;
 
 use deepwash_core::exec::Report;
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{Plan, Selection, Size};
+use deepwash_core::model::{Filters, Item, Plan, Selection, Size};
+
+use super::EngineSummary;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RefusedChoice {
@@ -19,6 +21,8 @@ pub struct ItemResult {
 #[derive(Debug, Default)]
 pub struct Findings {
     pub warnings: Vec<String>,
+    pub engines: Vec<EngineSummary>,
+    pub filters: Filters,
     pub plan: Plan,
     pub selection: Selection,
     pub refused_choices: Vec<RefusedChoice>,
@@ -28,7 +32,11 @@ pub struct Findings {
 
 impl Findings {
     pub fn count_ticked(&self) -> usize {
+        self.iterate_ticked().count()
+    }
+
+    pub fn iterate_ticked(&self) -> impl Iterator<Item = &Item> {
         let items = self.plan.items.iter();
-        items.filter(|item| self.selection.holds(item)).count()
+        items.filter(|item| self.selection.holds(item))
     }
 }

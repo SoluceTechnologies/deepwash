@@ -14,6 +14,7 @@ pub const NO_ENGINE: &str = "tcp://a-test-forgot-its-engine.invalid:1";
 const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 const OLD: u32 = 30;
 
+#[derive(Debug)]
 pub struct Ran {
     pub code: i32,
     pub results: String,

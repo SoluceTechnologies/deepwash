@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand};
 use clap_complete::Shell;
 
+use super::DockerArgs;
 use super::values::{read_folder_name, read_size};
 
 #[derive(Debug, Parser)]
@@ -10,7 +11,7 @@ use super::values::{read_folder_name, read_size};
     name = "deepwash",
     version,
     about = "Free disk space by removing what can be rebuilt",
-    after_help = "Nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document. The commands 'docker' and 'clean' are not available yet."
+    after_help = "Nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document. The command 'clean' is not available yet."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -23,6 +24,10 @@ pub struct Cli {
 pub enum Command {
     #[command(about = "List the build output of your projects, or remove it with --apply")]
     Purge(PurgeArgs),
+    #[command(
+        about = "List the unused containers, images and build cache of Docker and Podman, or remove them with --apply"
+    )]
+    Docker(DockerArgs),
     #[command(about = "Show what the previous runs removed")]
     History,
     #[command(about = "Print the completion script of a shell")]
@@ -38,6 +43,7 @@ impl Command {
     pub fn name(&self) -> &'static str {
         match self {
             Self::Purge(_) => "purge",
+            Self::Docker(_) => "docker",
             Self::History => "history",
             Self::Completion { .. } => "completion",
             Self::Config => "config",
