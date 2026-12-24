@@ -46,6 +46,7 @@ pub fn explain(error: &ClientError, host: &str) -> EngineError {
     let host = host.to_string();
     let message = describe_causes(error);
     match error {
+        _ if was_cut(error) => EngineError::ConnectionLost { message },
         ClientError::DockerResponseServerError {
             status_code,
             message,
@@ -95,6 +96,28 @@ fn was_never_sent(error: &ClientError) -> bool {
 
 fn was_connected(error: &ClientError) -> bool {
     matches!(error, ClientError::HyperLegacyError { err } if !err.is_connect())
+}
+
+fn was_cut(error: &ClientError) -> bool {
+    let has_no_end = find_cause_of(error, |err| ClientError::HyperResponseError { err })
+        .is_some_and(|cause| cause.is_incomplete_message());
+    let has_broken_off = matches!(
+        find_system_error(error),
+        Some(
+            io::ErrorKind::UnexpectedEof
+                | io::ErrorKind::BrokenPipe
+                | io::ErrorKind::ConnectionReset
+                | io::ErrorKind::ConnectionAborted
+        )
+    );
+    !was_never_sent(error) && (has_no_end || has_broken_off)
+}
+
+fn find_cause_of<Cause: Error + 'static>(
+    error: &ClientError,
+    _made_from_the_cause: fn(Cause) -> ClientError,
+) -> Option<&Cause> {
+    list_causes(error).find_map(|cause| cause.downcast_ref())
 }
 
 fn find_system_error(error: &ClientError) -> Option<io::ErrorKind> {

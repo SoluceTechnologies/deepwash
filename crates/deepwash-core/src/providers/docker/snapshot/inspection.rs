@@ -75,9 +75,9 @@ impl Engine {
             return Ok(Inspection::NotFound);
         }
         match explain(error, &self.endpoint.host) {
-            EngineError::Refused { .. } | EngineError::UnexpectedAnswer { .. } => {
-                Ok(Inspection::Failed)
-            }
+            EngineError::Refused { .. }
+            | EngineError::UnexpectedAnswer { .. }
+            | EngineError::ConnectionLost { .. } => Ok(Inspection::Failed),
             other => Err(other),
         }
     }

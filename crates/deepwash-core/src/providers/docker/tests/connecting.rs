@@ -106,7 +106,6 @@ fn an_engine_that_does_not_say_its_version_is_refused() {
         Reply::Text("<html>hello</html>".into()),
         Reply::Json(200, json!({ "Version": "1.0" })),
         Reply::Json(200, json!({ "ApiVersion": "new" })),
-        Reply::CutInTheMiddle,
     ] {
         let server = FakeEngine::start("1.57");
         server.reply("/version", answer.clone());
@@ -115,6 +114,20 @@ fn an_engine_that_does_not_say_its_version_is_refused() {
             matches!(error, EngineError::UnexpectedAnswer { .. }),
             "{answer:?}: {error}"
         );
+    }
+}
+
+#[test]
+fn a_connection_that_is_cut_is_not_taken_for_an_answer() {
+    for reply in [Reply::HangsUp, Reply::CutInTheMiddle] {
+        let server = FakeEngine::start("1.57");
+        server.reply("/version", reply.clone());
+        let error = connect(&server).err().unwrap();
+        assert!(
+            matches!(error, EngineError::ConnectionLost { .. }),
+            "{reply:?}: {error}"
+        );
+        assert!(error.to_string().contains("still runs"), "{error}");
     }
 }
 

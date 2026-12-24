@@ -64,7 +64,10 @@ fn a_removal_without_an_answer_is_reported_as_not_known() {
         for (route, error) in list_failures(&reply) {
             let is_unknown = matches!(error, EngineError::OutcomeUnknown { .. });
             assert!(is_unknown, "{route}: {error}");
-            assert!(error.to_string().contains("is not known"), "{error}");
+            let message = error.to_string();
+            assert!(message.contains("is not known"), "{message}");
+            let was_lost = message.contains("the connection to the container engine was lost");
+            assert_eq!(was_lost, matches!(reply, Reply::HangsUp), "{message}");
         }
     }
 }

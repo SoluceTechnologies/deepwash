@@ -37,6 +37,11 @@ pub enum EngineError {
         clean_text(.message.as_ref())
     )]
     UnexpectedAnswer { message: String },
+    #[error(
+        "the connection to the container engine was lost before its whole answer came: {}. Check that the engine still runs, then try again",
+        clean_text(.message.as_ref())
+    )]
+    ConnectionLost { message: String },
     #[error("the container engine does not know it any more")]
     NotFound,
     #[error(

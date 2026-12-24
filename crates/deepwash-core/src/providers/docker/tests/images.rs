@@ -103,10 +103,11 @@ fn a_list_that_is_cut_or_not_json_refuses_the_snapshot() {
             let server = FakeEngine::start("1.57");
             server.reply(path, reply.clone());
             let error = read_snapshot(&server).unwrap_err();
-            assert!(
-                matches!(error, EngineError::UnexpectedAnswer { .. }),
-                "{path} {reply:?}: {error}"
-            );
+            let is_explained = match reply {
+                Reply::CutInTheMiddle => matches!(error, EngineError::ConnectionLost { .. }),
+                _ => matches!(error, EngineError::UnexpectedAnswer { .. }),
+            };
+            assert!(is_explained, "{path} {reply:?}: {error}");
         }
     }
 }
