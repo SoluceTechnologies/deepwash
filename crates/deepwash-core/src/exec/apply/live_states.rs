@@ -1,4 +1,5 @@
 use super::panics::turn_panic_into_failure;
+use super::unfinished::Unfinished;
 use crate::exec::engine::{CurrentUses, EngineError, EngineOps};
 use crate::journal::Outcome;
 use crate::model::{CancelToken, DockerKind, Target};
@@ -6,7 +7,7 @@ use crate::safety::LiveState;
 
 #[derive(Default)]
 pub struct LiveStates {
-    uses: Option<Result<CurrentUses, Outcome>>,
+    uses: Option<Result<CurrentUses, Unfinished>>,
 }
 
 impl LiveStates {
@@ -18,7 +19,7 @@ impl LiveStates {
         self.uses = Some(turn_panic_into_failure(read));
     }
 
-    pub fn read(&self, engine: &dyn EngineOps, target: &Target) -> Result<LiveState, Outcome> {
+    pub fn read(&self, engine: &dyn EngineOps, target: &Target) -> Result<LiveState, Unfinished> {
         let Target::Docker { kind, id, .. } = target else {
             return Ok(LiveState::NotApplicable);
         };
@@ -31,7 +32,7 @@ impl LiveStates {
         }
     }
 
-    fn find_use(&self, kind: DockerKind, id: &str) -> Result<LiveState, Outcome> {
+    fn find_use(&self, kind: DockerKind, id: &str) -> Result<LiveState, Unfinished> {
         match &self.uses {
             None => Ok(LiveState::Unclear),
             Some(Err(failure)) => Err(failure.clone()),
@@ -56,6 +57,6 @@ fn is_used_by_containers(connected: &dyn EngineOps, target: &Target) -> bool {
     }
 }
 
-fn explain(error: EngineError) -> Outcome {
-    Outcome::Failed(error.to_string())
+fn explain(error: EngineError) -> Unfinished {
+    Unfinished::left_whole(Outcome::Failed(error.to_string()))
 }

@@ -4,6 +4,7 @@ use std::sync::{Mutex, OnceLock};
 use super::blockers::Blockers;
 use super::panics::turn_panic_into_failure;
 use super::report::NOTHING_FREED;
+use super::unfinished::Unfinished;
 use super::{ApplyEvent, Report};
 use crate::journal::{Journal, Outcome};
 use crate::model::{CancelToken, Item, Plan, Size};
@@ -42,7 +43,7 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         self.cancel.is_cancelled() || self.blockers.explain_what_blocks(item).is_some()
     }
 
-    pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<Size, Outcome>) {
+    pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<Size, Unfinished>) {
         if self.cancel.is_cancelled() {
             lock(&self.report).cancelled = true;
             return self.skip(&item.id, "the run was cancelled before it started");
@@ -59,7 +60,7 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
                 self.blockers.note_removed(&item.id);
                 (Outcome::Removed, freed)
             }
-            Err(outcome) => (outcome, NOTHING_FREED),
+            Err(unfinished) => (unfinished.outcome, unfinished.freed),
         };
         self.write_end(item, &outcome, freed);
         self.finish(&item.id, outcome, freed);

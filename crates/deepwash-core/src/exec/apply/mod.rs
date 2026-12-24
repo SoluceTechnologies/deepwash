@@ -13,6 +13,7 @@ mod path_items;
 mod recorder;
 mod report;
 mod run;
+mod unfinished;
 mod unticked;
 
 pub use context::{ApplyContext, ApplyEvent};

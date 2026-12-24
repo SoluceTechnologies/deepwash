@@ -174,20 +174,23 @@ fn the_folder_that_stays_is_not_counted_as_removed() {
 fn a_refusal_is_a_skip_and_a_partial_removal_is_a_failure() {
     let item = || "/work/app/target".into();
     let source = || std::io::Error::other("busy");
-    let refused = RemovalError::Refused(Refusal::Replaced { path: item() });
-    assert!(matches!(explain(refused), Outcome::Skipped(_)));
-    let untouched = RemovalError::NotRemoved {
+    let refused = explain(Refusal::Replaced { path: item() }.into());
+    assert!(matches!(refused.outcome, Outcome::Skipped(_)));
+    assert_eq!(refused.freed, Size::Exact(0));
+    let untouched = explain(RemovalError::NotRemoved {
         item: item(),
         place: item(),
         source: source(),
-    };
+    });
     assert!(
-        matches!(explain(untouched), Outcome::Failed(reason) if reason.contains("was left whole"))
+        matches!(untouched.outcome, Outcome::Failed(reason) if reason.contains("was left whole"))
     );
-    let partial = RemovalError::PartlyRemoved {
+    assert_eq!(untouched.freed, Size::Exact(0));
+    let partial = explain(RemovalError::PartlyRemoved {
         item: item(),
         place: "/work/app/target/debug".into(),
         source: source(),
-    };
-    assert!(matches!(explain(partial), Outcome::Failed(reason) if reason.contains("part of")));
+    });
+    assert!(matches!(partial.outcome, Outcome::Failed(reason) if reason.contains("part of")));
+    assert_eq!(partial.freed, Size::Unknown);
 }

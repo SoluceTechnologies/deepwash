@@ -66,3 +66,12 @@ pub enum EngineError {
     #[error("the question to the container engine was cancelled")]
     Cancelled,
 }
+
+impl EngineError {
+    pub fn may_have_removed_something(&self) -> bool {
+        matches!(
+            self,
+            Self::FailedMeanwhile { .. } | Self::OutcomeUnknown { .. }
+        )
+    }
+}

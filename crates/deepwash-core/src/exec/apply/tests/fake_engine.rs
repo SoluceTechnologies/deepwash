@@ -23,6 +23,7 @@ pub struct FakeEngine {
     pub address: Option<String>,
     pub states: HashMap<String, LiveState>,
     pub refused: Vec<String>,
+    pub failures: HashMap<String, EngineError>,
     pub gone: Vec<String>,
     pub keeps_untagged_images: bool,
     pub image_of_name: HashMap<String, String>,
@@ -44,7 +45,8 @@ impl FakeEngine {
                 message: format!("{name} is in\u{1b} use"),
             });
         }
-        Ok(())
+        let failure = self.failures.get(name).filter(|_| call != "state");
+        failure.cloned().map_or(Ok(()), Err)
     }
 
     fn is_gone(&self, name: &str) -> bool {

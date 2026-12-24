@@ -1,6 +1,7 @@
 use super::live_states::LiveStates;
 use super::order::order_engine_items;
 use super::recorder::Recorder;
+use super::unfinished::Unfinished;
 use crate::exec::engine::{EngineOps, ObjectError, remove_object};
 use crate::journal::Outcome;
 use crate::model::{CancelToken, Item, Size, Target};
@@ -28,16 +29,16 @@ fn remove_engine_item(
     gate: &Gate,
     engine: Option<&dyn EngineOps>,
     live: &LiveStates,
-) -> Result<Size, Outcome> {
+) -> Result<Size, Unfinished> {
     let engine = engine.ok_or_else(|| {
         let reason = "no container engine is connected. Start it, then scan again";
-        Outcome::Failed(reason.to_string())
+        Unfinished::left_whole(Outcome::Failed(reason.to_string()))
     })?;
-    check_same_engine(engine, &item.target)?;
+    check_same_engine(engine, &item.target).map_err(Unfinished::left_whole)?;
     let live = live.read(engine, &item.target)?;
     let cleared = gate
         .check_engine(item, &live)
-        .map_err(|refusal| Outcome::Skipped(refusal.to_string()))?;
+        .map_err(|refusal| Unfinished::left_whole(Outcome::Skipped(refusal.to_string())))?;
     let shown_size = match cleared.force_permit() {
         Some(_) => item.size.as_estimate(),
         None => item.size,
@@ -59,11 +60,15 @@ fn check_same_engine(connected: &dyn EngineOps, target: &Target) -> Result<(), O
     }
 }
 
-fn explain(error: ObjectError) -> Outcome {
+fn explain(error: ObjectError) -> Unfinished {
+    let reason = error.to_string();
     match error {
-        ObjectError::Refused(refusal) => Outcome::Skipped(refusal.to_string()),
+        ObjectError::Refused(_) => Unfinished::left_whole(Outcome::Skipped(reason)),
+        ObjectError::NotRemoved(cause) if !cause.may_have_removed_something() => {
+            Unfinished::left_whole(Outcome::Failed(reason))
+        }
         ObjectError::NotRemoved(_)
         | ObjectError::OnlyNamesRemoved
-        | ObjectError::PartlyRemoved { .. } => Outcome::Failed(error.to_string()),
+        | ObjectError::PartlyRemoved { .. } => Unfinished::maybe_partly_gone(reason),
     }
 }

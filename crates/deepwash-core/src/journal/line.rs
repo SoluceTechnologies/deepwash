@@ -106,6 +106,9 @@ impl Line {
     }
 
     pub(super) fn read_freed(&self) -> Size {
+        if self.outcome.is_none() {
+            return Size::Unknown;
+        }
         let bytes = self.bytes.unwrap_or(0);
         match self.certainty {
             None => Size::Exact(bytes),

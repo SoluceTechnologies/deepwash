@@ -135,7 +135,7 @@ fn an_image_that_lost_only_some_tags_is_a_failure_that_says_so() {
         reason.contains("part of") && reason.contains("app:2"),
         "{reason}"
     );
-    assert_eq!(applied.report.freed, Size::Exact(0));
+    assert_eq!(applied.outcomes["sha256:1"].1, Size::Unknown);
     assert_eq!(engine.list_removals(), ["image app:1", "image app:2"]);
 }
 

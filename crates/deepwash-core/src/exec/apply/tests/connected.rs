@@ -83,7 +83,7 @@ fn an_image_that_the_engine_keeps_without_its_names_is_a_failure() {
     let applied = connected.remove(&["image:sha256:old"]);
     let reason = applied.explain_failure(&connected.identify("image:sha256:old"));
     assert!(reason.contains("keeps the image"), "{reason}");
-    assert_eq!(applied.report.freed, Size::Exact(0));
+    assert_eq!(applied.report.freed, Size::AtLeast(0));
 }
 
 #[test]

@@ -133,10 +133,10 @@ fn a_mount_that_appears_inside_during_the_removal_is_never_emptied() {
     }
     const MOUNTED: &str = "another filesystem is mounted there";
     const BUSY: &str = "cannot be removed";
-    for (step, expected) in [
-        (Step::OpeningItem, MOUNTED),
-        (Step::EnteringSubfolder, MOUNTED),
-        (Step::LeavingSubfolder, BUSY),
+    for (step, expected, freed) in [
+        (Step::OpeningItem, MOUNTED, Size::Exact(0)),
+        (Step::EnteringSubfolder, MOUNTED, Size::Exact(0)),
+        (Step::LeavingSubfolder, BUSY, Size::AtLeast(0)),
     ] {
         let scene = Scene::new();
         let (precious, target) = (scene.precious.clone(), scene.target.clone());
@@ -146,7 +146,7 @@ fn a_mount_that_appears_inside_during_the_removal_is_never_emptied() {
         scene.assert_precious_files_are_intact(&format!("{step:?}"));
         let reason = applied.explain_failure("app");
         assert!(reason.contains(expected), "{step:?}: {reason}");
-        assert_eq!(applied.report.freed, Size::Exact(0));
+        assert_eq!(applied.report.freed, freed, "{step:?}: {reason}");
     }
 }
 

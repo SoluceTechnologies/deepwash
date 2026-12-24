@@ -34,6 +34,7 @@ fn begin_without_end_is_interrupted_in_history() {
     assert_eq!(items[0].freed, Size::Exact(5));
     assert_eq!(items[0].path, Some(sandbox.path("done")));
     assert!(items[1].is_interrupted());
+    assert_eq!(items[1].freed, Size::Unknown);
     assert_eq!(items[1].path, Some(sandbox.path("cut")));
 }
 

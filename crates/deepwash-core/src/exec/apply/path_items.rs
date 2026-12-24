@@ -1,6 +1,7 @@
 use super::order::split_into_waves;
 use super::overlap::SelectedPlaces;
 use super::recorder::Recorder;
+use super::unfinished::Unfinished;
 use crate::exec::{RemovalError, remove_path};
 use crate::journal::Outcome;
 use crate::model::{Item, Method, Size, Target};
@@ -29,8 +30,8 @@ pub fn remove_path_items(items: &[&Item], gate: &Gate, walker: &Walker, recorder
     }
 }
 
-fn remove_path_item(item: &Item, gate: &Gate, walker: &Walker) -> Result<Size, Outcome> {
-    let skip = |refusal: Refusal| Outcome::Skipped(refusal.to_string());
+fn remove_path_item(item: &Item, gate: &Gate, walker: &Walker) -> Result<Size, Unfinished> {
+    let skip = |refusal: Refusal| Unfinished::left_whole(Outcome::Skipped(refusal.to_string()));
     let cleared = gate.check(item).map_err(skip)?;
     let measured = gate.check_contents(&cleared, walker).map_err(skip)?;
     remove_path(cleared).map_err(explain)?;
@@ -51,11 +52,11 @@ fn measure_kept_folder(target: &Target) -> u64 {
     folder.and_then(|folder| folder.allocated).unwrap_or(0)
 }
 
-pub fn explain(error: RemovalError) -> Outcome {
+pub fn explain(error: RemovalError) -> Unfinished {
+    let reason = error.to_string();
     match error {
-        RemovalError::Refused(refusal) => Outcome::Skipped(refusal.to_string()),
-        RemovalError::NotRemoved { .. } | RemovalError::PartlyRemoved { .. } => {
-            Outcome::Failed(error.to_string())
-        }
+        RemovalError::Refused(_) => Unfinished::left_whole(Outcome::Skipped(reason)),
+        RemovalError::NotRemoved { .. } => Unfinished::left_whole(Outcome::Failed(reason)),
+        RemovalError::PartlyRemoved { .. } => Unfinished::maybe_partly_gone(reason),
     }
 }

@@ -19,4 +19,5 @@ mod overlaps;
 mod panics;
 mod paths;
 mod report;
+mod unknown_sizes;
 mod uses;
