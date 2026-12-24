@@ -1,13 +1,16 @@
-use clap::Parser;
+mod cli;
+mod commands;
+mod console;
+mod exit;
+mod interrupt;
+mod out;
+mod run;
+mod session;
 
-#[derive(Parser)]
-#[command(
-    name = "deepwash",
-    version,
-    about = "Clean your machine, including Docker resources"
-)]
-struct Cli {}
+use std::env;
+use std::process::ExitCode;
 
-fn main() {
-    Cli::parse();
+fn main() -> ExitCode {
+    let arguments: Vec<_> = env::args_os().skip(1).collect();
+    commands::start(&arguments).into()
 }

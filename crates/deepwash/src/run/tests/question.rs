@@ -1,0 +1,49 @@
+use deepwash_core::model::{Item, Plan, Risk, Selection, Size};
+
+use super::fixtures::describe_item;
+use crate::run::Findings;
+use crate::run::question::{is_yes, write_question};
+
+#[test]
+fn only_y_and_yes_mean_yes() {
+    for answer in ["y", "Y\n", "yes\r\n", "  YES "] {
+        assert!(is_yes(answer), "{answer:?}");
+    }
+    for answer in ["", "\n", "n", "ye", "yess", "y y", "oui", "1", "\0y"] {
+        assert!(!is_yes(answer), "{answer:?}");
+    }
+}
+
+#[test]
+fn the_question_counts_what_is_ticked_and_names_what_is_unique() {
+    let data = Item {
+        risk: Risk::Data,
+        size: Size::AtLeast(1_000),
+        ..describe_item("data")
+    };
+    let unticked = Item {
+        preselected: false,
+        ..describe_item("unticked")
+    };
+    let plan = Plan {
+        items: vec![describe_item("safe"), data, unticked],
+        ..Plan::default()
+    };
+    let mut selection = Selection::preselected(&plan);
+    let ask = |selection: &Selection| {
+        let findings = Findings {
+            plan: plan.clone(),
+            selection: selection.clone(),
+            ..Findings::default()
+        };
+        write_question(&findings, None)
+    };
+    assert_eq!(ask(&selection), "Remove 1 item (10 B) for good? [y/N] ");
+    selection.toggle(&plan, "data").unwrap();
+    let question = ask(&selection);
+    assert!(question.contains("1 item may hold something that exists nowhere else"));
+    assert!(
+        question.contains("Remove 2 items (at least 1 KB)"),
+        "{question}"
+    );
+}

@@ -1,0 +1,145 @@
+use std::path::PathBuf;
+
+use clap::{Args, Parser, Subcommand};
+use clap_complete::Shell;
+
+use super::values::{read_folder_name, read_size};
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "deepwash",
+    version,
+    about = "Free disk space by removing what can be rebuilt",
+    after_help = "Nothing is ever removed without --apply. The commands 'docker' and 'clean' are not available yet."
+)]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Option<Command>,
+    #[command(flatten)]
+    pub global: Global,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    #[command(about = "List the build output of your projects, or remove it with --apply")]
+    Purge(PurgeArgs),
+    #[command(about = "Show what the previous runs removed")]
+    History,
+    #[command(about = "Print the completion script of a shell")]
+    Completion {
+        #[arg(help = "Shell to print the script for")]
+        shell: Shell,
+    },
+    #[command(about = "Show the config file, its problems and the values in use")]
+    Config,
+}
+
+impl Command {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Purge(_) => "purge",
+            Self::History => "history",
+            Self::Completion { .. } => "completion",
+            Self::Config => "config",
+        }
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct PurgeArgs {
+    #[arg(
+        help = "Folder to scan [default: 'purge_paths' of the config, or the project folders of your home]"
+    )]
+    pub path: Option<PathBuf>,
+    #[arg(
+        long,
+        value_name = "NAME",
+        value_parser = read_folder_name,
+        help = "Also offer folders with this name, when Git ignores them. Can be repeated"
+    )]
+    pub name: Vec<String>,
+}
+
+#[derive(Debug, Default, Args)]
+pub struct Global {
+    #[arg(
+        long,
+        global = true,
+        help = "Print one JSON document on standard output"
+    )]
+    pub json: bool,
+    #[arg(
+        long,
+        global = true,
+        help = "Print text instead of opening the interface"
+    )]
+    pub no_tui: bool,
+    #[arg(
+        long,
+        global = true,
+        help = "Only show what would be removed, even with --apply"
+    )]
+    pub dry_run: bool,
+    #[arg(
+        long,
+        global = true,
+        help = "Remove the ticked items, after a question on a terminal"
+    )]
+    pub apply: bool,
+    #[arg(
+        short,
+        long,
+        global = true,
+        help = "Do not ask before removing, only with --apply"
+    )]
+    pub yes: bool,
+    #[arg(
+        long,
+        global = true,
+        value_name = "ID,...",
+        help = "Tick these items too. The identifier of an item is its full path. Can be repeated"
+    )]
+    pub select: Vec<String>,
+    #[arg(
+        long,
+        global = true,
+        value_name = "ID,...",
+        help = "Never remove these items. Wins over --select. Can be repeated"
+    )]
+    pub exclude: Vec<String>,
+    #[arg(
+        long,
+        global = true,
+        value_name = "SIZE",
+        value_parser = read_size,
+        help = "Leave out items smaller than this, such as 500M or 1G"
+    )]
+    pub min_size: Option<u64>,
+    #[arg(
+        long,
+        global = true,
+        value_name = "DAYS",
+        help = "Leave out items changed more recently than this"
+    )]
+    pub older_than: Option<u32>,
+    #[arg(
+        long,
+        global = true,
+        help = "Remove even when the journal cannot be written"
+    )]
+    pub no_journal: bool,
+    #[arg(
+        long,
+        global = true,
+        help = "Print details about the run on standard error"
+    )]
+    pub debug: bool,
+    #[arg(long, global = true, help = "Print without colours")]
+    pub no_color: bool,
+}
+
+impl Global {
+    pub fn may_remove(&self) -> bool {
+        self.apply && !self.dry_run
+    }
+}

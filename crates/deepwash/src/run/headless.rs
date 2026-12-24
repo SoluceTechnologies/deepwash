@@ -1,0 +1,169 @@
+use std::io;
+use std::sync::Arc;
+use std::time::Instant;
+
+use deepwash_core::model::{CancelToken, Provider};
+use deepwash_core::run_lock::lock;
+use deepwash_core::safety::Guard;
+
+use super::Findings;
+use super::journal::open_journal;
+use super::preparation::{prepare, scan};
+use super::question::{is_yes, write_question};
+use super::removal::remove;
+use super::verdict::judge;
+use crate::cli::Global;
+use crate::console::Console;
+use crate::exit::{Exit, Failure};
+use crate::out::json::describe_run;
+use crate::out::text::{Painter, describe_plan, describe_report};
+use crate::session::Session;
+
+pub struct Job<'a> {
+    pub command: &'static str,
+    pub provider: &'a dyn Provider,
+    pub guard: Arc<dyn Guard>,
+    pub cancel: &'a CancelToken,
+}
+
+pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut Console) -> Exit {
+    let mut findings = Findings {
+        warnings: session.loaded.warnings.clone(),
+        ..Findings::default()
+    };
+    let outcome = if global.may_remove() {
+        remove_what_is_ticked(job, session, global, console, &mut findings)
+    } else {
+        show_what_would_go(job, session, global, console, &mut findings)
+    };
+    let exit = match &outcome {
+        Ok(()) => judge(&findings, job.cancel.is_cancelled()),
+        Err(failure) => failure.exit,
+    };
+    if let Err(failure) = &outcome {
+        console.report(failure);
+    }
+    if !console.writes_json {
+        return exit;
+    }
+    let document = describe_run(job.command, global, &findings, outcome.err(), exit);
+    console.deliver_document(&document, exit)
+}
+
+fn show_what_would_go(
+    job: &Job,
+    session: &Session,
+    global: &Global,
+    console: &mut Console,
+    findings: &mut Findings,
+) -> Result<(), Failure> {
+    find_items(job, session, global, console, findings)?;
+    if console.writes_json {
+        return Ok(());
+    }
+    let mut text = describe_plan(findings, console.painter);
+    text.push_str(if global.apply {
+        "Nothing was removed, because --dry-run wins over --apply.\n"
+    } else {
+        "Nothing was removed. Use --apply to remove.\n"
+    });
+    match console.show(&text) {
+        Err(error) if error.kind() != io::ErrorKind::BrokenPipe => Err(Failure::new(
+            Exit::SomeFailed,
+            format!("the list cannot be written: {error}"),
+        )),
+        _ => Ok(()),
+    }
+}
+
+fn remove_what_is_ticked(
+    job: &Job,
+    session: &Session,
+    global: &Global,
+    console: &mut Console,
+    findings: &mut Findings,
+) -> Result<(), Failure> {
+    let read_answer = console.read_answer.filter(|_| !global.yes);
+    let held = lock(&session.dirs).map_err(Failure::refused)?;
+    let mut opened = open_journal(
+        &session.dirs,
+        &held,
+        global.no_journal,
+        read_answer.is_some(),
+    )?;
+    if let Some(problem) = &opened.problem {
+        findings.warnings.push(problem.clone());
+    }
+    find_items(job, session, global, console, findings)?;
+    show_preview(console, findings, read_answer.is_some())?;
+    if findings.count_ticked() == 0 {
+        return Ok(());
+    }
+    if let Some(read_answer) = read_answer {
+        console.tell(&write_question(findings, opened.problem.as_deref()));
+        if !read_answer().is_ok_and(|answer| is_yes(&answer)) {
+            console.tell("Nothing was removed.\n");
+            return Ok(());
+        }
+    }
+    if !console.writes_json {
+        let _ = console.show("\n");
+    }
+    remove(job, session, findings, &mut opened.journal, console)?;
+    if let Some(report) = findings.report.as_ref().filter(|_| !console.writes_json) {
+        let text = describe_report(report);
+        console.deliver(&text, Exit::Success);
+    }
+    Ok(())
+}
+
+fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> Result<(), Failure> {
+    let has_nothing_to_remove = findings.count_ticked() == 0;
+    let describe = |painter: Painter| {
+        let mut text = describe_plan(findings, painter);
+        if has_nothing_to_remove {
+            text.push_str("Nothing was removed, because no item is ticked.\n");
+        }
+        text
+    };
+    if console.writes_json {
+        if will_ask && !has_nothing_to_remove {
+            console.tell(&describe(Painter::plain()));
+        }
+        return Ok(());
+    }
+    let text = describe(console.painter);
+    console.show(&text).map_err(|error| {
+        Failure::refused(format!(
+            "the list of what would be removed cannot be shown: {error}. Run the command again without closing its output"
+        ))
+    })
+}
+
+fn find_items(
+    job: &Job,
+    session: &Session,
+    global: &Global,
+    console: &mut Console,
+    findings: &mut Findings,
+) -> Result<(), Failure> {
+    let started = Instant::now();
+    findings.plan = scan(job.provider, job.cancel)?;
+    let outcome = prepare(findings, session, global);
+    for warning in &findings.warnings {
+        console.warn(warning);
+    }
+    outcome?;
+    for refused in &findings.refused_choices {
+        console.warn(&format!(
+            "'{}' is not ticked: {}",
+            refused.id, refused.reason
+        ));
+    }
+    console.detail(&format!(
+        "{} items found in {:.3} s",
+        findings.plan.items.len() + findings.hidden_count,
+        started.elapsed().as_secs_f64()
+    ));
+    Ok(())
+}

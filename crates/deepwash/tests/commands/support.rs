@@ -1,0 +1,165 @@
+use std::ffi::OsStr;
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+
+use assert_cmd::Command;
+use assert_cmd::cargo::cargo_bin_cmd;
+use deepwash_core::platform::Dirs;
+use serde_json::Value;
+use tempfile::TempDir;
+
+pub const NOTHING_REMOVED: &str = "Nothing was removed. Use --apply to remove.";
+const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
+const OLD: u32 = 30;
+
+pub struct Ran {
+    pub code: i32,
+    pub results: String,
+    pub messages: String,
+}
+
+pub struct MadeUpHome {
+    _folder: TempDir,
+    pub sandbox: PathBuf,
+    pub home: PathBuf,
+}
+
+impl MadeUpHome {
+    pub fn new() -> Self {
+        let folder = TempDir::new_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+        let sandbox = folder.path().to_path_buf();
+        let home = sandbox.join("Zoé Martin");
+        fs::create_dir(&home).unwrap();
+        Self {
+            _folder: folder,
+            sandbox,
+            home,
+        }
+    }
+
+    pub fn locate(&self, names: &[&str]) -> PathBuf {
+        let mut path = self.home.clone();
+        path.extend(names);
+        path
+    }
+
+    pub fn create_project(&self, name: impl AsRef<OsStr>) -> PathBuf {
+        self.create_project_of(name, OLD, 100)
+    }
+
+    pub fn create_project_of(&self, name: impl AsRef<OsStr>, days: u32, bytes: usize) -> PathBuf {
+        let project = self.home.join("Projects").join(name.as_ref());
+        create_file(&project.join("Cargo.toml"), OLD, 10);
+        create_file(&project.join("src").join("main.rs"), OLD, 10);
+        let target = project.join("target");
+        create_file(&target.join("debug").join("app"), days, bytes);
+        target
+    }
+
+    pub fn create_refused_project(&self, name: &str) -> PathBuf {
+        let target = self.create_project(name);
+        fs::create_dir(target.join(".git")).unwrap();
+        target
+    }
+
+    pub fn locate_dirs(&self) -> Dirs {
+        let own = |folder: &[&str]| self.locate(folder).join("deepwash");
+        let (config, state, cache) = if cfg!(windows) {
+            let local = own(&["own", "local"]);
+            (
+                own(&["own", "config"]),
+                local.join("log"),
+                local.join("cache"),
+            )
+        } else if cfg!(target_os = "macos") {
+            let logs = own(&["Library", "Logs"]);
+            (own(&[".config"]), logs, own(&["Library", "Caches"]))
+        } else {
+            let state = own(&["own", "state"]);
+            (own(&["own", "config"]), state, own(&["own", "cache"]))
+        };
+        Dirs {
+            home: self.home.clone(),
+            config,
+            state,
+            cache,
+        }
+    }
+
+    pub fn write_config(&self, text: &str) {
+        let folder = self.locate_dirs().config;
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("config.toml"), text).unwrap();
+    }
+
+    pub fn list_variables(&self) -> Vec<(&'static str, PathBuf)> {
+        vec![
+            ("DEEPWASH_SANDBOX", self.sandbox.clone()),
+            ("HOME", self.home.clone()),
+            ("USERPROFILE", self.home.clone()),
+            ("APPDATA", self.locate(&["own", "config"])),
+            ("LOCALAPPDATA", self.locate(&["own", "local"])),
+            ("XDG_CONFIG_HOME", self.locate(&["own", "config"])),
+            ("XDG_STATE_HOME", self.locate(&["own", "state"])),
+            ("XDG_CACHE_HOME", self.locate(&["own", "cache"])),
+            ("XDG_DATA_HOME", self.locate(&["own", "data"])),
+        ]
+    }
+
+    pub fn command(&self) -> Command {
+        let mut command = cargo_bin_cmd!("deepwash");
+        command.envs(self.list_variables()).env_remove("SUDO_UID");
+        command
+    }
+
+    pub fn run<Argument: AsRef<OsStr>>(&self, arguments: &[Argument]) -> Ran {
+        let output = self.command().args(arguments).output().unwrap();
+        Ran {
+            code: output.status.code().unwrap(),
+            results: String::from_utf8(output.stdout).unwrap(),
+            messages: String::from_utf8(output.stderr).unwrap(),
+        }
+    }
+
+    pub fn run_json<Argument: AsRef<OsStr>>(&self, arguments: &[Argument]) -> (i32, Value) {
+        let output = self.command().args(arguments).arg("--json").output();
+        let output = output.unwrap();
+        let document = serde_json::from_slice(&output.stdout).unwrap_or_else(|error| {
+            panic!("{error}: {}", String::from_utf8_lossy(&output.stdout));
+        });
+        (output.status.code().unwrap(), document)
+    }
+
+    pub fn identify(&self, target: &Path) -> String {
+        let (_, document) = self.run_json(&["purge"]);
+        let lists = [&document["items"], &document["skipped"]];
+        let mut entries = lists.iter().flat_map(|list| list.as_array().unwrap());
+        let wanted = fs::canonicalize(target).unwrap();
+        let entry = entries.find(|entry| {
+            let path = Path::new(entry["path"].as_str().unwrap());
+            fs::canonicalize(path).unwrap() == wanted
+        });
+        entry.unwrap()["id"].as_str().unwrap().to_string()
+    }
+}
+
+pub fn create_file(file: &Path, days: u32, bytes: usize) {
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::write(file, vec![1; bytes]).unwrap();
+    let opened = File::options().write(true).open(file).unwrap();
+    opened
+        .set_modified(SystemTime::now() - ONE_DAY * days)
+        .unwrap();
+}
+
+pub fn is_there(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+#[cfg(unix)]
+pub fn report_not_run(reason: &str) {
+    let must_run = std::env::var_os("DEEPWASH_TEST_RUN_ALL").is_some();
+    assert!(!must_run, "a test cannot run: {reason}");
+    eprintln!("NOT RUN: {reason}");
+}

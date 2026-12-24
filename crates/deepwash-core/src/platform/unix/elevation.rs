@@ -5,6 +5,10 @@ use rustix::process::geteuid;
 
 const ADMINISTRATOR: u32 = 0;
 
+pub fn is_root_user() -> bool {
+    geteuid().as_raw() == ADMINISTRATOR
+}
+
 pub fn is_elevated_by_sudo() -> bool {
     is_sudo_session(geteuid().as_raw(), env::var_os("SUDO_UID").as_deref())
 }

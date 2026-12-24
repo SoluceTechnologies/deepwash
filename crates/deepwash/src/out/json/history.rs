@@ -1,0 +1,50 @@
+use deepwash_core::journal::{History, ItemRecord};
+use serde::Serialize;
+
+use super::entries::{count_seconds, name_outcome};
+
+#[derive(Debug, Serialize)]
+pub struct RunEntry {
+    pub run: String,
+    pub started: i64,
+    pub items: Vec<RecordEntry>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RecordEntry {
+    pub id: String,
+    pub path: Option<String>,
+    pub tool: String,
+    pub project: String,
+    pub name: String,
+    pub time: i64,
+    pub outcome: &'static str,
+    pub reason: Option<String>,
+    pub bytes: u64,
+}
+
+pub fn list_runs(history: &History) -> Vec<RunEntry> {
+    let runs = history.runs.iter();
+    runs.map(|run| RunEntry {
+        run: run.run.clone(),
+        started: count_seconds(run.started),
+        items: run.items.iter().map(describe_record).collect(),
+    })
+    .collect()
+}
+
+fn describe_record(item: &ItemRecord) -> RecordEntry {
+    let (outcome, reason) = name_outcome(item.outcome.as_ref());
+    let path = item.path.as_ref().and_then(|path| path.to_str());
+    RecordEntry {
+        id: item.id.clone(),
+        path: path.map(str::to_string),
+        tool: item.tool.clone(),
+        project: item.group.clone(),
+        name: item.label.clone(),
+        time: count_seconds(item.time),
+        outcome,
+        reason,
+        bytes: item.bytes,
+    }
+}

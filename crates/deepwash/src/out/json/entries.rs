@@ -1,0 +1,143 @@
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use deepwash_core::journal::Outcome;
+use deepwash_core::model::{Item, NOT_TICKED, Risk, Size, Target, Tool};
+use serde::Serialize;
+
+use crate::run::ItemResult;
+
+#[derive(Debug, Serialize)]
+pub struct ItemEntry {
+    #[serde(flatten)]
+    pub identity: Identity,
+    pub size: SizeEntry,
+    pub last_used: Option<i64>,
+    pub risk: &'static str,
+    pub ticked: bool,
+    pub reasons_not_ticked: Vec<String>,
+    pub result: Option<ResultEntry>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SkippedEntry {
+    #[serde(flatten)]
+    pub identity: Identity,
+    pub reason: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Identity {
+    pub id: String,
+    pub path: Option<String>,
+    pub tool: &'static str,
+    pub project: String,
+    pub name: String,
+    pub details: Vec<DetailEntry>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct DetailEntry {
+    pub name: String,
+    pub value: String,
+}
+
+#[derive(Debug, Default, PartialEq, Eq, Serialize)]
+pub struct SizeEntry {
+    pub bytes: Option<u64>,
+    pub certainty: Certainty,
+}
+
+#[derive(Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Certainty {
+    #[default]
+    Exact,
+    AtLeast,
+    Estimated,
+    Unknown,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ResultEntry {
+    pub outcome: &'static str,
+    pub reason: Option<String>,
+    pub bytes: u64,
+}
+
+impl From<&Item> for Identity {
+    fn from(item: &Item) -> Self {
+        let details = item.details.iter().filter(|(name, _)| name != NOT_TICKED);
+        Self {
+            id: item.id.clone(),
+            path: match &item.target {
+                Target::Path { path, .. } => path.to_str().map(str::to_string),
+                Target::Docker { .. } => None,
+            },
+            tool: match item.tool {
+                Tool::Docker => "docker",
+                Tool::Purge => "purge",
+                _ => "unknown",
+            },
+            project: item.group.clone(),
+            name: item.label.clone(),
+            details: details
+                .map(|(name, value)| DetailEntry {
+                    name: name.clone(),
+                    value: value.clone(),
+                })
+                .collect(),
+        }
+    }
+}
+
+impl From<Size> for SizeEntry {
+    fn from(size: Size) -> Self {
+        let certainty = match size {
+            Size::Exact(_) => Certainty::Exact,
+            Size::AtLeast(_) => Certainty::AtLeast,
+            Size::Estimated(_) => Certainty::Estimated,
+            Size::Unknown => Certainty::Unknown,
+        };
+        Self {
+            bytes: (size != Size::Unknown).then(|| size.known_bytes()),
+            certainty,
+        }
+    }
+}
+
+impl From<&ItemResult> for ResultEntry {
+    fn from(result: &ItemResult) -> Self {
+        let (outcome, reason) = name_outcome(Some(&result.outcome));
+        Self {
+            outcome,
+            reason,
+            bytes: result.bytes,
+        }
+    }
+}
+
+pub fn name_outcome(outcome: Option<&Outcome>) -> (&'static str, Option<String>) {
+    match outcome {
+        None => ("not_finished", None),
+        Some(Outcome::Removed) => ("removed", None),
+        Some(Outcome::Trashed) => ("trashed", None),
+        Some(Outcome::Skipped(reason)) => ("skipped", Some(reason.clone())),
+        Some(Outcome::Failed(reason)) => ("failed", Some(reason.clone())),
+    }
+}
+
+pub fn name_risk(risk: Risk) -> &'static str {
+    match risk {
+        Risk::Safe => "safe",
+        Risk::Costly => "costly",
+        Risk::Data => "data",
+    }
+}
+
+pub fn count_seconds(time: SystemTime) -> i64 {
+    let count = |elapsed: Duration| i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX);
+    match time.duration_since(UNIX_EPOCH) {
+        Ok(since) => count(since),
+        Err(before) => -count(before.duration()),
+    }
+}

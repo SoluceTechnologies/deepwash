@@ -7,7 +7,7 @@ mod settings;
 
 pub use add_keep::add_keep;
 pub use error::ConfigError;
-pub use load::{Loaded, load};
+pub use load::{Loaded, load, locate_config_file};
 pub use settings::{Config, ThemeChoice};
 
 #[cfg(test)]

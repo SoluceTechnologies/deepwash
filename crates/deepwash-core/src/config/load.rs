@@ -26,7 +26,7 @@ pub fn load(dirs: &Dirs) -> Loaded {
     }
 }
 
-pub(super) fn locate_config_file(dirs: &Dirs) -> PathBuf {
+pub fn locate_config_file(dirs: &Dirs) -> PathBuf {
     dirs.config.join(CONFIG_FILE_NAME)
 }
 

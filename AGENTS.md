@@ -65,6 +65,14 @@ Decisions that shape the code, and why:
 | A `node_modules` of any tool is unticked, and refused by the guard, when it directly holds something that pnpm set aside: `.ignored`, `.ignored_NAME`, or `.ignored_NAME` inside a scope | pnpm moves there what stood in its way and it had not installed, so the files may be handmade. Projects that went from npm to pnpm are unticked too, which is accepted |
 | A Python environment counts as locked only with a lock file beside it, even inside a workspace | uv installs a workspace into one environment at its top, so another one was made in another way, and nothing records its later changes |
 | A scanned folder inside another one is reached from the outer one, and starts alone only when the outer walk did not reach it | It would lose the project around it |
+| Without `--apply` the command line never opens the lock or the journal. With it, it takes both before the scan | A preview leaves no trace, and a second removing run says at once that another one works |
+| `--no-journal` lifts the refusal of a journal that cannot be written, never the one of the lock. A journal that works is still written | Its name says what may be missing. Two runs at once stay impossible |
+| Only a terminal on standard input makes Deepwash ask. The question goes to standard error, and with `--json` the list goes there too | Output is often piped by a person, and standard output holds one document |
+| A removing run stops when its list cannot be written, and goes on when the pipe closes later | Nothing goes without a preview. After it, the journal tells what a closed output cannot |
+| An item that the filters hide is not removed, even named by `--select`, and an age counts only when the whole item was read | A filter is a promise about what stays |
+| An item named by `--select` and refused is reported, and the others go on | One failure never stops the other items |
+| `docker`, `clean` and the options of 1.x are answered before clap reads the command line | clap would only say that they are unknown |
+| Colours are for Linux and macOS until the terminal interface comes | An older Windows console shows the codes instead of colours |
 | `sysinfo` stays at 0.38 | Later versions need a newer Rust than our minimum |
 | Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |
 | On macOS `/usr/bin/git` is never started. The Git of the developer tools is started by its own path, or Git counts as missing | That file only hands over to the developer tools, and opens an installation window when they are missing |
@@ -131,6 +139,7 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 - Tests live in their own file next to the code (`selection/tests.rs`) or in the crate's `tests/` folder, never at the end of a source file.
 - A test name states the expected behaviour: `running_container_is_never_removed`. Check what must stay as well as what must go.
 - Tests never touch the real home folder or a real container engine. Use temporary folders and fakes. `DEEPWASH_SANDBOX` makes the gate refuse everything outside one folder, container objects included.
+- Tests of the command line start the program through `tests/commands/support.rs`, which gives it a made-up home and the sandbox. Tests of the question run in the program itself and start themselves again with that environment.
 - A test that the machine cannot run (a mount, a symbolic link on Windows) says `NOT RUN` and passes, because `cargo test` has no other way. `DEEPWASH_TEST_RUN_ALL=1` turns that into a failure, and CI sets it.
 - Keep decisions in pure functions, so that they are tested without a disk, an engine or a terminal.
 - The totals walk of `deepwash-bench` stays independent of the walker it tests: they share no code.
@@ -162,7 +171,9 @@ All three must pass before a commit. The minimum Rust version is 1.90. CI also r
 Scripts depend on these, so changing one is a breaking change:
 
 - Exit codes: 0 success or nothing to do, 1 some items failed, 2 bad usage, 3 refused for safety, 4 a required service is unavailable, 130 cancelled.
-- `--json` writes one document to standard output, with a `schema_version`. Messages go to standard error.
+- When several codes apply: 130, then 1, then 3 when everything chosen was refused, then 0. Answering no to the question gives 0.
+- `--json` writes one document to standard output, with a `schema_version`, also after an error. Messages go to standard error. Sizes are bytes with their certainty, dates are seconds since 1970.
+- The identifier of a path item is its full path in the form of `escape_text`. In JSON, `path` is the exact path, and `null` when it is not valid Unicode: the identifier then stands for it.
 - Options removed since 1.x are rejected with the new form printed. They are never silently given another meaning.
 
 ## Adding a provider

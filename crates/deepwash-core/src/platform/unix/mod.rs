@@ -12,7 +12,7 @@ mod space;
 mod status;
 
 pub(crate) use account::read_account_home;
-pub use elevation::is_elevated_by_sudo;
+pub use elevation::{is_elevated_by_sudo, is_root_user};
 pub(crate) use handles::{ANY_ENTRY, FOLDER};
 pub use long_path::{is_too_long_for_one_call, list_folder_in_steps};
 #[cfg(target_os = "linux")]
