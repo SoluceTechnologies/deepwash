@@ -24,7 +24,11 @@ fn draft_image(image: &ImageInfo, users: &Users) -> Draft {
         ("Whole size", format_size(image.size)),
         ("Shared with other images", format_size(image.shared)),
     ];
-    users.judge(&mut draft, image.in_use, &[&image.id]);
+    users.judge(
+        &mut draft,
+        (image.in_use, image.used_elsewhere),
+        &[&image.id],
+    );
     if !image.tags.is_empty() {
         draft.doubts.push(Reason::Named);
     } else if !image.dangling {

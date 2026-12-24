@@ -20,7 +20,11 @@ fn draft_network(network: &NetworkInfo, users: &Users) -> Draft {
     let label = network.name.clone();
     let mut draft = Draft::new(DockerKind::Network, &network.id, SECTION, label);
     draft.size = A_NETWORK_TAKES_NO_SPACE;
-    users.judge(&mut draft, network.in_use, &[&network.id, &network.name]);
+    users.judge(
+        &mut draft,
+        (network.in_use, network.used_elsewhere),
+        &[&network.id, &network.name],
+    );
     if draft.may_be_ticked() {
         draft.risk = Risk::Costly;
     }

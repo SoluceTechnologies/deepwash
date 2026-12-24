@@ -8,4 +8,5 @@ mod images;
 mod networks;
 mod scale;
 mod uses;
+mod uses_elsewhere;
 mod volumes;

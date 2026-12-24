@@ -22,7 +22,11 @@ fn draft_volume(volume: &VolumeInfo, users: &Users) -> Draft {
     draft.size = volume.size;
     draft.details = vec![("Created", write_date(volume.created_at))];
     draft.doubts = vec![Reason::MayHoldData];
-    users.judge(&mut draft, volume.in_use, &[&volume.name]);
+    users.judge(
+        &mut draft,
+        (volume.in_use, volume.used_elsewhere),
+        &[&volume.name],
+    );
     if volume.created.is_none() {
         draft.doubts.push(Reason::CreationDateUnknown);
     }

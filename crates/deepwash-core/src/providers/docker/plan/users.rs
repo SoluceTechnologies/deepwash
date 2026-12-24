@@ -59,7 +59,12 @@ impl<'scan> Users<'scan> {
         }
     }
 
-    pub fn judge(&self, draft: &mut Draft, in_use: InUse, names_of_object: &[&str]) {
+    pub fn judge(
+        &self,
+        draft: &mut Draft,
+        (in_use, used_elsewhere): (InUse, InUse),
+        names_of_object: &[&str],
+    ) {
         let users = self.find(names_of_object);
         if users.is_empty() {
             match in_use {
@@ -86,6 +91,11 @@ impl<'scan> Users<'scan> {
         }
         if !self.are_all_known {
             draft.doubts.push(Reason::MayHaveOtherUsers);
+        } else if used_elsewhere == InUse::Unknown {
+            draft.doubts.push(Reason::UseUnknown);
+        }
+        if used_elsewhere == InUse::Yes && draft.protection.is_none() {
+            draft.protection = Some(Reason::UsedByUnlisted);
         }
     }
 
