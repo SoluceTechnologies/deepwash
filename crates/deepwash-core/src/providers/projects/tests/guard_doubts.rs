@@ -2,7 +2,9 @@ use std::fs;
 
 use super::fixtures::{Workshop, set_age};
 use super::records::NPM_PROJECT;
-use crate::model::Item;
+use crate::model::{Filters, Item};
+use crate::providers::ProjectGuard;
+use crate::safety::Guard;
 
 fn write_repository(workshop: &Workshop) {
     workshop.write("app/package.json");
@@ -62,6 +64,43 @@ fn output_written_meanwhile_refuses_the_removal() {
     let item = find_ticked(&workshop, "app/.next");
     set_age(&workshop.write("app/.next/cache/new.html"), 6);
     assert_only_refused_when_ticked(&workshop, &item, "last 7 days");
+}
+
+#[test]
+fn the_filters_of_the_run_are_asked_again_for_every_item() {
+    let workshop = Workshop::new();
+    write_repository(&workshop);
+    let large = workshop.write_text("app/.next/large", &"x".repeat(1_000_000));
+    let ticked = find_ticked(&workshop, "app/.next");
+    let ask = |filters: Filters| {
+        let guard = ProjectGuard {
+            filters,
+            ..workshop.guard()
+        };
+        [true, false].map(|preselected| {
+            let item = Item {
+                preselected,
+                ..ticked.clone()
+            };
+            guard.still_ok(&item).map_err(|reason| {
+                assert!(reason.contains("no longer passes"), "{reason}");
+            })
+        })
+    };
+    let by_age = Filters {
+        older_than: Some(25),
+        ..Filters::default()
+    };
+    let by_size = Filters {
+        min_size: Some(500_000),
+        ..Filters::default()
+    };
+    assert_eq!(ask(by_age), [Ok(()), Ok(())]);
+    assert_eq!(ask(by_size), [Ok(()), Ok(())]);
+    set_age(&large, 20);
+    assert_eq!(ask(by_age), [Err(()), Err(())]);
+    workshop.write_text("app/.next/large", "x");
+    assert_eq!(ask(by_size), [Err(()), Err(())]);
 }
 
 #[test]

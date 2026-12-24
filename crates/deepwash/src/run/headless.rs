@@ -2,7 +2,7 @@ use std::io;
 use std::sync::Arc;
 use std::time::Instant;
 
-use deepwash_core::model::{CancelToken, Provider};
+use deepwash_core::model::{CancelToken, Filters, Provider};
 use deepwash_core::run_lock::lock;
 use deepwash_core::safety::Guard;
 
@@ -25,6 +25,7 @@ pub struct Job<'a> {
     pub guard: Arc<dyn Guard>,
     pub cancel: &'a CancelToken,
     pub choice: &'a ItemChoice,
+    pub filters: Filters,
 }
 
 pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut Console) -> Exit {
@@ -150,7 +151,7 @@ fn find_items(
 ) -> Result<(), Failure> {
     let started = Instant::now();
     findings.plan = scan(job.provider, job.cancel)?;
-    let outcome = prepare(findings, session, global, job.choice);
+    let outcome = prepare(findings, job, session, global);
     for warning in &findings.warnings {
         console.warn(warning);
     }

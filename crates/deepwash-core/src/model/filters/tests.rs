@@ -1,9 +1,7 @@
 use std::time::{Duration, SystemTime};
 
-use deepwash_core::model::{Item, Size};
-
-use super::fixtures::describe_item;
-use crate::run::filters::Filters;
+use super::Filters;
+use crate::model::Size;
 
 const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -12,13 +10,8 @@ fn accept(min_size: Option<u64>, older_than: Option<u32>, size: Size, days: Opti
     let filters = Filters {
         min_size,
         older_than,
-        now,
     };
-    filters.accept(&Item {
-        size,
-        last_used: days.map(|days| now - ONE_DAY * days),
-        ..describe_item("item")
-    })
+    filters.accept(size, days.map(|days| now - ONE_DAY * days), now)
 }
 
 #[test]
@@ -56,11 +49,6 @@ fn a_date_to_come_is_not_an_age() {
     let filters = Filters {
         min_size: None,
         older_than: Some(0),
-        now,
     };
-    let item = Item {
-        last_used: Some(now + ONE_DAY),
-        ..describe_item("item")
-    };
-    assert!(!filters.accept(&item));
+    assert!(!filters.accept(Size::Exact(10), Some(now + ONE_DAY), now));
 }

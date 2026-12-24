@@ -5,9 +5,9 @@ use deepwash_core::safety::mark_refused_items;
 
 use super::Findings;
 use super::choice::choose;
-use super::filters::Filters;
+use super::headless::Job;
 use super::order::put_biggest_projects_first;
-use crate::cli::{Global, ItemChoice};
+use crate::cli::Global;
 use crate::exit::{Exit, Failure};
 use crate::session::Session;
 
@@ -26,9 +26,9 @@ pub fn scan(provider: &dyn Provider, cancel: &CancelToken) -> Result<Plan, Failu
 
 pub fn prepare(
     findings: &mut Findings,
+    job: &Job,
     session: &Session,
     global: &Global,
-    choice: &ItemChoice,
 ) -> Result<(), Failure> {
     if let Err(error) = mark_refused_items(&mut findings.plan, &session.dirs, &session.loaded) {
         if global.may_remove() {
@@ -38,7 +38,7 @@ pub fn prepare(
             .warnings
             .push(format!("--apply would be refused: {error}"));
     }
-    choose(findings, choice, &Filters::read(choice))
+    choose(findings, job.choice, job.filters)
 }
 
 fn explain(error: ProviderError) -> Failure {

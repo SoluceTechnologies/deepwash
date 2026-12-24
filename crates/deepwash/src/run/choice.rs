@@ -1,11 +1,11 @@
 use std::collections::HashSet;
 use std::path;
 use std::slice;
+use std::time::SystemTime;
 
-use deepwash_core::model::{NOT_TICKED, Plan, Selection};
+use deepwash_core::model::{Filters, NOT_TICKED, Plan, Selection};
 use deepwash_core::sanitize::clean_text;
 
-use super::filters::Filters;
 use super::{Findings, RefusedChoice};
 use crate::cli::ItemChoice;
 use crate::exit::Failure;
@@ -15,13 +15,14 @@ const HIDDEN: &str = "it does not pass --min-size or --older-than";
 pub fn choose(
     findings: &mut Findings,
     choice: &ItemChoice,
-    filters: &Filters,
+    filters: Filters,
 ) -> Result<(), Failure> {
     let known: HashSet<String> = list_ids(&findings.plan);
     let selected = expand(&choice.select, &known)?;
     let excluded = expand(&choice.exclude, &known)?;
     let plan = &mut findings.plan;
-    plan.hide_items(|item| !filters.accept(item));
+    let now = SystemTime::now();
+    plan.hide_items(|item| !filters.accept(item.size, item.last_used, now));
     let visible = list_ids(plan);
     findings.selection = Selection::preselected(plan);
     let (named, hidden): (Vec<String>, Vec<String>) = selected

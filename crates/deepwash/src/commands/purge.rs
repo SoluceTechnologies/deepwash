@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use deepwash_core::model::CancelToken;
+use deepwash_core::model::{CancelToken, Filters};
 use deepwash_core::platform::{Mounts, is_elevated_by_sudo, is_root_user};
 use deepwash_core::providers::{ProjectGuard, Projects, default_roots};
 use deepwash_core::sanitize::clean_text;
@@ -36,9 +36,14 @@ pub fn purge(
         home: session.dirs.home.clone(),
         walker: Arc::clone(&walker),
     };
+    let filters = Filters {
+        min_size: arguments.choice.min_size,
+        older_than: arguments.choice.older_than,
+    };
     let guard = ProjectGuard {
         extra_names: arguments.name.clone(),
         recent_days: session.loaded.config.recent_days,
+        filters,
         walker,
         cancel: cancel.clone(),
     };
@@ -48,6 +53,7 @@ pub fn purge(
         guard: Arc::new(guard),
         cancel,
         choice: &arguments.choice,
+        filters,
     };
     Ok(run_headless(&job, &session, global, console))
 }

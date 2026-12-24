@@ -16,7 +16,7 @@ use super::place::Place;
 use super::rule::{Marker, Surroundings, is_tagged_cache};
 use super::rule_table::TAGGED_CACHE;
 use crate::exec::read_other_programs;
-use crate::model::{CancelToken, Item, Target};
+use crate::model::{CancelToken, Filters, Item, Target};
 use crate::platform::{DirEntryMeta, Kind, metadata};
 use crate::safety::Guard;
 use crate::scan::Walker;
@@ -24,6 +24,7 @@ use crate::scan::Walker;
 pub struct ProjectGuard {
     pub extra_names: Vec<String>,
     pub recent_days: u32,
+    pub filters: Filters,
     pub walker: Arc<Walker>,
     pub cancel: CancelToken,
 }
@@ -62,9 +63,7 @@ impl ProjectGuard {
             if let Some(objection) = find_objection(&candidate, &answer) {
                 return Err(objection);
             }
-            if item.preselected {
-                self.refuse_any_doubt(&candidate, &answer)?;
-            }
+            self.refuse_what_changed(item, &candidate, &answer)?;
         }
         let programs = read_programs().ok_or(Objection::ProgramsUnknown)?;
         match programs.find_inside(&candidate.project) {
@@ -97,18 +96,31 @@ impl ProjectGuard {
         )))
     }
 
-    fn refuse_any_doubt(&self, candidate: &Candidate, answer: &GitAnswer) -> Result<(), Objection> {
+    fn refuse_what_changed(
+        &self,
+        item: &Item,
+        candidate: &Candidate,
+        answer: &GitAnswer,
+    ) -> Result<(), Objection> {
         let refuse_first = |doubts: Vec<Doubt>| match doubts.into_iter().next() {
             Some(doubt) => Err(Objection::Doubtful(doubt)),
             None => Ok(()),
         };
-        refuse_first(list_known_doubts(candidate, answer))?;
+        if item.preselected {
+            refuse_first(list_known_doubts(candidate, answer))?;
+        } else if !self.filters.are_given() {
+            return Ok(());
+        }
         let contents = read_contents(candidate, &self.walker, &self.cancel);
-        refuse_first(list_doubts_from_contents(
-            &contents,
-            SystemTime::now(),
-            self.recent_days,
-        ))
+        let now = SystemTime::now();
+        let measured = &contents.measured;
+        if !self.filters.accept(measured.size, measured.newest, now) {
+            return Err(Objection::LeftOut);
+        }
+        if !item.preselected {
+            return Ok(());
+        }
+        refuse_first(list_doubts_from_contents(&contents, now, self.recent_days))
     }
 }
 

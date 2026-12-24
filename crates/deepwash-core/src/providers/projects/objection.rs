@@ -32,6 +32,8 @@ pub enum Objection {
     InUse(String),
     #[error("the running programs could not be listed, so this project may be in use")]
     ProgramsUnknown,
+    #[error("it changed, and no longer passes the size or the age that you asked for")]
+    LeftOut,
     #[error("{0}. Scan again")]
     Doubtful(Doubt),
 }

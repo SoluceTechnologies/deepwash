@@ -6,7 +6,9 @@ use std::time::{Duration, SystemTime};
 use deepwash_core::config::{Config, load};
 use deepwash_core::exec::{ApplyContext, Report, apply};
 use deepwash_core::journal::Journal;
-use deepwash_core::model::{CancelToken, Item, Plan, Provider, ScanEvent, Selection, Target, Tool};
+use deepwash_core::model::{
+    CancelToken, Filters, Item, Plan, Provider, ScanEvent, Selection, Target, Tool,
+};
 use deepwash_core::platform::{Dirs, Mounts, metadata};
 use deepwash_core::providers::{ProjectGuard, Projects, default_roots};
 use deepwash_core::run_lock::lock;
@@ -77,6 +79,7 @@ fn remove(dirs: &Dirs, plan: &Plan, selection: &Selection) -> Report {
     let guard = ProjectGuard {
         extra_names: Vec::new(),
         recent_days: Config::default().recent_days,
+        filters: Filters::default(),
         walker: start_walker(),
         cancel: CancelToken::new(),
     };

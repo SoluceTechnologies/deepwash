@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime};
 use tempfile::TempDir;
 
 use crate::config::Config;
-use crate::model::{CancelToken, Item, Provider, ScanEvent, State};
+use crate::model::{CancelToken, Filters, Item, Provider, ScanEvent, State};
 use crate::platform::resolve_path;
 use crate::providers::projects::{ProjectGuard, Projects};
 use crate::safety::Guard;
@@ -94,6 +94,7 @@ impl Workshop {
         ProjectGuard {
             extra_names: self.extra_names.clone(),
             recent_days: Config::default().recent_days,
+            filters: Filters::default(),
             walker: Arc::new(Walker::new(Some(4), create_mount_table(&[])).unwrap()),
             cancel: CancelToken::new(),
         }

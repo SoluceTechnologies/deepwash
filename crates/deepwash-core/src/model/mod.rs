@@ -1,4 +1,5 @@
 mod cancel;
+mod filters;
 mod item;
 mod nesting;
 mod plan;
@@ -8,6 +9,7 @@ mod target;
 
 pub use crate::selection::{Selection, SelectionError};
 pub use cancel::CancelToken;
+pub use filters::Filters;
 pub use item::{Item, NOT_TICKED, Risk, State, Tool};
 pub use nesting::{add_sizes, list_outermost};
 pub use plan::Plan;

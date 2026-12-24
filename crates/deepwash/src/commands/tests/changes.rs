@@ -61,3 +61,30 @@ fn a_run_cancelled_before_or_after_the_list_removes_nothing() {
     assert_eq!(document["cancelled"], true);
     assert!(target.join("app").exists());
 }
+
+#[test]
+fn a_filter_holds_until_the_removal_for_an_item_ticked_by_hand_too() {
+    let Some(home) = find_made_up_home(
+        "commands::tests::changes::a_filter_holds_until_the_removal_for_an_item_ticked_by_hand_too",
+    ) else {
+        return;
+    };
+    let config = home.join(if cfg!(target_os = "macos") {
+        ".config"
+    } else {
+        "own"
+    });
+    let config = config.join("deepwash");
+    fs::create_dir_all(&config).unwrap();
+    fs::write(config.join("config.toml"), "recent_days = 0").unwrap();
+    let target = create_project(&home);
+    let write_and_accept = || {
+        fs::write(target.join("written-meanwhile"), "").unwrap();
+        Ok("y".into())
+    };
+    let filtered = ["--apply", "--older-than", "20"];
+    let conversation = talk(&filtered, &CancelToken::new(), &write_and_accept);
+    assert_eq!(conversation.exit, Exit::Refused, "{}", conversation.results);
+    assert!(conversation.results.contains("no longer passes"));
+    assert!(target.join("app").exists());
+}
