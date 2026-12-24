@@ -141,6 +141,8 @@ cargo fmt --check
 
 All three must pass before a commit. The minimum Rust version is 1.90. CI also runs them for Linux, macOS and Windows (macOS code is linted on a Linux machine, because macOS machines are scarce; the encryption library compiles C, so `CC_aarch64_apple_darwin` and `AR_aarch64_apple_darwin` are set to `true` there, which is enough because nothing is linked), builds with the minimum version, and checks dependency licences and advisories for the systems that are shipped (`targets` in `deny.toml`).
 
+Windows code can be checked from Linux, without running it: `cargo clippy -p deepwash-core --all-targets --target x86_64-pc-windows-msvc -- -D warnings`, after `rustup target add x86_64-pc-windows-msvc`, or with `RUSTC_BOOTSTRAP=1`, `-Zbuild-std` and the `rust-src` component instead. The encryption library needs `CC_x86_64_pc_windows_msvc=true`, and as `AR_x86_64_pc_windows_msvc` a small script that only creates the empty file named by `-out:PATH`. That option is an argument, or a line of the UTF-16 file given as `@PATH`.
+
 ## Code style
 
 - No comments in the code: no `//`, `/* */`, `///` or `//!`. If a line needs explaining, rename something or extract a well-named function. When a lint has to be lifted, give the reason in the attribute: `#[allow(..., reason = "...")]`. A decision worth remembering goes in this file.
