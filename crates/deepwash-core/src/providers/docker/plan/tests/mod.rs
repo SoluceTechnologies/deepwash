@@ -1,4 +1,5 @@
 mod cache;
+mod consent;
 mod containers;
 mod everything;
 pub(crate) mod fixtures;

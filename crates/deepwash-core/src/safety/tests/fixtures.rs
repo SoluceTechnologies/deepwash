@@ -2,11 +2,14 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::UNIX_EPOCH;
 
 use tempfile::TempDir;
 
 use crate::config::{Config, Loaded};
-use crate::model::{DockerKind, Item, Method, Risk, Size, State, Target, Tool};
+use crate::model::{
+    ContainerConsent, DockerKind, Item, LastRun, Method, Risk, Size, State, Target, Tool,
+};
 use crate::platform::{Dirs, Mount, Mounts, metadata, resolve_path};
 use crate::safety::environment::{AccountHomeLookup, Environment};
 use crate::safety::protected::ProtectedPaths;
@@ -152,6 +155,11 @@ pub fn describe_folder(path: &Path, root: &Path) -> Item {
     make_item(Tool::Purge, target)
 }
 
+pub const SHOWN_RUN: LastRun = LastRun::Ended {
+    started: Some(UNIX_EPOCH),
+    finished: Some(UNIX_EPOCH),
+};
+
 pub fn describe_engine_object(kind: DockerKind) -> Item {
     let target = Target::Docker {
         engine: "local".into(),
@@ -160,6 +168,8 @@ pub fn describe_engine_object(kind: DockerKind) -> Item {
         refs: ["app:latest".into()].into(),
         created: None,
         cache_limit: None,
+        consent: (kind == DockerKind::Container)
+            .then_some(ContainerConsent::OnlyStopped(SHOWN_RUN)),
     };
     make_item(Tool::Docker, target)
 }

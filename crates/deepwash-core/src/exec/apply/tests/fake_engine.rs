@@ -4,9 +4,9 @@ use std::time::{Duration, SystemTime};
 
 use super::fixtures::Workshop;
 use crate::exec::{EngineError, EngineOps, FoundImage, FoundVolume};
-use crate::model::{CacheAge, CacheLimit, DockerKind, Item, Size, Target};
-use crate::safety::LiveState;
-use crate::safety::tests::fixtures::describe_engine_object;
+use crate::model::{CacheAge, CacheLimit, ContainerConsent, DockerKind, Item, Size, Target};
+use crate::safety::tests::fixtures::{SHOWN_RUN, describe_engine_object};
+use crate::safety::{ForcePermit, LiveState};
 use crate::units::format_date;
 
 pub const TAGGED_IMAGE: &str = "sha256:1";
@@ -61,7 +61,11 @@ impl EngineOps for FakeEngine {
 
     fn container_state(&self, id: &str) -> Result<LiveState, EngineError> {
         self.answer("state", id)?;
-        Ok(self.states.get(id).copied().unwrap_or(LiveState::Stopped))
+        Ok(self
+            .states
+            .get(id)
+            .copied()
+            .unwrap_or(LiveState::Stopped(SHOWN_RUN)))
     }
 
     fn find_image(&self, name: &str) -> Result<Option<FoundImage>, EngineError> {
@@ -92,9 +96,12 @@ impl EngineOps for FakeEngine {
         }))
     }
 
-    fn remove_container(&self, id: &str, force: bool) -> Result<(), EngineError> {
-        assert!(!force, "a removal is never forced");
+    fn remove_container(&self, id: &str) -> Result<(), EngineError> {
         self.answer("container", id)
+    }
+
+    fn remove_running_container(&self, permit: &ForcePermit) -> Result<(), EngineError> {
+        self.answer("running container", permit.container())
     }
 
     fn remove_image_ref(&self, reference: &str) -> Result<(), EngineError> {
@@ -134,9 +141,19 @@ pub fn describe_object(kind: DockerKind, name: &str, references: &[&str]) -> Ite
             refs: references.iter().map(ToString::to_string).collect(),
             created: (kind == DockerKind::Volume).then(|| CREATED.into()),
             cache_limit: (kind == DockerKind::BuildCache).then_some(CacheLimit::EveryUnusedRecord),
+            consent: (kind == DockerKind::Container)
+                .then_some(ContainerConsent::OnlyStopped(SHOWN_RUN)),
         },
         ..describe_engine_object(kind)
     }
+}
+
+pub fn describe_container_agreed_to(name: &str, given: Option<ContainerConsent>) -> Item {
+    let mut item = describe_object(DockerKind::Container, name, &[]);
+    if let Target::Docker { consent, .. } = &mut item.target {
+        *consent = given;
+    }
+    item
 }
 
 pub fn describe_cache(name: &str, limit: Option<CacheLimit>) -> Item {

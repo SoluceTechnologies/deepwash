@@ -32,3 +32,10 @@ fn leaving_something_out_keeps_the_certainty() {
         assert_eq!(whole.leave_out(3), rest, "{whole:?}");
     }
 }
+
+#[test]
+fn an_estimate_of_an_exact_size_is_not_exact_any_more() {
+    let sizes = [Exact(1), AtLeast(1), Estimated(1), Unknown];
+    let expected = [Estimated(1), AtLeast(1), Estimated(1), Unknown];
+    assert_eq!(sizes.map(Size::as_estimate), expected);
+}

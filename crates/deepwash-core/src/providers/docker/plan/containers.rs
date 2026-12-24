@@ -1,19 +1,20 @@
 use std::time::SystemTime;
 
+use super::build::DockerOpts;
 use super::draft::Draft;
 use super::names::{UNKNOWN, write_date};
 use super::reason::Reason;
-use crate::model::{DockerKind, Risk, Size};
+use crate::model::{ContainerConsent, DockerKind, Risk, Size};
 use crate::providers::docker::{ContainerInfo, ContainerState, Snapshot};
 use crate::units::{format_size, has_reached_age};
 
 const SECTION: &str = "Containers";
 const VOLUMES: &str = "Volumes, which stay";
 
-pub fn draft_containers(snapshot: &Snapshot, now: SystemTime, stopped_days: u32) -> Vec<Draft> {
+pub fn draft_containers(snapshot: &Snapshot, now: SystemTime, options: &DockerOpts) -> Vec<Draft> {
     let containers = snapshot.containers.iter();
     containers
-        .map(|container| draft_container(container, now, stopped_days))
+        .map(|container| draft_container(container, now, options))
         .collect()
 }
 
@@ -30,18 +31,19 @@ pub fn find_protection(state: ContainerState) -> Option<Reason> {
     }
 }
 
-fn draft_container(container: &ContainerInfo, now: SystemTime, stopped_days: u32) -> Draft {
+fn draft_container(container: &ContainerInfo, now: SystemTime, options: &DockerOpts) -> Draft {
     let name = container.name.clone();
     let mut draft = Draft::new(DockerKind::Container, &container.id, SECTION, name);
     draft.details = list_details(container);
     draft.size = container.writable_bytes;
     draft.last_used = container.finished_at;
     draft.protection = find_protection(container.state);
+    draft.consent = Some(describe_consent(container, options.all));
     draft.doubts = match container.state {
         ContainerState::Created => vec![Reason::NeverStarted],
         ContainerState::Dead => vec![Reason::HalfRemoved],
         ContainerState::Unknown => vec![Reason::StateUnknown],
-        ContainerState::Exited => list_doubts_from_exit(container, now, stopped_days),
+        ContainerState::Exited => list_doubts_from_exit(container, now, options.stopped_days),
         ContainerState::Running
         | ContainerState::Paused
         | ContainerState::Restarting
@@ -51,6 +53,19 @@ fn draft_container(container: &ContainerInfo, now: SystemTime, stopped_days: u32
         draft.risk = Risk::Costly;
     }
     draft
+}
+
+fn describe_consent(container: &ContainerInfo, takes_everything: bool) -> ContainerConsent {
+    match container.state {
+        ContainerState::Running | ContainerState::Paused | ContainerState::Restarting
+            if takes_everything =>
+        {
+            ContainerConsent::EvenRunning
+        }
+        state => ContainerConsent::OnlyStopped(
+            state.describe_last_run(container.started_at, container.finished_at),
+        ),
+    }
 }
 
 fn list_doubts_from_exit(

@@ -1,5 +1,6 @@
 use std::ffi::OsStr;
 
+use super::ForcePermit;
 use super::protected::is_protected_name;
 use crate::model::Target;
 
@@ -8,6 +9,7 @@ use crate::model::Target;
 pub struct Cleared {
     target: Target,
     protected_names: Vec<&'static str>,
+    force_permit: Option<ForcePermit>,
 }
 
 impl Cleared {
@@ -15,7 +17,19 @@ impl Cleared {
         Self {
             target,
             protected_names: protected_names.to_vec(),
+            force_permit: None,
         }
+    }
+
+    pub(super) fn with_force(self, permit: ForcePermit) -> Self {
+        Self {
+            force_permit: Some(permit),
+            ..self
+        }
+    }
+
+    pub fn force_permit(&self) -> Option<&ForcePermit> {
+        self.force_permit.as_ref()
     }
 
     pub fn target(&self) -> &Target {

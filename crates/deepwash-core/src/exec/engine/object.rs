@@ -6,8 +6,6 @@ use crate::model::{DockerKind, Size, Target};
 use crate::safety::{Cleared, Refusal};
 use crate::sanitize::clean_text;
 
-const NEVER_FORCED: bool = false;
-
 #[derive(Debug, thiserror::Error)]
 pub enum ObjectError {
     #[error(transparent)]
@@ -43,7 +41,10 @@ pub fn remove_object(
         }
     };
     match kind {
-        DockerKind::Container => engine.remove_container(id, NEVER_FORCED)?,
+        DockerKind::Container => match cleared.force_permit() {
+            Some(permit) => engine.remove_running_container(permit)?,
+            None => engine.remove_container(id)?,
+        },
         DockerKind::Image if references.is_empty() => remove_reference(engine, id, id, references)?,
         DockerKind::Image => remove_every_reference(engine, id, references)?,
         DockerKind::Network => engine.remove_network(id)?,

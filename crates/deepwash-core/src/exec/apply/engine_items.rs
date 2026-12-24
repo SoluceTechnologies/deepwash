@@ -31,8 +31,12 @@ fn remove_engine_item(
     let cleared = gate
         .check_engine(item, &live)
         .map_err(|refusal| Outcome::Skipped(refusal.to_string()))?;
+    let shown_size = match cleared.force_permit() {
+        Some(_) => item.size.as_estimate(),
+        None => item.size,
+    };
     let freed = remove_object(engine, cleared).map_err(explain)?;
-    Ok(freed.unwrap_or(item.size))
+    Ok(freed.unwrap_or(shown_size))
 }
 
 fn check_same_engine(connected: &dyn EngineOps, target: &Target) -> Result<(), Outcome> {

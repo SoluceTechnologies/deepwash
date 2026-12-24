@@ -3,7 +3,9 @@ use std::time::SystemTime;
 
 use super::identity::{identify, name_group};
 use super::reason::Reason;
-use crate::model::{CacheLimit, DockerKind, Item, NOT_TICKED, Risk, Size, State, Target, Tool};
+use crate::model::{
+    CacheLimit, ContainerConsent, DockerKind, Item, NOT_TICKED, Risk, Size, State, Target, Tool,
+};
 use crate::providers::docker::Endpoint;
 use crate::sanitize::escape_text;
 
@@ -15,6 +17,7 @@ pub struct Draft {
     pub references: BTreeSet<String>,
     pub created: Option<String>,
     pub cache_limit: Option<CacheLimit>,
+    pub consent: Option<ContainerConsent>,
     pub details: Vec<(&'static str, String)>,
     pub size: Size,
     pub risk: Risk,
@@ -34,6 +37,7 @@ impl Draft {
             references: BTreeSet::new(),
             created: None,
             cache_limit: None,
+            consent: None,
             details: Vec::new(),
             size: Size::Unknown,
             risk: Risk::Data,
@@ -82,6 +86,7 @@ impl Draft {
                 refs: self.references,
                 created: self.created,
                 cache_limit: self.cache_limit,
+                consent: self.consent,
             },
         }
     }

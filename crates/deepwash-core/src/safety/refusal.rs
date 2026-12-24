@@ -125,6 +125,15 @@ pub enum Refusal {
     OutsideSandbox { label: String, sandbox: PathBuf },
     #[error("'{}' is running. Stop it first, then scan again", clean(.label))]
     Running { label: String },
+    #[error("'{}' ran again after the scan, or was replaced. Scan again", clean(.label))]
+    RanSinceTheScan { label: String },
+    #[error(
+        "the engine does not say when '{}' stopped, so it may have run after the scan. If it must go, remove it yourself",
+        clean(.label)
+    )]
+    LastRunUnknown { label: String },
+    #[error("the container engine is already removing '{}'", clean(.label))]
+    BeingRemoved { label: String },
     #[error("'{}' no longer exists in the container engine", clean(.label))]
     EngineObjectGone { label: String },
     #[error(

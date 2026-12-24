@@ -22,7 +22,7 @@ pub fn build(snapshot: &Snapshot, now: SystemTime, options: &DockerOpts) -> Plan
     let has_cache = podman::has_build_cache(engine.kind);
     let cache = snapshot.cache.as_ref().filter(|_| has_cache);
     let records = cache.map_or(&[][..], Vec::as_slice);
-    let mut drafts = draft_containers(snapshot, now, options.stopped_days);
+    let mut drafts = draft_containers(snapshot, now, options);
     drafts.extend(draft_images(snapshot));
     drafts.extend(draft_networks(snapshot));
     drafts.extend(draft_volumes(snapshot));

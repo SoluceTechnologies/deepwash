@@ -1,6 +1,7 @@
 mod aliases;
 mod attacks;
 mod clearing;
+mod consent;
 mod contents;
 #[cfg(windows)]
 mod contents_on_windows;

@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use super::fake_engine::FakeEngine;
 use super::fixtures::{Applied, Workshop};
-use crate::model::Selection;
+use crate::model::{LastRun, Selection};
 use crate::providers::docker::plan::tests::fixtures::{
-    describe_container, describe_dangling_image, describe_endpoint, describe_engine,
+    days_ago, describe_container, describe_dangling_image, describe_endpoint, describe_engine,
     describe_network, describe_record, describe_volume, list_ticked, plan,
 };
 use crate::providers::docker::{
@@ -53,7 +53,15 @@ fn describe_live_engine() -> FakeEngine {
     FakeEngine {
         address: Some(describe_endpoint("default").host),
         creation_of_volume: HashMap::from([("data".into(), created)]),
+        states: HashMap::from([("web".into(), LiveState::Stopped(describe_last_run()))]),
         ..FakeEngine::default()
+    }
+}
+
+fn describe_last_run() -> LastRun {
+    LastRun::Ended {
+        started: days_ago(31),
+        finished: days_ago(30),
     }
 }
 

@@ -1,6 +1,6 @@
 use std::time::SystemTime;
 
-use crate::model::Size;
+use crate::model::{LastRun, Size};
 use crate::providers::docker::Endpoint;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +58,17 @@ impl ContainerState {
         matches!(self, Self::Exited | Self::Dead)
     }
 
+    pub fn describe_last_run(
+        self,
+        started: Option<SystemTime>,
+        finished: Option<SystemTime>,
+    ) -> LastRun {
+        match self {
+            Self::Created => LastRun::NeverStarted,
+            _ => LastRun::Ended { started, finished },
+        }
+    }
+
     pub fn choose_the_one_that_protects(self, other: Self) -> Self {
         if other.rank_protection() > self.rank_protection() {
             other
@@ -84,6 +95,7 @@ pub struct ContainerInfo {
     pub image: Option<String>,
     pub image_id: Option<String>,
     pub state: ContainerState,
+    pub started_at: Option<SystemTime>,
     pub finished_at: Option<SystemTime>,
     pub writable_bytes: Size,
     pub volumes: UsedNames<String>,

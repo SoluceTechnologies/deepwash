@@ -94,6 +94,7 @@ pub fn describe_container(id: &str, state: ContainerState) -> ContainerInfo {
         image: Some("app:1".into()),
         image_id: Some("sha256:app".into()),
         state,
+        started_at: days_ago(31),
         finished_at: days_ago(30),
         writable_bytes: Size::Exact(100),
         volumes: UsedNames::all(Vec::new()),

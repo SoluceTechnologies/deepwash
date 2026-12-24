@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::time::SystemTime;
 
 use bollard::models::{ContainerInspectResponse, ContainerSummary, EndpointSettings};
 
@@ -34,6 +35,7 @@ pub fn describe_listed(
         image: keep_filled(container.image),
         image_id: keep_image_identifier(container.image_id),
         state: state.map_or(ContainerState::Unknown, |state| read_state(state.as_ref())),
+        started_at: None,
         finished_at: None,
         writable_bytes: Size::Unknown,
         volumes: UsedNames::nothing_known(),
@@ -58,8 +60,8 @@ impl Described {
         let found = answer.state.unwrap_or_default();
         let state = found.status.as_ref();
         let state = state.map_or(ContainerState::Unknown, |state| read_state(state.as_ref()));
-        let finished_at = found.finished_at;
-        info.finished_at = finished_at.and_then(|date| read_date(&date).ok().flatten());
+        info.started_at = read_known_date(found.started_at);
+        info.finished_at = read_known_date(found.finished_at);
         info.writable_bytes = read_size(answer.size_rw);
         if let Some(name) = keep_filled(answer.name) {
             info.name = remove_slash(&name);
@@ -86,8 +88,14 @@ impl Described {
     fn add_state(&mut self, state: ContainerState) {
         let info = &mut self.info;
         info.state = info.state.choose_the_one_that_protects(state);
-        info.finished_at = info.finished_at.filter(|_| info.state.has_ended());
+        if !info.state.has_ended() {
+            (info.started_at, info.finished_at) = (None, None);
+        }
     }
+}
+
+fn read_known_date(written: Option<String>) -> Option<SystemTime> {
+    read_date(&written?).ok().flatten()
 }
 
 fn read_own_image(uses: &mut ContainerUses, id: Option<String>) {

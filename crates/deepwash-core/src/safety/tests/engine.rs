@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::fixtures::{TemporaryHome, describe_engine_object};
+use super::fixtures::{SHOWN_RUN, TemporaryHome, describe_engine_object};
 use super::guards::ObjectingGuard;
 use super::sandbox::open_gate_inside;
 use crate::model::{DockerKind, Item, State, Tool};
@@ -11,7 +11,9 @@ fn only_a_stopped_container_is_cleared() {
     let home = TemporaryHome::new();
     let gate = home.open_gate();
     let container = describe_engine_object(DockerKind::Container);
-    let cleared = gate.check_engine(&container, &LiveState::Stopped).unwrap();
+    let cleared = gate
+        .check_engine(&container, &LiveState::Stopped(SHOWN_RUN))
+        .unwrap();
     assert_eq!(cleared.target(), &container.target);
     assert!(matches!(
         gate.check_engine(&container, &LiveState::Running),
@@ -43,7 +45,7 @@ fn other_objects_have_no_running_state() {
             gate.check_engine(&item, &LiveState::Gone),
             Err(Refusal::EngineObjectGone { .. })
         ));
-        for state in [LiveState::Stopped, LiveState::Running] {
+        for state in [LiveState::Stopped(SHOWN_RUN), LiveState::Running] {
             assert!(matches!(
                 gate.check_engine(&item, &state),
                 Err(Refusal::UnexpectedState { .. })
@@ -61,7 +63,7 @@ fn a_container_that_is_not_available_is_refused() {
     };
     assert!(matches!(
         home.open_gate()
-            .check_engine(&container, &LiveState::Stopped),
+            .check_engine(&container, &LiveState::Stopped(SHOWN_RUN)),
         Err(Refusal::NotAvailable { .. })
     ));
 }

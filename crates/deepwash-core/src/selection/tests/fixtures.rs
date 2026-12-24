@@ -20,6 +20,7 @@ pub fn build_item(id: &str) -> Item {
             refs: BTreeSet::new(),
             created: None,
             cache_limit: None,
+            consent: None,
         },
         size: Size::Exact(1),
         risk: Risk::Safe,

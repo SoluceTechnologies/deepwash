@@ -108,6 +108,25 @@ fn a_date_that_says_never_or_nothing_is_none() {
 }
 
 #[test]
+fn the_last_start_is_read_like_the_exit() {
+    for (state, started, expected) in [
+        (
+            "exited",
+            "2024-03-01T10:20:30Z",
+            Some(at_second(EXIT_SECOND)),
+        ),
+        ("exited", "0001-01-01T00:00:00Z", None),
+        ("running", "2024-03-01T10:20:30Z", None),
+    ] {
+        let mut inspected = describe_inspected(state, EXIT_DATE, None);
+        inspected["State"]["StartedAt"] = json!(started);
+        let listed = describe_listed("one", "exited");
+        let (container, _) = read_one(&listed, Reply::Json(200, inspected));
+        assert_eq!(container.started_at, expected, "{state} {started}");
+    }
+}
+
+#[test]
 fn a_container_that_restarted_since_the_list_is_running() {
     let container = read_inspected("running", EXIT_DATE, None);
     assert_eq!(container.state, ContainerState::Running);

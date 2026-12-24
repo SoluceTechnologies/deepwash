@@ -7,13 +7,14 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 33;
+const VARIANTS: usize = 36;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
     match refusal {
         Refusal::Gone { .. }
         | Refusal::EngineObjectGone { .. }
+        | Refusal::BeingRemoved { .. }
         | Refusal::NotAvailable { .. }
         | Refusal::Guard { .. } => NOTHING_TO_DO,
         Refusal::WrongTarget { .. } | Refusal::NoGuard { .. } => "please report it",
@@ -29,6 +30,7 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         | Refusal::NotAFolder { .. }
         | Refusal::EngineObjectReplaced { .. }
         | Refusal::UnexpectedState { .. }
+        | Refusal::RanSinceTheScan { .. }
         | Refusal::CacheAgeUnknown { .. } => "Scan again",
         Refusal::OtherFilesystemInside { .. } => {
             "Remove it with the program that made it, then scan again"
@@ -37,7 +39,9 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
             overlap: Overlap::Holds,
             ..
         } => "Choose folders inside it instead",
-        Refusal::Protected { .. } => "If it must go, remove it yourself",
+        Refusal::Protected { .. } | Refusal::LastRunUnknown { .. } => {
+            "If it must go, remove it yourself"
+        }
         Refusal::NoTrash { .. } => "Remove it yourself",
         Refusal::UnknownMounts { .. } => "Try again",
         Refusal::NoMountProtection { .. } => "allow the 'openat2' call if it runs in a container",
@@ -155,6 +159,9 @@ fn list_refusals_about_a_label() -> Vec<Refusal> {
             sandbox: "/sandbox".into(),
         },
         Refusal::Running { label: label() },
+        Refusal::RanSinceTheScan { label: label() },
+        Refusal::LastRunUnknown { label: label() },
+        Refusal::BeingRemoved { label: label() },
         Refusal::EngineObjectGone { label: label() },
         Refusal::EngineObjectReplaced { label: label() },
         Refusal::UnexpectedState { label: label() },

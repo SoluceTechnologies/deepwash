@@ -17,6 +17,14 @@ impl Size {
     }
 
     #[must_use]
+    pub fn as_estimate(self) -> Self {
+        match self {
+            Self::Exact(bytes) => Self::Estimated(bytes),
+            other => other,
+        }
+    }
+
+    #[must_use]
     pub fn leave_out(self, bytes: u64) -> Self {
         match self {
             Self::Exact(whole) => Self::Exact(whole.saturating_sub(bytes)),

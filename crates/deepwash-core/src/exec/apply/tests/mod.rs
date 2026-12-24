@@ -3,6 +3,7 @@ mod bind_mounts;
 mod blockers;
 mod cancelling;
 mod choice;
+mod consent;
 mod container_plan;
 mod deep;
 mod engine;

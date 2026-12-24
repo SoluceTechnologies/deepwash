@@ -108,6 +108,7 @@ pub(super) fn make_image_item(id: &str) -> Item {
             refs: ["app:latest".to_string()].into(),
             created: None,
             cache_limit: None,
+            consent: None,
         },
     );
     item.tool = Tool::Docker;
