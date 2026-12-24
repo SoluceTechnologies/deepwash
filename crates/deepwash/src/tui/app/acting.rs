@@ -5,6 +5,7 @@ use ratatui::crossterm::event::KeyEvent;
 use super::keys::{Action, read_key};
 use super::{App, Notice, OverlayKind};
 use crate::tui::message::{Effect, Stage};
+use crate::tui::text;
 
 impl App {
     pub(super) fn is_typing(&self) -> bool {
@@ -18,7 +19,9 @@ impl App {
         let Some(action) = read_key(key, self.is_typing()) else {
             return Vec::new();
         };
-        if action != Action::Interrupt && self.pace.is_deaf(self.now) {
+        let may_be_left_out = action != Action::Interrupt && !self.is_removing();
+        if may_be_left_out && self.pace.is_deaf(self.now) {
+            self.tell(text::KEY_LEFT_OUT.into());
             return Vec::new();
         }
         self.pace.note_press(read_at);

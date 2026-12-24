@@ -148,3 +148,18 @@ fn a_slow_engine_is_named_as_what_is_awaited() {
     assert!(screen.contains("still removing shop-web-1"), "{screen}");
     assert!(screen.contains("30 minutes"), "{screen}");
 }
+
+#[test]
+fn a_removal_can_be_stopped_on_a_machine_that_stands_still_again_and_again() {
+    for code in [KeyCode::Esc, KeyCode::Char('q')] {
+        let mut person = Person::see_folders();
+        confirm(&mut person);
+        person.stand_still(Duration::from_millis(600));
+        let effects = person.press_now(code);
+        assert!(matches!(effects[..], [Effect::CancelApply]), "{effects:?}");
+        person.stand_still(Duration::from_millis(600));
+        assert!(person.press_now(code).is_empty());
+        person.stand_still(Duration::from_millis(600));
+        assert!(matches!(person.interrupt()[..], [Effect::LeaveAtOnce]));
+    }
+}

@@ -15,6 +15,8 @@ pub const NOTHING_IS_TICKED: &str =
 pub const NO_KEEP_LIST_FOR_OBJECTS: &str = "The keep list holds folders only, not containers, images or volumes. Leave the item unticked, or start with 'deepwash docker --exclude IDENTIFIER'.";
 pub const TOO_FAST: &str =
     "That key came too soon to count, or was held down. Read this page, then press it again.";
+pub const KEY_LEFT_OUT: &str =
+    "Deepwash stood still for a moment, so that key did not count. Press it again.";
 pub const ENTER_DOES_NOT_COUNT: &str = "Enter does not count here, because something ticked may exist nowhere else. Press y to remove, Esc to go back.";
 pub const SCANNING: &str = "Looking for what can be removed";
 pub const ABOUT_THE_OVERVIEW: &str = "what each tool could free";

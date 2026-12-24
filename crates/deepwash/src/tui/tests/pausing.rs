@@ -95,3 +95,17 @@ fn a_page_seen_again_starts_its_second_again() {
     enlarged.wait(Duration::from_millis(400));
     assert!(enlarged.press_now(KeyCode::Char('y')).is_empty());
 }
+
+#[test]
+fn keys_that_are_left_out_are_mentioned() {
+    let mut list = Person::see_folders();
+    let mut review = Person::see_folders();
+    review.press(KeyCode::Enter);
+    for person in [&mut list, &mut review, &mut reach_the_question()] {
+        person.stand_still(A_STOP);
+        assert!(person.press_now(KeyCode::Enter).is_empty());
+        assert!(person.look().contains("stood still"), "{}", person.look());
+        person.press(KeyCode::Down);
+        assert!(!person.look().contains("stood still"));
+    }
+}
