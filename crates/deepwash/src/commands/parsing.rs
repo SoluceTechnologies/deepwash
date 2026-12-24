@@ -1,0 +1,51 @@
+use std::ffi::OsString;
+
+use clap::error::ErrorKind;
+use clap::{ColorChoice, CommandFactory, FromArgMatches};
+use deepwash_core::sanitize::clean_text;
+
+use crate::cli::Cli;
+use crate::console::Console;
+use crate::exit::{Exit, Failure};
+use crate::out::json::Document;
+
+pub fn parse(arguments: &[OsString], colours: ColorChoice) -> Result<Cli, clap::Error> {
+    let program = [OsString::from("deepwash")];
+    Cli::command()
+        .color(colours)
+        .try_get_matches_from(program.iter().chain(arguments))
+        .and_then(|matches| Cli::from_arg_matches(&matches))
+}
+
+pub fn make_error_safe_to_show(
+    arguments: &[OsString],
+    colours: ColorChoice,
+    error: &clap::Error,
+) -> Result<clap::Error, Failure> {
+    let clean = arguments.iter().map(|argument| clean_text(argument).into());
+    let clean: Vec<OsString> = clean.collect();
+    parse(&clean, colours).err().ok_or_else(|| {
+        let text = error.render().to_string();
+        let first_line = text.lines().next().unwrap_or_default();
+        let message = first_line.trim_start_matches("error: ");
+        Failure::usage(format!(
+            "{message}. Run 'deepwash --help' to see what exists"
+        ))
+    })
+}
+
+pub fn explain_parsing(console: &mut Console, command: Option<&str>, error: &clap::Error) -> Exit {
+    let _ = error.print();
+    if matches!(
+        error.kind(),
+        ErrorKind::DisplayHelp | ErrorKind::DisplayVersion
+    ) {
+        return Exit::Success;
+    }
+    if !console.writes_json {
+        return Exit::BadUsage;
+    }
+    let failure = Failure::usage(error.render());
+    let document = Document::of_failure(command, true, &failure);
+    console.deliver_document(&document, Exit::BadUsage)
+}

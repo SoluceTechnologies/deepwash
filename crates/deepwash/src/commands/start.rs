@@ -2,13 +2,13 @@ use std::env;
 use std::ffi::OsString;
 use std::io::{self, IsTerminal};
 
-use clap::error::ErrorKind;
-use clap::{ColorChoice, CommandFactory, FromArgMatches};
+use clap::{ColorChoice, CommandFactory};
 use deepwash_core::platform::forget_typed_input;
 
 use super::completion::print_completion;
 use super::config::show_config;
 use super::history::show_history;
+use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
 use crate::cli::{
     Cli, Command, explain_misplaced_option, find_command, find_conflict, has_option, legacy_hint,
@@ -58,14 +58,14 @@ pub fn start(arguments: &[OsString]) -> Exit {
     } else {
         ColorChoice::Auto
     };
-    let program = [OsString::from("deepwash")];
-    let parsed = Cli::command()
-        .color(colours)
-        .try_get_matches_from(program.iter().chain(arguments))
-        .and_then(|matches| Cli::from_arg_matches(&matches));
-    let cli = match parsed {
+    let cli = match parse(arguments, colours) {
         Ok(cli) => cli,
-        Err(error) => return explain_parsing(&mut console, command, &error),
+        Err(error) => {
+            return match make_error_safe_to_show(arguments, colours, &error) {
+                Ok(error) => explain_parsing(&mut console, command, &error),
+                Err(failure) => fail(&mut console, command, true, &failure),
+            };
+        }
     };
     if let Some(conflict) = find_conflict(&cli) {
         let failure = Failure::usage(conflict);
@@ -100,22 +100,6 @@ fn fail(console: &mut Console, command: Option<&str>, dry_run: bool, failure: &F
     }
     let document = Document::of_failure(command, dry_run, failure);
     console.deliver_document(&document, failure.exit)
-}
-
-fn explain_parsing(console: &mut Console, command: Option<&str>, error: &clap::Error) -> Exit {
-    let _ = error.print();
-    if matches!(
-        error.kind(),
-        ErrorKind::DisplayHelp | ErrorKind::DisplayVersion
-    ) {
-        return Exit::Success;
-    }
-    if !console.writes_json {
-        return Exit::BadUsage;
-    }
-    let failure = Failure::usage(error.render());
-    let document = Document::of_failure(command, true, &failure);
-    console.deliver_document(&document, Exit::BadUsage)
 }
 
 fn read_colour_clues(is_refused_by_option: bool) -> ColourClues {

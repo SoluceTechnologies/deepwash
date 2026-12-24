@@ -1,6 +1,7 @@
 mod completion;
 mod config;
 mod history;
+mod parsing;
 mod purge;
 mod rights;
 mod start;
