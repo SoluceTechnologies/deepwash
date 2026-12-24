@@ -9,5 +9,6 @@ mod removal;
 mod support;
 #[cfg(target_os = "linux")]
 mod terminal;
+mod uncertain;
 #[cfg(unix)]
 mod waiting;

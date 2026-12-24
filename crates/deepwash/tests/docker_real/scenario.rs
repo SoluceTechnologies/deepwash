@@ -36,6 +36,8 @@ fn preview(engine: &Engine, deepwash: &Deepwash, workshop: &Workshop) {
     let before = engine.list_everything();
     let listed = deepwash.list(&["--stopped-older-than", "0"]);
     assert_eq!(engine.list_everything(), before);
+    let notes = listed.document["notes"].to_string();
+    assert!(!notes.contains("does not say its time"), "{notes}");
     assert!(listed.is_ticked("container", "stopped"));
     assert!(!listed.is_ticked("container", "running"));
     let is_expected = knows_unused_images(engine);
