@@ -1,4 +1,4 @@
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
 
@@ -8,7 +8,7 @@ use crate::model::{CancelToken, Plan, Selection};
 use crate::providers::docker::Engine;
 use crate::providers::docker::plan::{DockerOpts, build};
 use crate::providers::docker::tests::fake_engine::{FakeEngine, Reply};
-use crate::providers::docker::tests::fixtures::connect_without_patience_for_removals;
+use crate::providers::docker::tests::fixtures::{connect, connect_with_limit_for_removals};
 
 const STARTED: &str = "2024-03-01T10:00:00Z";
 const FINISHED: &str = "2024-03-01T10:20:30Z";
@@ -24,7 +24,7 @@ pub struct Connected {
 impl Connected {
     pub fn new() -> Self {
         let server = FakeEngine::start("1.57");
-        let engine = connect_without_patience_for_removals(&server);
+        let engine = connect(&server).unwrap();
         let mut connected = Self {
             server,
             engine,
@@ -33,6 +33,10 @@ impl Connected {
         };
         connected.fill();
         connected
+    }
+
+    pub fn stop_waiting_for_removals_after(&mut self, limit: Duration) {
+        self.engine = connect_with_limit_for_removals(&self.server, limit);
     }
 
     fn fill(&mut self) {

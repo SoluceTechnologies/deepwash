@@ -3,8 +3,10 @@ use std::collections::HashMap;
 use super::fake_engine::{FakeEngine, describe_object, list_objects};
 use super::fixtures::Workshop;
 use crate::exec::EngineError;
+use crate::exec::apply::live_states::LiveStates;
 use crate::journal::Outcome;
 use crate::model::{DockerKind, InUse, Item, Target};
+use crate::safety::LiveState;
 
 const USED_OBJECTS: [DockerKind; 3] = [DockerKind::Image, DockerKind::Network, DockerKind::Volume];
 
@@ -135,4 +137,13 @@ fn an_object_whose_container_stayed_does_not_even_ask_for_the_uses() {
     let applied = workshop.apply_with_engine(&engine);
     applied.explain_skip("data");
     assert_eq!(engine.list_calls(), ["state web"]);
+}
+
+#[test]
+fn a_use_that_was_never_asked_is_not_taken_for_a_free_object() {
+    for kind in USED_OBJECTS {
+        let target = describe_object(kind, "sha256:1", &[]).target;
+        let live = LiveStates::default().read(&FakeEngine::default(), &target);
+        assert_eq!(live, Ok(LiveState::Unclear), "{kind:?}");
+    }
 }

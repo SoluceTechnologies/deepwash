@@ -160,10 +160,10 @@ pub fn connect(server: &FakeEngine) -> Result<Engine, EngineError> {
     connect_with(server, allow_long_answers())
 }
 
-pub fn connect_without_patience_for_removals(server: &FakeEngine) -> Engine {
+pub fn connect_with_limit_for_removals(server: &FakeEngine, limit: Duration) -> Engine {
     let limits = TimeLimits {
-        removal: SHORT,
-        cache_removal: SHORT,
+        removal: limit,
+        cache_removal: limit,
         ..allow_long_answers()
     };
     connect_with(server, limits).unwrap()

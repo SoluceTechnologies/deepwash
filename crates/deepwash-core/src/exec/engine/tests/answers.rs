@@ -1,12 +1,20 @@
 use super::fixtures::{list_removals, refuse_with, start_connected};
 use crate::exec::EngineError;
+use crate::providers::docker::Engine;
 use crate::providers::docker::tests::fake_engine::{FakeEngine, Reply};
-use crate::providers::docker::tests::fixtures::connect_without_patience_for_removals;
+use crate::providers::docker::tests::fixtures::{SHORT, connect, connect_with_limit_for_removals};
+
+fn connect_for(server: &FakeEngine, reply: &Reply) -> Engine {
+    match reply {
+        Reply::Never | Reply::StopsAfterHeaders => connect_with_limit_for_removals(server, SHORT),
+        _ => connect(server).unwrap(),
+    }
+}
 
 fn list_failures(reply: &Reply) -> Vec<(&'static str, EngineError)> {
     let list_one = |removal: super::fixtures::Removal| {
         let server = FakeEngine::start("1.57");
-        let engine = connect_without_patience_for_removals(&server);
+        let engine = connect_for(&server, reply);
         server.reply(removal.route, reply.clone());
         (removal.route, (removal.run)(&engine).unwrap_err())
     };
@@ -65,7 +73,7 @@ fn a_removal_without_an_answer_is_reported_as_not_known() {
 fn a_removal_is_never_sent_twice() {
     for removal in list_removals() {
         let server = FakeEngine::start("1.57");
-        let engine = connect_without_patience_for_removals(&server);
+        let engine = connect(&server).unwrap();
         server.reply(removal.route, Reply::HangsUp);
         assert!((removal.run)(&engine).is_err());
         assert_eq!(server.list_changes().len(), 1, "{}", removal.route);
@@ -84,7 +92,7 @@ fn an_answer_that_breaks_off_leaves_an_image_and_the_cache_unknown() {
                 continue;
             }
             let server = FakeEngine::start("1.57");
-            let engine = connect_without_patience_for_removals(&server);
+            let engine = connect_for(&server, &reply);
             server.reply(removal.route, reply.clone());
             let error = (removal.run)(&engine).unwrap_err();
             let is_unknown = matches!(error, EngineError::OutcomeUnknown { .. });

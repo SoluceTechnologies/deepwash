@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use serde_json::json;
 
 use super::connected_fixtures::Connected;
@@ -99,8 +101,26 @@ fn partial_failure_reports_exact_counts() {
 }
 
 #[test]
+fn an_object_that_vanishes_right_before_its_removal_is_skipped() {
+    let mut connected = Connected::new();
+    connected.scan(false);
+    for (object, route) in [
+        ("container:web", "DELETE /containers/web"),
+        ("image:sha256:old", "DELETE /images/sha256:old"),
+        ("network:shop", "DELETE /networks/shop"),
+        ("volume:data", "DELETE /volumes/data"),
+    ] {
+        connected.server.reply(route, refuse_with(404));
+        let applied = connected.remove(&[object]);
+        let reason = applied.explain_skip(&connected.identify(object));
+        assert!(reason.contains("no longer exists"), "{reason}");
+    }
+}
+
+#[test]
 fn an_answer_that_never_comes_is_not_known_and_the_next_item_still_goes() {
     let mut connected = Connected::new();
+    connected.stop_waiting_for_removals_after(Duration::from_secs(2));
     connected.scan(false);
     connected.server.reply("DELETE /volumes/data", Reply::Never);
     let applied = connected.remove(&["volume:data", "volume:logs"]);
