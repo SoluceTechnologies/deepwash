@@ -1,12 +1,13 @@
-use deepwash_core::exec::Report;
+use std::sync::mpsc;
+
+use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::{Journal, Outcome};
 use deepwash_core::model::{Item, Plan, Selection, Size, Target};
 use deepwash_core::providers::docker::Engine;
 
+use super::Findings;
 use super::removal::{Done, Removal};
-use super::{Findings, ItemResult};
 use crate::exit::Failure;
-use crate::out::text::describe_result;
 
 pub fn remove_from_engines(
     removal: &mut Removal,
@@ -54,23 +55,21 @@ fn keep_objects_of(plan: &Plan, address: &str) -> Plan {
     }
 }
 
-impl Removal<'_, '_, '_> {
+impl Removal<'_, '_> {
     fn leave_alone(&mut self, plan: &Plan, selection: &Selection, reason: &str) -> Done {
-        let mut done = Done::default();
+        let (sender, events) = mpsc::channel();
+        let mut report = Report::default();
         for item in plan.items.iter().filter(|item| selection.holds(item)) {
-            let result = ItemResult {
+            report.failed += 1;
+            let _ = sender.send(ApplyEvent::Finished {
+                id: item.id.clone(),
                 outcome: Outcome::Failed(reason.into()),
                 freed: Size::Exact(0),
-            };
-            if !self.console.writes_json {
-                let painter = self.console.painter;
-                let text = describe_result(&item.id, Some(&item.label), &result, painter);
-                let _ = self.console.show(&text);
-            }
-            done.report.failed += 1;
-            done.results.insert(item.id.clone(), result);
+            });
         }
-        done
+        drop(sender);
+        let results = self.observer.follow_removal(plan, self.cancel, &events);
+        Done { report, results }
     }
 }
 

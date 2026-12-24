@@ -1,7 +1,7 @@
 use std::env::consts::OS;
 
 use deepwash_core::config::Config;
-use deepwash_core::model::{CancelToken, Filters};
+use deepwash_core::model::CancelToken;
 use deepwash_core::platform::{is_elevated_by_sudo, is_root_user};
 use deepwash_core::providers::docker::plan::DockerOpts;
 use deepwash_core::providers::docker::{
@@ -23,12 +23,25 @@ pub fn docker(
     cancel: &CancelToken,
     console: &mut Console,
 ) -> Result<Exit, Failure> {
+    let endpoints = find_engines(arguments)?;
+    clean_engines(endpoints, arguments, global, cancel, console)
+}
+
+fn find_engines(arguments: &DockerArgs) -> Result<Vec<Endpoint>, Failure> {
     let request = EndpointRequest {
         context: arguments.context.clone(),
         host: arguments.host.clone(),
     };
-    let endpoints = resolve(&request, &DockerEnv::from_env()).map_err(|error| explain(&error))?;
-    clean_engines(endpoints, arguments, global, cancel, console)
+    resolve(&request, &DockerEnv::from_env()).map_err(|error| explain(&error))
+}
+
+fn open_session() -> Result<Session, Failure> {
+    let mut session = Session::open()?;
+    if !is_elevated_by_sudo() {
+        let warning = warn_about_administrator(is_root_user());
+        session.loaded.warnings.extend(warning.map(str::to_string));
+    }
+    Ok(session)
 }
 
 pub fn clean_engines(
@@ -40,11 +53,7 @@ pub fn clean_engines(
 ) -> Result<Exit, Failure> {
     let can_ask = console.read_answer.is_some();
     let agreement = choose_agreement(&endpoints, arguments, global, can_ask)?;
-    let mut session = Session::open()?;
-    if !is_elevated_by_sudo() {
-        let warning = warn_about_administrator(is_root_user());
-        session.loaded.warnings.extend(warning.map(str::to_string));
-    }
+    let session = open_session()?;
     let options = read_options(arguments, &session.loaded.config);
     let job = Job {
         command: "docker",
@@ -52,10 +61,7 @@ pub fn clean_engines(
         agreement,
         cancel,
         choice: &arguments.choice,
-        filters: Filters {
-            min_size: arguments.choice.min_size,
-            older_than: arguments.choice.older_than,
-        },
+        filters: arguments.choice.read_filters(),
     };
     Ok(run_headless(&job, &session, global, console))
 }

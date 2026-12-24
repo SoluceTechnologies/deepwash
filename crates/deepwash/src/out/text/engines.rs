@@ -3,7 +3,10 @@ use deepwash_core::sanitize::{clean_text, escape_text};
 
 use super::Painter;
 use super::painter::Colour;
-use super::plan::{LEGEND, NOTHING_FOUND, describe_mark, describe_notes, describe_totals, explain};
+use super::plan::{
+    LEGEND, NOTHING_FOUND, advise_to_choose, describe_mark, describe_notes, describe_totals,
+    explain,
+};
 use crate::out::words::{find_width, say_size};
 use crate::run::{EngineSummary, Findings, find_kind, is_at};
 
@@ -30,6 +33,7 @@ pub fn describe_engines(findings: &Findings, painter: Painter) -> String {
     }
     text.push('\n');
     text.push_str(&describe_totals(findings, painter));
+    text.push_str(advise_to_choose(findings));
     text.push_str(&describe_notes(findings));
     text
 }
@@ -92,7 +96,7 @@ impl Table<'_> {
     }
 }
 
-fn say_size_of(item: &Item) -> String {
+pub fn say_size_of(item: &Item) -> String {
     let is_network = find_kind(item) == Some(DockerKind::Network);
     if is_network && item.size == Size::Exact(0) {
         String::new()
@@ -102,6 +106,11 @@ fn say_size_of(item: &Item) -> String {
 }
 
 fn describe_facts(item: &Item) -> Option<String> {
+    let facts = list_facts(item);
+    (!facts.is_empty()).then(|| facts.join("; "))
+}
+
+pub fn list_facts(item: &Item) -> Vec<String> {
     let is_shown = |name: &str| name != NOT_TICKED && name != NAME;
     let details = item.details.iter().filter(|(name, _)| is_shown(name));
     let mut facts: Vec<String> = details
@@ -111,5 +120,5 @@ fn describe_facts(item: &Item) -> Option<String> {
     if has(STATE) && !has(COMPOSE_PROJECT) {
         facts.push(format!("{COMPOSE_PROJECT}: none"));
     }
-    (!facts.is_empty()).then(|| facts.join("; "))
+    facts
 }

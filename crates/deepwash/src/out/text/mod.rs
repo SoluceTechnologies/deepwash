@@ -1,6 +1,7 @@
 mod config;
 mod engines;
 mod history;
+mod mark;
 mod painter;
 mod plan;
 mod removal;

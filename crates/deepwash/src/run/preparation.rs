@@ -1,49 +1,72 @@
 use std::sync::mpsc;
+use std::thread;
 
 use deepwash_core::model::{CancelToken, Plan, Provider, ProviderError};
 use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::mark_refused_items;
 
-use super::choice::choose;
+use super::choice::{choose, note_what_stays};
 use super::engines::EngineScan;
 use super::order::put_biggest_projects_first;
-use super::{Findings, Job, Work};
+use super::{Findings, Job, Observer, Work};
 use crate::cli::Global;
-use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::session::Session;
 
+const RECORDER_THREAD: &str = "deepwash-recorder";
+
 pub fn scan(
-    job: &Job,
+    work: &Work,
     may_remove: bool,
-    console: &mut Console,
+    cancel: &CancelToken,
+    observer: &mut dyn Observer,
     findings: &mut Findings,
 ) -> Result<Vec<Engine>, Failure> {
-    match &job.work {
+    match work {
         Work::Folders { provider, .. } => {
-            findings.plan = scan_folders(*provider, job.cancel)?;
+            findings.plan = scan_folders(*provider, cancel, observer)?;
             Ok(Vec::new())
         }
         Work::Engines(search) => EngineScan {
             search,
             may_remove,
-            cancel: job.cancel,
-            console,
+            cancel,
+            observer,
             findings,
         }
         .run(),
     }
 }
 
-fn scan_folders(provider: &dyn Provider, cancel: &CancelToken) -> Result<Plan, Failure> {
+fn scan_folders(
+    provider: &dyn Provider,
+    cancel: &CancelToken,
+    observer: &mut dyn Observer,
+) -> Result<Plan, Failure> {
     let (sender, events) = mpsc::channel();
-    let outcome = provider.scan(cancel, &sender);
-    drop(sender);
-    outcome.map_err(explain)?;
-    let mut plan = Plan::default();
-    for event in events {
-        plan.record(event);
-    }
+    let record = move || {
+        let mut plan = Plan::default();
+        for event in events {
+            observer.note_found(&event);
+            plan.record(event);
+        }
+        plan
+    };
+    let mut plan = thread::scope(|scope| {
+        let recorder = thread::Builder::new()
+            .name(RECORDER_THREAD.into())
+            .spawn_scoped(scope, record)
+            .map_err(|error| {
+                let message = format!("a thread could not be started: {error}. Try again");
+                Failure::new(Exit::SomeFailed, message)
+            })?;
+        let outcome = provider.scan(cancel, &sender);
+        drop(sender);
+        let plan = recorder
+            .join()
+            .map_err(|_| Failure::new(Exit::SomeFailed, "the list could not be made. Try again"))?;
+        outcome.map(|()| plan).map_err(explain)
+    })?;
     put_biggest_projects_first(&mut plan.items);
     Ok(plan)
 }
@@ -66,7 +89,9 @@ pub fn prepare(
         Work::Folders { .. } => false,
         Work::Engines(search) => search.options.all,
     };
-    choose(findings, job.choice, job.filters, takes_everything)
+    choose(findings, job.choice, job.filters, takes_everything)?;
+    note_what_stays(findings);
+    Ok(())
 }
 
 fn explain(error: ProviderError) -> Failure {

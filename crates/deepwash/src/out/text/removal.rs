@@ -16,11 +16,11 @@ pub fn describe_result(
     result: &ItemResult,
     painter: Painter,
 ) -> String {
-    let (word, colour, reason) = match &result.outcome {
-        Outcome::Removed => ("removed", Colour::Green, None),
-        Outcome::Trashed => ("moved to the trash", Colour::Green, None),
-        Outcome::Skipped(reason) => ("skipped", Colour::Yellow, Some(reason)),
-        Outcome::Failed(reason) => ("failed", Colour::Red, Some(reason)),
+    let (word, reason) = name_outcome(&result.outcome);
+    let colour = match &result.outcome {
+        Outcome::Removed | Outcome::Trashed => Colour::Green,
+        Outcome::Skipped(_) => Colour::Yellow,
+        Outcome::Failed(_) => Colour::Red,
     };
     let word = painter.paint(colour, &format!("{word:<7}"));
     let name = clean_text(label.unwrap_or(id).as_ref());
@@ -29,10 +29,19 @@ pub fn describe_result(
         Some(_) => format!("{word}  {name}\n"),
     };
     let id = label.map(|_| id);
-    for line in id.into_iter().chain(reason.map(String::as_str)) {
+    for line in id.into_iter().chain(reason) {
         text.push_str(&format!("{INDENT}{}\n", clean_text(line.as_ref())));
     }
     text
+}
+
+pub fn name_outcome(outcome: &Outcome) -> (&'static str, Option<&str>) {
+    match outcome {
+        Outcome::Removed => ("removed", None),
+        Outcome::Trashed => ("moved to the trash", None),
+        Outcome::Skipped(reason) => ("skipped", Some(reason)),
+        Outcome::Failed(reason) => ("failed", Some(reason)),
+    }
 }
 
 pub fn describe_report(report: &Report) -> String {

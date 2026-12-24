@@ -6,6 +6,7 @@ use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
 use super::engines::describe_engines;
+use super::mark::Mark;
 use super::painter::Colour;
 use super::stakes::describe_stakes;
 use crate::out::words::{find_width, say_age, say_count, say_size};
@@ -13,7 +14,7 @@ use crate::run::{Age, Findings};
 
 const INDENT_OF_REASONS: &str = "        ";
 pub(super) const LEGEND: &str = "[x] ticked   [ ] not ticked   [-] not available\n";
-pub(super) const NOTHING_FOUND: &str = "Nothing that can be removed was found.\n";
+pub const NOTHING_FOUND: &str = "Nothing that can be removed was found.\n";
 const KIND: &str = "Kind";
 
 pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
@@ -38,6 +39,7 @@ pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
     }
     text.push('\n');
     text.push_str(&describe_totals(findings, painter));
+    text.push_str(advise_to_choose(findings));
     text.push_str(&describe_notes(findings));
     text
 }
@@ -86,33 +88,38 @@ impl Table<'_> {
 }
 
 pub(super) fn describe_mark(item: &Item, findings: &Findings, painter: Painter) -> String {
-    let (mark, colour) = match item.state {
-        State::Protected(_) | State::Skipped(_) => ("[-]", Colour::Red),
-        State::Available if findings.selection.holds(item) => ("[x]", Colour::Green),
-        State::Available => ("[ ]", Colour::Yellow),
+    let mark = Mark::choose(item, findings.selection.holds(item));
+    let colour = match mark {
+        Mark::NotAvailable => Colour::Red,
+        Mark::Ticked => Colour::Green,
+        Mark::NotTicked => Colour::Yellow,
     };
-    painter.paint(colour, mark)
+    painter.paint(colour, mark.write())
 }
 
 pub(super) fn explain(item: &Item, findings: &Findings) -> Vec<String> {
-    if let State::Protected(reason) | State::Skipped(reason) = &item.state {
-        return vec![format!("not available: {reason}")];
-    }
     let is_ticked = findings.selection.holds(item);
-    let start = if is_ticked {
-        "ticked, although"
-    } else {
-        "not ticked:"
-    };
-    let reasons = item.list_reasons_not_ticked();
-    let mut reasons: Vec<String> = reasons.map(|reason| format!("{start} {reason}")).collect();
+    let mut reasons = explain_mark(item, is_ticked);
     if !is_ticked && reasons.is_empty() {
         reasons.push("not ticked: name it with --select to remove it".into());
     }
     reasons
 }
 
-pub(super) fn describe_totals(findings: &Findings, painter: Painter) -> String {
+pub fn explain_mark(item: &Item, is_ticked: bool) -> Vec<String> {
+    if let State::Protected(reason) | State::Skipped(reason) = &item.state {
+        return vec![format!("not available: {reason}")];
+    }
+    let start = if is_ticked {
+        "ticked, although"
+    } else {
+        "not ticked:"
+    };
+    let reasons = item.list_reasons_not_ticked();
+    reasons.map(|reason| format!("{start} {reason}")).collect()
+}
+
+pub fn describe_totals(findings: &Findings, painter: Painter) -> String {
     let (available, unavailable): (Vec<&Item>, Vec<&Item>) = findings
         .plan
         .items
@@ -135,15 +142,19 @@ pub(super) fn describe_totals(findings: &Findings, painter: Painter) -> String {
         text.push_str(&format!("Hidden by the filters: {count}{reasons}\n"));
     }
     text.push_str(&describe_stakes(findings, painter));
-    let can_choose = findings.engines.is_empty() || !ticked.is_empty() || !unticked.is_empty();
-    if can_choose && !findings.plan.items.is_empty() {
-        text.push_str(advise_to_choose(findings));
-    }
     text
 }
 
-fn advise_to_choose(findings: &Findings) -> &'static str {
-    if findings.takes_everything {
+pub(super) fn advise_to_choose(findings: &Findings) -> &'static str {
+    let mut items = findings.plan.items.iter();
+    let can_choose = if findings.engines.is_empty() {
+        !findings.plan.items.is_empty()
+    } else {
+        items.any(|item| item.state == State::Available)
+    };
+    if !can_choose {
+        ""
+    } else if findings.takes_everything {
         "To keep something, give the last line below it, its identifier, to --exclude.\n"
     } else if findings.engines.is_empty() {
         "To change what is ticked, give the full path of an item to --select or --exclude.\n"

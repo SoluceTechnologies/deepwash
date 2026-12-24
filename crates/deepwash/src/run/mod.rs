@@ -9,6 +9,7 @@ mod headless;
 mod journal;
 mod lock;
 mod names;
+mod observer;
 mod order;
 mod preparation;
 mod question;
@@ -24,6 +25,7 @@ pub use engine_summary::EngineSummary;
 pub use engines::EngineSearch;
 pub use findings::{Findings, ItemResult, RefusedChoice};
 pub use headless::{Job, Work, run_headless};
+pub use observer::Observer;
 pub use question::Agreement;
 pub use stakes::{Stakes, find_kind, is_at};
 

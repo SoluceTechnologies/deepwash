@@ -4,10 +4,9 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use deepwash_core::exec::ApplyEvent;
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::{CancelToken, Plan, Tool};
-use deepwash_core::sanitize::clean_text;
 
 use super::ItemResult;
-use super::waiting::PATIENCE;
+use super::waiting::{PATIENCE, say_what_is_awaited};
 use crate::console::Console;
 use crate::out::text::describe_result;
 
@@ -88,14 +87,9 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
         if self.labels.is_empty() {
             return;
         }
-        let message = match self.at_work.first() {
-            Some(id) => {
-                let label = self.labels.get(id.as_str()).copied().unwrap_or(id);
-                let label = clean_text(label.as_ref());
-                format!("Waiting for the engine: still removing {label}.\n")
-            }
-            None => "Waiting for the engine: asking again what the containers use.\n".into(),
-        };
-        self.console.tell(&message);
+        let at_work = self.at_work.first().map(String::as_str);
+        let label = at_work.map(|id| self.labels.get(id).copied().unwrap_or(id));
+        let message = say_what_is_awaited(label);
+        self.console.tell(&format!("{message}\n"));
     }
 }

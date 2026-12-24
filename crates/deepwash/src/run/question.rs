@@ -50,6 +50,15 @@ pub fn write_question(
     journal_problem: Option<&str>,
     painter: Painter,
 ) -> String {
+    let question = describe_question(findings, journal_problem, painter);
+    format!("{question} {}", agreement.ask())
+}
+
+pub fn describe_question(
+    findings: &Findings,
+    journal_problem: Option<&str>,
+    painter: Painter,
+) -> String {
     let ticked = findings.count_ticked();
     let size = say_size(findings.selection.total(&findings.plan));
     let mut question = String::new();
@@ -69,8 +78,7 @@ pub fn write_question(
     }
     question.push_str(&describe_stakes(findings, painter));
     let items = say_count(ticked, "item");
-    let ask = agreement.ask();
-    question.push_str(&format!("Remove {items} ({size}) for good? {ask}"));
+    question.push_str(&format!("Remove {items} ({size}) for good?"));
     question
 }
 

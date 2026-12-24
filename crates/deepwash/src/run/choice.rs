@@ -34,7 +34,6 @@ pub fn choose(
     if takes_everything {
         findings.refused_choices = tick_everything_else(plan, &mut selection);
         findings.selection = selection;
-        note_what_stays(findings, &excluded);
         return Ok(());
     }
     let (named, hidden): (Vec<String>, Vec<String>) = selected
@@ -49,7 +48,6 @@ pub fn choose(
         .chain(refused)
         .collect();
     findings.selection = selection;
-    note_what_stays(findings, &excluded);
     Ok(())
 }
 
@@ -91,13 +89,13 @@ fn refuse_hidden(id: String) -> RefusedChoice {
     RefusedChoice { id, reason }
 }
 
-fn note_what_stays(findings: &mut Findings, excluded: &HashSet<String>) {
+pub fn note_what_stays(findings: &mut Findings) {
     let mut reasons = findings.selection.explain_what_stays(&findings.plan);
     for item in &mut findings.plan.items {
         if let Some(reason) = reasons.remove(&item.id) {
             item.details.push((NOT_TICKED.into(), reason));
         }
-        if excluded.contains(&item.id) {
+        if findings.selection.excludes(item) {
             item.details.insert(0, (NOT_TICKED.into(), EXCLUDED.into()));
         }
     }

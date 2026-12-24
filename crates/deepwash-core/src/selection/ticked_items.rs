@@ -116,6 +116,10 @@ impl Selection {
         self.ticked_targets.get(&item.id) == Some(&item.target)
     }
 
+    pub fn excludes(&self, item: &Item) -> bool {
+        self.excluded_targets.contains_key(&item.id)
+    }
+
     pub(crate) fn iterate_ticked_ids(&self) -> impl Iterator<Item = &str> {
         self.ticked_targets.keys().map(String::as_str)
     }

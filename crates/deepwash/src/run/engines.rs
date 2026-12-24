@@ -8,8 +8,7 @@ use deepwash_core::providers::docker::{Endpoint, Engine, keep_distinct_engines};
 use super::advice::{explain_disk_file, explain_problem};
 use super::order::put_kinds_in_order;
 use super::waiting::tell_when_slow;
-use super::{EngineSummary, Findings};
-use crate::console::Console;
+use super::{EngineSummary, Findings, Observer};
 use crate::exit::{Exit, Failure};
 
 pub struct EngineSearch {
@@ -17,15 +16,15 @@ pub struct EngineSearch {
     pub options: DockerOpts,
 }
 
-pub struct EngineScan<'run, 'console> {
+pub struct EngineScan<'run> {
     pub search: &'run EngineSearch,
     pub may_remove: bool,
     pub cancel: &'run CancelToken,
-    pub console: &'run mut Console<'console>,
+    pub observer: &'run mut dyn Observer,
     pub findings: &'run mut Findings,
 }
 
-impl EngineScan<'_, '_> {
+impl EngineScan<'_> {
     pub fn run(mut self) -> Result<Vec<Engine>, Failure> {
         let mut connected = Vec::new();
         for endpoint in &self.search.endpoints {
@@ -50,9 +49,9 @@ impl EngineScan<'_, '_> {
     fn connect(&mut self, endpoint: &Endpoint) -> Result<Option<Engine>, Failure> {
         let summary = EngineSummary::from(endpoint);
         let asked = format!("asks the {}", summary.describe());
-        self.console.detail(&asked);
+        self.observer.note_detail(&asked);
         let waiting = format!("Waiting for the {} to answer.", summary.describe());
-        let answer = tell_when_slow(self.console, &waiting, || {
+        let answer = tell_when_slow(self.observer, &waiting, || {
             Engine::connect(endpoint, self.cancel)
         });
         match answer {
@@ -80,7 +79,7 @@ impl EngineScan<'_, '_> {
         let waiting = format!(
             "Waiting for the {name} to list what it holds. Measuring its volumes can take minutes."
         );
-        let answer = tell_when_slow(self.console, &waiting, || engine.snapshot(self.cancel));
+        let answer = tell_when_slow(self.observer, &waiting, || engine.snapshot(self.cancel));
         let snapshot = match answer {
             Ok(snapshot) => snapshot,
             Err(error) => {

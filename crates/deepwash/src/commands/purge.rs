@@ -4,6 +4,7 @@ use std::sync::Arc;
 use deepwash_core::model::{CancelToken, Filters};
 use deepwash_core::platform::{Mounts, is_elevated_by_sudo, is_root_user};
 use deepwash_core::providers::{ProjectGuard, Projects, default_roots};
+use deepwash_core::safety::Guard;
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::scan::Walker;
 
@@ -14,20 +15,42 @@ use crate::exit::{Exit, Failure};
 use crate::run::{Agreement, Job, Work, run_headless};
 use crate::session::Session;
 
+pub struct ProjectSearch {
+    pub provider: Projects,
+    pub guard: Arc<dyn Guard>,
+    pub filters: Filters,
+}
+
 pub fn purge(
     arguments: &PurgeArgs,
     global: &Global,
     cancel: &CancelToken,
     console: &mut Console,
 ) -> Result<Exit, Failure> {
+    let (session, search) = open_project_search(arguments, cancel)?;
+    for root in &search.provider.roots {
+        console.detail(&format!("scans {}", root.display()));
+    }
+    let job = Job {
+        command: "purge",
+        work: search.describe_work(),
+        agreement: Agreement::ask_unless(global.yes),
+        cancel,
+        choice: &arguments.choice,
+        filters: search.filters,
+    };
+    Ok(run_headless(&job, &session, global, console))
+}
+
+pub fn open_project_search(
+    arguments: &PurgeArgs,
+    cancel: &CancelToken,
+) -> Result<(Session, ProjectSearch), Failure> {
     refuse_sudo(is_elevated_by_sudo())?;
     let mut session = Session::open()?;
     let warning = warn_about_administrator(is_root_user());
     session.loaded.warnings.extend(warning.map(str::to_string));
     let roots = choose_roots(arguments, &mut session)?;
-    for root in &roots {
-        console.detail(&format!("scans {}", root.display()));
-    }
     let walker = start_walker(session.loaded.config.threads)?;
     let provider = Projects {
         roots,
@@ -36,29 +59,29 @@ pub fn purge(
         home: session.dirs.home.clone(),
         walker: Arc::clone(&walker),
     };
-    let filters = Filters {
-        min_size: arguments.choice.min_size,
-        older_than: arguments.choice.older_than,
-    };
-    let guard = ProjectGuard {
+    let filters = arguments.choice.read_filters();
+    let guard = Arc::new(ProjectGuard {
         extra_names: arguments.name.clone(),
         recent_days: session.loaded.config.recent_days,
         filters,
         walker,
         cancel: cancel.clone(),
-    };
-    let job = Job {
-        command: "purge",
-        work: Work::Folders {
-            provider: &provider,
-            guard: Arc::new(guard),
-        },
-        agreement: Agreement::ask_unless(global.yes),
-        cancel,
-        choice: &arguments.choice,
+    });
+    let search = ProjectSearch {
+        provider,
+        guard,
         filters,
     };
-    Ok(run_headless(&job, &session, global, console))
+    Ok((session, search))
+}
+
+impl ProjectSearch {
+    pub fn describe_work(&self) -> Work<'_> {
+        Work::Folders {
+            provider: &self.provider,
+            guard: Arc::clone(&self.guard),
+        }
+    }
 }
 
 fn choose_roots(arguments: &PurgeArgs, session: &mut Session) -> Result<Vec<PathBuf>, Failure> {

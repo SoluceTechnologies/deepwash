@@ -2,13 +2,15 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
 
-use crate::console::Console;
+use deepwash_core::sanitize::clean_text;
+
+use super::Observer;
 
 pub const PATIENCE: Duration = Duration::from_secs(2);
 const WATCHER_THREAD: &str = "deepwash-watcher";
 
 pub fn tell_when_slow<Answer>(
-    console: &mut Console,
+    observer: &mut dyn Observer,
     message: &str,
     work: impl FnOnce() -> Answer,
 ) -> Answer {
@@ -16,7 +18,7 @@ pub fn tell_when_slow<Answer>(
     thread::scope(|scope| {
         let watch = move || {
             if is_done.recv_timeout(PATIENCE) == Err(RecvTimeoutError::Timeout) {
-                console.tell(&format!("{message}\n"));
+                observer.note_waiting(message);
             }
         };
         let watcher = thread::Builder::new().name(WATCHER_THREAD.into());
@@ -25,4 +27,14 @@ pub fn tell_when_slow<Answer>(
         drop(is_working);
         answer
     })
+}
+
+pub fn say_what_is_awaited(label: Option<&str>) -> String {
+    match label {
+        Some(label) => {
+            let label = clean_text(label.as_ref());
+            format!("Waiting for the engine: still removing {label}.")
+        }
+        None => "Waiting for the engine: asking again what the containers use.".into(),
+    }
 }

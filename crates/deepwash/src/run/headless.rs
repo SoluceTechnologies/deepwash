@@ -143,9 +143,21 @@ fn remove_what_is_ticked(
         cancel: job.cancel,
         journal: &mut opened.journal,
         goes_on_without_journal: global.no_journal,
-        console,
+        observer: console,
     };
-    remove(job, findings, &engines, removal)
+    let done = remove(&job.work, findings, &engines, removal)?;
+    if let Some(reason) = &done.report.journal_turned_off {
+        let warning = say_history_is_incomplete(reason);
+        console.warn(&warning);
+        findings.warnings.push(warning);
+    }
+    findings.report = Some(done.report);
+    findings.results = done.results;
+    Ok(())
+}
+
+pub fn say_history_is_incomplete(reason: &str) -> String {
+    format!("the history of this run is incomplete: {reason}")
 }
 
 fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> Result<(), Failure> {
@@ -189,7 +201,13 @@ fn find_items(
     findings: &mut Findings,
 ) -> Result<Vec<Engine>, Failure> {
     let started = Instant::now();
-    let engines = scan(job, global.may_remove(), console, findings)?;
+    let engines = scan(
+        &job.work,
+        global.may_remove(),
+        job.cancel,
+        console,
+        findings,
+    )?;
     let outcome = prepare(findings, job, session, global);
     for warning in &findings.warnings {
         console.warn(warning);

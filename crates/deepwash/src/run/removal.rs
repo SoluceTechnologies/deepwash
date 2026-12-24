@@ -8,20 +8,19 @@ use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::Guard;
 
 use super::engine_removal::remove_from_engines;
-use super::results::{ResultPrinter, Results};
-use super::{Findings, Job, Work};
-use crate::console::Console;
+use super::results::Results;
+use super::{Findings, Observer, Work};
 use crate::exit::Failure;
 use crate::session::Session;
 
 const PRINTER_THREAD: &str = "deepwash-results";
 
-pub struct Removal<'run, 'lock, 'console> {
+pub struct Removal<'run, 'lock> {
     pub session: &'run Session,
     pub cancel: &'run CancelToken,
     pub journal: &'run mut Journal<'lock>,
     pub goes_on_without_journal: bool,
-    pub console: &'run mut Console<'console>,
+    pub observer: &'run mut dyn Observer,
 }
 
 #[derive(Default)]
@@ -31,29 +30,21 @@ pub struct Done {
 }
 
 pub fn remove(
-    job: &Job,
-    findings: &mut Findings,
+    work: &Work,
+    findings: &Findings,
     engines: &[Engine],
     mut removal: Removal,
-) -> Result<(), Failure> {
-    let done = match &job.work {
+) -> Result<Done, Failure> {
+    match work {
         Work::Folders { provider, guard } => {
             let guards = vec![(provider.tool(), Arc::clone(guard))];
-            removal.apply(&findings.plan, &findings.selection, guards, None)?
+            removal.apply(&findings.plan, &findings.selection, guards, None)
         }
-        Work::Engines(_) => remove_from_engines(&mut removal, findings, engines)?,
-    };
-    if let Some(reason) = &done.report.journal_turned_off {
-        let warning = format!("the history of this run is incomplete: {reason}");
-        removal.console.warn(&warning);
-        findings.warnings.push(warning);
+        Work::Engines(_) => remove_from_engines(&mut removal, findings, engines),
     }
-    findings.report = Some(done.report);
-    findings.results = done.results;
-    Ok(())
 }
 
-impl Removal<'_, '_, '_> {
+impl Removal<'_, '_> {
     pub fn apply(
         &mut self,
         plan: &Plan,
@@ -62,21 +53,23 @@ impl Removal<'_, '_, '_> {
         engine: Option<&dyn EngineOps>,
     ) -> Result<Done, Failure> {
         let (sender, events) = mpsc::channel();
-        let printer = ResultPrinter::new(plan, self.cancel, self.console);
+        let (observer, cancel) = (&mut *self.observer, self.cancel);
         let context = ApplyContext {
             dirs: &self.session.dirs,
             loaded: &self.session.loaded,
             guards,
             journal: self.journal,
             goes_on_without_journal: self.goes_on_without_journal,
-            cancel: self.cancel,
+            cancel,
             engine,
             events: sender,
         };
         thread::scope(|scope| {
             let printer = thread::Builder::new()
                 .name(PRINTER_THREAD.into())
-                .spawn_scoped(scope, move || printer.collect(&events))
+                .spawn_scoped(scope, move || {
+                    observer.follow_removal(plan, cancel, &events)
+                })
                 .map_err(|error| {
                     Failure::refused(format!("a thread could not be started: {error}. Try again"))
                 })?;

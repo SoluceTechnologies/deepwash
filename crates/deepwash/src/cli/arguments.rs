@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand};
 use clap_complete::Shell;
+use deepwash_core::model::Filters;
 
 use super::DockerArgs;
 use super::values::{read_folder_name, read_size};
@@ -51,7 +52,7 @@ impl Command {
     }
 }
 
-#[derive(Debug, Args)]
+#[derive(Debug, Default, Args)]
 pub struct PurgeArgs {
     #[arg(
         help = "Folder to scan [default: 'purge_paths' of the config, or the project folders of your home]"
@@ -68,7 +69,7 @@ pub struct PurgeArgs {
     pub choice: ItemChoice,
 }
 
-#[derive(Debug, Default, Args)]
+#[derive(Debug, Default, Clone, Args)]
 pub struct ItemChoice {
     #[arg(
         long,
@@ -95,6 +96,15 @@ pub struct ItemChoice {
         help = "Leave out items changed more recently than this"
     )]
     pub older_than: Option<u32>,
+}
+
+impl ItemChoice {
+    pub fn read_filters(&self) -> Filters {
+        Filters {
+            min_size: self.min_size,
+            older_than: self.older_than,
+        }
+    }
 }
 
 #[derive(Debug, Default, Args)]
