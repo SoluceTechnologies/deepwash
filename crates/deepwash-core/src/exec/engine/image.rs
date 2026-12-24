@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 
+use super::object_error::WhatIsLeft;
 use super::{EngineOps, FoundImage, ImageRemoval, ObjectError};
-use crate::model::{list_names_to_remove, read_repository, read_repository_of_tag};
+use crate::providers::docker::read_repository;
 use crate::safety::{Cleared, Refusal};
 
 pub struct ShownImage<'cleared> {
@@ -15,7 +16,10 @@ pub fn remove_image(
     cleared: &Cleared,
     shown: &ShownImage,
 ) -> Result<(), ObjectError> {
-    let names = list_names_to_remove(shown.id, shown.references, shown.digests);
+    let mut names: Vec<&str> = shown.references.iter().map(String::as_str).collect();
+    if names.is_empty() {
+        names.push(shown.id);
+    }
     let mut removed = Vec::new();
     for name in names {
         match remove_name(engine, cleared, shown, name) {
@@ -33,7 +37,15 @@ pub fn remove_image(
         }
     }
     removed.retain(|name| name != shown.id);
-    Err(ObjectError::OnlyNamesRemoved { removed })
+    let what_is_left = match engine.find_image(shown.id) {
+        Ok(None) => return Ok(()),
+        Ok(Some(_)) => WhatIsLeft::TheImage,
+        Err(_) => WhatIsLeft::NotKnown,
+    };
+    Err(ObjectError::OnlyNamesRemoved {
+        removed,
+        what_is_left,
+    })
 }
 
 fn went_with_the_name_before(name: &str, cause: &ObjectError) -> bool {
@@ -80,6 +92,6 @@ impl ShownImage<'_> {
             .split_once('@')
             .is_some_and(|(_, value)| value == self.id);
         let mut tags = self.references.iter();
-        is_the_image && tags.any(|tag| read_repository_of_tag(tag) == read_repository(digest))
+        is_the_image && tags.any(|tag| read_repository(tag) == read_repository(digest))
     }
 }

@@ -26,6 +26,7 @@ pub struct FakeEngine {
     pub refused: Vec<String>,
     pub failures: HashMap<String, EngineError>,
     pub gone: Vec<String>,
+    pub unanswered: HashMap<String, EngineError>,
     pub hides_its_time: bool,
     pub keeps_untagged_images: bool,
     pub whole_image_goes_with: Option<String>,
@@ -141,6 +142,9 @@ impl EngineOps for FakeEngine {
 
     fn find_image(&self, name: &str) -> Result<Option<FoundImage>, EngineError> {
         self.calls.borrow_mut().push(format!("find {name}"));
+        if let Some(failure) = self.unanswered.get(name) {
+            return Err(failure.clone());
+        }
         if self.is_gone(name) {
             return Ok(None);
         }

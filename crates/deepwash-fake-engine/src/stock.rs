@@ -85,8 +85,19 @@ impl Stock {
         for image in &self.images {
             let id = read(image, "Id");
             let list = |field: &str| image[field].as_array().into_iter().flatten();
-            let names = list("RepoTags").chain(list("RepoDigests"));
-            let names: Vec<&str> = names.filter_map(Value::as_str).collect();
+            let read = |field: &str| list(field).filter_map(Value::as_str).collect();
+            let (mut names, digests): (Vec<&str>, Vec<&str>) =
+                (read("RepoTags"), read("RepoDigests"));
+            let calls_a_digest_a_name = names.iter().any(|name| name.contains('@'));
+            for digest in digests {
+                if !calls_a_digest_a_name {
+                    names.push(digest);
+                } else if !names.contains(&digest) {
+                    let unknown = json!({ "message": format!("{digest}: tag not known") });
+                    let route = format!("DELETE /images/{digest}");
+                    engine.reply(&route, Reply::Json(500, unknown));
+                }
+            }
             let found = json!({
                 "Id": id,
                 "RepoTags": image["RepoTags"],

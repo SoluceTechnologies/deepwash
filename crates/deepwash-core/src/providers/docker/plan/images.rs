@@ -2,8 +2,8 @@ use super::draft::Draft;
 use super::names::{list_some_names, write_date};
 use super::reason::Reason;
 use super::users::Users;
-use crate::model::{DockerKind, Risk, Size, list_digests_of_other_repositories, read_repository};
-use crate::providers::docker::{ImageInfo, Snapshot};
+use crate::model::{DockerKind, Risk, Size};
+use crate::providers::docker::{ImageInfo, Snapshot, read_repository};
 use crate::units::format_size;
 
 const SECTION: &str = "Images";
@@ -17,17 +17,17 @@ pub fn draft_images(snapshot: &Snapshot) -> Vec<Draft> {
 
 fn draft_image(image: &ImageInfo, users: &Users) -> Draft {
     let mut draft = Draft::new(DockerKind::Image, &image.id, SECTION, write_label(image));
-    draft.references = image.tags.iter().cloned().collect();
+    let names = image.tags.iter().chain(&image.digest_names);
+    draft.references = names.cloned().collect();
     draft.digests = image.digests.iter().cloned().collect();
     draft.size = estimate_own_bytes(image);
     draft.details = vec![
         ("Created", write_date(image.created)),
         ("Whole size", format_size(image.size)),
     ];
-    let digests = list_digests_of_other_repositories(&image.tags, &image.digests);
-    if !digests.is_empty() {
-        let digests = list_some_names(&digests);
-        draft.details.push(("Repository and digest", digests));
+    if !image.digest_names.is_empty() {
+        let names = image.digest_names.join(", ");
+        draft.details.push(("Repository and digest", names));
     }
     if image.shared != Size::Exact(0) {
         let shared = format_size(image.shared);
@@ -65,7 +65,7 @@ fn write_label(image: &ImageInfo) -> String {
 
 fn list_repositories(image: &ImageInfo) -> Vec<&str> {
     let mut repositories = Vec::new();
-    for digest in &image.digests {
+    for digest in &image.digest_names {
         let repository = read_repository(digest);
         if !repositories.contains(&repository) {
             repositories.push(repository);

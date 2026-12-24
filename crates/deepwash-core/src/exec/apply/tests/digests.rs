@@ -1,7 +1,9 @@
 use super::fake_engine::{FakeEngine, TAGGED_IMAGE, describe_object};
 use super::fixtures::{Applied, Workshop};
+use crate::exec::EngineError;
 use crate::model::{DockerKind, Target};
 
+const STILL_THERE: &str = "the image itself is still there";
 const TAG: &str = "host:5000/team/app:1";
 
 fn remove_image(tags: &[&str], shown: &[&str], found: &[&str]) -> (Applied, Vec<String>) {
@@ -61,23 +63,20 @@ fn describe_image(tags: &[&str], shown: &[&str]) -> Workshop {
 }
 
 #[test]
-fn an_image_known_in_several_repositories_loses_each_name_without_force() {
-    for (tags, digests, expected) in [
-        (&[][..], &[FIRST, SECOND][..], &[FIRST, SECOND][..]),
-        (&["shop/app:1"], &[FIRST, SECOND], &["shop/app:1", FIRST]),
-        (&[], &[SECOND, "shop/app@sha256:8"], &[TAGGED_IMAGE]),
-        (&[], &[SECOND], &[TAGGED_IMAGE]),
+fn an_image_loses_each_name_without_force_and_goes_with_the_last() {
+    for (names, expected) in [
+        (&[FIRST, SECOND][..], &[FIRST, SECOND][..]),
+        (&["shop/app:1", FIRST], &[FIRST, "shop/app:1"]),
+        (&[SECOND], &[SECOND]),
+        (&[], &[TAGGED_IMAGE]),
     ] {
         let engine = FakeEngine {
             whole_image_goes_with: expected.last().map(ToString::to_string),
             ..FakeEngine::default()
         };
-        let applied = describe_image(tags, digests).apply_with_engine(&engine);
-        let expected: Vec<String> = expected
-            .iter()
-            .map(|name| format!("image {name}"))
-            .collect();
-        assert_eq!(engine.list_removals(), expected);
+        let applied = describe_image(names, &[]).apply_with_engine(&engine);
+        let expected = expected.iter().map(|name| format!("image {name}"));
+        assert_eq!(engine.list_removals(), expected.collect::<Vec<_>>());
         assert_eq!(applied.report.removed, 1);
     }
 }
@@ -86,16 +85,12 @@ fn an_image_known_in_several_repositories_loses_each_name_without_force() {
 fn a_digest_that_the_engine_keeps_is_told_with_what_already_went() {
     let engine = FakeEngine {
         refused: vec![SECOND.into()],
-        whole_image_goes_with: Some(SECOND.into()),
         ..FakeEngine::default()
     };
-    let applied = describe_image(&[], &[FIRST, SECOND]).apply_with_engine(&engine);
+    let applied = describe_image(&[FIRST, SECOND], &[]).apply_with_engine(&engine);
     let reason = applied.explain_failure(TAGGED_IMAGE);
     assert!(reason.contains(&format!("the names '{FIRST}' of the image were removed")));
-    assert!(
-        reason.contains("the image itself is still there"),
-        "{reason}"
-    );
+    assert!(reason.contains(STILL_THERE), "{reason}");
 }
 
 #[test]
@@ -103,11 +98,40 @@ fn a_digest_that_went_with_the_one_before_is_not_missed() {
     let third = "shop/app@sha256:99";
     let engine = FakeEngine {
         gone: vec![SECOND.into()],
-        whole_image_goes_with: Some(third.into()),
         ..FakeEngine::default()
     };
-    let applied = describe_image(&[], &[FIRST, SECOND, third]).apply_with_engine(&engine);
+    let applied = describe_image(&[FIRST, SECOND, third], &[]).apply_with_engine(&engine);
     assert_eq!(applied.report.removed, 1);
     let expected = [FIRST, third].map(|name| format!("image {name}"));
     assert_eq!(engine.list_removals(), expected);
+}
+
+#[test]
+fn what_is_left_after_the_last_name_is_looked_up_and_never_guessed() {
+    let names = [FIRST, SECOND];
+    let look = |also_gone: &[&str], failures: &[&str]| {
+        let gone = [&[SECOND], also_gone].concat();
+        let lost = || EngineError::ConnectionLost {
+            message: "made up".into(),
+        };
+        let engine = FakeEngine {
+            gone: gone.iter().map(ToString::to_string).collect(),
+            unanswered: failures
+                .iter()
+                .map(|name| (name.to_string(), lost()))
+                .collect(),
+            ..FakeEngine::default()
+        };
+        describe_image(&names, &[]).apply_with_engine(&engine)
+    };
+    assert_eq!(look(&[TAGGED_IMAGE], &[]).report.removed, 1);
+    let applied = look(&[], &[]);
+    let reason = applied.explain_failure(TAGGED_IMAGE);
+    assert!(reason.contains(STILL_THERE), "{reason}");
+    let applied = look(&[], &[TAGGED_IMAGE]);
+    let reason = applied.explain_failure(TAGGED_IMAGE);
+    assert!(
+        reason.contains("it is not known whether the image itself"),
+        "{reason}"
+    );
 }

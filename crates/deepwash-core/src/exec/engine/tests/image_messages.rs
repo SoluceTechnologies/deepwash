@@ -1,5 +1,6 @@
 use crate::exec::EngineError;
 use crate::exec::engine::ObjectError;
+use crate::exec::engine::object_error::WhatIsLeft;
 use crate::safety::Refusal;
 
 const STILL_THERE: &str = "but the image itself is still there";
@@ -22,6 +23,7 @@ fn stop_at_the_third_name(cause: ObjectError) -> String {
 fn an_image_that_was_kept_is_named_with_what_it_lost() {
     let error = ObjectError::OnlyNamesRemoved {
         removed: list_names(&["app:1", "app:2"]),
+        what_is_left: WhatIsLeft::TheImage,
     };
     let message = error.to_string();
     assert!(message.starts_with("the names 'app:1', 'app:2' of the image were removed"));
@@ -33,9 +35,11 @@ fn an_image_that_was_kept_is_named_with_what_it_lost() {
 fn an_image_without_a_shown_name_is_never_said_to_have_lost_one() {
     let error = ObjectError::OnlyNamesRemoved {
         removed: Vec::new(),
+        what_is_left: WhatIsLeft::TheImage,
     };
     let message = error.to_string();
-    assert!(message.starts_with("the image is still there"), "{message}");
+    assert!(message.starts_with("the image may only"), "{message}");
+    assert!(message.contains(STILL_THERE), "{message}");
     assert!(!message.contains("''"), "{message}");
 }
 

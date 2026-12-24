@@ -38,9 +38,9 @@ fn the_digests_of_an_image_are_part_of_what_was_agreed_to() {
 #[test]
 fn an_unused_image_with_only_a_digest_is_ticked_and_says_where_it_comes_from() {
     let describe = |digests: &[&str]| {
-        let digests = digests.iter().map(ToString::to_string).collect();
+        let digest_names = digests.iter().map(ToString::to_string).collect();
         plan_one(ImageInfo {
-            digests,
+            digest_names,
             ..describe_dangling_image("sha256:app")
         })
     };
@@ -56,8 +56,12 @@ fn an_unused_image_with_only_a_digest_is_ticked_and_says_where_it_comes_from() {
     let item = describe(&many);
     let expected = "image without a tag, from a, b, c, d, e and 1 more, app";
     assert_eq!(item.label, expected);
-    let expected = "a@1, b@1, c@1, d@1, e@1 and 2 more";
-    assert_eq!(read_detail(&item, FROM), Some(expected));
+    let expected = many.join(", ");
+    assert_eq!(read_detail(&item, FROM), Some(&*expected));
+    let Target::Docker { refs, .. } = &item.target else {
+        panic!("an image was expected");
+    };
+    assert_eq!(*refs, many.map(String::from).into());
 
     let item = describe(&["evil\u{1b}[2J\n@sha256:1"]);
     let detail = read_detail(&item, FROM).unwrap();
@@ -162,18 +166,15 @@ fn the_creation_date_is_shown_and_never_taken_for_a_last_use() {
 }
 
 #[test]
-fn a_repository_that_no_tag_tells_is_shown_beside_the_tags() {
-    let describe = |digests: &[&str]| {
-        let image = describe_tagged_image("sha256:app", &["host:5000/app:1", "app:2"]);
-        let digests = digests.iter().map(ToString::to_string).collect();
-        plan_one(ImageInfo { digests, ..image })
-    };
-    let item = describe(&[
-        "host:5000/app@sha256:1",
-        "mirror/app@sha256:1",
-        "app@sha256:1",
-    ]);
+fn a_name_by_digest_beside_a_tag_is_shown_and_goes_too() {
+    let item = plan_one(ImageInfo {
+        digest_names: vec!["mirror/app@sha256:1".into()],
+        ..describe_tagged_image("sha256:app", &["host:5000/app:1"])
+    });
+    assert_eq!(item.label, "host:5000/app:1");
     assert_eq!(read_detail(&item, FROM), Some("mirror/app@sha256:1"));
-    let item = describe(&["host:5000/app@sha256:1"]);
-    assert_eq!(read_detail(&item, FROM), None);
+    let Target::Docker { refs, .. } = &item.target else {
+        panic!("an image was expected");
+    };
+    assert_eq!(refs.len(), 2);
 }

@@ -36,6 +36,7 @@ fn an_image_with_several_tags_keeps_them_all() {
         [ImageInfo {
             id: "sha256:1".into(),
             tags: vec!["app:1".into(), "app:latest".into()],
+            digest_names: Vec::new(),
             digests: vec!["app@sha256:abc".into()],
             dangling: false,
             in_use: InUse::No,
@@ -145,33 +146,17 @@ fn networks_of_the_engine_are_marked() {
 }
 
 #[test]
-fn every_digest_of_an_image_without_a_tag_is_found_when_the_list_gives_one() {
-    let digests = ["mirror/app@sha256:1", "shop/app@sha256:1"];
-    let describe = |id: &str, tags: &[&str], listed: &[&str]| {
-        let mut image = describe_image(id, tags, 900, 0);
-        image["RepoDigests"] = json!(listed);
-        image
-    };
-    let server = FakeEngine::start("1.57");
-    let listed = json!([
-        describe("sha256:1", &[], &digests[..1]),
-        describe("sha256:2", &["app:1"], &["app@sha256:2"]),
-        describe("sha256:3", &[], &["other/app@sha256:9"]),
-        describe("sha256:4", &[], &["gone/app@sha256:4"]),
-    ]);
-    server.answer("/images/json", listed);
-    let inspected = json!({ "Id": "sha256:1", "RepoTags": [], "RepoDigests": digests });
-    server.answer("/images/sha256:1/json", inspected);
-    let snapshot = read_snapshot(&server).unwrap();
-    let found = snapshot.images.iter().map(|image| image.digests.clone());
-    let expected = [
-        &digests[..],
-        &["app@sha256:2"],
-        &["other/app@sha256:9"],
-        &["gone/app@sha256:4"],
-    ];
-    assert_eq!(found.collect::<Vec<_>>(), expected);
-    let requests = server.list_requests();
-    let is_inspection = |path: &&String| path.contains("/images/sha256:");
-    assert_eq!(requests.iter().filter(is_inspection).count(), 2);
+fn a_digest_that_the_engine_calls_a_name_makes_an_image_without_a_tag_go() {
+    let names = ["mirror/app@sha256:1", "shop/app@sha256:1"];
+    let mut image = describe_image("sha256:1", &names, 900, 0);
+    image["RepoDigests"] = json!(names[1..]);
+    let mut tagged = describe_image("sha256:2", &["app:1", names[0]], 900, 0);
+    tagged["RepoDigests"] = json!(["app@sha256:2"]);
+    let images = read_images(&[image, tagged], &[]);
+    assert!(images[0].tags.is_empty());
+    assert_eq!(images[0].digest_names, names);
+    assert!(images[0].dangling);
+    assert_eq!(images[1].tags, ["app:1"]);
+    assert_eq!(images[1].digest_names, names[..1]);
+    assert!(!images[1].dangling);
 }

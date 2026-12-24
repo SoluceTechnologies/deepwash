@@ -1,5 +1,5 @@
 use super::EngineError;
-use crate::model::{CacheAge, DockerKind, Target, list_names_to_remove};
+use crate::model::{CacheAge, DockerKind, Target};
 use crate::safety::Cleared;
 
 pub fn find_cleared_object<'cleared>(
@@ -28,9 +28,11 @@ pub fn find_container_to_force<'cleared>(
 
 pub fn check_reference_is_cleared(cleared: &Cleared, reference: &str) -> Result<(), EngineError> {
     match cleared.target() {
-        Target::Docker {
-            id, refs, digests, ..
-        } if list_names_to_remove(id, refs, digests).contains(&reference) => Ok(()),
+        Target::Docker { id, refs, .. }
+            if refs.contains(reference) || (refs.is_empty() && id == reference) =>
+        {
+            Ok(())
+        }
         _ => Err(refuse(reference)),
     }
 }

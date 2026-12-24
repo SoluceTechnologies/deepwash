@@ -6,11 +6,11 @@ use bollard::query_parameters::{InspectContainerOptions, InspectImageOptions};
 
 use super::describe_container::{read_known_date, read_state};
 use super::facts::{ContainerState, keep_filled};
-use super::images::{keep_digests, keep_tags};
 use crate::exec::{EngineError, FoundImage, FoundVolume};
 use crate::model::CancelToken;
 use crate::providers::docker::Engine;
 use crate::providers::docker::engine::{explain, is_not_found};
+use crate::providers::docker::image_names::ImageNames;
 use crate::safety::LiveState;
 
 impl Engine {
@@ -31,9 +31,13 @@ impl Engine {
         let id = keep_filled(found.id).ok_or_else(|| EngineError::UnexpectedAnswer {
             message: "an image has no identifier".into(),
         })?;
-        let tags = keep_tags(found.repo_tags.unwrap_or_default());
-        let digests = keep_digests(found.repo_digests.unwrap_or_default());
-        Ok(Some(FoundImage { id, tags, digests }))
+        let digests = found.repo_digests.unwrap_or_default();
+        let names = ImageNames::read(found.repo_tags.unwrap_or_default(), digests);
+        Ok(Some(FoundImage {
+            id,
+            tags: names.tags,
+            digests: names.digests,
+        }))
     }
 
     pub(crate) fn read_volume(&self, name: &str) -> Result<Option<FoundVolume>, EngineError> {

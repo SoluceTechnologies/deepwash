@@ -78,17 +78,13 @@ fn the_uses_are_asked_once_after_the_containers_and_before_everything_else() {
 
 #[test]
 fn an_image_with_several_names_keeps_them_all_when_it_found_a_user_meanwhile() {
-    for (tags, repositories) in [
-        (&["app:1", "app:2"][..], &[][..]),
-        (&[], &["one@sha256:9", "two@sha256:9"]),
-        (&["app:1"], &["two@sha256:9"]),
+    for names in [
+        &["app:1", "app:2"][..],
+        &["one@sha256:9", "two@sha256:9"],
+        &["app:1", "two@sha256:9"],
     ] {
         let mut workshop = list_objects(&[(DockerKind::Image, "sha256:0")]);
-        let mut image = describe_object(DockerKind::Image, TAGGED_IMAGE, tags);
-        if let Target::Docker { digests, .. } = &mut image.target {
-            *digests = repositories.iter().map(ToString::to_string).collect();
-        }
-        workshop.add_item(image);
+        workshop.add_item(describe_object(DockerKind::Image, TAGGED_IMAGE, names));
         let engine = FakeEngine {
             new_uses: HashMap::from([(TAGGED_IMAGE.into(), InUse::Yes)]),
             ..FakeEngine::default()

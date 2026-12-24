@@ -2,6 +2,12 @@ use super::EngineError;
 use crate::safety::Refusal;
 use crate::sanitize::clean_text;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WhatIsLeft {
+    TheImage,
+    NotKnown,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum ObjectError {
     #[error(transparent)]
@@ -10,9 +16,12 @@ pub enum ObjectError {
     NotRemoved(#[from] EngineError),
     #[error(
         "{}. Something may still use it, or it may have another name. Scan again to see what is left",
-        describe_what_was_lost(.removed)
+        describe_what_was_lost(.removed, *.what_is_left)
     )]
-    OnlyNamesRemoved { removed: Vec<String> },
+    OnlyNamesRemoved {
+        removed: Vec<String>,
+        what_is_left: WhatIsLeft,
+    },
     #[error(
         "the names {} of the image were removed, {}, because the removal stopped at its name '{}': {cause}. Scan again to see what is left",
         list_names(.removed),
@@ -38,20 +47,30 @@ impl ObjectError {
     }
 }
 
-fn describe_what_was_lost(removed: &[String]) -> String {
+fn describe_what_was_lost(removed: &[String], what_is_left: WhatIsLeft) -> String {
+    let left = what_is_left.describe();
     if removed.is_empty() {
-        return "the image is still there, and may only have lost a digest that named it".into();
+        return format!("the image may only have lost a digest that named it, {left}");
     }
     let names = list_names(removed);
-    format!("the names {names} of the image were removed, but the image itself is still there")
+    format!("the names {names} of the image were removed, {left}")
 }
 
 fn describe_what_is_left(cause: &ObjectError) -> &'static str {
     match cause {
         ObjectError::NotRemoved(error) if !error.may_have_removed_something() => {
-            "but the image itself is still there"
+            WhatIsLeft::TheImage.describe()
         }
-        _ => "and it is not known whether the image itself is still there",
+        _ => WhatIsLeft::NotKnown.describe(),
+    }
+}
+
+impl WhatIsLeft {
+    fn describe(self) -> &'static str {
+        match self {
+            Self::TheImage => "but the image itself is still there",
+            Self::NotKnown => "and it is not known whether the image itself is still there",
+        }
     }
 }
 

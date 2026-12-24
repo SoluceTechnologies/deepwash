@@ -5,6 +5,7 @@ mod endpoint;
 mod engine;
 mod environment;
 mod error;
+mod image_names;
 pub mod plan;
 mod podman;
 mod resolve;
@@ -17,6 +18,7 @@ pub(crate) use engine::Change;
 pub use engine::{Engine, keep_distinct_engines};
 pub use environment::DockerEnv;
 pub use error::EndpointError;
+pub(crate) use image_names::read_repository;
 pub(crate) use podman::has_build_cache;
 pub use resolve::resolve;
 pub use snapshot::{
