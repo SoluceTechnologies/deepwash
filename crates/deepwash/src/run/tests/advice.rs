@@ -153,3 +153,21 @@ fn each_system_has_an_engine_to_start() {
         assert!(advise_to_start_any(system).contains(expected));
     }
 }
+
+#[test]
+fn the_advice_to_use_sudo_says_what_it_does_not_read() {
+    let engine = describe_engine(Docker, "/var/run/docker.sock");
+    let explain = |system| {
+        let host = engine.address.clone();
+        explain_problem(&EngineError::PermissionDenied { host }, &engine, system)
+    };
+    let on_linux = explain("linux");
+    assert!(on_linux.contains("'sudo deepwash docker'"), "{on_linux}");
+    let ages = "--stopped-older-than and --cache-older-than";
+    assert!(on_linux.contains(ages), "{on_linux}");
+    assert!(on_linux.contains("the settings and contexts of root"));
+    let on_macos = explain("macos");
+    assert!(on_macos.contains("'sudo deepwash docker'"), "{on_macos}");
+    assert!(!on_macos.contains(ages), "{on_macos}");
+    assert!(!explain("windows").contains("sudo"));
+}

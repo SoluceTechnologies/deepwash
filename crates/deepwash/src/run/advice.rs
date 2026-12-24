@@ -17,7 +17,7 @@ pub fn explain_problem(error: &EngineError, engine: &EngineSummary, system: &str
             ". This engine is on another computer: check the address, and that it runs there".into()
         }
         EngineError::PermissionDenied { .. } if engine.is_local && system != "windows" => {
-            ". To use it only this time, run 'sudo deepwash docker', and see what it removed with 'sudo deepwash history'".into()
+            advise_to_use_sudo(system)
         }
         _ => String::new(),
     };
@@ -27,6 +27,17 @@ pub fn explain_problem(error: &EngineError, engine: &EngineSummary, system: &str
     } else {
         format!("{}: {problem}", engine.describe())
     }
+}
+
+fn advise_to_use_sudo(system: &str) -> String {
+    let settings = if system == "linux" {
+        ". There it reads the settings and contexts of root, not yours, so give your ages with --stopped-older-than and --cache-older-than"
+    } else {
+        ""
+    };
+    format!(
+        ". To use it only this time, run 'sudo deepwash docker', and see what it removed with 'sudo deepwash history'{settings}"
+    )
 }
 
 pub fn advise_to_start_any(system: &str) -> &'static str {

@@ -2,11 +2,13 @@ use std::env::consts::OS;
 
 use deepwash_core::config::Config;
 use deepwash_core::model::{CancelToken, Filters};
+use deepwash_core::platform::{is_elevated_by_sudo, is_root_user};
 use deepwash_core::providers::docker::plan::DockerOpts;
 use deepwash_core::providers::docker::{
     DockerEnv, Endpoint, EndpointError, EndpointRequest, resolve,
 };
 
+use super::rights::warn_about_administrator;
 use crate::cli::{DockerArgs, Global};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -38,7 +40,11 @@ pub fn clean_engines(
 ) -> Result<Exit, Failure> {
     let can_ask = console.read_answer.is_some();
     let agreement = choose_agreement(&endpoints, arguments, global, can_ask)?;
-    let session = Session::open()?;
+    let mut session = Session::open()?;
+    if !is_elevated_by_sudo() {
+        let warning = warn_about_administrator(is_root_user());
+        session.loaded.warnings.extend(warning.map(str::to_string));
+    }
     let options = read_options(arguments, &session.loaded.config);
     let job = Job {
         command: "docker",
