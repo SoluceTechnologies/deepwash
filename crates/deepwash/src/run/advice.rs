@@ -17,7 +17,7 @@ pub fn explain_problem(error: &EngineError, engine: &EngineSummary, system: &str
             ". This engine is on another computer: check the address, and that it runs there".into()
         }
         EngineError::PermissionDenied { .. } if engine.is_local && system != "windows" => {
-            ". To use it once without changing anything, run 'sudo deepwash docker'".into()
+            ". To use it only this time, run 'sudo deepwash docker', and see what it removed with 'sudo deepwash history'".into()
         }
         _ => String::new(),
     };

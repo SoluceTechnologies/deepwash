@@ -151,7 +151,7 @@ fn the_details_show_what_would_be_lost_and_what_stays() {
         ("Stopped", "2025-11-24 10:00 UTC"),
         ("Own files", "1.2 MB"),
         ("Compose project", "shop"),
-        ("Volumes, which do not go with it", "data, logs"),
+        ("Uses the volumes", "data, logs"),
     ] {
         assert_eq!(read_detail(&item, name), Some(expected), "{name}");
     }
@@ -166,12 +166,7 @@ fn a_missing_detail_is_never_shown_as_empty() {
         container.writable_bytes = Size::Unknown;
         container.volumes = UsedNames::nothing_known();
     });
-    for name in [
-        "Image",
-        "Stopped",
-        "Own files",
-        "Volumes, which do not go with it",
-    ] {
+    for name in ["Image", "Stopped", "Own files", "Uses the volumes"] {
         assert_eq!(read_detail(&item, name), Some("unknown"), "{name}");
     }
     assert_eq!(item.size, Size::Unknown);
@@ -183,6 +178,6 @@ fn volumes_that_may_not_be_all_are_shown_as_such() {
         container.volumes.known = vec!["data".into()];
         container.volumes.may_be_more = true;
     });
-    let shown = read_detail(&item, "Volumes, which do not go with it");
+    let shown = read_detail(&item, "Uses the volumes");
     assert_eq!(shown, Some("data, maybe others"));
 }
