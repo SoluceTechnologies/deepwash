@@ -118,7 +118,7 @@ fn a_file_already_at_the_temporary_name_is_left_alone() {
     let target = sandbox.path().join("config.toml");
     fs::write(&temporary, "someone else").unwrap();
 
-    assert!(write_then_move(&temporary, &target, b"new", None).is_err());
+    assert!(write_then_move(&temporary, &target, |_| Ok(())).is_err());
 
     assert_eq!(fs::read_to_string(&temporary).unwrap(), "someone else");
     assert!(!target.exists());

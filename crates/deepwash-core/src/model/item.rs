@@ -12,6 +12,17 @@ pub enum Tool {
     Purge,
 }
 
+impl Tool {
+    pub const ALL: [Self; 2] = [Self::Docker, Self::Purge];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Docker => "docker",
+            Self::Purge => "purge",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Risk {
     Safe,

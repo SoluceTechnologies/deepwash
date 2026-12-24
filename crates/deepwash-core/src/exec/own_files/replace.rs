@@ -6,13 +6,39 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::OwnFileError;
 use super::boundary::check_is_own_file;
-use crate::platform::Dirs;
+use crate::platform::{Dirs, restrict_file_to_owner, restrict_folder_to_owner};
 
 pub(crate) fn replace_file(dirs: &Dirs, file: &Path, contents: &[u8]) -> Result<(), OwnFileError> {
     check_is_own_file(dirs, file)?;
-    replace_behind_link(file, contents).map_err(|source| OwnFileError::NotWritable {
+    replace_behind_link(file, contents).map_err(|source| report_unwritable(file, source))
+}
+
+pub(crate) fn replace_private_file(
+    dirs: &Dirs,
+    file: &Path,
+    contents: &[u8],
+) -> Result<(), OwnFileError> {
+    check_is_own_file(dirs, file)?;
+    replace_link_itself(file, contents).map_err(|source| report_unwritable(file, source))
+}
+
+fn report_unwritable(file: &Path, source: io::Error) -> OwnFileError {
+    OwnFileError::NotWritable {
         file: file.to_path_buf(),
         source,
+    }
+}
+
+fn replace_link_itself(file: &Path, contents: &[u8]) -> io::Result<()> {
+    if let Some(folder) = file.parent() {
+        fs::create_dir_all(folder)?;
+        if !fs::symlink_metadata(folder)?.is_symlink() {
+            restrict_folder_to_owner(folder)?;
+        }
+    }
+    write_then_move(&name_temporary_file(file), file, |mut new_file| {
+        restrict_file_to_owner(&new_file)?;
+        new_file.write_all(contents)
     })
 }
 
@@ -28,26 +54,21 @@ fn replace_behind_link(file: &Path, contents: &[u8]) -> io::Result<()> {
     if let Some(folder) = target.parent() {
         fs::create_dir_all(folder)?;
     }
-    write_then_move(
-        &name_temporary_file(&target),
-        &target,
-        contents,
-        permissions,
-    )
+    write_then_move(&name_temporary_file(&target), &target, |new_file| {
+        fill_file(new_file, contents, permissions)
+    })
 }
 
 pub(super) fn write_then_move(
     temporary: &Path,
     target: &Path,
-    contents: &[u8],
-    permissions: Option<Permissions>,
+    fill: impl FnOnce(File) -> io::Result<()>,
 ) -> io::Result<()> {
     let new_file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(temporary)?;
-    let written =
-        fill_file(new_file, contents, permissions).and_then(|()| move_over(temporary, target));
+    let written = fill(new_file).and_then(|()| move_over(temporary, target));
     if written.is_err() {
         discard(temporary);
     }

@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use super::Outcome;
-use crate::model::{Item, Method, Size, Target, Tool};
+use crate::model::{Item, Method, Size, Target};
 use crate::platform::{RawPath, encode_raw_path};
 
 pub(super) const LINE_VERSION: u32 = 1;
@@ -69,7 +69,7 @@ impl Line {
             time: read_clock_in_milliseconds(),
             run: run.to_string(),
             phase,
-            tool: name_tool(item.tool).to_string(),
+            tool: item.tool.name().to_string(),
             item: item.id.clone(),
             group: item.group.clone(),
             label: item.label.clone(),
@@ -164,13 +164,6 @@ fn read_clock_in_milliseconds() -> u64 {
         .map_or(0, |elapsed| {
             u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
         })
-}
-
-fn name_tool(tool: Tool) -> &'static str {
-    match tool {
-        Tool::Docker => "docker",
-        Tool::Purge => "purge",
-    }
 }
 
 fn name_method(method: Method) -> &'static str {
