@@ -24,10 +24,10 @@ impl Engine {
     pub(super) fn inspect_containers(
         &self,
         ids: Vec<String>,
+        end: Instant,
         cancel: &CancelToken,
     ) -> Result<Vec<Inspection>, EngineError> {
         self.wait_for(EACH_ONE_HAS_ITS_LIMIT, cancel, async {
-            let end = Instant::now() + self.limits.inspections;
             let inspections = stream::iter(ids.into_iter().map(|id| self.inspect(id, end)));
             inspections.buffered(INSPECTED_AT_ONCE).try_collect().await
         })

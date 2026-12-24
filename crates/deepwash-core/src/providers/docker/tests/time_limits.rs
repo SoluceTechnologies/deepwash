@@ -119,6 +119,25 @@ fn slow_inspections_share_one_limit_and_keep_what_is_known() {
 }
 
 #[test]
+fn a_container_found_later_has_no_limit_of_its_own() {
+    let server = FakeEngine::start("1.57");
+    let slow = json!({ "Id": "slow", "State": "exited" });
+    let new = json!({ "Id": "new", "State": "exited" });
+    server.answer_once("/containers/json", json!([slow]));
+    server.answer("/containers/json", json!([slow, new]));
+    server.reply("/containers/slow/json", Reply::Never);
+    let inspected = json!({ "Id": "new", "State": { "Status": "exited" }, "SizeRw": 5 });
+    server.answer("/containers/new/json", inspected);
+    let limits = TimeLimits {
+        inspections: SHORT,
+        ..allow_long_answers()
+    };
+    let snapshot = read_within(&server, limits, &CancelToken::new()).unwrap();
+    let new = snapshot.containers.iter().find(|one| one.id == "new");
+    assert_eq!(new.unwrap().writable_bytes, Size::Unknown);
+}
+
+#[test]
 fn an_engine_can_be_dropped_inside_another_runtime() {
     let server = FakeEngine::start("1.57");
     let engine = connect(&server).unwrap();

@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use bollard::query_parameters::ListContainersOptions;
+use tokio::time::Instant;
 
 use super::describe_container::{Described, describe_listed};
 use super::inspection::Inspection;
@@ -14,7 +15,8 @@ impl Engine {
         cancel: &CancelToken,
     ) -> Result<Vec<Described>, EngineError> {
         let listed = self.request_containers(cancel)?;
-        let inspected = self.inspect_and_complete(listed, cancel)?;
+        let end = Instant::now() + self.limits.inspections;
+        let inspected = self.inspect_and_complete(listed, end, cancel)?;
         let listed_again = self.request_containers(cancel)?;
         let identify = |container: Described| (container.info.id.clone(), container);
         let mut present: BTreeMap<String, Described> =
@@ -31,7 +33,7 @@ impl Engine {
             }
         }
         let new = present.into_values().collect();
-        let new = self.inspect_and_complete(new, cancel)?;
+        let new = self.inspect_and_complete(new, end, cancel)?;
         containers.extend(new.into_iter().map(|(container, _)| container));
         Ok(containers)
     }
@@ -39,10 +41,11 @@ impl Engine {
     fn inspect_and_complete(
         &self,
         listed: Vec<Described>,
+        end: Instant,
         cancel: &CancelToken,
     ) -> Result<Vec<(Described, bool)>, EngineError> {
         let ids = listed.iter().map(|container| container.info.id.clone());
-        let inspections = self.inspect_containers(ids.collect(), cancel)?;
+        let inspections = self.inspect_containers(ids.collect(), end, cancel)?;
         let complete = |(mut container, inspection): (Described, Inspection)| match inspection {
             Inspection::Known(answer) => {
                 container.complete(*answer, self.endpoint.kind);
