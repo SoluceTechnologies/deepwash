@@ -1,3 +1,6 @@
+use std::collections::HashSet;
+use std::path::Path;
+
 use deepwash_core::exec::Report;
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Item, State};
@@ -72,22 +75,34 @@ fn list_errors(findings: &Findings, failure: Option<Failure>) -> Vec<ErrorEntry>
         id: Some(refused.id.clone()),
         message: refused.reason.clone(),
     });
-    let items = findings.plan.items.iter();
-    let failed = items.filter_map(|item| match &findings.results.get(&item.id)?.outcome {
-        Outcome::Failed(reason) => Some(ErrorEntry {
-            id: Some(item.id.clone()),
-            message: reason.clone(),
-        }),
-        _ => None,
-    });
+    let kept = list_kept_items(findings);
     let journal = findings.report.iter().filter_map(|report| {
         let message = report.journal_failure.clone()?;
         Some(ErrorEntry { id: None, message })
     });
     let failure = failure.as_ref().map(ErrorEntry::from);
-    refused
-        .chain(failed)
-        .chain(journal)
-        .chain(failure)
-        .collect()
+    refused.chain(kept).chain(journal).chain(failure).collect()
+}
+
+fn list_kept_items(findings: &Findings) -> Vec<ErrorEntry> {
+    let find_result = |item: &Item| Some(&findings.results.get(&item.id)?.outcome);
+    let items = findings.plan.items.iter();
+    let removed_paths: HashSet<&Path> = items
+        .clone()
+        .filter(|item| matches!(find_result(item), Some(Outcome::Removed | Outcome::Trashed)))
+        .filter_map(Item::find_path)
+        .collect();
+    let went_with_another = |item: &Item| {
+        let mut folders = item.find_path().into_iter().flat_map(Path::ancestors);
+        folders.any(|folder| removed_paths.contains(folder))
+    };
+    let kept = items.filter_map(|item| match find_result(item)? {
+        Outcome::Skipped(_) if went_with_another(item) => None,
+        Outcome::Skipped(reason) | Outcome::Failed(reason) => Some(ErrorEntry {
+            id: Some(item.id.clone()),
+            message: reason.clone(),
+        }),
+        Outcome::Removed | Outcome::Trashed => None,
+    });
+    kept.collect()
 }

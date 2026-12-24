@@ -88,3 +88,23 @@ fn a_filter_holds_until_the_removal_for_an_item_ticked_by_hand_too() {
     assert!(conversation.results.contains("no longer passes"));
     assert!(target.join("app").exists());
 }
+
+#[test]
+fn the_document_explains_each_chosen_item_that_was_refused() {
+    let Some(home) = find_made_up_home(
+        "commands::tests::changes::the_document_explains_each_chosen_item_that_was_refused",
+    ) else {
+        return;
+    };
+    let target = create_project(&home);
+    let conversation = talk(&["--apply", "--json"], &CancelToken::new(), &|| {
+        fs::write(target.join("built-just-now"), "").unwrap();
+        Ok("y".into())
+    });
+    assert_eq!(conversation.exit, Exit::Refused);
+    let document: serde_json::Value = serde_json::from_str(&conversation.results).unwrap();
+    let error = &document["errors"][0];
+    assert_eq!(error["id"], document["items"][0]["id"]);
+    let message = error["message"].as_str().unwrap();
+    assert!(message.contains("changed in the last 7 days"), "{message}");
+}

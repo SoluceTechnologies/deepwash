@@ -106,3 +106,12 @@ fn a_named_item_does_not_depend_on_the_order_of_the_names() {
     assert!(!is_there(&nest.outer));
     assert!(is_there(&refused));
 }
+
+#[test]
+fn an_item_that_went_with_the_one_around_it_is_not_an_error() {
+    let nest = Nest::create("target", "Cargo.toml");
+    let (code, document) = nest.home.run_json(&["purge", "--apply"]);
+    assert_eq!(code, 0, "{document}");
+    assert_eq!(document["errors"].as_array().unwrap().len(), 0);
+    assert!(!is_there(&nest.outer));
+}
