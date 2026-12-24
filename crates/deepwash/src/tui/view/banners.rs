@@ -4,6 +4,7 @@ use ratatui::text::{Line, Span};
 
 use super::fitting::{cut_end, cut_middle};
 use super::history;
+use super::page::wrap_styled;
 use crate::out::text::say_hidden;
 use crate::out::words::say_count;
 use crate::run::EngineSummary;
@@ -42,10 +43,8 @@ pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
     }
     lines.extend(count_messages(app, list, width));
     let hidden = say_hidden(&list.findings);
-    lines.extend(hidden.map(|hidden| {
-        let hidden = cut_end(&hidden, width.saturating_sub(2), &app.theme.symbols);
-        Line::styled(format!(" {hidden}"), app.theme.palette.accent)
-    }));
+    let hidden = hidden.map(|hidden| wrap_styled(&hidden, width, app.theme.palette.accent));
+    lines.extend(hidden.into_iter().flatten());
     lines.extend(describe_filter(app, list, width));
     lines
 }
@@ -85,8 +84,7 @@ pub fn list_messages(list: &ToolList) -> Vec<String> {
     let refused =
         refused.map(|refused| format!("'{}' is not ticked: {}", refused.id, refused.reason));
     let written = findings.warnings.iter().chain(&findings.plan.notes);
-    let hidden = say_hidden(findings);
-    let all = written.cloned().chain(refused).chain(hidden);
+    let all = written.cloned().chain(refused);
     all.map(|message| clean_text(message.as_ref())).collect()
 }
 

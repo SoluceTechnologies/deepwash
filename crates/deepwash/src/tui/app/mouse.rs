@@ -41,6 +41,7 @@ impl App {
     }
 
     fn scroll(&mut self, action: Action) {
+        self.notice = None;
         for _ in 0..ROWS_OF_THE_WHEEL {
             match self.stage {
                 _ if self.overlay.is_some() => self.act_on_overlay(action),

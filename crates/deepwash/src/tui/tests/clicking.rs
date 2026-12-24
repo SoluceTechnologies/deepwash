@@ -121,3 +121,19 @@ fn a_click_never_moves_the_list_under_the_pointer() {
         }
     }
 }
+
+#[test]
+fn the_wheel_clears_a_message_like_a_key() {
+    let mut person = Person::see_folders();
+    for kind in [MouseEventKind::ScrollDown, MouseEventKind::ScrollUp] {
+        person.type_key('a');
+        assert!(!person.read_notice().is_empty());
+        person.app.update(Msg::Mouse(MouseEvent {
+            kind,
+            column: 40,
+            row: 5,
+            modifiers: KeyModifiers::NONE,
+        }));
+        assert!(person.read_notice().is_empty());
+    }
+}
