@@ -141,6 +141,12 @@ pub fn say_not_written_as_kept(path: &str, problem: &str) -> String {
 
 pub fn say_changed_ticks(changed: &ChangedTicks) -> String {
     let mut sentences = Vec::new();
+    if !changed.ticked_again.is_empty() {
+        sentences.push(format!(
+            "Back in the list and ticked again, as you had left it: {}.",
+            list_some(&changed.ticked_again)
+        ));
+    }
     if !changed.dropped.is_empty() {
         sentences.push(format!(
             "Your tick was dropped where something changed since the last scan, so the scan chose again: {}.",
@@ -151,12 +157,6 @@ pub fn say_changed_ticks(changed: &ChangedTicks) -> String {
         sentences.push(format!(
             "Ticked before and no longer in the list: {}.",
             list_some(&changed.no_longer_listed)
-        ));
-    }
-    if !changed.ticked_again.is_empty() {
-        sentences.push(format!(
-            "Back in the list and ticked again, as you had left it: {}.",
-            list_some(&changed.ticked_again)
         ));
     }
     sentences.join(" ")

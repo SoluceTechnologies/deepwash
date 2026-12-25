@@ -4,7 +4,9 @@ use super::objects::list_objects;
 use super::person::Person;
 use super::plans::list_folders;
 use crate::exit::{Exit, Failure};
+use crate::tui::list::ChangedTicks;
 use crate::tui::message::Msg;
+use crate::tui::text::say_changed_ticks;
 
 fn list_folders_without(name: &str) -> Vec<Item> {
     let mut folders = list_folders();
@@ -208,4 +210,16 @@ fn an_item_that_comes_back_protected_is_not_said_to_be_ticked_again() {
         notice.contains("dropped") && notice.contains("data-lab/.venv"),
         "{notice}"
     );
+}
+
+#[test]
+fn what_is_ticked_again_is_said_first() {
+    let list = |start: &str| (0..9).map(|index| format!("{start}-{index}")).collect();
+    let text = say_changed_ticks(&ChangedTicks {
+        dropped: list("dropped"),
+        no_longer_listed: list("gone"),
+        ticked_again: list("back"),
+    });
+    let places = ["back-0", "dropped-0", "gone-0"].map(|name| text.find(name).unwrap());
+    assert!(places.is_sorted(), "{text}");
 }

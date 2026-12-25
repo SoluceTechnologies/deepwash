@@ -21,7 +21,10 @@ impl App {
         };
         let may_be_left_out = action != Action::Interrupt && !self.is_removing();
         if may_be_left_out && self.pace.is_deaf(self.now) {
-            self.tell(text::KEY_LEFT_OUT.into());
+            let has_problem = self.notice.as_ref().is_some_and(|notice| notice.is_problem);
+            if !has_problem {
+                self.tell(text::KEY_LEFT_OUT.into());
+            }
             return Vec::new();
         }
         self.pace.note_press(read_at);

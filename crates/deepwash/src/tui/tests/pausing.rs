@@ -109,3 +109,20 @@ fn keys_that_are_left_out_are_mentioned() {
         assert!(!person.look().contains("stood still"));
     }
 }
+
+#[test]
+fn a_problem_that_was_not_read_stays_after_a_stop() {
+    let mut person = Person::see_folders();
+    person
+        .app
+        .update(Msg::Kept("/x".into(), Err("the disk is full".into())));
+    person.stand_still(A_STOP);
+    for _ in 0..2 {
+        assert!(person.press_now(KeyCode::Down).is_empty());
+        assert!(person.read_notice().contains("the disk is full"));
+    }
+    person.press(KeyCode::Down);
+    person.stand_still(A_STOP);
+    person.press_now(KeyCode::Down);
+    assert!(person.read_notice().contains("stood still"));
+}
