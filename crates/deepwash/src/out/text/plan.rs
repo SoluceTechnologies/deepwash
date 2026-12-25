@@ -119,7 +119,12 @@ pub fn explain_mark(item: &Item, is_ticked: bool) -> Vec<String> {
     reasons.map(|reason| format!("{start} {reason}")).collect()
 }
 
-pub fn describe_totals(findings: &Findings, painter: Painter) -> String {
+pub(super) fn describe_totals(findings: &Findings, painter: Painter) -> String {
+    let stakes = describe_stakes(findings, painter);
+    format!("{}{stakes}", count_what_goes_and_stays(findings))
+}
+
+pub fn count_what_goes_and_stays(findings: &Findings) -> String {
     let (available, unavailable): (Vec<&Item>, Vec<&Item>) = findings
         .plan
         .items
@@ -139,7 +144,6 @@ pub fn describe_totals(findings: &Findings, painter: Painter) -> String {
     if let Some(hidden) = say_hidden(findings) {
         text.push_str(&format!("{hidden}\n"));
     }
-    text.push_str(&describe_stakes(findings, painter));
     text
 }
 

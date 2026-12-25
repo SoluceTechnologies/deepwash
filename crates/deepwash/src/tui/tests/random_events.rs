@@ -1,15 +1,19 @@
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Item, ScanEvent, Size, Target, Tool};
+use deepwash_core::scan::LastTotals;
 use ratatui::crossterm::event::{
     KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 
+use super::histories::build_history;
 use super::objects::{build_engine, list_objects};
 use super::person::Person;
-use super::plans::{finish, list_folders};
+use super::plans::{finish, list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
+use crate::tui::history::ReadHistory;
 use crate::tui::message::{Msg, NotStarted};
+use crate::tui::overview::DiskNews;
 
 pub struct RandomNumbers(pub u64);
 
@@ -60,7 +64,7 @@ fn choose_key(random: &mut RandomNumbers) -> KeyEvent {
     } else if random.draw_below(2) == 0 {
         random.choose(&[KeyCode::Enter, KeyCode::Char('y'), KeyCode::Char(' ')])
     } else {
-        let letters: Vec<char> = "anKkjhl/srm?1234Éz".chars().collect();
+        let letters: Vec<char> = "anKkjhl/srgm?1234Éz".chars().collect();
         KeyCode::Char(random.choose(&letters))
     };
     let modifiers = random.choose(&[KeyModifiers::NONE; 9])
@@ -96,7 +100,26 @@ fn choose_apply_event(random: &mut RandomNumbers, id: String) -> ApplyEvent {
 
 pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
     let tool = random.choose(&[Tool::Docker, Tool::Purge]);
-    match random.draw_below(20) {
+    match random.draw_below(22) {
+        20 => Msg::DiskRead(DiskNews {
+            free_space: random.choose(&[None, Some(0), Some(118_000_000_000)]),
+            last_totals: vec![LastTotals {
+                tool,
+                size: random.choose(&[Size::Exact(0), Size::AtLeast(u64::MAX)]),
+                at: tell_opening(),
+            }],
+        }),
+        21 => {
+            let mut history = build_history();
+            history.runs.truncate(random.draw_below(4));
+            let read = Ok(ReadHistory::from(history));
+            let problem = Err("the journal cannot be read".into());
+            Msg::HistoryRead(if random.draw_below(5) == 0 {
+                problem
+            } else {
+                read
+            })
+        }
         0 => {
             let width = random.choose(&[1, 20, 59, 60, 75, 89, 90, 100, 200]);
             Msg::Resize(width, random.choose(&[1, 5, 15, 16, 17, 24, 30, 60]))

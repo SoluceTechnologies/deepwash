@@ -72,7 +72,8 @@ fn no_sequence_of_keys_and_events_breaks_the_way_to_a_removal() {
 
 fn walk(seed: u64) -> usize {
     let mut random = RandomNumbers(seed);
-    let mut person = Person::open(Screen::Purge);
+    let start = random.choose(&Screen::ALL);
+    let mut person = Person::open(start);
     let mut witness = Witness::default();
     let mut removals = 0;
     for _ in 0..STEPS_OF_A_WALK {

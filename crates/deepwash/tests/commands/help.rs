@@ -1,9 +1,10 @@
 use crate::support::MadeUpHome;
 
 #[test]
-fn deepwash_alone_prints_a_short_help() {
+fn the_help_names_the_commands_and_the_overview() {
     let home = MadeUpHome::new();
-    let ran = home.run::<&str>(&[]);
+    let ran = home.run(&["--help"]);
+    assert!(ran.results.contains("overview"), "{}", ran.results);
     assert_eq!(ran.code, 0);
     assert!(ran.results.contains("purge"), "{}", ran.results);
     assert!(ran.results.contains("history"), "{}", ran.results);

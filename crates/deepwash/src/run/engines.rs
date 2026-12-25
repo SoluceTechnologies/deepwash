@@ -5,7 +5,7 @@ use deepwash_core::model::{CancelToken, Plan};
 use deepwash_core::providers::docker::plan::{DockerOpts, build};
 use deepwash_core::providers::docker::{Endpoint, Engine, keep_distinct_engines};
 
-use super::advice::{explain_disk_file, explain_problem};
+use super::advice::{explain_disk_file, explain_problem, say_all_in_short, say_in_short};
 use super::order::put_kinds_in_order;
 use super::waiting::tell_when_slow;
 use super::{EngineSummary, Findings, Observer};
@@ -22,6 +22,7 @@ pub struct EngineScan<'run> {
     pub cancel: &'run CancelToken,
     pub observer: &'run mut dyn Observer,
     pub findings: &'run mut Findings,
+    pub problems_in_short: Vec<&'static str>,
 }
 
 impl EngineScan<'_> {
@@ -110,6 +111,7 @@ impl EngineScan<'_> {
         if *error == EngineError::Cancelled {
             return Err(Failure::new(Exit::Cancelled, "cancelled"));
         }
+        self.problems_in_short.push(say_in_short(error));
         let problem = explain_problem(error, &engine, OS);
         self.leave_out(engine, problem);
         Ok(())
@@ -130,5 +132,6 @@ impl EngineScan<'_> {
     fn explain_that_none_is_usable(&self) -> Failure {
         let problems: Vec<&str> = self.list_problems().collect();
         Failure::new(Exit::Unavailable, problems.join("\n"))
+            .say_in_short(say_all_in_short(&self.problems_in_short))
     }
 }

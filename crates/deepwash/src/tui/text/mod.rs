@@ -16,14 +16,21 @@ pub const NO_KEEP_LIST_FOR_OBJECTS: &str = "The keep list holds folders only, no
 pub const TOO_FAST: &str =
     "That key came too soon to count, or was held down. Read this page, then press it again.";
 pub const ENTER_DOES_NOT_COUNT: &str = "Enter does not count here, because something ticked may exist nowhere else. Press y to remove, Esc to go back.";
-pub const ABOUT_DOCKER: &str = "containers, images and caches";
-pub const ABOUT_PURGE: &str = "build output of your projects";
 pub const SCANNING: &str = "Looking for what can be removed";
-pub const COMES_LATER: &str = "This page comes with a later beta.";
-pub const USE_THE_OVERVIEW_LATER: &str =
-    "Until then, open Docker with 2 or Purge with 3 to see what can be removed.";
-pub const USE_THE_HISTORY_COMMAND: &str =
-    "Until then, 'deepwash history' shows what the previous runs removed.";
+pub const ABOUT_THE_OVERVIEW: &str = "what each tool could free";
+pub const ABOUT_HISTORY: &str = "what the previous runs did, in UTC";
+pub const OPEN_A_TOOL_TO_TICK: &str = "Enter opens the tool. Its list is where items are ticked.";
+pub const NOTHING_GOES_FROM_HERE: &str =
+    "Enter opens the list of a tool. Nothing goes before you have reviewed and confirmed it there.";
+pub const LAST_TIME: &str = "last time";
+pub const NOT_KNOWN: &str = "not known";
+pub const ENTER_READS_ALL: &str = "Enter shows the whole message";
+pub const READING: &str = "Reading the journal";
+pub const WITHOUT_A_PROJECT: &str = "Containers without a Compose project";
+pub const GROUPED_BY_PROJECT: &str =
+    "Containers are grouped by Compose project. g groups them by kind again.";
+pub const GROUPED_BY_KIND: &str = "Grouped by kind.";
+pub const GROUPED_BY_PROJECT_ALREADY: &str = "Folders are grouped by project already.";
 pub const NOTHING_MATCHES: &str = "Nothing matches the filter. Esc clears it.";
 pub const GOES: &str = "Goes for good";
 pub const REMOVING: &str = "Now:";
@@ -65,6 +72,13 @@ pub fn say_too_small_while_removing(done: usize, count: usize) -> Vec<String> {
         "Enlarge the terminal to see more.".into(),
         "Esc stops after the current item.".into(),
     ]
+}
+
+pub fn say_when(age: &str) -> String {
+    match age {
+        "today" | "unknown age" => age.into(),
+        _ => format!("{age} ago"),
+    }
 }
 
 pub fn say_ticked_many(many: TickedMany) -> String {
@@ -115,10 +129,6 @@ pub fn say_not_kept(path: &str, problem: &str) -> String {
 
 pub fn say_what_the_scan_does(detail: &str) -> String {
     format!("Now it {detail}")
-}
-
-pub fn say_nothing_can_be_removed(problem: &str) -> String {
-    format!("nothing can be removed for now: {problem}")
 }
 
 pub fn say_not_written_as_kept(path: &str, problem: &str) -> String {

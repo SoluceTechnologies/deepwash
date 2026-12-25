@@ -1,7 +1,7 @@
 use std::sync::mpsc;
 use std::thread;
 
-use deepwash_core::model::{CancelToken, Plan, PlanRecorder, Provider, ProviderError};
+use deepwash_core::model::{CancelToken, Filters, Plan, PlanRecorder, Provider, ProviderError};
 use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::mark_refused_items;
 
@@ -9,7 +9,7 @@ use super::choice::{choose, note_what_stays};
 use super::engines::EngineScan;
 use super::order::put_biggest_projects_first;
 use super::{Findings, Job, Observer, Work};
-use crate::cli::Global;
+use crate::cli::{Global, ItemChoice};
 use crate::exit::{Exit, Failure};
 use crate::session::Session;
 
@@ -33,6 +33,7 @@ pub fn scan(
             cancel,
             observer,
             findings,
+            problems_in_short: Vec::new(),
         }
         .run(),
     }
@@ -93,6 +94,26 @@ pub fn prepare(
     choose(findings, job.choice, job.filters, takes_everything)?;
     note_what_stays(findings);
     Ok(())
+}
+
+pub fn find_items(
+    work: &Work,
+    session: &Session,
+    (choice, filters): (&ItemChoice, Filters),
+    observer: &mut dyn Observer,
+    cancel: &CancelToken,
+) -> Result<(Vec<Engine>, Findings), Failure> {
+    let mut findings = Findings {
+        warnings: session.loaded.warnings.clone(),
+        ..Findings::default()
+    };
+    let engines = scan(work, false, cancel, observer, &mut findings)?;
+    if let Err(error) = mark_refused_items(&mut findings.plan, &session.dirs, &session.loaded) {
+        let warning = format!("nothing can be removed for now: {error}");
+        findings.warnings.insert(0, warning);
+    }
+    choose(&mut findings, choice, filters, false)?;
+    Ok((engines, findings))
 }
 
 fn explain(error: ProviderError) -> Failure {

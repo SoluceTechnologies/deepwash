@@ -1,3 +1,4 @@
+use deepwash_core::model::Tool;
 use deepwash_core::sanitize::clean_text;
 
 use super::keys::Action;
@@ -11,20 +12,38 @@ impl App {
         self.screen = screen;
         self.pointed = screen;
         self.focus = Focus::Panel;
-        let is_new = |phase: &Phase| *phase == Phase::NotStarted;
-        if self.find_list().is_some_and(|list| is_new(&list.phase)) {
-            return self.start_scan();
+        match screen.find_tool() {
+            Some(tool) if self.is_new(tool) => self.start_scan_of(tool),
+            Some(_) => Vec::new(),
+            None if screen == Screen::History => self.read_history(),
+            None => self.look_at_every_tool(),
+        }
+    }
+
+    pub(super) fn go_home(&mut self) -> Vec<Effect> {
+        if self.start == Screen::Overview {
+            return self.open_screen(Screen::Overview);
         }
         Vec::new()
     }
 
+    pub(super) fn is_new(&self, tool: Tool) -> bool {
+        self.list_of(tool).phase == Phase::NotStarted
+    }
+
     pub(super) fn start_scan(&mut self) -> Vec<Effect> {
+        let tool = self.screen.find_tool();
+        tool.map_or(Vec::new(), |tool| self.start_scan_of(tool))
+    }
+
+    pub(super) fn start_scan_of(&mut self, tool: Tool) -> Vec<Effect> {
         let now = self.now;
-        let Some(list) = self.find_list_mut().filter(|list| !list.is_scanning()) else {
+        let list = self.list_of_mut(tool);
+        if list.is_scanning() {
             return Vec::new();
-        };
+        }
         list.start_scan(now);
-        vec![Effect::StartScan(list.tool)]
+        vec![Effect::StartScan(tool)]
     }
 
     pub(super) fn act_on_list(&mut self, action: Action) -> Vec<Effect> {
@@ -36,9 +55,13 @@ impl App {
             Action::Open(screen) => return self.open_screen(screen),
             Action::SwitchFocus => self.switch_focus(),
             _ if self.focus == Focus::Sidebar => return self.act_on_sidebar(action),
+            _ if self.screen == Screen::Overview => return self.act_on_overview(action),
+            _ if self.screen == Screen::History => return self.act_on_history(action),
             Action::Left => self.switch_focus(),
             Action::ScanAgain => return self.start_scan(),
+            Action::Back if !self.has_filter() => return self.go_home(),
             Action::Back => self.clear_filter(),
+            Action::GroupByProject => self.group_by_project(),
             Action::Messages => self.open_overlay(OverlayKind::Messages),
             Action::Right => {
                 if self
@@ -122,17 +145,7 @@ impl App {
         vec![Effect::Keep(path)]
     }
 
-    fn sort(&mut self) {
-        let Some(list) = self.find_list_mut().filter(|list| !list.is_scanning()) else {
-            return;
-        };
-        list.view.sort = list.view.sort.choose_next();
-        list.view.change_order(&list.findings.plan);
-        let order = list.view.sort;
-        self.tell(text::name_order(order).into());
-    }
-
-    fn switch_focus(&mut self) {
+    pub(super) fn switch_focus(&mut self) {
         self.pointed = self.screen;
         self.focus = match self.focus {
             Focus::Panel => Focus::Sidebar,
@@ -164,6 +177,11 @@ impl App {
         if let Some((distance, list)) = action.find_distance(page).zip(self.find_list_mut()) {
             list.view.move_by(distance);
         }
+    }
+
+    fn has_filter(&self) -> bool {
+        self.find_list()
+            .is_some_and(|list| !list.view.filter.is_empty())
     }
 
     fn clear_filter(&mut self) {

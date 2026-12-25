@@ -1,17 +1,25 @@
+use deepwash_core::model::Tool;
 use deepwash_core::sanitize::clean_text;
 use ratatui::text::{Line, Span};
 
 use super::fitting::{cut_end, cut_middle};
+use super::history;
 use crate::out::text::say_hidden;
 use crate::out::words::say_count;
 use crate::run::EngineSummary;
 use crate::tui::app::{App, Overlay, OverlayKind};
 use crate::tui::list::ToolList;
-use crate::tui::message::Stage;
+use crate::tui::message::{Screen, Stage};
 
 const ENGINES_SHOWN_AT_MOST: usize = 3;
 
 pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
+    if app.screen == Screen::History && app.overlay.is_none() {
+        return history::list_banners(app, width);
+    }
+    if app.screen == Screen::Overview {
+        return name_remote_engines(app, app.list_of(Tool::Docker), width);
+    }
     let Some(list) = app.find_list() else {
         return Vec::new();
     };

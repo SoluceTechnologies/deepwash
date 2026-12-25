@@ -3,6 +3,7 @@ mod engines;
 mod facts;
 mod history;
 mod mark;
+mod overview;
 mod painter;
 mod plan;
 mod removal;
@@ -10,10 +11,14 @@ mod stakes;
 
 pub use config::describe_config;
 pub use engines::{NOTHING_PASSES, name_engine, name_section, say_size_of};
-pub use facts::{find_short_fact, list_facts};
-pub use history::describe_history;
+pub use facts::{COMPOSE_PROJECT, find_compose_project, find_short_fact, list_facts};
+pub use history::{
+    NO_REMOVAL_YET, describe_history, describe_record, list_results_of_run, name_run,
+    name_tool_of_run, say_unreadable_lines,
+};
 pub use mark::Mark;
+pub use overview::{COULD_BE_FREED, FREE_SPACE, TICKED, describe_overview, say_problem};
 pub use painter::{ColourClues, Painter};
-pub use plan::{NOTHING_FOUND, describe_plan, describe_totals, explain_mark, say_hidden};
+pub use plan::{NOTHING_FOUND, count_what_goes_and_stays, describe_plan, explain_mark, say_hidden};
 pub use removal::{describe_report, describe_result, name_outcome};
 pub use stakes::describe_stakes;

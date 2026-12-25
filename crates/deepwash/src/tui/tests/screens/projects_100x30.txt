@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Docker  containers, images and caches    6 items ticked, estimated 1.8 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
+› 2 Docker       ~1.8 GB│ Compose project 'blog'
+  3 Purge               │ [x]      5 B               blog-web-1
+  4 History             │ Compose project 'shop'
+                        │ [x]      5 B               shop-api-1
+                        │›[x]      5 B               shop-web-1
+                        │ Containers without a Compose project
+                        │ [x]      5 B               lonely
+                        │ Images
+                        │ [x]  ~640 MB               image without a name, 0ld0ld0ld0ld
+                        │ [ ]   ~90 MB               shop/web:1                                data
+                        │ Named volumes
+                        │ [ ]   480 MB               shop_data                                 data
+                        │ Build cache
+                        │ [x]  ~1.2 GB               records unused for 7 days or more
+                        │
+                        │
+                        │─ shop-web-1 ──────────────────────────────────────────────────────────────
+                        │ container:shop-web-1@default
+                        │ 5 B; Compose project: shop
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Space tick  Enter review  → details  a all  n none  ? help  q quit

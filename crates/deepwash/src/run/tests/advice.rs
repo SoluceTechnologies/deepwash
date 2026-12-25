@@ -3,7 +3,9 @@ use deepwash_core::providers::docker::EngineKind::{self, Docker, Podman};
 
 use super::fixtures::describe_engine;
 use crate::run::EngineSummary;
-use crate::run::advice::{advise_to_start_any, explain_disk_file, explain_problem};
+use crate::run::advice::{
+    advise_to_start_any, explain_disk_file, explain_problem, say_all_in_short, say_in_short,
+};
 
 fn explain_stopped(engine: &EngineSummary, system: &str) -> String {
     let host = engine.address.clone();
@@ -170,4 +172,26 @@ fn the_advice_to_use_sudo_says_what_it_does_not_read() {
     assert!(on_macos.contains("'sudo deepwash docker'"), "{on_macos}");
     assert!(!on_macos.contains(ages), "{on_macos}");
     assert!(!explain("windows").contains("sudo"));
+}
+
+#[test]
+fn only_an_engine_that_does_not_run_is_called_so() {
+    let host = String::from("unix:///made/up.sock");
+    let stopped = say_in_short(&EngineError::NotRunning { host: host.clone() });
+    assert_eq!(stopped, "not running");
+    let limit = std::time::Duration::from_secs(1);
+    let message = String::from("no");
+    for other in [
+        EngineError::PermissionDenied { host },
+        EngineError::TooSlow { limit },
+        EngineError::Refused { message },
+    ] {
+        assert_ne!(say_in_short(&other), stopped);
+    }
+    assert_eq!(say_all_in_short(&[stopped, stopped]), stopped);
+    assert_eq!(
+        say_all_in_short(&[stopped, "no permission"]),
+        "not available"
+    );
+    assert_eq!(say_all_in_short(&[]), "not available");
 }

@@ -11,13 +11,16 @@ use deepwash_core::sanitize::clean_text;
 use super::news::{News, start_task};
 use super::panics::panic_when_a_test_asks;
 use super::reporter::Reporter;
-use super::tasks::{Tasks, keep};
-use crate::tui::message::{Approved, Msg};
+use super::tasks::{Tasks, keep, read_history};
+use crate::tui::history::ReadHistory;
+use crate::tui::message::{Approved, Msg, Screen};
 use crate::tui::opening::Opening;
 use crate::tui::text;
 
 const SCAN_THREAD: &str = "deepwash-scan";
 const REMOVAL_THREAD: &str = "deepwash-removal";
+const DISK_THREAD: &str = "deepwash-disk";
+const HISTORY_THREAD: &str = "deepwash-history";
 const KEEP_THREAD: &str = "deepwash-keep";
 
 type Kept = Option<(PathBuf, Result<(), String>)>;
@@ -35,9 +38,10 @@ impl Workshop {
     pub fn new(opening: Opening, sender: Sender<News>) -> Self {
         Self {
             tasks: Arc::new(Tasks {
-                purge: opening.purge,
-                docker: opening.docker,
+                arguments: opening.arguments,
                 engines: Mutex::default(),
+                keeps_totals: opening.start == Screen::Overview,
+                saving: Mutex::default(),
             }),
             sender,
             removal: CancelToken::new(),
@@ -64,9 +68,36 @@ impl Workshop {
             let is_first = !has_scanned.load(Ordering::SeqCst);
             let result = tasks.scan(&mut reporter, is_first, &CancelToken::new());
             has_scanned.fetch_or(result.is_ok(), Ordering::SeqCst);
+            let found = result.as_ref().ok().filter(|_| tasks.keeps_totals);
+            let found = found.map(|scanned| scanned.could_be_freed);
             reporter.send(Msg::ScanDone(tool, result));
+            if let Some(found) = found {
+                tasks.save_total(tool, found.size);
+            }
         };
         start_task(SCAN_THREAD, self.sender.clone(), scan).map(|_| ())
+    }
+
+    pub fn read_disk(&self) -> io::Result<()> {
+        let tasks = Arc::clone(&self.tasks);
+        let sender = self.sender.clone();
+        let read = move || {
+            let news = tasks.read_disk();
+            let _ = sender.send(News::Msg(Msg::DiskRead(news)));
+        };
+        start_task(DISK_THREAD, self.sender.clone(), read).map(|_| ())
+    }
+
+    pub fn read_history(&self) -> io::Result<()> {
+        let sender = self.sender.clone();
+        let read = move || {
+            let _ = sender.send(News::Msg(Msg::HistoryRead(read_history())));
+        };
+        start_task(HISTORY_THREAD, self.sender.clone(), read).map(|_| ())
+    }
+
+    pub fn forget(&self, history: ReadHistory) -> io::Result<()> {
+        start_task(HISTORY_THREAD, self.sender.clone(), move || drop(history)).map(|_| ())
     }
 
     pub fn start_removal(&mut self, approved: Approved) -> io::Result<()> {

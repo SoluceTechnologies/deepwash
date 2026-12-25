@@ -94,7 +94,7 @@ fn an_error_is_a_document_too() {
         (&["docker", "--full"], 2, Some("docker")),
         (&["completion", "bash"], 2, Some("completion")),
         (&["nonsense"], 2, None),
-        (&[], 2, None),
+        (&["--apply"], 2, None),
     ] {
         let (found_code, document) = home.run_json(arguments);
         assert_eq!(found_code, code, "{arguments:?} {document}");

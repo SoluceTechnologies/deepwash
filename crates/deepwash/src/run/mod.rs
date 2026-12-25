@@ -16,12 +16,12 @@ mod question;
 mod removal;
 mod results;
 mod stakes;
+mod summary;
 mod verdict;
 mod waiting;
 
-pub use advice::advise_to_start_any;
+pub use advice::{NOT_RUNNING, advise_to_start_any};
 pub use ages::Age;
-pub use choice::choose;
 pub use engine_summary::EngineSummary;
 pub use engines::EngineSearch;
 pub use findings::{Findings, ItemResult, RefusedChoice};
@@ -29,11 +29,12 @@ pub use headless::{Job, Work, run_headless, say_history_is_incomplete};
 pub use journal::open_journal;
 pub use lock::take_lock;
 pub use observer::Observer;
-pub use preparation::scan;
+pub use preparation::find_items;
 pub use question::{Agreement, describe_question, say_what_may_be_unique};
 pub use removal::{Removal, remove};
 pub use results::Results;
 pub use stakes::{Stakes, find_kind, is_at};
+pub use summary::{Counted, Summary};
 pub use verdict::judge;
 pub use waiting::{PATIENCE, say_what_is_awaited};
 

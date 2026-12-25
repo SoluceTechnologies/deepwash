@@ -70,3 +70,17 @@ fn a_root_login_is_warned_and_docker_with_sudo_is_not() {
         assert_eq!(messages.contains(warning), is_warned, "{messages}");
     }
 }
+
+#[test]
+fn the_overview_with_sudo_leaves_the_projects_out_and_writes_nothing() {
+    let home = MadeUpHome::new();
+    home.create_project("app");
+    if run_with_sudo(&home, "true", &[]).0 != 0 {
+        report_not_run("this system does not let a user namespace start");
+        return;
+    }
+    let (code, messages) = run_with_sudo(&home, env!("CARGO_BIN_EXE_deepwash"), &["--json"]);
+    assert_eq!(code, 3, "{messages}");
+    assert!(messages.contains("'purge' does not run with sudo"));
+    assert!(!is_there(&home.locate_dirs().cache));
+}

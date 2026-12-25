@@ -1,26 +1,31 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
+use std::time::SystemTime;
 
 use deepwash_core::config::{add_keep, locate_config_file};
 use deepwash_core::exec::Report;
-use deepwash_core::model::{CancelToken, Filters, Ticks, Tool};
-use deepwash_core::platform::Dirs;
+use deepwash_core::journal::history;
+use deepwash_core::model::{CancelToken, Size, Tool};
+use deepwash_core::platform::{Dirs, free_space};
 use deepwash_core::providers::docker::Engine;
-use deepwash_core::safety::mark_refused_items;
+use deepwash_core::sanitize::clean_text;
+use deepwash_core::scan::{LastTotals, load_totals, save_totals};
 
 use super::reporter::Reporter;
-use crate::cli::{DockerArgs, ItemChoice, PurgeArgs};
-use crate::commands::{open_engine_search, open_project_search};
+use crate::cli::ItemChoice;
+use crate::commands::{SearchArguments, open_engine_search, open_project_search};
 use crate::exit::Failure;
-use crate::run::{Findings, Removal, Work, choose, open_journal, remove, scan, take_lock};
+use crate::run::{Removal, Work, open_journal, remove, take_lock};
 use crate::session::Session;
+use crate::tui::history::ReadHistory;
 use crate::tui::message::{Approved, NotStarted, Scanned};
-use crate::tui::text;
+use crate::tui::overview::DiskNews;
 
 pub struct Tasks {
-    pub purge: PurgeArgs,
-    pub docker: DockerArgs,
+    pub arguments: SearchArguments,
     pub engines: Mutex<Vec<Engine>>,
+    pub keeps_totals: bool,
+    pub saving: Mutex<()>,
 }
 
 impl Tasks {
@@ -30,27 +35,43 @@ impl Tasks {
         is_first: bool,
         cancel: &CancelToken,
     ) -> Result<Scanned, Failure> {
-        let choice = match reporter.tool {
-            Tool::Docker => &self.docker.choice,
-            _ => &self.purge.choice,
-        };
-        let filters = choice.read_filters();
+        let tool = reporter.tool;
         let choice = if is_first {
-            choice.clone()
+            self.arguments.find_choice(tool).clone()
         } else {
             ItemChoice::default()
         };
-        if reporter.tool == Tool::Docker {
-            let (session, search) = open_engine_search(&self.docker)?;
-            let work = Work::Engines(search);
-            let (engines, scanned) =
-                find_items(&work, &session, &choice, filters, reporter, cancel)?;
+        let (engines, findings) = self.arguments.search(tool, &choice, reporter, cancel)?;
+        if tool == Tool::Docker {
             *self.engines.lock().unwrap_or_else(PoisonError::into_inner) = engines;
-            return Ok(scanned);
         }
-        let (session, search) = open_project_search(&self.purge, cancel)?;
-        let work = search.describe_work();
-        find_items(&work, &session, &choice, filters, reporter, cancel).map(|(_, scanned)| scanned)
+        Ok(Scanned::from(findings))
+    }
+
+    pub fn read_disk(&self) -> DiskNews {
+        let Ok(dirs) = Dirs::from_env() else {
+            return DiskNews::default();
+        };
+        DiskNews {
+            last_totals: if self.keeps_totals {
+                load_totals(&dirs)
+            } else {
+                Vec::new()
+            },
+            free_space: free_space(&dirs.home).ok(),
+        }
+    }
+
+    pub fn save_total(&self, tool: Tool, size: Size) {
+        let Ok(dirs) = Dirs::from_env() else {
+            return;
+        };
+        let _alone = self.saving.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut totals = load_totals(&dirs);
+        totals.retain(|total| total.tool != tool);
+        let at = SystemTime::now();
+        totals.push(LastTotals { tool, size, at });
+        let _ = save_totals(&dirs, &totals);
     }
 
     pub fn remove(
@@ -61,38 +82,16 @@ impl Tasks {
     ) -> Result<Report, NotStarted> {
         if approved.tool == Tool::Docker {
             let (session, search) =
-                open_engine_search(&self.docker).map_err(NotStarted::Refused)?;
+                open_engine_search(&self.arguments.docker).map_err(NotStarted::Refused)?;
             let engines = self.engines.lock().unwrap_or_else(PoisonError::into_inner);
             let work = Work::Engines(search);
             return remove_approved(&work, &session, &engines, approved, reporter, cancel);
         }
         let (session, search) =
-            open_project_search(&self.purge, cancel).map_err(NotStarted::Refused)?;
+            open_project_search(&self.arguments.purge, cancel).map_err(NotStarted::Refused)?;
         let work = search.describe_work();
         remove_approved(&work, &session, &[], approved, reporter, cancel)
     }
-}
-
-fn find_items(
-    work: &Work,
-    session: &Session,
-    choice: &ItemChoice,
-    filters: Filters,
-    reporter: &mut Reporter,
-    cancel: &CancelToken,
-) -> Result<(Vec<Engine>, Scanned), Failure> {
-    let mut findings = Findings {
-        warnings: session.loaded.warnings.clone(),
-        ..Findings::default()
-    };
-    let engines = scan(work, false, cancel, reporter, &mut findings)?;
-    if let Err(error) = mark_refused_items(&mut findings.plan, &session.dirs, &session.loaded) {
-        let warning = text::say_nothing_can_be_removed(&error.to_string());
-        findings.warnings.insert(0, warning);
-    }
-    choose(&mut findings, choice, filters, false)?;
-    let ticks = Ticks::read(&findings.plan, &findings.selection);
-    Ok((engines, Scanned { findings, ticks }))
 }
 
 fn remove_approved(
@@ -120,6 +119,12 @@ fn remove_approved(
     };
     let done = remove(work, &approved.findings, engines, removal);
     done.map(|done| done.report).map_err(NotStarted::Refused)
+}
+
+pub fn read_history() -> Result<ReadHistory, String> {
+    let dirs = Dirs::from_env().map_err(|error| error.to_string())?;
+    let history = history(&dirs).map_err(|error| clean_text(error.to_string().as_ref()))?;
+    Ok(ReadHistory::from(history))
 }
 
 pub fn keep(path: &Path) -> Result<PathBuf, String> {

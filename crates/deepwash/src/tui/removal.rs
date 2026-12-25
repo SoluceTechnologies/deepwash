@@ -6,11 +6,11 @@ use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Size, Ticks};
 use deepwash_core::sanitize::clean_text;
 
-use super::list::{Row, ToolList, put_titles_between};
+use super::list::{Grouping, Row, ToolList, put_titles_between};
 use super::message::Approved;
 use super::view::wrap;
 use crate::exit::Failure;
-use crate::out::text::{Painter, describe_stakes, describe_totals, name_outcome};
+use crate::out::text::{Painter, count_what_goes_and_stays, describe_stakes, name_outcome};
 use crate::run::{Findings, ItemResult, describe_question, say_what_may_be_unique};
 
 pub const INDENT: usize = 9;
@@ -71,16 +71,12 @@ impl Removal {
     pub fn review(list: &ToolList) -> Self {
         let findings = Arc::clone(&list.findings);
         let stakes = describe_stakes(&findings, Painter::plain());
-        let totals = describe_totals(&findings, Painter::plain());
-        let is_stake = |line: &&str| stakes.lines().any(|stake| stake == *line);
-        let (warnings, totals): (Vec<&str>, Vec<&str>) = totals.lines().partition(is_stake);
+        let totals = count_what_goes_and_stays(&findings);
         let unique = say_what_may_be_unique(&findings);
-        let warnings = unique
-            .into_iter()
-            .chain(warnings.into_iter().map(Into::into));
+        let warnings = unique.into_iter().chain(stakes.lines().map(Into::into));
         let holds_data = findings.selection.has_data(&findings.plan);
         Self {
-            totals: totals.into_iter().map(Into::into).collect(),
+            totals: totals.lines().map(Into::into).collect(),
             warnings: warnings.collect(),
             question: Vec::new(),
             going: list_what_goes(&findings, &list.ticks),
@@ -199,7 +195,7 @@ fn list_what_goes(findings: &Findings, ticks: &Ticks) -> Vec<Going> {
     let (along, alone): (Vec<usize>, Vec<usize>) =
         ticked.partition(|position| ticks.goes_with_another(*position));
     let group = |positions: &[usize]| {
-        let rows = put_titles_between(plan, positions).into_iter();
+        let rows = put_titles_between(plan, positions, Grouping::ByKind).into_iter();
         rows.map(|row| match row {
             Row::Title(position) => Going::Group(position),
             Row::Item(position) => Going::Item(position),

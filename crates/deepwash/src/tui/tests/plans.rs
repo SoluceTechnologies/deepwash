@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
 use deepwash_core::model::{
-    FileIdentity, Item, Method, NOT_TICKED, Plan, Risk, Selection, Size, State, Target, Ticks, Tool,
+    FileIdentity, Item, Method, NOT_TICKED, Plan, Risk, Selection, Size, State, Target, Tool,
 };
 
 use crate::run::{EngineSummary, Findings};
@@ -131,14 +131,10 @@ pub fn finish(items: Vec<Item>, engines: Vec<EngineSummary>) -> Scanned {
         ..Plan::default()
     };
     let selection = Selection::preselected(&plan);
-    let ticks = Ticks::read(&plan, &selection);
-    Scanned {
-        findings: Findings {
-            plan,
-            selection,
-            engines,
-            ..Findings::default()
-        },
-        ticks,
-    }
+    Scanned::from(Findings {
+        plan,
+        selection,
+        engines,
+        ..Findings::default()
+    })
 }

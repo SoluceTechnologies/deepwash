@@ -4,7 +4,7 @@ use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
 
 use super::keys::Action;
 use super::{App, Focus};
-use crate::tui::message::{Effect, Stage};
+use crate::tui::message::{Effect, Screen, Stage};
 use crate::tui::view;
 
 const ROWS_OF_THE_WHEEL: usize = 3;
@@ -44,6 +44,7 @@ impl App {
         for _ in 0..ROWS_OF_THE_WHEEL {
             match self.stage {
                 _ if self.overlay.is_some() => self.act_on_overlay(action),
+                Stage::List if self.screen == Screen::History => self.scroll_history(action),
                 Stage::List => self.move_cursor(action),
                 _ => self.scroll_removal(action),
             }
@@ -63,6 +64,16 @@ impl App {
         }
         if let Some(screen) = view::find_screen_at(self, column, line) {
             return self.open_screen(screen);
+        }
+        if let Some(tool) = view::find_tool_at(self, column, line) {
+            self.overview.pointed = tool;
+            return self.open_screen(Screen::of(tool));
+        }
+        if let Some(run) = view::find_run_at(self, column, line) {
+            self.focus = Focus::Panel;
+            self.history.cursor = run;
+            self.history.open_run_at_cursor();
+            return Vec::new();
         }
         let Some(row) = view::find_row_at(self, column, line) else {
             return Vec::new();

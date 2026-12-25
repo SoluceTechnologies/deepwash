@@ -120,6 +120,10 @@ impl Selection {
         self.excluded_targets.contains_key(&item.id)
     }
 
+    pub fn has_exclusions(&self) -> bool {
+        !self.excluded_targets.is_empty()
+    }
+
     pub(crate) fn iterate_ticked_ids(&self) -> impl Iterator<Item = &str> {
         self.ticked_targets.keys().map(String::as_str)
     }

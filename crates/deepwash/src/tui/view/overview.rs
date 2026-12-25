@@ -1,0 +1,244 @@
+use deepwash_core::model::{Size, Tool};
+use deepwash_core::sanitize::clean_text;
+use ratatui::layout::Rect;
+use ratatui::style::Style;
+use ratatui::text::{Line, Span};
+
+use super::fitting::{cut_end, measure};
+use super::page::{Page, wrap_styled, wrap_with_mark};
+use crate::exit::Failure;
+use crate::out::text::{COULD_BE_FREED, FREE_SPACE, TICKED, say_problem};
+use crate::out::words::{describe_tool, find_width, name_tool, say_age, say_count, say_size};
+use crate::tui::app::{App, Focus};
+use crate::tui::list::{Phase, ToolList};
+use crate::tui::overview::FreeSpace;
+use crate::tui::text;
+
+const INDENT: &str = "   ";
+const WIDTH_OF_A_LABEL: usize = COULD_BE_FREED.len();
+const HEIGHT_WITH_LONG_PROBLEMS: u16 = 20;
+const LINES_OF_A_PROBLEM: usize = 2;
+const LINES_OF_A_LONG_PROBLEM: usize = 6;
+
+struct Fact {
+    label: &'static str,
+    size: Size,
+    end: String,
+    style: Style,
+}
+
+struct Block {
+    tool: Tool,
+    lines: Vec<Line<'static>>,
+}
+
+pub fn draw(app: &App, page: &mut Page, area: Rect) {
+    page.put(area, 0, &write_free_space(app));
+    let blocks = place_blocks(app, area);
+    let last = blocks.last();
+    let end = last.map_or(0, |(first_line, block)| first_line + block.lines.len());
+    let promise = write_promise(app, area.width.into());
+    if end + 1 + promise.len() <= area.height.into() {
+        for (index, line) in promise.iter().enumerate() {
+            page.put(area, end + 1 + index, line);
+        }
+    }
+    for (first_line, block) in blocks {
+        for (index, line) in block.lines.iter().enumerate() {
+            page.put(area, first_line + index, line);
+        }
+    }
+}
+
+fn write_promise(app: &App, width: usize) -> Vec<Line<'static>> {
+    wrap_styled(text::NOTHING_GOES_FROM_HERE, width, app.theme.palette.faint)
+}
+
+pub fn find_tool_at(app: &App, area: Rect, line: u16) -> Option<Tool> {
+    let line = usize::from(line - area.y);
+    let mut blocks = place_blocks(app, area).into_iter();
+    let block = blocks.find(|(first, block)| (*first..first + block.lines.len()).contains(&line));
+    block.map(|(_, block)| block.tool)
+}
+
+fn place_blocks(app: &App, area: Rect) -> Vec<(usize, Block)> {
+    let blocks = Tool::ALL.map(|tool| write_block(app, tool, area));
+    let needed: usize = blocks.iter().map(|block| block.lines.len() + 1).sum();
+    let space = usize::from(needed < area.height.into());
+    let mut line = 1;
+    let mut placed = Vec::new();
+    for block in blocks {
+        line += space;
+        let height = block.lines.len();
+        placed.push((line, block));
+        line += height;
+    }
+    placed
+}
+
+fn write_free_space(app: &App) -> Line<'static> {
+    let free = match app.overview.free_space {
+        FreeSpace::NotAskedYet => text::WORKING.into(),
+        FreeSpace::NotKnown => text::NOT_KNOWN.into(),
+        FreeSpace::Known(bytes) => say_size(Size::Exact(bytes)),
+    };
+    Line::from(vec![
+        Span::raw(format!(" {FREE_SPACE} ")),
+        Span::styled(free, app.theme.palette.size),
+    ])
+}
+
+fn write_block(app: &App, tool: Tool, area: Rect) -> Block {
+    let palette = &app.theme.palette;
+    let list = app.list_of(tool);
+    let width = usize::from(area.width);
+    let mut lines = match &list.phase {
+        Phase::NotStarted => vec![write_title(app, tool)],
+        Phase::Scanning { awaited, .. } => describe_scan(app, list, awaited.as_deref(), width),
+        Phase::Failed(failure) => describe_problem(app, tool, failure, area),
+        Phase::Ready => {
+            let mut lines = vec![write_title(app, tool)];
+            let facts = list_facts(app, list).into_iter();
+            lines.extend(facts.map(|fact| write_fact(app, &fact)));
+            let warning = list.findings.warnings.first();
+            lines.extend(warning.map(|warning| {
+                let warning = format!("{INDENT}! {}", clean_text(warning.as_ref()));
+                let warning = cut_end(&warning, width.saturating_sub(1), &app.theme.symbols);
+                Line::styled(warning, palette.danger)
+            }));
+            lines
+        }
+    };
+    if tool == app.overview.pointed
+        && app.focus == Focus::Panel
+        && let Some(title) = lines.first_mut()
+    {
+        let width_of_the_title = title.width();
+        title.push_span(" ".repeat(width.saturating_sub(width_of_the_title)));
+        for span in &mut title.spans {
+            span.style = span.style.patch(palette.cursor);
+        }
+    }
+    Block { tool, lines }
+}
+
+fn write_pointer(app: &App, tool: Tool) -> String {
+    let is_pointed = tool == app.overview.pointed;
+    let pointer = if is_pointed {
+        app.theme.symbols.pointer
+    } else {
+        " "
+    };
+    format!("{pointer} ")
+}
+
+fn write_title(app: &App, tool: Tool) -> Line<'static> {
+    let palette = &app.theme.palette;
+    let name = format!("{}{}", write_pointer(app, tool), name_tool(tool));
+    Line::from(vec![
+        Span::styled(name, palette.title),
+        Span::styled(format!("  {}", describe_tool(tool)), palette.faint),
+    ])
+}
+
+fn describe_scan(
+    app: &App,
+    list: &ToolList,
+    awaited: Option<&str>,
+    width: usize,
+) -> Vec<Line<'static>> {
+    let palette = &app.theme.palette;
+    let found = say_count(list.findings.plan.items.len(), "item");
+    let spinner = app.choose_frame_of_spinner();
+    let looking = format!("{INDENT}{spinner} {} {found}", text::LOOKING);
+    let room = width.saturating_sub(measure(&looking) + 3);
+    let mut doing = vec![Span::styled(looking, palette.accent)];
+    if let Some(awaited) = awaited {
+        let awaited = clean_text(awaited.as_ref());
+        let awaited = cut_end(&awaited, room, &app.theme.symbols);
+        doing.push(Span::styled(format!("  {awaited}"), palette.faint));
+    }
+    let mut lines = vec![write_title(app, list.tool), Line::from(doing)];
+    let facts = list_facts(app, list).into_iter();
+    lines.extend(facts.map(|fact| write_fact(app, &fact)));
+    lines
+}
+
+fn list_facts(app: &App, list: &ToolList) -> Vec<Fact> {
+    let palette = &app.theme.palette;
+    if !list.is_ready() {
+        let last = app.overview.find_last_total(list.tool);
+        let last = last.map(|last| Fact {
+            label: text::LAST_TIME,
+            size: last.size,
+            end: text::say_when(&say_age(Some(last.at), app.tell_time())),
+            style: palette.faint,
+        });
+        return last.into_iter().collect();
+    }
+    let could_be_freed = list.could_be_freed;
+    vec![
+        Fact {
+            label: COULD_BE_FREED,
+            size: could_be_freed.size,
+            end: say_count(could_be_freed.items, "item"),
+            style: palette.size,
+        },
+        Fact {
+            label: TICKED,
+            size: list.total,
+            end: say_count(list.ticks.count(), "item"),
+            style: palette.size,
+        },
+    ]
+}
+
+fn write_fact(app: &App, fact: &Fact) -> Line<'static> {
+    let lists = Tool::ALL.map(|tool| app.list_of(tool));
+    let facts = lists.into_iter().flat_map(|list| list_facts(app, list));
+    let width = find_width(facts.map(|fact| say_size(fact.size)));
+    let label = fact.label;
+    Line::from(vec![
+        Span::raw(format!("{INDENT}{label:<WIDTH_OF_A_LABEL$}  ")),
+        Span::styled(format!("{:>width$}", say_size(fact.size)), fact.style),
+        Span::raw(format!("  {}", fact.end)),
+    ])
+}
+
+fn describe_problem(app: &App, tool: Tool, failure: &Failure, area: Rect) -> Vec<Line<'static>> {
+    let palette = &app.theme.palette;
+    let title = say_problem(name_tool(tool), failure);
+    let title = Line::styled(
+        format!("{}{title}", write_pointer(app, tool)),
+        palette.danger,
+    );
+    let sentences = failure.message.lines();
+    let message = sentences.flat_map(|line| {
+        let line = clean_text(line.as_ref());
+        let lines = wrap_with_mark(INDENT, &line, area.width.into(), Style::new());
+        lines.into_iter()
+    });
+    let most = if area.height >= HEIGHT_WITH_LONG_PROBLEMS {
+        LINES_OF_A_LONG_PROBLEM
+    } else {
+        LINES_OF_A_PROBLEM
+    };
+    let message = cut_lines(app, message.collect(), most);
+    [title].into_iter().chain(message).collect()
+}
+
+fn cut_lines(app: &App, mut lines: Vec<Line<'static>>, most: usize) -> Vec<Line<'static>> {
+    if lines.len() <= most {
+        return lines;
+    }
+    lines.truncate(most);
+    let more = format!(
+        "{INDENT}{} {}",
+        app.theme.symbols.ellipsis,
+        text::ENTER_READS_ALL
+    );
+    if let Some(last) = lines.last_mut() {
+        *last = Line::styled(more, app.theme.palette.faint);
+    }
+    lines
+}

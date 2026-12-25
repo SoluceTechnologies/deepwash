@@ -1,4 +1,3 @@
-use deepwash_core::model::Tool;
 use deepwash_core::units::format_size;
 use ratatui::layout::{Position, Rect};
 use ratatui::text::{Line, Span};
@@ -8,7 +7,7 @@ use super::banners::list_banners;
 use super::fitting::measure;
 use super::footer::write_footer;
 use super::page::Page;
-use crate::out::words::{say_count, say_size};
+use crate::out::words::{describe_tool, say_count, say_size};
 use crate::tui::app::{App, Focus, OverlayKind};
 use crate::tui::list::Phase;
 use crate::tui::message::{Screen, Stage};
@@ -196,9 +195,9 @@ fn write_state_of_the_list(app: &App) -> Option<Line<'static>> {
 
 fn describe_screen(screen: Screen) -> &'static str {
     match screen.find_tool() {
-        Some(Tool::Docker) => text::ABOUT_DOCKER,
-        Some(_) => text::ABOUT_PURGE,
-        None => "",
+        Some(tool) => describe_tool(tool),
+        None if screen == Screen::History => text::ABOUT_HISTORY,
+        None => text::ABOUT_THE_OVERVIEW,
     }
 }
 

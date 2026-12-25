@@ -2,13 +2,14 @@ use std::env;
 use std::ffi::OsString;
 use std::io::{self, IsTerminal};
 
-use clap::{ColorChoice, CommandFactory};
+use clap::ColorChoice;
 use deepwash_core::platform::forget_typed_input;
 
 use super::completion::print_completion;
 use super::config::show_config;
 use super::docker::docker;
 use super::history::show_history;
+use super::overview::show_overview;
 use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
 use crate::cli::{
@@ -86,15 +87,15 @@ pub fn start(arguments: &[OsString]) -> Exit {
 
 fn run(cli: &Cli, interrupt: &Interrupt, console: &mut Console) -> Exit {
     let global = &cli.global;
-    let Some(command) = &cli.command else {
-        let help = Cli::command().render_help().to_string();
-        return console.deliver(&help, Exit::Success);
-    };
-    if let Some(opening) = Opening::choose(command, global, TerminalClues::read()) {
-        let outcome = open(opening);
-        return outcome
-            .unwrap_or_else(|failure| fail(console, Some(command.name()), true, &failure));
+    let name = cli.command.as_ref().map(Command::name);
+    if let Some(opening) = Opening::choose(cli.command.as_ref(), global, TerminalClues::read()) {
+        return open(opening).unwrap_or_else(|failure| fail(console, name, true, &failure));
     }
+    let Some(command) = &cli.command else {
+        interrupt.listen();
+        return show_overview(&interrupt.cancel, console)
+            .unwrap_or_else(|failure| fail(console, name, true, &failure));
+    };
     let outcome = match command {
         Command::Purge(arguments) => {
             interrupt.listen();
@@ -109,7 +110,7 @@ fn run(cli: &Cli, interrupt: &Interrupt, console: &mut Console) -> Exit {
         Command::Config => show_config(console),
     };
     let dry_run = !global.may_remove();
-    outcome.unwrap_or_else(|failure| fail(console, Some(command.name()), dry_run, &failure))
+    outcome.unwrap_or_else(|failure| fail(console, name, dry_run, &failure))
 }
 
 fn fail(console: &mut Console, command: Option<&str>, dry_run: bool, failure: &Failure) -> Exit {

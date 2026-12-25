@@ -1,8 +1,11 @@
 mod acting;
+mod history;
 mod keys;
 mod list_stage;
 mod mouse;
+mod order;
 mod overlay;
+mod overview;
 mod pace;
 mod removal_stages;
 mod scans;
@@ -18,8 +21,10 @@ use mouse::Click;
 pub use overlay::{Overlay, OverlayKind};
 use pace::Pace;
 
+use super::history::HistoryPage;
 use super::list::ToolList;
 use super::message::{Effect, Msg, Screen, Stage};
+use super::overview::Overview;
 use super::removal::Removal;
 use super::tally::Tally;
 use super::theme::Theme;
@@ -49,6 +54,8 @@ pub struct App {
     pub removal: Option<Removal>,
     pub overlay: Option<Overlay>,
     pub notice: Option<Notice>,
+    pub overview: Overview,
+    pub history: HistoryPage,
     pub size: (u16, u16),
     pub now: Duration,
     opened: SystemTime,
@@ -73,6 +80,8 @@ impl App {
             removal: None,
             overlay: None,
             notice: None,
+            overview: Overview::default(),
+            history: HistoryPage::default(),
             size: (0, 0),
             now: Duration::ZERO,
             opened,
@@ -128,6 +137,14 @@ impl App {
             Msg::ScanDone(tool, result) => {
                 self.finish_scan(tool, result);
                 Vec::new()
+            }
+            Msg::DiskRead(news) => {
+                self.overview.take_news(news);
+                Vec::new()
+            }
+            Msg::HistoryRead(outcome) => {
+                let earlier = self.history.take_history(outcome);
+                earlier.map(Effect::Forget).into_iter().collect()
             }
             Msg::Kept(path, result) => {
                 self.report_kept(&path, result);

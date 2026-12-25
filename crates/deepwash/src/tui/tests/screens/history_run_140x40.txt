@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ History  what the previous runs did, in UTC
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ 2027-01-15 08:00 UTC, purge: removed 2 items, at least 1.9 GB, skipped 1, failed 1, not finished 1
+  2 Docker              │ removed  /home/zoe/Projects/shop-front/node_modules  1.2 GB
+  3 Purge               │ skipped  /home/zoe/Projects/shop-api/target
+› 4 History             │          a program runs in this project
+                        │ removed  /home/zoe/Projects/a/very/long/way/down/to/the/folder/of/an/old/game/that/nobody/plays/any/more/target
+                        │          at least 640 MB
+                        │ failed   /home/zoe/Projects/old-game/target
+                        │          'app' cannot be removed: permission denied. Check who owns it, then try again
+                        │ not finished  /home/zoe/Projects/data-lab/.venv
+                        │          Deepwash was stopped, is still at work or could not write the journal any more, so part or all of it
+                        │          may be gone
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Esc back  ↑↓ scroll  ? help  q quit

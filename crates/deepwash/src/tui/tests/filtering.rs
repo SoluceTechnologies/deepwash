@@ -83,7 +83,9 @@ fn items_left_out_by_the_filters_of_the_command_are_counted_on_the_page() {
         (scanned, "Hidden by the filters: 4 items"),
         (all_hidden, "Nothing here passes the filters"),
     ] {
-        let Scanned { findings, ticks } = &mut scanned;
+        let Scanned {
+            findings, ticks, ..
+        } = &mut scanned;
         findings.selection = Selection::preselected(&findings.plan);
         *ticks = Ticks::read(&findings.plan, &findings.selection);
         person.app.update(Msg::ScanDone(Tool::Purge, Ok(scanned)));

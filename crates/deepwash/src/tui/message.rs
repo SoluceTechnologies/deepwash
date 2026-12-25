@@ -6,8 +6,10 @@ use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::model::{ScanEvent, Ticks, Tool};
 use ratatui::crossterm::event::{KeyEvent, MouseEvent};
 
+use super::history::ReadHistory;
+use super::overview::DiskNews;
 use crate::exit::Failure;
-use crate::run::Findings;
+use crate::run::{Counted, Findings};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
@@ -40,6 +42,8 @@ pub enum Msg {
     Scan(Tool, ScanEvent),
     ScanWaits(Tool, String),
     ScanDone(Tool, Result<Scanned, Failure>),
+    DiskRead(DiskNews),
+    HistoryRead(Result<ReadHistory, String>),
     Kept(PathBuf, Result<PathBuf, String>),
     Apply(ApplyEvent),
     Applied(Result<Report, NotStarted>),
@@ -50,6 +54,9 @@ pub enum Msg {
 #[derive(Debug)]
 pub enum Effect {
     StartScan(Tool),
+    ReadDisk,
+    ReadHistory,
+    Forget(ReadHistory),
     Apply(Approved),
     CancelApply,
     LeaveAtOnce,
@@ -61,6 +68,18 @@ pub enum Effect {
 pub struct Scanned {
     pub findings: Findings,
     pub ticks: Ticks,
+    pub could_be_freed: Counted,
+}
+
+impl From<Findings> for Scanned {
+    fn from(findings: Findings) -> Self {
+        let ticks = Ticks::read(&findings.plan, &findings.selection);
+        Self {
+            could_be_freed: Counted::count_what_could_be_freed(&findings),
+            findings,
+            ticks,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -85,6 +104,13 @@ impl Screen {
             Self::Docker => "Docker",
             Self::Purge => "Purge",
             Self::History => "History",
+        }
+    }
+
+    pub fn of(tool: Tool) -> Self {
+        match tool {
+            Tool::Docker => Self::Docker,
+            _ => Self::Purge,
         }
     }
 

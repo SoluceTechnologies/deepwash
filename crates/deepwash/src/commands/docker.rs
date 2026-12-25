@@ -13,7 +13,8 @@ use crate::cli::{DockerArgs, Global};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::run::{
-    Agreement, EngineSearch, EngineSummary, Job, Work, advise_to_start_any, run_headless,
+    Agreement, EngineSearch, EngineSummary, Job, NOT_RUNNING, Work, advise_to_start_any,
+    run_headless,
 };
 use crate::session::Session;
 
@@ -141,7 +142,11 @@ fn explain(error: &EndpointError) -> Failure {
                 "{error}. Deepwash never starts an engine: {}",
                 advise_to_start_any(OS)
             ),
-        ),
+        )
+        .say_in_short(NOT_RUNNING),
+        EndpointError::RemoteNotNamed { .. } => {
+            Failure::refused(error).say_in_short("on another computer")
+        }
         EndpointError::UnknownContext { .. }
         | EndpointError::InvalidAddress { .. }
         | EndpointError::NoCertificateFolder

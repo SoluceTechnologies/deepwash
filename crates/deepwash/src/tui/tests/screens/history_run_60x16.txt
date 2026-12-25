@@ -1,0 +1,16 @@
+ ≈  1 Overview   2 Docker   3 Purge  [4 History]
+ History  what the previous runs did, in UTC
+────────────────────────────────────────────────────────────
+ 2027-01-15 08:00 UTC, purge: removed 2 items, at least
+ 1.9 GB, skipped 1, failed 1, not finished 1
+ removed  /home/zoe/Projects/shop-front/node_modules  1.2
+          GB
+ skipped  /home/zoe/Projects/shop-api/target
+          a program runs in this project
+ removed  /home/zoe/Projects/a/very/long/way/down/to/the/fo
+          lder/of/an/old/game/that/nobody/plays/any/more/ta
+          rget  at least 640 MB
+ failed   /home/zoe/Projects/old-game/target
+          'app' cannot be removed: permission denied.
+───────────────────────────────────────────── 2 more below ─
+ Esc back  ↑↓ scroll  ? help  q quit

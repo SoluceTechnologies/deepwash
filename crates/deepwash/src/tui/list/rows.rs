@@ -1,7 +1,11 @@
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
-use deepwash_core::model::{Item, Plan};
+use deepwash_core::model::{DockerKind, Item, Plan, Target};
+
+use crate::out::text::{COMPOSE_PROJECT, find_compose_project};
+use crate::run::{EngineSummary, is_at};
+use crate::tui::text;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Row {
@@ -45,26 +49,93 @@ impl Sort {
     }
 }
 
-pub fn is_matched(item: &Item, wanted: &str) -> bool {
-    let holds = |text: &str| text.to_lowercase().contains(wanted);
-    wanted.is_empty() || holds(&item.label) || holds(&item.group)
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Grouping {
+    #[default]
+    ByKind,
+    ByProject,
 }
 
-pub fn put_titles_between(plan: &Plan, positions: &[usize]) -> Vec<Row> {
-    let find_group = |position: &usize| plan.items.get(*position).map(|item| item.group.as_str());
-    let mut places: HashMap<Option<&str>, usize> = HashMap::new();
-    let mut groups: Vec<Vec<usize>> = Vec::new();
-    for position in positions {
-        let place = *places.entry(find_group(position)).or_insert(groups.len());
-        match groups.get_mut(place) {
-            Some(group) => group.push(*position),
-            None => groups.push(vec![*position]),
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Group<'plan> {
+    Project {
+        name: &'plan str,
+        engine: &'plan str,
+    },
+    WithoutProject {
+        engine: &'plan str,
+    },
+    Named(&'plan str),
+}
+
+impl<'plan> Group<'plan> {
+    fn find(item: &'plan Item, grouping: Grouping) -> Self {
+        let Target::Docker {
+            kind: DockerKind::Container,
+            engine,
+            ..
+        } = &item.target
+        else {
+            return Self::Named(&item.group);
+        };
+        match (grouping, find_compose_project(item)) {
+            (Grouping::ByKind, _) => Self::Named(&item.group),
+            (Grouping::ByProject, Some(name)) => Self::Project { name, engine },
+            (Grouping::ByProject, None) => Self::WithoutProject { engine },
         }
     }
+
+    fn find_rank(self) -> (u8, &'plan str, &'plan str) {
+        match self {
+            Self::Project { name, engine } => (0, name, engine),
+            Self::WithoutProject { engine } => (1, engine, ""),
+            Self::Named(_) => (2, "", ""),
+        }
+    }
+}
+
+pub fn name_group(item: &Item, grouping: Grouping, engines: &[EngineSummary]) -> String {
+    let name = match Group::find(item, grouping) {
+        Group::Named(name) => return name.into(),
+        Group::Project { name, .. } => format!("{COMPOSE_PROJECT} '{name}'"),
+        Group::WithoutProject { .. } => text::WITHOUT_A_PROJECT.into(),
+    };
+    let mut engines = engines.iter();
+    let engine = engines.find(|engine| is_at(item, engine));
+    engine.map_or(name.clone(), |engine| {
+        format!("{name} ({})", engine.write_name())
+    })
+}
+
+pub fn is_matched(item: &Item, wanted: &str) -> bool {
+    let holds = |text: &str| text.to_lowercase().contains(wanted);
+    wanted.is_empty()
+        || holds(&item.label)
+        || holds(&item.group)
+        || find_compose_project(item).is_some_and(holds)
+}
+
+pub fn put_titles_between(plan: &Plan, positions: &[usize], grouping: Grouping) -> Vec<Row> {
+    let mut places: HashMap<Group, usize> = HashMap::new();
+    let mut groups: Vec<(Group, Vec<usize>)> = Vec::new();
+    for position in positions {
+        let Some(item) = plan.items.get(*position) else {
+            continue;
+        };
+        let group = Group::find(item, grouping);
+        let place = *places.entry(group).or_insert(groups.len());
+        match groups.get_mut(place) {
+            Some((_, members)) => members.push(*position),
+            None => groups.push((group, vec![*position])),
+        }
+    }
+    if grouping == Grouping::ByProject {
+        groups.sort_by_key(|(group, _)| group.find_rank());
+    }
     let mut rows = Vec::with_capacity(positions.len() + groups.len());
-    for group in groups {
-        rows.extend(group.first().map(|first| Row::Title(*first)));
-        rows.extend(group.into_iter().map(Row::Item));
+    for (_, members) in groups {
+        rows.extend(members.first().map(|first| Row::Title(*first)));
+        rows.extend(members.into_iter().map(Row::Item));
     }
     rows
 }

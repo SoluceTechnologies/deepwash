@@ -12,11 +12,16 @@ impl App {
     pub(super) fn finish_scan(&mut self, tool: Tool, result: Result<Scanned, Failure>) {
         let list = self.list_of_mut(tool);
         let lost = list.finish_scan(result);
+        if list.is_ready() {
+            let size = list.could_be_freed.size;
+            let now = self.tell_time();
+            self.overview.remember_total(tool, size, now);
+        }
         if lost.is_empty() {
             return;
         }
         let warning = text::say_lost_ticks(&lost);
-        list.add_warning(warning.clone());
+        self.list_of_mut(tool).add_warning(warning.clone());
         if self.stage == Stage::List && self.screen.find_tool() == Some(tool) {
             self.warn(warning);
         }

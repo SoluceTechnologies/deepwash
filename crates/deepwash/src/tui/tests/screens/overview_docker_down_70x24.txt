@@ -1,0 +1,24 @@
+ ≈ [1 Overview]  2 Docker   3 Purge   4 History
+ Overview  what each tool could free
+──────────────────────────────────────────────────────────────────────
+ Free space on the disk of your home folder: 118 GB
+
+› Docker: not running
+   no container engine was found. Start Docker or Podman, or give
+   … Enter shows the whole message
+
+  Purge  build output of your projects
+   could be freed   at least 3.6 GB  6 items
+   ticked           at least 2.2 GB  3 items
+
+ Enter opens the list of a tool. Nothing goes before you have
+ reviewed and confirmed it there.
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter open  ↑↓ choose  r scan again  ? help  q quit

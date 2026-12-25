@@ -1,3 +1,4 @@
+mod debug_log;
 mod news;
 mod panics;
 mod reporter;
@@ -14,6 +15,7 @@ use std::time::SystemTime;
 
 use deepwash_core::platform::forget_typed_input;
 
+use debug_log::DebugLog;
 use news::read_input;
 use panics::record_panics;
 use running::{Ending, Running};
@@ -37,6 +39,7 @@ pub fn open(opening: Opening) -> Result<Exit, Failure> {
     let signals = Signals::listen(&sender).map_err(explain)?;
     let panics = record_panics();
     let mut screen = LiveScreen::enter().map_err(explain)?;
+    let mut log = DebugLog::open(opening.writes_details);
     let mut workshop = Workshop::new(opening, sender.clone());
     let outcome = forget_typed_input()
         .and_then(|()| read_input(sender))
@@ -47,12 +50,14 @@ pub fn open(opening: Opening) -> Result<Exit, Failure> {
                 workshop: &mut workshop,
                 news: &news,
                 signals: &signals,
+                log: &mut log,
             };
             catch_unwind(AssertUnwindSafe(|| running.run()))
                 .unwrap_or_else(|panic| Ok(Ending::Panicked(panic)))
         });
     drop(screen);
     panics.print();
+    log.print();
     for problem in workshop.finish_keeping() {
         let _ = writeln!(io::stderr(), "warning: {problem}");
     }

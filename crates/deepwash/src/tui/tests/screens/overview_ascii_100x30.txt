@@ -1,0 +1,30 @@
+ ~ deepwash VERSION     | Overview  what each tool could free
+------------------------+---------------------------------------------------------------------------
+> 1 Overview            | Free space on the disk of your home folder: 118 GB
+  2 Docker      scanning|
+  3 Purge      >= 2.2 GB|> Docker  containers, images and caches
+  4 History             |   ... looking, 0 items
+                        |   last time       estimated 7.1 GB  3 days ago
+                        |
+                        |  Purge  build output of your projects
+                        |   could be freed   at least 3.6 GB  6 items
+                        |   ticked           at least 2.2 GB  3 items
+                        |
+                        | Enter opens the list of a tool. Nothing goes before you have reviewed
+                        | and confirmed it there.
+                        |
+                        |
+                        |
+                        |
+                        |
+                        |
+                        |
+                        |
+                        |
+                        |
+                        |
+                        |
+                        |
+                        |
+                        +---------------------------------------------------------------------------
+                        | Enter open  up/down choose  r scan again  ? help  q quit

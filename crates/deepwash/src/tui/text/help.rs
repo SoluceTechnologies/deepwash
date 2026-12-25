@@ -5,7 +5,7 @@ const NOT_EXACT: &str = "~";
 
 type HelpSection = (&'static str, Vec<(String, String)>);
 
-pub fn list_help(symbols: &Symbols) -> Vec<HelpSection> {
+pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
     let write = |entries: &[(&str, &str)]| {
         let entries = entries.iter();
         entries
@@ -13,7 +13,16 @@ pub fn list_help(symbols: &Symbols) -> Vec<HelpSection> {
             .collect()
     };
     let (arrows, right) = (symbols.up_and_down, symbols.right);
-    vec![
+    let mut sections = vec![
+        (
+            "On the overview and in the history",
+            write(&[
+                (arrows, "choose a tool or a run, also with the mouse"),
+                ("Enter", "open it"),
+                ("Esc", "go back to the list of the runs, or to the overview"),
+                ("r", "scan every tool again, or read the journal again"),
+            ]),
+        ),
         (
             "In a list",
             write(&[
@@ -33,6 +42,7 @@ pub fn list_help(symbols: &Symbols) -> Vec<HelpSection> {
                     "show only the names that hold a text. Hidden items keep their ticks",
                 ),
                 ("s", "sort by group, size, last use or name"),
+                ("g", "group containers by Compose project, or by kind again"),
                 (
                     "K",
                     "keep: add the folder to the keep list, so that no run removes it",
@@ -93,5 +103,9 @@ pub fn list_help(symbols: &Symbols) -> Vec<HelpSection> {
                 ),
             ]),
         ),
-    ]
+    ];
+    if is_in_a_list {
+        sections.swap(0, 1);
+    }
+    sections
 }

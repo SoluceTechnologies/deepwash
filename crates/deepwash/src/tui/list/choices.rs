@@ -4,7 +4,7 @@ use std::sync::Arc;
 use deepwash_core::model::{Risk, SelectionError, State};
 
 use super::{ToolList, Touch};
-use crate::run::Findings;
+use crate::run::{Counted, Findings};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TickedMany {
@@ -66,6 +66,7 @@ impl ToolList {
         let path = plan.items.get(position)?.find_path()?.to_path_buf();
         let changed = self.ticks.exclude(plan, selection, position);
         self.note_touches(&changed);
+        self.could_be_freed = Counted::count_what_could_be_freed(&self.findings);
         let others = changed.iter().filter(|other| **other != position);
         Some((path, others.count()))
     }

@@ -4,6 +4,7 @@ use std::process;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
+use super::debug_log::DebugLog;
 use super::news::News;
 use super::panics::panic_when_a_test_asks;
 use super::screen::LiveScreen;
@@ -28,6 +29,7 @@ pub struct Running<'run> {
     pub workshop: &'run mut Workshop,
     pub news: &'run Receiver<News>,
     pub signals: &'run Signals,
+    pub log: &'run mut DebugLog,
 }
 
 impl Running<'_> {
@@ -43,8 +45,9 @@ impl Running<'_> {
             must_draw |= self.app.take_need_for_drawing();
             let since_last = last_drawn.map_or(TIME_BETWEEN_FRAMES, |drawn| drawn.elapsed());
             let until_next = TIME_BETWEEN_FRAMES.saturating_sub(since_last);
-            if must_draw && until_next.is_zero() {
+            if must_draw && (until_next.is_zero() || self.log.has_unanswered_key()) {
                 self.screen.draw(self.app)?;
+                self.log.note_frame(last_drawn.is_none());
                 last_drawn = Some(Instant::now());
                 must_draw = false;
                 self.app.update(Msg::Drawn(started.elapsed()));
@@ -78,10 +81,14 @@ impl Running<'_> {
     fn take(&mut self, news: News, started: Instant) -> io::Result<Option<Ending>> {
         let msg = match news {
             News::Msg(msg) => msg,
-            News::Key(key, read_at) => Msg::Key(key, read_at.duration_since(started)),
+            News::Key(key, read_at) => {
+                self.log.note_key(read_at);
+                Msg::Key(key, read_at.duration_since(started))
+            }
             News::InputLost(error) => return Err(error),
             News::Panicked(panic) => return Ok(Some(Ending::Panicked(panic))),
         };
+        self.log.note_msg(&msg);
         self.app.update(Msg::Tick(started.elapsed()));
         let effects = self.app.update(msg);
         self.perform(effects)
@@ -91,6 +98,9 @@ impl Running<'_> {
         for effect in effects {
             match effect {
                 Effect::StartScan(tool) => self.workshop.start_scan(tool)?,
+                Effect::ReadDisk => self.workshop.read_disk()?,
+                Effect::ReadHistory => self.workshop.read_history()?,
+                Effect::Forget(history) => self.workshop.forget(history)?,
                 Effect::Apply(approved) => self.workshop.start_removal(approved)?,
                 Effect::CancelApply => self.workshop.cancel_removal(),
                 Effect::Keep(path) => self.workshop.start_keeping(path)?,
@@ -105,6 +115,7 @@ impl Running<'_> {
 
     fn leave(&mut self, farewell: &str, code: i32) -> ! {
         self.screen.leave();
+        self.log.print();
         let _ = writeln!(io::stderr(), "{farewell}");
         process::exit(code);
     }

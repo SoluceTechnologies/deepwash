@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Overview  what each tool could free
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+› 1 Overview            │ Free space on the disk of your home folder: 118 GB
+  2 Docker       problem│
+  3 Purge       ≥ 2.2 GB│› Docker: not running
+  4 History             │   no container engine was found. Start Docker or Podman, or give its address with 'deepwash docker --host
+                        │   ADDRESS'. Deepwash never starts an engine: start Docker with 'sudo systemctl start docker', or Podman with
+                        │   'systemctl --user start podman.socket'
+                        │
+                        │  Purge  build output of your projects
+                        │   could be freed   at least 3.6 GB  6 items
+                        │   ticked           at least 2.2 GB  3 items
+                        │
+                        │ Enter opens the list of a tool. Nothing goes before you have reviewed and confirmed it there.
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter open  ↑↓ choose  r scan again  ? help  q quit

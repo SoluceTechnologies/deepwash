@@ -4,9 +4,11 @@ mod details;
 mod documents;
 mod fitting;
 mod footer;
+mod history;
 mod item_row;
 mod list;
 mod notice;
+mod overview;
 mod page;
 mod progress;
 mod question;
@@ -14,6 +16,7 @@ mod result;
 mod review;
 mod shell;
 
+use deepwash_core::model::Tool;
 use ratatui::Frame;
 use ratatui::layout::{Position, Rect};
 use ratatui::text::Line;
@@ -67,6 +70,8 @@ fn draw_body(app: &App, page: &mut Page, areas: &Areas) {
         return;
     }
     match app.stage {
+        Stage::List if app.screen == Screen::Overview => overview::draw(app, page, areas.body),
+        Stage::List if app.screen == Screen::History => history::draw(app, page, areas.body),
         Stage::List => {
             list::draw(app, page, areas.body);
             if let Some(area) = areas.details {
@@ -111,6 +116,10 @@ fn measure_window(app: &App) -> Rect {
 fn count_lines_below(app: &App, areas: &Areas) -> usize {
     let width = usize::from(areas.body.width);
     let height = usize::from(areas.body.height);
+    let is_history = app.screen == Screen::History && app.stage == Stage::List;
+    if is_history && app.overlay.is_none() {
+        return history::count_items_below(app, areas.body);
+    }
     let (all, first, room) = if let Some(overlay) = app.overlay {
         let count = list_overlay_lines(app, overlay.kind, width).len();
         (count, overlay.first_line, height)
@@ -151,6 +160,8 @@ pub fn keep_in_sight(app: &mut App) {
             overlay.first_line = overlay.first_line.min(count.saturating_sub(height));
         }
     } else if app.stage == Stage::List {
+        app.history.keep_cursor_in_sight(height);
+        history::scroll_opened_run(app, areas.body, 0);
         if let Some(list) = app.find_list_mut() {
             list.view.keep_cursor_in_sight(height);
         }
@@ -189,12 +200,34 @@ pub fn count_lines_of_a_page(app: &App) -> usize {
 }
 
 pub fn find_row_at(app: &App, column: u16, line: u16) -> Option<usize> {
+    let body = find_line_of_the_body(app, column, line)?;
+    Some(app.find_list()?.view.first_row + usize::from(line - body.y))
+}
+
+fn find_line_of_the_body(app: &App, column: u16, line: u16) -> Option<Rect> {
     let Areas { body, notice, .. } = arrange(app, measure_window(app));
     let place = Position::new(column, line);
-    if notice.contains(place) || !body.contains(place) {
+    (body.contains(place) && !notice.contains(place)).then_some(body)
+}
+
+pub fn find_tool_at(app: &App, column: u16, line: u16) -> Option<Tool> {
+    let body = find_line_of_the_body(app, column, line)?;
+    if app.screen != Screen::Overview {
         return None;
     }
-    Some(app.find_list()?.view.first_row + usize::from(line - body.y))
+    overview::find_tool_at(app, body, line)
+}
+
+pub fn find_run_at(app: &App, column: u16, line: u16) -> Option<usize> {
+    let body = find_line_of_the_body(app, column, line)?;
+    let run = app.history.first_row + usize::from(line - body.y);
+    let is_list = app.screen == Screen::History && app.history.opened.is_none();
+    (is_list && run < app.history.count_runs()).then_some(run)
+}
+
+pub fn scroll_opened_run(app: &mut App, distance: isize) {
+    let body = arrange(app, measure_window(app)).body;
+    history::scroll_opened_run(app, body, distance);
 }
 
 pub fn find_screen_at(app: &App, column: u16, line: u16) -> Option<Screen> {

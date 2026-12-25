@@ -8,6 +8,7 @@ use super::ConfigEntry;
 use super::engine::EngineEntry;
 use super::entries::{FreedEntry, ItemEntry, SizeEntry, SkippedEntry};
 use super::history::RunEntry;
+use super::overview::OverviewEntry;
 use crate::exit::{Exit, Failure};
 
 const SCHEMA_VERSION: u32 = 1;
@@ -30,6 +31,8 @@ pub struct Document {
     pub runs: Option<Vec<RunEntry>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub config: Option<ConfigEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub overview: Option<OverviewEntry>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -85,6 +88,7 @@ impl Document {
             errors: Vec::new(),
             runs: None,
             config: None,
+            overview: None,
         }
     }
 

@@ -12,11 +12,18 @@
                         │   /            show only the names that hold a text. Hidden items keep
                         │                their ticks
                         │   s            sort by group, size, last use or name
+                        │   g            group containers by Compose project, or by kind again
                         │   K            keep: add the folder to the keep list, so that no run
                         │                removes it
                         │   r            scan again. Your ticks stay on what did not change
                         │   m            read the messages of the scan
                         │   Tab          go to the list of tools and back. 1 to 4 open a tool
+                        │
+                        │ On the overview and in the history
+                        │   ↑↓           choose a tool or a run, also with the mouse
+                        │   Enter        open it
+                        │   Esc          go back to the list of the runs, or to the overview
+                        │   r            scan every tool again, or read the journal again
                         │
                         │ To remove
                         │   Enter        from the list: review what is ticked. From the review: go
@@ -46,5 +53,6 @@
                         │                quit and run 'deepwash docker --all'.
                         │   mouse        to select text, hold Shift while dragging. Some terminals
                         │                use Option or Fn
-                        ├──────────────────────────────────────────────────────────── 1 more below ─
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
                         │ Esc close  ↑↓ scroll  q quit

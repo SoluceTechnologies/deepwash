@@ -1,44 +1,48 @@
-use crate::cli::{Command, DockerArgs, Global, PurgeArgs};
+use crate::cli::{Command, Global};
+use crate::commands::SearchArguments;
 use crate::terminal::TerminalClues;
 use crate::tui::message::Screen;
 
-#[derive(Debug)]
 pub struct Opening {
     pub start: Screen,
-    pub purge: PurgeArgs,
-    pub docker: DockerArgs,
+    pub arguments: SearchArguments,
     pub is_colour_refused: bool,
+    pub writes_details: bool,
 }
 
 impl Opening {
-    pub fn choose(command: &Command, global: &Global, clues: TerminalClues) -> Option<Self> {
+    pub fn choose(
+        command: Option<&Command>,
+        global: &Global,
+        clues: TerminalClues,
+    ) -> Option<Self> {
         let wants_text = global.json
             || global.no_tui
             || global.apply
             || global.dry_run
             || global.yes
-            || global.no_journal
-            || global.debug;
+            || global.no_journal;
         if wants_text || !clues.reads_keys || !clues.shows_a_screen {
             return None;
         }
-        let opening = Self {
-            start: Screen::Purge,
-            purge: PurgeArgs::default(),
-            docker: DockerArgs::default(),
-            is_colour_refused: global.no_color,
+        let mut arguments = SearchArguments::default();
+        let start = match command {
+            None => Screen::Overview,
+            Some(Command::Purge(purge)) => {
+                arguments.purge = purge.clone();
+                Screen::Purge
+            }
+            Some(Command::Docker(docker)) if !docker.all => {
+                arguments.docker = docker.clone();
+                Screen::Docker
+            }
+            Some(_) => return None,
         };
-        match command {
-            Command::Purge(purge) => Some(Self {
-                purge: purge.clone(),
-                ..opening
-            }),
-            Command::Docker(docker) if !docker.all => Some(Self {
-                start: Screen::Docker,
-                docker: docker.clone(),
-                ..opening
-            }),
-            _ => None,
-        }
+        Some(Self {
+            start,
+            arguments,
+            is_colour_refused: global.no_color,
+            writes_details: global.debug,
+        })
     }
 }

@@ -2,7 +2,9 @@ use deepwash_core::exec::EngineError;
 use deepwash_core::providers::docker::EngineKind;
 
 use super::EngineSummary;
+use crate::exit::NOT_AVAILABLE;
 
+pub const NOT_RUNNING: &str = "not running";
 const RUNTIME_FOLDER_OF_A_USER: &str = "/run/user/";
 
 pub fn explain_problem(error: &EngineError, engine: &EngineSummary, system: &str) -> String {
@@ -26,6 +28,22 @@ pub fn explain_problem(error: &EngineError, engine: &EngineSummary, system: &str
         problem
     } else {
         format!("{}: {problem}", engine.describe())
+    }
+}
+
+pub fn say_in_short(error: &EngineError) -> &'static str {
+    match error {
+        EngineError::NotRunning { .. } => NOT_RUNNING,
+        EngineError::PermissionDenied { .. } => "no permission",
+        EngineError::TooSlow { .. } => "does not answer",
+        _ => NOT_AVAILABLE,
+    }
+}
+
+pub fn say_all_in_short(problems: &[&'static str]) -> &'static str {
+    match problems {
+        [first, others @ ..] if others.iter().all(|other| other == first) => first,
+        _ => NOT_AVAILABLE,
     }
 }
 

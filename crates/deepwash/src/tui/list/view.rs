@@ -1,6 +1,6 @@
 use deepwash_core::model::Plan;
 
-use super::rows::{Row, Sort, is_matched, put_titles_between};
+use super::rows::{Grouping, Row, Sort, is_matched, put_titles_between};
 
 #[derive(Debug, Default)]
 pub struct View {
@@ -10,6 +10,7 @@ pub struct View {
     pub filter: String,
     pub is_typing_filter: bool,
     pub sort: Sort,
+    pub grouping: Grouping,
     remembered_id: Option<String>,
     has_moved: bool,
     is_pointed_at: bool,
@@ -91,7 +92,7 @@ impl View {
         let mut positions: Vec<usize> = matched.map(|(position, _)| position).collect();
         self.sort.order(plan, &mut positions);
         self.rows = if self.sort == Sort::Grouped {
-            put_titles_between(plan, &positions)
+            put_titles_between(plan, &positions, self.grouping)
         } else {
             positions.into_iter().map(Row::Item).collect()
         };

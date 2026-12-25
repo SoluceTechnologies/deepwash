@@ -109,7 +109,9 @@ impl Earlier {
         scanned: &mut Scanned,
         absent: &mut ChoicesOfAbsentItems,
     ) -> (Vec<Touch>, Lost) {
-        let Scanned { findings, ticks } = scanned;
+        let Scanned {
+            findings, ticks, ..
+        } = scanned;
         let (plan, selection) = (&findings.plan, &mut findings.selection);
         ticks.adopt_exclusions(plan, selection, &self.findings.selection);
         let mut carrying = Carrying {

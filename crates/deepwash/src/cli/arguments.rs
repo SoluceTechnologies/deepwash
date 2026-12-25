@@ -12,7 +12,7 @@ use super::values::{read_folder_name, read_size};
     name = "deepwash",
     version,
     about = "Free disk space by removing what can be rebuilt",
-    after_help = "In a terminal, 'purge' and 'docker' open an interface, which removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document. The command 'clean' is not available yet."
+    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'purge' and 'docker' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document. The command 'clean' is not available yet."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -149,7 +149,7 @@ pub struct Global {
     #[arg(
         long,
         global = true,
-        help = "Print details about the run on standard error"
+        help = "Print details about the run on standard error, after the interface was left"
     )]
     pub debug: bool,
     #[arg(long, global = true, help = "Print without colours")]

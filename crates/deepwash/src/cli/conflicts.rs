@@ -21,9 +21,6 @@ pub fn find_conflict(cli: &Cli) -> Option<String> {
         Some(Command::Completion { .. }) if global.json => {
             Some("a completion script has no JSON form. Run it without --json".into())
         }
-        None if global.json => {
-            Some("--json needs a command, such as 'deepwash purge --json'".into())
-        }
         _ => None,
     }
 }

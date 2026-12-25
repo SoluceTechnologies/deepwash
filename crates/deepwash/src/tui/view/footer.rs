@@ -2,7 +2,7 @@ use ratatui::text::{Line, Span};
 
 use crate::tui::app::{App, Focus, OverlayKind};
 use crate::tui::list::Phase;
-use crate::tui::message::Stage;
+use crate::tui::message::{Screen, Stage};
 
 type Hint = (&'static str, &'static str);
 
@@ -86,8 +86,21 @@ fn list_hints_of_the_list(app: &App) -> Vec<Hint> {
             ("Tab", "back"),
         ];
     }
+    let up_and_down = app.theme.symbols.up_and_down;
     let Some(list) = app.find_list() else {
-        return vec![("2", "Docker"), ("3", "Purge")];
+        return match (app.screen, app.history.opened) {
+            (Screen::History, Some(_)) => vec![("Esc", "back"), (up_and_down, "scroll")],
+            (Screen::History, None) => vec![
+                ("Enter", "open"),
+                (up_and_down, "choose"),
+                ("r", "read again"),
+            ],
+            _ => vec![
+                ("Enter", "open"),
+                (up_and_down, "choose"),
+                ("r", "scan again"),
+            ],
+        };
     };
     if list.view.is_typing_filter {
         return vec![("Enter", "keep the filter"), ("Esc", "clear it")];

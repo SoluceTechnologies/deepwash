@@ -8,7 +8,7 @@ pub(super) const DEFAULT_CONTEXT: &str = "default";
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum EndpointError {
     #[error(
-        "the container engine '{}' is at '{}', which is not a socket of this computer, so it was not contacted. To use it all the same, add {}",
+        "the container engine '{}' is at '{}', which is not a socket of this computer, so it was not contacted. To use it all the same, run 'deepwash docker {}'",
         clean_text(.name.as_ref()),
         clean_text(.host.as_ref()),
         suggest_option(.name, .host)
@@ -25,7 +25,7 @@ pub enum EndpointError {
     )]
     UnusableContext { name: String, reason: &'static str },
     #[error(
-        "'{}' cannot be read, so the chosen container engine is not known: {}. Correct it, or name an engine with --host",
+        "'{}' cannot be read, so the chosen container engine is not known: {}. Correct it, or name an engine with 'deepwash docker --host ADDRESS'",
         clean_text(.path.as_ref()),
         clean_text(.message.as_ref())
     )]
@@ -42,7 +42,7 @@ pub enum EndpointError {
     #[error("--context and --host both name a container engine. Give only one of them")]
     ContextAndHost,
     #[error(
-        "no container engine was found. Start Docker or Podman, or give its address with --host"
+        "no container engine was found. Start Docker or Podman, or give its address with 'deepwash docker --host ADDRESS'"
     )]
     NoneFound,
 }

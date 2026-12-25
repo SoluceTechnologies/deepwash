@@ -30,7 +30,7 @@ fn write_help(app: &App, width: usize) -> Vec<Line<'static>> {
     let palette = &app.theme.palette;
     let symbols = &app.theme.symbols;
     let mut lines = Vec::new();
-    for (section, entries) in text::list_help(symbols) {
+    for (section, entries) in text::list_help(symbols, app.find_list().is_some()) {
         lines.push(Line::styled(format!(" {section}"), palette.title));
         for (key, meaning) in entries {
             let room = width.saturating_sub(WIDTH_OF_THE_KEYS + 1);

@@ -1,9 +1,23 @@
 use std::time::SystemTime;
 
-use deepwash_core::model::Size;
+use deepwash_core::model::{Size, Tool};
 use deepwash_core::units::format_size;
 
 const SECONDS_IN_A_DAY: u64 = 24 * 60 * 60;
+
+pub fn name_tool(tool: Tool) -> &'static str {
+    match tool {
+        Tool::Docker => "Docker",
+        _ => "Purge",
+    }
+}
+
+pub fn describe_tool(tool: Tool) -> &'static str {
+    match tool {
+        Tool::Docker => "containers, images and caches",
+        _ => "build output of your projects",
+    }
+}
 
 pub fn say_size(size: Size) -> String {
     let known = format_size(Size::Exact(size.known_bytes()));

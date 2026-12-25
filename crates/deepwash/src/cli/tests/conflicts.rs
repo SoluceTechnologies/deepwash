@@ -45,12 +45,13 @@ fn an_option_without_effect_is_a_conflict() {
         &["docker", "--all", "--stopped-older-than", "1"],
         &["docker", "--all", "--cache-older-than", "1"],
         &["--apply"],
-        &["--json"],
     ] {
         assert!(find(arguments).is_some(), "{arguments:?}");
     }
     for arguments in [
         &["--apply", "purge", "--yes"][..],
+        &[],
+        &["--json", "--debug", "--no-tui"],
         &["purge", "--json", "--no-tui"],
         &["history", "--json", "--no-color"],
         &["docker", "--all", "--exclude", "x"],

@@ -11,12 +11,12 @@ use deepwash_core::model::{Item, PlanRecorder, ScanEvent, Size, Ticks, Tool};
 pub use carry::Lost;
 use carry::{ChoicesOfAbsentItems, Earlier};
 pub use choices::TickedMany;
-pub use rows::{Row, Sort, put_titles_between};
+pub use rows::{Grouping, Row, Sort, name_group, put_titles_between};
 pub use view::View;
 
 use super::message::Scanned;
 use crate::exit::Failure;
-use crate::run::Findings;
+use crate::run::{Counted, Findings};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Phase {
@@ -44,6 +44,7 @@ pub struct ToolList {
     pub findings: Arc<Findings>,
     pub ticks: Ticks,
     pub total: Size,
+    pub could_be_freed: Counted,
     pub view: View,
     touches: Vec<Touch>,
     earlier: Option<Earlier>,
@@ -59,6 +60,7 @@ impl ToolList {
             findings: Arc::default(),
             ticks: Ticks::default(),
             total: Size::Exact(0),
+            could_be_freed: Counted::default(),
             view: View::default(),
             touches: Vec::new(),
             earlier: None,
@@ -134,6 +136,11 @@ impl ToolList {
         self.findings = Arc::new(scanned.findings);
         self.ticks = scanned.ticks;
         self.total = self.ticks.total(&self.findings.plan);
+        self.could_be_freed = if self.findings.selection.has_exclusions() {
+            Counted::count_what_could_be_freed(&self.findings)
+        } else {
+            scanned.could_be_freed
+        };
         self.phase = Phase::Ready;
         self.view.show(&self.findings.plan);
         lost

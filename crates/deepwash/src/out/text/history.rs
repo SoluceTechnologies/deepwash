@@ -13,23 +13,48 @@ use crate::run::ItemResult;
 
 const CONTAINER_TOOL: &str = "docker";
 
+pub const NO_REMOVAL_YET: &str = "No removal was recorded yet.";
+
 pub fn describe_history(history: &History, painter: Painter) -> String {
     let mut text = String::new();
     if history.runs.is_empty() {
-        text.push_str("No removal was recorded yet.\n");
+        text.push_str(&format!("{NO_REMOVAL_YET}\n"));
     }
     let runs = history.runs.iter().map(|run| describe_run(run, painter));
     text.push_str(&runs.collect::<Vec<_>>().join("\n"));
-    if history.unreadable_lines > 0 {
-        let lines = say_count(history.unreadable_lines, "line");
-        text.push_str(&format!(
-            "\nNote: {lines} of the journal could not be read, so this history is incomplete.\n"
-        ));
+    if let Some(note) = say_unreadable_lines(history) {
+        text.push_str(&format!("\nNote: {note}\n"));
     }
     text
 }
 
+pub fn say_unreadable_lines(history: &History) -> Option<String> {
+    let lines = say_count(history.unreadable_lines, "line");
+    (history.unreadable_lines > 0).then(|| {
+        format!("{lines} of the journal could not be read, so this history is incomplete.")
+    })
+}
+
 fn describe_run(run: &RunRecord, painter: Painter) -> String {
+    let title = painter.paint(Colour::Bold, &name_run(run));
+    let items = run.items.iter().map(|item| describe_record(item, painter));
+    format!(
+        "{title}: {}\n{}",
+        list_results_of_run(run).join(", "),
+        items.collect::<String>()
+    )
+}
+
+pub fn name_run(run: &RunRecord) -> String {
+    format!("{}, {}", format_date(run.started), name_tool_of_run(run))
+}
+
+pub fn name_tool_of_run(run: &RunRecord) -> String {
+    let tool = run.items.first().map_or("", |item| &item.tool);
+    clean_text(tool.as_ref())
+}
+
+pub fn list_results_of_run(run: &RunRecord) -> Vec<String> {
     let count = |is_counted: fn(&ItemRecord) -> bool| {
         let items = run.items.iter();
         items.filter(|item| is_counted(item)).count()
@@ -61,22 +86,10 @@ fn describe_run(run: &RunRecord, painter: Painter) -> String {
             totals.push(format!("{word} {count}"));
         }
     }
-    let tool = run.items.first().map_or("", |item| &item.tool);
-    let title = format!(
-        "{}, {}",
-        format_date(run.started),
-        clean_text(tool.as_ref())
-    );
-    let title = painter.paint(Colour::Bold, &title);
-    let items = run.items.iter().map(|item| describe_item(item, painter));
-    format!(
-        "{title}: {}\n{}",
-        totals.join(", "),
-        items.collect::<String>()
-    )
+    totals
 }
 
-fn describe_item(item: &ItemRecord, painter: Painter) -> String {
+pub fn describe_record(item: &ItemRecord, painter: Painter) -> String {
     let label = (item.tool == CONTAINER_TOOL).then_some(item.label.as_str());
     let Some(outcome) = item.outcome.clone() else {
         let word = painter.paint(Colour::Red, "not finished");

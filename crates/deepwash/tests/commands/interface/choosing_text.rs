@@ -5,7 +5,7 @@ use crate::support::{MadeUpHome, is_there};
 fn an_option_about_the_output_or_the_removal_prints_text() {
     let home = MadeUpHome::new();
     let target = home.create_project("app");
-    for option in ["--no-tui", "--json", "--dry-run", "--debug", "--no-journal"] {
+    for option in ["--no-tui", "--json", "--dry-run", "--no-journal"] {
         let command = format!("\"$DEEPWASH\" purge {option}");
         let Some(terminal) = LiveTerminal::open(&home, &command) else {
             return;

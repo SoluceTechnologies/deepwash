@@ -4,7 +4,7 @@ use std::path::Path;
 use tempfile::TempDir;
 
 use super::replace::write_then_move;
-use super::{OwnFileError, number_file, replace_file, rotate_files};
+use super::{OwnFileError, number_file, replace_file, replace_private_file, rotate_files};
 use crate::test_dirs::make_dirs;
 
 fn list_names(folder: &Path) -> Vec<String> {
@@ -41,6 +41,10 @@ fn a_file_outside_the_own_folders_is_never_touched() {
     for file in [&outside, &escaping, &dirs.config] {
         assert!(matches!(
             replace_file(&dirs, file, b"gone"),
+            Err(OwnFileError::OutsideOwnFolders { .. })
+        ));
+        assert!(matches!(
+            replace_private_file(&dirs, file, b"gone"),
             Err(OwnFileError::OutsideOwnFolders { .. })
         ));
         assert!(matches!(

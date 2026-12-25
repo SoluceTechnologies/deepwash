@@ -1,11 +1,14 @@
 use std::env;
 use std::time::{Duration, Instant};
 
+use deepwash_core::journal::{History, Outcome};
 use deepwash_core::model::{ScanEvent, Size, Tool};
 use ratatui::crossterm::event::KeyCode;
 
+use super::histories::{build_record, build_run};
 use super::person::Person;
 use super::plans::{build_folder, finish};
+use crate::tui::history::ReadHistory;
 use crate::tui::message::{Msg, Screen, Stage};
 
 const MEASURE: &str = "DEEPWASH_TEST_SPEED";
@@ -98,4 +101,49 @@ fn a_hundred_thousand_items_stay_quick() {
         time("  draw", ONE_FRAME, || drop(person.draw()));
     }
     assert_eq!(person.app.stage, Stage::Progress);
+}
+
+#[test]
+fn a_long_history_stays_quick() {
+    let count = if is_measured() { 100_000 } else { 2_000 };
+    let build_item = |index: usize| {
+        let outcome = match index % 3 {
+            0 => Outcome::Skipped("a program runs in this project. Close it first".into()),
+            1 => Outcome::Failed("permission denied".into()),
+            _ => Outcome::Removed,
+        };
+        let name = format!("client/project-{index}/target");
+        build_record("purge", &name, Some(outcome), Size::Exact(5))
+    };
+    let build = || {
+        let mut runs = vec![build_run(0, (0..count / 2).map(build_item).collect())];
+        runs.extend(
+            (1..501).map(|day| build_run(day, (0..count / 1_000).map(build_item).collect())),
+        );
+        ReadHistory::from(History {
+            runs,
+            unreadable_lines: 0,
+        })
+    };
+    let mut person = Person::open(Screen::History);
+    for name in ["first journal", "journal read again"] {
+        let read = Ok(build());
+        let mut effects = Vec::new();
+        time(name, ONE_FRAME, || {
+            effects = person.app.update(Msg::HistoryRead(read));
+        });
+        assert_eq!(effects.len(), usize::from(name != "first journal"));
+    }
+    for (name, code) in [
+        ("last run", KeyCode::End),
+        ("first run", KeyCode::Home),
+        ("open the run", KeyCode::Enter),
+        ("page down in the run", KeyCode::PageDown),
+        ("end of the run", KeyCode::End),
+        ("page up in the run", KeyCode::PageUp),
+        ("start of the run", KeyCode::Home),
+    ] {
+        time(name, ONE_FRAME, || drop(person.press_now(code)));
+        time("  draw", ONE_FRAME, || drop(person.draw()));
+    }
 }

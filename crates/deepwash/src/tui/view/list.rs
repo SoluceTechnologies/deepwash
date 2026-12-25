@@ -8,13 +8,12 @@ use super::page::{Page, wrap_styled, wrap_with_mark};
 use crate::out::text::{Mark, NOTHING_FOUND, NOTHING_PASSES, name_section};
 use crate::run::Findings;
 use crate::tui::app::{App, Focus};
-use crate::tui::list::{Phase, Row, Sort, ToolList};
-use crate::tui::message::Screen;
+use crate::tui::list::{Phase, Row, Sort, ToolList, name_group};
 use crate::tui::text;
 
 pub fn draw(app: &App, page: &mut Page, area: Rect) {
     let Some(list) = app.find_list() else {
-        return draw_what_comes_later(app, page, area);
+        return;
     };
     match &list.phase {
         Phase::Failed(failure) => {
@@ -97,8 +96,11 @@ fn write_row(
     let items = &list.findings.plan.items;
     match row {
         Row::Title(position) => {
-            let title = items.get(position).map_or("", |item| &item.group);
-            write_title(app, &list.findings, title, area.width.into())
+            let engines = &list.findings.engines;
+            let title = items.get(position).map_or(String::new(), |item| {
+                name_group(item, list.view.grouping, engines)
+            });
+            write_title(app, &list.findings, &title, area.width.into())
         }
         Row::Item(position) => {
             let Some(item) = items.get(position) else {
@@ -128,17 +130,4 @@ fn write_title(app: &App, findings: &Findings, title: &str, width: usize) -> Lin
     let title = clean_title(findings, title);
     let title = cut_middle(&title, width.saturating_sub(2), &app.theme.symbols);
     Line::styled(format!(" {title}"), app.theme.palette.title)
-}
-
-fn draw_what_comes_later(app: &App, page: &mut Page, area: Rect) {
-    let advice = if app.screen == Screen::History {
-        text::USE_THE_HISTORY_COMMAND
-    } else {
-        text::USE_THE_OVERVIEW_LATER
-    };
-    let palette = &app.theme.palette;
-    let width = usize::from(area.width);
-    let lines = wrap_styled(text::COMES_LATER, width, palette.title);
-    let advice = wrap_styled(advice, width, palette.faint);
-    page.put_all(area, lines.into_iter().chain(advice));
 }
