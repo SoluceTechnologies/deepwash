@@ -18,7 +18,9 @@ permissions:
 jobs:
   macos:
     name: macOS ${{ matrix.target }}
-    runs-on: macos-14
+    runs-on: macos-26
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
     strategy:
       fail-fast: false
       matrix:
@@ -30,19 +32,19 @@ jobs:
         with:
           ref: ${{ inputs.version }}
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Build
-        run: cargo build --release --locked --target ${{ matrix.target }}
+        run: cargo build --release --locked -p deepwash --target ${{ matrix.target }}
 
       - name: Package tarball
         run: |
           BIN=target/${{ matrix.target }}/release/deepwash
-          strip "$BIN" || true
           NAME=deepwash-${{ inputs.version }}-${{ matrix.target }}
           mkdir -p "dist/$NAME"
           cp "$BIN" "dist/$NAME/deepwash"
@@ -75,20 +77,23 @@ jobs:
         with:
           ref: ${{ inputs.version }}
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Install zig + cargo tools
         run: |
-          pip install ziglang
-          cargo install cargo-zigbuild --locked
-          cargo install cargo-deb --locked
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install ziglang==0.17.1
+          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
+          cargo install cargo-zigbuild --version 0.25.1 --locked
+          cargo install cargo-deb --version 3.8.0 --locked
 
       - name: Build
-        run: cargo zigbuild --release --locked --target ${{ matrix.target }}
+        run: cargo zigbuild --release --locked -p deepwash --target ${{ matrix.target }}
 
       - name: Package tarball
         run: |
@@ -102,7 +107,7 @@ jobs:
 
       - name: Build .deb
         run: |
-          cargo deb --no-build --no-strip --target ${{ matrix.target }} --output dist/
+          cargo deb -p deepwash --no-build --no-strip --locked --target ${{ matrix.target }} --output dist/
           ls -1 dist/*.deb
 
       - name: Smoke test binary
