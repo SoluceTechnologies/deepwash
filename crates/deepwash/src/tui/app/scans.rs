@@ -12,7 +12,7 @@ impl App {
     pub(super) fn finish_scan(&mut self, tool: Tool, result: Result<Scanned, Failure>) {
         let list = self.list_of_mut(tool);
         let changed = list.finish_scan(result);
-        if list.is_ready() {
+        if list.is_ready() && !list.findings.is_nothing_removable {
             let size = list.could_be_freed.size;
             let now = self.tell_time();
             self.overview.remember_total(tool, size, now);

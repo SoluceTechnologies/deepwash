@@ -221,3 +221,21 @@ fn a_folder_that_cannot_be_read_makes_the_total_a_lower_bound() {
     let notes = document["notes"].to_string();
     assert!(notes.contains("1 folder could not be read"), "{notes}");
 }
+
+#[test]
+fn nothing_is_ticked_or_promised_while_the_settings_cannot_be_used() {
+    let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
+    home.create_project("app");
+    home.write_config("keep = [");
+    let ran = run(&home, &engine.host, &[]);
+    let start = "warning: the settings cannot be used, so nothing can be removed: ";
+    assert!(ran.messages.starts_with(start), "{ran:?}");
+    assert!(ran.messages.contains("config.toml' is not valid TOML"));
+    assert_eq!(ran.messages.matches("nothing can be removed").count(), 1);
+    let document = run_json(&home, &engine.host, &["--json"]);
+    for tool in document["overview"]["tools"].as_array().unwrap() {
+        assert_eq!(tool["ticked"]["items"], 0, "{tool}");
+        assert_eq!(tool["could_be_freed"]["items"], 0, "{tool}");
+        assert!(tool["not_available"].as_u64().unwrap() > 0, "{tool}");
+    }
+}

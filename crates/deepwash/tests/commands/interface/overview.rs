@@ -291,3 +291,21 @@ fn a_removal_that_is_left_at_once_drops_the_last_total_too() {
         "{totals}"
     );
 }
+
+#[test]
+fn unusable_settings_are_named_first_and_leave_no_total() {
+    let home = MadeUpHome::new();
+    home.create_project("app");
+    home.write_config("keep = [");
+    let Some(mut terminal) = open(&home, "", DEEPWASH) else {
+        return;
+    };
+    let screen = terminal.wait_for("1 message, m to read: the settings cannot be used");
+    assert!(screen.contains("0 items"), "{screen}");
+    terminal.type_text("3");
+    terminal.wait_for("[-]");
+    terminal.type_text("1");
+    terminal.wait_for("Free space");
+    quit(terminal);
+    assert!(!is_there(&locate_totals(&home)));
+}

@@ -1,9 +1,11 @@
 use std::sync::mpsc;
 use std::thread;
 
-use deepwash_core::model::{CancelToken, Filters, Plan, PlanRecorder, Provider, ProviderError};
+use deepwash_core::model::{
+    CancelToken, Filters, Plan, PlanRecorder, Provider, ProviderError, State,
+};
 use deepwash_core::providers::docker::Engine;
-use deepwash_core::safety::mark_refused_items;
+use deepwash_core::safety::{GateError, mark_refused_items};
 
 use super::choice::{choose, note_what_stays};
 use super::engines::EngineScan;
@@ -13,6 +15,7 @@ use crate::cli::{Global, ItemChoice};
 use crate::exit::{Exit, Failure};
 use crate::session::Session;
 
+const NOTHING_MAY_GO: &str = "nothing can be removed for now";
 const RECORDER_THREAD: &str = "deepwash-recorder";
 
 pub fn scan(
@@ -109,11 +112,28 @@ pub fn find_items(
     };
     let engines = scan(work, false, cancel, observer, &mut findings)?;
     if let Err(error) = mark_refused_items(&mut findings.plan, &session.dirs, &session.loaded) {
-        let warning = format!("nothing can be removed for now: {error}");
-        findings.warnings.insert(0, warning);
+        findings
+            .warnings
+            .insert(0, explain_that_nothing_may_go(&error));
+        findings.is_nothing_removable = true;
+        for item in &mut findings.plan.items {
+            item.state = State::Protected(NOTHING_MAY_GO.into());
+        }
     }
     choose(&mut findings, choice, filters, false)?;
     Ok((engines, findings))
+}
+
+fn explain_that_nothing_may_go(error: &GateError) -> String {
+    match error {
+        GateError::BrokenConfig { message } => {
+            let first_line = message.lines().next().unwrap_or_default();
+            format!(
+                "the settings cannot be used, so nothing can be removed: {first_line} 'deepwash config' says more"
+            )
+        }
+        _ => format!("{error}. Until then, {NOTHING_MAY_GO}"),
+    }
 }
 
 fn explain(error: ProviderError) -> Failure {

@@ -69,6 +69,7 @@ impl Workshop {
             let result = tasks.scan(&mut reporter, is_first, &CancelToken::new());
             has_scanned.fetch_or(result.is_ok(), Ordering::SeqCst);
             let found = result.as_ref().ok();
+            let found = found.filter(|scanned| !scanned.findings.is_nothing_removable);
             let found = found.map(|scanned| scanned.could_be_freed);
             reporter.send(Msg::ScanDone(tool, result));
             if let Some(found) = found {
