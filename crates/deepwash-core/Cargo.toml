@@ -8,6 +8,8 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
+readme = "README.md"
+exclude = ["tests/", "tests.rs"]
 
 [dependencies]
 bollard = { workspace = true, features = ["http", "pipe", "ssl"] }
