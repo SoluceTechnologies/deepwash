@@ -1,72 +1,341 @@
-# Deep Wash 🧹
+# Deepwash
 
-A command-line interface (CLI) tool written in Rust to clean up Docker instances by removing unused containers, images, volumes, and networks. Simplify your Docker environment management with a single command.
+Deepwash frees disk space on a developer's computer. It finds two things that grow without anybody noticing:
 
-## Version and licence
+- the build output of your projects: `node_modules`, `target`, `.venv`, `build` and similar folders;
+- what Docker and Podman leave behind: stopped containers, unused images, old build cache.
 
-The `v2` branch holds 2.0, currently `2.0.0-beta.1`, under `AGPL-3.0-or-later` (see [LICENSE](LICENSE)). Versions published up to 1.4.0 remain under the MIT licence.
+It shows what it found, how much space each item takes and when it was last used, and removes only what you confirm. It works in an interactive terminal interface or from scripts, on Linux, macOS and Windows.
 
-Copyright (C) 2026 Charles Gauthereau / Soluce Technologies
+![The overview: Docker could free 6.7 GB, of which 4.7 GB is ticked, and the projects 2.1 GB, of which 1.2 GB is ticked](docs-public/pictures/overview.svg)
+
+> [!IMPORTANT]
+> This page describes **2.0, which is in beta**. Homebrew, apt and crates.io still install 1.4, whose commands do something else: there, `deepwash docker` removes every container at once, running ones included, without a preview. Check with `deepwash --version`. If you come from 1.x, read the [migration guide](docs-public/migration-2.0.md).
+
+**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Projects](#projects) · [Containers](#containers) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
+
+## What it never does
+
+Deepwash deletes files, and **what it removes is gone for good: it does not use the Trash**. These rules hold everywhere:
+
+- Nothing is removed before it was listed. The interface asks for a review and a confirmation, and the text commands only list until you add `--apply`.
+- Build output is offered only when the files of its project prove what it is. A folder that holds files tracked by Git, or a repository, is refused.
+- A project folder that changed in the last 7 days, or that Git does not ignore inside a repository, is listed but not ticked. A project in which a program runs is left alone.
+- System folders, SSH and GPG keys, cloud credentials, browser profiles, password stores and the storage of container engines are refused, whatever you ask.
+- It does not follow links, and does not enter another disk or a mounted folder.
+- Running containers, named images and volumes are never ticked for you. The one command that takes them all asks you to type the name of the engine.
+- Each item is checked again right before it goes. If it changed since you saw it, it stays, and Deepwash says why.
+- When something cannot be read or is not certain, it stays.
+- It sends nothing anywhere. It uses the network only for a container engine that you name yourself.
+
+A ticked item can still be something that you wanted to keep, such as the packages of a project that you use without a network. Read the list before you confirm.
 
 ## Install
 
-- **macOS (brew):** `brew install solucetechnologies/deepwash/deepwash`
-- **Debian/Ubuntu (apt):** see [DISTRIBUTION.md](DISTRIBUTION.md)
-- **cargo:** `cargo install deepwash`
+### The beta
 
-## Installation
+Take the archive of your system from the [releases page](https://github.com/SoluceTechnologies/deepwash/releases). There is one for Linux, macOS and Windows, each for `x86_64` (Intel, AMD) and `arm64` (Apple silicon, ARM).
 
-### Prerequisites
-
-- [Rust](https://www.rust-lang.org/tools/install) (version 1.65 or higher)
-- [Docker](https://docs.docker.com/get-docker/) installed and running
-- Cargo (included with Rust)
-
-### Install from Crates.io
+On Linux and macOS:
 
 ```bash
-cargo install deepwash
+version=2.0.0-beta.1
+system=linux     # or macos
+machine=x86_64   # or arm64
+name=deepwash-$version-$system-$machine
+page=https://github.com/SoluceTechnologies/deepwash/releases/download/$version
+
+curl -fLO "$page/$name.tar.gz" -fLO "$page/SHA256SUMS"
+shasum -a 256 --check --ignore-missing SHA256SUMS
 ```
 
-### Build from Source
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/SoluceTechnologies/deepwash.git
-   cd deepwash
-   ```
-
-2. Build and install:
-   ```bash
-   cargo build --release
-   cargo install --path .
-   ```
-
-## Usage
-
-Run `deepwash` to clean up your environment. Below are the available commands and options:
+The last command must answer `OK`. If your system has no `shasum`, use `sha256sum` without `-a 256`. Then:
 
 ```bash
-deepwash --help
+tar -xzf "$name.tar.gz"
+mkdir -p ~/.local/bin
+cp "$name/deepwash" ~/.local/bin/
+~/.local/bin/deepwash --version
 ```
 
-### Clean build/cache artifacts
+`~/.local/bin` has to be in your `PATH` for `deepwash` to work alone. The programs are not signed with a paid certificate: macOS blocks one that was downloaded with a browser, until you allow it in the privacy and security settings. One downloaded with `curl` starts at once.
 
-Scan a directory for large build/cache folders and report reclaimable space
-(dry-run by default):
+On Windows, in PowerShell:
+
+```powershell
+$name = "deepwash-2.0.0-beta.1-windows-x86_64"   # or arm64
+$page = "https://github.com/SoluceTechnologies/deepwash/releases/download/2.0.0-beta.1"
+
+Invoke-WebRequest "$page/$name.zip" -OutFile "$name.zip"
+Invoke-WebRequest "$page/SHA256SUMS" -OutFile SHA256SUMS
+(Select-String -SimpleMatch "$name.zip" SHA256SUMS).Line.Split(" ")[0] -eq (Get-FileHash "$name.zip").Hash
+```
+
+The last command must answer `True`. Then:
+
+```powershell
+Expand-Archive "$name.zip" -DestinationPath .
+& ".\$name\deepwash.exe" --version
+```
+
+Move `deepwash.exe` to a folder of your `PATH`.
+
+To check that an archive was really built by this repository, use the [GitHub program](https://cli.github.com): `gh attestation verify "$name.tar.gz" --repo SoluceTechnologies/deepwash`.
+
+### From source
+
+You need [Rust](https://www.rust-lang.org/tools/install) 1.90 or newer and a C compiler.
 
 ```bash
-deepwash clean ~/projects
+cargo install --locked --git https://github.com/SoluceTechnologies/deepwash --tag 2.0.0-beta.1 deepwash
 ```
 
-Filter the report to big folders only, then delete for real:
+### The stable version
+
+1.4 stays available with Homebrew, apt and `cargo install deepwash`: see [DISTRIBUTION.md](DISTRIBUTION.md). Its documentation is on the [branch `main`](https://github.com/SoluceTechnologies/deepwash/tree/main).
+
+### Completion
+
+Each archive has a folder `completions` for bash, zsh, fish, PowerShell and elvish. The program prints them too:
 
 ```bash
-deepwash clean ~/projects --min-size 1G
-deepwash clean ~/projects --execute
+mkdir -p ~/.local/share/bash-completion/completions ~/.config/fish/completions
+deepwash completion bash > ~/.local/share/bash-completion/completions/deepwash
+deepwash completion fish > ~/.config/fish/completions/deepwash.fish
 ```
 
-Prunes by default: `node_modules`, `.next`, `target`, `dist`, `build`,
-`.cache`, `__pycache__`, `.venv`, `.turbo`, `.gradle`. Add more with
-`--name`. Prune system trash and `~/.cache` with `--system`.
+## First use
 
+Type `deepwash`. It looks at your projects and at the container engines of this computer, and shows what each could free. Nothing goes from this page.
+
+1. Choose Docker or Purge with the arrows, then press `Enter`.
+2. Look through the list. `[x]` goes, `[ ]` stays, `[-]` cannot be removed. The lower part of the page says why.
+3. Tick or untick with `Space`, then press `Enter` to see the review: exactly what goes, and nothing else.
+4. Press `Enter` again for the last question, and answer it.
+
+![The review: four folders of three projects, 1.2 GB, under the title "Goes for good"](docs-public/pictures/review.svg)
+
+If you would rather see text first, this only lists and removes nothing:
+
+```bash
+deepwash purge --no-tui
+```
+
+### Keys
+
+| Key | What it does |
+|---|---|
+| Arrows, `j`, `k`, mouse | Move |
+| `Space` | Tick or untick |
+| `a`, `n` | Tick everything shown, except what may exist nowhere else; untick everything shown |
+| `→` or `l` | All details of an item |
+| `Enter` | Go on: open, review, confirm |
+| `Esc` | One page back |
+| `/` | Show only the names that hold a text |
+| `s`, `g` | Change the order; group containers by Compose project |
+| `K` | Add a folder to the keep list, so that no run removes it |
+| `r`, `m` | Scan again; read the messages of the scan |
+| `Tab`, `1` to `4` | Go to another tool, or to the history |
+| `?`, `q` | Help; quit |
+
+During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
+
+An item marked `costly` can be made again, but with a large download or maybe not in the same version. One marked `data` may exist nowhere else: `a` never ticks it, and removing it asks for the key `y`.
+
+## Projects
+
+```bash
+deepwash purge
+deepwash purge ~/work --older-than 30
+```
+
+Without a path, `purge` searches the folders of your home that hold projects, such as `Projects`, `Code`, `dev` or `src`. Set `purge_paths` in the [settings](#settings) to choose them yourself.
+
+| Ecosystem | Folders |
+|---|---|
+| JavaScript | `node_modules`, `.next`, `.nuxt`, `.output`, `.turbo`, `.parcel-cache`, `.svelte-kit`, `.astro`, `.angular`, `.expo` |
+| Rust, Maven | `target` |
+| Gradle | `build`, `.gradle`, `.cxx` |
+| Python | `.venv`, `venv`, `.tox`, `.nox`, `__pycache__`, `.pytest_cache`, `.mypy_cache`, `.ruff_cache` |
+| .NET | `bin`, `obj` |
+| PHP, Dart, Zig | `vendor`, `.dart_tool`, `.zig-cache`, `zig-out` |
+| Swift and Xcode | `.build`, `DerivedData`, `Pods` |
+| Terraform, Terragrunt | `.terraform`, `.terragrunt-cache` |
+| Elixir, Erlang, OCaml, Haskell | `_build`, `deps`, `.stack-work`, `dist-newstyle` |
+| Any project | `dist`, `build`, `coverage`, only when Git ignores them, and folders with a valid `CACHEDIR.TAG` |
+
+A name alone is never enough: `target` counts only beside a `Cargo.toml` or a `pom.xml`, for example. To add names of your own, use `--name`. They too must be ignored by Git.
+
+An item is ticked when it can be rebuilt at little cost and was not touched for 7 days. The list gives the reason for every other one. Packages without a lock file, or that were changed by hand after they were installed, stay unticked. Deepwash asks `git` about each project that is in a repository. Without that program, these projects are listed but cannot be removed.
+
+A program that runs inside a project keeps it unticked, even a small one: from within the project, `deepwash purge . | less` finds `less` there. Leave the folder first, or close the program.
+
+Projects below system folders, such as `/usr/src/app` or `/var/www`, are refused.
+
+## Containers
+
+```bash
+deepwash docker
+```
+
+![The list of containers, images, networks, volumes and build cache of a Docker engine, with the unused ones ticked](docs-public/pictures/containers.svg)
+
+This works with Docker 23 or newer and with Podman. It talks to the engine itself, and removes objects one by one.
+
+| Object | Ticked? | Why |
+|---|---|---|
+| Container stopped for 7 days or more | Yes | It is probably forgotten. **The files written inside it are lost**, so their size is shown. Its volumes stay |
+| Container stopped more recently, or never started | No | You may start it again |
+| Image without a name that nothing uses | Yes | This is what a new build or a new pull leaves behind. Podman 4 does not say enough about them, so there they stay unticked |
+| Image with a name | No | Pulling or building it again may not give the same content |
+| Build cache unused for 7 days or more | Yes | The next build makes it again. Podman does not tell its build cache, so it is never listed |
+| Newer build cache | No | The next builds need it |
+| Volume | No | It may hold data that exists nowhere else, such as a database |
+| Unused network | No | It takes no space |
+| Running container, and all that it uses | Not available | Only `--all` takes it |
+
+Good to know:
+
+- **Looking can start an engine.** On some systems, systemd holds the socket of Docker or Podman and starts the engine as soon as somebody asks, as with any `docker` command. Deepwash never starts one itself.
+- **On macOS and Windows**, the engine keeps its data in one large file, which may not shrink when objects go. Deepwash says so and names the next step.
+- **Engines on another computer** are refused, even when `DOCKER_HOST` or your Docker context points to one. To use one, name it with `--context NAME` or `--host ADDRESS`. `tcp://127.0.0.1` counts as another computer. `ssh://` works from Linux and macOS.
+- **If your account may not use the engine**, `sudo deepwash docker` works. Its history is then the one of the administrator: `sudo deepwash history`. `sudo deepwash purge` is refused, because your projects do not need it.
+
+To empty one engine completely, running containers and volumes included:
+
+```bash
+deepwash docker --all           # shows everything that would go
+deepwash docker --all --apply   # asks for the name of the engine
+```
+
+## Options
+
+| Command | What it does |
+|---|---|
+| `deepwash` | Overview of what each tool could free |
+| `deepwash purge [PATH]` | Build output of projects |
+| `deepwash docker` | Containers, images, networks, volumes and build cache |
+| `deepwash history` | What the previous runs removed |
+| `deepwash config` | Settings in use, and what is wrong with them |
+| `deepwash completion SHELL` | Completion script of a shell |
+
+| For `purge` and `docker` | What it does |
+|---|---|
+| `--apply` | Remove the ticked items. In a terminal, it asks first |
+| `--yes`, `-y` | Do not ask. Only with `--apply` |
+| `--dry-run` | Only show, even with `--apply` |
+| `--select ID,...` | Tick these items too |
+| `--exclude ID,...` | Never remove these items. Wins over everything |
+| `--min-size SIZE` | Leave out what is smaller, such as `500M` or `1G` |
+| `--older-than DAYS` | Leave out what was used more recently. With `docker`, this hides images, volumes and networks, whose last use is not known |
+| `--no-journal` | Go on when the history cannot be written, for example on a full disk |
+
+The identifier of a folder is its full path. The one of a container object is the last line below it in the text list.
+
+| Only for one command | What it does |
+|---|---|
+| `purge --name NAME` | Also offer folders with this name |
+| `docker --context NAME`, `docker --host ADDRESS` | Use this engine |
+| `docker --stopped-older-than DAYS` | Tick containers stopped for this long |
+| `docker --cache-older-than DAYS` | Tick build cache unused for this long |
+| `docker --all` | Tick everything that one engine holds |
+| `docker --confirm NAME` | Name of the engine that `--all --apply` empties, for scripts |
+
+| Everywhere | What it does |
+|---|---|
+| `--json` | Print one JSON document |
+| `--no-tui` | Print text instead of opening the interface |
+| `--no-color` | No colours. `NO_COLOR` is honoured too |
+| `--debug` | Details about the run on standard error |
+| `--help`, `--version` | Help and version |
+
+## Scripts
+
+> [!WARNING]
+> In a terminal, `deepwash`, `deepwash purge` and `deepwash docker` without options **open the interface**. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
+
+> [!WARNING]
+> Only a terminal can be asked. **Where there is none, such as in a scheduled task, `--apply` removes without a question**, with or without `--yes`. Run the same command without `--apply` first.
+
+```bash
+deepwash purge ~/Projects --older-than 30 --apply --yes
+deepwash docker --apply --yes
+deepwash purge --json | jq '.totals.ticked_size.bytes'
+```
+
+Emptying an engine from a script needs its name, as the list shows it:
+
+```bash
+deepwash docker --all --apply --confirm default
+```
+
+`--json` prints one document on standard output, also after an error. It has a `schema_version`, the `items` with their `id`, `size`, `risk` and `ticked`, what was `skipped`, the `totals` and the `errors`. Sizes are in bytes and say how certain they are: `exact`, `at_least`, `estimated` or `unknown`. Dates are seconds since 1970. Messages go to standard error.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Done, or nothing to do |
+| 1 | Some items could not be removed |
+| 2 | The command is not written correctly |
+| 3 | Refused for safety, for example because the settings cannot be read |
+| 4 | A service is not available, such as the container engine |
+| 130 | Cancelled with Ctrl-C |
+
+## Settings
+
+The file is optional. `deepwash config` says where it is and which values are in use.
+
+```toml
+keep = ["~/Projects/thesis"]
+purge_paths = ["~/Projects", "~/work"]
+recent_days = 14
+stopped_days = 30
+cache_days = 7
+threads = 4
+theme = "dark"
+reduced_motion = true
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `keep` | Folders that are never removed, nor anything inside them. `K` in the interface adds one | none |
+| `purge_paths` | Folders that `purge` searches | found in your home |
+| `recent_days` | A project folder changed since then is not ticked | 7 |
+| `stopped_days` | A container stopped for this long is ticked | 7 |
+| `cache_days` | Build cache unused for this long is ticked | 7 |
+| `threads` | Number of threads that read the disk | one per core |
+| `theme` | `auto`, `dark` or `light` | `auto` |
+| `reduced_motion` | No animation | `false` |
+
+On Windows, write paths between single quotes: `'C:\Users\Zoe\Projects'`. When the file cannot be read, nothing is removed until it is corrected, because the keep list is not known.
+
+## Files and uninstalling
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| Settings | `~/.config/deepwash` | `~/.config/deepwash` | `%APPDATA%\deepwash` |
+| History | `~/.local/state/deepwash` | `~/Library/Logs/deepwash` | `%LOCALAPPDATA%\deepwash\log` |
+| Last totals | `~/.cache/deepwash` | `~/Library/Caches/deepwash` | `%LOCALAPPDATA%\deepwash\cache` |
+
+On Linux, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` are honoured.
+
+- The history has a line before and after each removal, so an interrupted run can be seen. It is in `journal.jsonl`, and the oldest part goes when it grows over about 50 MB. On Linux and macOS, only you can read it. A run that only lists does not write it.
+- The last totals are what the overview shows while it scans. Only the overview keeps them, and a removal drops the one of its tool.
+
+To remove Deepwash, delete the program and these three folders. If Cargo installed it, run `cargo uninstall deepwash` for the first part.
+
+## The beta
+
+2.0 is a new program, not a newer 1.4. Beta means that the safety rules and the tests are in place, that the options and the JSON document may still change before 2.0.0, and that more people have to use it on more computers.
+
+- Tested by machines on Linux, macOS and Windows, and on Linux with Docker 23 and 29 and Podman 4 and 5. Not used yet by people on macOS and Windows, nor tried with Docker Desktop or Podman machines.
+- Not in it yet: cleaning the caches of the system and of applications (`deepwash clean` answers that it is not available), old installers, and the Trash.
+
+The [release notes](docs-public/release-notes/2.0.0-beta.1.md) list the known limits and say how to go back to 1.4.
+
+**Something went wrong, or was ticked and should not have been?** Open an [issue](https://github.com/SoluceTechnologies/deepwash/issues). Give the version, your system, the command and what it printed. `--no-tui --debug` prints more. The output holds the names of your folders, so read it before you post it.
+
+## Licence
+
+`AGPL-3.0-or-later`, see [LICENSE](LICENSE). Versions up to 1.4.0 remain under the MIT licence.
+
+Copyright (C) 2026 Charles Gauthereau / Soluce Technologies

@@ -21,6 +21,7 @@ mod names;
 mod nested;
 mod overview;
 mod purge;
+mod readme;
 mod refusals;
 #[cfg(target_os = "linux")]
 mod sudo;

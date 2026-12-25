@@ -292,4 +292,5 @@ Scripts depend on these, so changing one is a breaking change:
 - Code, interface text, documentation and commits are in English, in plain words.
 - Never name another cleanup tool in code, documentation, interface text or commits. Do not copy code or rule tables from one: work from the documentation of the tool that owns the files.
 - `docs/` is ignored by Git and holds local working notes. Do not commit it.
+- `docs-public/` is committed: the migration guide, the release notes and the pictures of the README. The README names every option and command of the program and no other: `tests/commands/readme.rs` checks it.
 - When a decision here changes, update this file in the same commit.
