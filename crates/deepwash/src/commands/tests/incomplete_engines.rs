@@ -77,6 +77,7 @@ fn what_an_engine_does_not_tell_makes_the_total_a_lower_bound() {
     let broken = Reply::Json(500, json!({ "message": "broken" }));
     engines.first.reply("/system/df", broken);
     let found = look_at(&engines);
+    assert!(found.plan.is_incomplete);
     assert!(found.plan.notes[0].contains("not available"));
     assert!(is_a_lower_bound(&found));
 }
