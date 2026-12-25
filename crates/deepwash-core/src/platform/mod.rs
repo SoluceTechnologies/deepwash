@@ -41,10 +41,12 @@ pub(crate) use mounts::Mount;
 pub(crate) use system::normalize_for_comparison;
 
 #[cfg(unix)]
-pub use self::unix::{forget_typed_input, free_space, is_elevated_by_sudo, is_root_user, metadata};
+pub use self::unix::{
+    forget_typed_input, free_space, is_elevated_by_sudo, is_root_user, is_terminal_gone, metadata,
+};
 #[cfg(windows)]
 pub use self::windows::{
-    forget_typed_input, free_space, is_elevated_by_sudo, is_root_user, metadata,
+    forget_typed_input, free_space, is_elevated_by_sudo, is_root_user, is_terminal_gone, metadata,
 };
 
 #[cfg(unix)]

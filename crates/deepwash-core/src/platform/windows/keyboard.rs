@@ -1,8 +1,12 @@
-use std::io;
+use std::io::{self, IsTerminal};
 
 use windows::Win32::System::Console::{
     CONSOLE_MODE, FlushConsoleInputBuffer, GetConsoleMode, GetStdHandle, STD_INPUT_HANDLE,
 };
+
+pub fn is_terminal_gone() -> bool {
+    !io::stdin().is_terminal()
+}
 
 pub fn forget_typed_input() -> io::Result<()> {
     let input = unsafe { GetStdHandle(STD_INPUT_HANDLE) }?;
