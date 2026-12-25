@@ -47,7 +47,8 @@ pub fn draw(app: &App, frame: &mut Frame) {
         shell::draw_around(app, &mut page, &areas);
         draw_body(app, &mut page, &areas);
         page.cover(areas.notice);
-        page.put_all(areas.notice, wrap_notice(app, areas.notice.width.into()));
+        let (width, height) = (areas.notice.width, areas.notice.height);
+        page.put_all(areas.notice, wrap_notice(app, width.into(), height.into()));
         let hidden = count_lines_below(app, &areas);
         if hidden > 0 {
             let more = format!(" {hidden} more below ");
@@ -93,7 +94,7 @@ fn draw_too_small(app: &App, page: &mut Page, whole: Rect) {
     };
     let width = usize::from(whole.width);
     let engines = app.find_list().map_or(Vec::new(), |list| {
-        banners::name_remote_engines(app, list, width)
+        banners::name_remote_engines(app, list, width, whole.height.into())
     });
     let sentences = sentences.iter().flat_map(|text| fitting::wrap(text, width));
     page.put_all(whole, sentences.map(Line::raw).chain(engines));
@@ -197,6 +198,16 @@ pub fn count_lines_of_a_page(app: &App) -> usize {
     }
     let body = arrange(app, measure_window(app)).body;
     usize::from(body.height).saturating_sub(1).max(1)
+}
+
+pub fn is_cursor_in_sight(app: &App) -> bool {
+    let Areas { body, notice, .. } = arrange(app, measure_window(app));
+    let Some(view) = app.find_list().map(|list| &list.view) else {
+        return true;
+    };
+    let seen = usize::from(body.height.min(notice.y.saturating_sub(body.y)));
+    let seen = view.first_row..view.first_row + seen;
+    seen.contains(&view.cursor)
 }
 
 pub fn find_row_at(app: &App, column: u16, line: u16) -> Option<usize> {

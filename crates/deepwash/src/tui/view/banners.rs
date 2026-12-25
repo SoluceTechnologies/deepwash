@@ -2,9 +2,9 @@ use deepwash_core::model::Tool;
 use deepwash_core::sanitize::clean_text;
 use ratatui::text::{Line, Span};
 
-use super::fitting::{cut_end, cut_middle};
+use super::fitting::{cut_end, cut_middle, wrap};
 use super::history;
-use super::page::wrap_styled;
+use super::page::keep_first_lines;
 use crate::out::text::say_hidden;
 use crate::out::words::say_count;
 use crate::run::EngineSummary;
@@ -14,12 +14,13 @@ use crate::tui::message::{Screen, Stage};
 
 const ENGINES_SHOWN_AT_MOST: usize = 3;
 
-pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
+pub fn list_banners(app: &App, width: usize, most: usize) -> Vec<Line<'static>> {
     if app.screen == Screen::History && app.overlay.is_none() {
-        return history::list_banners(app, width);
+        let end = Line::raw(format!(" {}", app.theme.symbols.ellipsis));
+        return keep_first_lines(history::list_banners(app, width), most, end);
     }
     if app.screen == Screen::Overview {
-        return name_remote_engines(app, app.list_of(Tool::Docker), width);
+        return name_remote_engines(app, app.list_of(Tool::Docker), width, most);
     }
     let Some(list) = app.find_list() else {
         return Vec::new();
@@ -33,23 +34,39 @@ pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
     );
     let is_named_in_the_question =
         app.stage == Stage::Confirm && list.findings.find_only_engine().is_none();
-    let mut lines = if is_named_in_the_question {
-        Vec::new()
-    } else {
-        name_engines(app, list, width)
-    };
-    if app.stage != Stage::List || is_help {
-        return lines;
+    if is_named_in_the_question {
+        return Vec::new();
     }
-    lines.extend(count_messages(app, list, width));
+    if app.stage != Stage::List || is_help {
+        return name_engines(app, list, width, most);
+    }
+    let messages = count_messages(app, list, width);
+    let filter = describe_filter(app, list, width);
     let hidden = say_hidden(&list.findings);
-    let hidden = hidden.map(|hidden| wrap_styled(&hidden, width, app.theme.palette.accent));
+    let others = [messages.is_some(), filter.is_some(), hidden.is_some()];
+    let others = others.into_iter().filter(|is_there| *is_there).count();
+    let mut lines = name_engines(app, list, width, most.saturating_sub(others));
+    let room = 1 + most.saturating_sub(others + lines.len());
+    lines.extend(messages);
+    let hidden = hidden.map(|hidden| wrap_hidden(app, &hidden, width, room));
     lines.extend(hidden.into_iter().flatten());
-    lines.extend(describe_filter(app, list, width));
+    lines.extend(filter);
     lines
 }
 
-pub fn name_engines(app: &App, list: &ToolList, width: usize) -> Vec<Line<'static>> {
+fn wrap_hidden(app: &App, hidden: &str, width: usize, most: usize) -> Vec<Line<'static>> {
+    let symbols = &app.theme.symbols;
+    let sentences = wrap(hidden, width.saturating_sub(2));
+    let (whole, rest) = sentences.split_at(sentences.len().min(most.saturating_sub(1)));
+    let rest = cut_end(&rest.join(" "), width.saturating_sub(2), symbols);
+    let lines = whole.iter().cloned().chain([rest]);
+    lines
+        .filter(|line| !line.is_empty())
+        .map(|line| Line::styled(format!(" {line}"), app.theme.palette.accent))
+        .collect()
+}
+
+pub fn name_engines(app: &App, list: &ToolList, width: usize, most: usize) -> Vec<Line<'static>> {
     let palette = &app.theme.palette;
     let engines = list.findings.engines.iter();
     let usable: Vec<&EngineSummary> = engines.filter(|engine| engine.problem.is_none()).collect();
@@ -66,13 +83,15 @@ pub fn name_engines(app: &App, list: &ToolList, width: usize) -> Vec<Line<'stati
         );
         Line::styled(format!(" {name}"), style)
     };
-    let mut lines: Vec<Line> = usable
-        .iter()
-        .take(ENGINES_SHOWN_AT_MOST)
-        .map(write)
-        .collect();
-    if usable.len() > ENGINES_SHOWN_AT_MOST {
-        let more = usable.len() - ENGINES_SHOWN_AT_MOST;
+    let most_named = ENGINES_SHOWN_AT_MOST.min(most);
+    let named = if usable.len() <= most_named {
+        usable.len()
+    } else {
+        most.saturating_sub(1).clamp(1, ENGINES_SHOWN_AT_MOST)
+    };
+    let mut lines: Vec<Line> = usable.iter().take(named).map(write).collect();
+    if usable.len() > named {
+        let more = usable.len() - named;
         lines.push(Line::styled(format!(" and {more} more"), palette.faint));
     }
     lines
@@ -124,10 +143,15 @@ fn describe_filter(app: &App, list: &ToolList, width: usize) -> Option<Line<'sta
     ]))
 }
 
-pub fn name_remote_engines(app: &App, list: &ToolList, width: usize) -> Vec<Line<'static>> {
+pub fn name_remote_engines(
+    app: &App,
+    list: &ToolList,
+    width: usize,
+    most: usize,
+) -> Vec<Line<'static>> {
     let mut engines = list.findings.engines.iter();
     if engines.all(|engine| engine.is_local) {
         return Vec::new();
     }
-    name_engines(app, list, width)
+    name_engines(app, list, width, most)
 }

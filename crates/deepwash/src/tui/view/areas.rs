@@ -9,6 +9,8 @@ const LEAST_SIZE: (u16, u16) = (60, 16);
 const LEAST_WIDTH_FOR_A_SIDEBAR: u16 = 90;
 const WIDTH_OF_THE_SIDEBAR: u16 = 25;
 const LINES_OF_THE_FOOTER: u16 = 2;
+const LEAST_LINES_OF_THE_BODY: u16 = 5;
+const LEAST_LINES_BESIDE_A_NOTICE: u16 = 2;
 const LEAST_BODY_WITH_DETAILS: u16 = 15;
 const LEAST_BODY_WITH_LONG_DETAILS: u16 = 22;
 
@@ -87,13 +89,20 @@ pub fn arrange(app: &App, whole: Rect) -> Areas {
     let footer = panel.take_bottom(LINES_OF_THE_FOOTER);
     let width = usize::from(panel.left.width);
     let count_lines = |lines: usize| u16::try_from(lines).unwrap_or(u16::MAX);
-    let lines_of_notice = count_lines(wrap_notice(app, width).len());
+    let most_banners = panel.left.height.saturating_sub(LEAST_LINES_OF_THE_BODY);
+    let banners = list_banners(app, width, most_banners.into());
+    let banners = panel.take_top(count_lines(banners.len()));
+    let most_of_notice = panel
+        .left
+        .height
+        .saturating_sub(LEAST_LINES_BESIDE_A_NOTICE);
+    let notice = wrap_notice(app, width, most_of_notice.into());
+    let lines_of_notice = count_lines(notice.len());
     let notice = if app.stage == Stage::List {
         cover_bottom(panel.left, lines_of_notice)
     } else {
         panel.take_bottom(lines_of_notice)
     };
-    let banners = panel.take_top(count_lines(list_banners(app, width).len()));
     let lines_of_details = match panel.left.height {
         LEAST_BODY_WITH_LONG_DETAILS.. => 9,
         LEAST_BODY_WITH_DETAILS.. => 6,

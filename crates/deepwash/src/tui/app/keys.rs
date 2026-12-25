@@ -49,6 +49,10 @@ impl Action {
         }
     }
 
+    pub fn needs_the_row_at_the_cursor(self) -> bool {
+        matches!(self, Self::Tick | Self::Keep)
+    }
+
     fn may_repeat(self) -> bool {
         self.find_distance(1).is_some() || matches!(self, Self::Type(_) | Self::Erase)
     }

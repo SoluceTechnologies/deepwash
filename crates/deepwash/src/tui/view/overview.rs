@@ -5,7 +5,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 
 use super::fitting::{cut_end, measure};
-use super::page::{Page, wrap_styled, wrap_with_mark};
+use super::page::{Page, keep_first_lines, wrap_styled, wrap_with_mark};
 use crate::exit::Failure;
 use crate::out::text::{COULD_BE_FREED, FREE_SPACE, TICKED, say_problem};
 use crate::out::words::{describe_tool, find_width, name_tool, say_age, say_count, say_size};
@@ -223,22 +223,9 @@ fn describe_problem(app: &App, tool: Tool, failure: &Failure, area: Rect) -> Vec
     } else {
         LINES_OF_A_PROBLEM
     };
-    let message = cut_lines(app, message.collect(), most);
+    let ellipsis = app.theme.symbols.ellipsis;
+    let end = format!("{INDENT}{ellipsis} {}", text::ENTER_READS_ALL);
+    let end = Line::styled(end, palette.faint);
+    let message = keep_first_lines(message.collect(), most, end);
     [title].into_iter().chain(message).collect()
-}
-
-fn cut_lines(app: &App, mut lines: Vec<Line<'static>>, most: usize) -> Vec<Line<'static>> {
-    if lines.len() <= most {
-        return lines;
-    }
-    lines.truncate(most);
-    let more = format!(
-        "{INDENT}{} {}",
-        app.theme.symbols.ellipsis,
-        text::ENTER_READS_ALL
-    );
-    if let Some(last) = lines.last_mut() {
-        *last = Line::styled(more, app.theme.palette.faint);
-    }
-    lines
 }

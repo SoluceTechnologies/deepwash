@@ -81,6 +81,21 @@ impl Page<'_> {
     }
 }
 
+pub fn keep_first_lines(
+    mut lines: Vec<Line<'static>>,
+    most: usize,
+    end: Line<'static>,
+) -> Vec<Line<'static>> {
+    if lines.len() <= most {
+        return lines;
+    }
+    lines.truncate(most);
+    if let Some(last) = lines.last_mut() {
+        *last = end;
+    }
+    lines
+}
+
 pub fn wrap_styled(text: &str, width: usize, style: Style) -> Vec<Line<'static>> {
     wrap_with_mark(" ", text, width, style)
 }

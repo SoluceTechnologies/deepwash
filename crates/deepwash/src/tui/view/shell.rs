@@ -25,7 +25,10 @@ pub fn draw_around(app: &App, page: &mut Page, areas: &Areas) {
     }
     draw_title(app, page, areas.title);
     let width = usize::from(areas.body.width);
-    page.put_all(areas.banners, list_banners(app, width));
+    page.put_all(
+        areas.banners,
+        list_banners(app, width, areas.banners.height.into()),
+    );
     page.put_rule(areas.footer, 0);
     page.put(areas.footer, 1, &write_footer(app, width));
     if let Some(area) = areas.sidebar {

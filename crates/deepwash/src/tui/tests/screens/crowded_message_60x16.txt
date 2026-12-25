@@ -1,0 +1,16 @@
+ ≈  1 Overview  [2 Docker]  3 Purge   4 History
+ Docker                    3 items ticked, estimated 1.8 GB
+────────────────────────────────────────────────────────────
+ Docker engine 'engine-0' at unix:///var/run/made-up.sock
+ Docker engine 'engine-1' at unix:///run/engine-1.sock
+ and 7 more
+ ! 1 message, m to read: one engine is left out: it does n…
+ Hidden by the filters: 6 items, 6 of them because their s…
+ / e   6 of 6 shown
+ Containers (default)
+›[-]     3 MB  shop-api-1        running      not available
+ ! '/x' stays until you quit, but it is not in the keep
+   list, so later runs may offer it again: a problem that
+ …
+───────────────────────────────────────────── 5 more below ─
+ Space tick  Enter review  → details  ? help  q quit

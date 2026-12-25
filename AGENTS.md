@@ -123,6 +123,7 @@ Decisions that shape the code, and why:
 | A panic is written down by the hook and shown after the terminal was given back. A panic in a thread of the interface ends the main loop | The hook also runs for a panic that the core turns into a failure of one item, while the interface goes on |
 | `SIGTERM`, `SIGHUP` and a terminal that is gone give the terminal back and end the program at once, as they end the text commands | The journal tells what was being removed. Reading a terminal that is gone gives no error, and would keep one processor busy |
 | In a list, a message covers the last lines instead of moving the others, and a second click at the same place within 0.5 s does nothing | A double click must not tick two items |
+| What stands above a list leaves it five lines at least, and a message leaves two of them. `Space` and `K` do nothing but clear the message when it covers the row at the cursor | A person must see what a key changes. In a small window with several engines, a filter and a message, the whole list was covered |
 | The review writes in full what a row cuts: every name of an image, the path of a folder, the facts of a container | What goes is what was read |
 | `sysinfo` stays at 0.38 | Later versions need a newer Rust than our minimum |
 | Eight path items are removed at once, engine objects one by one | Measured on 200 folders of 1,000 files: 3.1 s with one, 0.8 s with four, 0.5 s with eight |

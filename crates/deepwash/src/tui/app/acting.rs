@@ -5,7 +5,7 @@ use ratatui::crossterm::event::KeyEvent;
 use super::keys::{Action, read_key};
 use super::{App, Notice, OverlayKind};
 use crate::tui::message::{Effect, Stage};
-use crate::tui::text;
+use crate::tui::{text, view};
 
 impl App {
     pub(super) fn is_typing(&self) -> bool {
@@ -41,9 +41,13 @@ impl App {
             _ if self.is_too_small() => return Vec::new(),
             _ => {}
         }
+        let is_out_of_sight = !view::is_cursor_in_sight(self);
         self.notice = None;
         if self.overlay.is_some() {
             self.act_on_overlay(action);
+            return Vec::new();
+        }
+        if self.stage == Stage::List && is_out_of_sight && action.needs_the_row_at_the_cursor() {
             return Vec::new();
         }
         match (self.stage, action) {

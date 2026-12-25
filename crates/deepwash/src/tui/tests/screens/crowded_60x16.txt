@@ -1,0 +1,16 @@
+ ≈  1 Overview  [2 Docker]  3 Purge   4 History
+ Docker                    3 items ticked, estimated 1.8 GB
+────────────────────────────────────────────────────────────
+ Docker engine 'engine-0' at unix:///var/run/made-up.sock
+ Docker engine 'engine-1' at unix:///run/engine-1.sock
+ and 7 more
+ ! 1 message, m to read: one engine is left out: it does n…
+ Hidden by the filters: 6 items, 6 of them because their s…
+ / e   6 of 6 shown
+ Containers (default)
+›[-]     3 MB  shop-api-1        running      not available
+ [x]   2.1 MB  shop-web-1          stopped           costly
+ Images (default)
+ [x]  ~640 MB  image without a name, 0ld0ld0ld0ld
+───────────────────────────────────────────── 5 more below ─
+ Space tick  Enter review  → details  ? help  q quit
