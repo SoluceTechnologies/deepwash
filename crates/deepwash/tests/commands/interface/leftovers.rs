@@ -49,3 +49,17 @@ fn ending_one_terminal_leaves_an_earlier_one_of_the_same_home_alone() {
     first.type_text("q");
     assert_eq!(first.end().code, 0);
 }
+
+#[test]
+fn a_program_that_ignores_its_lost_terminal_is_ended_too() {
+    let home = MadeUpHome::new();
+    let command =
+        format!("{IGNORES_ITS_END}echo $$ > \"$PID_FILE\"; echo READY; while :; do sleep 1; done");
+    let Some(terminal) = LiveTerminal::open(&home, &command) else {
+        return;
+    };
+    terminal.wait_for("READY");
+    let number = terminal.read_number();
+    drop(terminal);
+    wait_until_gone(&number);
+}
