@@ -16,6 +16,7 @@ mod interface;
 #[cfg(unix)]
 mod interruption;
 mod json;
+mod last_totals;
 mod legacy;
 mod names;
 mod nested;

@@ -1,16 +1,19 @@
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use super::locking::lock;
 use crate::exec::replace_private_file;
 use crate::model::{Size, Tool};
 use crate::platform::{Dirs, Kind, Meta, can_hold_my_cache, metadata, resolve_path};
 
 const FILE_NAME: &str = "last_totals.json";
 const VERSION: u32 = 1;
+static CHANGING: Mutex<()> = Mutex::new(());
 const MOST_BYTES: u64 = 10_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +50,24 @@ pub fn load_totals(dirs: &Dirs) -> Vec<LastTotals> {
 
 pub fn save_totals(dirs: &Dirs, totals: &[LastTotals]) -> io::Result<()> {
     save_when_mine(dirs, totals, can_hold_my_cache)
+}
+
+pub fn remember_total(dirs: &Dirs, total: LastTotals) -> io::Result<()> {
+    let _alone = lock(&CHANGING);
+    let mut totals = load_totals(dirs);
+    totals.retain(|known| known.tool != total.tool);
+    totals.push(total);
+    save_totals(dirs, &totals)
+}
+
+pub fn forget_total(dirs: &Dirs, tool: Tool) -> io::Result<()> {
+    let _alone = lock(&CHANGING);
+    let mut totals = load_totals(dirs);
+    if !totals.iter().any(|total| total.tool == tool) {
+        return Ok(());
+    }
+    totals.retain(|total| total.tool != tool);
+    save_totals(dirs, &totals)
 }
 
 fn save_when_mine(

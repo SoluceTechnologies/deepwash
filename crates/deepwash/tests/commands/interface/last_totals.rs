@@ -160,3 +160,29 @@ fn unusable_settings_are_named_first_and_leave_no_total() {
     quit(terminal);
     assert!(!is_there(&locate_totals(&home)));
 }
+
+#[test]
+fn a_removal_in_the_interface_of_one_tool_drops_its_total_too() {
+    let home = MadeUpHome::new();
+    home.create_project("app");
+    let Some(terminal) = open(&home, "", DEEPWASH) else {
+        return;
+    };
+    wait_for_totals(&home, "purge");
+    quit(terminal);
+    let Some(mut terminal) = open(&home, "", "\"$DEEPWASH\" purge") else {
+        return;
+    };
+    terminal.read_then_type("1 item ticked", "\r");
+    terminal.read_then_type("Goes for good", "\r");
+    assert!(
+        fs::read_to_string(locate_totals(&home))
+            .unwrap()
+            .contains("purge")
+    );
+    terminal.read_then_type("Press Enter or y to remove", "\r");
+    terminal.wait_for("Removed 1 item");
+    quit(terminal);
+    let totals = fs::read_to_string(locate_totals(&home)).unwrap();
+    assert!(!totals.contains("purge"), "{totals}");
+}

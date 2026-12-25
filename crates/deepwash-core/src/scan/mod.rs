@@ -9,7 +9,7 @@ mod measure;
 mod totals;
 mod walker;
 
-pub use cache::{LastTotals, load_totals, save_totals};
+pub use cache::{LastTotals, forget_total, load_totals, remember_total, save_totals};
 pub use discover::{Discovery, FolderChooser, NextFolders};
 pub use error::WalkerError;
 pub use measure::Measured;

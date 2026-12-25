@@ -4,7 +4,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tempfile::TempDir;
 
-use super::{LastTotals, is_trusted, load_totals, locate_totals, save_totals, save_when_mine};
+use super::{
+    LastTotals, forget_total, is_trusted, load_totals, locate_totals, remember_total, save_totals,
+    save_when_mine,
+};
 use crate::model::{Size, Tool};
 use crate::platform::{Dirs, Kind, metadata};
 use crate::test_dirs::make_dirs;
@@ -189,4 +192,37 @@ fn nothing_is_written_through_a_link_to_a_folder_of_another_account() {
     assert_eq!(fs::read_dir(&theirs).unwrap().count(), 0);
     save_when_mine(&dirs, &totals, |_| true).unwrap();
     assert_eq!(load_totals(&dirs), totals);
+}
+
+#[test]
+fn a_total_is_forgotten_alone_and_nothing_is_created_for_it() {
+    let (_sandbox, dirs, file) = open();
+    forget_total(&dirs, Tool::Purge).unwrap();
+    assert!(!dirs.cache.exists());
+    write(&file, b"damaged");
+    forget_total(&dirs, Tool::Purge).unwrap();
+    assert_eq!(fs::read(&file).unwrap(), b"damaged");
+    let docker = describe(Tool::Docker, Size::Exact(1));
+    remember_total(&dirs, docker).unwrap();
+    remember_total(&dirs, describe(Tool::Purge, Size::Exact(2))).unwrap();
+    let newer = describe(Tool::Purge, Size::Exact(3));
+    remember_total(&dirs, newer).unwrap();
+    assert_eq!(load_totals(&dirs), [docker, newer]);
+    forget_total(&dirs, Tool::Purge).unwrap();
+    assert_eq!(load_totals(&dirs), [docker]);
+}
+
+#[test]
+fn totals_changed_at_the_same_time_are_all_kept() {
+    let (_sandbox, dirs, _) = open();
+    for _ in 0..50 {
+        remember_total(&dirs, describe(Tool::Purge, Size::Exact(1))).unwrap();
+        std::thread::scope(|scope| {
+            scope.spawn(|| forget_total(&dirs, Tool::Purge).unwrap());
+            scope.spawn(|| {
+                remember_total(&dirs, describe(Tool::Docker, Size::Exact(2))).unwrap();
+            });
+        });
+        assert_eq!(load_totals(&dirs), [describe(Tool::Docker, Size::Exact(2))]);
+    }
 }

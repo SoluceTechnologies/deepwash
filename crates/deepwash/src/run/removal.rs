@@ -6,6 +6,7 @@ use deepwash_core::journal::Journal;
 use deepwash_core::model::{CancelToken, Plan, Selection, Tool};
 use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::Guard;
+use deepwash_core::scan::forget_total;
 
 use super::engine_removal::remove_from_engines;
 use super::results::Results;
@@ -35,13 +36,21 @@ pub fn remove(
     engines: &[Engine],
     mut removal: Removal,
 ) -> Result<Done, Failure> {
-    match work {
-        Work::Folders { provider, guard } => {
-            let guards = vec![(provider.tool(), Arc::clone(guard))];
+    let tool = match work {
+        Work::Folders { provider, .. } => provider.tool(),
+        Work::Engines(_) => Tool::Docker,
+    };
+    let dirs = &removal.session.dirs;
+    let _ = forget_total(dirs, tool);
+    let done = match work {
+        Work::Folders { guard, .. } => {
+            let guards = vec![(tool, Arc::clone(guard))];
             removal.apply(&findings.plan, &findings.selection, guards, None)
         }
         Work::Engines(_) => remove_from_engines(&mut removal, findings, engines),
-    }
+    };
+    let _ = forget_total(dirs, tool);
+    done
 }
 
 impl Removal<'_, '_> {

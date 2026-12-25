@@ -9,7 +9,7 @@ use deepwash_core::model::{CancelToken, Size, Tool};
 use deepwash_core::platform::{Dirs, free_space};
 use deepwash_core::providers::docker::Engine;
 use deepwash_core::sanitize::clean_text;
-use deepwash_core::scan::{LastTotals, load_totals, save_totals};
+use deepwash_core::scan::{LastTotals, load_totals, remember_total};
 
 use super::reporter::Reporter;
 use crate::cli::ItemChoice;
@@ -25,7 +25,6 @@ pub struct Tasks {
     pub arguments: SearchArguments,
     pub engines: Mutex<Vec<Engine>>,
     pub keeps_totals: bool,
-    pub saving: Mutex<()>,
 }
 
 impl Tasks {
@@ -63,26 +62,13 @@ impl Tasks {
     }
 
     pub fn save_total(&self, tool: Tool, size: Size) {
-        self.replace_total(tool, Some(size));
-    }
-
-    pub fn forget_total(&self, tool: Tool) {
-        self.replace_total(tool, None);
-    }
-
-    fn replace_total(&self, tool: Tool, size: Option<Size>) {
         if !self.keeps_totals {
             return;
         }
-        let Ok(dirs) = Dirs::from_env() else {
-            return;
-        };
-        let _alone = self.saving.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut totals = load_totals(&dirs);
-        totals.retain(|total| total.tool != tool);
         let at = SystemTime::now();
-        totals.extend(size.map(|size| LastTotals { tool, size, at }));
-        let _ = save_totals(&dirs, &totals);
+        if let Ok(dirs) = Dirs::from_env() {
+            let _ = remember_total(&dirs, LastTotals { tool, size, at });
+        }
     }
 
     pub fn remove(

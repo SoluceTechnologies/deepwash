@@ -7,7 +7,7 @@ mod names;
 mod outputs;
 mod preview;
 mod removal;
-mod support;
+pub mod support;
 #[cfg(target_os = "linux")]
 mod terminal;
 mod uncertain;

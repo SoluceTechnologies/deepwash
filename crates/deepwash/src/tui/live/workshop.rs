@@ -41,7 +41,6 @@ impl Workshop {
                 arguments: opening.arguments,
                 engines: Mutex::default(),
                 keeps_totals: opening.start == Screen::Overview,
-                saving: Mutex::default(),
             }),
             sender,
             removal: CancelToken::new(),
@@ -107,9 +106,7 @@ impl Workshop {
         let tasks = Arc::clone(&self.tasks);
         let mut reporter = self.open_reporter(approved.tool);
         let remove = move || {
-            tasks.forget_total(approved.tool);
             let result = tasks.remove(&approved, &mut reporter, &cancel);
-            tasks.forget_total(approved.tool);
             drop(approved);
             reporter.send(Msg::Applied(result));
         };
