@@ -1,6 +1,7 @@
 use std::env;
 use std::ffi::OsString;
 use std::io::{self, IsTerminal};
+use std::time::Instant;
 
 use clap::ColorChoice;
 use deepwash_core::platform::forget_typed_input;
@@ -33,6 +34,7 @@ const COMMANDS: [&str; 6] = [
 ];
 
 pub fn start(arguments: &[OsString]) -> Exit {
+    let started = Instant::now();
     let interrupt = Interrupt::default();
     let read_answer = || {
         interrupt.wait_for_answer(|| {
@@ -82,14 +84,15 @@ pub fn start(arguments: &[OsString]) -> Exit {
         let failure = Failure::usage(conflict);
         return fail(&mut console, command, true, &failure);
     }
-    run(&cli, &interrupt, &mut console)
+    run(&cli, started, &interrupt, &mut console)
 }
 
-fn run(cli: &Cli, interrupt: &Interrupt, console: &mut Console) -> Exit {
+fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console) -> Exit {
     let global = &cli.global;
     let name = cli.command.as_ref().map(Command::name);
     if let Some(opening) = Opening::choose(cli.command.as_ref(), global, TerminalClues::read()) {
-        return open(opening).unwrap_or_else(|failure| fail(console, name, true, &failure));
+        return open(opening, started)
+            .unwrap_or_else(|failure| fail(console, name, true, &failure));
     }
     let Some(command) = &cli.command else {
         interrupt.listen();

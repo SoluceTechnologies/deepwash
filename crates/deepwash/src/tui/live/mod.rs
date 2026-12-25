@@ -11,7 +11,7 @@ mod workshop;
 use std::io::{self, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::mpsc;
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 
 use deepwash_core::platform::forget_typed_input;
 
@@ -30,7 +30,7 @@ use super::theme::ThemeClues;
 use crate::exit::{Exit, Failure};
 use crate::session::Session;
 
-pub fn open(opening: Opening) -> Result<Exit, Failure> {
+pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
     let session = Session::open()?;
     let theme = ThemeClues::from_env(opening.is_colour_refused);
     let theme = theme.choose_theme(&session.loaded.config);
@@ -39,7 +39,7 @@ pub fn open(opening: Opening) -> Result<Exit, Failure> {
     let signals = Signals::listen(&sender).map_err(explain)?;
     let panics = record_panics();
     let mut screen = LiveScreen::enter().map_err(explain)?;
-    let mut log = DebugLog::open(opening.writes_details);
+    let mut log = DebugLog::open(opening.writes_details, started);
     let mut workshop = Workshop::new(opening, sender.clone());
     let outcome = forget_typed_input()
         .and_then(|()| read_input(sender))

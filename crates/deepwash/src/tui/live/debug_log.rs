@@ -8,17 +8,17 @@ use crate::tui::message::Msg;
 
 pub struct DebugLog {
     is_wanted: bool,
-    opened: Instant,
+    started: Instant,
     lines: Vec<String>,
     unanswered_key: Option<Instant>,
     reactions: Vec<Duration>,
 }
 
 impl DebugLog {
-    pub fn open(is_wanted: bool) -> Self {
+    pub fn open(is_wanted: bool, started: Instant) -> Self {
         Self {
             is_wanted,
-            opened: Instant::now(),
+            started,
             lines: Vec::new(),
             unanswered_key: None,
             reactions: Vec::new(),
@@ -27,7 +27,7 @@ impl DebugLog {
 
     fn note(&mut self, what: &str) {
         if self.is_wanted {
-            let elapsed = say_milliseconds(self.opened.elapsed());
+            let elapsed = say_milliseconds(self.started.elapsed());
             self.lines.push(format!("{what} after {elapsed}"));
         }
     }
@@ -97,3 +97,6 @@ impl DebugLog {
 fn say_milliseconds(time: Duration) -> String {
     format!("{:.1} ms", time.as_secs_f64() * 1_000.0)
 }
+
+#[cfg(test)]
+mod tests;
