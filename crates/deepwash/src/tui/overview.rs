@@ -55,7 +55,9 @@ impl Overview {
 
     pub fn remember_total(&mut self, tool: Tool, size: Size, at: SystemTime) {
         self.forget_total(tool);
-        self.last_totals.push(LastTotals { tool, size, at });
+        if size.tells_something() {
+            self.last_totals.push(LastTotals { tool, size, at });
+        }
     }
 
     pub fn forget_total(&mut self, tool: Tool) {

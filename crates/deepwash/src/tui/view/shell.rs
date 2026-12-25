@@ -62,7 +62,8 @@ fn draw_sidebar(app: &App, page: &mut Page, area: Rect) {
         let status = say_status(app, screen);
         let start = format!("{pointer} {} {}", index + 1, screen.name());
         let room = usize::from(inside.width).saturating_sub(measure(&start) + 1);
-        let entry = format!("{start}{status:>room$} ");
+        let status = fit_status(status, room);
+        let entry = format!("{start} {status:>room$}");
         let style = if is_pointed {
             palette.cursor
         } else if is_open {
@@ -94,6 +95,14 @@ fn join_rules(page: &mut Page, sidebar: Rect, areas: &Areas) {
     page.put(edge, usize::from(areas.title.y) + 1, &below_the_title);
     let above_the_footer = Line::styled(symbols.branch, style);
     page.put(edge, areas.footer.y.into(), &above_the_footer);
+}
+
+fn fit_status(status: String, room: usize) -> String {
+    match measure(&status) {
+        width if width < room => format!("{status} "),
+        width if width > room => status.replacen("= ", "=", 1),
+        _ => status,
+    }
 }
 
 fn say_status(app: &App, screen: Screen) -> String {

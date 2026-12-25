@@ -240,3 +240,22 @@ fn nothing_is_ticked_or_promised_while_the_settings_cannot_be_used() {
         assert!(tool["not_available"].as_u64().unwrap() > 0, "{tool}");
     }
 }
+
+#[test]
+fn each_problem_of_the_settings_ends_its_own_sentence() {
+    let home = MadeUpHome::new();
+    for (config, end) in [
+        (
+            "keep = [",
+            "is not valid TOML. Correct it, then try again. ",
+        ),
+        ("keep = 5", "Correct it, then try again. "),
+        ("keep = ['a/b']", "or start it with '~'. "),
+    ] {
+        home.write_config(config);
+        let ran = run(&home, "", &[]);
+        let expected = format!("{end}'deepwash config' says more\n");
+        assert!(ran.messages.contains(&expected), "{ran:?}");
+        assert!(!ran.messages.contains(".."), "{ran:?}");
+    }
+}

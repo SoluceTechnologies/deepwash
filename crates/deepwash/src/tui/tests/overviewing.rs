@@ -6,7 +6,7 @@ use ratatui::crossterm::event::KeyCode;
 use ratatui::style::Color;
 
 use super::objects::{build_engine, list_objects};
-use super::person::Person;
+use super::person::{Person, choose_theme};
 use super::plans::{ONE_DAY, finish, list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
 use crate::tui::message::{Effect, Msg, Screen, Stage};
@@ -231,4 +231,43 @@ fn a_new_person_reads_what_ticked_means_and_the_sidebar_says_it_too() {
     person.resize(100, 30);
     find_line(&person, "2 Docker  [x] ~1.8 GB │");
     find_line(&person, "3 Purge  [x] ≥ 2.2 GB │");
+}
+
+#[test]
+fn a_long_total_never_touches_the_name_in_the_sidebar() {
+    let in_ascii = || {
+        choose_theme(|clues| {
+            clues.is_colour_refused = true;
+            clues.character_set = "C".into();
+        })
+    };
+    let sizes = [(99_900_000_000, "99.9 GB"), (999_000_000_000, "999 GB")];
+    for (bytes, written) in sizes {
+        for theme in [choose_theme(|_| {}), in_ascii()] {
+            let mut person = Person::open_with(Screen::Overview, theme);
+            let mut items = list_objects();
+            items.truncate(2);
+            items[1].size = Size::AtLeast(bytes);
+            person.finish_scan(Tool::Docker, items);
+            let screen = person.look();
+            let line = screen.lines().find(|line| line.contains("2 Docker"));
+            let side: String = line.unwrap().chars().take(24).collect();
+            assert!(
+                side.contains("2 Docker [x] ") || side.contains("2 Docker  [x] "),
+                "{side}"
+            );
+            assert!(side.trim_end().ends_with(written), "{side}");
+        }
+    }
+}
+
+#[test]
+fn a_total_that_is_not_known_is_never_shown_as_last_time() {
+    let mut person = Person::open(Screen::Overview);
+    let mut scanned = finish(Vec::new(), Vec::new());
+    scanned.could_be_freed.size = Size::AtLeast(0);
+    person.app.update(Msg::ScanDone(Tool::Purge, Ok(scanned)));
+    assert!(find_line(&person, "could be freed  ").contains("unknown size"));
+    person.type_key('r');
+    assert!(!person.look().contains("last time"), "{}", person.look());
 }

@@ -22,10 +22,10 @@ pub fn describe_tool(tool: Tool) -> &'static str {
 pub fn say_size(size: Size) -> String {
     let known = format_size(Size::Exact(size.known_bytes()));
     match size {
+        Size::Unknown | Size::AtLeast(0) => "unknown size".into(),
         Size::Exact(_) => known,
         Size::AtLeast(_) => format!("at least {known}"),
         Size::Estimated(_) => format!("estimated {known}"),
-        Size::Unknown => "unknown size".into(),
     }
 }
 

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::exec::replace_private_file;
 use crate::model::{Size, Tool};
-use crate::platform::{Dirs, Kind, Meta, belongs_to_me, metadata, resolve_path};
+use crate::platform::{Dirs, Kind, Meta, can_hold_my_cache, metadata, resolve_path};
 
 const FILE_NAME: &str = "last_totals.json";
 const VERSION: u32 = 1;
@@ -46,7 +46,7 @@ pub fn load_totals(dirs: &Dirs) -> Vec<LastTotals> {
 }
 
 pub fn save_totals(dirs: &Dirs, totals: &[LastTotals]) -> io::Result<()> {
-    save_when_mine(dirs, totals, belongs_to_me)
+    save_when_mine(dirs, totals, can_hold_my_cache)
 }
 
 fn save_when_mine(
@@ -94,6 +94,9 @@ fn is_trusted(found: &Meta) -> bool {
 
 impl StoredTotal {
     fn describe(total: &LastTotals) -> Option<Self> {
+        if !total.size.tells_something() {
+            return None;
+        }
         let size = match total.size {
             Size::Exact(bytes) => StoredSize::Exact(bytes),
             Size::AtLeast(bytes) => StoredSize::AtLeast(bytes),

@@ -10,6 +10,8 @@ fn a_size_that_is_not_exact_says_so() {
     assert_eq!(say_size(Size::AtLeast(1_200_000)), "at least 1.2 MB");
     assert_eq!(say_size(Size::Estimated(1_200_000)), "estimated 1.2 MB");
     assert_eq!(say_size(Size::Unknown), "unknown size");
+    assert_eq!(say_size(Size::AtLeast(0)), "unknown size");
+    assert_eq!(say_size(Size::Exact(0)), "0 B");
 }
 
 #[test]

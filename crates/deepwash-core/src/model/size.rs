@@ -16,6 +16,10 @@ impl Size {
         }
     }
 
+    pub fn tells_something(self) -> bool {
+        !matches!(self, Self::Unknown | Self::AtLeast(0))
+    }
+
     #[must_use]
     pub fn as_estimate(self) -> Self {
         match self {

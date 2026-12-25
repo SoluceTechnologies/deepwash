@@ -47,8 +47,10 @@ fn totals_come_back_with_their_certainty_and_their_date() {
 #[test]
 fn a_size_that_is_not_known_is_not_kept() {
     let (_sandbox, dirs, _) = open();
-    save_totals(&dirs, &[describe(Tool::Docker, Size::Unknown)]).unwrap();
-    assert_eq!(load_totals(&dirs), []);
+    for size in [Size::Unknown, Size::AtLeast(0)] {
+        save_totals(&dirs, &[describe(Tool::Docker, size)]).unwrap();
+        assert_eq!(load_totals(&dirs), []);
+    }
 }
 
 #[test]

@@ -22,7 +22,7 @@ pub use metadata::describe;
 pub use metadata::metadata;
 #[cfg(target_os = "macos")]
 pub use metadata::{BLOCK_BYTES, is_my_identifier, keep_recorded_creation};
-pub(crate) use metadata::{belongs_to_me, describe_open_file};
+pub(crate) use metadata::{can_hold_my_cache, describe_open_file};
 #[cfg(target_os = "macos")]
 pub use one_by_one::{describe_inside, list_one_by_one};
 pub use paths::{can_be_a_socket_address, make_path_literal, resolve_path};

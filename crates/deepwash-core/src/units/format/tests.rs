@@ -7,6 +7,7 @@ fn format_size_shows_certainty() {
     assert_eq!(format_size(Size::AtLeast(1_500_000_000)), "≥ 1.5 GB");
     assert_eq!(format_size(Size::Estimated(2_000)), "~2 KB");
     assert_eq!(format_size(Size::Unknown), "unknown");
+    assert_eq!(format_size(Size::AtLeast(0)), "unknown");
 }
 
 #[test]

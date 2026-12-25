@@ -22,7 +22,7 @@ pub fn metadata(path: &Path) -> io::Result<Meta> {
     })
 }
 
-pub fn belongs_to_me(folder: &Path) -> bool {
+pub fn can_hold_my_cache(folder: &Path) -> bool {
     let opened = open_without_following(folder, FILE_READ_ATTRIBUTES | READ_CONTROL);
     opened.is_ok_and(|folder| {
         is_owned_by_me(&folder) == Some(true) || is_owned_by_the_system(&folder) == Some(true)

@@ -128,8 +128,9 @@ fn explain_that_nothing_may_go(error: &GateError) -> String {
     match error {
         GateError::BrokenConfig { message } => {
             let first_line = message.lines().next().unwrap_or_default();
+            let cause = first_line.trim_end_matches('.');
             format!(
-                "the settings cannot be used, so nothing can be removed: {first_line} 'deepwash config' says more"
+                "the settings cannot be used, so nothing can be removed: {cause}. 'deepwash config' says more"
             )
         }
         _ => format!("{error}. Until then, {NOTHING_MAY_GO}"),

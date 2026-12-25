@@ -2,10 +2,10 @@ use crate::model::Size;
 
 pub fn format_size(size: Size) -> String {
     match size {
+        Size::Unknown | Size::AtLeast(0) => "unknown".to_string(),
         Size::Exact(bytes) => format_bytes(bytes),
         Size::AtLeast(bytes) => format!("≥ {}", format_bytes(bytes)),
         Size::Estimated(bytes) => format!("~{}", format_bytes(bytes)),
-        Size::Unknown => "unknown".to_string(),
     }
 }
 
