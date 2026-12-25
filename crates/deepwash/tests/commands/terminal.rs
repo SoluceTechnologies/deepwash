@@ -1,10 +1,10 @@
 use std::fs;
-use std::io::{Read, Write};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
+use crate::guarded_script::{Answered, GuardedScript, Settings, wait_until_gone};
 use crate::support::{MadeUpHome, is_there, report_not_run};
 
 const QUESTION: &str = "[y/N]";
@@ -14,11 +14,6 @@ const APPLY: &str = "\"$DEEPWASH\" purge --apply";
 struct Terminal {
     home: MadeUpHome,
     target: PathBuf,
-}
-
-struct Screen {
-    code: i32,
-    text: String,
 }
 
 impl Terminal {
@@ -33,40 +28,15 @@ impl Terminal {
         Some(terminal)
     }
 
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "the test runs the program inside a terminal made by another one"
-    )]
-    fn run(&self, command: &str, typed_early: &str, answer: &str) -> Option<Screen> {
-        let mut terminal = Command::new("script")
-            .args(["-qec", command, "/dev/null"])
-            .envs(self.home.list_variables())
-            .env("DEEPWASH", env!("CARGO_BIN_EXE_deepwash"))
-            .env("RESULTS", self.locate_results())
-            .env("SHELL", "/bin/sh")
-            .env("TERM", "xterm")
-            .env_remove("NO_COLOR")
-            .env_remove("SUDO_UID")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .ok()?;
-        let mut keyboard = terminal.stdin.take().unwrap();
-        keyboard.write_all(typed_early.as_bytes()).unwrap();
-        let mut output = terminal.stdout.take().unwrap();
-        let (mut text, mut byte, mut is_answered) = (Vec::new(), [0], false);
-        while output.read(&mut byte).unwrap() > 0 {
-            text.push(byte[0]);
-            if !is_answered && text.ends_with(QUESTION.as_bytes()) {
-                keyboard.write_all(answer.as_bytes()).unwrap();
-                is_answered = true;
-            }
-        }
-        let status = terminal.wait().unwrap();
-        Some(Screen {
-            code: status.code().unwrap(),
-            text: String::from_utf8_lossy(&text).into_owned(),
-        })
+    fn run(&self, command: &str, typed_early: &str, answer: &str) -> Option<Answered> {
+        let results = self.locate_results();
+        let settings = Settings {
+            variables: &[("RESULTS", results.to_str().unwrap()), ("TERM", "xterm")],
+            ..Settings::default()
+        };
+        let script = GuardedScript::start(&self.home, command, &settings)?;
+        let is_asked = |text: &[u8]| text.ends_with(QUESTION.as_bytes());
+        Some(script.answer(typed_early, is_asked, answer))
     }
 
     fn locate_results(&self) -> PathBuf {
@@ -132,5 +102,26 @@ fn the_list_is_shown_when_the_results_go_to_a_file() {
     let into_a_file = format!("{APPLY} >\"$RESULTS\"");
     let screen = terminal.run(&into_a_file, "", "n\n").unwrap();
     assert!(screen.text.contains("Ticked: 1 item"), "{}", screen.text);
+    assert!(terminal.is_untouched());
+}
+
+#[test]
+fn a_question_that_nobody_answers_leaves_no_program_behind() {
+    let Some(terminal) = Terminal::open() else {
+        return;
+    };
+    let ignores_its_end = "trap '' HUP TERM; echo $$ > \"$PID_FILE\"";
+    let command = format!("{ignores_its_end}; {APPLY}");
+    let script = GuardedScript::start(&terminal.home, &command, &Settings::default()).unwrap();
+    let pid_file = script.pid_file.clone();
+    let failure = catch_unwind(AssertUnwindSafe(move || {
+        let never = |text: &[u8]| {
+            assert!(!text.ends_with(QUESTION.as_bytes()), "asked by a test");
+            false
+        };
+        script.answer("", never, "");
+    }));
+    assert!(failure.is_err());
+    wait_until_gone(fs::read_to_string(pid_file).unwrap().trim());
     assert!(terminal.is_untouched());
 }

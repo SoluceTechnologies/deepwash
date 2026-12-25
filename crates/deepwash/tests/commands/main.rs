@@ -5,6 +5,8 @@ mod environment;
 mod filters;
 #[cfg(target_os = "linux")]
 mod full_disk;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod guarded_script;
 mod help;
 mod history;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
