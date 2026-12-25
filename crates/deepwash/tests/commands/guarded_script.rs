@@ -1,5 +1,4 @@
 use std::fs;
-use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -35,11 +34,6 @@ pub struct GuardedScript {
     pub pid_file: PathBuf,
     group_file: PathBuf,
     has_ended: bool,
-}
-
-pub struct Answered {
-    pub code: i32,
-    pub text: String,
 }
 
 impl GuardedScript {
@@ -102,30 +96,6 @@ impl GuardedScript {
             thread::sleep(PAUSE);
         }
         None
-    }
-
-    #[cfg(target_os = "linux")]
-    pub fn answer(
-        mut self,
-        typed_early: &str,
-        is_asked: impl Fn(&[u8]) -> bool,
-        answer: &str,
-    ) -> Answered {
-        let mut keyboard = self.program.stdin.take().unwrap();
-        keyboard.write_all(typed_early.as_bytes()).unwrap();
-        let mut output = self.program.stdout.take().unwrap();
-        let (mut text, mut byte, mut is_answered) = (Vec::new(), [0], false);
-        while output.read(&mut byte).unwrap() > 0 {
-            text.push(byte[0]);
-            if !is_answered && is_asked(&text) {
-                keyboard.write_all(answer.as_bytes()).unwrap();
-                is_answered = true;
-            }
-        }
-        Answered {
-            code: self.wait_for_the_end().unwrap(),
-            text: String::from_utf8_lossy(&text).into_owned(),
-        }
     }
 }
 

@@ -3,10 +3,24 @@ use std::path::{Path, PathBuf};
 
 use crate::support::MadeUpHome;
 
-const WAYS_TO_START_THE_PROGRAM: [&str; 2] = [
-    concat!("CARGO_BIN_EXE_", "deepwash"),
-    concat!("cargo_bin", "_cmd!"),
-];
+const STARTS_OF_A_PROGRAM: [&str; 2] =
+    [concat!("Command", "::new("), concat!("cargo_bin", "_cmd!(")];
+const ENDS_OF_A_FUNCTION: [&str; 2] = ["\n}\n", "\n    }\n"];
+const HARMLESS: &str = "\"kill\"";
+
+fn find_programs_without_the_made_up_environment(source: &str) -> Vec<&str> {
+    let starts = STARTS_OF_A_PROGRAM.iter();
+    let starts = starts.flat_map(|start| source.match_indices(start));
+    let rests = starts.map(|(place, start)| &source[place + start.len()..]);
+    let statements = rests.map(|rest| {
+        let next = STARTS_OF_A_PROGRAM.iter().chain(&ENDS_OF_A_FUNCTION);
+        let ends = next.filter_map(|end| rest.find(end));
+        &rest[..ends.min().unwrap_or(rest.len())]
+    });
+    statements
+        .filter(|rest| !rest.starts_with(HARMLESS) && !rest.contains(".list_variables()"))
+        .collect()
+}
 
 fn list_sources(folder: &Path) -> Vec<PathBuf> {
     let entries = fs::read_dir(folder).unwrap();
@@ -23,21 +37,35 @@ fn list_sources(folder: &Path) -> Vec<PathBuf> {
 }
 
 #[test]
-fn every_test_that_starts_the_program_gives_it_the_made_up_environment() {
+fn every_test_that_starts_a_program_gives_it_the_made_up_environment() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/commands");
-    let mut checked = 0;
-    for source in list_sources(&folder) {
+    let sources = list_sources(&folder);
+    assert!(sources.len() > 20, "{sources:?}");
+    for source in sources {
         let text = fs::read_to_string(&source).unwrap();
-        let count = |part: &str| text.matches(part).count();
-        let started: usize = WAYS_TO_START_THE_PROGRAM.map(count).iter().sum();
+        let found = find_programs_without_the_made_up_environment(&text);
         assert!(
-            started == 0 || text.contains(".list_variables()"),
-            "{} starts the program without 'list_variables', so it would look for the real engine",
+            found.is_empty(),
+            "{} starts a program without 'list_variables', so it could look for the real engine: {found:?}",
             source.display()
         );
-        checked += started;
     }
-    assert!(checked > 5, "{checked}");
+}
+
+#[test]
+fn one_program_with_the_made_up_environment_does_not_excuse_another() {
+    let start = STARTS_OF_A_PROGRAM[0];
+    let with = format!("fn a() {{\n    {start}\"x\").envs(home.list_variables());\n}}\n");
+    let without = format!("fn b() {{\n    {start}\"y\").spawn();\n}}\n");
+    let count = |text: &str| find_programs_without_the_made_up_environment(text).len();
+    assert_eq!(count(&with), 0);
+    for text in [
+        format!("{with}{without}"),
+        format!("{without}{with}"),
+        format!("{start}\"y\").spawn();\n{with}"),
+    ] {
+        assert_eq!(count(&text), 1, "{text}");
+    }
 }
 
 #[test]

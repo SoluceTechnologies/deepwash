@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+mod answering;
 mod choices;
 mod closed_pipe;
 mod docker;

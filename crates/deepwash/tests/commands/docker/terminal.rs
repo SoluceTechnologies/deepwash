@@ -1,14 +1,15 @@
 use deepwash_fake_engine::{FakeEngine, Stock};
 
 use super::support::list_changes;
-use crate::guarded_script::{Answered, GuardedScript, Settings};
+use crate::answering::{Answered, answer};
+use crate::guarded_script::{GuardedScript, Settings};
 use crate::support::{MadeUpHome, report_not_run};
 
 const CTRL_C: &str = "\u{3}";
 const YES_OR_NO: &str = "[y/N]";
 const NAME_OF_THE_ENGINE: &str = "type the name of the engine";
 
-fn run(engine: &FakeEngine, options: &str, question: &str, answer: &str) -> Option<Answered> {
+fn run(engine: &FakeEngine, options: &str, question: &str, typed: &str) -> Option<Answered> {
     let home = MadeUpHome::new();
     let command = format!("\"$DEEPWASH\" docker --host \"$ENGINE\" {options}");
     let settings = Settings {
@@ -21,7 +22,7 @@ fn run(engine: &FakeEngine, options: &str, question: &str, answer: &str) -> Opti
         let text = String::from_utf8_lossy(text);
         text.contains(question) && text.ends_with(' ')
     };
-    Some(script.answer("", is_asked, answer))
+    Some(answer(script, "", is_asked, typed))
 }
 
 fn has_a_terminal() -> bool {

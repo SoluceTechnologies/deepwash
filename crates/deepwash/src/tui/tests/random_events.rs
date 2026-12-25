@@ -6,7 +6,7 @@ use ratatui::crossterm::event::{
     KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 
-use super::histories::build_history;
+use super::journals::build_history;
 use super::objects::{build_engine, list_objects};
 use super::person::Person;
 use super::plans::{finish, list_folders, tell_opening};

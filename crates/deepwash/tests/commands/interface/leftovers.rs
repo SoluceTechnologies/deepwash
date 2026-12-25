@@ -36,3 +36,16 @@ fn a_program_that_nobody_ends_has_a_longest_life() {
     terminal.wait_for("0 items ticked");
     wait_until_gone(&terminal.read_number());
 }
+
+#[test]
+fn ending_one_terminal_leaves_an_earlier_one_of_the_same_home_alone() {
+    let home = MadeUpHome::new();
+    let Some(mut first) = LiveTerminal::open(&home, PURGE_THAT_TELLS_ITS_NUMBER) else {
+        return;
+    };
+    first.wait_for("0 items ticked");
+    drop(LiveTerminal::open(&home, PURGE_THAT_TELLS_ITS_NUMBER));
+    assert!(first.signal("0"));
+    first.type_text("q");
+    assert_eq!(first.end().code, 0);
+}

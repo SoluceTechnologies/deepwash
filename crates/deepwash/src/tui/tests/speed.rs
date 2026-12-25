@@ -5,7 +5,7 @@ use deepwash_core::journal::{History, Outcome};
 use deepwash_core::model::{ScanEvent, Size, Tool};
 use ratatui::crossterm::event::KeyCode;
 
-use super::histories::{build_record, build_run};
+use super::journals::{build_record, build_run};
 use super::person::Person;
 use super::plans::{build_folder, finish};
 use crate::tui::history::ReadHistory;

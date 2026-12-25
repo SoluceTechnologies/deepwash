@@ -1,6 +1,7 @@
 mod choosing_text;
 mod engines;
 mod folders;
+mod last_totals;
 mod leftovers;
 mod live_terminal;
 mod overview;

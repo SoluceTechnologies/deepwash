@@ -4,7 +4,8 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use crate::guarded_script::{Answered, GuardedScript, Settings, wait_until_gone};
+use crate::answering::{Answered, answer};
+use crate::guarded_script::{GuardedScript, Settings, wait_until_gone};
 use crate::support::{MadeUpHome, is_there, report_not_run};
 
 const QUESTION: &str = "[y/N]";
@@ -28,7 +29,7 @@ impl Terminal {
         Some(terminal)
     }
 
-    fn run(&self, command: &str, typed_early: &str, answer: &str) -> Option<Answered> {
+    fn run(&self, command: &str, typed_early: &str, typed: &str) -> Option<Answered> {
         let results = self.locate_results();
         let settings = Settings {
             variables: &[("RESULTS", results.to_str().unwrap()), ("TERM", "xterm")],
@@ -36,7 +37,7 @@ impl Terminal {
         };
         let script = GuardedScript::start(&self.home, command, &settings)?;
         let is_asked = |text: &[u8]| text.ends_with(QUESTION.as_bytes());
-        Some(script.answer(typed_early, is_asked, answer))
+        Some(answer(script, typed_early, is_asked, typed))
     }
 
     fn locate_results(&self) -> PathBuf {
@@ -119,7 +120,7 @@ fn a_question_that_nobody_answers_leaves_no_program_behind() {
             assert!(!text.ends_with(QUESTION.as_bytes()), "asked by a test");
             false
         };
-        script.answer("", never, "");
+        answer(script, "", never, "");
     }));
     assert!(failure.is_err());
     wait_until_gone(fs::read_to_string(pid_file).unwrap().trim());

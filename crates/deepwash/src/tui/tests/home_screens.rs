@@ -2,7 +2,7 @@ use deepwash_core::model::{ScanEvent, Tool};
 use ratatui::crossterm::event::KeyCode;
 
 use super::grouping::list_containers_of_projects;
-use super::histories::{build_history, see_history};
+use super::journals::{build_history, see_history};
 use super::objects::list_objects;
 use super::overviewing::{stop_docker, tell_last_time};
 use super::person::{Person, choose_theme};
