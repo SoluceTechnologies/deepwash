@@ -2,7 +2,7 @@
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │›      1.2 GB      41 days  node_modules        /home/zoe/Pr…s/shop-front
   2 Docker              │      unknown  unknown age  .next               /home/zoe/Pr…s/shop-front
-› 3 Purge       scanning│      unknown  unknown age  target              /home/zoe/Pr…cts/shop-api
+› 3 Purge      scanning │      unknown  unknown age  target              /home/zoe/Pr…cts/shop-api
   4 History             │      unknown  unknown age  target              /home/zoe/Pr…cts/old-game
                         │
                         │

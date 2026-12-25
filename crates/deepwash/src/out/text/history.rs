@@ -62,11 +62,15 @@ pub fn list_results_of_run(run: &RunRecord) -> Vec<String> {
     let removed = count(|item| matches!(item.outcome, Some(Outcome::Removed)));
     let freed = run.items.iter().map(|item| item.freed);
     let freed = freed.fold(Size::Exact(0), Size::add);
-    let mut totals = vec![format!(
-        "removed {}, {}",
-        say_count(removed, "item"),
-        say_size(freed)
-    )];
+    let mut totals = vec![match (removed, freed) {
+        (0, Size::Exact(0)) => "removed nothing".into(),
+        (0, unsure) if unsure.known_bytes() == 0 => "removed: not known".into(),
+        _ => format!(
+            "removed {}, {}",
+            say_count(removed, "item"),
+            say_size(freed)
+        ),
+    }];
     for (count, word) in [
         (
             count(|item| matches!(item.outcome, Some(Outcome::Trashed))),

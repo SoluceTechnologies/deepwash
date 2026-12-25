@@ -215,3 +215,20 @@ fn a_warning_of_a_tool_is_not_lost_on_the_overview() {
     person.app.update(Msg::ScanDone(Tool::Purge, Ok(scanned)));
     find_line(&person, "! 1 message, m to read: nothing can be removed");
 }
+
+#[test]
+fn a_new_person_reads_what_ticked_means_and_the_sidebar_says_it_too() {
+    let mut person = Person::open(Screen::Overview);
+    person.finish_scan(Tool::Docker, list_objects());
+    person.finish_scan(Tool::Purge, list_folders());
+    for (width, height) in [(140, 40), (100, 30), (70, 24), (60, 16)] {
+        person.resize(width, height);
+        find_line(
+            &person,
+            "Ticked is what goes once you review and confirm it.",
+        );
+    }
+    person.resize(100, 30);
+    find_line(&person, "2 Docker  [x] ~1.8 GB │");
+    find_line(&person, "3 Purge  [x] ≥ 2.2 GB │");
+}

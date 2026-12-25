@@ -1,7 +1,7 @@
  ≈ deepwash VERSION     │ Docker › help                            3 items ticked, estimated 1.8 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
-› 2 Docker       ~1.8 GB│ In a list
+› 2 Docker  [x] ~1.8 GB │ In a list
   3 Purge               │   ↑↓           move, also with j and k, Page Up, Page Down, Home, End
   4 History             │                and the mouse
                         │   Space        tick or untick the item. A click does the same

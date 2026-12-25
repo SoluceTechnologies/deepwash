@@ -22,7 +22,7 @@ pub fn describe_overview(report: &OverviewReport, painter: Painter) -> String {
         text.push_str(&format!("{FREE_SPACE} {free}\n"));
     }
     text.push_str(
-        "Nothing was removed. 'deepwash docker' and 'deepwash purge' list the items and why each is ticked or not.\n",
+        "Ticked is what --apply would remove, with 'deepwash docker' or 'deepwash purge'.\nNothing was removed. Without --apply, these two commands only list the items and say why each is ticked or not.\n",
     );
     text
 }

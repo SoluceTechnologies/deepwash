@@ -1,7 +1,7 @@
  ≈ deepwash VERSION     │ Docker › review                                                                  4 items ticked, estimated 2.3 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
-› 2 Docker       ~2.3 GB│ Ticked: 4 items, estimated 2.3 GB
+› 2 Docker  [x] ~2.3 GB │ Ticked: 4 items, estimated 2.3 GB
   3 Purge               │ Not ticked: 1 item, estimated 90 MB
   4 History             │ Not available: 1 item
                         │ ! 1 item may hold something that exists nowhere else.

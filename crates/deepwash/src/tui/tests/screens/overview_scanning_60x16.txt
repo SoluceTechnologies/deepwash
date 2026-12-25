@@ -11,6 +11,6 @@
    ⠋ looking, 7 items
    last time        at least 5.1 GB  today
 
-
+ Ticked is what goes once you review and confirm it.
 ────────────────────────────────────────────────────────────
  Enter open  ↑↓ choose  r scan again  ? help  q quit

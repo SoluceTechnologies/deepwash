@@ -1,7 +1,7 @@
  ≈ deepwash VERSION     │ Docker  containers, images and caches    6 items ticked, estimated 1.8 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
-› 2 Docker       ~1.8 GB│ Compose project 'blog'
+› 2 Docker  [x] ~1.8 GB │ Compose project 'blog'
   3 Purge               │ [x]      5 B               blog-web-1
   4 History             │ Compose project 'shop'
                         │ [x]      5 B               shop-api-1

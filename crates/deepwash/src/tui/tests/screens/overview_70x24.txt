@@ -11,8 +11,8 @@
    could be freed   at least 3.6 GB  6 items
    ticked           at least 2.2 GB  3 items
 
- Enter opens the list of a tool. Nothing goes before you have
- reviewed and confirmed it there.
+ Ticked is what goes once you review and confirm it.
+ Enter opens the list of a tool, where you choose what is ticked.
 
 
 

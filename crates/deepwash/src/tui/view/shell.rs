@@ -7,6 +7,7 @@ use super::banners::list_banners;
 use super::fitting::measure;
 use super::footer::write_footer;
 use super::page::Page;
+use crate::out::text::Mark;
 use crate::out::words::{describe_tool, say_count, say_size};
 use crate::tui::app::{App, Focus, OverlayKind};
 use crate::tui::list::Phase;
@@ -59,12 +60,9 @@ fn draw_sidebar(app: &App, page: &mut Page, area: Rect) {
             " "
         };
         let status = say_status(app, screen);
-        let room = usize::from(inside.width).saturating_sub(14);
-        let entry = format!(
-            "{pointer} {} {:<9} {status:>room$} ",
-            index + 1,
-            screen.name()
-        );
+        let start = format!("{pointer} {} {}", index + 1, screen.name());
+        let room = usize::from(inside.width).saturating_sub(measure(&start) + 1);
+        let entry = format!("{start}{status:>room$} ");
         let style = if is_pointed {
             palette.cursor
         } else if is_open {
@@ -106,7 +104,10 @@ fn say_status(app: &App, screen: Screen) -> String {
         Phase::NotStarted => String::new(),
         Phase::Scanning { .. } => "scanning".into(),
         Phase::Failed(_) => "problem".into(),
-        Phase::Ready => format_size(list.total).replace('≥', app.theme.symbols.at_least),
+        Phase::Ready => {
+            let total = format_size(list.total).replace('≥', app.theme.symbols.at_least);
+            format!("{} {total}", Mark::Ticked.write())
+        }
     }
 }
 

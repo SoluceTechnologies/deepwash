@@ -46,6 +46,7 @@ fn no_arguments_without_terminal_prints_text_summary() {
             "Purge  build output of your projects\n",
             "Free space on the disk of your home folder: ",
             "Nothing was removed. ",
+            "Ticked is what --apply would remove",
             "'deepwash docker'",
             "'deepwash purge'",
         ] {

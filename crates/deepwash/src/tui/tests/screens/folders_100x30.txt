@@ -2,7 +2,7 @@
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ /home/zoe/Projects/shop-front
   2 Docker              │›[x]   1.2 GB      41 days  node_modules        npm packages
-› 3 Purge       ≥ 2.2 GB│ [x]   310 MB      41 days  .next               Next.js build output
+› 3 Purge  [x] ≥ 2.2 GB │ [x]   310 MB      41 days  .next               Next.js build output
   4 History             │ /home/zoe/Projects/shop-api
                         │ [ ]   980 MB        today  target              Rust build output
                         │ /home/zoe/Projects/old-game

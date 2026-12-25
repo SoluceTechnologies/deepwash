@@ -22,8 +22,9 @@ pub const SCANNING: &str = "Looking for what can be removed";
 pub const ABOUT_THE_OVERVIEW: &str = "what each tool could free";
 pub const ABOUT_HISTORY: &str = "what the previous runs did, in UTC";
 pub const OPEN_A_TOOL_TO_TICK: &str = "Enter opens the tool. Its list is where items are ticked.";
-pub const NOTHING_GOES_FROM_HERE: &str =
-    "Enter opens the list of a tool. Nothing goes before you have reviewed and confirmed it there.";
+pub const WHAT_TICKED_MEANS: &str = "Ticked is what goes once you review and confirm it.";
+pub const WHERE_TO_CHANGE_TICKS: &str =
+    "Enter opens the list of a tool, where you choose what is ticked.";
 pub const LAST_TIME: &str = "last time";
 pub const NOT_KNOWN: &str = "not known";
 pub const ENTER_READS_ALL: &str = "Enter shows the whole message";

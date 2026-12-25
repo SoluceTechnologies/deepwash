@@ -39,7 +39,11 @@ fn no_name_breaks_a_line_or_hides_a_size() {
         for _ in 0..4 {
             person.resize(width, height);
             let screen = person.look();
-            let rows = screen.lines().filter(|line| line.contains("[x]"));
+            let panels = screen.lines().map(|line| {
+                let sides = line.split_once('│');
+                sides.map_or(line, |(_, panel)| panel)
+            });
+            let rows = panels.filter(|line| line.contains("[x]"));
             let rows: Vec<&str> = rows.collect();
             assert_eq!(rows.len(), 8, "{screen}");
             assert!(rows.iter().all(|row| row.contains(SIZE)), "{screen}");

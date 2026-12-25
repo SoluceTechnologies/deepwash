@@ -1,7 +1,7 @@
  ≈ deepwash VERSION     │ Docker  containers, images and caches                                            3 items ticked, estimated 1.8 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
-› 2 Docker       ~1.8 GB│ Containers
+› 2 Docker  [x] ~1.8 GB │ Containers
   3 Purge               │ [-]     3 MB               shop-api-1                          running                              not available
   4 History             │ [x]   2.1 MB      41 days  shop-web-1                          stopped                                     costly
                         │ Images

@@ -168,3 +168,22 @@ fn a_click_opens_the_run_that_was_drawn_there() {
     person.click(60, 5);
     assert_eq!(person.app.history.opened.map(|opened| opened.run), Some(1));
 }
+
+#[test]
+fn a_run_without_a_removed_item_never_gives_a_size() {
+    let skipped = Some(Outcome::Skipped("no".into()));
+    for (outcome, freed, expected) in [
+        (None, Size::Unknown, "not finished 1, removed: not known"),
+        (skipped, Size::Exact(0), "skipped 1, removed nothing"),
+    ] {
+        let record = build_record("purge", "app", outcome, freed);
+        let runs = vec![build_run(0, vec![record])];
+        let history = History {
+            runs,
+            unreadable_lines: 0,
+        };
+        let screen = see_history(history).look();
+        assert!(screen.contains(expected), "{screen}");
+        assert!(!screen.contains("0 B"), "{screen}");
+    }
+}

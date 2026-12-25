@@ -1,7 +1,7 @@
  ≈ deepwash VERSION     │ Docker  containers, images and caches                                            3 items ticked, estimated 1.8 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ REMOTE Docker engine 'production' at tcp://build.example.net:2376
-› 2 Docker       ~1.8 GB│ ! 1 message, m to read: one engine is left out: it does not answer
+› 2 Docker  [x] ~1.8 GB │ ! 1 message, m to read: one engine is left out: it does not answer
   3 Purge               │ Containers (default)
   4 History             │›[-]     3 MB               shop-api-1                          running                              not available
                         │ [x]   2.1 MB               shop-web-1                          stopped                                     costly

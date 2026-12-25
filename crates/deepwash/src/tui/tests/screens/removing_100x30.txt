@@ -1,7 +1,7 @@
  ≈ deepwash VERSION     │ Docker › removing
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
-› 2 Docker       ~1.8 GB│ ████████████████░░░░░░░░ 2 of 3 done, estimated 642 MB freed, 12 s
+› 2 Docker  [x] ~1.8 GB │ ████████████████░░░░░░░░ 2 of 3 done, estimated 642 MB freed, 12 s
   3 Purge               │ ⠴ Now: records unused for 7 days or more
   4 History             │ Waiting for the engine: still removing records unused for 7 days or
                         │ more. An engine can take up to 5 minutes for one object, and up to 30

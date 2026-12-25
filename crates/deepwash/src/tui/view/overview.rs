@@ -38,11 +38,10 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
     let blocks = place_blocks(app, area);
     let last = blocks.last();
     let end = last.map_or(0, |(first_line, block)| first_line + block.lines.len());
-    let promise = write_promise(app, area.width.into());
-    if end + 1 + promise.len() <= area.height.into() {
-        for (index, line) in promise.iter().enumerate() {
-            page.put(area, end + 1 + index, line);
-        }
+    let room = usize::from(area.height).saturating_sub(end + 1);
+    let explanation = explain_ticks(app, area.width.into(), room);
+    for (index, line) in explanation.iter().enumerate() {
+        page.put(area, end + 1 + index, line);
     }
     for (first_line, block) in blocks {
         for (index, line) in block.lines.iter().enumerate() {
@@ -51,8 +50,15 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
     }
 }
 
-fn write_promise(app: &App, width: usize) -> Vec<Line<'static>> {
-    wrap_styled(text::NOTHING_GOES_FROM_HERE, width, app.theme.palette.faint)
+fn explain_ticks(app: &App, width: usize, room: usize) -> Vec<Line<'static>> {
+    let mut lines = Vec::new();
+    for sentence in [text::WHAT_TICKED_MEANS, text::WHERE_TO_CHANGE_TICKS] {
+        let wrapped = wrap_styled(sentence, width, app.theme.palette.faint);
+        if lines.len() + wrapped.len() <= room {
+            lines.extend(wrapped);
+        }
+    }
+    lines
 }
 
 pub fn find_tool_at(app: &App, area: Rect, line: u16) -> Option<Tool> {
