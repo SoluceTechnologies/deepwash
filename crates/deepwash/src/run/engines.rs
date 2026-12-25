@@ -43,7 +43,8 @@ impl EngineScan<'_> {
         let problems = self.list_problems();
         let left_out = problems.map(|problem| format!("one engine is left out: {problem}"));
         let left_out: Vec<String> = left_out.collect();
-        self.findings.warnings.extend(left_out);
+        self.findings.plan.is_incomplete |= !left_out.is_empty();
+        self.findings.warnings.splice(0..0, left_out);
         Ok(usable)
     }
 
@@ -104,6 +105,7 @@ impl EngineScan<'_> {
         let notes = found.notes.iter();
         let notes = notes.map(|note| format!("{engine}: {note}"));
         self.findings.plan.notes.extend(notes);
+        self.findings.plan.is_incomplete |= found.is_incomplete;
         self.findings.plan.items.extend(found.items);
     }
 

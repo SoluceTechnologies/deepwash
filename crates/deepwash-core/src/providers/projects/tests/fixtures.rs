@@ -27,6 +27,7 @@ pub struct Workshop {
 pub struct Found {
     pub items: Vec<Item>,
     pub notes: Vec<String>,
+    pub is_incomplete: bool,
 }
 
 impl Workshop {
@@ -143,6 +144,10 @@ pub fn merge(events: impl Iterator<Item = ScanEvent>) -> Found {
                 item.details.extend(added_details);
             }
             ScanEvent::Note(note) => found.notes.push(note),
+            ScanEvent::Missed(note) => {
+                found.notes.push(note);
+                found.is_incomplete = true;
+            }
             ScanEvent::Progress { .. } => {}
         }
     }

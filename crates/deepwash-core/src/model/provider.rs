@@ -21,6 +21,7 @@ pub enum ScanEvent {
         entries: u64,
     },
     Note(String),
+    Missed(String),
 }
 
 #[non_exhaustive]

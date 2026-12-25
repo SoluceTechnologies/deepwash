@@ -213,7 +213,7 @@ fn a_warning_of_a_tool_is_not_lost_on_the_overview() {
     let mut scanned = finish(list_folders(), Vec::new());
     scanned.findings.warnings = vec!["nothing can be removed for now: the config is broken".into()];
     person.app.update(Msg::ScanDone(Tool::Purge, Ok(scanned)));
-    find_line(&person, "! nothing can be removed for now");
+    find_line(&person, "! 1 message, m to read: nothing can be removed");
 }
 
 #[test]

@@ -62,7 +62,7 @@ fn scan(dirs: &Dirs) -> Plan {
                 item.preselected = preselected;
                 item.details.extend(added_details);
             }
-            ScanEvent::Progress { .. } | ScanEvent::Note(_) => {}
+            ScanEvent::Progress { .. } | ScanEvent::Note(_) | ScanEvent::Missed(_) => {}
         }
     }
     plan

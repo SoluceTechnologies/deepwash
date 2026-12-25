@@ -16,6 +16,7 @@ mod look_up;
 mod mounts;
 mod names;
 mod networks;
+mod notes;
 mod program_report;
 mod public_names;
 mod read;

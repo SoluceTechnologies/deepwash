@@ -35,7 +35,14 @@ impl Counted {
 
     pub fn count_what_could_be_freed(findings: &Findings, ticks: &Ticks) -> Self {
         let items = ticks.list_what_could_be_ticked(&findings.plan, &findings.selection);
-        Self::read(items.into_iter())
+        let counted = Self::read(items.into_iter());
+        if !findings.plan.is_incomplete {
+            return counted;
+        }
+        Self {
+            size: counted.size.as_lower_bound(),
+            ..counted
+        }
     }
 }
 

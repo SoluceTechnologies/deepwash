@@ -1,7 +1,7 @@
 use deepwash_core::model::Tool;
 
-use super::App;
 use super::keys::Action;
+use super::{App, OverlayKind};
 use crate::tui::message::{Effect, Screen};
 use crate::tui::text;
 
@@ -28,6 +28,7 @@ impl App {
             }
             Action::ScanAgain => return self.scan_every_tool(|_, _| true),
             Action::Left => self.switch_focus(),
+            Action::Messages => self.open_overlay(OverlayKind::Messages),
             Action::Tick | Action::TickAll | Action::TickNone | Action::Keep => {
                 self.tell(text::OPEN_A_TOOL_TO_TICK.into());
             }

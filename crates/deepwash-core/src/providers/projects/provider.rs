@@ -45,10 +45,13 @@ impl Projects {
         let note = |text: String| {
             let _ = events.send(ScanEvent::Note(text));
         };
+        let note_missed = |text: String| {
+            let _ = events.send(ScanEvent::Missed(text));
+        };
         let home = resolve_path(&self.home).unwrap_or_else(|_| self.home.clone());
         let (batch_sender, batches) = mpsc::channel();
         let (offered_sender, offered) = mpsc::channel();
-        let starts = prepare_roots(&self.roots, &home, &batch_sender, &note);
+        let starts = prepare_roots(&self.roots, &home, &batch_sender, events);
         drop(batch_sender);
         let roots = starts.iter().map(|(root, _)| root.clone()).collect();
         let survey = Survey::new(&home, roots, &self.extra_names);
@@ -86,7 +89,7 @@ impl Projects {
         });
         stop_if_cancelled(cancel)?;
         if discovery.unreadable_folders > 0 {
-            note(explain_unreadable_folders(discovery.unreadable_folders));
+            note_missed(explain_unreadable_folders(discovery.unreadable_folders));
         }
         if judge.find_programs().is_none() {
             note("The running programs could not be listed, so no project is ticked.".into());

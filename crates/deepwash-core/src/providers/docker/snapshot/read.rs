@@ -6,6 +6,7 @@ use super::facts::{
 use super::in_use::{names_an_unlisted_image, settle_images, settle_networks, settle_volumes};
 use super::inspection::Depth;
 use super::listed::Listed;
+use super::notes::Notes;
 use super::settle::Settled;
 use super::unknowns::{describe_missing_facts, describe_unclear_uses};
 use crate::exec::EngineError;
@@ -22,10 +23,12 @@ pub struct SettledObjects {
 
 impl Engine {
     pub fn snapshot(&self, cancel: &CancelToken) -> Result<Snapshot, EngineError> {
-        let mut notes = Vec::new();
+        let mut notes = Notes::default();
         let found = self.read_objects(Depth::Everything, &mut notes, cancel)?;
         let engine_time = self.note_engine_time(&mut notes, cancel)?;
-        notes.extend(describe_missing_facts(&found.containers));
+        notes
+            .texts
+            .extend(describe_missing_facts(&found.containers));
         let unclear_containers = UnclearOfEachKind {
             images: found.images.unclear,
             volumes: found.volumes.unclear,
@@ -36,13 +39,13 @@ impl Engine {
             (unclear_containers.networks, "networks"),
             (unclear_containers.images, "images"),
         ] {
-            notes.extend(describe_unclear_uses(unclear, kind));
+            notes.texts.extend(describe_unclear_uses(unclear, kind));
         }
         let images = found.images.objects;
         let is_uncertain =
             |image: &ImageInfo| image.tags.is_empty() && image.in_use == InUse::Unknown;
         if self.hides_manifest_lists && images.iter().any(is_uncertain) {
-            notes.push(podman::HIDDEN_MANIFEST_LISTS.into());
+            notes.tell(podman::HIDDEN_MANIFEST_LISTS);
         }
         Ok(Snapshot {
             endpoint: self.endpoint.clone(),
@@ -55,14 +58,15 @@ impl Engine {
             networks: found.networks.objects,
             cache: found.cache,
             unclear_containers,
-            notes,
+            notes: notes.texts,
+            is_incomplete: notes.is_incomplete,
         })
     }
 
     pub(super) fn read_objects(
         &self,
         depth: Depth,
-        notes: &mut Vec<String>,
+        notes: &mut Notes,
         cancel: &CancelToken,
     ) -> Result<SettledObjects, EngineError> {
         let images = self.list_images(cancel)?;

@@ -1,6 +1,7 @@
 use std::time::SystemTime;
 
 use super::dates::read_date;
+use super::notes::Notes;
 use crate::exec::EngineError;
 use crate::model::CancelToken;
 use crate::providers::docker::Engine;
@@ -11,18 +12,18 @@ const NO_TIME: &str = "The engine does not say its time, so nothing is ticked be
 impl Engine {
     pub(super) fn note_engine_time(
         &self,
-        notes: &mut Vec<String>,
+        notes: &mut Notes,
         cancel: &CancelToken,
     ) -> Result<Option<SystemTime>, EngineError> {
         match self.read_engine_time(cancel) {
             Ok(Some(time)) => Ok(Some(time)),
             Ok(None) => {
-                notes.push(NO_TIME.into());
+                notes.tell(NO_TIME);
                 Ok(None)
             }
             Err(error @ (EngineError::Cancelled | EngineError::Replaced { .. })) => Err(error),
             Err(error) => {
-                notes.push(format!("{NO_TIME}: {error}"));
+                notes.tell(format!("{NO_TIME}: {error}"));
                 Ok(None)
             }
         }

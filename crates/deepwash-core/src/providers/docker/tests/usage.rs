@@ -170,7 +170,9 @@ fn a_list_of_volumes_that_may_be_incomplete_says_so() {
     let server = FakeEngine::start("1.57");
     let warnings = ["driver\u{1b}[2J is gone"];
     server.answer("/volumes", json!({ "Volumes": [], "Warnings": warnings }));
-    let notes = read_snapshot(&server).unwrap().notes;
+    let snapshot = read_snapshot(&server).unwrap();
+    assert!(snapshot.is_incomplete);
+    let notes = snapshot.notes;
     assert!(notes[0].contains("may be incomplete"), "{notes:?}");
     assert!(!notes[0].contains('\u{1b}'), "{notes:?}");
 }

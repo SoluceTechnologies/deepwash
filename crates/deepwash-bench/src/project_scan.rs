@@ -68,7 +68,7 @@ fn time_scan(projects: &Projects) -> io::Result<ProjectScan> {
                     scan.offered += usize::from(item.state == State::Available);
                 }
                 ScanEvent::Sized { preselected, .. } => scan.ticked += usize::from(preselected),
-                ScanEvent::Progress { .. } | ScanEvent::Note(_) => {}
+                ScanEvent::Progress { .. } | ScanEvent::Note(_) | ScanEvent::Missed(_) => {}
             }
         }
         scan.with_sizes = started.elapsed();

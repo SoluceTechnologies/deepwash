@@ -5,6 +5,7 @@ use bollard::ClientVersion;
 use bollard::query_parameters::DataUsageOptions;
 
 use super::facts::CacheInfo;
+use super::notes::Notes;
 use super::program_report::{list_program_arguments, read_report};
 use super::usage_answer::read_answer;
 use crate::exec::{EngineError, ProbeError};
@@ -33,7 +34,7 @@ pub struct DiskUsage {
 impl Engine {
     pub(super) fn measure_disk_usage(
         &self,
-        notes: &mut Vec<String>,
+        notes: &mut Notes,
         cancel: &CancelToken,
     ) -> Result<DiskUsage, EngineError> {
         let has_cache = podman::has_build_cache(self.endpoint.kind);
@@ -54,19 +55,19 @@ impl Engine {
             Ok(usage) => usage,
             Err(None) => return Err(EngineError::Cancelled),
             Err(Some(reason)) => {
-                notes.push(format!("{missing} not available: {reason}"));
+                notes.tell_what_is_missing(format!("{missing} not available: {reason}"));
                 return Ok(DiskUsage::default());
             }
         };
         if !has_cache {
             usage.cache = None;
         } else if usage.cache.is_none() {
-            notes
-                .push("Build cache is not available: the engine did not describe all of it".into());
+            let missing = "Build cache is not available: the engine did not describe all of it";
+            notes.tell_what_is_missing(missing);
         }
         if usage.volumes.is_none() {
-            notes
-                .push("Volume sizes are not available: the engine did not give all of them".into());
+            let missing = "Volume sizes are not available: the engine did not give all of them";
+            notes.tell_what_is_missing(missing);
         }
         Ok(usage)
     }

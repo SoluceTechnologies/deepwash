@@ -8,6 +8,7 @@ pub struct Plan {
     pub items: Vec<Item>,
     pub hidden: Vec<Item>,
     pub notes: Vec<String>,
+    pub is_incomplete: bool,
 }
 
 impl Plan {
@@ -34,6 +35,10 @@ impl PlanRecorder {
                 plan.items.push(item);
             }
             ScanEvent::Note(note) => plan.notes.push(note),
+            ScanEvent::Missed(note) => {
+                plan.notes.push(note);
+                plan.is_incomplete = true;
+            }
             ScanEvent::Progress { .. } => {}
             ScanEvent::Sized {
                 id,

@@ -17,6 +17,7 @@ pub struct Snapshot {
     pub cache: Option<Vec<CacheInfo>>,
     pub unclear_containers: UnclearOfEachKind,
     pub notes: Vec<String>,
+    pub is_incomplete: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

@@ -70,6 +70,7 @@ pub fn describe_engine() -> Snapshot {
         cache: Some(Vec::new()),
         unclear_containers: UnclearOfEachKind::default(),
         notes: Vec::new(),
+        is_incomplete: false,
     }
 }
 

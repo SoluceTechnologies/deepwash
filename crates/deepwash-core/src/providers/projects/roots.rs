@@ -11,6 +11,7 @@ use super::installed_software::{
 use super::place::{Batch, OpenRepository, Place};
 use super::project_files::is_project;
 use crate::exec::find_repository;
+use crate::model::ScanEvent;
 use crate::platform::{DirEntryMeta, Dirs, Kind, metadata, resolve_path};
 use crate::sanitize::escape_text;
 
@@ -56,22 +57,21 @@ pub fn prepare_roots(
     roots: &[PathBuf],
     home: &Path,
     batches: &Sender<Batch>,
-    note: &dyn Fn(String),
+    events: &Sender<ScanEvent>,
 ) -> Vec<(PathBuf, Place)> {
     let mut repositories: HashMap<PathBuf, Arc<OpenRepository>> = HashMap::new();
     let mut starts = Vec::new();
     for root in roots {
         let shown = escape_text(root.as_os_str());
         let Some(real_root) = resolve_folder(root) else {
-            note(format!(
-                "'{shown}' is not a folder that can be read, so it was not scanned."
-            ));
+            let text =
+                format!("'{shown}' is not a folder that can be read, so it was not scanned.");
+            let _ = events.send(ScanEvent::Missed(text));
             continue;
         };
         if is_inside_installed_software(home, &real_root) {
-            note(format!(
-                "'{shown}' belongs to installed software, so it was not scanned."
-            ));
+            let text = format!("'{shown}' belongs to installed software, so it was not scanned.");
+            let _ = events.send(ScanEvent::Note(text));
             continue;
         }
         let repository = find_repository(&real_root).map(|folder| {

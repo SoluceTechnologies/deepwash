@@ -187,3 +187,37 @@ mod interrupted {
         assert_eq!(document["cancelled"], true);
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn a_folder_that_cannot_be_read_makes_the_total_a_lower_bound() {
+    use std::fs::{Permissions, set_permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    let home = MadeUpHome::new();
+    home.create_project("app");
+    let closed = home.locate(&["Projects", "closed"]);
+    std::fs::create_dir(&closed).unwrap();
+    set_permissions(&closed, Permissions::from_mode(0o000)).unwrap();
+    let is_closed = std::fs::read_dir(&closed).is_err();
+    let ran = run(&home, "", &[]);
+    let document = run_json(&home, "", &["--json"]);
+    set_permissions(&closed, Permissions::from_mode(0o755)).unwrap();
+    if !is_closed {
+        return crate::support::report_not_run("this account can read every folder");
+    }
+    assert!(
+        ran.results.contains("1 folder could not be read"),
+        "{ran:?}"
+    );
+    let line = ran
+        .results
+        .lines()
+        .find(|line| line.contains("could be freed"));
+    assert!(line.unwrap().contains("at least"), "{ran:?}");
+    let purge = &document["overview"]["tools"][1];
+    assert_eq!(purge["could_be_freed"]["size"]["certainty"], "at_least");
+    assert_eq!(purge["ticked"]["size"]["certainty"], "exact");
+    let notes = document["notes"].to_string();
+    assert!(notes.contains("1 folder could not be read"), "{notes}");
+}

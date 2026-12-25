@@ -8,6 +8,7 @@ use bollard::query_parameters::ListImagesOptions;
 use super::dates::read_seconds;
 use super::facts::{ImageInfo, InUse, read_size};
 use super::listed::Listed;
+use super::notes::Notes;
 use crate::exec::EngineError;
 use crate::model::{CancelToken, Size};
 use crate::providers::docker::image_names::ImageNames;
@@ -37,7 +38,7 @@ impl Engine {
 
     pub(super) fn list_every_image(
         &self,
-        notes: &mut Vec<String>,
+        notes: &mut Notes,
         cancel: &CancelToken,
     ) -> Result<Vec<String>, EngineError> {
         let question = self.request_images(ImageList::Complete);
@@ -45,7 +46,7 @@ impl Engine {
             Ok(images) => Ok(images.into_iter().map(|image| image.id).collect()),
             Err(EngineError::Cancelled) => Err(EngineError::Cancelled),
             Err(error) => {
-                notes.push(format!("{NO_COMPLETE_LIST}: {error}"));
+                notes.tell(format!("{NO_COMPLETE_LIST}: {error}"));
                 Ok(Vec::new())
             }
         }

@@ -3,6 +3,7 @@ use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
 use super::painter::Colour;
+use super::plan::describe_notes;
 use crate::commands::{OverviewReport, ToolReport};
 use crate::exit::Failure;
 use crate::out::words::{describe_tool, find_width, name_tool, say_count, say_size};
@@ -50,7 +51,9 @@ fn describe_report(report: &ToolReport, painter: Painter) -> String {
         format!("  {label:<LABEL_WIDTH$}  {size:>width$}  {count}\n")
     };
     let rows: String = rows.map(write).concat();
-    format!("{name}  {about}\n{rows}\n")
+    let notes = describe_notes(findings);
+    let notes: String = notes.lines().map(|note| format!("  {note}\n")).collect();
+    format!("{name}  {about}\n{rows}{notes}\n")
 }
 
 pub fn say_problem(name: &str, failure: &Failure) -> String {

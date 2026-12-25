@@ -114,6 +114,7 @@ fn a_partly_unreadable_item_is_unticked_and_a_closed_project_is_noted() {
     if is_administrator {
         return report_not_run("permissions do not apply to the administrator");
     }
+    assert!(found.is_incomplete);
     assert!(!found.is_ticked(&workshop, "app/target"));
     let reasons = found.list_reasons(&workshop, "app/target");
     assert!(reasons[0].contains("could not be read"), "{reasons:?}");

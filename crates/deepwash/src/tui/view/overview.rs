@@ -4,6 +4,7 @@ use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 
+use super::banners::count_messages;
 use super::fitting::{cut_end, measure};
 use super::page::{Page, keep_first_lines, wrap_styled, wrap_with_mark};
 use crate::exit::Failure;
@@ -100,11 +101,10 @@ fn write_block(app: &App, tool: Tool, area: Rect) -> Block {
             let mut lines = vec![write_title(app, tool)];
             let facts = list_facts(app, list).into_iter();
             lines.extend(facts.map(|fact| write_fact(app, &fact)));
-            let warning = list.findings.warnings.first();
-            lines.extend(warning.map(|warning| {
-                let warning = format!("{INDENT}! {}", clean_text(warning.as_ref()));
-                let warning = cut_end(&warning, width.saturating_sub(1), &app.theme.symbols);
-                Line::styled(warning, palette.danger)
+            let room = width.saturating_sub(measure(INDENT));
+            lines.extend(count_messages(app, list, room).map(|mut messages| {
+                messages.spans.insert(0, Span::raw("  "));
+                messages
             }));
             lines
         }

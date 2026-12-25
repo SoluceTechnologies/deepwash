@@ -36,6 +36,7 @@ pub fn build(snapshot: &Snapshot, options: &DockerOpts) -> Plan {
             .map(|draft| draft.finish(snapshot, options.all))
             .collect(),
         notes,
+        is_incomplete: snapshot.is_incomplete,
         ..Plan::default()
     }
 }

@@ -25,6 +25,14 @@ impl Size {
     }
 
     #[must_use]
+    pub fn as_lower_bound(self) -> Self {
+        match self {
+            Self::Exact(bytes) | Self::Estimated(bytes) => Self::AtLeast(bytes),
+            other => other,
+        }
+    }
+
+    #[must_use]
     pub fn leave_out(self, bytes: u64) -> Self {
         match self {
             Self::Exact(whole) => Self::Exact(whole.saturating_sub(bytes)),

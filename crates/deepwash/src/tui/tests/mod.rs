@@ -6,6 +6,7 @@ mod filtering;
 mod grouping;
 mod histories;
 mod home_screens;
+mod incomplete;
 mod narrow;
 mod objects;
 mod overviewing;

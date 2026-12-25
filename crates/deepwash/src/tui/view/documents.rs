@@ -1,8 +1,10 @@
+use deepwash_core::model::Tool;
 use ratatui::text::{Line, Span};
 
 use super::banners::list_messages;
 use super::details::describe_item_at_cursor;
 use super::page::{wrap_styled, wrap_with_mark};
+use crate::out::words::name_tool;
 use crate::tui::app::{App, OverlayKind};
 use crate::tui::text;
 
@@ -12,7 +14,10 @@ pub fn list_overlay_lines(app: &App, kind: OverlayKind, width: usize) -> Vec<Lin
     match kind {
         OverlayKind::Details => describe_item_at_cursor(app, width, true),
         OverlayKind::Messages => {
-            let messages = app.find_list().map(list_messages).unwrap_or_default();
+            let messages = match app.find_list() {
+                Some(list) => list_messages(list),
+                None => list_messages_of_every_tool(app),
+            };
             if messages.is_empty() {
                 return wrap_styled(text::NO_MESSAGES, width, app.theme.palette.faint);
             }
@@ -24,6 +29,15 @@ pub fn list_overlay_lines(app: &App, kind: OverlayKind, width: usize) -> Vec<Lin
         }
         OverlayKind::Help => write_help(app, width),
     }
+}
+
+fn list_messages_of_every_tool(app: &App) -> Vec<String> {
+    let lists = Tool::ALL.map(|tool| app.list_of(tool));
+    let messages = lists.into_iter().flat_map(|list| {
+        let messages = list_messages(list).into_iter();
+        messages.map(|message| format!("{}: {message}", name_tool(list.tool)))
+    });
+    messages.collect()
 }
 
 fn write_help(app: &App, width: usize) -> Vec<Line<'static>> {

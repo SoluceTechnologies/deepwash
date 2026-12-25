@@ -107,7 +107,7 @@ pub fn list_messages(list: &ToolList) -> Vec<String> {
     all.map(|message| clean_text(message.as_ref())).collect()
 }
 
-fn count_messages(app: &App, list: &ToolList, width: usize) -> Option<Line<'static>> {
+pub fn count_messages(app: &App, list: &ToolList, width: usize) -> Option<Line<'static>> {
     let messages = list_messages(list);
     let first = messages.first()?;
     let count = say_count(messages.len(), "message");

@@ -106,7 +106,13 @@ fn an_item_that_is_not_available_stays_so_whatever_its_size_says() {
 #[test]
 fn notes_are_kept_in_order() {
     let note = |text: &str| ScanEvent::Note(text.into());
-    assert_eq!(build_plan([note("one"), note("two")]).notes, ["one", "two"]);
+    let complete = build_plan([note("one"), note("two")]);
+    assert_eq!(complete.notes, ["one", "two"]);
+    assert!(!complete.is_incomplete);
+    let missed = ScanEvent::Missed("three".into());
+    let incomplete = build_plan([note("one"), missed, note("two")]);
+    assert_eq!(incomplete.notes, ["one", "three", "two"]);
+    assert!(incomplete.is_incomplete);
 }
 
 #[test]
