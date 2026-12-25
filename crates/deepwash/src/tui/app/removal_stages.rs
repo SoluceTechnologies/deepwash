@@ -132,6 +132,7 @@ impl App {
             Ok(report) => Ok(report),
         };
         removal.finish(result);
+        self.overview.forget_total(removal.approved.tool);
         self.tally.note_removal(removal);
         let list = if removal.approved.tool == Tool::Docker {
             &mut self.docker

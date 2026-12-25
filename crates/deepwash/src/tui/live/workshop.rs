@@ -68,7 +68,7 @@ impl Workshop {
             let is_first = !has_scanned.load(Ordering::SeqCst);
             let result = tasks.scan(&mut reporter, is_first, &CancelToken::new());
             has_scanned.fetch_or(result.is_ok(), Ordering::SeqCst);
-            let found = result.as_ref().ok().filter(|_| tasks.keeps_totals);
+            let found = result.as_ref().ok();
             let found = found.map(|scanned| scanned.could_be_freed);
             reporter.send(Msg::ScanDone(tool, result));
             if let Some(found) = found {
@@ -106,7 +106,9 @@ impl Workshop {
         let tasks = Arc::clone(&self.tasks);
         let mut reporter = self.open_reporter(approved.tool);
         let remove = move || {
+            tasks.forget_total(approved.tool);
             let result = tasks.remove(&approved, &mut reporter, &cancel);
+            tasks.forget_total(approved.tool);
             drop(approved);
             reporter.send(Msg::Applied(result));
         };

@@ -54,8 +54,12 @@ impl Overview {
     }
 
     pub fn remember_total(&mut self, tool: Tool, size: Size, at: SystemTime) {
-        self.last_totals.retain(|total| total.tool != tool);
+        self.forget_total(tool);
         self.last_totals.push(LastTotals { tool, size, at });
+    }
+
+    pub fn forget_total(&mut self, tool: Tool) {
+        self.last_totals.retain(|total| total.tool != tool);
     }
 
     pub fn find_last_total(&self, tool: Tool) -> Option<&LastTotals> {

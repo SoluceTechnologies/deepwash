@@ -244,3 +244,50 @@ fn details_are_written_only_after_the_screen_was_left() {
     let (screen, _) = ended.text.split_once("debug: ").unwrap();
     assert!(screen.contains("\u{1b}[?1049l"));
 }
+
+#[test]
+fn a_removal_drops_the_last_total_of_its_tool_only() {
+    let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
+    home.create_project("app");
+    let Some(mut terminal) = open(&home, &engine.host, DEEPWASH) else {
+        return;
+    };
+    wait_for_totals(&home, "purge");
+    wait_for_totals(&home, "docker");
+    terminal.type_text("3");
+    terminal.read_then_type("1 item ticked", "\r");
+    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("Press Enter or y to remove", "\r");
+    terminal.wait_for("Removed 1 item");
+    quit(terminal);
+    let totals = fs::read_to_string(locate_totals(&home)).unwrap();
+    assert!(
+        totals.contains("docker") && !totals.contains("purge"),
+        "{totals}"
+    );
+}
+
+#[test]
+fn a_removal_that_is_left_at_once_drops_the_last_total_too() {
+    let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
+    engine.reply(&format!("DELETE /containers/{STOPPED}"), Reply::Never);
+    let Some(mut terminal) = open(&home, &engine.host, DEEPWASH) else {
+        return;
+    };
+    wait_for_totals(&home, "purge");
+    wait_for_totals(&home, "docker");
+    terminal.type_text("2");
+    terminal.read_then_type("3 items ticked", "\r");
+    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("Press Enter or y to remove", "\r");
+    terminal.wait_for("Now: shop-web-1");
+    terminal.type_text("\u{3}");
+    terminal.wait_for("Ctrl-C leaves at once");
+    terminal.type_text("\u{3}");
+    assert_eq!(terminal.end().code, 130);
+    let totals = fs::read_to_string(locate_totals(&home)).unwrap();
+    assert!(
+        totals.contains("purge") && !totals.contains("docker"),
+        "{totals}"
+    );
+}

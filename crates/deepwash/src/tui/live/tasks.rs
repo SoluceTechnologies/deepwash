@@ -63,6 +63,17 @@ impl Tasks {
     }
 
     pub fn save_total(&self, tool: Tool, size: Size) {
+        self.replace_total(tool, Some(size));
+    }
+
+    pub fn forget_total(&self, tool: Tool) {
+        self.replace_total(tool, None);
+    }
+
+    fn replace_total(&self, tool: Tool, size: Option<Size>) {
+        if !self.keeps_totals {
+            return;
+        }
         let Ok(dirs) = Dirs::from_env() else {
             return;
         };
@@ -70,7 +81,7 @@ impl Tasks {
         let mut totals = load_totals(&dirs);
         totals.retain(|total| total.tool != tool);
         let at = SystemTime::now();
-        totals.push(LastTotals { tool, size, at });
+        totals.extend(size.map(|size| LastTotals { tool, size, at }));
         let _ = save_totals(&dirs, &totals);
     }
 

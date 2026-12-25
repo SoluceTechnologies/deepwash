@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use deepwash_core::exec::Report;
 use deepwash_core::model::{ScanEvent, Size, Target, Tool};
 use deepwash_core::scan::LastTotals;
 use ratatui::crossterm::event::KeyCode;
@@ -8,6 +9,7 @@ use ratatui::style::Color;
 use super::objects::{build_engine, list_objects};
 use super::person::Person;
 use super::plans::{ONE_DAY, finish, list_folders, tell_opening};
+use super::removing::confirm;
 use crate::exit::{Exit, Failure};
 use crate::tui::message::{Effect, Msg, Screen, Stage};
 use crate::tui::overview::DiskNews;
@@ -246,4 +248,13 @@ fn a_folder_around_a_kept_one_is_not_promised() {
         after.size.known_bytes(),
         before.size.known_bytes() - 980_000_000
     );
+}
+
+#[test]
+fn a_total_from_before_a_removal_is_not_shown_after_it() {
+    let mut person = Person::see_folders();
+    assert!(person.app.overview.find_last_total(Tool::Purge).is_some());
+    confirm(&mut person);
+    person.app.update(Msg::Applied(Ok(Report::default())));
+    assert!(person.app.overview.find_last_total(Tool::Purge).is_none());
 }
