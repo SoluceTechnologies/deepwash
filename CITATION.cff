@@ -1,22 +1,23 @@
 cff-version: 1.2.0
 message: If you use Deepwash, please cite it using the metadata from this file.
 title: Deepwash
-version: 1.4.0
+version: 2.0.0-beta.1
 type: software
 abstract: >-
-  A Command Line Interface to clean your machine, including Docker-related
-  resources.
+  Frees disk space by removing the build output of projects and unused
+  containers, images and build cache, after a preview and a confirmation.
 authors:
   - family-names: Gauthereau
     given-names: Charles
     email: charles.gauthereau@soluce-technologies.com
     affiliation: Soluce Technologies
 license: AGPL-3.0-or-later
-repository-code: https://github.com/Soluce-Technologies/deepwash.git
-url: https://github.com/Soluce-Technologies/deepwash
+repository-code: https://github.com/SoluceTechnologies/deepwash.git
+url: https://github.com/SoluceTechnologies/deepwash
 keywords:
   - cleaner
   - docker
+  - podman
   - linux
   - macos
-date-released: '2026-07-04'
+  - windows

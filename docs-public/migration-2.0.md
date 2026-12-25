@@ -1,0 +1,64 @@
+# From 1.x to 2.0
+
+2.0 is a new program with the same name. No command of 1.x removes anything any more as it was written. `deepwash docker` without options only lists. Every other old form is refused: Deepwash removes nothing, prints the new form and gives exit code 2. So a forgotten scheduled task never cleans something else.
+
+## Before you update
+
+1. Look for `deepwash` in your scripts, scheduled tasks and aliases.
+2. Replace each form with the table below, first **without** `--apply`, and read the list that it prints.
+3. Add `--apply --yes` when the list is right.
+
+**A command without options opens the interface in a terminal.** `deepwash`, `deepwash purge` and `deepwash docker` wait for a key there. A script that somebody may start by hand needs `--json`, `--no-tui` or `--apply --yes`.
+
+**Where no terminal can ask, `--apply` alone removes without a question.**
+
+## Commands
+
+| 1.x | 2.0 | What is different |
+|---|---|---|
+| `deepwash docker` | `deepwash docker --apply` | 1.x removed every container at once, running ones included. 2.0 lists, and removes only with `--apply`. By default it takes containers stopped for 7 days or more, images without a name and old build cache |
+| `deepwash docker -f`, `--full` | `deepwash docker --all --apply` | Asks for the name of the engine. In a script, add `--confirm NAME`. It empties one engine, volumes included |
+| `deepwash docker -i`, `--images` | `deepwash docker --select ID --apply` | Name each image. `deepwash docker --no-tui` prints the identifiers |
+| `deepwash docker -v`, `--volumes` | `deepwash docker --select ID --apply` | Name each volume. A volume is never ticked for you, except with `--all` |
+| `deepwash clean` | `deepwash purge .` | 1.x searched the current folder. `purge` without a path searches the project folders of your home |
+| `deepwash clean PATH`, `deepwash c PATH` | `deepwash purge PATH` | |
+| `deepwash clean PATH -e`, `--execute` | `deepwash purge PATH --apply` | Only ticked items go. See below |
+| `deepwash clean PATH -n NAME`, `--name NAME` | `deepwash purge PATH --name NAME` | Only when Git ignores the folder, and it holds no tracked file |
+| `deepwash clean PATH -m SIZE`, `--min-size SIZE` | `deepwash purge PATH --min-size SIZE` | |
+| `deepwash clean -s`, `--system` | None yet | 1.x emptied the Trash and `~/.cache`. In a later beta, `deepwash clean` will clean caches of the system |
+| Restart of Docker Desktop on macOS, with `--full` | None | Deepwash never starts nor stops an engine |
+
+The letters `-e`, `-f`, `-i`, `-v`, `-n`, `-m` and `-s` have no meaning any more. They will not get another one in 2.x.
+
+## What is removed by default
+
+| | 1.x | 2.0 |
+|---|---|---|
+| Containers | All of them, also running | Stopped for 7 days or more |
+| Images, volumes | None without `-i` or `-v` | Unused images without a name. Volumes never |
+| Build cache | With `--full` | Unused for 7 days or more |
+| Project folders | Every folder with a known name | Only when a project file proves what it is, and it was not touched for 7 days |
+| Folders with files tracked by Git | Removed | Refused |
+| `.cache` inside a project | Removed | Not offered. Use `--name .cache` |
+| Engine on another computer | Used, when Docker pointed to it | Refused, unless you name it with `--host` or `--context` |
+
+2.0 also knows more kinds of folders. The [README](../README.md#projects) lists them.
+
+To remove an item that is not ticked, give its full path to `--select`. What is refused for safety stays refused.
+
+## Exit codes
+
+1.x gave 0 even when something could not be removed. 2.0 says what happened:
+
+| Code | Meaning |
+|---|---|
+| 0 | Done, or nothing to do |
+| 1 | Some items could not be removed |
+| 2 | The command is not written correctly, or is a form of 1.x |
+| 3 | Refused for safety |
+| 4 | A service is not available, such as the container engine |
+| 130 | Cancelled |
+
+## Licence
+
+2.0 is under `AGPL-3.0-or-later`. Versions up to 1.4.0 were published under the MIT licence and remain so. Using the program on your computer or in your company asks nothing of you. If you change it and give it to others, or let them use it over a network, you owe them the source under the same licence.
