@@ -1,12 +1,13 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::ops::Range;
-use std::path::Path;
+
+use super::sources::{find_repository, list_files};
 
 const BANNED_LINT: &str = "disallowed_methods";
 const LINT_GROUPS: [&str; 3] = ["clippy::all", "clippy::style", "warnings"];
 const TEST_MARKER: &str = "#[cfg(test)]";
-const PATH_REDIRECTIONS: [&str; 4] = ["#[path", "#![path", ",path=\"", ",path=r"];
+const REDIRECTIONS: [&str; 5] = ["#[path", "#![path", ",path=\"", ",path=r", "include!("];
 
 fn find_test_only_attributes(source: &str) -> Vec<Range<usize>> {
     source
@@ -69,7 +70,7 @@ fn find_module_redirections(source: &str) -> Vec<usize> {
             original_positions.resize(compact.len(), position);
         }
     }
-    PATH_REDIRECTIONS
+    REDIRECTIONS
         .iter()
         .flat_map(|redirection| compact.match_indices(redirection))
         .map(|(start, found)| original_positions[start + found.len() - 1])
@@ -149,6 +150,7 @@ fn a_banned_call_cannot_be_allowed_by_dressing_it_up() {
         "#[cfg_attr(\n    unix,\n    path = \"unix.rs\")]",
         "#[cfg_attr(unix,\n    path\n    = r\"unix.rs\")]",
         "#[\n    path = \"../elsewhere.rs\"]",
+        "include!(\"../elsewhere.rs\");",
     ] {
         let source = format!("fn a() {{}}\n{bypass}\nmod b;\n");
         let last_line = 1 + bypass.lines().count();
@@ -156,33 +158,17 @@ fn a_banned_call_cannot_be_allowed_by_dressing_it_up() {
     }
 }
 
-fn collect_violations(folder: &Path, exec_folder: &Path, violations: &mut Vec<String>) {
-    for entry in fs::read_dir(folder).unwrap() {
-        let path = entry.unwrap().path();
-        if path == exec_folder {
-            continue;
-        }
-        if path.is_dir() {
-            collect_violations(&path, exec_folder, violations);
-        } else if path.extension().is_some_and(|extension| extension == "rs") {
-            let source = fs::read_to_string(&path).unwrap();
-            for line_number in find_lifted_ban_lines(&source) {
-                violations.push(format!("{}:{line_number}", path.display()));
-            }
-        }
-    }
-}
-
 #[test]
 fn only_exec_and_test_modules_lift_the_ban() {
-    let core_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let exec_folder = core_folder.join("src").join("exec");
+    let exec = find_repository().join("crates/deepwash-core/src/exec");
+    let crates = find_repository().join("crates");
+    let folders = ["deepwash-core", "deepwash"].map(|name| crates.join(name).join("src"));
+    let sources = folders.iter().flat_map(|folder| list_files(folder));
     let mut violations = Vec::new();
-    for source_folder in [
-        core_folder.join("src"),
-        core_folder.join("..").join("deepwash").join("src"),
-    ] {
-        collect_violations(&source_folder, &exec_folder, &mut violations);
+    for path in sources.filter(|path| !path.starts_with(&exec)) {
+        let source = fs::read_to_string(&path).unwrap_or_default();
+        let lines = find_lifted_ban_lines(&source).into_iter();
+        violations.extend(lines.map(|line| format!("{}:{line}", path.display())));
     }
     assert!(
         violations.is_empty(),

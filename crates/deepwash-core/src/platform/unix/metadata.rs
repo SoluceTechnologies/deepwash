@@ -64,4 +64,8 @@ fn classify(file_type: fs::FileType) -> Kind {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "tests make files of a chosen length in their own temporary folder"
+)]
 mod tests;
