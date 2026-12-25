@@ -22,6 +22,7 @@ fn panic_restores_terminal() {
         return report_not_run("the panics that a test can ask for exist in debug builds only");
     }
     for place in ["screen", "scan", "input"] {
+        eprintln!("asks for a panic in: {place}");
         let variables = [("DEEPWASH_TEST_PANIC", place)];
         let Some(ended) = run("\"$DEEPWASH\" purge", &variables) else {
             return;
@@ -52,6 +53,7 @@ fn a_request_to_end_restores_the_terminal() {
 #[test]
 fn a_closed_terminal_ends_the_program_even_when_the_signal_is_ignored() {
     for ignore in ["", "trap '' HUP; "] {
+        eprintln!("closes the terminal after: '{ignore}'");
         let home = MadeUpHome::new();
         home.create_project("app");
         let command = format!("{ignore}{PURGE_THAT_TELLS_ITS_NUMBER}");

@@ -126,11 +126,30 @@ pub fn send_signal(signal: &str, number: &str) -> bool {
 
 pub fn wait_until_gone(number: &str) {
     let started = Instant::now();
-    while send_signal("0", number) {
+    while is_at_work(number) {
         assert!(
             started.elapsed() < LONGEST_WAIT,
-            "the program is still there"
+            "the program is still there: {}",
+            describe_program(number, "pid,ppid,stat,pcpu,wchan,command")
         );
         thread::sleep(PAUSE);
     }
+}
+
+fn is_at_work(number: &str) -> bool {
+    let state = describe_program(number, "stat=");
+    let state = state.trim();
+    !state.is_empty() && !state.starts_with('Z')
+}
+
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the test asks the system about the program that it started"
+)]
+fn describe_program(number: &str, facts: &str) -> String {
+    let answer = Command::new("ps")
+        .args(["-o", facts, "-p", number])
+        .output();
+    let answer = answer.expect("the program 'ps' tells whether a program ended");
+    String::from_utf8_lossy(&answer.stdout).into_owned()
 }

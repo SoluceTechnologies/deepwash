@@ -15,6 +15,8 @@ pub const PURGE_THAT_TELLS_ITS_NUMBER: &str =
     "sh -c 'echo $$ > \"$PID_FILE\"; exec \"$DEEPWASH\" purge'";
 const PAUSE: Duration = Duration::from_millis(10);
 const LONG_ENOUGH_TO_READ: Duration = Duration::from_millis(1_300);
+const LOOK_AT_THE_TERMINAL: &str = "look() { stty -a | tr ' ;' '\\n\\n' \
+     | grep -E '^-?(echo|icanon|icrnl|iexten|isig|ixon|opost)$' | tr '\\n' ' '; }";
 const ENTERS_THE_SCREEN: &str = "\u{1b}[?1049h";
 const LEAVES_THE_SCREEN: &str = "\u{1b}[?1049l";
 
@@ -37,8 +39,10 @@ impl LiveTerminal {
     pub fn open_with(home: &MadeUpHome, command: &str, settings: &Settings) -> Option<Self> {
         let (width, height) = settings.size;
         let command = format!(
-            "stty rows {height} cols {width}; before=$(stty -g); {command}; code=$?; \
-             [ \"$before\" = \"$(stty -g)\" ] && echo TERMINAL-AS-BEFORE; exit $code"
+            "stty rows {height} cols {width}; {LOOK_AT_THE_TERMINAL}; before=$(look); \
+             {command}; code=$?; after=$(look); \
+             if [ -n \"$before\" ] && [ \"$before\" = \"$after\" ]; then echo TERMINAL-AS-BEFORE; \
+             else echo \"TERMINAL-CHANGED from $before to $after\"; stty -g; fi; exit $code"
         );
         let Some(mut script) = GuardedScript::start(home, &command, settings) else {
             report_not_run("the program 'script' is not installed");

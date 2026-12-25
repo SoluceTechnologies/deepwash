@@ -6,7 +6,7 @@ use crate::support::MadeUpHome;
 const STARTS_OF_A_PROGRAM: [&str; 2] =
     [concat!("Command", "::new("), concat!("cargo_bin", "_cmd!(")];
 const ENDS_OF_A_FUNCTION: [&str; 2] = ["\n}\n", "\n    }\n"];
-const HARMLESS: &str = "\"kill\"";
+const HARMLESS: [&str; 2] = ["\"kill\"", "\"ps\""];
 
 fn find_programs_without_the_made_up_environment(source: &str) -> Vec<&str> {
     let starts = STARTS_OF_A_PROGRAM.iter();
@@ -18,7 +18,10 @@ fn find_programs_without_the_made_up_environment(source: &str) -> Vec<&str> {
         &rest[..ends.min().unwrap_or(rest.len())]
     });
     statements
-        .filter(|rest| !rest.starts_with(HARMLESS) && !rest.contains(".list_variables()"))
+        .filter(|rest| {
+            !HARMLESS.iter().any(|name| rest.starts_with(name))
+                && !rest.contains(".list_variables()")
+        })
         .collect()
 }
 
