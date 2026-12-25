@@ -49,13 +49,14 @@ pub use self::windows::{
 
 #[cfg(unix)]
 pub(crate) use self::unix::{
-    ANY_ENTRY, FOLDER, decode_raw_path, describe_open_file, encode_raw_path, make_path_literal,
-    read_account_home, restrict_file_to_owner, restrict_folder_to_owner,
+    ANY_ENTRY, FOLDER, belongs_to_me, decode_raw_path, describe_open_file, encode_raw_path,
+    make_path_literal, read_account_home, restrict_file_to_owner, restrict_folder_to_owner,
 };
 #[cfg(windows)]
 pub(crate) use self::windows::{
-    Job, decode_raw_path, describe_open_file, encode_raw_path, list_open_folder, make_path_literal,
-    open_inside, read_account_home, reopen, restrict_file_to_owner, restrict_folder_to_owner,
+    Job, belongs_to_me, decode_raw_path, describe_open_file, encode_raw_path, list_open_folder,
+    make_path_literal, open_inside, read_account_home, reopen, restrict_file_to_owner,
+    restrict_folder_to_owner,
 };
 
 #[cfg(test)]

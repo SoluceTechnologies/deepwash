@@ -9,7 +9,7 @@ use super::identity::identify;
 use super::information::{
     read_basic_information, read_identifiers, read_kind, read_standard_information,
 };
-use super::owner::is_owned_by_me;
+use super::owner::{is_owned_by_me, is_owned_by_the_system};
 use super::times::to_system_time;
 use crate::platform::Meta;
 
@@ -19,6 +19,13 @@ pub fn metadata(path: &Path) -> io::Result<Meta> {
     Ok(Meta {
         owner_is_me: is_owned_by_me(&file),
         ..describe_open_file(&file)?
+    })
+}
+
+pub fn belongs_to_me(folder: &Path) -> bool {
+    let opened = open_without_following(folder, FILE_READ_ATTRIBUTES | READ_CONTROL);
+    opened.is_ok_and(|folder| {
+        is_owned_by_me(&folder) == Some(true) || is_owned_by_the_system(&folder) == Some(true)
     })
 }
 

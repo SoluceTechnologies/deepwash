@@ -6,8 +6,9 @@ use std::sync::LazyLock;
 use windows::Win32::Foundation::{ERROR_SUCCESS, HANDLE, HLOCAL, LocalFree};
 use windows::Win32::Security::Authorization::{GetSecurityInfo, SE_FILE_OBJECT};
 use windows::Win32::Security::{
-    GetLengthSid, GetTokenInformation, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
-    TOKEN_INFORMATION_CLASS, TOKEN_OWNER, TOKEN_QUERY, TOKEN_USER, TokenOwner, TokenUser,
+    GetLengthSid, GetTokenInformation, IsWellKnownSid, OWNER_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR, PSID, TOKEN_INFORMATION_CLASS, TOKEN_OWNER, TOKEN_QUERY, TOKEN_USER,
+    TokenOwner, TokenUser, WinBuiltinAdministratorsSid, WinLocalSystemSid,
 };
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -23,6 +24,17 @@ pub fn is_owned_by_me(file: &File) -> Option<bool> {
     let owner = read_owner(file)?;
     let my_identifiers = MY_IDENTIFIERS.as_ref()?;
     Some(my_identifiers.contains(&owner))
+}
+
+pub fn is_owned_by_the_system(file: &File) -> Option<bool> {
+    let mut owner = read_owner(file)?;
+    let owner = PSID(owner.as_mut_ptr().cast());
+    let kinds = [WinLocalSystemSid, WinBuiltinAdministratorsSid];
+    Some(
+        kinds
+            .into_iter()
+            .any(|kind| unsafe { IsWellKnownSid(owner, kind) }.as_bool()),
+    )
 }
 
 fn read_owner(file: &File) -> Option<SecurityIdentifier> {

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::exec::replace_private_file;
 use crate::model::{Size, Tool};
-use crate::platform::{Dirs, Kind, Meta, metadata};
+use crate::platform::{Dirs, Kind, Meta, belongs_to_me, metadata, resolve_path};
 
 const FILE_NAME: &str = "last_totals.json";
 const VERSION: u32 = 1;
@@ -46,9 +46,7 @@ pub fn load_totals(dirs: &Dirs) -> Vec<LastTotals> {
 }
 
 pub fn save_totals(dirs: &Dirs, totals: &[LastTotals]) -> io::Result<()> {
-    save_when_mine(dirs, totals, |place| {
-        metadata(place).is_ok_and(|found| found.owner_is_me == Some(true))
-    })
+    save_when_mine(dirs, totals, belongs_to_me)
 }
 
 fn save_when_mine(
@@ -57,7 +55,10 @@ fn save_when_mine(
     is_mine: impl Fn(&Path) -> bool,
 ) -> io::Result<()> {
     let mut places = dirs.cache.ancestors();
-    if !places.find(|place| place.exists()).is_some_and(is_mine) {
+    let place = places.find(|place| place.exists());
+    let is_mine_behind_links =
+        |place: &Path| is_mine(place) && resolve_path(place).is_ok_and(|real| is_mine(&real));
+    if !place.is_some_and(is_mine_behind_links) {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "the cache folder belongs to another account",

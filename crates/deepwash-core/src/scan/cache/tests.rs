@@ -169,3 +169,22 @@ fn the_cache_is_private_to_its_owner() {
     assert_eq!(read_mode(&file), 0o600);
     assert_eq!(read_mode(&dirs.cache), 0o700);
 }
+
+#[cfg(unix)]
+#[test]
+fn nothing_is_written_through_a_link_to_a_folder_of_another_account() {
+    use std::os::unix::fs::symlink;
+
+    let (sandbox, dirs, _) = open();
+    let theirs = sandbox.path().join("theirs");
+    fs::create_dir(&theirs).unwrap();
+    let real = fs::canonicalize(&theirs).unwrap();
+    symlink(&theirs, &dirs.cache).unwrap();
+    let totals = [describe(Tool::Purge, Size::Exact(9))];
+    let is_mine = |place: &std::path::Path| place != real;
+    let refusal = save_when_mine(&dirs, &totals, is_mine).unwrap_err();
+    assert_eq!(refusal.kind(), std::io::ErrorKind::PermissionDenied);
+    assert_eq!(fs::read_dir(&theirs).unwrap().count(), 0);
+    save_when_mine(&dirs, &totals, |_| true).unwrap();
+    assert_eq!(load_totals(&dirs), totals);
+}

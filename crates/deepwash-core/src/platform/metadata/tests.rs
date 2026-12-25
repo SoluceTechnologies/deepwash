@@ -9,7 +9,7 @@ use std::time::Duration;
 use tempfile::TempDir;
 
 use super::{Kind, Meta};
-use crate::platform::{metadata, read_dir_meta};
+use crate::platform::{belongs_to_me, metadata, read_dir_meta};
 
 const LONGER_THAN_A_COARSE_CLOCK_TICK: Duration = Duration::from_millis(20);
 const ENTRIES_FILLING_SEVERAL_LISTING_BUFFERS: usize = 1500;
@@ -230,4 +230,20 @@ fn missing_folder_is_an_error_and_not_an_empty_listing() {
         metadata(&missing).unwrap_err().kind(),
         io::ErrorKind::NotFound
     );
+}
+
+#[test]
+fn a_folder_that_i_made_belongs_to_me_and_a_missing_one_does_not() {
+    let sandbox = TempDir::new().unwrap();
+    assert!(belongs_to_me(sandbox.path()));
+    assert!(!belongs_to_me(&sandbox.path().join("missing")));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_folder_that_windows_makes_for_the_profiles_belongs_to_me() {
+    let drive = std::env::var("SystemDrive").unwrap();
+    assert!(belongs_to_me(Path::new(&format!("{drive}\\Users"))));
+    let system = std::env::var("SystemRoot").unwrap();
+    assert!(!belongs_to_me(Path::new(&system)));
 }

@@ -19,6 +19,10 @@ pub fn metadata(path: &Path) -> io::Result<Meta> {
     describe(&fs::symlink_metadata(remove_trailing_separator(path))?)
 }
 
+pub fn belongs_to_me(folder: &Path) -> bool {
+    metadata(folder).is_ok_and(|found| found.owner_is_me == Some(true))
+}
+
 pub fn describe_open_file(file: &File) -> io::Result<Meta> {
     describe(&file.metadata()?)
 }

@@ -19,10 +19,10 @@ pub use keyboard::forget_typed_input;
 pub use long_path::{is_too_long_for_one_call, list_folder_in_steps};
 #[cfg(target_os = "linux")]
 pub use metadata::describe;
-pub(crate) use metadata::describe_open_file;
 pub use metadata::metadata;
 #[cfg(target_os = "macos")]
 pub use metadata::{BLOCK_BYTES, is_my_identifier, keep_recorded_creation};
+pub(crate) use metadata::{belongs_to_me, describe_open_file};
 #[cfg(target_os = "macos")]
 pub use one_by_one::{describe_inside, list_one_by_one};
 pub use paths::{can_be_a_socket_address, make_path_literal, resolve_path};
