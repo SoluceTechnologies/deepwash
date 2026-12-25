@@ -1,4 +1,4 @@
-use deepwash_core::model::{Item, Size, State, add_sizes};
+use deepwash_core::model::{Item, Size, State, Ticks, add_sizes};
 
 use super::Findings;
 
@@ -33,21 +33,18 @@ impl Counted {
         }
     }
 
-    pub fn count_what_could_be_freed(findings: &Findings) -> Self {
-        let items = findings.plan.items.iter();
-        Self::read(
-            items.filter(|item| {
-                item.state == State::Available && !findings.selection.excludes(item)
-            }),
-        )
+    pub fn count_what_could_be_freed(findings: &Findings, ticks: &Ticks) -> Self {
+        let items = ticks.list_what_could_be_ticked(&findings.plan, &findings.selection);
+        Self::read(items.into_iter())
     }
 }
 
 impl Summary {
     pub fn read(findings: &Findings) -> Self {
         let items = findings.plan.items.iter();
+        let ticks = Ticks::read(&findings.plan, &findings.selection);
         Self {
-            could_be_freed: Counted::count_what_could_be_freed(findings),
+            could_be_freed: Counted::count_what_could_be_freed(findings, &ticks),
             ticked: Counted::read(findings.iterate_ticked()),
             not_available: items.filter(|item| item.state != State::Available).count(),
         }

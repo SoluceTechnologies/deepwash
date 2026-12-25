@@ -4,6 +4,7 @@ mod fixtures;
 mod flags;
 mod messages;
 mod nesting;
+mod promises;
 mod targets;
 mod ticks;
 mod toggle;

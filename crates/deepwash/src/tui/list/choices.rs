@@ -66,7 +66,7 @@ impl ToolList {
         let path = plan.items.get(position)?.find_path()?.to_path_buf();
         let changed = self.ticks.exclude(plan, selection, position);
         self.note_touches(&changed);
-        self.could_be_freed = Counted::count_what_could_be_freed(&self.findings);
+        self.could_be_freed = Counted::count_what_could_be_freed(&self.findings, &self.ticks);
         let others = changed.iter().filter(|other| **other != position);
         Some((path, others.count()))
     }

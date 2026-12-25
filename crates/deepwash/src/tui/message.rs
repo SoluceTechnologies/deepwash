@@ -75,7 +75,7 @@ impl From<Findings> for Scanned {
     fn from(findings: Findings) -> Self {
         let ticks = Ticks::read(&findings.plan, &findings.selection);
         Self {
-            could_be_freed: Counted::count_what_could_be_freed(&findings),
+            could_be_freed: Counted::count_what_could_be_freed(&findings, &ticks),
             findings,
             ticks,
         }

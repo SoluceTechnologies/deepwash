@@ -8,7 +8,7 @@ use links::Links;
 
 use super::containment::Held;
 use super::ticked_items::Selection;
-use crate::model::{Plan, Size};
+use crate::model::{Item, Plan, Size};
 
 #[derive(Debug, Clone, Default)]
 pub struct Ticks {
@@ -38,6 +38,18 @@ impl Ticks {
 
     pub fn count(&self) -> usize {
         self.count
+    }
+
+    pub fn list_what_could_be_ticked<'plan>(
+        &self,
+        plan: &'plan Plan,
+        selection: &Selection,
+    ) -> Vec<&'plan Item> {
+        let (mut ticks, mut selection) = (self.clone(), selection.clone());
+        ticks.tick(plan, &mut selection, 0..plan.items.len());
+        let items = plan.items.iter().enumerate();
+        let could_be_ticked = items.filter(|(position, _)| ticks.holds(*position));
+        could_be_ticked.map(|(_, item)| item).collect()
     }
 
     pub fn total(&self, plan: &Plan) -> Size {

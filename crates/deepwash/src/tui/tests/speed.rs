@@ -90,6 +90,7 @@ fn a_hundred_thousand_items_stay_quick() {
         ("filter a letter", KeyCode::Char('1'), generous),
         ("filter two letters", KeyCode::Char('2'), generous),
         ("clear the filter", KeyCode::Esc, generous),
+        ("keep", KeyCode::Char('K'), generous),
         ("review", KeyCode::Enter, generous),
         ("scroll", KeyCode::End, ONE_FRAME),
         ("go on", KeyCode::Enter, generous),

@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use deepwash_core::model::{ScanEvent, Size, Tool};
+use deepwash_core::model::{ScanEvent, Size, Target, Tool};
 use deepwash_core::scan::LastTotals;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::style::Color;
@@ -225,4 +225,25 @@ fn a_folder_that_is_kept_no_longer_counts_in_what_could_be_freed() {
     person.type_key('r');
     person.finish_scan(Tool::Purge, list_folders());
     assert_eq!(person.list().could_be_freed.items, before - 1);
+}
+
+#[test]
+fn a_folder_around_a_kept_one_is_not_promised() {
+    let mut folders = list_folders();
+    let mut inner = folders[2].clone();
+    inner.id.push_str("/gen");
+    if let Target::Path { path, .. } = &mut inner.target {
+        path.push("gen");
+    }
+    folders.push(inner);
+    let mut person = Person::see(Tool::Purge, folders);
+    let before = person.list().could_be_freed;
+    person.go_to("shop-api/target/gen");
+    person.type_key('K');
+    let after = person.list().could_be_freed;
+    assert_eq!(after.items, before.items - 2);
+    assert_eq!(
+        after.size.known_bytes(),
+        before.size.known_bytes() - 980_000_000
+    );
 }

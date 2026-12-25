@@ -137,7 +137,7 @@ impl ToolList {
         self.ticks = scanned.ticks;
         self.total = self.ticks.total(&self.findings.plan);
         self.could_be_freed = if self.findings.selection.has_exclusions() {
-            Counted::count_what_could_be_freed(&self.findings)
+            Counted::count_what_could_be_freed(&self.findings, &self.ticks)
         } else {
             scanned.could_be_freed
         };
