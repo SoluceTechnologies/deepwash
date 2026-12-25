@@ -140,6 +140,7 @@ Decisions that shape the code, and why:
 | The complete list of images (`all`) is asked last, after the containers, and serves only to recognise the image of a container. Images that the usual list leaves out are not shown. When this list is missing, the scan goes on with a note | Engines leave out an image without a name on which another one is built. After a second build, a container of the first one would make every image `Unknown`. Asked last, it holds the image of every container read before it, unless that image was removed since |
 | Engines older than API 1.52 give their disk usage through `docker system df`, always with `--host` | The client reads only the newer answer. The sizes of the program are rounded, so they are estimated |
 | Dates are read with `time` | The other usual library has an open advisory without a fix |
+| The Linux archives are static programs built with musl, and the Windows ones hold the C runtime | They start on any distribution and on a fresh Windows. The memory manager of musl makes the walk about 2.5 times slower on 16 threads, which stays inside the budgets |
 
 ### Risk levels
 
@@ -225,7 +226,7 @@ Windows code can be checked from Linux, without running it: `cargo clippy -p dee
 - Tests of the command line start the program with the variables of `MadeUpHome::list_variables`, in `tests/commands/support.rs`: a made-up home, the sandbox, no usual engine and a `DOCKER_HOST` that leads nowhere, so that a test which forgets its engine reaches none. `tests/commands/environment.rs` reads the sources of these tests and fails when one starts the program without them. Tests of `docker` use `deepwash-fake-engine` and leave the sandbox out, because the sandbox refuses every container object. Tests of the question run in the program itself and start themselves again with that environment.
 - A pseudo-terminal test ends the whole process group that it started, also when it fails. The shell around the program kills this group after three minutes, for a test run that was itself killed.
 - After a pseudo-terminal test, the settings of the terminal that matter are compared, not the whole text of `stty -g`: macOS adds `PENDIN` by itself when a terminal goes back from raw mode.
-- `tests/docker_real/` is the only test of real engines. It runs only in the workflow `real-engine.yml`, which no release waits for, with `DEEPWASH_REAL_DOCKER=1` and the socket of a throwaway engine, and removes everything that this engine holds. It refuses a socket below `/run`, a socket without the file `this-engine-may-lose-everything` beside it, and an engine that already holds a container, an image, a volume or a network. Keep these refusals, and never run it on the engine of a machine that somebody uses. The workflow looks for the last line that the test prints, so a test that did not run fails. A step that an engine refuses is named, the others go on, and the test fails at its end.
+- `tests/docker_real/` is the only test of real engines. It runs only in the workflow `real-engine.yml`, which every release and every beta waits for, with `DEEPWASH_REAL_DOCKER=1` and the socket of a throwaway engine, and removes everything that this engine holds. It refuses a socket below `/run`, a socket without the file `this-engine-may-lose-everything` beside it, and an engine that already holds a container, an image, a volume or a network. Keep these refusals, and never run it on the engine of a machine that somebody uses. The workflow looks for the last line that the test prints, so a test that did not run fails. A step that an engine refuses is named, the others go on, and the test fails at its end.
 - A test that the machine cannot run (a mount, a symbolic link on Windows) says `NOT RUN` and passes, because `cargo test` has no other way. `DEEPWASH_TEST_RUN_ALL=1` turns that into a failure, and CI sets it.
 - Keep decisions in pure functions, so that they are tested without a disk, an engine or a terminal.
 - The totals walk of `deepwash-bench` stays independent of the walker it tests: they share no code.
@@ -281,6 +282,9 @@ Scripts depend on these, so changing one is a breaking change:
 - Use `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `ci` or `chore`. Say what changes for the reader, not which files moved.
 - One commit is one coherent change that passes the three commands above.
 - `v2` holds the 2.0 work. `main` stays on 1.x until 2.0.0, and merging a pull request into it publishes a release.
+- A tag `2.0.0-beta.N` on a commit of `v2` starts `beta.yml`: all checks, six archives, and a draft of a pre-release that the owner publishes by hand. It needs `docs-public/release-notes/TAG.md`. Homebrew, apt and crates.io stay on 1.x during the betas.
+- `release.yml` releases only the commit that was tested, and pushes the branch and the tag together or not at all.
+- Actions that are not from GitHub are pinned by commit, with their version beside it. `beta.yml` pins every action, and uses only those of GitHub in its own jobs.
 - Never push, tag, publish or open a pull request unless the owner asked for it.
 
 ## Writing
