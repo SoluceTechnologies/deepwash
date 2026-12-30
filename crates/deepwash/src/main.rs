@@ -12,6 +12,10 @@ mod tui;
 use std::env;
 use std::process::ExitCode;
 
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static FAST_WITH_MANY_THREADS: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn main() -> ExitCode {
     let arguments: Vec<_> = env::args_os().skip(1).collect();
     commands::start(&arguments).into()

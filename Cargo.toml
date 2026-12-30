@@ -22,6 +22,7 @@ ratatui = { version = "0.30", default-features = false }
 signal-hook = { version = "0.3", default-features = false }
 
 rayon = "1.12"
+mimalloc = "3.7.3"
 bollard = { version = "0.22", default-features = false }
 tokio = "1"
 futures-util = { version = "0.3", default-features = false }

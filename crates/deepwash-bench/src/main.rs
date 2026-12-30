@@ -8,6 +8,10 @@ use deepwash_bench::{
     measure_project_scan,
 };
 
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static FAST_WITH_MANY_THREADS: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 #[derive(Parser)]
 #[command(about = "Test data and speed measurements for deepwash")]
 struct Cli {

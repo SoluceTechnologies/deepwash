@@ -140,7 +140,8 @@ Decisions that shape the code, and why:
 | The complete list of images (`all`) is asked last, after the containers, and serves only to recognise the image of a container. Images that the usual list leaves out are not shown. When this list is missing, the scan goes on with a note | Engines leave out an image without a name on which another one is built. After a second build, a container of the first one would make every image `Unknown`. Asked last, it holds the image of every container read before it, unless that image was removed since |
 | Engines older than API 1.52 give their disk usage through `docker system df`, always with `--host` | The client reads only the newer answer. The sizes of the program are rounded, so they are estimated |
 | Dates are read with `time` | The other usual library has an open advisory without a fix |
-| The Linux archives are static programs built with musl, and the Windows ones hold the C runtime | They start on any distribution and on a fresh Windows. The memory manager of musl makes the walk about 2.5 times slower on 16 threads, which stays inside the budgets |
+| The Linux archives are static programs built with musl, and the Windows ones hold the C runtime | They start on any distribution and on a fresh Windows |
+| Programs built with musl, and only these, take their memory from `mimalloc` | The allocator of musl has one lock for all threads. The walk of 200,000 files with 16 threads took 83 ms with it, 32 ms with `mimalloc`, and 30 ms in the ordinary program. It costs about 25 to 50 MB of memory, whatever the size of the tree |
 
 ### Risk levels
 
