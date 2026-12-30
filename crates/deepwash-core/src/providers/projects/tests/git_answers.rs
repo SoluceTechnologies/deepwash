@@ -83,6 +83,7 @@ fn a_linked_worktree_and_a_submodule_answer_with_their_own_index() {
     let clone = ["-c", "protocol.file.allow=always", "submodule", "add", "-q"];
     workshop.git("app", &[&clone[..], &["../library", "library"]].concat());
     for place in ["worktree", "app/library"] {
+        workshop.write(&format!("{place}/Cargo.toml"));
         workshop.write(&format!("{place}/target/output"));
     }
     let found = workshop.scan();

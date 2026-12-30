@@ -7,7 +7,9 @@ use super::fixtures::{
     write_file,
 };
 use crate::model::CancelToken;
-use crate::scan::NextFolders;
+use crate::scan::{FolderContext, NextFolders};
+
+impl FolderContext for String {}
 
 #[test]
 fn only_chosen_folders_are_entered() {

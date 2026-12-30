@@ -1,3 +1,4 @@
+mod active_projects;
 mod choosing_text;
 mod engines;
 mod folders;

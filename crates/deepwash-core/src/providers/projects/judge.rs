@@ -4,7 +4,10 @@ use std::time::SystemTime;
 
 use super::candidate::Candidate;
 use super::contents::read_contents;
-use super::doubt::{Doubt, list_doubts_from_contents, list_doubts_from_use, list_known_doubts};
+use super::doubt::{
+    Doubt, list_doubts_from_contents, list_doubts_from_project, list_doubts_from_use,
+    list_known_doubts,
+};
 use super::git::ask_git;
 use super::item::{describe, describe_doubts, identify};
 use super::objection::{find_objection, find_objection_on_disk};
@@ -82,7 +85,10 @@ impl Judge<'_> {
         if self.cancel.is_cancelled() {
             return;
         }
-        let mut doubts = list_doubts_from_contents(&contents, SystemTime::now(), self.recent_days);
+        let activity = candidate.wait_for_project_activity();
+        let now = SystemTime::now();
+        let mut doubts = list_doubts_from_contents(&contents, now, self.recent_days);
+        doubts.extend(list_doubts_from_project(activity, now, self.recent_days));
         doubts.extend(list_doubts_from_use(candidate, self.find_programs()));
         let _ = self.events.send(ScanEvent::Sized {
             id: identify(&candidate.path),

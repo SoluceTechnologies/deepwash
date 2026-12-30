@@ -1,4 +1,5 @@
 #[cfg(target_os = "linux")]
+mod active_projects;
 mod answering;
 mod choices;
 mod closed_pipe;

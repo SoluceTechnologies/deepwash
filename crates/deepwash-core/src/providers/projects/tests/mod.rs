@@ -1,3 +1,4 @@
+mod active_projects;
 mod child_process;
 mod doubts;
 mod fixtures;
@@ -11,6 +12,7 @@ mod installed_software;
 mod markers;
 mod node_packages;
 mod not_ignored;
+mod open_projects;
 mod programs;
 mod records;
 mod roots;

@@ -73,6 +73,6 @@ fn is_agent_folder(name: &OsStr) -> bool {
     AGENT_FOLDERS.iter().any(|agent| name == *agent)
 }
 
-fn is_hidden(name: &OsStr) -> bool {
+pub fn is_hidden(name: &OsStr) -> bool {
     name.as_encoded_bytes().starts_with(b".")
 }

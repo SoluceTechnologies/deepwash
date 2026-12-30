@@ -4,6 +4,7 @@ use std::time::SystemTime;
 use super::candidate::Candidate;
 use super::contents::{Contents, Installation};
 use super::git::GitAnswer;
+use super::open_project::Activity;
 use crate::model::Size;
 use crate::platform::RunningPrograms;
 use crate::sanitize::escape_text;
@@ -37,6 +38,10 @@ pub enum Doubt {
     AgeUnknown,
     #[error("it changed in the last {0} days")]
     Recent(u32),
+    #[error("its project changed in the last {0} days")]
+    ProjectActive(u32),
+    #[error("a part of its project could not be read, so it may have changed lately")]
+    ProjectPartlyUnread,
     #[error("it holds a Git repository, where some work may not be saved elsewhere")]
     RepositoryInside,
     #[error("it has no install record, so changes made to its packages cannot be noticed")]
@@ -91,6 +96,23 @@ pub fn list_doubts_from_use(
             let program = programs.find_inside(&candidate.project)?;
             Some(Doubt::InUse(program.to_string()))
         }
+    }
+}
+
+pub fn list_doubts_from_project(
+    activity: Activity,
+    now: SystemTime,
+    recent_days: u32,
+) -> Option<Doubt> {
+    let is_recent = |newest| !has_reached_age(newest, now, recent_days);
+    if recent_days == 0 {
+        None
+    } else if activity.newest.is_some_and(is_recent) {
+        Some(Doubt::ProjectActive(recent_days))
+    } else {
+        activity
+            .has_unread_part
+            .then_some(Doubt::ProjectPartlyUnread)
     }
 }
 

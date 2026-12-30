@@ -4,12 +4,15 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 
 use super::candidate::Candidate;
+use super::file_names::holds_any;
 use super::folder_listing::list_folder;
 use super::open_cache::OpenCache;
-use super::project_files::is_project;
+use super::open_project::OpenProject;
+use super::project_files::{PYTHON_LOCKS, is_project};
 use super::workspace::Workspace;
 use crate::exec::find_repository;
 use crate::platform::DirEntryMeta;
+use crate::scan::FolderContext;
 use crate::scan::locking::lock;
 
 pub const REPOSITORY_MARK: &str = ".git";
@@ -23,6 +26,7 @@ pub struct Batch {
 pub struct Place {
     pub root: Arc<Path>,
     pub project: Option<Arc<Path>>,
+    pub open_project: Option<Arc<OpenProject>>,
     pub workspace: Option<Arc<Workspace>>,
     pub destination: Destination,
     pub is_only_checked: bool,
@@ -44,6 +48,7 @@ impl Place {
         Self {
             root: root.into(),
             project: None,
+            open_project: None,
             workspace: None,
             destination: Destination {
                 repository,
@@ -81,8 +86,20 @@ impl Place {
         if place.project.is_none() && is_project(listing) {
             place.project = Some(folder.into());
         }
+        if is_project(listing) || holds_any(listing, PYTHON_LOCKS) {
+            let around = place.open_project.take();
+            place.open_project = Some(OpenProject::start_inside(around));
+        }
         place.workspace = Workspace::find_at(folder, listing).or(place.workspace);
         place
+    }
+}
+
+impl FolderContext for Place {
+    fn note_unread_part(&self) {
+        if let Some(project) = &self.open_project {
+            project.note_unread_part();
+        }
     }
 }
 

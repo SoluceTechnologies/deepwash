@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use rayon::{ThreadPool, ThreadPoolBuilder};
 
-use super::discover::{Discovery, FolderChooser, discover};
+use super::discover::{Discovery, FolderChooser, FolderContext, discover};
 use super::error::WalkerError;
 use super::measure::{Measured, Sight, measure};
 use crate::model::CancelToken;
@@ -43,7 +43,7 @@ impl Walker {
         measure(&self.pool, mounts, path, cancel, look)
     }
 
-    pub fn discover<Context: Clone + Send + Sync>(
+    pub fn discover<Context: FolderContext>(
         &self,
         roots: Vec<(PathBuf, Context)>,
         cancel: &CancelToken,

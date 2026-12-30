@@ -14,6 +14,7 @@ mod judge;
 mod npm_record;
 mod objection;
 mod open_cache;
+mod open_project;
 mod place;
 mod pnpm_record;
 mod project_files;

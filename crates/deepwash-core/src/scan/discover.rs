@@ -13,6 +13,12 @@ use crate::platform::{DirEntryMeta, Kind, Mounts, read_dir_meta};
 
 type Root<Context> = (PathBuf, Context);
 
+pub trait FolderContext: Clone + Send + Sync {
+    fn note_unread_part(&self) {}
+}
+
+impl FolderContext for () {}
+
 pub struct NextFolders<Context> {
     pub names: Vec<OsString>,
     pub context: Context,
@@ -26,7 +32,7 @@ pub struct Discovery {
     pub unreadable_folders: u64,
 }
 
-pub fn discover<Context: Clone + Send + Sync>(
+pub fn discover<Context: FolderContext>(
     pool: &ThreadPool,
     mounts: &Mounts,
     roots: Vec<Root<Context>>,
@@ -87,7 +93,7 @@ struct DiscoveryWalk<'a, Context> {
     unreadable_folders: AtomicU64,
 }
 
-impl<Context: Clone + Send + Sync> DiscoveryWalk<'_, Context> {
+impl<Context: FolderContext> DiscoveryWalk<'_, Context> {
     fn visit<'scope>(&'scope self, folder: Folder, context: Context, scope: &Scope<'scope>)
     where
         Context: 'scope,
@@ -98,10 +104,14 @@ impl<Context: Clone + Send + Sync> DiscoveryWalk<'_, Context> {
         if self.roots.contains(&folder.path) {
             lock(&self.visited_roots).insert(folder.path.clone());
         }
-        let Some(listing) = self.list(&folder) else {
+        let Some((listing, is_whole)) = self.list(&folder) else {
+            context.note_unread_part();
             return;
         };
         let next = (self.choose_folders)(&folder.path, &listing, &context);
+        if !is_whole {
+            next.context.note_unread_part();
+        }
         let chosen_names: HashSet<OsString> = next.names.into_iter().collect();
         for entry in listing {
             if entry.meta.kind != Kind::Dir
@@ -116,16 +126,17 @@ impl<Context: Clone + Send + Sync> DiscoveryWalk<'_, Context> {
         }
     }
 
-    fn list(&self, folder: &Folder) -> Option<Vec<DirEntryMeta>> {
+    fn list(&self, folder: &Folder) -> Option<(Vec<DirEntryMeta>, bool)> {
         let mut entries = Vec::new();
         let mut has_unreadable_entry = false;
         let listing = read_dir_meta(&folder.path, &mut |entry| match entry {
             Ok(entry) => entries.push(entry),
             Err(_) => has_unreadable_entry = true,
         });
-        if listing.is_err() || has_unreadable_entry {
+        let is_whole = listing.is_ok() && !has_unreadable_entry;
+        if !is_whole {
             self.unreadable_folders.fetch_add(1, Ordering::Relaxed);
         }
-        listing.is_ok().then_some(entries)
+        listing.is_ok().then_some((entries, is_whole))
     }
 }

@@ -163,6 +163,7 @@ fn the_innermost_repository_decides() {
     workshop.git("outer", &["add", ".gitignore", "package.json"]);
     workshop.git("outer", &["commit", "-q", "-m", "first"]);
     workshop.git("outer", &["worktree", "add", "-q", "../worktree"]);
+    workshop.write("worktree/package.json");
     workshop.write("worktree/dist/bundle.js");
     let found = workshop.scan();
     found.explain_skip(&workshop, "outer/inner/dist");

@@ -47,7 +47,11 @@ impl<'a> Survey<'a> {
         if !place.is_only_checked && self.may_be_a_cache(folder, listing) {
             self.open_cache(folder, outside, &mut place);
         }
-        let names = if place.is_only_checked || is_environment(listing) {
+        let is_only_checked = place.is_only_checked || is_environment(listing);
+        if let Some(project) = place.open_project.as_ref().filter(|_| !is_only_checked) {
+            project.look_at(listing);
+        }
+        let names = if is_only_checked {
             let names = list_subfolders(listing).map(|entry| &entry.name);
             names
                 .filter(|name| check_only(&place, folder.join(name)))
@@ -98,6 +102,7 @@ impl<'a> Survey<'a> {
             let path = folder.to_path_buf();
             let candidate = Candidate::new(path, meta, &TAGGED_CACHE, &[], outside);
             let around = outside.destination.clone();
+            place.open_project = None;
             place.destination.cache = Some(OpenCache::new(candidate, around));
         }
     }

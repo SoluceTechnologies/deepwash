@@ -1,0 +1,196 @@
+use std::fs::File;
+use std::time::{Duration, SystemTime};
+
+use super::fixtures::{CACHE_TAG, Found, Workshop, collect, set_age};
+
+const ACTIVE: &str = "its project changed in the last 7 days";
+
+fn create_rust_project(workshop: &Workshop, place: &str) {
+    workshop.write(&format!("{place}/Cargo.toml"));
+    workshop.write(&format!("{place}/src/deep/inside/main.rs"));
+    workshop.write(&format!("{place}/target/debug/app"));
+}
+
+fn change(workshop: &Workshop, place: &str) {
+    set_age(&workshop.write(place), 1);
+}
+
+fn assert_only_active(workshop: &Workshop, found: &Found, place: &str) {
+    assert!(found.is_offered(workshop, place), "{place}");
+    assert!(!found.is_ticked(workshop, place), "{place}");
+    assert_eq!(found.list_reasons(workshop, place), [ACTIVE], "{place}");
+}
+
+#[test]
+fn old_output_of_a_project_that_changed_lately_is_unticked() {
+    let workshop = Workshop::new();
+    for project in ["edited", "quiet", "saved"] {
+        create_rust_project(&workshop, project);
+    }
+    change(&workshop, "edited/src/deep/inside/main.rs");
+    change(&workshop, "saved/src/deep/inside/main.rs");
+    workshop.start_repository("saved", "target\n");
+    let found = workshop.scan();
+    assert_only_active(&workshop, &found, "edited/target");
+    assert_only_active(&workshop, &found, "saved/target");
+    assert!(found.is_ticked(&workshop, "quiet/target"));
+    let shown = found.get(&workshop, "edited/target").last_used.unwrap();
+    let age = SystemTime::now().duration_since(shown).unwrap();
+    assert!(age > Duration::from_secs(29 * 86_400), "{age:?}");
+}
+
+#[test]
+fn a_member_that_changed_unticks_the_output_at_the_top_and_its_own() {
+    let workshop = Workshop::new();
+    for place in ["all", "all/edited", "all/quiet"] {
+        create_rust_project(&workshop, place);
+    }
+    change(&workshop, "all/edited/src/deep/inside/main.rs");
+    let found = workshop.scan();
+    assert_only_active(&workshop, &found, "all/target");
+    assert_only_active(&workshop, &found, "all/edited/target");
+    assert!(found.is_ticked(&workshop, "all/quiet/target"));
+}
+
+#[test]
+fn a_change_at_the_top_says_nothing_about_a_quiet_member() {
+    let workshop = Workshop::new();
+    for place in ["all", "all/quiet"] {
+        create_rust_project(&workshop, place);
+    }
+    change(&workshop, "all/src/deep/inside/main.rs");
+    let found = workshop.scan();
+    assert_only_active(&workshop, &found, "all/target");
+    assert!(found.is_ticked(&workshop, "all/quiet/target"));
+}
+
+#[test]
+fn a_change_in_a_repository_inside_a_project_counts_for_the_project() {
+    let workshop = Workshop::new();
+    create_rust_project(&workshop, "app");
+    change(&workshop, "app/library/notes.txt");
+    workshop.start_repository("app/library", "");
+    let found = workshop.scan();
+    assert_only_active(&workshop, &found, "app/target");
+}
+
+#[test]
+fn what_tools_write_by_themselves_is_no_change_of_the_project() {
+    let workshop = Workshop::new();
+    create_rust_project(&workshop, "app");
+    workshop.write("app/package.json");
+    workshop.write("app/yarn.lock");
+    for written_by_a_tool in [
+        "app/node_modules/package/index.js",
+        "app/src/node_modules/package/index.js",
+        "app/.DS_Store",
+        "app/.idea/workspace.xml",
+        "app/src/Thumbs.db",
+        "app/tsconfig.tsbuildinfo",
+        "app/logs/server.log",
+        "app/env/pyvenv.cfg",
+        "app/env/lib/module.py",
+        "app/downloads/CACHEDIR.TAG",
+        "app/downloads/deep/data",
+    ] {
+        change(&workshop, written_by_a_tool);
+    }
+    set_age(
+        &workshop.write_text("app/downloads/CACHEDIR.TAG", CACHE_TAG),
+        1,
+    );
+    let found = workshop.scan();
+    let reasons = found.list_reasons(&workshop, "app/target");
+    assert!(found.is_ticked(&workshop, "app/target"), "{reasons:?}");
+    assert!(!found.is_ticked(&workshop, "app/node_modules"));
+    change(&workshop, "app/src/deep/inside/main.rs");
+    assert_only_active(&workshop, &workshop.scan(), "app/target");
+}
+
+#[test]
+fn a_project_inside_a_tagged_folder_is_looked_at_too() {
+    let workshop = Workshop::new();
+    workshop.write_text("tagged/CACHEDIR.TAG", CACHE_TAG);
+    create_rust_project(&workshop, "tagged/app");
+    change(&workshop, "tagged/app/src/deep/inside/main.rs");
+    assert_only_active(&workshop, &workshop.scan(), "tagged/app/target");
+}
+
+#[test]
+fn an_environment_with_only_a_lock_file_beside_it_has_a_project_too() {
+    let workshop = Workshop::new();
+    workshop.write("scripts/pylock.toml");
+    workshop.write("scripts/.venv/pyvenv.cfg");
+    workshop.write("scripts/tool.py");
+    assert!(workshop.scan().is_ticked(&workshop, "scripts/.venv"));
+    change(&workshop, "scripts/tool.py");
+    assert_only_active(&workshop, &workshop.scan(), "scripts/.venv");
+}
+
+#[test]
+fn a_project_file_dated_in_the_future_counts_as_a_change() {
+    let workshop = Workshop::new();
+    create_rust_project(&workshop, "app");
+    let file = workshop.write("app/src/clock.rs");
+    let next_year = SystemTime::now() + Duration::from_secs(365 * 86_400);
+    let file = File::options().write(true).open(file).unwrap();
+    file.set_modified(next_year).unwrap();
+    assert_only_active(&workshop, &workshop.scan(), "app/target");
+}
+
+#[test]
+fn zero_recent_days_turn_the_question_off() {
+    let workshop = Workshop::new();
+    create_rust_project(&workshop, "app");
+    change(&workshop, "app/src/deep/inside/main.rs");
+    let mut projects = workshop.projects(&[workshop.path("")], &[]);
+    projects.config.recent_days = 0;
+    assert!(collect(&projects).is_ticked(&workshop, "app/target"));
+}
+
+#[test]
+fn the_guard_does_not_ask_again_whether_the_project_changed() {
+    let workshop = Workshop::new();
+    create_rust_project(&workshop, "app");
+    let found = workshop.scan();
+    let ticked_by_the_scan = found.get(&workshop, "app/target");
+    assert!(ticked_by_the_scan.preselected);
+    change(&workshop, "app/src/deep/inside/main.rs");
+    workshop.ask_guard(ticked_by_the_scan).unwrap();
+    let found = workshop.scan();
+    let ticked_by_hand = found.get(&workshop, "app/target");
+    assert!(!ticked_by_hand.preselected);
+    workshop.ask_guard(ticked_by_hand).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_project_with_a_folder_that_cannot_be_read_is_unticked() {
+    use std::fs::{Permissions, read_dir, set_permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    let workshop = Workshop::new();
+    for project in ["closed", "closed/member", "open"] {
+        create_rust_project(&workshop, project);
+    }
+    workshop.write("closed/private/file");
+    let private = workshop.path("closed/private");
+    set_permissions(&private, Permissions::from_mode(0o000)).unwrap();
+    let is_denied = read_dir(&private).is_err();
+    let found = workshop.scan();
+    set_permissions(&private, Permissions::from_mode(0o755)).unwrap();
+    if !is_denied {
+        let must_run = std::env::var_os("DEEPWASH_TEST_RUN_ALL").is_some();
+        assert!(!must_run, "root reads every folder");
+        eprintln!("NOT RUN: root reads every folder");
+        return;
+    }
+    assert!(!found.is_ticked(&workshop, "closed/target"));
+    let reasons = found.list_reasons(&workshop, "closed/target");
+    assert_eq!(reasons.len(), 1, "{reasons:?}");
+    let expected = "a part of its project could not be read";
+    assert!(reasons[0].contains(expected), "{reasons:?}");
+    for place in ["closed/member/target", "open/target"] {
+        assert!(found.is_ticked(&workshop, place), "{place}");
+    }
+}
