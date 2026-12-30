@@ -2,9 +2,8 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
 use crate::exec::removal::{RemovalError, remove_path};
-use crate::model::Method;
 use crate::safety::Cleared;
-use crate::safety::tests::fixtures::{TemporaryHome, with_method};
+use crate::safety::tests::fixtures::TemporaryHome;
 
 pub struct Nesting {
     pub levels: usize,
@@ -42,13 +41,13 @@ impl Project {
         Self { home, target }
     }
 
-    pub fn clear(&self, path: &Path, method: Method) -> Cleared {
-        let item = with_method(self.home.describe(path), method);
+    pub fn clear(&self, path: &Path) -> Cleared {
+        let item = self.home.describe(path);
         self.home.open_gate().check(&item).unwrap()
     }
 
     pub fn clear_target(&self) -> Cleared {
-        self.clear(&self.target, Method::Delete)
+        self.clear(&self.target)
     }
 
     pub fn remove_target(&self) -> Result<(), RemovalError> {
@@ -67,6 +66,7 @@ pub fn exists(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok()
 }
 
+#[cfg(windows)]
 pub fn count_entries(folder: &Path) -> usize {
     fs::read_dir(folder).unwrap().count()
 }

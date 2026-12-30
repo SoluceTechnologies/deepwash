@@ -5,9 +5,8 @@ use std::time::Duration;
 
 use super::fixtures::{
     GateOptions, TemporaryHome, describe_engine_object, describe_folder, read_cleared_path,
-    with_method,
 };
-use crate::model::{DockerKind, FileIdentity, Item, Method, State, Target};
+use crate::model::{DockerKind, FileIdentity, Item, State, Target};
 use crate::safety::link_names::LinkNames;
 use crate::safety::location::locate;
 use crate::safety::system::System;
@@ -41,10 +40,8 @@ fn build_output_is_cleared_with_everything_its_removal_needs() {
     let home = TemporaryHome::new();
     let folder = home.create_folder("projects/app/target");
     let gate = home.open_gate();
-    for method in [Method::Delete, Method::EmptyContents, Method::Trash] {
-        let item = with_method(home.describe(&folder), method);
-        assert_eq!(gate.check(&item).unwrap().target(), &item.target);
-    }
+    let item = home.describe(&folder);
+    assert_eq!(gate.check(&item).unwrap().target(), &item.target);
 }
 
 #[test]
@@ -223,16 +220,5 @@ fn only_an_owner_known_to_be_me_is_accepted() {
     assert!(matches!(
         check_owned(None),
         Err(Refusal::UndeterminedOwner { .. })
-    ));
-}
-
-#[test]
-fn emptying_something_else_than_a_folder_is_refused() {
-    let home = TemporaryHome::new();
-    let file = home.create_file("downloads/setup.pkg");
-    let item = with_method(home.describe(&file), Method::EmptyContents);
-    assert!(matches!(
-        home.open_gate().check(&item),
-        Err(Refusal::NotAFolder { .. })
     ));
 }

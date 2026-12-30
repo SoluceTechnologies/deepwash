@@ -4,7 +4,6 @@ use super::fixtures::{Project, exists};
 use super::interference::{Precious, remove_with_interference, replace_by_link};
 use crate::exec::removal::RemovalError;
 use crate::exec::removal::race::Step;
-use crate::model::Method;
 
 #[test]
 fn a_parent_replaced_by_a_link_later_never_leads_outside() {
@@ -16,7 +15,7 @@ fn a_parent_replaced_by_a_link_later_never_leads_outside() {
         let project = Project::new();
         let precious = Precious::create(&project);
         let (parent, outside) = (project.home.path("projects/app"), precious.folder.clone());
-        let outcome = remove_with_interference(&project, Method::Delete, step, move || {
+        let outcome = remove_with_interference(&project, step, move || {
             replace_by_link(&parent, &outside);
         });
         assert!(outcome.is_ok(), "{step:?} {outcome:?}");
@@ -39,17 +38,12 @@ fn a_subfolder_moved_outside_during_its_removal_stops_it_before_its_new_neighbou
         fs::create_dir_all(twin).unwrap();
     }
     let target = project.target.clone();
-    let outcome = remove_with_interference(
-        &project,
-        Method::Delete,
-        Step::LeavingSubfolder,
-        move || {
-            for name in SUBFOLDERS {
-                let new_name = format!("moved-{}", name.replace('/', "-"));
-                fs::rename(target.join(name), outside.join(new_name)).unwrap();
-            }
-        },
-    );
+    let outcome = remove_with_interference(&project, Step::LeavingSubfolder, move || {
+        for name in SUBFOLDERS {
+            let new_name = format!("moved-{}", name.replace('/', "-"));
+            fs::rename(target.join(name), outside.join(new_name)).unwrap();
+        }
+    });
     let message = outcome.unwrap_err().to_string();
     assert!(message.contains("it was moved"), "{message}");
     for twin in twins {
@@ -63,10 +57,9 @@ fn an_item_replaced_by_a_link_at_the_last_moment_keeps_the_target_of_the_link() 
     let project = Project::new();
     let precious = Precious::create(&project);
     let (target, outside) = (project.target.clone(), precious.folder.join("target"));
-    let outcome =
-        remove_with_interference(&project, Method::Delete, Step::RemovingItem, move || {
-            replace_by_link(&target, &outside);
-        });
+    let outcome = remove_with_interference(&project, Step::RemovingItem, move || {
+        replace_by_link(&target, &outside);
+    });
     assert!(
         matches!(outcome, Err(RemovalError::PartlyRemoved { .. })),
         "{outcome:?}"

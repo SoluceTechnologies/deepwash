@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 42;
+const VARIANTS: usize = 40;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -27,7 +27,6 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         }
         Refusal::Unreadable { .. } => "Check that you can open it",
         Refusal::UnlistedLink { .. }
-        | Refusal::NotAFolder { .. }
         | Refusal::EngineObjectReplaced { .. }
         | Refusal::NoLongerListed { .. }
         | Refusal::UnexpectedState { .. }
@@ -47,7 +46,6 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
             "If it must go, remove it yourself"
         }
         Refusal::UnshownDigest { .. } => "remove that name with the program of the engine",
-        Refusal::NoTrash { .. } => "Remove it yourself",
         Refusal::UnknownMounts { .. } => "Try again",
         Refusal::NoMountProtection { .. } => "allow the 'openat2' call if it runs in a container",
         Refusal::OtherShare { .. } => "Clean it on the computer that holds it",
@@ -106,8 +104,6 @@ fn list_refusals_about_a_path() -> Vec<Refusal> {
         Refusal::NotOwner { path: path() },
         Refusal::UndeterminedOwner { path: path() },
         Refusal::UnknownKind { path: path() },
-        Refusal::NotAFolder { path: path() },
-        Refusal::NoTrash { path: path() },
         Refusal::NoMountProtection { path: path() },
         Refusal::UnknownMounts {
             path: path(),

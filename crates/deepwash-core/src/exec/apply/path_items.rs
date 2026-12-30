@@ -4,9 +4,8 @@ use super::recorder::Recorder;
 use super::unfinished::Unfinished;
 use crate::exec::{RemovalError, remove_path};
 use crate::journal::Outcome;
-use crate::model::{Item, Method, Size, Target};
+use crate::model::{Item, Size};
 use crate::parallel::share_between_threads;
-use crate::platform::metadata;
 use crate::safety::{Gate, Refusal};
 use crate::scan::Walker;
 
@@ -35,21 +34,7 @@ fn remove_path_item(item: &Item, gate: &Gate, walker: &Walker) -> Result<Size, U
     let cleared = gate.check(item).map_err(skip)?;
     let measured = gate.check_contents(&cleared, walker).map_err(skip)?;
     remove_path(cleared).map_err(explain)?;
-    let kept_bytes = measure_kept_folder(&item.target);
-    Ok(measured.size.leave_out(kept_bytes))
-}
-
-fn measure_kept_folder(target: &Target) -> u64 {
-    let Target::Path {
-        path,
-        method: Method::EmptyContents,
-        ..
-    } = target
-    else {
-        return 0;
-    };
-    let folder = metadata(path).ok();
-    folder.and_then(|folder| folder.allocated).unwrap_or(0)
+    Ok(measured.size)
 }
 
 pub fn explain(error: RemovalError) -> Unfinished {

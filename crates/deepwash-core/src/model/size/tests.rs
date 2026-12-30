@@ -21,19 +21,6 @@ fn sizes_add_to_weakest_certainty() {
 }
 
 #[test]
-fn leaving_something_out_keeps_the_certainty() {
-    for (whole, rest) in [
-        (Exact(10), Exact(7)),
-        (AtLeast(10), AtLeast(7)),
-        (Estimated(10), Estimated(7)),
-        (Exact(2), Exact(0)),
-        (Unknown, Unknown),
-    ] {
-        assert_eq!(whole.leave_out(3), rest, "{whole:?}");
-    }
-}
-
-#[test]
 fn an_estimate_of_an_exact_size_is_not_exact_any_more() {
     let sizes = [Exact(1), AtLeast(1), Estimated(1), Unknown];
     let expected = [Estimated(1), AtLeast(1), Estimated(1), Unknown];

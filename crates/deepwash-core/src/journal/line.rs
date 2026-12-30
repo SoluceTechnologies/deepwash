@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use super::Outcome;
-use crate::model::{Item, Method, Size, Target};
+use crate::model::{Item, Size, Target};
 use crate::platform::{RawPath, encode_raw_path};
 
 pub(super) const LINE_VERSION: u32 = 1;
@@ -20,7 +20,6 @@ pub(super) enum Phase {
 #[serde(rename_all = "lowercase")]
 pub(super) enum OutcomeName {
     Removed,
-    Trashed,
     Skipped,
     Failed,
 }
@@ -51,7 +50,6 @@ pub(super) struct Line {
     pub engine: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub references: Vec<String>,
-    pub method: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<OutcomeName>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -78,7 +76,6 @@ impl Line {
             target_raw: None,
             engine: None,
             references: Vec::new(),
-            method: String::new(),
             outcome: None,
             reason: None,
             bytes: None,
@@ -91,7 +88,6 @@ impl Line {
     pub(super) fn record_outcome(&mut self, outcome: &Outcome, freed: Size) {
         let (name, reason) = match outcome {
             Outcome::Removed => (OutcomeName::Removed, None),
-            Outcome::Trashed => (OutcomeName::Trashed, None),
             Outcome::Skipped(reason) => (OutcomeName::Skipped, Some(reason.clone())),
             Outcome::Failed(reason) => (OutcomeName::Failed, Some(reason.clone())),
         };
@@ -122,23 +118,18 @@ impl Line {
         let reason = || self.reason.clone().unwrap_or_default();
         self.outcome.map(|name| match name {
             OutcomeName::Removed => Outcome::Removed,
-            OutcomeName::Trashed => Outcome::Trashed,
             OutcomeName::Skipped => Outcome::Skipped(reason()),
             OutcomeName::Failed => Outcome::Failed(reason()),
         })
     }
 
     fn describe_target(&mut self, target: &Target) {
-        let (kind, text, method) = match target {
-            Target::Path { path, method, .. } => {
+        let (kind, text) = match target {
+            Target::Path { path, .. } => {
                 if path.to_str().is_none() {
                     self.target_raw = Some(encode_raw_path(path));
                 }
-                (
-                    PATH_KIND,
-                    path.to_string_lossy().into_owned(),
-                    name_method(*method),
-                )
+                (PATH_KIND, path.to_string_lossy().into_owned())
             }
             Target::Docker {
                 engine,
@@ -149,12 +140,11 @@ impl Line {
             } => {
                 self.engine = Some(engine.clone());
                 self.references = refs.iter().cloned().collect();
-                (kind.name(), id.clone(), "remove")
+                (kind.name(), id.clone())
             }
         };
         self.kind = kind.to_string();
         self.target = text;
-        self.method = method.to_string();
     }
 }
 
@@ -164,12 +154,4 @@ fn read_clock_in_milliseconds() -> u64 {
         .map_or(0, |elapsed| {
             u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
         })
-}
-
-fn name_method(method: Method) -> &'static str {
-    match method {
-        Method::Delete => "delete",
-        Method::EmptyContents => "empty_contents",
-        Method::Trash => "trash",
-    }
 }

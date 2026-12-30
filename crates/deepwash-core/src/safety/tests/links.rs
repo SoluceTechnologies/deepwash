@@ -1,9 +1,6 @@
 use std::fs;
 
-use super::fixtures::{
-    TemporaryHome, describe_folder, link_to_folder, read_cleared_path, with_method,
-};
-use crate::model::Method;
+use super::fixtures::{TemporaryHome, describe_folder, link_to_folder, read_cleared_path};
 use crate::safety::Refusal;
 
 #[test]
@@ -21,20 +18,6 @@ fn final_symlink_is_cleared_as_a_link() {
     with_separator.push("/");
     let spelled_as_a_folder = home.describe(with_separator.as_ref());
     assert_eq!(read_cleared_path(&gate, &spelled_as_a_folder), link);
-}
-
-#[test]
-fn the_contents_of_a_link_are_never_emptied() {
-    let home = TemporaryHome::new();
-    let target = home.create_folder("documents/photos");
-    home.create_folder("projects/app");
-    let link = home.path("projects/app/link");
-    link_to_folder(&target, &link);
-    let item = with_method(home.describe(&link), Method::EmptyContents);
-    assert!(matches!(
-        home.open_gate().check(&item),
-        Err(Refusal::NotAFolder { .. })
-    ));
 }
 
 #[test]

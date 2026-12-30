@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use crate::model::{CancelToken, Size};
-use crate::platform::{DirEntryMeta, Kind, Mount, Mounts, metadata};
+use crate::platform::{DirEntryMeta, Kind, Mounts, metadata};
 use crate::scan::{Discovery, Measured, NextFolders, Walker};
 
 pub const ONE_MEGABYTE: usize = 1 << 20;
@@ -25,10 +25,7 @@ fn create_mount_table(mount_points: &[&Path]) -> Arc<Mounts> {
     let entries = [Path::new("/")]
         .iter()
         .chain(mount_points)
-        .map(|path| Mount {
-            path: path.to_path_buf(),
-            is_remote: false,
-        })
+        .map(|path| path.to_path_buf())
         .collect();
     Arc::new(Mounts::from_entries(entries).unwrap())
 }

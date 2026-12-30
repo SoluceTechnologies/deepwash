@@ -10,9 +10,8 @@ use windows::Win32::Storage::FileSystem::{
 
 use super::fixtures::{Project, count_entries, exists};
 use super::interference::{Precious, remove_with_interference};
+use crate::exec::removal::RemovalError;
 use crate::exec::removal::race::Step;
-use crate::exec::removal::{RemovalError, remove_path};
-use crate::model::Method;
 use crate::safety::Refusal;
 
 const EXCLUSIVE: FILE_SHARE_MODE = FILE_SHARE_MODE(0);
@@ -44,7 +43,7 @@ fn neither_the_item_nor_its_parent_can_be_moved_during_the_removal() {
         let project = Project::new();
         let precious = Precious::create(&project);
         let held = [project.target.clone(), project.home.path("projects/app")];
-        let outcome = remove_with_interference(&project, Method::Delete, step, move || {
+        let outcome = remove_with_interference(&project, step, move || {
             for folder in held {
                 let moved_away = folder.with_file_name("moved-away");
                 assert!(fs::rename(&folder, &moved_away).is_err());
@@ -72,15 +71,10 @@ fn a_subfolder_cannot_be_moved_while_it_is_open() {
         target: build,
         ..project
     };
-    let outcome = remove_with_interference(
-        &project,
-        Method::Delete,
-        Step::LeavingSubfolder,
-        move || {
-            assert!(fs::rename(&only, outside.join("moved-away")).is_err());
-            assert!(only.exists());
-        },
-    );
+    let outcome = remove_with_interference(&project, Step::LeavingSubfolder, move || {
+        assert!(fs::rename(&only, outside.join("moved-away")).is_err());
+        assert!(only.exists());
+    });
     assert!(outcome.is_ok(), "{outcome:?}");
     assert!(!exists(&project.target));
     precious.assert_is_intact();
@@ -117,7 +111,7 @@ fn a_file_that_another_program_lets_go_is_removed_while_it_is_open() {
 }
 
 #[test]
-fn a_folder_that_another_program_holds_can_be_emptied_but_not_removed() {
+fn a_folder_that_another_program_holds_is_not_removed() {
     let project = Project::new();
     let _program = open_folder_as_another_program(&project.target);
     let outcome = project.remove_target();
@@ -129,6 +123,4 @@ fn a_folder_that_another_program_holds_can_be_emptied_but_not_removed() {
         "{outcome:?}"
     );
     assert_eq!(count_entries(&project.target), 3);
-    remove_path(project.clear(&project.target, Method::EmptyContents)).unwrap();
-    assert_eq!(count_entries(&project.target), 0);
 }

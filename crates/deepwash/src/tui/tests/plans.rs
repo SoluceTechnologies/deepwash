@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
 use deepwash_core::model::{
-    FileIdentity, Item, Method, NOT_TICKED, Plan, Risk, Selection, Size, State, Target, Tool,
+    FileIdentity, Item, NOT_TICKED, Plan, Risk, Selection, Size, State, Target, Tool,
 };
 
 use crate::run::{EngineSummary, Findings};
@@ -31,7 +31,6 @@ pub fn build_folder(project: &str, name: &str, kind: &str, size: Size, days: u32
                 file: u128::from(size.known_bytes()),
                 created: None,
             },
-            method: Method::Delete,
         },
         size,
         risk: Risk::Safe,

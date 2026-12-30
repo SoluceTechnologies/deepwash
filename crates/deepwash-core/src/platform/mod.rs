@@ -36,8 +36,6 @@ pub use system::read_dir_meta;
 pub(crate) use system::{can_be_a_socket_address, resolve_path};
 
 #[cfg(test)]
-pub(crate) use mounts::Mount;
-#[cfg(test)]
 pub(crate) use system::normalize_for_comparison;
 
 #[cfg(unix)]

@@ -18,7 +18,7 @@ pub fn describe_result(
 ) -> String {
     let (word, reason) = name_outcome(&result.outcome);
     let colour = match &result.outcome {
-        Outcome::Removed | Outcome::Trashed => Colour::Green,
+        Outcome::Removed => Colour::Green,
         Outcome::Skipped(_) => Colour::Yellow,
         Outcome::Failed(_) => Colour::Red,
     };
@@ -38,14 +38,13 @@ pub fn describe_result(
 pub fn name_outcome(outcome: &Outcome) -> (&'static str, Option<&str>) {
     match outcome {
         Outcome::Removed => ("removed", None),
-        Outcome::Trashed => ("moved to the trash", None),
         Outcome::Skipped(reason) => ("skipped", Some(reason)),
         Outcome::Failed(reason) => ("failed", Some(reason)),
     }
 }
 
 pub fn describe_report(report: &Report) -> String {
-    let removed = usize::try_from(report.removed + report.trashed).unwrap_or(usize::MAX);
+    let removed = usize::try_from(report.removed).unwrap_or(usize::MAX);
     let mut text = format!(
         "\nRemoved {}, {}. Skipped: {}. Failed: {}.\n",
         say_count(removed, "item"),

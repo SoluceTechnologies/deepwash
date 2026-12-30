@@ -77,7 +77,6 @@ impl Done {
     fn add(&mut self, next: Self) {
         let Report {
             removed,
-            trashed,
             skipped,
             failed,
             freed,
@@ -88,7 +87,6 @@ impl Done {
         } = next.report;
         let report = &mut self.report;
         report.removed += removed;
-        report.trashed += trashed;
         report.skipped += skipped;
         report.failed += failed;
         report.freed = report.freed + freed;

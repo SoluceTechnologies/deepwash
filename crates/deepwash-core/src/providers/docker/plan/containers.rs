@@ -32,10 +32,6 @@ pub fn find_protection(state: ContainerState) -> Option<Reason> {
     }
 }
 
-fn has_ended(state: ContainerState) -> bool {
-    matches!(state, ContainerState::Exited | ContainerState::Dead)
-}
-
 fn draft_container(
     container: &ContainerInfo,
     engine_time: Option<SystemTime>,
@@ -45,7 +41,9 @@ fn draft_container(
     let mut draft = Draft::new(DockerKind::Container, &container.id, SECTION, name);
     draft.details = list_details(container);
     draft.size = container.writable_bytes;
-    draft.last_used = container.finished_at.filter(|_| has_ended(container.state));
+    draft.last_used = container
+        .finished_at
+        .filter(|_| container.state.has_ended());
     draft.protection = find_protection(container.state);
     draft.consent = Some(describe_consent(container, options.all));
     draft.doubts = match container.state {
@@ -105,7 +103,7 @@ fn list_details(container: &ContainerInfo) -> Vec<(&'static str, String)> {
         ("State", name_state(container.state).into()),
         ("Image", image.unwrap_or(UNKNOWN.into())),
     ];
-    if has_ended(container.state) {
+    if container.state.has_ended() {
         details.push(("Stopped", write_date(container.finished_at)));
     }
     details.push(("Own files", format_size(container.writable_bytes)));

@@ -3,7 +3,7 @@ use std::path::Path;
 use std::time::UNIX_EPOCH;
 
 use crate::model::{
-    ContainerConsent, DockerKind, InUse, Item, LastRun, Method, Risk, Size, State, Target, Tool,
+    ContainerConsent, DockerKind, InUse, Item, LastRun, Risk, Size, State, Target, Tool,
 };
 use crate::platform::metadata;
 
@@ -12,7 +12,6 @@ pub fn describe_folder(path: &Path, root: &Path) -> Item {
         path: path.to_path_buf(),
         root: root.to_path_buf(),
         identity: metadata(path).unwrap().identity,
-        method: Method::Delete,
     };
     make_item(Tool::Purge, target)
 }
@@ -53,26 +52,5 @@ fn make_item(tool: Tool, target: Target) -> Item {
         state: State::Available,
         last_used: None,
         blocked_by: Vec::new(),
-    }
-}
-
-pub fn with_method(item: Item, wanted: Method) -> Item {
-    let Target::Path {
-        path,
-        root,
-        identity,
-        ..
-    } = item.target
-    else {
-        panic!("only a path has a method");
-    };
-    Item {
-        target: Target::Path {
-            path,
-            root,
-            identity,
-            method: wanted,
-        },
-        ..item
     }
 }

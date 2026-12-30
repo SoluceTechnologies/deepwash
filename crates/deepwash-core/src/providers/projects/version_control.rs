@@ -2,9 +2,8 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 
+use crate::exec::REPOSITORY_MARK;
 use crate::platform::DirEntryMeta;
-
-pub const REPOSITORY_MARK: &str = ".git";
 
 const GIT: &str = "Git";
 const JUJUTSU: &str = "Jujutsu";

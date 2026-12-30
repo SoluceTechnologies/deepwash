@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::platform::resolve_path;
 
-const REPOSITORY_MARK: &str = ".git";
+pub(crate) const REPOSITORY_MARK: &str = ".git";
 
 pub(super) struct Surroundings {
     examined: Option<PathBuf>,

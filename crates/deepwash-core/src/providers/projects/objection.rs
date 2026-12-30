@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use super::candidate::Candidate;
 use super::doubt::Doubt;
 use super::git::GitAnswer;
-use super::version_control::REPOSITORY_MARK;
+use crate::exec::REPOSITORY_MARK;
 use crate::platform::{Mounts, metadata};
 use crate::sanitize::escape_text;
 

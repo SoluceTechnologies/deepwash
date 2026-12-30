@@ -6,7 +6,6 @@ use windows::Win32::Foundation::ERROR_PRIVILEGE_NOT_HELD;
 use super::fixtures::{Project, exists};
 use super::interference::link_folder;
 use crate::exec::removal::remove_path;
-use crate::model::Method;
 use crate::safety::tests::fixtures::report_not_run;
 
 #[test]
@@ -28,7 +27,7 @@ fn an_item_that_is_a_junction_goes_and_its_target_stays() {
     let precious = project.home.create_file("precious/file");
     let junction = project.home.path("projects/app").join("build");
     link_folder(&junction, precious.parent().unwrap());
-    remove_path(project.clear(&junction, Method::Delete)).unwrap();
+    remove_path(project.clear(&junction)).unwrap();
     assert!(!exists(&junction));
     assert!(exists(&precious));
 }

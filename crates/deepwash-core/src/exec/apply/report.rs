@@ -6,7 +6,6 @@ pub(super) const NOTHING_FREED: Size = Size::Exact(0);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
     pub removed: u32,
-    pub trashed: u32,
     pub skipped: u32,
     pub failed: u32,
     pub freed: Size,
@@ -20,7 +19,6 @@ impl Default for Report {
     fn default() -> Self {
         Self {
             removed: 0,
-            trashed: 0,
             skipped: 0,
             failed: 0,
             freed: NOTHING_FREED,
@@ -36,7 +34,6 @@ impl Report {
     pub(super) fn count(&mut self, outcome: &Outcome, freed: Size) {
         let counter = match outcome {
             Outcome::Removed => &mut self.removed,
-            Outcome::Trashed => &mut self.trashed,
             Outcome::Skipped(_) => &mut self.skipped,
             Outcome::Failed(_) => &mut self.failed,
         };

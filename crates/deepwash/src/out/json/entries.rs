@@ -147,7 +147,6 @@ pub fn name_outcome(outcome: Option<&Outcome>) -> (&'static str, Option<String>)
     match outcome {
         None => ("not_finished", None),
         Some(Outcome::Removed) => ("removed", None),
-        Some(Outcome::Trashed) => ("trashed", None),
         Some(Outcome::Skipped(reason)) => ("skipped", Some(reason.clone())),
         Some(Outcome::Failed(reason)) => ("failed", Some(reason.clone())),
     }

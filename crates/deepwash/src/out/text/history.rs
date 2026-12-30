@@ -73,10 +73,6 @@ pub fn list_results_of_run(run: &RunRecord) -> Vec<String> {
     }];
     for (count, word) in [
         (
-            count(|item| matches!(item.outcome, Some(Outcome::Trashed))),
-            "moved to the trash",
-        ),
-        (
             count(|item| matches!(item.outcome, Some(Outcome::Skipped(_)))),
             "skipped",
         ),

@@ -76,7 +76,6 @@ impl Collector {
                     label: line.label,
                     kind: line.kind,
                     target: line.target,
-                    method: line.method,
                     time,
                     outcome,
                     freed,

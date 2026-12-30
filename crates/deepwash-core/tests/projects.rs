@@ -188,7 +188,8 @@ fn packages_whose_record_was_removed_by_hand_stay_and_say_why() {
     let top = plan.items.iter().find(|item| is_at(item, &installed[0]));
     let top = top.unwrap();
     let mut selection = Selection::default();
-    selection.toggle(&plan, &top.id).unwrap();
+    let refused = selection.tick_what_may_go(&plan, std::slice::from_ref(&top.id));
+    assert!(refused.is_empty(), "{refused:?}");
 
     let report = remove(&dirs, &plan, &selection);
 

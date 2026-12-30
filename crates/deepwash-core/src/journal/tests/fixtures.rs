@@ -5,9 +5,7 @@ use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 use crate::journal::{History, history};
-use crate::model::{
-    DockerKind, FileIdentity, InUse, Item, Method, Risk, Size, State, Target, Tool,
-};
+use crate::model::{DockerKind, FileIdentity, InUse, Item, Risk, Size, State, Target, Tool};
 use crate::platform::Dirs;
 use crate::run_lock::{RunLock, lock};
 use crate::test_dirs::make_dirs;
@@ -95,7 +93,6 @@ pub(super) fn make_folder_item(id: &str, path: &Path) -> Item {
                 file: 2,
                 created: None,
             },
-            method: Method::Delete,
         },
     )
 }

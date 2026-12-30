@@ -33,14 +33,9 @@ pub struct OpenItem {
 }
 
 impl OpenItem {
-    pub fn open(path: &Path, keeps_folder: bool) -> Result<Self, Refusal> {
-        let access = if keeps_folder {
-            LIST_ONLY
-        } else {
-            LIST_AND_DELETE
-        };
+    pub fn open(path: &Path) -> Result<Self, Refusal> {
         retry_while(ERROR_SHARING_VIOLATION, || {
-            Self::open_without_following(path, access)
+            Self::open_without_following(path, LIST_AND_DELETE)
         })
         .map_err(|source| explain_read_error(path, source))
     }
@@ -61,7 +56,7 @@ impl OpenItem {
         &self.meta
     }
 
-    pub fn check_may_be_removed(&self, _keeps_folder: bool) -> io::Result<()> {
+    pub fn check_may_be_removed(&self) -> io::Result<()> {
         Ok(())
     }
 

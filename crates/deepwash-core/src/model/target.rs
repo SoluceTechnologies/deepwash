@@ -4,13 +4,6 @@ use std::time::SystemTime;
 
 use super::{CacheLimit, ContainerConsent, InUse};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Method {
-    Delete,
-    EmptyContents,
-    Trash,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FileIdentity {
     pub volume: u64,
@@ -45,7 +38,6 @@ pub enum Target {
         path: PathBuf,
         root: PathBuf,
         identity: FileIdentity,
-        method: Method,
     },
     Docker {
         engine: String,

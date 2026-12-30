@@ -1,19 +1,13 @@
 use std::collections::BTreeMap;
 use std::io;
 use std::ops::Bound;
-use std::path::{Component, Path, PathBuf, Prefix};
+use std::path::{Path, PathBuf};
 
 use super::system::{normalize_for_comparison, read_mounts};
 
 #[derive(Debug, Clone)]
-pub(crate) struct Mount {
-    pub path: PathBuf,
-    pub is_remote: bool,
-}
-
-#[derive(Debug, Clone)]
 pub struct Mounts {
-    by_normalized_path: BTreeMap<PathBuf, Mount>,
+    by_normalized_path: BTreeMap<PathBuf, PathBuf>,
 }
 
 impl Mounts {
@@ -21,7 +15,7 @@ impl Mounts {
         Self::from_entries(read_mounts()?)
     }
 
-    pub(crate) fn from_entries(entries: Vec<Mount>) -> io::Result<Self> {
+    pub(crate) fn from_entries(entries: Vec<PathBuf>) -> io::Result<Self> {
         if entries.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -30,7 +24,7 @@ impl Mounts {
         }
         let by_normalized_path = entries
             .into_iter()
-            .map(|mount| (normalize_for_comparison(&mount.path), mount))
+            .map(|mount| (normalize_for_comparison(&mount), mount))
             .collect();
         Ok(Self { by_normalized_path })
     }
@@ -42,7 +36,7 @@ impl Mounts {
             .by_normalized_path
             .range::<Path, _>(from_path_onwards)
             .next()?;
-        candidate.starts_with(&path).then_some(mount.path.as_path())
+        candidate.starts_with(&path).then_some(mount.as_path())
     }
 
     pub(crate) fn is_mount_point(&self, path: &Path) -> bool {
@@ -58,22 +52,6 @@ impl Mounts {
             .next()
             .is_some_and(|(candidate, _)| candidate.starts_with(&folder))
     }
-
-    pub fn is_remote(&self, path: &Path) -> bool {
-        let path = normalize_for_comparison(path);
-        is_network_share(&path)
-            || path
-                .ancestors()
-                .find_map(|folder| self.by_normalized_path.get(folder))
-                .is_some_and(|mount| mount.is_remote)
-    }
-}
-
-fn is_network_share(path: &Path) -> bool {
-    matches!(
-        path.components().next(),
-        Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::UNC(..))
-    )
 }
 
 #[cfg(test)]

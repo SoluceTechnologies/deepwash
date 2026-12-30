@@ -28,7 +28,7 @@ pub struct OpenItem {
 }
 
 impl OpenItem {
-    pub fn open(path: &Path, _keeps_folder: bool) -> Result<Self, Refusal> {
+    pub fn open(path: &Path) -> Result<Self, Refusal> {
         let explain = |source| explain_read_error(path, source);
         let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
             return Err(explain(io::ErrorKind::InvalidInput.into()));
@@ -51,15 +51,10 @@ impl OpenItem {
         &self.meta
     }
 
-    pub fn check_may_be_removed(&self, keeps_folder: bool) -> io::Result<()> {
-        let losing_folder = if keeps_folder {
-            &self.item
-        } else {
-            &self.holder
-        };
+    pub fn check_may_be_removed(&self) -> io::Result<()> {
         let needed = Access::WRITE_OK | Access::EXEC_OK;
         Ok(accessat(
-            losing_folder,
+            &self.holder,
             THIS_FOLDER,
             needed,
             AtFlags::empty(),

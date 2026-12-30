@@ -6,7 +6,6 @@ use rustix::process::geteuid;
 
 use super::fixtures::{Project, exists};
 use crate::exec::removal::{RemovalError, remove_path};
-use crate::model::Method;
 
 const NO_WRITING: u32 = 0o555;
 const USUAL: u32 = 0o755;
@@ -64,24 +63,6 @@ fn a_parent_without_write_permission_keeps_the_whole_item_and_its_own_mode() {
 }
 
 #[test]
-fn emptying_a_folder_without_write_permission_changes_nothing() {
-    if permissions_do_not_apply_to_me() {
-        return;
-    }
-    let project = Project::new();
-    let cleared = project.clear(&project.target, Method::EmptyContents);
-    set_mode(&project.target, NO_WRITING);
-    let outcome = remove_path(cleared);
-    assert!(
-        matches!(outcome, Err(RemovalError::NotRemoved { .. })),
-        "{outcome:?}"
-    );
-    assert_eq!(read_mode(&project.target), NO_WRITING);
-    assert!(exists(&project.target.join("debug/deps/app.o")));
-    set_mode(&project.target, USUAL);
-}
-
-#[test]
 fn an_item_left_whole_names_what_blocked_it() {
     if permissions_do_not_apply_to_me() {
         return;
@@ -89,7 +70,7 @@ fn an_item_left_whole_names_what_blocked_it() {
     let project = Project::new();
     let item = project.home.path("projects/app/build");
     let locked = project.home.create_folder("projects/app/build/deep/locked");
-    let cleared = project.clear(&item, Method::Delete);
+    let cleared = project.clear(&item);
     set_mode(&locked, 0o000);
     let error = remove_path(cleared).unwrap_err();
     set_mode(&locked, USUAL);

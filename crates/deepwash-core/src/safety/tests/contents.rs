@@ -2,8 +2,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use super::fixtures::{GateOptions, TemporaryHome, with_method};
-use crate::model::{FileIdentity, InUse, Method, Size, Target};
+use super::fixtures::{GateOptions, TemporaryHome};
+use crate::model::{FileIdentity, InUse, Size, Target};
 use crate::platform::{DirEntryMeta, Kind, Meta, metadata};
 use crate::safety::contents::Inspection;
 use crate::safety::{Cleared, Gate, Refusal};
@@ -150,20 +150,6 @@ fn a_link_is_neither_followed_nor_refused() {
     let folder = home.create_folder("projects/app/target");
     std::os::unix::fs::symlink(home.path("work"), folder.join("link")).unwrap();
     assert_eq!(check_and_inspect(&home, &folder).unwrap().entries, 1);
-}
-
-#[test]
-fn emptying_a_folder_goes_through_the_same_inspection() {
-    let home = TemporaryHome::new();
-    home.create_file("projects/app/target/one/.ssh/id");
-    let folder = home.path("projects/app/target");
-    let gate = home.open_gate();
-    let item = with_method(home.describe(&folder), Method::EmptyContents);
-    let cleared = gate.check(&item).unwrap();
-    assert!(matches!(
-        inspect(&gate, &cleared),
-        Err(Refusal::Protected { .. })
-    ));
 }
 
 #[test]

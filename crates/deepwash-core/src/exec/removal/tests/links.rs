@@ -4,7 +4,6 @@ use std::os::unix::net::UnixListener;
 
 use super::fixtures::{Project, exists};
 use crate::exec::removal::remove_path;
-use crate::model::Method;
 
 #[test]
 fn symlink_inside_is_unlinked_and_target_survives() {
@@ -30,7 +29,7 @@ fn an_item_that_is_a_link_goes_and_its_target_stays() {
     let data = project.home.create_file("data/output/file");
     let link = project.home.path("projects/app/build");
     symlink(data.parent().unwrap(), &link).unwrap();
-    remove_path(project.clear(&link, Method::Delete)).unwrap();
+    remove_path(project.clear(&link)).unwrap();
     assert!(!exists(&link));
     assert!(exists(&data));
 }

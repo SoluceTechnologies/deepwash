@@ -1,19 +1,8 @@
 use super::fixtures::{Project, exists};
 use crate::exec::removal::{RemovalError, remove_path};
-use crate::model::{DockerKind, InUse, Method};
+use crate::model::{DockerKind, InUse};
 use crate::safety::tests::fixtures::describe_engine_object;
 use crate::safety::{LiveState, Refusal};
-
-#[test]
-fn the_trash_is_refused_because_it_is_not_available_yet() {
-    let project = Project::new();
-    let error = remove_path(project.clear(&project.target, Method::Trash)).unwrap_err();
-    assert!(
-        matches!(error, RemovalError::Refused(Refusal::NoTrash { .. })),
-        "{error}"
-    );
-    assert!(exists(&project.target.join("debug/deps/app.o")));
-}
 
 #[test]
 fn a_container_object_is_not_removed_as_a_path() {

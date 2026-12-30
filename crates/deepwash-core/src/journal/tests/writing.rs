@@ -31,7 +31,6 @@ fn each_line_is_in_the_file_as_soon_as_the_call_returns() {
     assert_eq!(begun[0]["phase"], "begin");
     assert_eq!(begun[0]["tool"], "purge");
     assert_eq!(begun[0]["kind"], "path");
-    assert_eq!(begun[0]["method"], "delete");
     assert_eq!(begun[0]["target"], sandbox.path("target").to_str().unwrap());
     assert!(begun[0]["time"].as_u64().unwrap() > 1_700_000_000_000);
     assert!(begun[0].get("outcome").is_none());
@@ -55,7 +54,6 @@ fn a_container_object_is_recorded_with_its_engine_and_references() {
     assert_eq!(lines[0]["target"], "sha256:abc");
     assert_eq!(lines[0]["engine"], "local");
     assert_eq!(lines[0]["references"][0], "app:latest");
-    assert_eq!(lines[0]["method"], "remove");
 }
 
 #[test]

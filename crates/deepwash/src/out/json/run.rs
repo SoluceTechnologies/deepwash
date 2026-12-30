@@ -96,7 +96,7 @@ fn list_kept_items(findings: &Findings) -> Vec<ErrorEntry> {
     let items = findings.plan.items.iter();
     let removed_paths: HashSet<&Path> = items
         .clone()
-        .filter(|item| matches!(find_result(item), Some(Outcome::Removed | Outcome::Trashed)))
+        .filter(|item| matches!(find_result(item), Some(Outcome::Removed)))
         .filter_map(Item::find_path)
         .collect();
     let went_with_another = |item: &Item| {
@@ -109,7 +109,7 @@ fn list_kept_items(findings: &Findings) -> Vec<ErrorEntry> {
             id: Some(item.id.clone()),
             message: reason.clone(),
         }),
-        Outcome::Removed | Outcome::Trashed => None,
+        Outcome::Removed => None,
     });
     kept.collect()
 }

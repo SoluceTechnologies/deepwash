@@ -68,7 +68,7 @@ pub fn write_done(app: &App, removal: &Removal, done: &DoneItem, width: usize) -
     let palette = &app.theme.palette;
     let (word, reason) = name_outcome(&done.result.outcome);
     let style = match done.result.outcome {
-        Outcome::Removed | Outcome::Trashed => palette.success,
+        Outcome::Removed => palette.success,
         Outcome::Skipped(_) => palette.size,
         Outcome::Failed(_) => palette.danger,
     };

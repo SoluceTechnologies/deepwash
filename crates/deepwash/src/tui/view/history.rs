@@ -82,7 +82,7 @@ fn draw_opened_run(app: &App, page: &mut Page, area: Rect) {
 fn write_item(app: &App, item: &ItemRecord, width: usize) -> Vec<Line<'static>> {
     let palette = &app.theme.palette;
     let style = match &item.outcome {
-        Some(Outcome::Removed | Outcome::Trashed) => palette.success,
+        Some(Outcome::Removed) => palette.success,
         Some(Outcome::Skipped(_)) => palette.size,
         Some(Outcome::Failed(_)) | None => palette.danger,
     };

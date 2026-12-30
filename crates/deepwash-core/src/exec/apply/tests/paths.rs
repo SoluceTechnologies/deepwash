@@ -4,10 +4,9 @@ use super::fixtures::Workshop;
 use crate::exec::apply::path_items::explain;
 use crate::exec::{ApplyEvent, RemovalError};
 use crate::journal::Outcome;
-use crate::model::{Item, Method, Selection, Size};
+use crate::model::{Item, Selection, Size};
 use crate::platform::metadata;
 use crate::safety::Refusal;
-use crate::safety::tests::fixtures::with_method;
 
 #[test]
 fn removes_ticked_and_keeps_siblings() {
@@ -126,18 +125,6 @@ fn one_failure_does_not_stop_others() {
 }
 
 #[test]
-fn the_trash_is_refused_and_the_item_stays() {
-    let mut workshop = Workshop::new();
-    let target = workshop.add_project("app");
-    let item = workshop.plan.items.remove(0);
-    workshop.add_item(with_method(item, Method::Trash));
-    let applied = workshop.apply_everything();
-    assert!(applied.explain_skip("app").contains("trash"));
-    assert_eq!(applied.report.trashed, 0);
-    assert!(target.join("debug/app").exists());
-}
-
-#[test]
 fn bytes_are_measured_again_and_not_copied_from_the_plan() {
     let mut workshop = Workshop::new();
     let target = workshop.add_project("app");
@@ -151,22 +138,6 @@ fn bytes_are_measured_again_and_not_copied_from_the_plan() {
         .iter()
         .sum();
     let applied = workshop.apply_everything();
-    assert_eq!(applied.report.freed.known_bytes(), expected);
-}
-
-#[test]
-fn the_folder_that_stays_is_not_counted_as_removed() {
-    let mut workshop = Workshop::new();
-    let target = workshop.add_project("app");
-    let item = workshop.plan.items.remove(0);
-    workshop.add_item(with_method(item, Method::EmptyContents));
-    let expected: u64 = [&target.join("debug"), &target.join("debug/app")]
-        .map(|path| metadata(path).unwrap().allocated.unwrap())
-        .iter()
-        .sum();
-    let applied = workshop.apply_everything();
-    assert_eq!(*applied.outcome("app"), Outcome::Removed);
-    assert_eq!(fs::read_dir(&target).unwrap().count(), 0);
     assert_eq!(applied.report.freed.known_bytes(), expected);
 }
 

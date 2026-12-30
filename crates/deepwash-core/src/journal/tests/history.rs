@@ -44,7 +44,6 @@ fn every_outcome_is_read_back() {
     let run_lock = sandbox.lock();
     let outcomes = [
         Outcome::Removed,
-        Outcome::Trashed,
         Outcome::Skipped("in use".to_string()),
         Outcome::Failed("denied\nby the system".to_string()),
     ];
@@ -165,4 +164,18 @@ fn every_certainty_is_read_back() {
     let items = &sandbox.history().runs[0].items;
     let found: Vec<Size> = items.iter().map(|item| item.freed).collect();
     assert_eq!(found, freed);
+}
+
+#[test]
+fn a_line_with_a_field_of_another_version_is_read() {
+    let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
+    journal.begin(&make_image_item("image")).unwrap();
+    let older = sandbox
+        .read_journal()
+        .replace("{\"version\"", "{\"method\":\"remove\",\"version\"");
+    sandbox.append_raw(&older);
+    assert_eq!(sandbox.read_journal().matches("method").count(), 1);
+    assert_eq!(sandbox.history().unreadable_lines, 0);
 }

@@ -96,10 +96,6 @@ pub enum Refusal {
         show(.path)
     )]
     UnknownKind { path: PathBuf },
-    #[error("'{}' is not a folder, so it has no contents to empty. Scan again", show(.path))]
-    NotAFolder { path: PathBuf },
-    #[error("'{}' was left alone, because moving to the trash is not available yet. Remove it yourself", show(.path))]
-    NoTrash { path: PathBuf },
     #[error(
         "'{}' was left alone, because no check is registered for {tool:?}. This is a defect in Deepwash, please report it",
         show(.path)
