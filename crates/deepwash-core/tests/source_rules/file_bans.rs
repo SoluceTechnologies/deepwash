@@ -64,6 +64,22 @@ const BANNED_CALLS: [&str; 57] = [
     "windows::Win32::UI::Shell::ShellExecuteW",
 ];
 
+const CONNECTIONS_THAT_CHOOSE_BY_THEMSELVES: [&str; 13] = [
+    "connect_with_defaults",
+    "connect_with_socket_defaults",
+    "connect_with_unix_defaults",
+    "connect_with_local_defaults",
+    "connect_with_http_defaults",
+    "connect_with_ssl_defaults",
+    "connect_with_ssh_defaults",
+    "connect_with_named_pipe_defaults",
+    "connect_with_host",
+    "connect_with_current_context",
+    "connect_with_context",
+    "connect_with_podman_defaults",
+    "connect_with_ssh",
+];
+
 fn list_banned_paths(settings: &str) -> Vec<String> {
     let settings: DocumentMut = settings.parse().unwrap();
     let rows = settings["disallowed-methods"].as_array().unwrap().iter();
@@ -85,4 +101,14 @@ fn every_call_that_deletes_moves_or_starts_a_program_is_banned() {
 fn a_row_that_is_only_a_comment_bans_nothing() {
     let settings = "disallowed-methods = [\n# { path = \"a\" },\n{ path = \"b\" },\n]";
     assert_eq!(list_banned_paths(settings), ["b"]);
+}
+
+#[test]
+fn every_connection_that_could_reach_a_remote_engine_unasked_is_banned() {
+    let settings = fs::read_to_string(find_repository().join("clippy.toml")).unwrap();
+    let banned = list_banned_paths(&settings);
+    for connection in CONNECTIONS_THAT_CHOOSE_BY_THEMSELVES {
+        let path = format!("bollard::Docker::{connection}");
+        assert!(banned.contains(&path), "'{path}' is not in clippy.toml");
+    }
 }
