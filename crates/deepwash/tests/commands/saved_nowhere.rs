@@ -16,7 +16,12 @@ pub struct OutsideAnyRepository {
 
 impl OutsideAnyRepository {
     pub fn new() -> Self {
-        let folder = TempDir::new().unwrap();
+        let folder = if cfg!(unix) {
+            TempDir::new_in("/tmp")
+        } else {
+            TempDir::new()
+        };
+        let folder = folder.unwrap();
         let root = folder.path().to_path_buf();
         let project = root.join("app");
         create_file(&project.join("package.json"), 30, 2);
