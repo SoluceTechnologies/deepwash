@@ -32,7 +32,10 @@ impl Address {
             None => None,
             Some((scheme, place)) => Self::read_place(scheme, place),
         };
-        read.ok_or_else(|| EndpointError::InvalidAddress { host: host.into() })
+        read.ok_or_else(|| EndpointError::InvalidAddress {
+            host: host.into(),
+            is_from_the_variable: false,
+        })
     }
 
     fn read_place(scheme: &str, place: &str) -> Option<Self> {

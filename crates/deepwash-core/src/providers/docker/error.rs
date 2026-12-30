@@ -31,10 +31,13 @@ pub enum EndpointError {
     )]
     UnreadableSettings { path: PathBuf, message: String },
     #[error(
-        "'{}' is not an address of a container engine. Write unix:///full/path (Linux and macOS), npipe:////./pipe/name (Windows), tcp://server:port or ssh://user@server",
-        clean_text(hide_credentials(.host).as_ref())
+        "{} an address of a container engine. Write unix:///full/path (Linux and macOS), npipe:////./pipe/name (Windows), tcp://server:port or ssh://user@server",
+        name_origin(&clean_text(hide_credentials(.host).as_ref()), *.is_from_the_variable)
     )]
-    InvalidAddress { host: String },
+    InvalidAddress {
+        host: String,
+        is_from_the_variable: bool,
+    },
     #[error(
         "DOCKER_TLS_VERIFY or DOCKER_TLS is set, but no folder with certificates is known. Give it in DOCKER_CERT_PATH"
     )]
@@ -54,4 +57,12 @@ fn suggest_option(name: &str, host: &str) -> String {
         format!("--context {name}")
     };
     clean_text(option.as_ref())
+}
+
+fn name_origin(host: &str, is_from_the_variable: bool) -> String {
+    if is_from_the_variable {
+        format!("DOCKER_HOST is set to '{host}', which is not")
+    } else {
+        format!("'{host}' is not")
+    }
 }

@@ -172,3 +172,16 @@ fn a_refused_address_never_shows_its_password() {
         assert!(!shown.contains("secret"), "{shown}");
     }
 }
+
+#[test]
+fn a_wrong_address_says_when_it_comes_from_the_variable() {
+    let mut machine = Machine::new();
+    machine.environment.host = Some("127.0.0.1:2375".into());
+    let from_the_variable = machine.resolve().unwrap_err().to_string();
+    assert!(
+        from_the_variable.starts_with("DOCKER_HOST is set to '127.0.0.1:2375', which is not"),
+        "{from_the_variable}"
+    );
+    let named = machine.resolve_host("127.0.0.1:2375").unwrap_err();
+    assert!(named.to_string().starts_with("'127.0.0.1:2375' is not"));
+}

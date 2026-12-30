@@ -76,7 +76,10 @@ fn add_standard_socket(
 
 fn describe_named_host(host: &str, environment: &DockerEnv) -> Result<Endpoint, EndpointError> {
     if host.trim().is_empty() {
-        return Err(EndpointError::InvalidAddress { host: host.into() });
+        return Err(EndpointError::InvalidAddress {
+            host: host.into(),
+            is_from_the_variable: false,
+        });
     }
     let mut endpoint = describe_host(host, host, environment)?;
     endpoint.name.clone_from(&endpoint.host);
@@ -86,9 +89,20 @@ fn describe_named_host(host: &str, environment: &DockerEnv) -> Result<Endpoint, 
 
 fn describe_default(environment: &DockerEnv) -> Result<Endpoint, EndpointError> {
     let host = environment.host.as_deref().unwrap_or_default();
-    let mut endpoint = describe_host(DEFAULT_CONTEXT, host, environment)?;
+    let mut endpoint =
+        describe_host(DEFAULT_CONTEXT, host, environment).map_err(name_the_variable)?;
     add_environment_certificates(&mut endpoint, environment)?;
     Ok(endpoint)
+}
+
+fn name_the_variable(error: EndpointError) -> EndpointError {
+    match error {
+        EndpointError::InvalidAddress { host, .. } => EndpointError::InvalidAddress {
+            host,
+            is_from_the_variable: true,
+        },
+        other => other,
+    }
 }
 
 fn describe_context(name: &str, environment: &DockerEnv) -> Result<Endpoint, EndpointError> {
