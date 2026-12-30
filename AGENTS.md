@@ -285,6 +285,8 @@ Scripts depend on these, so changing one is a breaking change:
 - `v2` holds the 2.0 work. `main` stays on 1.x until 2.0.0, and merging a pull request into it publishes a release.
 - A tag `2.0.0-beta.N` on a commit of `v2` starts `beta.yml`: all checks, six archives, and a draft of a pre-release that the owner publishes by hand. It needs `docs-public/release-notes/TAG.md`. Homebrew, apt and crates.io stay on 1.x during the betas.
 - `release.yml` releases only the commit that was tested, and pushes the branch and the tag together or not at all.
+- crates.io comes before apt, and Homebrew after the published release, because nothing can be taken back there and its files must exist. The builds of a release use no cache.
+- `packaging/notices/make.sh TARGET FOLDER` writes the licence notices of a program, with `cargo-about`. It fails when a library has no text of its own: name its file and checksum in `about.toml`. `cargo deb` takes them, and the README, from `target/documents`.
 - Actions that are not from GitHub are pinned by commit, with their version beside it. `beta.yml` pins every action, and uses only those of GitHub in its own jobs.
 - Never push, tag, publish or open a pull request unless the owner asked for it.
 

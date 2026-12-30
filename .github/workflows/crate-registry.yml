@@ -36,12 +36,9 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
         with:
           toolchain: stable
-
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Verify that the package deepwash has version ${{ inputs.version }}
         run: |
@@ -63,8 +60,14 @@ jobs:
       - name: Package (dry-run publish)
         run: cargo publish --workspace --dry-run --locked
 
+      - name: Give the README the full addresses of its pictures and links
+        run: |
+          packaging/readme-with-full-addresses.sh "${{ inputs.version }}" > "$RUNNER_TEMP/README.md"
+          cp "$RUNNER_TEMP/README.md" README.md
+          test "$(git status --porcelain)" = " M README.md"
+
       - name: Publish deepwash-core, then deepwash
-        run: cargo publish --workspace --locked
+        run: cargo publish --workspace --locked --allow-dirty
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 

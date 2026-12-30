@@ -77,7 +77,7 @@ jobs:
           fi
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
         with:
           toolchain: stable
 
@@ -139,20 +139,9 @@ jobs:
   publish-apt:
     needs:
       - create-release
-      - build-binaries
+      - publish-crate-registry
     if: github.event.pull_request.merged == true
     uses: ./.github/workflows/publish-apt.yml
-    with:
-      version: ${{ needs.create-release.outputs.version }}
-      ref: ${{ needs.create-release.outputs.draft_tag }}
-    secrets: inherit
-
-  update-brew:
-    needs:
-      - create-release
-      - build-binaries
-    if: github.event.pull_request.merged == true
-    uses: ./.github/workflows/update-brew.yml
     with:
       version: ${{ needs.create-release.outputs.version }}
       ref: ${{ needs.create-release.outputs.draft_tag }}
@@ -164,7 +153,6 @@ jobs:
       - publish-crate-registry
       - build-binaries
       - publish-apt
-      - update-brew
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     outputs:
@@ -183,3 +171,14 @@ jobs:
           echo "$OUTPUT"
           RELEASE_TAG=$(echo "$OUTPUT" | sed -E 's|.*/releases/tag/||')
           echo "release_tag=$RELEASE_TAG" >> $GITHUB_OUTPUT
+
+  update-brew:
+    needs:
+      - create-release
+      - finalize-release
+    if: github.event.pull_request.merged == true
+    uses: ./.github/workflows/update-brew.yml
+    with:
+      version: ${{ needs.create-release.outputs.version }}
+      ref: ${{ needs.create-release.outputs.version }}
+    secrets: inherit
