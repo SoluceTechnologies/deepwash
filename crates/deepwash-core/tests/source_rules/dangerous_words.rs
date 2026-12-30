@@ -26,9 +26,10 @@ fn find_dangerous_words(source: &str) -> Vec<&'static str> {
         let mut places = source.match_indices(*word);
         places.any(|(place, _)| {
             let (before, after) = (&source[..place], &source[place + word.len()..]);
-            let starts_a_name = word.starts_with(is_part_of_a_name);
-            !(starts_a_name && before.ends_with(is_part_of_a_name))
-                && !after.starts_with(is_part_of_a_name)
+            let is_a_whole_name = word.starts_with("fs") || word.starts_with("File");
+            let begins_inside = is_a_whole_name && before.ends_with(is_part_of_a_name);
+            let ends_inside = after.starts_with(is_part_of_a_name);
+            !begins_inside && !ends_inside
         })
     };
     let words = WORDS_THAT_DESTROY_CONTENTS.into_iter();
