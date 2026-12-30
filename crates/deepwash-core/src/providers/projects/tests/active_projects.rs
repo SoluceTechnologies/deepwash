@@ -2,6 +2,7 @@ use std::fs::File;
 use std::time::{Duration, SystemTime};
 
 use super::fixtures::{CACHE_TAG, Found, Workshop, collect, set_age};
+use crate::sanitize::escape_text;
 
 const ACTIVE: &str = "its project changed in the last 7 days";
 
@@ -24,7 +25,13 @@ fn write_file_of_next_year(workshop: &Workshop, place: &str) {
 fn assert_only_active(workshop: &Workshop, found: &Found, place: &str) {
     assert!(found.is_offered(workshop, place), "{place}");
     assert!(!found.is_ticked(workshop, place), "{place}");
-    assert_eq!(found.list_reasons(workshop, place), [ACTIVE], "{place}");
+    let reasons = found.list_reasons(workshop, place);
+    assert_eq!(reasons.len(), 1, "{place}: {reasons:?}");
+    let (start, end) = ("its project", "changed in the last 7 days");
+    assert!(
+        reasons[0].starts_with(start) && reasons[0].ends_with(end),
+        "{place}: {reasons:?}"
+    );
 }
 
 #[test]
@@ -43,6 +50,23 @@ fn old_output_of_a_project_that_changed_lately_is_unticked() {
     let shown = found.get(&workshop, "edited/target").last_used.unwrap();
     let age = SystemTime::now().duration_since(shown).unwrap();
     assert!(age > Duration::from_secs(29 * 86_400), "{age:?}");
+}
+
+#[test]
+fn the_changed_project_is_named_when_it_is_not_the_one_shown() {
+    let workshop = Workshop::new();
+    create_rust_project(&workshop, "shop/backend");
+    create_rust_project(&workshop, "alone");
+    change(&workshop, "shop/frontend/index.js");
+    change(&workshop, "alone/src/main.rs");
+    workshop.start_repository("shop", "target\n");
+    let found = workshop.scan();
+    let shop = escape_text(workshop.path("shop").as_os_str());
+    assert_eq!(
+        found.list_reasons(&workshop, "shop/backend/target"),
+        [format!("its project '{shop}' changed in the last 7 days")]
+    );
+    assert_eq!(found.list_reasons(&workshop, "alone/target"), [ACTIVE]);
 }
 
 #[test]

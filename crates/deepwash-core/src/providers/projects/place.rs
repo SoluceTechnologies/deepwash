@@ -90,7 +90,7 @@ impl Place {
         }
         let may_have_output = is_project(listing) || holds_any(listing, PYTHON_LOCKS);
         if place.open_project.is_none() && may_have_output {
-            place.open_project = Some(OpenProject::start());
+            place.open_project = Some(OpenProject::start(folder));
         }
         place.workspace = Workspace::find_at(folder, listing).or(place.workspace);
         place
@@ -143,9 +143,9 @@ pub struct OpenRepository {
 impl OpenRepository {
     pub fn new(folder: PathBuf, batches: Sender<Batch>) -> Arc<Self> {
         Arc::new(Self {
+            project: OpenProject::start(&folder),
             folder,
             candidates: Mutex::default(),
-            project: OpenProject::start(),
             batches,
         })
     }

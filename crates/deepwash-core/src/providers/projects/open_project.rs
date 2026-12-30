@@ -1,4 +1,5 @@
 use std::mem;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
@@ -31,10 +32,13 @@ pub struct OpenProject {
 }
 
 impl OpenProject {
-    pub fn start() -> Arc<Self> {
+    pub fn start(folder: &Path) -> Arc<Self> {
         Arc::new(Self {
             seen: Mutex::default(),
-            end: Arc::new(ProjectEnd(Mutex::new(Progress::Open(Vec::new())))),
+            end: Arc::new(ProjectEnd {
+                folder: folder.into(),
+                progress: Mutex::new(Progress::Open(Vec::new())),
+            }),
         })
     }
 
@@ -69,7 +73,10 @@ impl Drop for OpenProject {
     }
 }
 
-pub struct ProjectEnd(Mutex<Progress>);
+pub struct ProjectEnd {
+    folder: Arc<Path>,
+    progress: Mutex<Progress>,
+}
 
 enum Progress {
     Open(Vec<PendingItem>),
@@ -78,18 +85,18 @@ enum Progress {
 
 impl ProjectEnd {
     pub fn announce(&self, item: PendingItem) {
-        let activity = match &mut *lock(&self.0) {
+        let activity = match &mut *lock(&self.progress) {
             Progress::Open(waiting) => return waiting.push(item),
             Progress::Closed(activity) => *activity,
         };
-        item.announce(activity);
+        item.announce(activity, &self.folder);
     }
 
     fn close(&self, activity: Activity) {
-        let before = mem::replace(&mut *lock(&self.0), Progress::Closed(activity));
+        let before = mem::replace(&mut *lock(&self.progress), Progress::Closed(activity));
         if let Progress::Open(waiting) = before {
             for item in waiting {
-                item.announce(activity);
+                item.announce(activity, &self.folder);
             }
         }
     }

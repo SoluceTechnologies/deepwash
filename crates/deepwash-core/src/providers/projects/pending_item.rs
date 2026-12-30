@@ -1,3 +1,5 @@
+use std::path::Path;
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::SystemTime;
 
@@ -8,6 +10,7 @@ use crate::model::{CancelToken, ScanEvent, Size};
 
 pub struct PendingItem {
     pub id: String,
+    pub shown_project: Arc<Path>,
     pub size: Size,
     pub last_used: Option<SystemTime>,
     pub has_known_doubts: bool,
@@ -18,11 +21,13 @@ pub struct PendingItem {
 }
 
 impl PendingItem {
-    pub fn announce(mut self, activity: Activity) {
+    pub fn announce(mut self, activity: Activity, project: &Path) {
         if self.cancel.is_cancelled() {
             return;
         }
-        let from_project = list_doubts_from_project(activity, SystemTime::now(), self.recent_days);
+        let not_shown = (*project != *self.shown_project).then_some(project);
+        let now = SystemTime::now();
+        let from_project = list_doubts_from_project(activity, not_shown, now, self.recent_days);
         self.doubts.extend(from_project);
         let _ = self.events.send(ScanEvent::Sized {
             id: self.id,

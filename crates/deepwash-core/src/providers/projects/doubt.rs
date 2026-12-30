@@ -1,4 +1,5 @@
 use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use super::candidate::Candidate;
@@ -38,8 +39,11 @@ pub enum Doubt {
     AgeUnknown,
     #[error("it changed in the last {0} days")]
     Recent(u32),
-    #[error("its project changed in the last {0} days")]
-    ProjectActive(u32),
+    #[error("its project{} changed in the last {days} days", name_project(.not_shown.as_deref()))]
+    ProjectActive {
+        days: u32,
+        not_shown: Option<PathBuf>,
+    },
     #[error("a part of its project could not be read, so it may have changed lately")]
     ProjectPartlyUnread,
     #[error("it holds a Git repository, where some work may not be saved elsewhere")]
@@ -72,10 +76,16 @@ impl Doubt {
             | Self::ProgramsUnknown
             | Self::AgeUnknown
             | Self::Recent(_)
-            | Self::ProjectActive(_)
+            | Self::ProjectActive { .. }
             | Self::ProjectPartlyUnread => false,
         }
     }
+}
+
+fn name_project(folder: Option<&Path>) -> String {
+    folder.map_or_else(String::new, |folder| {
+        format!(" '{}'", escape_text(folder.as_os_str()))
+    })
 }
 
 pub fn list_known_doubts(candidate: &Candidate, answer: &GitAnswer) -> Vec<Doubt> {
@@ -116,6 +126,7 @@ pub fn list_doubts_from_use(
 
 pub fn list_doubts_from_project(
     activity: Activity,
+    not_shown: Option<&Path>,
     now: SystemTime,
     recent_days: u32,
 ) -> Option<Doubt> {
@@ -123,7 +134,10 @@ pub fn list_doubts_from_project(
     if recent_days == 0 {
         None
     } else if activity.newest.is_some_and(is_recent) {
-        Some(Doubt::ProjectActive(recent_days))
+        Some(Doubt::ProjectActive {
+            days: recent_days,
+            not_shown: not_shown.map(Path::to_path_buf),
+        })
     } else {
         activity
             .has_unread_part

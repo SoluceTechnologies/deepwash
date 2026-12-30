@@ -54,7 +54,7 @@ impl Candidate {
     pub fn announce_after_its_project(&self, item: PendingItem) {
         match &self.project_end {
             Some(end) => end.announce(item),
-            None => item.announce(Activity::default()),
+            None => item.announce(Activity::default(), &self.project),
         }
     }
 

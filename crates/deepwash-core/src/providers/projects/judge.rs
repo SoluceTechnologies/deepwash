@@ -88,6 +88,7 @@ impl Judge<'_> {
         doubts.extend(list_doubts_from_use(candidate, self.find_programs()));
         candidate.announce_after_its_project(PendingItem {
             id: identify(&candidate.path),
+            shown_project: candidate.project.clone(),
             size: contents.measured.size,
             last_used: contents.measured.newest,
             has_known_doubts: !offered.known_doubts.is_empty(),

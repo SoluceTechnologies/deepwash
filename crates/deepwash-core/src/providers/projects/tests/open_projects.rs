@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
 
 use crate::model::{CancelToken, ScanEvent, Size};
@@ -8,6 +9,7 @@ fn make_item(cancel: &CancelToken) -> (PendingItem, Receiver<ScanEvent>) {
     let (events, received) = channel();
     let item = PendingItem {
         id: "target".into(),
+        shown_project: Path::new("app").into(),
         size: Size::Exact(1),
         last_used: None,
         has_known_doubts: false,
@@ -28,7 +30,7 @@ fn read_tick(received: &Receiver<ScanEvent>) -> bool {
 
 #[test]
 fn an_item_is_announced_when_its_project_was_read_and_at_once_after_that() {
-    let project = OpenProject::start();
+    let project = OpenProject::start(Path::new("app"));
     let end = project.watch_end();
     let (first, received_first) = make_item(&CancelToken::new());
     end.announce(first);
@@ -43,7 +45,7 @@ fn an_item_is_announced_when_its_project_was_read_and_at_once_after_that() {
 
 #[test]
 fn nothing_is_announced_when_the_scan_was_cancelled_meanwhile() {
-    let project = OpenProject::start();
+    let project = OpenProject::start(Path::new("app"));
     let cancel = CancelToken::new();
     let (item, received) = make_item(&cancel);
     project.watch_end().announce(item);
