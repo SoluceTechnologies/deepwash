@@ -21,11 +21,15 @@ const WORDS_THAT_DESTROY_CONTENTS: [&str; 14] = [
 ];
 
 fn find_dangerous_words(source: &str) -> Vec<&'static str> {
-    let ends_there =
-        |rest: &str| !rest.starts_with(|next: char| next.is_alphanumeric() || next == '_');
+    let is_part_of_a_name = |letter: char| letter.is_alphanumeric() || letter == '_';
     let is_used = |word: &&str| {
         let mut places = source.match_indices(*word);
-        places.any(|(place, _)| ends_there(&source[place + word.len()..]))
+        places.any(|(place, _)| {
+            let (before, after) = (&source[..place], &source[place + word.len()..]);
+            let starts_a_name = word.starts_with(is_part_of_a_name);
+            !(starts_a_name && before.ends_with(is_part_of_a_name))
+                && !after.starts_with(is_part_of_a_name)
+        })
     };
     let words = WORDS_THAT_DESTROY_CONTENTS.into_iter();
     let imported = NAMES_THAT_DESTROY_CONTENTS.into_iter();
@@ -67,6 +71,8 @@ fn a_call_that_destroys_contents_is_found_and_a_harmless_one_is_not() {
         "use std::io::{self, Write};",
         "options.write(true).create(true).truncate(false).open(path)",
         "lines.truncate(most);",
+        "let count = defs as usize;",
+        "MyFile::create(path)?;",
     ] {
         assert_eq!(find_dangerous_words(source), [""; 0], "{source}");
     }
