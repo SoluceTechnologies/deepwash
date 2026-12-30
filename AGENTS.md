@@ -205,7 +205,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-All three must pass before a commit. The minimum Rust version is 1.90. CI also runs them for Linux, macOS and Windows (macOS code is linted on a Linux machine, because macOS machines are scarce; the encryption library compiles C, so `CC_aarch64_apple_darwin` and `AR_aarch64_apple_darwin` are set to `true` there, which is enough because nothing is linked), builds with the minimum version, and checks dependency licences and advisories for the systems that are shipped (`targets` in `deny.toml`).
+All three must pass before a commit. The minimum Rust version is 1.90. CI also runs them for Linux, macOS and Windows (the code for macOS and for musl is linted on an ordinary Linux machine; some dependencies compile C, so `CC_` and `AR_` followed by the target are set to `true` there, which is enough because nothing is linked), builds with the minimum version, and checks dependency licences and advisories for the systems that are shipped (`targets` in `deny.toml`).
 
 Windows code can be checked from Linux, without running it: `cargo clippy -p deepwash-core --all-targets --target x86_64-pc-windows-msvc -- -D warnings`, after `rustup target add x86_64-pc-windows-msvc`, or with `RUSTC_BOOTSTRAP=1`, `-Zbuild-std` and the `rust-src` component instead. The encryption library needs `CC_x86_64_pc_windows_msvc=true`, and as `AR_x86_64_pc_windows_msvc` a small script that only creates the empty file named by `-out:PATH`. That option is an argument, or a line of the UTF-16 file given as `@PATH`.
 
@@ -229,7 +229,7 @@ Windows code can be checked from Linux, without running it: `cargo clippy -p dee
 - A pseudo-terminal test ends the whole process group that it started, also when it fails. The shell around the program kills this group after three minutes, for a test run that was itself killed.
 - After a pseudo-terminal test, the settings of the terminal that matter are compared, not the whole text of `stty -g`: macOS adds `PENDIN` by itself when a terminal goes back from raw mode.
 - `tests/docker_real/` is the only test of real engines. It runs only in the workflow `real-engine.yml`, which every release and every beta waits for, with `DEEPWASH_REAL_DOCKER=1` and the socket of a throwaway engine, and removes everything that this engine holds. It refuses a socket below `/run`, a socket without the file `this-engine-may-lose-everything` beside it, and an engine that already holds a container, an image, a volume or a network. Keep these refusals, and never run it on the engine of a machine that somebody uses. The workflow looks for the last line that the test prints, so a test that did not run fails. A step that an engine refuses is named, the others go on, and the test fails at its end.
-- A test that the machine cannot run (a mount, a symbolic link on Windows) says `NOT RUN` and passes, because `cargo test` has no other way. `DEEPWASH_TEST_RUN_ALL=1` turns that into a failure, and CI sets it.
+- A test that the machine cannot run (a mount, a symbolic link on Windows) says `NOT RUN` and passes, because `cargo test` has no other way. `DEEPWASH_TEST_RUN_ALL=1` turns that into a failure, and CI sets it. A test that only a debug build can run is `ignore`d in the others, with its reason.
 - Keep decisions in pure functions, so that they are tested without a disk, an engine or a terminal.
 - The totals walk of `deepwash-bench` stays independent of the walker it tests: they share no code.
 
@@ -287,6 +287,7 @@ Scripts depend on these, so changing one is a breaking change:
 - A tag `2.0.0-beta.N` on a commit of `v2` starts `beta.yml`: all checks, six archives, and a draft of a pre-release that the owner publishes by hand. It needs `docs-public/release-notes/TAG.md`. Homebrew, apt and crates.io stay on 1.x during the betas.
 - `release.yml` releases only the commit that was tested, and pushes the branch and the tag together or not at all.
 - crates.io comes before apt, and Homebrew after the published release, because nothing can be taken back there and its files must exist. The builds of a release use no cache.
+- When crates.io took `deepwash-core` and refused `deepwash`, do not start the job again: it would stop at the first one. Correct the cause, run `cargo publish -p deepwash --locked` by hand from the tag, then start the jobs that follow. The token must be allowed to make the crate `deepwash-core`, which does not exist before 2.0.0.
 - `packaging/notices/make.sh TARGET FOLDER` writes the licence notices of a program, with `cargo-about`. It fails when a library has no text of its own: name its file and checksum in `about.toml`. `cargo deb` takes them, and the README, from `target/documents`.
 - Actions that are not from GitHub are pinned by commit, with their version beside it. `beta.yml` pins every action, and uses only those of GitHub in its own jobs.
 - Never push, tag, publish or open a pull request unless the owner asked for it.

@@ -137,6 +137,7 @@ jobs:
       PROGRAM: deepwash${{ matrix.system == 'windows' && '.exe' || '' }}
       RUSTFLAGS: ${{ matrix.system != 'macos' && '-C target-feature=+crt-static' || '' }}
       MACOSX_DEPLOYMENT_TARGET: "13.0"
+      DEEPWASH_TEST_RUN_ALL: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

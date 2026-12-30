@@ -2,7 +2,7 @@ use std::thread;
 use std::time::Duration;
 
 use super::live_terminal::{Ended, LiveTerminal, PURGE_THAT_TELLS_ITS_NUMBER, Settings};
-use crate::support::{MadeUpHome, is_there, report_not_run};
+use crate::support::{MadeUpHome, is_there};
 
 fn run(command: &str, variables: &[(&str, &str)]) -> Option<Ended> {
     let home = MadeUpHome::new();
@@ -17,10 +17,11 @@ fn run(command: &str, variables: &[(&str, &str)]) -> Option<Ended> {
 }
 
 #[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "the panics that a test can ask for exist in debug builds only"
+)]
 fn panic_restores_terminal() {
-    if !cfg!(debug_assertions) {
-        return report_not_run("the panics that a test can ask for exist in debug builds only");
-    }
     for place in ["screen", "scan", "input"] {
         eprintln!("asks for a panic in: {place}");
         let variables = [("DEEPWASH_TEST_PANIC", place)];
