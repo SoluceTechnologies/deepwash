@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use super::fixtures::{Workshop, collect, set_age};
-use crate::model::{Risk, Size};
+use crate::model::Size;
 
 #[test]
 fn recent_output_is_unticked() {
@@ -95,6 +95,7 @@ fn a_partly_unreadable_item_is_unticked_and_a_closed_project_is_noted() {
     use std::fs::{Permissions, set_permissions};
     use std::os::unix::fs::PermissionsExt;
 
+    use crate::model::Risk;
     use crate::safety::tests::fixtures::report_not_run;
 
     let workshop = Workshop::new();
