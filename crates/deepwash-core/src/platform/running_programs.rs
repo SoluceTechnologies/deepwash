@@ -3,7 +3,11 @@ use std::path::{Path, PathBuf};
 
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind, get_current_pid};
 
+#[cfg(target_os = "linux")]
+use super::linux::identify_folders_under_other_names;
+use super::metadata;
 use super::system::{normalize_for_comparison, resolve_path};
+use crate::model::FileIdentity;
 use crate::sanitize::clean_text;
 use places::{list_places, resolve_once};
 
@@ -21,6 +25,7 @@ struct RunningProgram {
     start_time: u64,
     name: String,
     normalized_places: Vec<PathBuf>,
+    folders_under_other_names: Vec<FileIdentity>,
 }
 
 impl RunningPrograms {
@@ -59,6 +64,10 @@ impl RunningPrograms {
                     start_time: process.start_time(),
                     name: clean_text(process.name()),
                     normalized_places,
+                    folders_under_other_names: identify_folders_under_other_names(
+                        id.as_u32(),
+                        process.cwd(),
+                    ),
                 }
             })
             .collect();
@@ -112,15 +121,26 @@ impl RunningPrograms {
     }
 
     pub fn find_inside(&self, folder: &Path) -> Option<&str> {
-        let folder = normalize_for_comparison(folder);
+        let normalized = normalize_for_comparison(folder);
+        let identity = metadata(folder).map(|found| found.identity).ok();
         self.programs
             .iter()
             .find(|program| {
                 let mut places = program.normalized_places.iter();
-                places.any(|place| place.starts_with(&folder))
+                let mut others = program.folders_under_other_names.iter();
+                places.any(|place| place.starts_with(&normalized))
+                    || others.any(|other| Some(*other) == identity)
             })
             .map(|program| program.name.as_str())
     }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn identify_folders_under_other_names(
+    _process_id: u32,
+    _shown: Option<&Path>,
+) -> Vec<FileIdentity> {
+    Vec::new()
 }
 
 #[cfg(target_os = "macos")]

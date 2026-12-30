@@ -198,6 +198,8 @@ The list gives the reason for every item that is not ticked. Packages without a 
 
 Deepwash does not remove build output while a program works in its project, not even when you tick it yourself. Here the project is only the folder that the list shows above the item, not the whole repository. Small programs count too: from within a project, `deepwash purge . | less` finds `less` there. Leave the folder first, or close the program.
 
+**It sees only the programs of your own account.** The system does not tell where the others work. So a project that a web server or a container of Docker uses, and that nobody changed for 7 days, looks like any other quiet project: put it in the keep list, or untick it.
+
 ## Containers
 
 ```bash

@@ -53,6 +53,9 @@ impl Command {
 }
 
 #[derive(Debug, Default, Clone, Args)]
+#[command(
+    after_help = "The build output of a project in which a program works is left alone. Only programs of your own account are seen: a project used by a web server or by a container looks unused, so add it to the keep list."
+)]
 pub struct PurgeArgs {
     #[arg(
         help = "Folder to scan [default: 'purge_paths' of the config, or the project folders of your home]"
