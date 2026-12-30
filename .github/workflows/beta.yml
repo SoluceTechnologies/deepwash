@@ -207,7 +207,6 @@ jobs:
           else
             tar -czf "$FOLDER.tar.gz" "$FOLDER"
           fi
-          rm -r "$FOLDER"
       - name: Start the program of the archive on a made-up home
         run: |
           mkdir -p "$RUNNER_TEMP/unpacked" "$RUNNER_TEMP/home/own"
@@ -233,7 +232,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.FOLDER }}
-          path: dist/*
+          path: dist/${{ env.FOLDER }}.*
           if-no-files-found: error
           retention-days: 5
 
