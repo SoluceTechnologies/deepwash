@@ -1,10 +1,11 @@
 use std::collections::HashSet;
 use std::io;
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError, RwLock};
 
 use crate::platform::RunningPrograms;
 use crate::scan::locking::lock;
 
+static STARTS: RwLock<()> = RwLock::new(());
 static PROBES: Mutex<Probes> = Mutex::new(Probes {
     running: Vec::new(),
     ended_while_watched: Vec::new(),
@@ -28,9 +29,9 @@ pub(super) fn start_known<T>(
     start: impl FnOnce() -> io::Result<T>,
     read_id: impl FnOnce(&T) -> u32,
 ) -> io::Result<T> {
-    let mut probes = lock(&PROBES);
+    let _starting = STARTS.read().unwrap_or_else(PoisonError::into_inner);
     let started = start()?;
-    probes.running.push(read_id(&started));
+    lock(&PROBES).running.push(read_id(&started));
     Ok(started)
 }
 
@@ -51,6 +52,7 @@ impl Watch {
     }
 
     pub fn list_seen(&self) -> HashSet<u32> {
+        let _nothing_starts = STARTS.write().unwrap_or_else(PoisonError::into_inner);
         let probes = lock(&PROBES);
         let ended = probes.ended_while_watched.iter();
         probes.running.iter().chain(ended).copied().collect()

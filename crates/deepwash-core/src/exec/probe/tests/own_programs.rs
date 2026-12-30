@@ -1,5 +1,6 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -78,4 +79,44 @@ fn a_probe_that_ends_while_the_programs_are_read_is_still_known() {
     start_known(|| Ok(()), |()| LARGEST_PROCESS_ID).unwrap();
     forget(LARGEST_PROCESS_ID);
     assert!(watch.list_seen().contains(&LARGEST_PROCESS_ID));
+}
+
+#[test]
+fn programs_start_side_by_side() {
+    let (first_starts, first_has_started) = mpsc::channel();
+    let (second_ends, second_has_ended) = mpsc::channel();
+    thread::scope(|scope| {
+        scope.spawn(move || {
+            let start = || {
+                first_starts.send(()).unwrap();
+                second_has_ended.recv_timeout(LONG_ENOUGH).unwrap();
+                Ok(())
+            };
+            start_known(start, |()| LARGEST_PROCESS_ID - 1).unwrap();
+        });
+        first_has_started.recv().unwrap();
+        start_known(|| Ok(()), |()| LARGEST_PROCESS_ID - 2).unwrap();
+        second_ends.send(()).unwrap();
+    });
+    forget(LARGEST_PROCESS_ID - 1);
+    forget(LARGEST_PROCESS_ID - 2);
+}
+
+#[test]
+fn a_probe_that_starts_while_the_programs_are_read_is_waited_for() {
+    let (starts, has_started) = mpsc::channel();
+    let watch = Watch::start();
+    thread::scope(|scope| {
+        scope.spawn(move || {
+            let start = || {
+                starts.send(()).unwrap();
+                thread::sleep(Duration::from_millis(100));
+                Ok(())
+            };
+            start_known(start, |()| LARGEST_PROCESS_ID - 3).unwrap();
+        });
+        has_started.recv().unwrap();
+        assert!(watch.list_seen().contains(&(LARGEST_PROCESS_ID - 3)));
+    });
+    forget(LARGEST_PROCESS_ID - 3);
 }
