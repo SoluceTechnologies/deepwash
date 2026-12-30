@@ -6,6 +6,7 @@ use super::open_project::{Activity, OpenProject, ProjectEnd};
 use super::pending_item::PendingItem;
 use super::place::Place;
 use super::rule::Rule;
+use super::version_control::WorkingCopy;
 use super::workspace::Workspace;
 use crate::model::Risk;
 use crate::platform::{DirEntryMeta, Meta};
@@ -18,7 +19,7 @@ pub struct Candidate {
     pub meta: Meta,
     pub workspace: Option<Arc<Workspace>>,
     pub lacks_lock_file: bool,
-    pub other_system: Option<&'static str>,
+    pub working_copy: Option<WorkingCopy>,
     project_end: Option<Arc<ProjectEnd>>,
 }
 
@@ -39,7 +40,7 @@ impl Candidate {
             meta,
             workspace: None,
             lacks_lock_file: false,
-            other_system: place.other_system,
+            working_copy: place.working_copy.clone(),
             project_end: place.open_project.as_deref().map(OpenProject::watch_end),
         };
         if !rule.lock_files.is_empty() {

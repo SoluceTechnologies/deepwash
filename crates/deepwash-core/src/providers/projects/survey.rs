@@ -44,7 +44,7 @@ impl<'a> Survey<'a> {
             place.open_project = None;
         }
         if let Some(cache) = &place.destination.cache {
-            if holds_work(listing) {
+            if holds_work(folder, listing) {
                 cache.keep();
             }
             place.is_only_checked |= cache.is_only_checked(folder);
@@ -118,7 +118,7 @@ impl<'a> Survey<'a> {
 
     fn may_be_a_cache(&self, folder: &Path, listing: &[DirEntryMeta]) -> bool {
         let mut starts = self.roots.iter().map(PathBuf::as_path).chain([self.home]);
-        !holds_work(listing)
+        !holds_work(folder, listing)
             && is_tagged_cache(folder, listing)
             && !starts.any(|start| start.starts_with(folder))
     }

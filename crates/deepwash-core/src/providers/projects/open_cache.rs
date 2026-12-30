@@ -7,7 +7,7 @@ use super::candidate::Candidate;
 use super::objection::Objection;
 use super::place::Destination;
 use super::project_files::is_project;
-use super::version_control::{find_other_system, is_repository};
+use super::version_control::{find_working_copy, is_repository};
 use crate::model::CancelToken;
 use crate::platform::{DirEntryMeta, Kind};
 use crate::scan::locking::lock;
@@ -75,10 +75,10 @@ impl Drop for OpenCache {
     }
 }
 
-pub fn holds_work(listing: &[DirEntryMeta]) -> bool {
+pub fn holds_work(folder: &Path, listing: &[DirEntryMeta]) -> bool {
     is_project(listing)
         || is_repository(listing)
-        || find_other_system(listing).is_some()
+        || find_working_copy(folder, listing).is_some()
         || is_bare_repository(listing)
 }
 
@@ -91,8 +91,8 @@ pub fn refuse_work_at_any_depth(
     let discovery = walker.discover(
         vec![(folder.to_path_buf(), ())],
         cancel,
-        &|_, listing, ()| {
-            if holds_work(listing) {
+        &|folder, listing, ()| {
+            if holds_work(folder, listing) {
                 has_found_work.store(true, Ordering::Relaxed);
             }
             let subfolders = listing.iter().filter(|entry| entry.meta.kind == Kind::Dir);

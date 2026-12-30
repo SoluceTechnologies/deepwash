@@ -9,7 +9,9 @@ use super::folder_listing::list_folder;
 use super::open_cache::OpenCache;
 use super::open_project::OpenProject;
 use super::project_files::{PYTHON_LOCKS, is_project};
-use super::version_control::{find_other_system, find_other_system_above, is_repository};
+use super::version_control::{
+    WorkingCopy, find_working_copy, find_working_copy_above, is_repository,
+};
 use super::workspace::Workspace;
 use crate::exec::find_repository;
 use crate::platform::DirEntryMeta;
@@ -27,7 +29,7 @@ pub struct Place {
     pub project: Option<Arc<Path>>,
     pub open_project: Option<Arc<OpenProject>>,
     pub workspace: Option<Arc<Workspace>>,
-    pub other_system: Option<&'static str>,
+    pub working_copy: Option<WorkingCopy>,
     pub destination: Destination,
     pub is_only_checked: bool,
 }
@@ -50,7 +52,7 @@ impl Place {
             project: None,
             open_project: repository.as_deref().map(OpenRepository::share_project),
             workspace: None,
-            other_system: find_other_system_above(root),
+            working_copy: find_working_copy_above(root),
             destination: Destination {
                 repository,
                 cache: None,
@@ -85,7 +87,7 @@ impl Place {
             destination.repository = Some(repository);
             place.project = None;
             place.workspace = None;
-            place.other_system = None;
+            place.working_copy = None;
         }
         if place.project.is_none() && is_project(listing) {
             place.project = Some(folder.into());
@@ -94,7 +96,7 @@ impl Place {
         if place.open_project.is_none() && may_have_output {
             place.open_project = Some(OpenProject::start(folder));
         }
-        place.other_system = find_other_system(listing).or(place.other_system);
+        place.working_copy = find_working_copy(folder, listing).or(place.working_copy);
         place.workspace = Workspace::find_at(folder, listing).or(place.workspace);
         place
     }

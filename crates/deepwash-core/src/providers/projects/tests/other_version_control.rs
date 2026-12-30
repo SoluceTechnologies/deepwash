@@ -2,15 +2,24 @@ use std::fs;
 
 use super::fixtures::{CACHE_TAG, Workshop};
 use crate::model::Risk;
+use crate::platform::resolve_path;
+use crate::sanitize::escape_text;
 
-const MARKS: [(&str, &str); 7] = [
+const MARKS: [(&str, &str); 14] = [
     (".svn/entries", "Subversion"),
     (".hg/requires", "Mercurial"),
     (".jj/repo", "Jujutsu"),
     (".bzr/format", "Bazaar"),
     ("_darcs/format", "Darcs"),
     ("CVS/Root", "CVS"),
+    ("CVS/Entries", "CVS"),
     (".fslckout", "Fossil"),
+    ("_FOSSIL_", "Fossil"),
+    (".sl/requires", "Sapling"),
+    ("$tf/localversion.tf1", "Team Foundation"),
+    (".plastic/plastic.workspace", "Plastic SCM"),
+    (".p4config.txt", "Perforce"),
+    (".p4config", "Perforce"),
 ];
 
 fn write_dotnet_project(workshop: &Workshop, place: &str) {
@@ -35,6 +44,14 @@ fn output_of_a_project_kept_in_another_system_than_git_is_data() {
             write_dotnet_project(&workshop, "app/part");
             workshop.write(&format!("{top}/{mark}"));
             assert_data_because_of(&workshop, "app/part/bin", system);
+            let found = workshop.scan();
+            let reason = found.list_reasons(&workshop, "app/part/bin")[0];
+            let folder = resolve_path(&workshop.path(top)).unwrap();
+            let folder = escape_text(folder.as_os_str());
+            assert!(
+                reason.starts_with(&format!("'{folder}' is kept")),
+                "{reason}"
+            );
         }
     }
 }
@@ -103,4 +120,17 @@ fn a_tagged_folder_with_a_working_copy_inside_is_no_cache() {
     assert!(workshop.scan().is_offered(&workshop, "tagged"));
     workshop.write("tagged/deep/.hg/requires");
     assert!(workshop.scan().items.is_empty());
+}
+
+#[test]
+fn a_folder_named_cvs_without_its_files_is_an_ordinary_one() {
+    let workshop = Workshop::new();
+    write_dotnet_project(&workshop, "app");
+    for ordinary in ["CVS/me.pdf", "app/CVS/letter.pdf"] {
+        workshop.write(ordinary);
+    }
+    for roots in [workshop.path(""), workshop.path("app")] {
+        let found = workshop.scan_roots(std::slice::from_ref(&roots));
+        assert!(found.is_ticked(&workshop, "app/bin"), "{roots:?}");
+    }
 }

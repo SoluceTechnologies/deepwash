@@ -6,6 +6,7 @@ use super::candidate::Candidate;
 use super::contents::{Contents, Installation};
 use super::git::GitAnswer;
 use super::open_project::Activity;
+use super::version_control::WorkingCopy;
 use crate::model::{Risk, Size, Weight};
 use crate::platform::RunningPrograms;
 use crate::sanitize::escape_text;
@@ -47,9 +48,11 @@ pub enum Doubt {
     #[error("a part of its project could not be read, so it may have changed lately")]
     ProjectPartlyUnread,
     #[error(
-        "the project is kept with {0}, and Deepwash cannot ask it which files belong to the project, so this may hold the only copy"
+        "'{}' is kept with {}, and Deepwash cannot ask it which files belong to the project, so this may hold the only copy",
+        escape_text(.0.folder.as_os_str()),
+        .0.system
     )]
-    OtherVersionControl(&'static str),
+    OtherVersionControl(WorkingCopy),
     #[error("it holds a {0} repository, where some work may not be saved elsewhere")]
     RepositoryInside(&'static str),
     #[error("it holds '{}', which the tools for Python environments do not make, so it may exist nowhere else", escape_text(.0))]
@@ -109,7 +112,12 @@ pub fn list_known_doubts(candidate: &Candidate, answer: &GitAnswer) -> Vec<Doubt
     if candidate.lacks_lock_file {
         doubts.push(Doubt::NoLockFile);
     }
-    doubts.extend(candidate.other_system.map(Doubt::OtherVersionControl));
+    doubts.extend(
+        candidate
+            .working_copy
+            .clone()
+            .map(Doubt::OtherVersionControl),
+    );
     match answer {
         GitAnswer::NoRepository if candidate.rule.must_be_ignored => {
             doubts.push(Doubt::NoRepository);
