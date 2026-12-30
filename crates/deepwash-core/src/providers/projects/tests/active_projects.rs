@@ -15,6 +15,12 @@ fn change(workshop: &Workshop, place: &str) {
     set_age(&workshop.write(place), 1);
 }
 
+fn write_file_of_next_year(workshop: &Workshop, place: &str) {
+    let next_year = SystemTime::now() + Duration::from_secs(365 * 86_400);
+    let file = File::options().write(true).open(workshop.write(place));
+    file.unwrap().set_modified(next_year).unwrap();
+}
+
 fn assert_only_active(workshop: &Workshop, found: &Found, place: &str) {
     assert!(found.is_offered(workshop, place), "{place}");
     assert!(!found.is_ticked(workshop, place), "{place}");
@@ -131,11 +137,18 @@ fn an_environment_with_only_a_lock_file_beside_it_has_a_project_too() {
 fn a_project_file_dated_in_the_future_counts_as_a_change() {
     let workshop = Workshop::new();
     create_rust_project(&workshop, "app");
-    let file = workshop.write("app/src/clock.rs");
-    let next_year = SystemTime::now() + Duration::from_secs(365 * 86_400);
-    let file = File::options().write(true).open(file).unwrap();
-    file.set_modified(next_year).unwrap();
+    write_file_of_next_year(&workshop, "app/src/clock.rs");
     assert_only_active(&workshop, &workshop.scan(), "app/target");
+}
+
+#[test]
+fn a_change_that_is_found_last_still_counts() {
+    let workshop = Workshop::new();
+    create_rust_project(&workshop, "app");
+    change(&workshop, &format!("app/{}main.rs", "d/".repeat(60)));
+    for _ in 0..10 {
+        assert_only_active(&workshop, &workshop.scan(), "app/target");
+    }
 }
 
 #[test]
@@ -143,6 +156,7 @@ fn zero_recent_days_turn_the_question_off() {
     let workshop = Workshop::new();
     create_rust_project(&workshop, "app");
     change(&workshop, "app/src/deep/inside/main.rs");
+    write_file_of_next_year(&workshop, "app/src/clock.rs");
     let mut projects = workshop.projects(&[workshop.path("")], &[]);
     projects.config.recent_days = 0;
     assert!(collect(&projects).is_ticked(&workshop, "app/target"));
@@ -170,26 +184,39 @@ fn a_project_with_a_folder_that_cannot_be_read_is_unticked() {
     use std::os::unix::fs::PermissionsExt;
 
     let workshop = Workshop::new();
-    for project in ["closed", "closed/member", "open"] {
+    let closed = ["closed", "without-details"];
+    for project in closed.iter().chain(&["closed/member", "open"]) {
         create_rust_project(&workshop, project);
+        workshop.write(&format!("{project}/private/file"));
     }
-    workshop.write("closed/private/file");
-    let private = workshop.path("closed/private");
-    set_permissions(&private, Permissions::from_mode(0o000)).unwrap();
-    let is_denied = read_dir(&private).is_err();
+    let private = closed.map(|project| workshop.path(&format!("{project}/private")));
+    let lists_names_only = if cfg!(target_os = "macos") {
+        0o000
+    } else {
+        0o444
+    };
+    for (folder, mode) in private.iter().zip([0o000, lists_names_only]) {
+        set_permissions(folder, Permissions::from_mode(mode)).unwrap();
+    }
+    let is_denied = read_dir(&private[0]).is_err();
     let found = workshop.scan();
-    set_permissions(&private, Permissions::from_mode(0o755)).unwrap();
+    for folder in &private {
+        set_permissions(folder, Permissions::from_mode(0o755)).unwrap();
+    }
     if !is_denied {
         let must_run = std::env::var_os("DEEPWASH_TEST_RUN_ALL").is_some();
         assert!(!must_run, "root reads every folder");
         eprintln!("NOT RUN: root reads every folder");
         return;
     }
-    assert!(!found.is_ticked(&workshop, "closed/target"));
-    let reasons = found.list_reasons(&workshop, "closed/target");
-    assert_eq!(reasons.len(), 1, "{reasons:?}");
-    let expected = "a part of its project could not be read";
-    assert!(reasons[0].contains(expected), "{reasons:?}");
+    for project in closed {
+        let target = format!("{project}/target");
+        assert!(!found.is_ticked(&workshop, &target), "{target}");
+        let reasons = found.list_reasons(&workshop, &target);
+        assert_eq!(reasons.len(), 1, "{reasons:?}");
+        let expected = "a part of its project could not be read";
+        assert!(reasons[0].contains(expected), "{reasons:?}");
+    }
     for place in ["closed/member/target", "open/target"] {
         assert!(found.is_ticked(&workshop, place), "{place}");
     }
