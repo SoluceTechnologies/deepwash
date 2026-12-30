@@ -3,10 +3,13 @@ use std::fs;
 use super::sources::{find_repository, list_shipped_sources};
 
 const NAMES_THAT_DESTROY_CONTENTS: [&str; 2] = ["write", "copy"];
-const WORDS_THAT_DESTROY_CONTENTS: [&str; 11] = [
+const WORDS_THAT_DESTROY_CONTENTS: [&str; 14] = [
     "fs::write",
     "fs::copy",
     "fs::*",
+    "fs as",
+    "fs::{self as",
+    "File as",
     "File::create",
     ".truncate(true)",
     "OFlags::TRUNC",
@@ -48,6 +51,10 @@ fn a_call_that_destroys_contents_is_found_and_a_harmless_one_is_not() {
         "use std::fs::{copy, File};",
         "use std::{\n    fs::{\n        self,\n        write as put,\n    },\n    io,\n};",
         "use std::fs::*;",
+        "use std::fs as files;",
+        "use std::{fs as files, io};",
+        "use std::fs::{self as files, File};",
+        "use std::fs::{File as Handle, OpenOptions};",
         "let file = File::create(path)?;",
         "options.write(true).truncate(true).open(path)",
         ".custom_flags(FILE_FLAG_DELETE_ON_CLOSE.0)",

@@ -5,6 +5,7 @@ use toml_edit::{DocumentMut, Item, TableLike};
 
 use super::sources::{find_repository, list_files};
 
+const FLAGS_THAT_WEAKEN_EVERY_LEVEL: [&str; 2] = ["--cap-lints", "--force-warn"];
 const SEPARATORS_OF_FLAGS: &str = "\"'=,[]";
 
 fn find_objection(path: &Path, text: &str) -> Option<String> {
@@ -47,7 +48,7 @@ fn find_a_lifting_flag(text: &str) -> Option<String> {
         let value = value.map(|value| if value.is_empty() { next } else { value });
         let lifts_the_ban =
             |value: &str| value.starts_with("warnings") || value.starts_with("clippy");
-        *word == &"--cap-lints" || value.is_some_and(lifts_the_ban)
+        FLAGS_THAT_WEAKEN_EVERY_LEVEL.contains(word) || value.is_some_and(lifts_the_ban)
     })?;
     Some(format!("'{word}' lifts the lints that keep the ban"))
 }
@@ -171,6 +172,8 @@ fn every_spelling_that_allows_a_lint_is_refused_and_other_flags_are_not() {
         "run: cargo clippy -- --allow  clippy::all",
         "run: cargo clippy -- -A warnings",
         "RUSTFLAGS: --cap-lints=allow",
+        "RUSTFLAGS: --force-warn=clippy::disallowed_methods",
+        "run: cargo clippy -- --force-warn clippy::all",
         "clippy_conf_dir: elsewhere",
     ] {
         assert!(find(workflow, text).is_some(), "{text}");
