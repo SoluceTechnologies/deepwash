@@ -1,11 +1,13 @@
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
 
 use super::candidate::Candidate;
-use super::place::REPOSITORY_MARK;
+use super::first_name::FirstName;
 use super::unnamed_packages::UnnamedPackages;
+use super::version_control::name_system_with_history;
 use crate::model::CancelToken;
 use crate::platform::{Kind, metadata};
 use crate::scan::{Measured, Sight, Walker};
@@ -14,10 +16,11 @@ const PACKAGE_STORES: [&str; 3] = [".pnpm", ".store", ".bun"];
 
 pub struct Contents {
     pub measured: Measured,
-    pub holds_repository: bool,
+    pub repository_inside: Option<&'static str>,
     pub installation: Installation,
     pub unnamed_package: Option<OsString>,
     pub set_aside_by_pnpm: Option<OsString>,
+    pub not_made_by_its_tools: Option<OsString>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +33,8 @@ pub enum Installation {
 
 pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToken) -> Contents {
     let installed_at = find_installation_time(candidate);
-    let holds_repository = AtomicBool::new(false);
+    let repository_inside = OnceLock::new();
+    let not_made_by_its_tools = FirstName::default();
     let changed_since_installation = AtomicBool::new(false);
     let unnamed_packages = UnnamedPackages::search_in(candidate);
     let mut measured = walker.inspect(
@@ -41,8 +45,11 @@ pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToke
             let Sight::Entry(entry) = sight else {
                 return;
             };
-            if entry.name == REPOSITORY_MARK {
-                holds_repository.store(true, Ordering::Relaxed);
+            if let Some(system) = name_system_with_history(&entry.name) {
+                let _ = repository_inside.set(system);
+            }
+            if folder == candidate.path && !is_made_by_its_tools(candidate, &entry.name) {
+                not_made_by_its_tools.keep_if_first(entry.name.clone());
             }
             unnamed_packages.look_at(folder, entry);
             let is_newer = entry.meta.kind == Kind::File
@@ -64,11 +71,17 @@ pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToke
     };
     Contents {
         measured,
-        holds_repository: holds_repository.into_inner(),
+        repository_inside: repository_inside.into_inner(),
         installation,
         unnamed_package: unnamed_packages.take_unnamed(),
         set_aside_by_pnpm: unnamed_packages.take_set_aside(),
+        not_made_by_its_tools: not_made_by_its_tools.take(),
     }
+}
+
+fn is_made_by_its_tools(candidate: &Candidate, name: &OsStr) -> bool {
+    let known = candidate.rule.made_by_its_tools;
+    known.is_empty() || is_kept_by_tools(name) || known.iter().any(|known| name == *known)
 }
 
 fn find_installation_time(candidate: &Candidate) -> Option<SystemTime> {

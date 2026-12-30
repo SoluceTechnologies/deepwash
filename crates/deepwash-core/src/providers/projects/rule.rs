@@ -3,9 +3,9 @@ use std::io::Read;
 use std::path::Path;
 
 use super::file_names::{FileName, holds_any, holds_each, holds_file};
-use super::place::REPOSITORY_MARK;
 use super::project_files::is_project;
 use super::rule_table::{EXTRA_NAME, RULES};
+use super::version_control::REPOSITORY_MARK;
 use crate::model::Risk;
 use crate::platform::{DirEntryMeta, Kind, metadata};
 
@@ -32,6 +32,7 @@ pub struct Rule {
     pub caution: Option<&'static str>,
     pub lock_files: &'static [FileName],
     pub install_records: &'static [&'static str],
+    pub made_by_its_tools: &'static [&'static str],
 }
 
 pub struct Surroundings<'a> {

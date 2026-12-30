@@ -186,7 +186,9 @@ Some folders look like build output but may hold work that is saved nowhere. The
 
 - a folder that Git neither tracks nor ignores;
 - `dist`, `build`, `coverage` or a name of yours, in a project without a Git repository. In a repository, they are offered only when Git ignores them;
-- a folder with a Git repository deeper inside;
+- a folder with a repository deeper inside;
+- the build output of a project kept with Subversion, Mercurial or another system than Git, because Deepwash asks only Git which files belong to a project;
+- a Python environment that holds something of yours, such as `venv/src` or `venv/main.py`;
 - packages that you changed after the installation, or that it did not install;
 - a folder of which a part cannot be read. This one is not removed at all.
 

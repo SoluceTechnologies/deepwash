@@ -46,8 +46,14 @@ pub enum Doubt {
     },
     #[error("a part of its project could not be read, so it may have changed lately")]
     ProjectPartlyUnread,
-    #[error("it holds a Git repository, where some work may not be saved elsewhere")]
-    RepositoryInside,
+    #[error(
+        "the project is kept with {0}, and Deepwash cannot ask it which files belong to the project, so this may hold the only copy"
+    )]
+    OtherVersionControl(&'static str),
+    #[error("it holds a {0} repository, where some work may not be saved elsewhere")]
+    RepositoryInside(&'static str),
+    #[error("it holds '{}', which the tools for Python environments do not make, so it may exist nowhere else", escape_text(.0))]
+    NotMadeByItsTools(OsString),
     #[error("it has no install record, so changes made to its packages cannot be noticed")]
     NoInstallRecord,
     #[error("files changed after the last install, and installing again would not restore them")]
@@ -65,7 +71,9 @@ impl Doubt {
             | Self::NotIgnored
             | Self::GitSilent(_)
             | Self::PartlyUnreadable
-            | Self::RepositoryInside
+            | Self::OtherVersionControl(_)
+            | Self::RepositoryInside(_)
+            | Self::NotMadeByItsTools(_)
             | Self::ChangedSinceInstall
             | Self::UnnamedPackage(_)
             | Self::SetAsideByPnpm(_) => true,
@@ -98,6 +106,7 @@ pub fn list_known_doubts(candidate: &Candidate, answer: &GitAnswer) -> Vec<Doubt
     if candidate.lacks_lock_file {
         doubts.push(Doubt::NoLockFile);
     }
+    doubts.extend(candidate.other_system.map(Doubt::OtherVersionControl));
     match answer {
         GitAnswer::NoRepository if candidate.rule.must_be_ignored => {
             doubts.push(Doubt::NoRepository);
@@ -168,13 +177,18 @@ pub fn list_doubts_from_contents(
         .set_aside_by_pnpm
         .clone()
         .map(Doubt::SetAsideByPnpm);
+    let not_made = contents
+        .not_made_by_its_tools
+        .clone()
+        .map(Doubt::NotMadeByItsTools);
     is_partial
         .then_some(Doubt::PartlyUnreadable)
         .into_iter()
         .chain(from_age)
-        .chain(contents.holds_repository.then_some(Doubt::RepositoryInside))
+        .chain(contents.repository_inside.map(Doubt::RepositoryInside))
         .chain(from_installation)
         .chain(from_names)
         .chain(set_aside)
+        .chain(not_made)
         .collect()
 }

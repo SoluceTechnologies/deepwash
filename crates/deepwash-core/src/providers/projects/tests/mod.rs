@@ -1,6 +1,7 @@
 mod active_projects;
 mod child_process;
 mod doubts;
+mod environments;
 mod fixtures;
 mod git;
 mod git_answers;
@@ -13,6 +14,7 @@ mod markers;
 mod node_packages;
 mod not_ignored;
 mod open_projects;
+mod other_version_control;
 mod programs;
 mod records;
 mod roots;

@@ -1,0 +1,77 @@
+use super::fixtures::Workshop;
+use crate::model::Risk;
+
+const MADE_BY_TOOLS: [&str; 16] = [
+    "bin/python",
+    "Scripts/python.exe",
+    "include/python3.13/greenlet.h",
+    "Include/site/greenlet.h",
+    "lib/python3.13/site-packages/left.py",
+    "Lib/site-packages/left.py",
+    "lib64/python3.13/site-packages/left.py",
+    "lib_pypy/left.py",
+    "lib-python/left.py",
+    "site-packages/left.py",
+    "Library/bin/mkl.dll",
+    "share/man/man1/tool.1",
+    "etc/jupyter/settings.json",
+    "man/man1/tool.1",
+    "pip-selfcheck.json",
+    "CACHEDIR.TAG",
+];
+
+fn create_environment(name: &str) -> Workshop {
+    let workshop = Workshop::new();
+    workshop.write("app/pyproject.toml");
+    workshop.write("app/poetry.lock");
+    workshop.write(&format!("app/{name}/pyvenv.cfg"));
+    workshop.write(&format!("app/{name}/.gitignore"));
+    workshop.write(&format!("app/{name}/.lock"));
+    for file in MADE_BY_TOOLS {
+        workshop.write(&format!("app/{name}/{file}"));
+    }
+    workshop
+}
+
+#[test]
+fn what_the_tools_make_in_an_environment_raises_no_doubt() {
+    for name in ["venv", ".venv"] {
+        let workshop = create_environment(name);
+        let place = format!("app/{name}");
+        let found = workshop.scan();
+        let reasons = found.list_reasons(&workshop, &place);
+        assert!(found.is_ticked(&workshop, &place), "{reasons:?}");
+    }
+}
+
+#[test]
+fn work_put_into_an_environment_makes_it_data() {
+    for (file, name) in [
+        ("src/mine/main.py", "src"),
+        ("main.py", "main.py"),
+        ("notes/day.md", "notes"),
+    ] {
+        let workshop = create_environment("venv");
+        let before = workshop.scan();
+        let ticked = before.get(&workshop, "app/venv");
+        workshop.ask_guard(ticked).unwrap();
+        workshop.write(&format!("app/venv/{file}"));
+        let expected = format!("it holds '{name}'");
+        let refusal = workshop.ask_guard(ticked).unwrap_err();
+        assert!(refusal.contains(&expected), "{refusal}");
+        let found = workshop.scan();
+        let item = found.get(&workshop, "app/venv");
+        assert_eq!(item.risk, Risk::Data);
+        assert!(!item.preselected);
+        let reasons = found.list_reasons(&workshop, "app/venv");
+        assert!(reasons[0].contains(&expected), "{reasons:?}");
+        workshop.ask_guard(item).unwrap();
+    }
+}
+
+#[test]
+fn a_name_deeper_in_an_environment_says_nothing() {
+    let workshop = create_environment("venv");
+    workshop.write("app/venv/lib/python3.13/site-packages/tool/src/main.py");
+    assert!(workshop.scan().is_ticked(&workshop, "app/venv"));
+}

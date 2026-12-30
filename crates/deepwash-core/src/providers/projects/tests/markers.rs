@@ -83,7 +83,7 @@ const CASES: &[Case] = &[
 ];
 
 fn build_case(workshop: &Workshop, case: &Case, project: &str) {
-    workshop.write(&format!("{project}/{}/output", case.folder));
+    workshop.write(&format!("{project}/{}/lib/output", case.folder));
     if case.needs_git {
         workshop.start_repository(project, &format!("{}/\n", case.folder));
     }

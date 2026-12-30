@@ -13,6 +13,26 @@ use crate::model::Risk;
 const DOWNLOADED_SOURCES: &str =
     "its packages have to be downloaded again, and changes made to them would be lost";
 
+const MADE_IN_AN_ENVIRONMENT: &[&str] = &[
+    "bin",
+    "Scripts",
+    "include",
+    "Include",
+    "lib",
+    "Lib",
+    "lib64",
+    "lib_pypy",
+    "lib-python",
+    "site-packages",
+    "Library",
+    "share",
+    "etc",
+    "man",
+    "pyvenv.cfg",
+    "pip-selfcheck.json",
+    "CACHEDIR.TAG",
+];
+
 const REBUILT: Rule = Rule {
     folders: &[],
     kind: "build output",
@@ -22,6 +42,7 @@ const REBUILT: Rule = Rule {
     caution: None,
     lock_files: &[],
     install_records: &[],
+    made_by_its_tools: &[],
 };
 
 pub static RULES: &[Rule] = &[
@@ -60,6 +81,7 @@ pub static RULES: &[Rule] = &[
         kind: "Python environment",
         marker: FileInside("pyvenv.cfg"),
         lock_files: PYTHON_LOCKS,
+        made_by_its_tools: MADE_IN_AN_ENVIRONMENT,
         ..REBUILT
     },
     Rule {

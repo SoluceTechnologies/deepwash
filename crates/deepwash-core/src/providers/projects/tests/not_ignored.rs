@@ -58,7 +58,7 @@ fn a_folder_that_ignores_all_it_holds_counts_as_ignored() {
     ] {
         workshop.write_text(&format!("app/{folder}/.gitignore"), text);
         workshop.write_text(&format!("app/{folder}/CACHEDIR.TAG"), CACHE_TAG);
-        workshop.write(&format!("app/{folder}/deep/output"));
+        workshop.write(&format!("app/{folder}/lib/output"));
     }
     workshop.write("app/.venv/pyvenv.cfg");
     workshop.write("app/venv/pyvenv.cfg");

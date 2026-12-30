@@ -2,6 +2,7 @@ mod candidate;
 mod contents;
 mod doubt;
 mod file_names;
+mod first_name;
 mod folder_listing;
 mod git;
 mod git_ignored;
@@ -25,6 +26,7 @@ mod rule;
 mod rule_table;
 mod survey;
 mod unnamed_packages;
+mod version_control;
 mod workspace;
 
 pub use guard::ProjectGuard;

@@ -1,12 +1,11 @@
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
-use std::sync::Mutex;
 
 use super::candidate::Candidate;
 use super::contents::is_kept_by_tools;
+use super::first_name::FirstName;
 use super::workspace::Workspace;
 use crate::platform::{DirEntryMeta, Kind};
-use crate::scan::locking::lock;
 
 const SCOPE_MARK: &[u8] = b"@";
 const SET_ASIDE_BY_PNPM: &str = ".ignored";
@@ -79,22 +78,6 @@ impl<'a> UnnamedPackages<'a> {
             package.push(&entry.name);
             package
         })
-    }
-}
-
-#[derive(Default)]
-struct FirstName(Mutex<Option<OsString>>);
-
-impl FirstName {
-    fn keep_if_first(&self, name: OsString) {
-        let mut first = lock(&self.0);
-        if first.as_ref().is_none_or(|first| name < *first) {
-            *first = Some(name);
-        }
-    }
-
-    fn take(&self) -> Option<OsString> {
-        lock(&self.0).take()
     }
 }
 

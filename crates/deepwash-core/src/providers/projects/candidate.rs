@@ -18,6 +18,7 @@ pub struct Candidate {
     pub meta: Meta,
     pub workspace: Option<Arc<Workspace>>,
     pub lacks_lock_file: bool,
+    pub other_system: Option<&'static str>,
     project_end: Option<Arc<ProjectEnd>>,
 }
 
@@ -38,6 +39,7 @@ impl Candidate {
             meta,
             workspace: None,
             lacks_lock_file: false,
+            other_system: place.other_system,
             project_end: place.open_project.as_deref().map(OpenProject::watch_end),
         };
         if !rule.lock_files.is_empty() {

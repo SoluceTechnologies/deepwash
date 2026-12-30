@@ -5,8 +5,9 @@ use std::sync::{Arc, Mutex};
 
 use super::candidate::Candidate;
 use super::objection::Objection;
-use super::place::{Destination, is_repository};
+use super::place::Destination;
 use super::project_files::is_project;
+use super::version_control::{find_other_system, is_repository};
 use crate::model::CancelToken;
 use crate::platform::{DirEntryMeta, Kind};
 use crate::scan::locking::lock;
@@ -75,7 +76,10 @@ impl Drop for OpenCache {
 }
 
 pub fn holds_work(listing: &[DirEntryMeta]) -> bool {
-    is_project(listing) || is_repository(listing) || is_bare_repository(listing)
+    is_project(listing)
+        || is_repository(listing)
+        || find_other_system(listing).is_some()
+        || is_bare_repository(listing)
 }
 
 pub fn refuse_work_at_any_depth(
