@@ -18,21 +18,21 @@ It shows what it found, how much space each item takes and when it was last used
 
 Deepwash deletes files, and **what it removes is gone for good: it does not use the Trash**. These rules hold everywhere:
 
-- Nothing is removed before it was listed. The interface asks for a review and a confirmation, and the text commands only list until you add `--apply`.
-- Build output is offered only when the files of its project prove what it is. A folder that holds files tracked by Git, or a repository, is refused.
-- A project folder that changed in the last 7 days, or that Git does not ignore inside a repository, is listed but not ticked. A project in which a program runs is left alone.
-- System folders, SSH and GPG keys, cloud credentials, browser profiles, password stores and the storage of container engines are refused, whatever you ask.
-- It does not follow links, and does not enter another disk or a mounted folder.
+- Nothing is removed until you ask for it. The interface shows a review and asks for a confirmation. The text commands only list, until you add `--apply`: then they show the list and ask in a terminal. In a script, `--apply` is your agreement.
+- A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or a repository, is refused.
+- Build output is ticked only when nothing changed for 7 days, neither inside it nor in the rest of its project. What you work on is listed and stays, and so does what Git does not ignore. A project in which a program runs is left alone.
+- System folders, SSH, GPG and AWS keys, password stores, the profiles of the usual browsers and the storage of container engines are refused, whatever you ask.
+- Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder.
 - Running containers, named images and volumes are never ticked for you. The one command that takes them all asks you to type the name of the engine.
-- Each item is checked again right before it goes. If it changed since you saw it, it stays, and Deepwash says why.
-- When something cannot be read or is not certain, it stays.
+- Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. **A folder that you ticked yourself goes with all that it holds at that moment**, also files written after you saw the list.
+- What cannot be read stays. What is not certain is never ticked for you.
 - It sends nothing anywhere. It uses the network only for a container engine that you name yourself.
 
 A ticked item can still be something that you wanted to keep, such as the packages of a project that you use without a network. Read the list before you confirm.
 
 ## Install
 
-### The beta
+### Archives
 
 Take the archive of your system from the [releases page](https://github.com/SoluceTechnologies/deepwash/releases). There is one for Linux, macOS and Windows, each for `x86_64` (Intel, AMD) and `arm64` (Apple silicon, ARM).
 
@@ -79,6 +79,8 @@ Expand-Archive "$name.zip" -DestinationPath .
 ```
 
 Move `deepwash.exe` to a folder of your `PATH`.
+
+Each archive also holds the licence, the licences of the libraries that the program contains (`THIRD-PARTY-LICENCES.txt` and `RUST-LICENCES.html`), this page and the completion scripts.
 
 To check that an archive was really built by this repository, use the [GitHub program](https://cli.github.com): `gh attestation verify "$name.tar.gz" --repo SoluceTechnologies/deepwash`.
 
@@ -140,7 +142,7 @@ deepwash purge --no-tui
 
 During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
 
-An item marked `costly` can be made again, but with a large download or maybe not in the same version. One marked `data` may exist nowhere else: `a` never ticks it, and removing it asks for the key `y`.
+An item marked `costly` can be downloaded or built again, but it is large or may come back in another version. For a stopped container it means more: the files written inside it are lost. One marked `data` may exist nowhere else: `a` never ticks it, and removing it asks for the key `y`.
 
 ## Projects
 
@@ -162,11 +164,15 @@ Without a path, `purge` searches the folders of your home that hold projects, su
 | Swift and Xcode | `.build`, `DerivedData`, `Pods` |
 | Terraform, Terragrunt | `.terraform`, `.terragrunt-cache` |
 | Elixir, Erlang, OCaml, Haskell | `_build`, `deps`, `.stack-work`, `dist-newstyle` |
-| Any project | `dist`, `build`, `coverage`, only when Git ignores them, and folders with a valid `CACHEDIR.TAG` |
+| Any project | `dist`, `build`, `coverage`, and folders with a valid `CACHEDIR.TAG` |
 
-A name alone is never enough: `target` counts only beside a `Cargo.toml` or a `pom.xml`, for example. To add names of your own, use `--name`. They too must be ignored by Git.
+A name alone is never enough: `target` counts only beside a `Cargo.toml` or a `pom.xml`, for example. To add names of your own, use `--name`.
 
-An item is ticked when it can be rebuilt at little cost and was not touched for 7 days. The list gives the reason for every other one. Packages without a lock file, or that were changed by hand after they were installed, stay unticked. Deepwash asks `git` about each project that is in a repository. Without that program, these projects are listed but cannot be removed.
+The names `dist`, `build`, `coverage` and your own say little. In a Git repository, such a folder is offered only when Git ignores it. Outside a repository nothing confirms what it is, so it is listed, never ticked for you, and marked `data`: look inside first.
+
+An item is ticked when it can be rebuilt at little cost and when nobody touched the project for 7 days: no file changed inside the folder, nor in the rest of the project. So the old output of a project that you left is ticked, and the one of a project that you use is only listed. The age in the list is the one of the newest file inside the folder, not of the project: the packages of a project that you opened this morning can show 90 days.
+
+The list gives the reason for every item that is not ticked. Packages without a lock file, or that were changed by hand after they were installed, stay unticked. Deepwash asks `git` about each project that is in a repository. Without that program, these projects are listed but cannot be removed.
 
 A program that runs inside a project keeps it unticked, even a small one: from within the project, `deepwash purge . | less` finds `less` there. Leave the folder first, or close the program.
 
@@ -186,7 +192,7 @@ This works with Docker 23 or newer and with Podman. It talks to the engine itsel
 |---|---|---|
 | Container stopped for 7 days or more | Yes | It is probably forgotten. **The files written inside it are lost**, so their size is shown. Its volumes stay |
 | Container stopped more recently, or never started | No | You may start it again |
-| Image without a name that nothing uses | Yes | This is what a new build or a new pull leaves behind. Podman 4 does not say enough about them, so there they stay unticked |
+| Image without a name that nothing uses | Yes | This is what a new build or a new pull leaves behind. Docker may also count an image that you pulled by its digest as one. Podman 4 does not say enough about them, so there they stay unticked |
 | Image with a name | No | Pulling or building it again may not give the same content |
 | Build cache unused for 7 days or more | Yes | The next build makes it again. Podman does not tell its build cache, so it is never listed |
 | Newer build cache | No | The next builds need it |
@@ -224,7 +230,7 @@ deepwash docker --all --apply   # asks for the name of the engine
 | `--apply` | Remove the ticked items. In a terminal, it asks first |
 | `--yes`, `-y` | Do not ask. Only with `--apply` |
 | `--dry-run` | Only show, even with `--apply` |
-| `--select ID,...` | Tick these items too |
+| `--select ID,...` | Tick these items too. What is ticked without it goes as well |
 | `--exclude ID,...` | Never remove these items. Wins over everything |
 | `--min-size SIZE` | Leave out what is smaller, such as `500M` or `1G` |
 | `--older-than DAYS` | Leave out what was used more recently. With `docker`, this hides images, volumes and networks, whose last use is not known |
@@ -234,7 +240,7 @@ The identifier of a folder is its full path. The one of a container object is th
 
 | Only for one command | What it does |
 |---|---|
-| `purge --name NAME` | Also offer folders with this name |
+| `purge --name NAME` | Also offer folders with this name. In a repository, only those that Git ignores |
 | `docker --context NAME`, `docker --host ADDRESS` | Use this engine |
 | `docker --stopped-older-than DAYS` | Tick containers stopped for this long |
 | `docker --cache-older-than DAYS` | Tick build cache unused for this long |
@@ -252,7 +258,7 @@ The identifier of a folder is its full path. The one of a container object is th
 ## Scripts
 
 > [!WARNING]
-> In a terminal, `deepwash`, `deepwash purge` and `deepwash docker` without options **open the interface**. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
+> In a terminal, `deepwash`, `deepwash purge` and `deepwash docker` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
 
 > [!WARNING]
 > Only a terminal can be asked. **Where there is none, such as in a scheduled task, `--apply` removes without a question**, with or without `--yes`. Run the same command without `--apply` first.
@@ -299,7 +305,7 @@ reduced_motion = true
 |---|---|---|
 | `keep` | Folders that are never removed, nor anything inside them. `K` in the interface adds one | none |
 | `purge_paths` | Folders that `purge` searches | found in your home |
-| `recent_days` | A project folder changed since then is not ticked | 7 |
+| `recent_days` | Build output is not ticked when it, or the rest of its project, changed in this number of days | 7 |
 | `stopped_days` | A container stopped for this long is ticked | 7 |
 | `cache_days` | Build cache unused for this long is ticked | 7 |
 | `threads` | Number of threads that read the disk | one per core |
@@ -321,7 +327,7 @@ On Linux, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` are honoured.
 - The history has a line before and after each removal, so an interrupted run can be seen. It is in `journal.jsonl`, and the oldest part goes when it grows over about 50 MB. On Linux and macOS, only you can read it. A run that only lists does not write it.
 - The last totals are what the overview shows while it scans. Only the overview keeps them, and a removal drops the one of its tool.
 
-To remove Deepwash, delete the program and these three folders. If Cargo installed it, run `cargo uninstall deepwash` for the first part.
+To remove Deepwash, delete the program, these three folders, and the completion script if you made one. If Cargo installed it, run `cargo uninstall deepwash` for the first part.
 
 ## The beta
 

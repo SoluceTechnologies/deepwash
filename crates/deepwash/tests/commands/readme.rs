@@ -1,12 +1,11 @@
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::Path;
+use std::path::PathBuf;
 
 use crate::support::MadeUpHome;
 
-const README: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md");
-const COMMANDS: [&str; 5] = ["purge", "docker", "history", "completion", "config"];
 const COMMAND_OF_A_LATER_BETA: &str = "clean";
+const COMMAND_THAT_NEEDS_NO_WORD: &str = "help";
 const OPTIONS_OF_OTHER_PROGRAMS: [&str; 6] = [
     "--check",
     "--git",
@@ -15,9 +14,20 @@ const OPTIONS_OF_OTHER_PROGRAMS: [&str; 6] = [
     "--repo",
     "--tag",
 ];
+const PAGES: [&str; 4] = [
+    "README.md",
+    "DISTRIBUTION.md",
+    "docs-public/migration-2.0.md",
+    "docs-public/release-notes/2.0.0-beta.1.md",
+];
 
-fn read_readme() -> String {
-    fs::read_to_string(README).unwrap()
+fn locate(page: &str) -> PathBuf {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    PathBuf::from(root).join(page)
+}
+
+fn read(page: &str) -> String {
+    fs::read_to_string(locate(page)).unwrap().replace('\r', "")
 }
 
 fn list_options(text: &str) -> BTreeSet<&str> {
@@ -27,18 +37,44 @@ fn list_options(text: &str) -> BTreeSet<&str> {
         .collect()
 }
 
-fn read_help(home: &MadeUpHome) -> String {
-    let mut help = home.run(&["--help"]).results;
-    for command in COMMANDS {
-        help.push_str(&home.run(&[command, "--help"]).results);
+fn list_commands(help: &str) -> BTreeSet<&str> {
+    let (_, after) = help.split_once("Commands:\n").unwrap();
+    let lines = after.lines().take_while(|line| !line.is_empty());
+    let names = lines.filter_map(|line| line.strip_prefix("  ")?.split(' ').next());
+    names
+        .filter(|name| !name.is_empty() && *name != COMMAND_THAT_NEEDS_NO_WORD)
+        .collect()
+}
+
+fn list_headings(page: &str) -> Vec<String> {
+    let mut is_code = false;
+    let mut headings = Vec::new();
+    for line in page.lines() {
+        is_code ^= line.starts_with("```");
+        if !is_code && line.starts_with('#') {
+            headings.push(write_anchor(line.trim_start_matches('#').trim()));
+        }
     }
-    help
+    headings
+}
+
+fn write_anchor(heading: &str) -> String {
+    let kept = heading.chars().filter_map(|letter| match letter {
+        ' ' => Some('-'),
+        '-' | '_' => Some(letter),
+        _ => letter.is_alphanumeric().then_some(letter),
+    });
+    kept.collect::<String>().to_lowercase()
 }
 
 #[test]
 fn the_readme_names_every_option_and_no_other() {
-    let readme = read_readme();
-    let help = read_help(&MadeUpHome::new());
+    let home = MadeUpHome::new();
+    let mut help = home.run(&["--help"]).results;
+    for command in list_commands(&help.clone()) {
+        help.push_str(&home.run(&[command, "--help"]).results);
+    }
+    let readme = read("README.md");
     let mut named = list_options(&readme);
     for option in OPTIONS_OF_OTHER_PROGRAMS {
         assert!(named.remove(option), "{option} is not in the README");
@@ -48,7 +84,8 @@ fn the_readme_names_every_option_and_no_other() {
 
 #[test]
 fn the_readme_names_every_command_and_no_other() {
-    let readme = read_readme();
+    let help = MadeUpHome::new().run(&["--help"]).results;
+    let readme = read("README.md");
     let mut named = BTreeSet::new();
     for before in ["`deepwash ", "\ndeepwash ", "sudo deepwash "] {
         for after in readme.split(before).skip(1) {
@@ -57,20 +94,33 @@ fn the_readme_names_every_command_and_no_other() {
         }
     }
     assert!(named.remove(COMMAND_OF_A_LATER_BETA));
-    assert_eq!(named, BTreeSet::from(COMMANDS));
+    assert_eq!(named, list_commands(&help));
 }
 
 #[test]
-fn the_links_of_the_readme_to_this_repository_lead_somewhere() {
-    let readme = read_readme();
-    let root = Path::new(README).parent().unwrap();
-    let targets = readme.split("](").skip(1);
-    let targets = targets.filter_map(|after| after.split([')', '#']).next());
-    let files: Vec<&str> = targets
-        .filter(|target| !target.is_empty() && !target.contains("://"))
-        .collect();
-    assert!(files.len() > 5, "{files:?}");
-    for file in files {
-        assert!(root.join(file).is_file(), "{file}");
+fn every_link_between_the_public_pages_leads_to_a_file_and_a_heading() {
+    let mut checked = 0;
+    for page in PAGES {
+        let text = read(page);
+        for target in text.split("](").skip(1) {
+            let target = target.split(')').next().unwrap();
+            if target.contains("://") {
+                continue;
+            }
+            let (file, anchor) = target.split_once('#').unwrap_or((target, ""));
+            let file = if file.is_empty() {
+                locate(page)
+            } else {
+                locate(page).with_file_name("").join(file)
+            };
+            assert!(file.is_file(), "{target} in {page}");
+            if !anchor.is_empty() {
+                let headings = list_headings(&fs::read_to_string(file).unwrap());
+                let found = headings.iter().filter(|heading| *heading == anchor);
+                assert_eq!(found.count(), 1, "{target} in {page}");
+            }
+            checked += 1;
+        }
     }
+    assert!(checked > 20, "{checked}");
 }

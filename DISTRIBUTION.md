@@ -2,7 +2,7 @@
 
 | Way | Version |
 |---|---|
-| [Archives of the releases page](README.md#the-beta), for Linux, macOS and Windows | 2.0 beta |
+| [Archives of the releases page](README.md#archives), for Linux, macOS and Windows | 2.0 beta |
 | [Cargo, from the repository](README.md#from-source) | 2.0 beta |
 | Homebrew, apt, crates.io | 1.4, until 2.0.0 is out |
 
@@ -37,4 +37,4 @@ Download the `.deb` (amd64, arm64) or the `.tar.gz` (Linux, macOS) of your syste
 | A tag `2.0.0-beta.N` on the branch `v2` | `beta.yml` | A draft of a pre-release with six archives, `SHA256SUMS` and a build attestation. The owner publishes it by hand |
 | A pull request merged into `main` | `release.yml` | A release, crates.io, apt and Homebrew |
 
-Each archive of a beta holds the program, the licence, the README and the completion scripts. The Linux programs are static, so they run on any distribution. The macOS ones are built for macOS 13 or newer, and the Windows ones need no other library.
+Each archive of a beta holds the program, its licence, the licences of the libraries inside it, the README and the completion scripts. The Linux programs are static, so they run on any distribution. The macOS ones are built for macOS 13 or newer, and the Windows ones need no other library.

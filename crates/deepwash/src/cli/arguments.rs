@@ -62,7 +62,7 @@ pub struct PurgeArgs {
         long,
         value_name = "NAME",
         value_parser = read_folder_name,
-        help = "Also offer folders with this name, when Git ignores them. Can be repeated"
+        help = "Also offer folders with this name. In a Git repository, only those that Git ignores. Can be repeated"
     )]
     pub name: Vec<String>,
     #[command(flatten)]
