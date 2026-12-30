@@ -2,6 +2,7 @@ mod changes;
 mod engine_journals;
 mod engines;
 mod fixtures;
+mod gaps;
 mod incomplete_engines;
 mod late_settings;
 mod outputs;

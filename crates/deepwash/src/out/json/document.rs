@@ -18,7 +18,10 @@ pub struct Document {
     pub schema_version: u32,
     pub command: Option<String>,
     pub platform: &'static str,
-    pub dry_run: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dry_run: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub incomplete: Option<bool>,
     pub cancelled: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub engines: Option<Vec<EngineEntry>>,
@@ -73,12 +76,13 @@ impl From<&Failure> for ErrorEntry {
 }
 
 impl Document {
-    pub fn new(command: Option<&str>, dry_run: bool) -> Self {
+    pub fn new(command: Option<&str>) -> Self {
         Self {
             schema_version: SCHEMA_VERSION,
             command: command.map(str::to_string),
             platform: OS,
-            dry_run,
+            dry_run: None,
+            incomplete: None,
             cancelled: false,
             engines: None,
             items: Vec::new(),
@@ -96,7 +100,8 @@ impl Document {
         Self {
             cancelled: failure.exit == Exit::Cancelled,
             errors: vec![failure.into()],
-            ..Self::new(command, dry_run)
+            dry_run: Some(dry_run),
+            ..Self::new(command)
         }
     }
 

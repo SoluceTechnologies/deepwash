@@ -30,6 +30,8 @@ fn history_lists_last_run() {
     let item = &runs[0]["items"][0];
     assert_eq!(item["outcome"], "removed");
     assert!(item["id"].as_str().unwrap().contains("second"));
+    assert!(item["project"].as_str().unwrap().ends_with("second"));
+    assert_eq!(item["kind"], serde_json::Value::Null);
 }
 
 #[test]

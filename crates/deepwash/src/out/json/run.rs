@@ -30,6 +30,7 @@ pub fn describe_run(
             }),
         }
     }
+    let is_incomplete = findings.plan.is_incomplete || failure.is_some();
     let notes = findings.warnings.iter().chain(&findings.plan.notes);
     Document {
         cancelled: exit == Exit::Cancelled,
@@ -46,7 +47,9 @@ pub fn describe_run(
         skipped,
         notes: notes.cloned().collect(),
         errors: list_errors(findings, failure),
-        ..Document::new(Some(command), !global.may_remove())
+        dry_run: Some(!global.may_remove()),
+        incomplete: Some(is_incomplete),
+        ..Document::new(Some(command))
     }
 }
 
@@ -56,10 +59,13 @@ fn describe_engines(findings: &Findings) -> Option<Vec<EngineEntry>> {
 }
 
 fn describe_item(item: &Item, findings: &Findings) -> ItemEntry {
+    let date = item.last_used.map(count_seconds);
+    let is_folder = item.find_path().is_some();
     ItemEntry {
         identity: Identity::describe(item, &findings.engines),
         size: item.size.into(),
-        last_used: item.last_used.map(count_seconds),
+        last_changed: date.filter(|_| is_folder),
+        last_used: date.filter(|_| !is_folder),
         risk: name_risk(item.risk),
         ticked: findings.selection.holds(item),
         reasons_not_ticked: item.list_reasons_not_ticked().map(Into::into).collect(),

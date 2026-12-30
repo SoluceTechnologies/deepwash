@@ -297,7 +297,7 @@ Emptying an engine from a script needs its name, as the list shows it:
 deepwash docker --all --apply --confirm default
 ```
 
-`--json` prints one document on standard output, also after an error. It has a `schema_version`, the `items` with their `id`, `size`, `risk` and `ticked`, what was `skipped`, the `totals` and the `errors`. Sizes are in bytes and say how certain they are: `exact`, `at_least`, `estimated` or `unknown`. Dates are seconds since 1970. Messages go to standard error.
+`--json` prints one document on standard output, also after an error. It has a `schema_version`, the `items` with their `id`, `size`, `risk` and `ticked`, what was `skipped`, the `totals` and the `errors`. `incomplete` is `true` when something may be missing from the list, for example a folder that could not be read. `last_changed` is the date of the newest file of a folder, `last_used` the one that an engine gives for an object. Sizes are in bytes and say how certain they are: `exact`, `at_least`, `estimated` or `unknown`. Dates are seconds since 1970. Messages go to standard error.
 
 | Exit code | Meaning |
 |---|---|

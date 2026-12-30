@@ -5,6 +5,7 @@ use deepwash_core::model::{Item, NOT_TICKED, Risk, Size, Target, Tool};
 use serde::Serialize;
 
 use super::engine::ObjectEntry;
+use crate::out::text::find_compose_project;
 use crate::run::{EngineSummary, ItemResult};
 
 #[derive(Debug, Serialize)]
@@ -12,6 +13,7 @@ pub struct ItemEntry {
     #[serde(flatten)]
     pub identity: Identity,
     pub size: SizeEntry,
+    pub last_changed: Option<i64>,
     pub last_used: Option<i64>,
     pub risk: &'static str,
     pub ticked: bool,
@@ -33,7 +35,7 @@ pub struct Identity {
     pub tool: &'static str,
     #[serde(flatten)]
     pub object: Option<ObjectEntry>,
-    pub project: String,
+    pub project: Option<String>,
     pub name: String,
     pub details: Vec<DetailEntry>,
 }
@@ -89,7 +91,10 @@ impl Identity {
                 _ => "unknown",
             },
             object: ObjectEntry::describe(item, engines),
-            project: item.group.clone(),
+            project: match &item.target {
+                Target::Path { .. } => Some(item.group.clone()),
+                Target::Docker { .. } => find_compose_project(item).map(str::to_string),
+            },
             name: item.label.clone(),
             details: details
                 .map(|(name, value)| DetailEntry {

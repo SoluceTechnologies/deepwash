@@ -46,7 +46,7 @@ pub fn show_config(console: &mut Console) -> Result<Exit, Failure> {
     if !console.writes_json {
         return Ok(console.deliver(&describe_config(&report), exit));
     }
-    let mut document = Document::new(Some("config"), true);
+    let mut document = Document::new(Some("config"));
     document.errors = problem.iter().map(Into::into).collect();
     document.config = Some(ConfigEntry::from(&report));
     Ok(console.deliver_document(&document, exit))

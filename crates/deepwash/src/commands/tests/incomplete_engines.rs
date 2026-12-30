@@ -10,7 +10,7 @@ use crate::cli::ItemChoice;
 use crate::run::{EngineSearch, Findings, Observer, Results, Summary, Work, find_items};
 use crate::session::Session;
 
-struct Deaf;
+pub struct Deaf;
 
 impl Observer for Deaf {
     fn note_detail(&mut self, _detail: &str) {}

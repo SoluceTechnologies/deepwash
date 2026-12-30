@@ -62,10 +62,16 @@ impl TwoEngines {
         talk_to(self.list_endpoints(), arguments, read_answer)
     }
 
-    pub fn talk_to_the_first(&self, arguments: &[&str]) -> Result<Conversation, Failure> {
+    pub fn talk_to_the_first(
+        &self,
+        arguments: &[&str],
+        answer: Option<&str>,
+    ) -> Result<Conversation, Failure> {
         let mut endpoints = self.list_endpoints();
         endpoints.truncate(1);
-        talk_to(endpoints, arguments, None)
+        let read_answer = || Ok(answer.unwrap_or_default().to_string());
+        let read_answer = answer.is_some().then_some(&read_answer as _);
+        talk_to(endpoints, arguments, read_answer)
     }
 
     pub fn count_changes(&self) -> [usize; 2] {

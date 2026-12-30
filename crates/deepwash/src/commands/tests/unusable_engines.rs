@@ -63,7 +63,7 @@ fn a_preview_of_everything_warns_once_about_an_engine_that_is_too_old() {
     }
     let engines = TwoEngines::start();
     engines.first.describe_version("1.40");
-    let shown = engines.talk_to_the_first(&["--all"]).unwrap();
+    let shown = engines.talk_to_the_first(&["--all"], None).unwrap();
     assert_eq!(shown.exit, Exit::Success, "{}", shown.messages);
     assert!(
         !shown.messages.contains("is not ticked"),
@@ -71,7 +71,9 @@ fn a_preview_of_everything_warns_once_about_an_engine_that_is_too_old() {
         shown.messages
     );
     assert!(!shown.results.contains("--exclude"), "{}", shown.results);
-    let document = engines.talk_to_the_first(&["--all", "--json"]).unwrap();
+    let document = engines
+        .talk_to_the_first(&["--all", "--json"], None)
+        .unwrap();
     let document: Value = serde_json::from_str(&document.results).unwrap();
     assert_eq!(document["errors"], json!([]));
     assert_eq!(document["totals"]["ticked"], 0);

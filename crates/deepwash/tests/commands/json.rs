@@ -39,7 +39,11 @@ fn json_envelope_of_a_preview() {
     assert_eq!(items[0]["name"], "target");
     assert_eq!(items[0]["risk"], "safe");
     assert!(items[0]["size"]["bytes"].as_u64().unwrap() >= 3_000_000);
-    assert!(items[0]["last_used"].as_i64().unwrap() > 1_000_000_000);
+    assert!(items[0]["last_changed"].as_i64().unwrap() > 1_000_000_000);
+    assert_eq!(items[0]["last_used"], Value::Null);
+    assert!(items[0]["project"].as_str().unwrap().ends_with("old"));
+    assert_eq!(items[0]["kind"], Value::Null);
+    assert_eq!(document["incomplete"], false);
     assert_eq!(items[0]["result"], Value::Null);
     assert_eq!(items[1]["ticked"], false);
     let reasons = items[1]["reasons_not_ticked"].as_array().unwrap();
@@ -64,6 +68,7 @@ fn json_stays_one_document_when_an_item_fails() {
     assert_eq!(code, 1);
     assert_is_envelope(&document);
     assert_eq!(document["dry_run"], false);
+    assert_eq!(document["incomplete"], false);
     assert_eq!(document["totals"]["removal"]["removed"], 1);
     assert_eq!(document["totals"]["removal"]["failed"], 1);
     let errors = document["errors"].as_array().unwrap();
@@ -125,4 +130,37 @@ fn warnings_are_in_the_document() {
     let (_, document) = home.run_json(&["purge"]);
     let notes = document["notes"].to_string();
     assert!(notes.contains("'kep'"), "{notes}");
+}
+
+#[test]
+fn only_a_document_about_items_speaks_of_a_dry_run_and_of_what_is_missing() {
+    let home = MadeUpHome::new();
+    for command in ["history", "config"] {
+        let (code, document) = home.run_json(&[command]);
+        assert_eq!(code, 0);
+        for key in ["dry_run", "incomplete"] {
+            assert!(document.get(key).is_none(), "{key} in {document}");
+        }
+    }
+    let (_, refused) = home.run_json(&["purge", "missing"]);
+    assert!(refused.get("incomplete").is_none(), "{refused}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_list_from_which_something_is_missing_says_so() {
+    use std::fs::{Permissions, create_dir_all, read_dir, set_permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    let home = MadeUpHome::new();
+    let closed = home.locate(&["Projects", "closed"]);
+    create_dir_all(&closed).unwrap();
+    set_permissions(&closed, Permissions::from_mode(0o000)).unwrap();
+    let is_closed = read_dir(&closed).is_err();
+    let (_, document) = home.run_json(&["purge"]);
+    set_permissions(&closed, Permissions::from_mode(0o755)).unwrap();
+    if !is_closed {
+        return crate::support::report_not_run("this account can read every folder");
+    }
+    assert_eq!(document["incomplete"], true, "{document}");
 }

@@ -45,6 +45,19 @@ fn the_document_of_a_removal_names_the_engine() {
     assert_eq!(item["engine"], engine.host);
     assert_eq!(item["tool"], "docker");
     assert_eq!(item["path"], serde_json::Value::Null);
+    assert_eq!(item["project"], "shop");
+    assert_eq!(item["last_changed"], serde_json::Value::Null);
+    assert!(item["last_used"].as_i64().unwrap() > 1_000_000_000);
+    assert_eq!(document["incomplete"], false);
+    let image = &document["items"][1];
+    assert_eq!(image["kind"], "image");
+    assert_eq!(image["project"], serde_json::Value::Null);
+    let history = home.command().args(["history", "--json"]).output().unwrap();
+    let history: serde_json::Value = serde_json::from_slice(&history.stdout).unwrap();
+    for record in history["runs"][0]["items"].as_array().unwrap() {
+        assert_eq!(record["project"], serde_json::Value::Null, "{record}");
+        assert!(["container", "image", "build_cache"].contains(&record["kind"].as_str().unwrap()));
+    }
     assert_eq!(item["result"]["outcome"], "removed");
     assert_eq!(document["totals"]["removal"]["removed"], 3);
 }

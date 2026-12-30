@@ -68,6 +68,7 @@ fn the_summary_holds_the_numbers_of_the_commands() {
     assert_eq!(summary["schema_version"], 1);
     assert_eq!(summary["command"], Value::Null);
     assert_eq!(summary["dry_run"], true);
+    assert_eq!(summary["incomplete"], false);
     assert!(summary["overview"]["free_space"].as_u64().unwrap() > 0);
     let tools = summary["overview"]["tools"].as_array().unwrap();
     let mut ticked = 0;
@@ -216,6 +217,7 @@ fn a_folder_that_cannot_be_read_makes_the_total_a_lower_bound() {
         .lines()
         .find(|line| line.contains("could be freed"));
     assert!(line.unwrap().contains("at least"), "{ran:?}");
+    assert_eq!(document["incomplete"], true);
     let purge = &document["overview"]["tools"][1];
     assert_eq!(purge["could_be_freed"]["size"]["certainty"], "at_least");
     assert_eq!(purge["ticked"]["size"]["certainty"], "exact");

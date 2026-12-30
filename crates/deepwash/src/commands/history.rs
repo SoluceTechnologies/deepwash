@@ -14,7 +14,7 @@ pub fn show_history(console: &mut Console) -> Result<Exit, Failure> {
         let text = describe_history(&history, console.painter);
         return Ok(console.deliver(&text, Exit::Success));
     }
-    let mut document = Document::new(Some("history"), true);
+    let mut document = Document::new(Some("history"));
     document.runs = Some(list_runs(&history));
     if history.unreadable_lines > 0 {
         let lines = say_count(history.unreadable_lines, "line");

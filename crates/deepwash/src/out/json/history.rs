@@ -15,7 +15,8 @@ pub struct RecordEntry {
     pub id: String,
     pub path: Option<String>,
     pub tool: String,
-    pub project: String,
+    pub kind: Option<String>,
+    pub project: Option<String>,
     pub name: String,
     pub time: i64,
     pub outcome: &'static str,
@@ -37,11 +38,13 @@ pub fn list_runs(history: &History) -> Vec<RunEntry> {
 fn describe_record(item: &ItemRecord) -> RecordEntry {
     let (outcome, reason) = name_outcome(item.outcome.as_ref());
     let path = item.path.as_ref().and_then(|path| path.to_str());
+    let is_folder = item.is_folder();
     RecordEntry {
         id: item.id.clone(),
         path: path.map(str::to_string),
         tool: item.tool.clone(),
-        project: item.group.clone(),
+        kind: (!is_folder).then(|| item.kind.clone()),
+        project: is_folder.then(|| item.group.clone()),
         name: item.label.clone(),
         time: count_seconds(item.time),
         outcome,

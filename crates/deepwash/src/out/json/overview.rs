@@ -48,6 +48,8 @@ pub fn describe_overview_as_document(report: &OverviewReport) -> Document {
     let engines: Vec<EngineEntry> = engines.map(EngineEntry::from).collect();
     let warnings = report.list_warnings().into_iter().map(str::to_string);
     let notes = findings().flat_map(|findings| findings.plan.notes.clone());
+    let is_incomplete = findings().any(|findings| findings.plan.is_incomplete)
+        || report.iterate_failures().next().is_some();
     let failures = report.iterate_failures();
     let failures = failures.map(|(_, failure)| ErrorEntry::from(failure));
     Document {
@@ -69,7 +71,9 @@ pub fn describe_overview_as_document(report: &OverviewReport) -> Document {
             free_space: report.free_space,
             tools: report.tools.iter().map(describe_tool).collect(),
         }),
-        ..Document::new(None, true)
+        dry_run: Some(true),
+        incomplete: Some(is_incomplete),
+        ..Document::new(None)
     }
 }
 
