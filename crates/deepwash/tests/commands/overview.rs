@@ -196,14 +196,14 @@ fn a_folder_that_cannot_be_read_makes_the_total_a_lower_bound() {
     use std::fs::{Permissions, set_permissions};
     use std::os::unix::fs::PermissionsExt;
 
-    let home = MadeUpHome::new();
+    let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
     home.create_project("app");
     let closed = home.locate(&["Projects", "closed"]);
     std::fs::create_dir(&closed).unwrap();
     set_permissions(&closed, Permissions::from_mode(0o000)).unwrap();
     let is_closed = std::fs::read_dir(&closed).is_err();
     let ran = run(&home, "", &[]);
-    let document = run_json(&home, "", &["--json"]);
+    let document = run_json(&home, &engine.host, &["--json"]);
     set_permissions(&closed, Permissions::from_mode(0o755)).unwrap();
     if !is_closed {
         return crate::support::report_not_run("this account can read every folder");

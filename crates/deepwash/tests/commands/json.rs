@@ -164,3 +164,13 @@ fn a_list_from_which_something_is_missing_says_so() {
     }
     assert_eq!(document["incomplete"], true, "{document}");
 }
+
+#[test]
+fn a_run_that_failed_never_calls_its_list_whole() {
+    let home = MadeUpHome::new();
+    home.create_project("app");
+    home.write_config("keep = [");
+    let (code, document) = home.run_json(&["purge", "--apply"]);
+    assert_eq!(code, 3);
+    assert_eq!(document["incomplete"], true, "{document}");
+}
