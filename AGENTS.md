@@ -311,7 +311,7 @@ Windows code can be checked from Linux, without running it: `cargo clippy -p dee
 - Read each folder once per run. Show results as they arrive, and sizes afterwards.
 - Never block the interface: scans run in the background and can be cancelled.
 - Budgets on a 16-thread machine with a warm cache: 3 million entries sized in 3 s with less than 200 MB, project discovery in 2 s with a first result in 300 ms, first frame in 50 ms.
-- A repository costs three questions to Git, about 0.5 ms in all with eight asked at once: 20,000 tiny projects take 0.2 s without repositories and 9 s with one each. Nearly all of it is Git itself. Programs start side by side, and only the reader of the process list waits for those that are starting.
+- A repository costs three questions to Git, about 0.5 ms in all with eight asked at once: 20,000 tiny projects without a repository take 0.2 s, and 2,000 with one each take 1.0 s, so the budget holds for some thousand repositories. Nearly all of it is Git itself. Programs start side by side, and only the reader of the process list waits for those that are starting.
 - Measure with `cargo run --release -p deepwash-bench -- measure PATH` before and after a change that claims to be faster. CI runs `speedup --files 200000` and fails when the parallel walk is less than 2 times faster than one thread, or 1.4 times with three threads, in each of three rounds: the first round that reaches the limit passes.
 
 ## Command line contract
