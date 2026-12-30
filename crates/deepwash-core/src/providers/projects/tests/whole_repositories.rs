@@ -81,3 +81,16 @@ fn a_home_that_is_a_repository_or_a_project_is_no_project_for_what_is_below() {
         }
     }
 }
+
+#[test]
+fn a_folder_above_the_home_is_no_project_for_what_is_beside_the_home() {
+    let workshop = Workshop::new();
+    let above = workshop.home.parent().unwrap().to_path_buf();
+    write_aged_file(&above.join("package.json"), "{}", 1);
+    write_aged_file(&above.join("beside").join("Cargo.toml"), "text", 30);
+    let output = above.join("beside").join("target").join("output");
+    write_aged_file(&output, "text", 30);
+    let found = workshop.scan_roots(&[above]);
+    assert_eq!(found.items.len(), 1);
+    assert!(found.items[0].preselected, "{:?}", found.items[0]);
+}

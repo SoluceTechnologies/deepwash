@@ -23,8 +23,8 @@ mod survey;
 mod tagged_caches;
 mod unnamed_packages;
 mod unsaved_inside;
-#[cfg(unix)]
 mod whole_repositories;
 mod without_git;
 mod workspaces;
+#[cfg(unix)]
 mod wrapped_git;
