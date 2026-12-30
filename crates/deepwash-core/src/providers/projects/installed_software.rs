@@ -69,7 +69,7 @@ fn is_tool_place(home: &Path, folder: &Path, name: &OsStr) -> bool {
     })
 }
 
-fn is_agent_folder(name: &OsStr) -> bool {
+pub fn is_agent_folder(name: &OsStr) -> bool {
     AGENT_FOLDERS.iter().any(|agent| name == *agent)
 }
 

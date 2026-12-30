@@ -81,14 +81,15 @@ impl Place {
             let batches = destination.batches.clone();
             destination.repository = Some(OpenRepository::new(folder.to_path_buf(), batches));
             place.project = None;
+            place.open_project = None;
             place.workspace = None;
         }
         if place.project.is_none() && is_project(listing) {
             place.project = Some(folder.into());
         }
-        if is_project(listing) || holds_any(listing, PYTHON_LOCKS) {
-            let around = place.open_project.take();
-            place.open_project = Some(OpenProject::start_inside(around));
+        let may_have_output = is_project(listing) || holds_any(listing, PYTHON_LOCKS);
+        if place.open_project.is_none() && may_have_output {
+            place.open_project = Some(OpenProject::start());
         }
         place.workspace = Workspace::find_at(folder, listing).or(place.workspace);
         place

@@ -4,13 +4,11 @@ use std::time::SystemTime;
 
 use super::candidate::Candidate;
 use super::contents::read_contents;
-use super::doubt::{
-    Doubt, list_doubts_from_contents, list_doubts_from_project, list_doubts_from_use,
-    list_known_doubts,
-};
+use super::doubt::{Doubt, list_doubts_from_contents, list_doubts_from_use, list_known_doubts};
 use super::git::ask_git;
-use super::item::{describe, describe_doubts, identify};
+use super::item::{describe, identify};
 use super::objection::{find_objection, find_objection_on_disk};
+use super::pending_item::PendingItem;
 use super::place::Batch;
 use crate::model::{CancelToken, ScanEvent};
 use crate::platform::RunningPrograms;
@@ -85,17 +83,18 @@ impl Judge<'_> {
         if self.cancel.is_cancelled() {
             return;
         }
-        let activity = candidate.wait_for_project_activity();
         let now = SystemTime::now();
         let mut doubts = list_doubts_from_contents(&contents, now, self.recent_days);
-        doubts.extend(list_doubts_from_project(activity, now, self.recent_days));
         doubts.extend(list_doubts_from_use(candidate, self.find_programs()));
-        let _ = self.events.send(ScanEvent::Sized {
+        candidate.announce_after_its_project(PendingItem {
             id: identify(&candidate.path),
             size: contents.measured.size,
             last_used: contents.measured.newest,
-            preselected: offered.known_doubts.is_empty() && doubts.is_empty(),
-            added_details: describe_doubts(&doubts),
+            has_known_doubts: !offered.known_doubts.is_empty(),
+            doubts,
+            recent_days: self.recent_days,
+            events: self.events.clone(),
+            cancel: self.cancel.clone(),
         });
     }
 }

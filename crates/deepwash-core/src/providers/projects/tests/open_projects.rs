@@ -1,27 +1,53 @@
+use std::sync::mpsc::{Receiver, channel};
+
+use crate::model::{CancelToken, ScanEvent, Size};
 use crate::providers::projects::open_project::OpenProject;
+use crate::providers::projects::pending_item::PendingItem;
 
-const DEEP: usize = 200_000;
+fn make_item(cancel: &CancelToken) -> (PendingItem, Receiver<ScanEvent>) {
+    let (events, received) = channel();
+    let item = PendingItem {
+        id: "target".into(),
+        size: Size::Exact(1),
+        last_used: None,
+        has_known_doubts: false,
+        doubts: Vec::new(),
+        recent_days: 7,
+        events,
+        cancel: cancel.clone(),
+    };
+    (item, received)
+}
 
-#[test]
-fn a_project_tells_its_activity_only_when_everything_below_it_was_read() {
-    let top = OpenProject::start_inside(None);
-    let activity = top.promise_activity();
-    let member = OpenProject::start_inside(Some(top.clone()));
-    drop(top);
-    assert_eq!(activity.get(), None);
-    member.note_unread_part();
-    drop(member);
-    assert!(activity.get().unwrap().has_unread_part);
+fn read_tick(received: &Receiver<ScanEvent>) -> bool {
+    match received.try_recv() {
+        Ok(ScanEvent::Sized { preselected, .. }) => preselected,
+        other => panic!("{other:?}"),
+    }
 }
 
 #[test]
-fn very_many_projects_inside_each_other_need_no_deep_stack() {
-    let mut project = OpenProject::start_inside(None);
-    let activity = project.promise_activity();
-    for _ in 0..DEEP {
-        project = OpenProject::start_inside(Some(project));
-    }
+fn an_item_is_announced_when_its_project_was_read_and_at_once_after_that() {
+    let project = OpenProject::start();
+    let end = project.watch_end();
+    let (first, received_first) = make_item(&CancelToken::new());
+    end.announce(first);
+    assert!(received_first.try_recv().is_err(), "announced too early");
     project.note_unread_part();
     drop(project);
-    assert!(activity.get().unwrap().has_unread_part);
+    assert!(!read_tick(&received_first));
+    let (second, received_second) = make_item(&CancelToken::new());
+    end.announce(second);
+    assert!(!read_tick(&received_second));
+}
+
+#[test]
+fn nothing_is_announced_when_the_scan_was_cancelled_meanwhile() {
+    let project = OpenProject::start();
+    let cancel = CancelToken::new();
+    let (item, received) = make_item(&cancel);
+    project.watch_end().announce(item);
+    cancel.cancel();
+    drop(project);
+    assert!(received.try_recv().is_err());
 }

@@ -1,7 +1,9 @@
-use std::sync::{Arc, Mutex, OnceLock};
+use std::mem;
+use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 use super::installed_software::is_hidden;
+use super::pending_item::PendingItem;
 use crate::platform::{DirEntryMeta, Kind};
 use crate::scan::locking::lock;
 
@@ -23,25 +25,21 @@ impl Activity {
     }
 }
 
-pub type FinalActivity = Arc<OnceLock<Activity>>;
-
 pub struct OpenProject {
     seen: Mutex<Activity>,
-    around: Option<Arc<OpenProject>>,
-    result: FinalActivity,
+    end: Arc<ProjectEnd>,
 }
 
 impl OpenProject {
-    pub fn start_inside(around: Option<Arc<Self>>) -> Arc<Self> {
+    pub fn start() -> Arc<Self> {
         Arc::new(Self {
             seen: Mutex::default(),
-            around,
-            result: FinalActivity::default(),
+            end: Arc::new(ProjectEnd(Mutex::new(Progress::Open(Vec::new())))),
         })
     }
 
-    pub fn promise_activity(&self) -> FinalActivity {
-        self.result.clone()
+    pub fn watch_end(&self) -> Arc<ProjectEnd> {
+        self.end.clone()
     }
 
     pub fn look_at(&self, listing: &[DirEntryMeta]) {
@@ -63,23 +61,36 @@ impl OpenProject {
         let mut seen = lock(&self.seen);
         *seen = seen.join(activity);
     }
-
-    fn close(&self) {
-        let seen = *lock(&self.seen);
-        if let Some(around) = &self.around {
-            around.add(seen);
-        }
-        let _ = self.result.set(seen);
-    }
 }
 
 impl Drop for OpenProject {
     fn drop(&mut self) {
-        self.close();
-        let mut around = self.around.take();
-        while let Some(mut project) = around.and_then(Arc::into_inner) {
-            project.close();
-            around = project.around.take();
+        self.end.close(*lock(&self.seen));
+    }
+}
+
+pub struct ProjectEnd(Mutex<Progress>);
+
+enum Progress {
+    Open(Vec<PendingItem>),
+    Closed(Activity),
+}
+
+impl ProjectEnd {
+    pub fn announce(&self, item: PendingItem) {
+        let activity = match &mut *lock(&self.0) {
+            Progress::Open(waiting) => return waiting.push(item),
+            Progress::Closed(activity) => *activity,
+        };
+        item.announce(activity);
+    }
+
+    fn close(&self, activity: Activity) {
+        let before = mem::replace(&mut *lock(&self.0), Progress::Closed(activity));
+        if let Progress::Open(waiting) = before {
+            for item in waiting {
+                item.announce(activity);
+            }
         }
     }
 }

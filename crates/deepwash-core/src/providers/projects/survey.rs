@@ -4,7 +4,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::candidate::Candidate;
-use super::installed_software::{is_environment, is_installed_software, may_hold_projects};
+use super::installed_software::{
+    is_agent_folder, is_environment, is_installed_software, may_hold_projects,
+};
 use super::open_cache::{OpenCache, holds_work};
 use super::place::Place;
 use super::rule::{Surroundings, is_tagged_cache};
@@ -48,7 +50,11 @@ impl<'a> Survey<'a> {
             self.open_cache(folder, outside, &mut place);
         }
         let is_only_checked = place.is_only_checked || is_environment(listing);
-        if let Some(project) = place.open_project.as_ref().filter(|_| !is_only_checked) {
+        let is_of_an_agent = folder.file_name().is_some_and(is_agent_folder);
+        if let Some(project) = &place.open_project
+            && !is_only_checked
+            && !is_of_an_agent
+        {
             project.look_at(listing);
         }
         let names = if is_only_checked {

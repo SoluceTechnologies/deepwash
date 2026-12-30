@@ -2,7 +2,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::file_names::holds_any;
-use super::open_project::{Activity, FinalActivity};
+use super::open_project::{Activity, OpenProject, ProjectEnd};
+use super::pending_item::PendingItem;
 use super::place::Place;
 use super::rule::Rule;
 use super::workspace::Workspace;
@@ -17,7 +18,7 @@ pub struct Candidate {
     pub meta: Meta,
     pub workspace: Option<Arc<Workspace>>,
     pub lacks_lock_file: bool,
-    project_activity: Option<FinalActivity>,
+    project_end: Option<Arc<ProjectEnd>>,
 }
 
 impl Candidate {
@@ -37,10 +38,7 @@ impl Candidate {
             meta,
             workspace: None,
             lacks_lock_file: false,
-            project_activity: place
-                .open_project
-                .as_ref()
-                .map(|project| project.promise_activity()),
+            project_end: place.open_project.as_deref().map(OpenProject::watch_end),
         };
         if !rule.lock_files.is_empty() {
             let workspace = place.workspace.as_ref();
@@ -53,9 +51,11 @@ impl Candidate {
         candidate
     }
 
-    pub fn wait_for_project_activity(&self) -> Activity {
-        let activity = self.project_activity.as_ref();
-        activity.map_or_else(Activity::default, |activity| *activity.wait())
+    pub fn announce_after_its_project(&self, item: PendingItem) {
+        match &self.project_end {
+            Some(end) => end.announce(item),
+            None => item.announce(Activity::default()),
+        }
     }
 
     pub fn risk(&self) -> Risk {
