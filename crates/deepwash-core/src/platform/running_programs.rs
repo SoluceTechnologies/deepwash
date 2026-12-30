@@ -4,19 +4,22 @@ use std::path::{Path, PathBuf};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind, get_current_pid};
 
 #[cfg(target_os = "linux")]
-use super::linux::identify_folders_under_other_names;
-use super::metadata;
+use super::linux::{DevicePlace, ProgramMounts};
 use super::system::{normalize_for_comparison, resolve_path};
-use crate::model::FileIdentity;
 use crate::sanitize::clean_text;
 use places::{list_places, resolve_once};
+#[cfg(not(target_os = "linux"))]
+use without_mounts::{DevicePlace, ProgramMounts};
 
 mod places;
+#[cfg(not(target_os = "linux"))]
+mod without_mounts;
 
 pub(crate) struct RunningPrograms {
     own_id: u32,
     own_start_time: u64,
     programs: Vec<RunningProgram>,
+    mounts: ProgramMounts,
 }
 
 struct RunningProgram {
@@ -25,7 +28,7 @@ struct RunningProgram {
     start_time: u64,
     name: String,
     normalized_places: Vec<PathBuf>,
-    folders_under_other_names: Vec<FileIdentity>,
+    places_on_devices: Vec<DevicePlace>,
 }
 
 impl RunningPrograms {
@@ -50,6 +53,7 @@ impl RunningPrograms {
             }
             resolve_once(&mut known_paths, path, |path| resolve_path(path).ok())
         };
+        let mut mounts = ProgramMounts::read();
         let programs = system
             .processes()
             .iter()
@@ -58,16 +62,16 @@ impl RunningPrograms {
                 let mut normalized_places = list_places(process.cwd(), process.exe(), &mut resolve);
                 let real_file = find_real_file(id.as_u32());
                 normalized_places.extend(real_file.as_deref().map(normalize_for_comparison));
+                let shown = [process.cwd(), process.exe()].into_iter().flatten();
+                let places_on_devices =
+                    shown.filter_map(|path| mounts.locate_for(id.as_u32(), path));
                 RunningProgram {
                     id: id.as_u32(),
                     parent_id: process.parent().map(Pid::as_u32),
                     start_time: process.start_time(),
                     name: clean_text(process.name()),
                     normalized_places,
-                    folders_under_other_names: identify_folders_under_other_names(
-                        id.as_u32(),
-                        process.cwd(),
-                    ),
+                    places_on_devices: places_on_devices.collect(),
                 }
             })
             .collect();
@@ -75,6 +79,7 @@ impl RunningPrograms {
             own_id: own_id.as_u32(),
             own_start_time: own_process.start_time(),
             programs,
+            mounts,
         })
     }
 
@@ -122,14 +127,15 @@ impl RunningPrograms {
 
     pub fn find_inside(&self, folder: &Path) -> Option<&str> {
         let normalized = normalize_for_comparison(folder);
-        let identity = metadata(folder).map(|found| found.identity).ok();
+        let on_device = self.mounts.locate(folder);
         self.programs
             .iter()
             .find(|program| {
                 let mut places = program.normalized_places.iter();
-                let mut others = program.folders_under_other_names.iter();
+                let mut others = program.places_on_devices.iter();
                 places.any(|place| place.starts_with(&normalized))
-                    || others.any(|other| Some(*other) == identity)
+                    || others
+                        .any(|other| on_device.as_ref().is_some_and(|folder| folder.holds(other)))
             })
             .map(|program| program.name.as_str())
     }

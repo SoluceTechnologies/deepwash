@@ -7,7 +7,7 @@ use std::process::{Child, ChildStdout, Command, Stdio};
 
 use tempfile::TempDir;
 
-use super::{RunningProgram, RunningPrograms};
+use super::{ProgramMounts, RunningProgram, RunningPrograms};
 use crate::platform::resolve_path;
 use crate::safety::tests::fixtures::report_not_run;
 
@@ -178,7 +178,7 @@ fn describe_program(id: u32, parent_id: u32, start_time: u64) -> RunningProgram 
         start_time,
         name: id.to_string(),
         normalized_places: Vec::new(),
-        folders_under_other_names: Vec::new(),
+        places_on_devices: Vec::new(),
     }
 }
 
@@ -187,6 +187,7 @@ fn list_others(programs: Vec<RunningProgram>) -> Vec<u32> {
         own_id: DEEPWASH,
         own_start_time: START_OF_DEEPWASH,
         programs,
+        mounts: ProgramMounts::read(),
     };
     running.leave_out_children(&HashSet::from([PROBE, ENDED_PROBE]));
     running.programs.iter().map(|program| program.id).collect()

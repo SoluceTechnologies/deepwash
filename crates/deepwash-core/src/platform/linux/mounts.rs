@@ -4,7 +4,7 @@ use std::io;
 use std::os::unix::ffi::OsStringExt;
 use std::path::PathBuf;
 
-const MOUNT_TABLE: &str = "/proc/self/mountinfo";
+pub(super) const MOUNT_TABLE: &str = "/proc/self/mountinfo";
 const MOUNT_POINT_FIELD: usize = 4;
 const END_OF_OPTIONAL_FIELDS: &[u8] = b"-";
 const ESCAPE_LENGTH: usize = 4;
@@ -43,7 +43,7 @@ fn unreadable_line_error(line: &[u8]) -> io::Error {
     )
 }
 
-fn restore_escaped_bytes(field: &[u8]) -> Vec<u8> {
+pub(super) fn restore_escaped_bytes(field: &[u8]) -> Vec<u8> {
     let mut restored = Vec::with_capacity(field.len());
     let mut remaining = field;
     while let Some((first, rest)) = remaining.split_first() {
