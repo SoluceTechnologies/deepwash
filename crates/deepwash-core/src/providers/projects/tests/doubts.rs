@@ -111,6 +111,21 @@ fn a_mounted_folder_that_was_not_searched_is_named() {
 
 #[cfg(unix)]
 #[test]
+fn a_mounted_folder_that_looks_like_a_link_is_named_too() {
+    let workshop = Workshop::new();
+    workshop.write("elsewhere/app/Cargo.toml");
+    workshop.write("work/app/Cargo.toml");
+    let volume = workshop.path("work/volume");
+    std::os::unix::fs::symlink(workshop.path("elsewhere"), &volume).unwrap();
+    std::os::unix::fs::symlink(workshop.path("elsewhere"), workshop.path("work/link")).unwrap();
+    let found =
+        collect(&workshop.projects(&[workshop.path("work")], std::slice::from_ref(&volume)));
+    assert_eq!(found.notes.len(), 1, "{:?}", found.notes);
+    assert!(found.notes[0].contains(&escape_text(volume.as_os_str())));
+}
+
+#[cfg(unix)]
+#[test]
 fn a_repository_mark_that_cannot_be_looked_up_counts_as_a_repository() {
     use std::fs::{Permissions, set_permissions};
     use std::os::unix::fs::PermissionsExt;

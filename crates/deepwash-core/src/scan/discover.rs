@@ -121,11 +121,16 @@ impl<Context: FolderContext> DiscoveryWalk<'_, Context> {
         }
         let chosen_names: HashSet<OsString> = next.names.into_iter().collect();
         for entry in listing {
-            if entry.meta.kind != Kind::Dir || !chosen_names.contains(&entry.name) {
+            let may_be_a_volume = entry.meta.kind == Kind::Symlink;
+            let is_chosen = entry.meta.kind == Kind::Dir && chosen_names.contains(&entry.name);
+            if !is_chosen && !may_be_a_volume {
                 continue;
             }
             if folder.is_mount_point(&entry.name, self.mounts) {
                 lock(&self.mounts_left_out).push(folder.path.join(&entry.name));
+                continue;
+            }
+            if !is_chosen {
                 continue;
             }
             let subfolder = folder.subfolder(&entry.name, self.mounts);
