@@ -141,14 +141,6 @@ impl RunningPrograms {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
-fn identify_folders_under_other_names(
-    _process_id: u32,
-    _shown: Option<&Path>,
-) -> Vec<FileIdentity> {
-    Vec::new()
-}
-
 #[cfg(target_os = "macos")]
 fn find_real_file(process_id: u32) -> Option<PathBuf> {
     super::macos::find_program_file(process_id)

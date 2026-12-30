@@ -104,6 +104,7 @@ fn output_that_holds_a_repository_goes_only_when_it_is_named() {
     assert!(!is_there(&target));
 }
 
+#[cfg(unix)]
 pub fn create_environment_with_work_inside(home: &MadeUpHome) -> PathBuf {
     let project = home.locate(&["Projects", "lab"]);
     create_file(&project.join("pyproject.toml"), 30, 1);
