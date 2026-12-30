@@ -39,6 +39,7 @@ fn size(id: &str, preselected: bool, reasons: &[&str]) -> ScanEvent {
         size: Size::Exact(10),
         last_used: Some(SystemTime::UNIX_EPOCH),
         preselected,
+        may_be_unique: false,
         added_details: reasons.iter().map(explain).collect(),
     }
 }
@@ -79,6 +80,36 @@ fn reasons_found_while_measuring_are_added_to_the_known_ones() {
     let reasons: Vec<&str> = plan.items[0].list_reasons_not_ticked().collect();
     assert_eq!(reasons, ["known", "measured", "also measured"]);
     assert_eq!(plan.items[0].details[0].1, "build output");
+}
+
+#[test]
+fn the_risk_goes_up_after_the_item_was_announced_and_never_down() {
+    let measure = |id: &str, is_unique: bool| {
+        let mut event = size(id, false, &[]);
+        if let ScanEvent::Sized { may_be_unique, .. } = &mut event {
+            *may_be_unique = is_unique;
+        }
+        event
+    };
+    let data = Item {
+        risk: Risk::Data,
+        ..announce("data")
+    };
+    let mut plan = build_plan([
+        ScanEvent::Item(announce("raised")),
+        ScanEvent::Item(announce("kept")),
+        ScanEvent::Item(data),
+        measure("raised", true),
+        measure("kept", false),
+        measure("data", false),
+    ]);
+    let risks: Vec<Risk> = plan.items.iter().map(|item| item.risk).collect();
+    assert_eq!(risks, [Risk::Data, Risk::Safe, Risk::Data]);
+    let mut selection = Selection::default();
+    selection.select_all(&plan);
+    assert!(!selection.holds(&plan.items[0]) && selection.holds(&plan.items[1]));
+    plan.items[0].preselected = true;
+    assert!(!Selection::preselected(&plan).holds(&plan.items[0]));
 }
 
 #[test]

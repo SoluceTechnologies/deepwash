@@ -130,7 +130,7 @@ fn a_package_changed_meanwhile_refuses_the_removal() {
     set_age(&workshop.path("app/node_modules/.package-lock.json"), 25);
     let item = find_ticked(&workshop, "app/node_modules");
     set_age(&workshop.path("app/node_modules/left/index.js"), 20);
-    assert_only_refused_when_ticked(&workshop, &item, "after the last install");
+    assert_refused_unless_shown_as_data(&workshop, &item, "after the last install");
 }
 
 #[test]

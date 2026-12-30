@@ -146,6 +146,7 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
                 size: Size::AtLeast(77),
                 last_used: None,
                 preselected: true,
+                may_be_unique: random.draw_below(4) == 0,
                 added_details: Vec::new(),
             },
         ),

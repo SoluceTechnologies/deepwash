@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use super::fixtures::{Workshop, collect, set_age};
-use crate::model::Size;
+use crate::model::{Risk, Size};
 
 #[test]
 fn recent_output_is_unticked() {
@@ -118,6 +118,7 @@ fn a_partly_unreadable_item_is_unticked_and_a_closed_project_is_noted() {
     assert!(!found.is_ticked(&workshop, "app/target"));
     let reasons = found.list_reasons(&workshop, "app/target");
     assert!(reasons[0].contains("could not be read"), "{reasons:?}");
+    assert_eq!(found.get(&workshop, "app/target").risk, Risk::Data);
     assert!(
         found.notes[0].starts_with("1 folder could not be read"),
         "{:?}",

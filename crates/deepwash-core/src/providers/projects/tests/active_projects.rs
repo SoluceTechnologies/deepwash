@@ -219,6 +219,8 @@ fn a_project_with_a_folder_that_cannot_be_read_is_unticked() {
     use std::fs::{Permissions, read_dir, set_permissions};
     use std::os::unix::fs::PermissionsExt;
 
+    use crate::safety::tests::fixtures::report_not_run;
+
     let workshop = Workshop::new();
     let closed = ["closed", "without-details"];
     for project in closed.iter().chain(&["open"]) {
@@ -240,10 +242,7 @@ fn a_project_with_a_folder_that_cannot_be_read_is_unticked() {
         set_permissions(folder, Permissions::from_mode(0o755)).unwrap();
     }
     if !is_denied {
-        let must_run = std::env::var_os("DEEPWASH_TEST_RUN_ALL").is_some();
-        assert!(!must_run, "root reads every folder");
-        eprintln!("NOT RUN: root reads every folder");
-        return;
+        return report_not_run("permissions do not apply to the administrator");
     }
     for project in closed {
         let target = format!("{project}/target");

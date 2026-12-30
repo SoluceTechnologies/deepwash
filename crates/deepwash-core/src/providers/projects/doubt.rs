@@ -32,7 +32,7 @@ pub enum Doubt {
     InUse(String),
     #[error("the running programs could not be listed, so this project may be in use")]
     ProgramsUnknown,
-    #[error("a part of it could not be read")]
+    #[error("a part of it could not be read, so it may hide work that is saved nowhere")]
     PartlyUnreadable,
     #[error("it holds no file, so its age is not known")]
     AgeUnknown,
@@ -56,10 +56,25 @@ pub enum Doubt {
 
 impl Doubt {
     pub fn is_about_unsaved_work(&self) -> bool {
-        matches!(
-            self,
-            Self::NoRepository | Self::NotIgnored | Self::GitSilent(_)
-        )
+        match self {
+            Self::NoRepository
+            | Self::NotIgnored
+            | Self::GitSilent(_)
+            | Self::PartlyUnreadable
+            | Self::RepositoryInside
+            | Self::ChangedSinceInstall
+            | Self::UnnamedPackage(_)
+            | Self::SetAsideByPnpm(_) => true,
+            Self::Caution(_)
+            | Self::NoLockFile
+            | Self::NoInstallRecord
+            | Self::InUse(_)
+            | Self::ProgramsUnknown
+            | Self::AgeUnknown
+            | Self::Recent(_)
+            | Self::ProjectActive(_)
+            | Self::ProjectPartlyUnread => false,
+        }
     }
 }
 

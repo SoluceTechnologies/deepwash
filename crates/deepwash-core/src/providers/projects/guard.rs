@@ -102,20 +102,18 @@ impl ProjectGuard {
         candidate: &Candidate,
         answer: &GitAnswer,
     ) -> Result<(), Objection> {
-        let refuse_first = |doubts: Vec<Doubt>| match doubts.into_iter().next() {
-            Some(doubt) => Err(Objection::Doubtful(doubt)),
-            None => Ok(()),
-        };
-        let known_doubts = list_known_doubts(candidate, answer);
-        if item.risk != Risk::Data {
-            let mut doubts = known_doubts.iter();
-            if let Some(doubt) = doubts.find(|doubt| doubt.is_about_unsaved_work()) {
-                return Err(Objection::Doubtful(doubt.clone()));
+        let was_shown_as_data = item.risk == Risk::Data;
+        let refuse_first = |doubts: Vec<Doubt>| {
+            let is_news = |doubt: &Doubt| {
+                item.preselected || !was_shown_as_data && doubt.is_about_unsaved_work()
+            };
+            match doubts.into_iter().find(is_news) {
+                Some(doubt) => Err(Objection::Doubtful(doubt)),
+                None => Ok(()),
             }
-        }
-        if item.preselected {
-            refuse_first(known_doubts)?;
-        } else if !self.filters.are_given() {
+        };
+        refuse_first(list_known_doubts(candidate, answer))?;
+        if !item.preselected && was_shown_as_data && !self.filters.are_given() {
             return Ok(());
         }
         let contents = read_contents(candidate, &self.walker, &self.cancel);
@@ -123,9 +121,6 @@ impl ProjectGuard {
         let measured = &contents.measured;
         if !self.filters.accept(measured.size, measured.newest, now) {
             return Err(Objection::LeftOut);
-        }
-        if !item.preselected {
-            return Ok(());
         }
         refuse_first(list_doubts_from_contents(&contents, now, self.recent_days))
     }

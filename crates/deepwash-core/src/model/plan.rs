@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::mem;
 
-use super::{Item, ScanEvent};
+use super::{Item, Risk, ScanEvent};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plan {
@@ -45,6 +45,7 @@ impl PlanRecorder {
                 size,
                 last_used,
                 preselected,
+                may_be_unique,
                 added_details,
             } => {
                 let position = self.latest_by_id.get(&id);
@@ -53,6 +54,9 @@ impl PlanRecorder {
                     item.size = size;
                     item.last_used = last_used;
                     item.preselected = preselected;
+                    if may_be_unique {
+                        item.risk = Risk::Data;
+                    }
                     item.details.extend(added_details);
                 }
             }

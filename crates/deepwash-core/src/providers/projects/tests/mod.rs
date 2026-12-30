@@ -22,6 +22,7 @@ mod set_aside;
 mod survey;
 mod tagged_caches;
 mod unnamed_packages;
+mod unsaved_inside;
 mod without_git;
 mod workspaces;
 #[cfg(unix)]

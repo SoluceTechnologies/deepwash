@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime};
 use tempfile::TempDir;
 
 use crate::config::Config;
-use crate::model::{CancelToken, Filters, Item, Provider, ScanEvent, State};
+use crate::model::{CancelToken, Filters, Item, Provider, Risk, ScanEvent, State};
 use crate::platform::resolve_path;
 use crate::providers::projects::{ProjectGuard, Projects};
 use crate::safety::Guard;
@@ -135,12 +135,16 @@ pub fn merge(events: impl Iterator<Item = ScanEvent>) -> Found {
                 size,
                 last_used,
                 preselected,
+                may_be_unique,
                 added_details,
             } => {
                 let item = found.items.iter_mut().find(|item| item.id == id).unwrap();
                 item.size = size;
                 item.last_used = last_used;
                 item.preselected = preselected;
+                if may_be_unique {
+                    item.risk = Risk::Data;
+                }
                 item.details.extend(added_details);
             }
             ScanEvent::Note(note) => found.notes.push(note),

@@ -76,3 +76,30 @@ fn a_folder_that_git_does_not_vouch_for_goes_only_when_it_is_named() {
     assert!(!is_there(&project.dist));
     assert!(fs::exists(&project.root).unwrap());
 }
+
+pub fn create_project_with_a_clone(home: &MadeUpHome) -> PathBuf {
+    let target = home.create_project("app");
+    let clone = target.join("clone");
+    create_file(&clone.join("never-committed.txt"), 30, 10);
+    create_file(&clone.join(".git").join("HEAD"), 30, 10);
+    target
+}
+
+#[test]
+fn output_that_holds_a_repository_goes_only_when_it_is_named() {
+    let home = MadeUpHome::new();
+    let target = create_project_with_a_clone(&home);
+    let shown = home.run(&["purge"]);
+    let sentence = "it holds a Git repository, where some work may not be saved elsewhere";
+    assert!(shown.results.contains(sentence), "{shown:?}");
+    let (_, document) = home.run_json(&["purge"]);
+    let item = &document["items"][0];
+    assert_eq!(item["risk"], "data", "{item}");
+    assert_eq!(item["ticked"], false);
+    assert_eq!(home.run(&["purge", "--apply", "--yes"]).code, 0);
+    assert!(is_there(&target));
+    let id = item["id"].as_str().unwrap();
+    let ran = home.run(&["purge", "--apply", "--yes", "--select", id]);
+    assert!(ran.results.contains(sentence), "{ran:?}");
+    assert!(!is_there(&target));
+}

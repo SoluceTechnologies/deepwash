@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use deepwash_core::model::{Item, Plan, Target, Ticks};
+use deepwash_core::model::{Item, Plan, Risk, Target, Ticks};
 use deepwash_core::sanitize::clean_text;
 
 use super::Touch;
@@ -18,6 +18,7 @@ pub struct Earlier {
 #[derive(Debug, Clone)]
 struct Choice {
     target: Target,
+    risk: Risk,
     name: String,
     touch: Touch,
 }
@@ -50,6 +51,7 @@ impl Choice {
     fn read(item: &Item, touch: Touch) -> Self {
         Self {
             target: item.target.clone(),
+            risk: item.risk,
             name: name_with_place(item),
             touch,
         }
@@ -90,12 +92,12 @@ struct Carrying<'scan> {
 }
 
 impl Carrying<'_> {
-    fn choose(&mut self, position: usize, target: &Target, touch: Touch) -> bool {
-        let is_same = self
-            .plan
-            .items
-            .get(position)
-            .is_some_and(|item| item.target == *target);
+    fn choose(&mut self, position: usize, target: &Target, risk: Risk, touch: Touch) -> bool {
+        let item = self.plan.items.get(position);
+        let is_same = item.is_some_and(|item| {
+            let became_data = item.risk == Risk::Data && risk != Risk::Data;
+            item.target == *target && !became_data
+        });
         match touch {
             Touch::Never | Touch::Gone => return true,
             Touch::Unticked => self.wanted.unticked.push(position),
@@ -129,7 +131,7 @@ impl Earlier {
         let mut returned = Vec::new();
         absent.0.retain(|id, choice| match ticks.find(id) {
             Some(position) => {
-                if !carrying.choose(position, &choice.target, choice.touch) {
+                if !carrying.choose(position, &choice.target, choice.risk, choice.touch) {
                     changed.dropped.push(choice.name.clone());
                 } else if choice.touch == Touch::Ticked {
                     returned.push(position);
@@ -144,7 +146,7 @@ impl Earlier {
                 continue;
             }
             if let Some(position) = ticks.find(&item.id) {
-                if !carrying.choose(position, &item.target, touch) {
+                if !carrying.choose(position, &item.target, item.risk, touch) {
                     changed.dropped.push(name_with_place(item));
                 }
                 continue;

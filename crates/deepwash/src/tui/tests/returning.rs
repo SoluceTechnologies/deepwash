@@ -1,4 +1,4 @@
-use deepwash_core::model::{Item, State, Target, Tool};
+use deepwash_core::model::{Item, Risk, State, Target, Tool};
 
 use super::objects::list_objects;
 use super::person::Person;
@@ -222,4 +222,39 @@ fn what_is_ticked_again_is_said_first() {
     });
     let places = ["back-0", "dropped-0", "gone-0"].map(|name| text.find(name).unwrap());
     assert!(places.is_sorted(), "{text}");
+}
+
+fn list_folders_with_risk(name: &str, risk: Risk) -> Vec<Item> {
+    let mut folders = list_folders();
+    let mut named = folders.iter_mut().filter(|item| item.id.ends_with(name));
+    named.next().unwrap().risk = risk;
+    folders
+}
+
+#[test]
+fn a_tick_made_before_the_folder_became_data_is_dropped_and_named() {
+    let name = "data-lab/.venv";
+    let without = || list_folders_without(name);
+    for scans_between in [Vec::new(), vec![without()]] {
+        let mut person = Person::see_folders();
+        person.go_to(name);
+        person.type_key(' ');
+        assert!(is_ticked(&person, name));
+        for folders in scans_between {
+            scan_again(&mut person, folders);
+        }
+        scan_again(&mut person, list_folders_with_risk(name, Risk::Data));
+        assert!(!is_ticked(&person, name));
+        let notice = person.read_notice();
+        assert!(
+            notice.contains("dropped") && notice.contains(name),
+            "{notice}"
+        );
+        person.go_to(name);
+        person.type_key(' ');
+        scan_again(&mut person, list_folders_with_risk(name, Risk::Data));
+        assert!(is_ticked(&person, name), "it was shown as data");
+        scan_again(&mut person, list_folders());
+        assert!(is_ticked(&person, name), "the risk went down");
+    }
 }

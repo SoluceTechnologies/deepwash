@@ -50,6 +50,7 @@ fn sizes_arriving_do_not_move_the_cursor() {
                 size: Size::Exact(9_999_999_999),
                 last_used: None,
                 preselected: true,
+                may_be_unique: false,
                 added_details: Vec::new(),
             },
         ));
