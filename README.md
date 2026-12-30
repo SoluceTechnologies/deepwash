@@ -22,7 +22,7 @@ Deepwash deletes files, and **what it removes is gone for good: it does not use 
 - A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused.
 - Build output is ticked only in a project that you have not changed for 7 days: see [What is ticked](#what-is-ticked). What may be the only copy of your work is never ticked for you. While a program works in a project, its build output is left alone.
 - System folders, SSH, GPG and AWS keys, password stores, the profiles of the usual browsers and the storage of container engines are refused, whatever you ask.
-- Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder.
+- Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder. It names the mounted folders that it left out: give one to `deepwash purge` to search it.
 - Running containers, named images and volumes are never ticked for you. The one command that takes them all asks you to type the name of the engine.
 - Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. **A folder that you ticked yourself goes with what it holds at that moment**, also files written after you saw the list. There is one exception: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
 - What cannot be read stays. What is not certain is never ticked for you.

@@ -182,7 +182,7 @@ When hesitating between two levels, take the higher one.
 - A `CACHEDIR.TAG` file is a hint, not a proof: such a folder is `Costly`, and is not offered when it holds a project file or a repository at any depth, or when a scanned folder or the home is inside it. A cache of package sources is therefore refused here: it needs a provider of its own. `.terragrunt-cache` is `Data`, because a local state may live there.
 - Hidden folders and installed software are not searched for projects, except the worktrees of coding agents in the places that their documentation gives.
 - Never follow a link. Remove the link itself.
-- Never cross into another filesystem.
+- Never cross into another filesystem. A mounted folder that the project scan meets is named in a note, because output may be missing from the list, unless it is a scanned folder itself.
 - A container stopped for `stopped_days` or more is `Costly` and ticked: the only exception to "`Costly` is not ticked", decided by the owner. An unknown exit date, state or size of its own files, or an engine that does not say its time, makes it `Data`. A dead container, which the engine could not remove completely, is `Data` too, and one being removed is protected.
 - An object used by a container that is not stopped, or by something that is not in the list, is protected. One used only by containers that may go is blocked by them, and never ticked.
 - With `all`, every item of an engine that may be changed is available and marked, and keeps its reasons and its risk. `Data` is still not preselected: the command names each item to the selection.

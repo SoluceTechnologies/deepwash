@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use super::fixtures::{Workshop, collect, set_age};
 use crate::model::Size;
+use crate::sanitize::escape_text;
 
 #[test]
 fn recent_output_is_unticked() {
@@ -87,6 +88,48 @@ fn a_mounted_folder_is_skipped_with_the_reason() {
         assert_eq!(found.get(&workshop, place).size, Size::Unknown);
     }
     assert!(found.is_ticked(&workshop, "free/target"));
+}
+
+#[test]
+fn a_mounted_folder_that_was_not_searched_is_named() {
+    let workshop = Workshop::new();
+    for project in ["disk/app", "asked/app", "free"] {
+        workshop.write(&format!("{project}/Cargo.toml"));
+        workshop.write(&format!("{project}/target/output"));
+    }
+    let mounted = ["disk", "asked"].map(|place| workshop.path(place));
+    let roots = [workshop.path(""), workshop.path("asked")];
+    let found = collect(&workshop.projects(&roots, &mounted));
+    let [disk, asked] = mounted.map(|place| escape_text(place.as_os_str()));
+    assert!(found.is_incomplete);
+    assert_eq!(found.notes.len(), 1, "{:?}", found.notes);
+    assert!(found.notes[0].contains(&disk), "{:?}", found.notes);
+    assert!(found.notes[0].contains("deepwash purge"));
+    assert!(!found.notes[0].contains(&asked));
+    assert!(found.is_ticked(&workshop, "asked/app/target"));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_repository_mark_that_cannot_be_looked_up_counts_as_a_repository() {
+    use std::fs::{Permissions, set_permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    use crate::safety::tests::fixtures::report_not_run;
+
+    let workshop = Workshop::new();
+    workshop.write("app/Cargo.toml");
+    workshop.write("app/target/.git/HEAD");
+    let target = workshop.path("app/target");
+    set_permissions(&target, Permissions::from_mode(0o444)).unwrap();
+    let is_administrator = std::fs::metadata(target.join(".git")).is_ok();
+    let found = workshop.scan();
+    set_permissions(&target, Permissions::from_mode(0o755)).unwrap();
+    if is_administrator {
+        return report_not_run("permissions do not apply to the administrator");
+    }
+    let reason = found.explain_skip(&workshop, "app/target");
+    assert!(reason.contains("a Git repository of its own"), "{reason}");
 }
 
 #[cfg(unix)]

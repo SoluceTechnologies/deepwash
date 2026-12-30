@@ -30,6 +30,7 @@ pub type FolderChooser<'a, Context> =
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Discovery {
     pub unreadable_folders: u64,
+    pub mounts_left_out: Vec<PathBuf>,
 }
 
 pub fn discover<Context: FolderContext>(
@@ -46,6 +47,7 @@ pub fn discover<Context: FolderContext>(
         cancel,
         choose_folders,
         unreadable_folders: AtomicU64::new(0),
+        mounts_left_out: Mutex::default(),
     };
     let mut waiting = roots;
     waiting.sort_by(|(one, _), (other, _)| one.cmp(other));
@@ -61,8 +63,12 @@ pub fn discover<Context: FolderContext>(
         let visited = lock(&walk.visited_roots);
         waiting.retain(|(root, _)| !visited.contains(root));
     }
+    let mut mounts_left_out = std::mem::take(&mut *lock(&walk.mounts_left_out));
+    mounts_left_out.retain(|mount| !walk.roots.contains(mount));
+    mounts_left_out.sort();
     Discovery {
         unreadable_folders: walk.unreadable_folders.into_inner(),
+        mounts_left_out,
     }
 }
 
@@ -91,6 +97,7 @@ struct DiscoveryWalk<'a, Context> {
     cancel: &'a CancelToken,
     choose_folders: &'a FolderChooser<'a, Context>,
     unreadable_folders: AtomicU64,
+    mounts_left_out: Mutex<Vec<PathBuf>>,
 }
 
 impl<Context: FolderContext> DiscoveryWalk<'_, Context> {
@@ -114,10 +121,11 @@ impl<Context: FolderContext> DiscoveryWalk<'_, Context> {
         }
         let chosen_names: HashSet<OsString> = next.names.into_iter().collect();
         for entry in listing {
-            if entry.meta.kind != Kind::Dir
-                || !chosen_names.contains(&entry.name)
-                || folder.is_mount_point(&entry.name, self.mounts)
-            {
+            if entry.meta.kind != Kind::Dir || !chosen_names.contains(&entry.name) {
+                continue;
+            }
+            if folder.is_mount_point(&entry.name, self.mounts) {
+                lock(&self.mounts_left_out).push(folder.path.join(&entry.name));
                 continue;
             }
             let subfolder = folder.subfolder(&entry.name, self.mounts);

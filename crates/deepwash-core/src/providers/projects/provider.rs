@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
@@ -10,6 +10,7 @@ use crate::config::Config;
 use crate::exec::read_other_programs;
 use crate::model::{CancelToken, Provider, ProviderError, ScanEvent, Tool};
 use crate::platform::resolve_path;
+use crate::sanitize::escape_text;
 use crate::scan::Walker;
 
 const QUESTIONS_AT_ONCE: usize = 8;
@@ -91,6 +92,9 @@ impl Projects {
         if discovery.unreadable_folders > 0 {
             note_missed(explain_unreadable_folders(discovery.unreadable_folders));
         }
+        for mount in &discovery.mounts_left_out {
+            note_missed(explain_mount_left_out(mount));
+        }
         if judge.find_programs().is_none() {
             note("The running programs could not be listed, so no project is ticked.".into());
         }
@@ -103,6 +107,14 @@ fn stop_if_cancelled(cancel: &CancelToken) -> Result<(), ProviderError> {
         return Err(ProviderError::Cancelled);
     }
     Ok(())
+}
+
+fn explain_mount_left_out(mount: &Path) -> String {
+    format!(
+        "'{}' is another disk or a mounted folder, so it was not searched. \
+         Give its path to 'deepwash purge' to search it.",
+        escape_text(mount.as_os_str())
+    )
 }
 
 fn explain_unreadable_folders(count: u64) -> String {
