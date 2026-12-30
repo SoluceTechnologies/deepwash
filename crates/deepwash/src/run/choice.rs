@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::SystemTime;
 
-use deepwash_core::model::{Filters, Item, NOT_TICKED, Plan, Selection, SelectionError};
+use deepwash_core::model::{Filters, Item, Plan, Selection, SelectionError, Weight, WhyNotTicked};
 
 use super::names::ItemNames;
 use super::{Age, EngineSummary, Findings, RefusedChoice};
@@ -68,7 +68,7 @@ fn tick_everything_else(plan: &mut Plan, selection: &mut Selection) -> Vec<Refus
     for item in &mut plan.items {
         if let Some(SelectionError::Blocked { blockers, .. }) = blocked.remove(&item.id) {
             let reason = format!("what uses it stays: {}", blockers.join(", "));
-            item.details.insert(0, (NOT_TICKED.into(), reason));
+            note_decision(item, reason);
         }
     }
     let is_unavailable =
@@ -93,12 +93,17 @@ pub fn note_what_stays(findings: &mut Findings) {
     let mut reasons = findings.selection.explain_what_stays(&findings.plan);
     for item in &mut findings.plan.items {
         if let Some(reason) = reasons.remove(&item.id) {
-            item.details.push((NOT_TICKED.into(), reason));
+            note_decision(item, reason);
         }
         if findings.selection.excludes(item) {
-            item.details.insert(0, (NOT_TICKED.into(), EXCLUDED.into()));
+            note_decision(item, EXCLUDED.into());
         }
     }
+}
+
+fn note_decision(item: &mut Item, reason: String) {
+    let reason = WhyNotTicked::new(reason, Weight::Decided);
+    item.reasons_not_ticked.insert(0, reason);
 }
 
 fn list_ids(plan: &Plan) -> HashSet<String> {

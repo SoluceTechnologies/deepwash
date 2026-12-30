@@ -43,9 +43,8 @@ fn every_unused_record_can_go_but_only_all_ticks_it() {
             (EVERY_RECORD, Risk::Costly)
         );
         assert_eq!(list_ticked(&plan).len(), usize::from(is_ticked));
-        let details = &item.details;
-        let is_said = |(_, reason): &(String, String)| reason.contains("does not say its time");
-        assert!(details.iter().any(is_said), "{details:?}");
+        let mut reasons = item.list_reasons_not_ticked();
+        assert!(reasons.any(|reason| reason.contains("does not say its time")));
     }
 }
 

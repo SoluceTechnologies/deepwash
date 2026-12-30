@@ -77,11 +77,10 @@ fn packages_without_an_install_record_are_unticked() {
     workshop.write("app/bun.lock");
     workshop.write("app/node_modules/left/index.js");
     workshop.write("app/node_modules/.package-lock.json/file");
-    assert!(
-        find_reason(&workshop)
-            .unwrap()
-            .contains("no install record")
-    );
+    let found = workshop.scan();
+    let reasons = found.list_reasons(&workshop, "app/node_modules");
+    let is_said = |reason: &&str| reason.contains("it has no install record");
+    assert!(reasons.iter().any(is_said), "{reasons:?}");
 }
 
 #[test]

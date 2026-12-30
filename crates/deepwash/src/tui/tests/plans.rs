@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
 use deepwash_core::model::{
-    FileIdentity, Item, NOT_TICKED, Plan, Risk, Selection, Size, State, Target, Tool,
+    FileIdentity, Item, Plan, Risk, Selection, Size, State, Target, Tool, Weight, WhyNotTicked,
 };
 
 use crate::run::{EngineSummary, Findings};
@@ -23,6 +23,7 @@ pub fn build_folder(project: &str, name: &str, kind: &str, size: Size, days: u32
         group: format!("{HOME}/{project}"),
         label: name.into(),
         details: vec![("Kind".into(), kind.into())],
+        reasons_not_ticked: Vec::new(),
         target: Target::Path {
             path,
             root: PathBuf::from(HOME),
@@ -44,7 +45,12 @@ pub fn build_folder(project: &str, name: &str, kind: &str, size: Size, days: u32
 pub fn leave_unticked(mut item: Item, risk: Risk, reason: &str) -> Item {
     item.risk = risk;
     item.preselected = false;
-    item.details.push((NOT_TICKED.into(), reason.into()));
+    let weight = match risk {
+        Risk::Data => Weight::OnlyCopy,
+        Risk::Safe | Risk::Costly => Weight::Lasting,
+    };
+    item.reasons_not_ticked
+        .push(WhyNotTicked::new(reason, weight));
     item
 }
 

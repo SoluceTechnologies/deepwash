@@ -1,9 +1,8 @@
+use std::cmp::Reverse;
 use std::path::Path;
 use std::time::SystemTime;
 
-use super::{Size, Target};
-
-pub const NOT_TICKED: &str = "Not ticked";
+use super::{Size, Target, WhyNotTicked};
 
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -44,6 +43,7 @@ pub struct Item {
     pub group: String,
     pub label: String,
     pub details: Vec<(String, String)>,
+    pub reasons_not_ticked: Vec<WhyNotTicked>,
     pub target: Target,
     pub size: Size,
     pub risk: Risk,
@@ -59,7 +59,8 @@ impl Item {
     }
 
     pub fn list_reasons_not_ticked(&self) -> impl Iterator<Item = &str> {
-        let reasons = self.details.iter().filter(|(name, _)| name == NOT_TICKED);
-        reasons.map(|(_, reason)| reason.as_str())
+        let mut reasons: Vec<&WhyNotTicked> = self.reasons_not_ticked.iter().collect();
+        reasons.sort_by_key(|reason| Reverse(reason.weight));
+        reasons.into_iter().map(|reason| reason.text.as_str())
     }
 }

@@ -13,6 +13,7 @@ pub fn build_item(id: &str) -> Item {
         group: "group".into(),
         label: format!("label-{id}"),
         details: Vec::new(),
+        reasons_not_ticked: Vec::new(),
         target: Target::Docker {
             engine: "engine".into(),
             engine_identity: Some("made-up".into()),

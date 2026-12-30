@@ -47,7 +47,7 @@ pub const LAST_USE: &str = "Last use";
 pub const LAST_CHANGE: &str = "Last change";
 pub const KEPT: &str = "stays: you keep it";
 pub const NOW_REMOVING: &str = "removing";
-pub const REMOVAL_ENDED: &str = "done";
+pub const REMOVAL_ENDED: &str = "ended";
 pub const MORE_WITH: &str = "more with";
 pub const COSTLY: &str = "costly";
 pub const NOTHING_WAS_REMOVED: &str = "Nothing was removed.";
@@ -112,8 +112,15 @@ pub fn say_ticked_many(many: TickedMany) -> String {
     text
 }
 
-pub fn say_despite(reason: &str) -> String {
-    format!("although {reason}")
+pub fn say_despite(reason: &str, left_out: usize) -> String {
+    match left_out {
+        0 => format!("although {reason}"),
+        _ => format!("although {reason} ({left_out} more)"),
+    }
+}
+
+pub fn say_left_by_the_scan(count: usize) -> String {
+    format!("The scan had left {count} of these items unticked.")
 }
 
 pub fn say_unticked_many(count: usize) -> String {

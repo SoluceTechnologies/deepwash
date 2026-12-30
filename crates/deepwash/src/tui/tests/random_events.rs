@@ -1,6 +1,6 @@
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{Item, ScanEvent, Size, Target, Tool};
+use deepwash_core::model::{Item, ScanEvent, Size, Target, Tool, Weight, WhyNotTicked};
 use deepwash_core::scan::LastTotals;
 use ratatui::crossterm::event::{
     KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
@@ -146,8 +146,9 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
                 size: Size::AtLeast(77),
                 last_used: None,
                 preselected: true,
-                may_be_unique: random.draw_below(4) == 0,
-                added_details: Vec::new(),
+                added_reasons: (0..random.draw_below(2))
+                    .map(|_| WhyNotTicked::new("unsaved", Weight::OnlyCopy))
+                    .collect(),
             },
         ),
         3 if random.draw_below(4) == 0 => {

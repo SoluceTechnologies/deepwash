@@ -1,7 +1,7 @@
 use std::sync::mpsc::Sender;
 use std::time::SystemTime;
 
-use super::{CancelToken, Item, Size, Tool};
+use super::{CancelToken, Item, Size, Tool, WhyNotTicked};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[allow(
@@ -15,8 +15,7 @@ pub enum ScanEvent {
         size: Size,
         last_used: Option<SystemTime>,
         preselected: bool,
-        may_be_unique: bool,
-        added_details: Vec<(String, String)>,
+        added_reasons: Vec<WhyNotTicked>,
     },
     Progress {
         entries: u64,

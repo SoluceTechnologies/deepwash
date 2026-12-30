@@ -1,4 +1,4 @@
-use deepwash_core::model::{Item, NOT_TICKED};
+use deepwash_core::model::Item;
 
 pub(super) const KIND: &str = "Kind";
 const NAME: &str = "Name";
@@ -18,8 +18,7 @@ pub fn find_compose_project(item: &Item) -> Option<&str> {
 }
 
 pub fn list_facts(item: &Item) -> Vec<String> {
-    let is_shown = |name: &str| name != NOT_TICKED && name != NAME;
-    let details = item.details.iter().filter(|(name, _)| is_shown(name));
+    let details = item.details.iter().filter(|(name, _)| name != NAME);
     let mut facts: Vec<String> = details
         .map(|(name, value)| format!("{name}: {value}"))
         .collect();

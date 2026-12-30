@@ -4,8 +4,8 @@ use std::time::SystemTime;
 use super::identity::{identify, name_group};
 use super::reason::Reason;
 use crate::model::{
-    CacheLimit, ContainerConsent, DockerKind, InUse, Item, NOT_TICKED, Risk, Size, State, Target,
-    Tool,
+    CacheLimit, ContainerConsent, DockerKind, InUse, Item, Risk, Size, State, Target, Tool,
+    WhyNotTicked,
 };
 use crate::providers::docker::Snapshot;
 use crate::sanitize::escape_text;
@@ -72,14 +72,16 @@ impl Draft {
         let details = self.details.into_iter();
         let details = details.map(|(name, value)| (name.to_string(), clean(&value)));
         let reasons = overruled.into_iter().chain(self.doubts);
-        let reasons = reasons.map(|reason| (NOT_TICKED.to_string(), clean(&reason.to_string())));
+        let reasons =
+            reasons.map(|reason| WhyNotTicked::new(clean(&reason.to_string()), reason.weigh()));
         let blockers = self.blockers.iter();
         Item {
             id: identify(self.kind, &self.object, engine),
             tool: Tool::Docker,
             group: clean(&name_group(self.section, engine)),
             label: clean(&self.label),
-            details: details.chain(reasons).collect(),
+            details: details.collect(),
+            reasons_not_ticked: reasons.collect(),
             size: self.size,
             risk: self.risk,
             preselected,

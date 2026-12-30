@@ -1,10 +1,16 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::live_terminal::{LiveTerminal, Settings};
-use crate::saved_nowhere::{OutsideAnyRepository, create_project_with_a_clone};
+use crate::saved_nowhere::{
+    OutsideAnyRepository, create_environment_with_work_inside, create_project_with_a_clone,
+};
 use crate::support::{MadeUpHome, is_there};
 
-fn assert_needs_its_own_tick_and_y(home: &MadeUpHome, root: &Path, sandbox: &Path, folder: &Path) {
+fn assert_needs_its_own_tick_and_y(
+    home: &MadeUpHome,
+    [root, sandbox, folder]: [&Path; 3],
+    shown_in_the_review: &[&str],
+) {
     let [root, sandbox] = [root, sandbox].map(|path| path.to_str().unwrap());
     let settings = Settings {
         variables: &[("DEEPWASH_SANDBOX", sandbox), ("ROOT", root)],
@@ -21,7 +27,13 @@ fn assert_needs_its_own_tick_and_y(home: &MadeUpHome, root: &Path, sandbox: &Pat
     terminal.type_text(" ");
     terminal.read_then_type("1 item ticked", "\r");
     terminal.wait_for("1 item may hold something that exists nowhere else");
+    terminal.wait_for("Goes for good");
+    for sentence in shown_in_the_review {
+        terminal.wait_for(sentence);
+    }
+    terminal.wait_for("The scan had left 1 of these items unticked.");
     terminal.read_then_type("Goes for good", "\r");
+    terminal.wait_for("The scan had left 1 of these items unticked.");
     terminal.read_then_type("Press y to remove", "\r");
     terminal.wait_for("Enter does not count here");
     assert!(is_there(folder));
@@ -35,7 +47,8 @@ fn assert_needs_its_own_tick_and_y(home: &MadeUpHome, root: &Path, sandbox: &Pat
 #[test]
 fn a_folder_that_git_does_not_vouch_for_needs_its_own_tick_and_y() {
     let (home, project) = (MadeUpHome::new(), OutsideAnyRepository::new());
-    assert_needs_its_own_tick_and_y(&home, &project.root, &project.root, &project.dist);
+    let places = [&project.root, &project.root, &project.dist].map(PathBuf::as_path);
+    assert_needs_its_own_tick_and_y(&home, places, &["nowhere else"]);
 }
 
 #[test]
@@ -43,5 +56,15 @@ fn output_that_holds_a_repository_needs_its_own_tick_and_y() {
     let home = MadeUpHome::new();
     let target = create_project_with_a_clone(&home);
     let projects = home.locate(&["Projects"]);
-    assert_needs_its_own_tick_and_y(&home, &projects, &home.sandbox, &target);
+    let places = [&projects, &home.sandbox, &target].map(PathBuf::as_path);
+    assert_needs_its_own_tick_and_y(&home, places, &["saved elsewhere"]);
+}
+
+#[test]
+fn work_inside_an_environment_is_named_in_the_review() {
+    let home = MadeUpHome::new();
+    let environment = create_environment_with_work_inside(&home);
+    let projects = home.locate(&["Projects"]);
+    let places = [&projects, &home.sandbox, &environment].map(PathBuf::as_path);
+    assert_needs_its_own_tick_and_y(&home, places, &["it holds 'src'", "no lock file"]);
 }

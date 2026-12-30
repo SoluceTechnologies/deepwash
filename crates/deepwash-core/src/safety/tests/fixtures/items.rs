@@ -45,6 +45,7 @@ fn make_item(tool: Tool, target: Target) -> Item {
         group: "group".into(),
         label: "label".into(),
         details: Vec::new(),
+        reasons_not_ticked: Vec::new(),
         target,
         size: Size::Exact(1),
         risk: Risk::Safe,

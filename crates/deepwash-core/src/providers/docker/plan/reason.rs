@@ -1,3 +1,5 @@
+use crate::model::Weight;
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Reason {
     #[error("it is running")]
@@ -62,4 +64,38 @@ pub enum Reason {
         "it also takes records without a date of last use that were made in the last {days} days, or whose age is not known: {count}"
     )]
     TakesAgelessRecords { days: u32, count: usize },
+}
+
+impl Reason {
+    pub fn weigh(&self) -> Weight {
+        match self {
+            Self::HalfRemoved
+            | Self::OwnFilesUnknown
+            | Self::MayHoldData
+            | Self::SettingsWouldBeLost => Weight::OnlyCopy,
+            Self::Running
+            | Self::Paused
+            | Self::Restarting
+            | Self::BeingRemoved
+            | Self::UsedByActiveContainer { .. }
+            | Self::UsedByUnlisted
+            | Self::UsedByUnclear
+            | Self::UsedByContainers(_)
+            | Self::MayHaveOtherUsers
+            | Self::UseUnknown
+            | Self::OtherUseUnknown
+            | Self::NeverStarted
+            | Self::StateUnknown
+            | Self::ExitDateUnknown
+            | Self::ExitDateInTheFuture
+            | Self::EngineTimeUnknown
+            | Self::Named
+            | Self::StoredByDigest
+            | Self::NotDangling
+            | Self::CreationDateUnknown => Weight::Lasting,
+            Self::StoppedRecently(_)
+            | Self::CacheStillUseful(_)
+            | Self::TakesAgelessRecords { .. } => Weight::Passing,
+        }
+    }
 }

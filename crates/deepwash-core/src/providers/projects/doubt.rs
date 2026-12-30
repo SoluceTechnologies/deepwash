@@ -6,15 +6,15 @@ use super::candidate::Candidate;
 use super::contents::{Contents, Installation};
 use super::git::GitAnswer;
 use super::open_project::Activity;
-use crate::model::Size;
+use crate::model::{Risk, Size, Weight};
 use crate::platform::RunningPrograms;
 use crate::sanitize::escape_text;
 use crate::units::has_reached_age;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Doubt {
-    #[error("{0}")]
-    Caution(&'static str),
+    #[error("{text}")]
+    Caution { text: &'static str, risk: Risk },
     #[error(
         "no lock file is beside it and no install record above names it, so other versions may come back"
     )]
@@ -65,7 +65,7 @@ pub enum Doubt {
 }
 
 impl Doubt {
-    pub fn is_about_unsaved_work(&self) -> bool {
+    pub fn weigh(&self) -> Weight {
         match self {
             Self::NoRepository
             | Self::NotIgnored
@@ -76,17 +76,22 @@ impl Doubt {
             | Self::NotMadeByItsTools(_)
             | Self::ChangedSinceInstall
             | Self::UnnamedPackage(_)
-            | Self::SetAsideByPnpm(_) => true,
-            Self::Caution(_)
-            | Self::NoLockFile
-            | Self::NoInstallRecord
-            | Self::InUse(_)
+            | Self::SetAsideByPnpm(_)
+            | Self::Caution {
+                risk: Risk::Data, ..
+            } => Weight::OnlyCopy,
+            Self::Caution { .. } | Self::NoLockFile | Self::NoInstallRecord => Weight::Lasting,
+            Self::InUse(_)
             | Self::ProgramsUnknown
             | Self::AgeUnknown
             | Self::Recent(_)
             | Self::ProjectActive { .. }
-            | Self::ProjectPartlyUnread => false,
+            | Self::ProjectPartlyUnread => Weight::Passing,
         }
+    }
+
+    pub fn is_about_unsaved_work(&self) -> bool {
+        self.weigh() == Weight::OnlyCopy
     }
 }
 
@@ -97,12 +102,10 @@ fn name_project(folder: Option<&Path>) -> String {
 }
 
 pub fn list_known_doubts(candidate: &Candidate, answer: &GitAnswer) -> Vec<Doubt> {
-    let mut doubts: Vec<Doubt> = candidate
-        .rule
-        .caution
-        .map(Doubt::Caution)
-        .into_iter()
-        .collect();
+    let risk = candidate.rule.risk;
+    let caution = candidate.rule.caution;
+    let caution = caution.map(|text| Doubt::Caution { text, risk });
+    let mut doubts: Vec<Doubt> = caution.into_iter().collect();
     if candidate.lacks_lock_file {
         doubts.push(Doubt::NoLockFile);
     }

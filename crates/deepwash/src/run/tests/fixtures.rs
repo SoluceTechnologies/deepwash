@@ -15,6 +15,7 @@ pub fn describe_item(id: &str) -> Item {
         group: "project".into(),
         label: id.into(),
         details: Vec::new(),
+        reasons_not_ticked: Vec::new(),
         target: Target::Path {
             path: PathBuf::from(id),
             root: PathBuf::new(),

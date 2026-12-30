@@ -34,8 +34,7 @@ fn a_list_while_scanning() {
                     size: item.size,
                     last_used: item.last_used,
                     preselected: true,
-                    may_be_unique: false,
-                    added_details: Vec::new(),
+                    added_reasons: Vec::new(),
                 },
             ));
         }

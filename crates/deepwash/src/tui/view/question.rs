@@ -3,6 +3,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::Line;
 
 use super::page::{Page, wrap_styled, wrap_with_mark};
+use super::review::write_what_was_left;
 use crate::tui::app::App;
 use crate::tui::removal::Removal;
 use crate::tui::text;
@@ -62,7 +63,8 @@ fn write_stakes(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>
             wrap_with_mark(" ! ", line, width, danger)
         }
     };
-    stakes.iter().flat_map(write).collect()
+    let left = write_what_was_left(app, removal, width).into_iter();
+    left.chain(stakes.iter().flat_map(write)).collect()
 }
 
 fn write_question(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {

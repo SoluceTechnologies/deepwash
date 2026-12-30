@@ -21,6 +21,7 @@ use crate::platform::{DirEntryMeta, Kind, metadata};
 use crate::safety::Guard;
 use crate::scan::Walker;
 
+#[derive(Clone)]
 pub struct ProjectGuard {
     pub extra_names: Vec<String>,
     pub recent_days: u32,
@@ -114,27 +115,25 @@ impl ProjectGuard {
         answer: &GitAnswer,
     ) -> Result<(), Objection> {
         let was_shown_as_data = item.risk == Risk::Data;
-        let refuse_first = |doubts: Vec<Doubt>| {
-            let is_news = |doubt: &Doubt| {
-                item.preselected || !was_shown_as_data && doubt.is_about_unsaved_work()
-            };
-            match doubts.into_iter().find(is_news) {
-                Some(doubt) => Err(Objection::Doubtful(doubt)),
-                None => Ok(()),
-            }
-        };
-        refuse_first(list_known_doubts(candidate, answer))?;
+        let mut doubts = list_known_doubts(candidate, answer);
         if !item.preselected && was_shown_as_data && !self.filters.are_given() {
             return Ok(());
         }
         let contents = read_contents(candidate, &self.walker, &self.cancel);
         self.refuse_when_stopped()?;
         let now = SystemTime::now();
+        doubts.extend(list_doubts_from_contents(&contents, now, self.recent_days));
+        doubts.retain(|doubt| {
+            item.preselected || !was_shown_as_data && doubt.is_about_unsaved_work()
+        });
+        if let Some(weightiest) = doubts.into_iter().rev().max_by_key(Doubt::weigh) {
+            return Err(Objection::Doubtful(weightiest));
+        }
         let measured = &contents.measured;
         if !self.filters.accept(measured.size, measured.newest, now) {
             return Err(Objection::LeftOut);
         }
-        refuse_first(list_doubts_from_contents(&contents, now, self.recent_days))
+        Ok(())
     }
 }
 

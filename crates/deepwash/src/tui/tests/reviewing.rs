@@ -1,4 +1,4 @@
-use deepwash_core::model::{DockerKind, Item, Risk, Size, Tool};
+use deepwash_core::model::{DockerKind, Item, Risk, Size, Tool, Weight, WhyNotTicked};
 use ratatui::crossterm::event::KeyCode;
 
 use super::objects::{build_object, list_objects};
@@ -136,12 +136,89 @@ fn the_review_says_why_the_scan_had_left_an_item_unticked() {
         assert!(notice.contains("left 3 of them unticked for a reason"));
         person.press(KeyCode::Enter);
         let page = person.look();
-        let reasons = page.lines().filter(|line| line.contains("although "));
-        assert_eq!(reasons.count(), 3, "{width}\n{page}");
-        assert!(page.contains("although it changed less than 7 days ago"));
-        assert!(page.contains("although it holds 'a-package-with"), "{page}");
+        assert_eq!(page.matches("although ").count(), 3, "{width}\n{page}");
+        let page = join_words(&read_whole_page(&mut person));
+        for reason in [long, "it changed less than 7 days ago"] {
+            assert!(page.contains(&join_words(&format!("although {reason}"))));
+        }
     }
     let mut person = Person::see_folders();
     person.press(KeyCode::Enter);
     assert!(!person.look().contains("although "));
+}
+
+fn describe_environment(risk: Risk, reasons: &[(&str, Weight)]) -> Item {
+    let mut item = build_folder("lab", ".venv", "Python environment", Size::Exact(1), 41);
+    item.risk = risk;
+    item.preselected = false;
+    let reasons = reasons.iter();
+    item.reasons_not_ticked = reasons
+        .map(|(reason, weight)| WhyNotTicked::new(*reason, *weight))
+        .collect();
+    item
+}
+
+const RECENT: &str = "it changed in the last 7 days";
+const NO_LOCK_FILE: &str = "no lock file is beside it and no install record above names it, so other versions may come back";
+const HANDMADE: &str = "it holds 'src', which the tools for Python environments do not make, so it may exist nowhere else";
+
+#[test]
+fn every_reason_of_data_is_written_in_full_and_the_serious_one_first() {
+    let weights = [
+        (RECENT, Weight::Passing),
+        (NO_LOCK_FILE, Weight::Lasting),
+        (HANDMADE, Weight::OnlyCopy),
+    ];
+    for width in WIDTHS {
+        let item = describe_environment(Risk::Data, &weights);
+        let mut person = Person::see(Tool::Purge, vec![item]);
+        person.resize(width, 24);
+        person.type_key(' ');
+        person.press(KeyCode::Enter);
+        let page = join_words(&read_whole_page(&mut person));
+        let find = |reason: &str| page.find(&join_words(&format!("although {reason}")));
+        let places = [HANDMADE, NO_LOCK_FILE, RECENT].map(find);
+        assert!(places.iter().all(Option::is_some), "{width} {page}");
+        assert!(places.is_sorted(), "{width} {page}");
+    }
+}
+
+#[test]
+fn another_item_shows_its_weightiest_reason_whole_and_counts_the_others() {
+    let weights = [(RECENT, Weight::Passing), (NO_LOCK_FILE, Weight::Lasting)];
+    for width in WIDTHS {
+        let item = describe_environment(Risk::Costly, &weights);
+        let mut person = Person::see(Tool::Purge, vec![item]);
+        person.resize(width, 24);
+        person.type_key(' ');
+        person.press(KeyCode::Enter);
+        let page = join_words(&read_whole_page(&mut person));
+        let expected = join_words(&format!("although {NO_LOCK_FILE} (1 more)"));
+        assert!(page.contains(&expected), "{width} {page}");
+        assert_eq!(page.matches("although").count(), 1);
+    }
+}
+
+#[test]
+fn both_last_pages_count_at_their_head_what_the_scan_had_left() {
+    let sentence = "The scan had left 3 of these items unticked.";
+    let mut folders = list_folders();
+    for number in 0..20 {
+        let project = format!("project-{number}");
+        folders.push(build_folder(&project, "target", "x", Size::Exact(1), 41));
+    }
+    let mut person = Person::see(Tool::Purge, folders.clone());
+    person.resize(60, 16);
+    person.type_key('a');
+    person.go_to(".terragrunt-cache");
+    person.type_key(' ');
+    for _ in 0..2 {
+        person.press(KeyCode::Enter);
+        assert!(person.look().contains(sentence), "{}", person.look());
+    }
+    let mut untouched = Person::see(Tool::Purge, folders);
+    for _ in 0..2 {
+        untouched.press(KeyCode::Enter);
+        assert!(!untouched.look().contains("had left"));
+    }
 }

@@ -54,6 +54,7 @@ pub struct Removal {
     pub width_of_the_review: usize,
     pub first_row: usize,
     pub count: usize,
+    pub left_by_the_scan: usize,
     pub started_at: Duration,
     pub last_event_at: Duration,
     pub is_stopping: bool,
@@ -74,6 +75,8 @@ impl Removal {
         let totals = count_what_goes_and_stays(&findings);
         let unique = say_what_may_be_unique(&findings);
         let warnings = unique.into_iter().chain(stakes.lines().map(Into::into));
+        let left = findings.iterate_ticked().filter(|item| !item.preselected);
+        let left_by_the_scan = left.count();
         let holds_data = findings.selection.has_data(&findings.plan);
         Self {
             totals: totals.lines().map(Into::into).collect(),
@@ -84,6 +87,7 @@ impl Removal {
             width_of_the_review: 0,
             first_row: 0,
             count: list.ticks.count(),
+            left_by_the_scan,
             started_at: Duration::ZERO,
             last_event_at: Duration::ZERO,
             is_stopping: false,

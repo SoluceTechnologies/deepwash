@@ -103,3 +103,12 @@ fn output_that_holds_a_repository_goes_only_when_it_is_named() {
     assert!(ran.results.contains(sentence), "{ran:?}");
     assert!(!is_there(&target));
 }
+
+pub fn create_environment_with_work_inside(home: &MadeUpHome) -> PathBuf {
+    let project = home.locate(&["Projects", "lab"]);
+    create_file(&project.join("pyproject.toml"), 30, 1);
+    let environment = project.join(".venv");
+    create_file(&environment.join("pyvenv.cfg"), 30, 1);
+    create_file(&environment.join("src").join("mine.py"), 30, 1);
+    environment
+}

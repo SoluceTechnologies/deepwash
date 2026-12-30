@@ -54,13 +54,13 @@ fn scan(dirs: &Dirs) -> Plan {
             ScanEvent::Sized {
                 id,
                 preselected,
-                added_details,
+                added_reasons,
                 ..
             } => {
                 let mut items = plan.items.iter_mut();
                 let item = items.find(|item| item.id == id).unwrap();
                 item.preselected = preselected;
-                item.details.extend(added_details);
+                item.reasons_not_ticked.extend(added_reasons);
             }
             ScanEvent::Progress { .. } | ScanEvent::Note(_) | ScanEvent::Missed(_) => {}
         }
@@ -200,7 +200,7 @@ fn packages_whose_record_was_removed_by_hand_stay_and_say_why() {
     assert_eq!(left.items.len(), 30);
     assert!(left.items.iter().all(|item| !item.preselected));
     let explains = |item: &Item| {
-        let mut reasons = item.details.iter().map(|(_, reason)| reason);
+        let mut reasons = item.list_reasons_not_ticked();
         reasons.any(|reason| reason.contains("no install record"))
     };
     assert!(left.items.iter().all(explains));

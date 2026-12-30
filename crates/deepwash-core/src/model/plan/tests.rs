@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 use crate::model::{
-    FileIdentity, Item, NOT_TICKED, Plan, PlanRecorder, Risk, ScanEvent, Selection, Size, State,
-    Target, Tool,
+    FileIdentity, Item, Plan, PlanRecorder, Risk, ScanEvent, Selection, Size, State, Target, Tool,
+    Weight, WhyNotTicked,
 };
 
 fn announce(id: &str) -> Item {
@@ -13,6 +13,7 @@ fn announce(id: &str) -> Item {
         group: "project".into(),
         label: id.into(),
         details: vec![("Kind".into(), "build output".into())],
+        reasons_not_ticked: Vec::new(),
         target: Target::Path {
             path: PathBuf::from(id),
             root: PathBuf::new(),
@@ -32,14 +33,15 @@ fn announce(id: &str) -> Item {
 }
 
 fn size(id: &str, preselected: bool, reasons: &[&str]) -> ScanEvent {
-    let explain = |reason: &&str| (NOT_TICKED.to_string(), reason.to_string());
     ScanEvent::Sized {
         id: id.into(),
         size: Size::Exact(10),
         last_used: Some(SystemTime::UNIX_EPOCH),
         preselected,
-        may_be_unique: false,
-        added_details: reasons.iter().map(explain).collect(),
+        added_reasons: reasons
+            .iter()
+            .map(|reason| WhyNotTicked::new(*reason, Weight::Lasting))
+            .collect(),
     }
 }
 
@@ -71,7 +73,8 @@ fn a_size_completes_the_item_it_names_and_no_other() {
 #[test]
 fn reasons_found_while_measuring_are_added_to_the_known_ones() {
     let mut item = announce("item");
-    item.details.push((NOT_TICKED.into(), "known".into()));
+    item.reasons_not_ticked
+        .push(WhyNotTicked::new("known", Weight::Lasting));
     let plan = build_plan([
         ScanEvent::Item(item),
         size("item", false, &["measured", "also measured"]),
@@ -85,8 +88,13 @@ fn reasons_found_while_measuring_are_added_to_the_known_ones() {
 fn the_risk_goes_up_after_the_item_was_announced_and_never_down() {
     let measure = |id: &str, is_unique: bool| {
         let mut event = size(id, false, &[]);
-        if let ScanEvent::Sized { may_be_unique, .. } = &mut event {
-            *may_be_unique = is_unique;
+        if let ScanEvent::Sized { added_reasons, .. } = &mut event {
+            let weight = if is_unique {
+                Weight::OnlyCopy
+            } else {
+                Weight::Lasting
+            };
+            added_reasons.push(WhyNotTicked::new("found late", weight));
         }
         event
     };

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::mem;
 
-use super::{Item, Risk, ScanEvent};
+use super::{Item, Risk, ScanEvent, Weight, WhyNotTicked};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plan {
@@ -45,8 +45,7 @@ impl PlanRecorder {
                 size,
                 last_used,
                 preselected,
-                may_be_unique,
-                added_details,
+                added_reasons,
             } => {
                 let position = self.latest_by_id.get(&id);
                 let item = position.and_then(|position| plan.items.get_mut(*position));
@@ -54,10 +53,12 @@ impl PlanRecorder {
                     item.size = size;
                     item.last_used = last_used;
                     item.preselected = preselected;
-                    if may_be_unique {
+                    let is_about_the_only_copy =
+                        |reason: &WhyNotTicked| reason.weight == Weight::OnlyCopy;
+                    if added_reasons.iter().any(is_about_the_only_copy) {
                         item.risk = Risk::Data;
                     }
-                    item.details.extend(added_details);
+                    item.reasons_not_ticked.extend(added_reasons);
                 }
             }
         }

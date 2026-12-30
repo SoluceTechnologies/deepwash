@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime};
 use tempfile::TempDir;
 
 use crate::config::Config;
-use crate::model::{CancelToken, Filters, Item, Provider, Risk, ScanEvent, State};
+use crate::model::{CancelToken, Filters, Item, Provider, Risk, ScanEvent, State, Weight};
 use crate::platform::resolve_path;
 use crate::providers::projects::{ProjectGuard, Projects};
 use crate::safety::Guard;
@@ -135,17 +135,17 @@ pub fn merge(events: impl Iterator<Item = ScanEvent>) -> Found {
                 size,
                 last_used,
                 preselected,
-                may_be_unique,
-                added_details,
+                added_reasons,
             } => {
                 let item = found.items.iter_mut().find(|item| item.id == id).unwrap();
                 item.size = size;
                 item.last_used = last_used;
                 item.preselected = preselected;
-                if may_be_unique {
+                let mut weights = added_reasons.iter().map(|reason| reason.weight);
+                if weights.any(|weight| weight == Weight::OnlyCopy) {
                     item.risk = Risk::Data;
                 }
-                item.details.extend(added_details);
+                item.reasons_not_ticked.extend(added_reasons);
             }
             ScanEvent::Note(note) => found.notes.push(note),
             ScanEvent::Missed(note) => {
@@ -190,11 +190,8 @@ impl Found {
     }
 
     pub fn list_reasons(&self, workshop: &Workshop, relative: &str) -> Vec<&str> {
-        let details = &self.get(workshop, relative).details;
-        details
-            .iter()
-            .filter(|(name, _)| name == "Not ticked")
-            .map(|(_, reason)| reason.as_str())
+        self.get(workshop, relative)
+            .list_reasons_not_ticked()
             .collect()
     }
 }

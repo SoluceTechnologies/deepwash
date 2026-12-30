@@ -1,11 +1,11 @@
-use deepwash_core::model::{Item, Tool};
+use deepwash_core::model::{Item, Risk, Tool};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::Line;
 
 use super::details::list_facts_and_age;
-use super::fitting::{cut_end, wrap};
+use super::fitting::wrap;
 use super::item_row::{ItemRow, shows_an_age};
 use super::list::clean_title;
 use super::page::{Page, wrap_styled, wrap_with_mark};
@@ -41,7 +41,20 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
     let totals = totals.flat_map(|line| wrap_styled(line, width, Style::new()));
     let blank = Line::raw("");
     let title = Line::styled(format!(" {}", text::GOES), palette.title);
-    totals.chain(warnings).chain([blank, title]).collect()
+    let left = write_what_was_left(app, removal, width);
+    left.into_iter()
+        .chain(totals)
+        .chain(warnings)
+        .chain([blank, title])
+        .collect()
+}
+
+pub fn write_what_was_left(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
+    if removal.left_by_the_scan == 0 {
+        return Vec::new();
+    }
+    let sentence = text::say_left_by_the_scan(removal.left_by_the_scan);
+    wrap_with_mark(" ! ", &sentence, width, app.theme.palette.danger)
 }
 
 pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
@@ -64,19 +77,28 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
                 let facts =
                     item.map(|item| list_what_the_row_leaves_out(app, findings, item, area));
                 rows.extend(facts.into_iter().flatten().map(ReviewRow::Fact));
-                let reason = item.and_then(|item| say_why_it_was_left(app, item, width));
-                rows.extend(reason.map(ReviewRow::Fact));
+                let reasons = item.map(|item| say_why_it_was_left(item, width));
+                rows.extend(reasons.into_iter().flatten().map(ReviewRow::Fact));
             }
         }
     }
     rows
 }
 
-fn say_why_it_was_left(app: &App, item: &Item, width: usize) -> Option<String> {
-    let reason = item.list_reasons_not_ticked().next()?;
-    let sentence = text::say_despite(&clean_text(reason.as_ref()));
+fn say_why_it_was_left(item: &Item, width: usize) -> Vec<String> {
+    let mut reasons: Vec<&str> = item.list_reasons_not_ticked().collect();
+    let shown = if item.risk == Risk::Data {
+        reasons.len()
+    } else {
+        1
+    };
+    let left_out = reasons.split_off(shown.min(reasons.len())).len();
     let room = width.saturating_sub(INDENT + 1);
-    Some(cut_end(&sentence, room, &app.theme.symbols))
+    let sentences = reasons.into_iter().map(|reason| {
+        let reason = clean_text(reason.as_ref());
+        wrap(&text::say_despite(&reason, left_out), room)
+    });
+    sentences.flatten().collect()
 }
 
 fn list_what_the_row_leaves_out(

@@ -1,7 +1,7 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{Item, NOT_TICKED, Risk, Size, Target, Tool};
+use deepwash_core::model::{Item, Risk, Size, Target, Tool};
 use serde::Serialize;
 
 use super::engine::ObjectEntry;
@@ -78,7 +78,6 @@ pub struct FreedEntry {
 
 impl Identity {
     pub fn describe(item: &Item, engines: &[EngineSummary]) -> Self {
-        let details = item.details.iter().filter(|(name, _)| name != NOT_TICKED);
         Self {
             id: item.id.clone(),
             path: match &item.target {
@@ -96,7 +95,9 @@ impl Identity {
                 Target::Docker { .. } => find_compose_project(item).map(str::to_string),
             },
             name: item.label.clone(),
-            details: details
+            details: item
+                .details
+                .iter()
                 .map(|(name, value)| DetailEntry {
                     name: name.clone(),
                     value: value.clone(),

@@ -2,6 +2,7 @@
  Docker › review                     4 items ticked, estimated 2.3 GB
 ──────────────────────────────────────────────────────────────────────
  Docker engine 'default' at unix:///var/run/made-up.sock
+ ! The scan had left 1 of these items unticked.
  Ticked: 4 items, estimated 2.3 GB
  Not ticked: 1 item, estimated 90 MB
  Not available: 1 item
@@ -19,6 +20,5 @@
  Named volumes
  [x]   480 MB  shop_data                                         data
       although it may hold data that exists nowhere else
- Build cache
-─────────────────────────────────────────────────────── 1 more below ─
+─────────────────────────────────────────────────────── 2 more below ─
  Enter go on  Esc back  ↑↓ scroll  ? help  q quit

@@ -72,6 +72,7 @@ pub(super) fn make_item(id: &str, target: Target) -> Item {
         group: "rust".to_string(),
         label: format!("label of {id}"),
         details: Vec::new(),
+        reasons_not_ticked: Vec::new(),
         target,
         size: Size::Exact(10),
         risk: Risk::Safe,

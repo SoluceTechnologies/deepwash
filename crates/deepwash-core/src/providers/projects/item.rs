@@ -3,7 +3,7 @@ use std::path::Path;
 use super::candidate::Candidate;
 use super::doubt::Doubt;
 use super::objection::Objection;
-use crate::model::{Item, NOT_TICKED, Risk, Size, State, Target, Tool};
+use crate::model::{Item, Risk, Size, State, Target, Tool, WhyNotTicked};
 use crate::sanitize::escape_text;
 
 const KIND: &str = "Kind";
@@ -13,14 +13,13 @@ pub fn describe(
     objection: Option<&Objection>,
     known_doubts: &[Doubt],
 ) -> Item {
-    let mut details = vec![(KIND.to_string(), candidate.rule.kind.to_string())];
-    details.extend(describe_doubts(known_doubts));
     Item {
         id: identify(&candidate.path),
         tool: Tool::Purge,
         group: escape_text(candidate.project.as_os_str()),
         label: write_label(candidate),
-        details,
+        details: vec![(KIND.to_string(), candidate.rule.kind.to_string())],
+        reasons_not_ticked: describe_doubts(known_doubts),
         target: Target::Path {
             path: candidate.path.clone(),
             root: candidate.root.to_path_buf(),
@@ -45,10 +44,10 @@ fn judge_risk(candidate: &Candidate, known_doubts: &[Doubt]) -> Risk {
     }
 }
 
-pub fn describe_doubts(doubts: &[Doubt]) -> Vec<(String, String)> {
+pub fn describe_doubts(doubts: &[Doubt]) -> Vec<WhyNotTicked> {
     doubts
         .iter()
-        .map(|doubt| (NOT_TICKED.to_string(), doubt.to_string()))
+        .map(|doubt| WhyNotTicked::new(doubt.to_string(), doubt.weigh()))
         .collect()
 }
 

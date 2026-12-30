@@ -59,8 +59,7 @@ fn a_hundred_thousand_items_stay_quick() {
         size: item.size,
         last_used: item.last_used,
         preselected: item.preselected,
-        may_be_unique: false,
-        added_details: Vec::new(),
+        added_reasons: Vec::new(),
     });
     let sizes: Vec<ScanEvent> = sizes.collect();
     time("every size", ONE_FRAME * 20, || {

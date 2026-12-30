@@ -34,8 +34,7 @@ impl PendingItem {
             size: self.size,
             last_used: self.last_used,
             preselected: !self.has_known_doubts && self.doubts.is_empty(),
-            may_be_unique: self.doubts.iter().any(Doubt::is_about_unsaved_work),
-            added_details: describe_doubts(&self.doubts),
+            added_reasons: describe_doubts(&self.doubts),
         });
     }
 }

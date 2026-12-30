@@ -1,7 +1,7 @@
-use super::fixtures::Workshop;
+use super::fixtures::{Workshop, set_age};
 use super::records::NPM;
 use super::workspaces::{NPM_LOCK, assert_no_record_covers, write_record};
-use crate::model::Risk;
+use crate::model::{Item, Risk};
 
 const MADE_BY_TOOLS: [&str; 16] = [
     "bin/python",
@@ -107,4 +107,26 @@ source = { virtual = \"packages/app\" }
         assert!(found.is_offered(&workshop, &of_member));
         assert_no_record_covers(&workshop, &of_member);
     }
+}
+
+#[test]
+fn the_reason_about_the_only_copy_comes_first_and_is_the_one_of_a_refusal() {
+    let workshop = Workshop::new();
+    workshop.write("app/pyproject.toml");
+    workshop.write("app/.venv/pyvenv.cfg");
+    set_age(&workshop.write("app/.venv/lib/recent.py"), 1);
+    let shown_before = workshop.scan();
+    workshop.write("app/.venv/src/mine.py");
+    let found = workshop.scan();
+    let reasons = found.list_reasons(&workshop, "app/.venv");
+    assert_eq!(reasons.len(), 3, "{reasons:?}");
+    for (reason, expected) in reasons.iter().zip(["'src'", "no lock file", "last 7 days"]) {
+        assert!(reason.contains(expected), "{reasons:?}");
+    }
+    let refused = Item {
+        preselected: true,
+        ..shown_before.get(&workshop, "app/.venv").clone()
+    };
+    let refusal = workshop.ask_guard(&refused).unwrap_err();
+    assert!(refusal.contains("'src'"), "{refusal}");
 }

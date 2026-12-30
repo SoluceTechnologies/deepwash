@@ -41,6 +41,7 @@ fn describe(id: &str, path: &Path, root: &Path) -> Item {
         group: "projects".into(),
         label: id.into(),
         details: Vec::new(),
+        reasons_not_ticked: Vec::new(),
         target: Target::Path {
             path: path.to_path_buf(),
             root: root.to_path_buf(),

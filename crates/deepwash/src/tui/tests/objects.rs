@@ -23,6 +23,7 @@ pub fn build_object(kind: DockerKind, name: &str, size: Size) -> Item {
         group: format!("{group} (default)"),
         label: name.into(),
         details: Vec::new(),
+        reasons_not_ticked: Vec::new(),
         target: Target::Docker {
             engine: LOCAL.into(),
             engine_identity: Some("made-up".into()),
