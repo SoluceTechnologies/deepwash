@@ -1,6 +1,6 @@
 use std::fs;
 
-use super::fixtures::Workshop;
+use super::fixtures::{CACHE_TAG, Workshop};
 use crate::model::Risk;
 
 const MARKS: [(&str, &str); 7] = [
@@ -85,4 +85,22 @@ fn a_repository_of_another_system_deep_inside_is_seen_too() {
     write_dotnet_project(&workshop, "app");
     workshop.write("app/bin/clone/.hg/requires");
     assert_data_because_of(&workshop, "app/bin", "Mercurial");
+}
+
+#[test]
+fn a_folder_named_cvs_deep_inside_says_nothing() {
+    let workshop = Workshop::new();
+    write_dotnet_project(&workshop, "app");
+    workshop.write("app/bin/package/CVS/Entries");
+    assert!(workshop.scan().is_ticked(&workshop, "app/bin"));
+}
+
+#[test]
+fn a_tagged_folder_with_a_working_copy_inside_is_no_cache() {
+    let workshop = Workshop::new();
+    workshop.write_text("tagged/CACHEDIR.TAG", CACHE_TAG);
+    workshop.write("tagged/deep/data");
+    assert!(workshop.scan().is_offered(&workshop, "tagged"));
+    workshop.write("tagged/deep/.hg/requires");
+    assert!(workshop.scan().items.is_empty());
 }

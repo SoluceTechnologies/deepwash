@@ -162,6 +162,6 @@ fn a_cancelled_check_says_so_and_blames_nothing_else() {
         };
         guard.cancel.cancel();
         let reason = guard.still_ok(item).unwrap_err();
-        assert!(reason.contains("stopped"), "{reason}");
+        assert_eq!(reason, "the run was stopped before this could be checked");
     }
 }
