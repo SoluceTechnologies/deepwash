@@ -43,7 +43,7 @@ priority = "optional"
 # Cross builds cannot run dpkg-shlibdeps, so pin the glibc dependency explicitly.
 depends = "libc6 (>= 2.30)"
 assets = [
-    "$auto",
+    ["target/release/deepwash", "usr/bin/", "755"],
     ["../../target/documents/README.md", "usr/share/doc/deepwash/", "644"],
     ["../../target/documents/THIRD-PARTY-LICENCES.txt", "usr/share/doc/deepwash/", "644"],
     ["../../target/documents/RUST-LICENCES.html", "usr/share/doc/deepwash/", "644"],

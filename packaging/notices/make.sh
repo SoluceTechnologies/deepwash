@@ -23,3 +23,7 @@ if grep -nE '<(owner|copyright holders?)>|<year> <|\[(year|fullname)\]' "$NOTICE
 fi
 cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" "$FOLDER/RUST-LICENCES.html"
 test -s "$FOLDER/RUST-LICENCES.html"
+if [[ "$TARGET" == *-musl ]] && ! grep --quiet 'musl libc' "$FOLDER/RUST-LICENCES.html"; then
+  echo "The notices of Rust no longer name musl libc, which this program contains." >&2
+  exit 1
+fi
