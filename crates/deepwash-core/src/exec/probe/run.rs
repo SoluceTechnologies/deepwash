@@ -4,7 +4,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use super::own_programs::{forget, start_known};
+use super::own_programs::OWN_PROGRAMS;
 use super::{ProbeError, Program};
 use crate::model::CancelToken;
 #[cfg(windows)]
@@ -119,12 +119,12 @@ impl RunningProgram {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         #[cfg(unix)]
-        let child = start_known(
+        let child = OWN_PROGRAMS.start(
             || std::os::unix::process::CommandExt::process_group(command, 0).spawn(),
             Child::id,
         )?;
         #[cfg(windows)]
-        let (child, job) = start_known(|| Job::start(command), |(child, _)| child.id())?;
+        let (child, job) = OWN_PROGRAMS.start(|| Job::start(command), |(child, _)| child.id())?;
         Ok(Self {
             child,
             #[cfg(windows)]
@@ -160,7 +160,7 @@ impl Drop for RunningProgram {
         if !self.has_ended {
             let _ = self.stop();
         }
-        forget(self.child.id());
+        OWN_PROGRAMS.forget(self.child.id());
     }
 }
 

@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use tempfile::TempDir;
 
 use super::fixtures::LONG_ENOUGH;
-use crate::exec::probe::own_programs::{Watch, forget, read_other_programs, start_known};
+use crate::exec::probe::own_programs::{OwnPrograms, read_other_programs};
 use crate::exec::probe::run::{Limits, run_within};
 use crate::exec::probe::{ProbeError, Program};
 use crate::model::CancelToken;
@@ -75,14 +75,16 @@ fn a_probe_and_its_own_children_do_not_use_the_folder_they_ask_about() {
 
 #[test]
 fn a_probe_that_ends_while_the_programs_are_read_is_still_known() {
-    let watch = Watch::start();
-    start_known(|| Ok(()), |()| LARGEST_PROCESS_ID).unwrap();
-    forget(LARGEST_PROCESS_ID);
+    let programs = OwnPrograms::new();
+    let watch = programs.watch();
+    programs.start(|| Ok(()), |()| LARGEST_PROCESS_ID).unwrap();
+    programs.forget(LARGEST_PROCESS_ID);
     assert!(watch.list_seen().contains(&LARGEST_PROCESS_ID));
 }
 
 #[test]
 fn programs_start_side_by_side() {
+    let programs = &OwnPrograms::new();
     let (first_starts, first_has_started) = mpsc::channel();
     let (second_ends, second_has_ended) = mpsc::channel();
     thread::scope(|scope| {
@@ -92,20 +94,23 @@ fn programs_start_side_by_side() {
                 second_has_ended.recv_timeout(LONG_ENOUGH).unwrap();
                 Ok(())
             };
-            start_known(start, |()| LARGEST_PROCESS_ID - 1).unwrap();
+            programs.start(start, |()| LARGEST_PROCESS_ID - 1).unwrap();
         });
         first_has_started.recv().unwrap();
-        start_known(|| Ok(()), |()| LARGEST_PROCESS_ID - 2).unwrap();
+        programs
+            .start(|| Ok(()), |()| LARGEST_PROCESS_ID - 2)
+            .unwrap();
         second_ends.send(()).unwrap();
     });
-    forget(LARGEST_PROCESS_ID - 1);
-    forget(LARGEST_PROCESS_ID - 2);
+    programs.forget(LARGEST_PROCESS_ID - 1);
+    programs.forget(LARGEST_PROCESS_ID - 2);
 }
 
 #[test]
 fn a_probe_that_starts_while_the_programs_are_read_is_waited_for() {
+    let programs = &OwnPrograms::new();
     let (starts, has_started) = mpsc::channel();
-    let watch = Watch::start();
+    let watch = programs.watch();
     thread::scope(|scope| {
         scope.spawn(move || {
             let start = || {
@@ -113,10 +118,10 @@ fn a_probe_that_starts_while_the_programs_are_read_is_waited_for() {
                 thread::sleep(Duration::from_millis(100));
                 Ok(())
             };
-            start_known(start, |()| LARGEST_PROCESS_ID - 3).unwrap();
+            programs.start(start, |()| LARGEST_PROCESS_ID - 3).unwrap();
         });
         has_started.recv().unwrap();
         assert!(watch.list_seen().contains(&(LARGEST_PROCESS_ID - 3)));
     });
-    forget(LARGEST_PROCESS_ID - 3);
+    programs.forget(LARGEST_PROCESS_ID - 3);
 }

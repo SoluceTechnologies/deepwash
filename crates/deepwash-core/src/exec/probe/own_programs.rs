@@ -5,12 +5,12 @@ use std::sync::{Mutex, PoisonError, RwLock};
 use crate::platform::RunningPrograms;
 use crate::scan::locking::lock;
 
-static STARTS: RwLock<()> = RwLock::new(());
-static PROBES: Mutex<Probes> = Mutex::new(Probes {
-    running: Vec::new(),
-    ended_while_watched: Vec::new(),
-    watcher_count: 0,
-});
+pub(super) static OWN_PROGRAMS: OwnPrograms = OwnPrograms::new();
+
+pub(super) struct OwnPrograms {
+    starts: RwLock<()>,
+    probes: Mutex<Probes>,
+}
 
 struct Probes {
     running: Vec<u32>,
@@ -19,49 +19,67 @@ struct Probes {
 }
 
 pub(crate) fn read_other_programs() -> Option<RunningPrograms> {
-    let watch = Watch::start();
+    let watch = OWN_PROGRAMS.watch();
     let mut programs = RunningPrograms::read()?;
     programs.leave_out_children(&watch.list_seen());
     Some(programs)
 }
 
-pub(super) fn start_known<T>(
-    start: impl FnOnce() -> io::Result<T>,
-    read_id: impl FnOnce(&T) -> u32,
-) -> io::Result<T> {
-    let _starting = STARTS.read().unwrap_or_else(PoisonError::into_inner);
-    let started = start()?;
-    lock(&PROBES).running.push(read_id(&started));
-    Ok(started)
-}
+impl OwnPrograms {
+    pub const fn new() -> Self {
+        Self {
+            starts: RwLock::new(()),
+            probes: Mutex::new(Probes {
+                running: Vec::new(),
+                ended_while_watched: Vec::new(),
+                watcher_count: 0,
+            }),
+        }
+    }
 
-pub(super) fn forget(id: u32) {
-    let mut probes = lock(&PROBES);
-    probes.running.retain(|running| *running != id);
-    if probes.watcher_count > 0 {
-        probes.ended_while_watched.push(id);
+    pub fn start<T>(
+        &self,
+        start: impl FnOnce() -> io::Result<T>,
+        read_id: impl FnOnce(&T) -> u32,
+    ) -> io::Result<T> {
+        let _starting = self.starts.read().unwrap_or_else(PoisonError::into_inner);
+        let started = start()?;
+        lock(&self.probes).running.push(read_id(&started));
+        Ok(started)
+    }
+
+    pub fn forget(&self, id: u32) {
+        let mut probes = lock(&self.probes);
+        probes.running.retain(|running| *running != id);
+        if probes.watcher_count > 0 {
+            probes.ended_while_watched.push(id);
+        }
+    }
+
+    pub fn watch(&self) -> Watch<'_> {
+        lock(&self.probes).watcher_count += 1;
+        Watch(self)
     }
 }
 
-pub(super) struct Watch;
+pub(super) struct Watch<'programs>(&'programs OwnPrograms);
 
-impl Watch {
-    pub fn start() -> Self {
-        lock(&PROBES).watcher_count += 1;
-        Self
-    }
-
+impl Watch<'_> {
     pub fn list_seen(&self) -> HashSet<u32> {
-        let _nothing_starts = STARTS.write().unwrap_or_else(PoisonError::into_inner);
-        let probes = lock(&PROBES);
+        let _nothing_starts = self
+            .0
+            .starts
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        let probes = lock(&self.0.probes);
         let ended = probes.ended_while_watched.iter();
         probes.running.iter().chain(ended).copied().collect()
     }
 }
 
-impl Drop for Watch {
+impl Drop for Watch<'_> {
     fn drop(&mut self) {
-        let mut probes = lock(&PROBES);
+        let mut probes = lock(&self.0.probes);
         probes.watcher_count -= 1;
         if probes.watcher_count == 0 {
             probes.ended_while_watched.clear();
