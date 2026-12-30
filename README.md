@@ -19,12 +19,12 @@ It shows what it found, how much space each item takes and how old it is, and re
 Deepwash deletes files, and **what it removes is gone for good: it does not use the Trash**. These rules hold everywhere:
 
 - Nothing is removed until you ask for it. The interface shows a review and asks for a confirmation. The text commands only list, until you add `--apply`: then they show the list and ask in a terminal. In a script, `--apply` is your agreement.
-- A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused. One with a repository deeper inside is listed, never ticked for you.
-- Build output is ticked only in a project that you have not changed for 7 days: see [Projects](#projects). What Git does not ignore in a repository is never ticked for you. A project in which a program runs is left alone.
+- A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused.
+- Build output is ticked only in a project that you have not changed for 7 days: see [What is ticked](#what-is-ticked). What may be the only copy of your work is never ticked for you. While a program works in a project, its build output is left alone.
 - System folders, SSH, GPG and AWS keys, password stores, the profiles of the usual browsers and the storage of container engines are refused, whatever you ask.
 - Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder.
 - Running containers, named images and volumes are never ticked for you. The one command that takes them all asks you to type the name of the engine.
-- Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. **A folder that you ticked yourself goes with all that it holds at that moment**, also files written after you saw the list.
+- Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. **A folder that you ticked yourself goes with what it holds at that moment**, also files written after you saw the list. There is one exception: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
 - What cannot be read stays. What is not certain is never ticked for you.
 - It sends nothing anywhere. It uses the network only for a container engine that you name yourself.
 
@@ -168,20 +168,33 @@ Without a path, `purge` searches the folders of your home that hold projects, su
 
 A name alone is never enough: `target` counts only beside a `Cargo.toml` or a `pom.xml`, for example. To add names of your own, use `--name`.
 
-The names `dist`, `build`, `coverage` and your own say little. In a Git repository, such a folder is offered only when Git ignores it. Outside a repository nothing confirms what it is, so it is listed, never ticked for you, and marked `data`: look inside first.
+Projects below system folders, such as `/usr/src/app` or `/var/www`, are refused.
 
-An item is ticked when it can be rebuilt at little cost and when nothing changed for 7 days, neither inside the folder nor in its project. What counts, exactly:
+### What is ticked
 
-- **The project** is the outermost folder with a project file, inside the same Git repository if there is one. A change in one member of a workspace leaves the build output of all its members unticked.
-- **A change** is a visible file with a recent date. Hidden files and folders, `*.log`, `*.tsbuildinfo` and the build output itself do not count, and Deepwash does not notice that a file was deleted.
+An item is ticked when it can be rebuilt at little cost, and when nothing changed for 7 days, neither inside the folder nor in its project.
+
+- **The project** is the whole Git repository. When you change one file of `frontend/`, the build output of `backend/` in the same repository is not ticked either. Without Git, the project is the outermost folder with a project file. Your home folder never counts as one, even when it is a repository.
+- **A change** is a visible file with a recent date. A new clone and a `git pull` count, because they date files today. Hidden files and folders, `*.log`, `*.tsbuildinfo` and the build output itself do not. Deepwash does not notice that a file was deleted. When a part of the project cannot be read, nothing in it is ticked.
+- **Only what it searches counts.** With `deepwash purge PATH`, it does not look at the rest of the repository.
 - **Using a project is not a change.** Deepwash cannot see that you run a project every day without changing it, so its old build output can be ticked.
 - **The age in the list** is the one of the newest file inside the folder, not of the project. The packages of a project that you changed this morning can show 90 days.
 
-The list gives the reason for every item that is not ticked. Packages without a lock file, or that were changed by hand after they were installed, stay unticked. Deepwash asks `git` about each project that is in a repository. Without that program, these projects are listed but cannot be removed.
+### What may be the only copy
 
-A program that runs inside a project keeps it unticked, even a small one: from within the project, `deepwash purge . | less` finds `less` there. Leave the folder first, or close the program.
+Some folders look like build output but may hold work that is saved nowhere. They are never ticked for you, and are marked `data`, so look inside first:
 
-Projects below system folders, such as `/usr/src/app` or `/var/www`, are refused.
+- a folder that Git neither tracks nor ignores;
+- `dist`, `build`, `coverage` or a name of yours, in a project without a Git repository. In a repository, they are offered only when Git ignores them;
+- a folder with a Git repository deeper inside;
+- packages that you changed after the installation, or that it did not install;
+- a folder of which a part cannot be read. This one is not removed at all.
+
+The list gives the reason for every item that is not ticked. Packages without a lock file stay unticked too, because other versions may come back. Deepwash asks `git` about each project that is in a repository: without that program, these projects are listed, but not removed.
+
+### Programs that are running
+
+Deepwash does not remove build output while a program works in its project, not even when you tick it yourself. Here the project is only the folder that the list shows above the item, not the whole repository. Small programs count too: from within a project, `deepwash purge . | less` finds `less` there. Leave the folder first, or close the program.
 
 ## Containers
 
@@ -310,7 +323,7 @@ reduced_motion = true
 |---|---|---|
 | `keep` | Folders that are never removed, nor anything inside them. `K` in the interface adds one | none |
 | `purge_paths` | Folders that `purge` searches | found in your home |
-| `recent_days` | Build output is not ticked when it, or its [project](#projects), changed in this number of days | 7 |
+| `recent_days` | Build output is not ticked when it, or its [project](#what-is-ticked), changed in this number of days | 7 |
 | `stopped_days` | A container stopped for this long is ticked | 7 |
 | `cache_days` | Build cache unused for this long is ticked | 7 |
 | `threads` | Number of threads that read the disk | one per core |
@@ -330,7 +343,7 @@ On Windows, write paths between single quotes: `'C:\Users\Zoe\Projects'`. When t
 On Linux, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` are honoured.
 
 - The history has a line before and after each removal, so an interrupted run can be seen. It is in `journal.jsonl`, and the oldest part goes when it grows over about 50 MB. On Linux and macOS, only you can read it. A run that only lists does not write it.
-- The last totals are what the overview shows while it scans. Only the overview keeps them, and a removal drops the one of its tool.
+- The last totals are what the overview shows while it scans. Only the overview keeps them, and every removal drops the one of its tool.
 
 To remove Deepwash, delete the program, these three folders, and the completion script if you made one. If Cargo installed it, run `cargo uninstall deepwash` for the first part.
 

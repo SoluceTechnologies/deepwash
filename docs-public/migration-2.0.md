@@ -23,7 +23,7 @@
 | `deepwash clean` | `deepwash purge .` | 1.x searched the current folder. `purge` without a path searches the project folders of your home |
 | `deepwash clean PATH`, `deepwash c PATH` | `deepwash purge PATH` | |
 | `deepwash clean PATH -e`, `--execute` | `deepwash purge PATH --apply` | Only ticked items go. See below |
-| `deepwash clean PATH -n NAME`, `--name NAME` | `deepwash purge PATH --name NAME` | In a repository, only when Git ignores the folder. Outside one it is listed, not ticked, and marked `data` |
+| `deepwash clean PATH -n NAME`, `--name NAME` | `deepwash purge PATH --name NAME` | In a repository, only when Git ignores the folder. Without one it is listed, not ticked, and marked `data` |
 | `deepwash clean PATH -m SIZE`, `--min-size SIZE` | `deepwash purge PATH --min-size SIZE` | |
 | `deepwash clean -s`, `--system` | None yet | 1.x emptied the Trash and `~/.cache`. In a later beta, `deepwash clean` will clean caches of the system |
 | Restart of Docker Desktop on macOS, with `--full` | None | Deepwash never starts nor stops an engine |
@@ -37,7 +37,7 @@ The letters `-e`, `-f`, `-i`, `-v`, `-n`, `-m` and `-s` have no meaning any more
 | Containers | All of them, also running | Stopped for 7 days or more |
 | Images, volumes | None without `-i` or `-v` | Unused images without a name. Volumes never |
 | Build cache | With `--full` | Unused for 7 days or more |
-| Project folders | Every folder with a known name | Only when a project file shows what it is, in a [project](../README.md#projects) that you have not changed for 7 days |
+| Project folders | Every folder with a known name | Only when a project file shows what it is, in a [project](../README.md#what-is-ticked) that you have not changed for 7 days |
 | Folders with files tracked by Git | Removed | Refused |
 | `.cache` inside a project | Removed | Not offered. Use `--name .cache` |
 | Engine on another computer | Used, when Docker pointed to it | Refused, unless you name it with `--host` or `--context` |
