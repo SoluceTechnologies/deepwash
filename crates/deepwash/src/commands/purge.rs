@@ -49,7 +49,7 @@ pub fn open_project_search(
     refuse_sudo(is_elevated_by_sudo())?;
     let mut session = Session::open()?;
     let warning = warn_about_administrator(is_root_user());
-    session.loaded.warnings.extend(warning.map(str::to_string));
+    session.warnings.extend(warning.map(str::to_string));
     let roots = choose_roots(arguments, &mut session)?;
     let walker = start_walker(session.loaded.config.threads)?;
     let provider = Projects {
@@ -100,7 +100,7 @@ fn choose_roots(arguments: &PurgeArgs, session: &mut Session) -> Result<Vec<Path
     }
     let roots = default_roots(&session.dirs);
     if roots.is_empty() {
-        session.loaded.warnings.push(
+        session.warnings.push(
             "no project folder was found in your home folder. Give one, such as 'deepwash purge PATH'".into(),
         );
     }

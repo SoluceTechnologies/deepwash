@@ -1,5 +1,3 @@
-use std::fs;
-
 use deepwash_core::exec::ApplyEvent;
 use deepwash_core::model::{CancelToken, Filters, Plan, ScanEvent, Size};
 use deepwash_core::providers::docker::plan::DockerOpts;
@@ -55,15 +53,11 @@ fn an_engine_that_is_left_out_comes_first_and_makes_the_total_a_lower_bound() {
         return;
     }
     let mut engines = TwoEngines::start();
-    let folder = Session::open().unwrap().dirs.config;
-    fs::create_dir_all(&folder).unwrap();
-    fs::write(folder.join("config.toml"), "kepe = []").unwrap();
     let both = look_at(&engines);
     assert!(!both.plan.is_incomplete && !is_a_lower_bound(&both));
     engines.second.stop();
     let one = look_at(&engines);
     assert!(one.warnings[0].starts_with("one engine is left out"));
-    assert!(one.warnings[1].contains("kepe"), "{:?}", one.warnings);
     assert!(is_a_lower_bound(&one));
 }
 

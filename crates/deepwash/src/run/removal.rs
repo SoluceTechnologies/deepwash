@@ -1,6 +1,7 @@
 use std::sync::{Arc, mpsc};
 use std::thread;
 
+use deepwash_core::config::load;
 use deepwash_core::exec::{ApplyContext, EngineOps, Report, apply};
 use deepwash_core::journal::Journal;
 use deepwash_core::model::{CancelToken, Plan, Selection, Tool};
@@ -61,11 +62,12 @@ impl Removal<'_, '_> {
         guards: Vec<(Tool, Arc<dyn Guard>)>,
         engine: Option<&dyn EngineOps>,
     ) -> Result<Done, Failure> {
+        let settings_of_this_moment = load(&self.session.dirs);
         let (sender, events) = mpsc::channel();
         let (observer, cancel) = (&mut *self.observer, self.cancel);
         let context = ApplyContext {
             dirs: &self.session.dirs,
-            loaded: &self.session.loaded,
+            loaded: &settings_of_this_moment,
             guards,
             journal: self.journal,
             goes_on_without_journal: self.goes_on_without_journal,

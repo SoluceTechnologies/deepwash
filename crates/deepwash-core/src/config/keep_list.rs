@@ -31,7 +31,7 @@ pub(super) fn check_only_keep_grew(
     let after = parse_config(updated, home, file);
     let mut expected = before.config.clone();
     expected.keep.push(added.to_path_buf());
-    if after.broken.is_none() && after.config == expected && after.warnings == before.warnings {
+    if after.broken.is_none() && after.config == expected {
         return Ok(());
     }
     Err(ConfigError::UnsafeEdit {

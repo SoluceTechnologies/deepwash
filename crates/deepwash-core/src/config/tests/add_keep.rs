@@ -84,6 +84,15 @@ fn add_keep_never_touches_a_broken_file() {
 }
 
 #[test]
+fn add_keep_names_the_unknown_key_and_leaves_the_file() {
+    let sandbox = Sandbox::new();
+    sandbox.write_config("kept = []\n");
+    let refused = add_keep(&sandbox.dirs, &sandbox.path("folder")).unwrap_err();
+    assert!(refused.to_string().contains("'kept'"), "{refused}");
+    assert_eq!(sandbox.read_config(), "kept = []\n");
+}
+
+#[test]
 fn add_keep_refuses_a_relative_path() {
     let sandbox = Sandbox::new();
 

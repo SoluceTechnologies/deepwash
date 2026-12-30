@@ -107,7 +107,7 @@ pub fn find_items(
     cancel: &CancelToken,
 ) -> Result<(Vec<Engine>, Findings), Failure> {
     let mut findings = Findings {
-        warnings: session.loaded.warnings.clone(),
+        warnings: session.warnings.clone(),
         ..Findings::default()
     };
     let engines = scan(work, false, cancel, observer, &mut findings)?;

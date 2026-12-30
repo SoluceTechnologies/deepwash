@@ -47,7 +47,7 @@ fn open_session() -> Result<Session, Failure> {
     let mut session = Session::open()?;
     if !is_elevated_by_sudo() {
         let warning = warn_about_administrator(is_root_user());
-        session.loaded.warnings.extend(warning.map(str::to_string));
+        session.warnings.extend(warning.map(str::to_string));
     }
     Ok(session)
 }

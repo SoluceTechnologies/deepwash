@@ -140,3 +140,22 @@ fn an_unusable_sandbox_refuses_the_removal() {
     }
     assert!(is_there(&target));
 }
+
+#[test]
+fn a_misspelled_setting_stops_the_removal_and_not_the_list() {
+    let home = MadeUpHome::new();
+    let target = home.create_project("app");
+    home.write_config("kept = [\"~/Projects/app\"]\n");
+    let listed = home.run(&["purge"]);
+    assert_eq!(listed.code, 0);
+    assert!(listed.results.contains("[x]"), "{}", listed.results);
+    let warning = "Did you mean 'keep'?";
+    assert!(listed.messages.contains(warning), "{}", listed.messages);
+    let refused = home.run(&["purge", "--apply", "--yes"]);
+    assert_eq!(refused.code, 3, "{}", refused.messages);
+    assert!(refused.messages.contains(warning), "{}", refused.messages);
+    assert!(is_there(&target));
+    let shown = home.run(&["config"]);
+    assert_eq!(shown.code, 3);
+    assert!(shown.messages.contains(warning), "{}", shown.messages);
+}

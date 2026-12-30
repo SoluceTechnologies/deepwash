@@ -42,7 +42,7 @@ pub enum Work<'a> {
 
 pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut Console) -> Exit {
     let mut findings = Findings {
-        warnings: session.loaded.warnings.clone(),
+        warnings: session.warnings.clone(),
         ..Findings::default()
     };
     let outcome = if global.may_remove() {

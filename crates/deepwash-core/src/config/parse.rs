@@ -2,6 +2,7 @@ use std::path::{Component, Path, PathBuf};
 
 use toml_edit::{DocumentMut, Item};
 
+use super::spelling::find_nearest_key;
 use super::{Config, ConfigError, Loaded, ThemeChoice};
 
 pub(super) fn parse_config(text: &str, home: &Path, file: &Path) -> Loaded {
@@ -79,11 +80,13 @@ impl Reader<'_> {
             "threads" => *threads = Some(self.read_thread_count(item)?),
             "theme" => *theme = self.read_theme(item)?,
             "reduced_motion" => *reduced_motion = self.read_switch("reduced_motion", item)?,
-            unknown => loaded.warnings.push(format!(
-                "unknown key '{}' in '{}' is ignored. Check its spelling",
-                unknown.escape_debug(),
-                self.file.display()
-            )),
+            unknown => {
+                return Err(ConfigError::UnknownKey {
+                    file: self.file.to_path_buf(),
+                    key: unknown.escape_debug().to_string(),
+                    nearest: find_nearest_key(unknown),
+                });
+            }
         }
         Ok(())
     }

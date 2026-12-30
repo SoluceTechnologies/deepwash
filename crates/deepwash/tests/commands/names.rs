@@ -11,8 +11,12 @@ fn escape_sequences_in_names_are_neutralised() {
     let refused = home.create_project_of(acting, 30, 3_000_000);
     let removed = home.create_project(misleading);
     home.write_config("\"\\u001b[2J\" = 1");
+    let with_a_strange_setting = home.run(&["purge"]);
+    home.write_config("");
     let harmful = ['\x1b', '\u{9b}', '\u{202e}'];
     let check = |text: &str| assert!(!text.contains(harmful), "{text:?}");
+    check(&with_a_strange_setting.messages);
+    assert!(with_a_strange_setting.messages.contains("not a setting"));
     let preview = home.run(&["purge"]);
     check(&preview.results);
     check(&preview.messages);

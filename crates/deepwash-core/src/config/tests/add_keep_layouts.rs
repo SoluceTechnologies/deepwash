@@ -3,15 +3,13 @@ use crate::config::{add_keep, load};
 
 const BYTE_ORDER_MARK: char = '\u{feff}';
 
-const LAYOUTS: [&str; 17] = [
+const LAYOUTS: [&str; 15] = [
     "",
     "# only\n",
     "# only",
     "# top\n\n# second",
     "recent_days = 3",
     "recent_days = 3 # short",
-    "# head\n[extra]\nvalue = 1\n",
-    "recent_days = 3\n\n[extra]\nvalue = 1",
     "keep = [\n    FIRST,\n]\n",
     "keep = [\n    FIRST # client\n]",
     "keep = [ FIRST ] # client",
@@ -38,7 +36,6 @@ fn add_to_layout(layout: &str) -> (Sandbox, String) {
     let mut expected = before.config;
     expected.keep.push(added);
     assert_eq!(after.config, expected, "{layout:?}");
-    assert_eq!(after.warnings, before.warnings, "{layout:?}");
     let written = sandbox.read_config();
     (sandbox, written)
 }

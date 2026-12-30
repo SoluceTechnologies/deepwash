@@ -3,6 +3,7 @@ mod engine_journals;
 mod engines;
 mod fixtures;
 mod incomplete_engines;
+mod late_settings;
 mod outputs;
 mod question;
 mod replaced_engines;

@@ -11,7 +11,6 @@ const CONFIG_FILE_NAME: &str = "config.toml";
 #[derive(Debug, Default)]
 pub struct Loaded {
     pub config: Config,
-    pub warnings: Vec<String>,
     pub broken: Option<ConfigError>,
 }
 

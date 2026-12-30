@@ -4,6 +4,7 @@ mod keep_list;
 mod load;
 mod parse;
 mod settings;
+mod spelling;
 
 pub use add_keep::add_keep;
 pub use error::ConfigError;

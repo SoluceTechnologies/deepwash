@@ -334,7 +334,7 @@ reduced_motion = true
 | `theme` | `auto`, `dark` or `light` | `auto` |
 | `reduced_motion` | No animation | `false` |
 
-On Windows, write paths between single quotes: `'C:\Users\Zoe\Projects'`. When the file cannot be read, nothing is removed until it is corrected, because the keep list is not known.
+On Windows, write paths between single quotes: `'C:\Users\Zoe\Projects'`. When the file cannot be read, or holds a key that Deepwash does not know, nothing is removed until it is corrected: a misspelled `keep` would protect nothing. The lists still work, and name the key.
 
 ## Files and uninstalling
 

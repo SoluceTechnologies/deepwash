@@ -13,7 +13,6 @@ fn missing_config_is_default() {
     assert_eq!(loaded.config.recent_days, 7);
     assert_eq!(loaded.config.stopped_days, 7);
     assert_eq!(loaded.config.cache_days, 7);
-    assert!(loaded.warnings.is_empty());
     assert!(loaded.broken.is_none());
 }
 
@@ -30,7 +29,6 @@ fn every_key_is_read() {
     let loaded = load(&sandbox.dirs);
 
     assert!(loaded.broken.is_none(), "{:?}", loaded.broken);
-    assert!(loaded.warnings.is_empty());
     assert_eq!(
         loaded.config,
         Config {
@@ -47,17 +45,26 @@ fn every_key_is_read() {
 }
 
 #[test]
-fn unknown_key_warns() {
+fn an_unknown_key_is_broken_and_the_other_keys_are_read() {
     let sandbox = Sandbox::new();
-    sandbox.write_config("kep = []\nrecent_days = 3\n[extra]\nvalue = 1\n");
-
-    let loaded = load(&sandbox.dirs);
-
-    assert!(loaded.broken.is_none());
-    assert_eq!(loaded.config.recent_days, 3);
-    assert_eq!(loaded.warnings.len(), 2);
-    assert!(loaded.warnings[0].contains("'kep'"));
-    assert!(loaded.warnings[1].contains("'extra'"));
+    for (key, nearest) in [
+        ("kep", "Did you mean 'keep'?"),
+        ("kept", "Did you mean 'keep'?"),
+        ("Keep", "Did you mean 'keep'?"),
+        ("recent-days", "Did you mean 'recent_days'?"),
+        ("purge_path", "Did you mean 'purge_paths'?"),
+        ("colour", "Correct it or remove it"),
+    ] {
+        sandbox.write_config(&format!("{key} = []\nrecent_days = 3\n"));
+        let loaded = load(&sandbox.dirs);
+        let problem = loaded.broken.unwrap().to_string();
+        assert!(problem.contains(&format!("'{key}'")), "{problem}");
+        assert!(problem.contains(nearest), "{problem}");
+        assert_eq!(problem.contains("Did you mean"), key != "colour");
+        assert_eq!(loaded.config.recent_days, 3);
+    }
+    sandbox.write_config("[extra]\nvalue = 1\n");
+    assert!(load(&sandbox.dirs).broken.is_some());
 }
 
 #[test]

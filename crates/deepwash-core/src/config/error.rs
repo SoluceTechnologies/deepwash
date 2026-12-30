@@ -13,6 +13,16 @@ pub enum ConfigError {
     Unreadable { file: PathBuf, source: io::Error },
     #[error("'{}' is not valid TOML. Correct it, then try again.\n{message}", .file.display())]
     InvalidSyntax { file: PathBuf, message: String },
+    #[error(
+        "'{}' holds '{key}', which is not a setting of Deepwash. {}Correct it or remove it, then try again",
+        .file.display(),
+        suggest(*.nearest)
+    )]
+    UnknownKey {
+        file: PathBuf,
+        key: String,
+        nearest: Option<&'static str>,
+    },
     #[error("in '{}', '{key}' must be {expected}. Correct it, then try again", .file.display())]
     InvalidValue {
         file: PathBuf,
@@ -53,4 +63,8 @@ pub enum ConfigError {
     NotLocked(#[from] LockError),
     #[error(transparent)]
     NotWritable(#[from] OwnFileError),
+}
+
+fn suggest(nearest: Option<&str>) -> String {
+    nearest.map_or_else(String::new, |key| format!("Did you mean '{key}'? "))
 }

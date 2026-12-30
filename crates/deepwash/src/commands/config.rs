@@ -34,9 +34,6 @@ pub fn show_config(console: &mut Console) -> Result<Exit, Failure> {
         history_folder: &session.dirs.state,
         config: &session.loaded.config,
     };
-    for warning in &session.loaded.warnings {
-        console.warn(warning);
-    }
     let problem = session.loaded.broken.as_ref();
     let problem = problem
         .map(|error| Failure::refused(format!("{error}\nUntil then, nothing can be removed")));
@@ -50,7 +47,6 @@ pub fn show_config(console: &mut Console) -> Result<Exit, Failure> {
         return Ok(console.deliver(&describe_config(&report), exit));
     }
     let mut document = Document::new(Some("config"), true);
-    document.notes = session.loaded.warnings.clone();
     document.errors = problem.iter().map(Into::into).collect();
     document.config = Some(ConfigEntry::from(&report));
     Ok(console.deliver_document(&document, exit))
