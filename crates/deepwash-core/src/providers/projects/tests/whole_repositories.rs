@@ -1,0 +1,83 @@
+use super::fixtures::{Found, Workshop, set_age, write_aged_file};
+use crate::test_git::run_git;
+
+fn write_parts_without_a_project_file_at_the_top() -> Workshop {
+    let workshop = Workshop::new();
+    for part in ["frontend", "backend"] {
+        workshop.write(&format!("shop/{part}/Cargo.toml"));
+        workshop.write(&format!("shop/{part}/target/output"));
+    }
+    workshop.write("shop/README.md");
+    workshop.write("other/Cargo.toml");
+    workshop.write("other/target/output");
+    workshop.start_repository("shop", "target\n");
+    workshop
+}
+
+fn list_ticked_parts(workshop: &Workshop, found: &Found) -> [bool; 2] {
+    ["frontend", "backend"].map(|part| found.is_ticked(workshop, &format!("shop/{part}/target")))
+}
+
+#[test]
+fn a_change_anywhere_in_a_repository_unticks_all_its_output() {
+    for changed in [
+        "shop/README.md",
+        "shop/frontend/main.rs",
+        "shop/notes/day.md",
+    ] {
+        let workshop = write_parts_without_a_project_file_at_the_top();
+        assert_eq!(list_ticked_parts(&workshop, &workshop.scan()), [true; 2]);
+        set_age(&workshop.write(changed), 1);
+        let found = workshop.scan();
+        assert_eq!(list_ticked_parts(&workshop, &found), [false; 2]);
+        assert!(found.is_ticked(&workshop, "other/target"), "{changed}");
+    }
+}
+
+#[test]
+fn a_scan_inside_a_repository_counts_what_it_sees_there() {
+    let workshop = write_parts_without_a_project_file_at_the_top();
+    set_age(&workshop.write("shop/frontend/main.rs"), 1);
+    let [frontend, backend] = ["shop/frontend", "shop/backend"].map(|part| workshop.path(part));
+    let found = workshop.scan_roots(std::slice::from_ref(&backend));
+    assert!(found.is_ticked(&workshop, "shop/backend/target"));
+    let found = workshop.scan_roots(&[frontend, backend]);
+    assert_eq!(list_ticked_parts(&workshop, &found), [false; 2]);
+}
+
+#[test]
+fn a_change_at_the_top_of_a_scan_inside_a_repository_counts() {
+    let workshop = Workshop::new();
+    workshop.write("shop/services/backend/Cargo.toml");
+    workshop.write("shop/services/backend/target/output");
+    set_age(&workshop.write("shop/services/notes.md"), 1);
+    workshop.start_repository("shop", "target\n");
+    let found = workshop.scan_roots(&[workshop.path("shop/services")]);
+    assert!(!found.is_ticked(&workshop, "shop/services/backend/target"));
+}
+
+#[test]
+fn a_home_that_is_a_repository_or_a_project_is_no_project_for_what_is_below() {
+    for is_repository in [true, false] {
+        let workshop = Workshop::new();
+        for project in ["edited", "quiet"] {
+            workshop.write(&format!("{project}/Cargo.toml"));
+            workshop.write(&format!("{project}/target/output"));
+        }
+        set_age(&workshop.write("edited/main.rs"), 1);
+        write_aged_file(&workshop.path_in_home("notes.txt"), "text", 1);
+        write_aged_file(&workshop.path_in_home("package.json"), "{}", 1);
+        if is_repository {
+            write_aged_file(&workshop.path_in_home(".gitignore"), "target\n", 30);
+            run_git(&workshop.home, &["init", "-q", "--template="]);
+            run_git(&workshop.home, &["add", ".gitignore"]);
+        }
+        let home = workshop.home.clone();
+        let above = home.parent().unwrap().to_path_buf();
+        for root in [workshop.path(""), home, above] {
+            let found = workshop.scan_roots(std::slice::from_ref(&root));
+            assert!(!found.is_ticked(&workshop, "edited/target"), "{root:?}");
+            assert!(found.is_ticked(&workshop, "quiet/target"), "{root:?}");
+        }
+    }
+}

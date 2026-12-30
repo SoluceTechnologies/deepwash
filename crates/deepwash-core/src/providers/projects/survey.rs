@@ -40,6 +40,9 @@ impl<'a> Survey<'a> {
         outside: &Place,
     ) -> NextFolders<Place> {
         let mut place = outside.enter(folder, listing);
+        if self.home.starts_with(folder) {
+            place.open_project = None;
+        }
         if let Some(cache) = &place.destination.cache {
             if holds_work(listing) {
                 cache.keep();

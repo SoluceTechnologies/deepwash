@@ -48,7 +48,7 @@ impl Place {
         Self {
             root: root.into(),
             project: None,
-            open_project: None,
+            open_project: repository.as_deref().map(OpenRepository::share_project),
             workspace: None,
             destination: Destination {
                 repository,
@@ -79,9 +79,10 @@ impl Place {
         let destination = &mut place.destination;
         if is_repository(listing) && destination.find_repository() != Some(folder) {
             let batches = destination.batches.clone();
-            destination.repository = Some(OpenRepository::new(folder.to_path_buf(), batches));
+            let repository = OpenRepository::new(folder.to_path_buf(), batches);
+            place.open_project = Some(repository.share_project());
+            destination.repository = Some(repository);
             place.project = None;
-            place.open_project = None;
             place.workspace = None;
         }
         if place.project.is_none() && is_project(listing) {
@@ -135,6 +136,7 @@ pub fn is_repository(listing: &[DirEntryMeta]) -> bool {
 pub struct OpenRepository {
     folder: PathBuf,
     candidates: Mutex<Vec<Candidate>>,
+    project: Arc<OpenProject>,
     batches: Sender<Batch>,
 }
 
@@ -143,8 +145,17 @@ impl OpenRepository {
         Arc::new(Self {
             folder,
             candidates: Mutex::default(),
+            project: OpenProject::start(),
             batches,
         })
+    }
+
+    pub fn holds(&self, folder: &Path) -> bool {
+        folder.starts_with(&self.folder)
+    }
+
+    fn share_project(&self) -> Arc<OpenProject> {
+        self.project.clone()
     }
 }
 

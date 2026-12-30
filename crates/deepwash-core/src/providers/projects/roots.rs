@@ -78,7 +78,13 @@ pub fn prepare_roots(
             let open = || OpenRepository::new(folder.clone(), batches.clone());
             Arc::clone(repositories.entry(folder.clone()).or_insert_with(open))
         });
-        let place = Place::start(&real_root, repository, batches.clone());
+        let is_repository_of_the_home = repository
+            .as_ref()
+            .is_some_and(|repository| repository.holds(home));
+        let mut place = Place::start(&real_root, repository, batches.clone());
+        if is_repository_of_the_home {
+            place.open_project = None;
+        }
         starts.push((real_root, place));
     }
     starts
