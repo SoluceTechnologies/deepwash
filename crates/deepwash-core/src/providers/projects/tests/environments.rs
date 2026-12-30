@@ -1,4 +1,6 @@
 use super::fixtures::Workshop;
+use super::records::NPM;
+use super::workspaces::{NPM_LOCK, assert_no_record_covers, write_record};
 use crate::model::Risk;
 
 const MADE_BY_TOOLS: [&str; 16] = [
@@ -74,4 +76,35 @@ fn a_name_deeper_in_an_environment_says_nothing() {
     let workshop = create_environment("venv");
     workshop.write("app/venv/lib/python3.13/site-packages/tool/src/main.py");
     assert!(workshop.scan().is_ticked(&workshop, "app/venv"));
+}
+
+#[test]
+fn the_environment_of_a_member_needs_a_lock_file_beside_it() {
+    let workshop = Workshop::new();
+    let lock = "version = 1
+
+[manifest]
+members = [\"app\", \"root\"]
+
+[[package]]
+name = \"app\"
+version = \"1\"
+source = { virtual = \"packages/app\" }
+";
+    workshop.write_text("mono/uv.lock", lock);
+    workshop.write_text("mono/package-lock.json", NPM_LOCK);
+    write_record(&workshop, ".package-lock.json", NPM);
+    for project in ["mono", "mono/packages/app"] {
+        workshop.write(&format!("{project}/pyproject.toml"));
+        workshop.write(&format!("{project}/.venv/pyvenv.cfg"));
+        workshop.write(&format!("{project}/.tox/py/output"));
+        workshop.write(&format!("{project}/.nox/tests/output"));
+    }
+    let found = workshop.scan();
+    for environment in [".venv", ".tox", ".nox"] {
+        assert!(found.is_ticked(&workshop, &format!("mono/{environment}")));
+        let of_member = format!("mono/packages/app/{environment}");
+        assert!(found.is_offered(&workshop, &of_member));
+        assert_no_record_covers(&workshop, &of_member);
+    }
 }

@@ -15,6 +15,7 @@ mod digests;
 mod engine;
 mod engine_changes;
 mod fake_engine;
+mod fake_objects;
 mod fixtures;
 mod journal;
 mod order;

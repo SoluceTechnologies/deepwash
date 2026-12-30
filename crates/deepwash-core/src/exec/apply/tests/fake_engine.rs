@@ -1,21 +1,20 @@
 use std::cell::RefCell;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::time::{Duration, SystemTime};
 
-use super::fixtures::Workshop;
-use crate::exec::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
-use crate::model::{
-    CacheAge, CacheLimit, CancelToken, ContainerConsent, DockerKind, InUse, Item, Plan, Size,
-    Target,
+pub use super::fake_objects::{
+    describe_cache, describe_container_agreed_to, describe_object, list_objects,
 };
+use crate::exec::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
+use crate::model::{CacheAge, CancelToken, DockerKind, InUse, Plan, Size, Target};
 use crate::providers::docker::plan::tests::fixtures::now;
-use crate::safety::tests::fixtures::{SHOWN_RUN, describe_engine_object};
+use crate::safety::tests::fixtures::SHOWN_RUN;
 use crate::safety::{Cleared, LiveState};
 use crate::units::format_date;
 
 pub const TAGGED_IMAGE: &str = "sha256:1";
 pub const CREATED: &str = "2026-01-01T10:00:00Z";
-const ADDRESS: &str = "local";
+pub const ADDRESS: &str = "local";
 pub const PANICKING: &str = "makes the engine panic";
 
 #[derive(Default)]
@@ -229,50 +228,4 @@ fn read_last_reference(cleared: &Cleared) -> Option<&str> {
         Target::Docker { refs, .. } => refs.last().map(String::as_str),
         Target::Path { .. } => None,
     }
-}
-
-pub fn describe_object(kind: DockerKind, name: &str, references: &[&str]) -> Item {
-    Item {
-        id: name.into(),
-        label: format!("label of {name}"),
-        size: Size::Exact(100),
-        target: Target::Docker {
-            engine: ADDRESS.into(),
-            engine_identity: Some("made-up".into()),
-            kind,
-            id: name.into(),
-            refs: references.iter().map(ToString::to_string).collect(),
-            digests: BTreeSet::new(),
-            created: (kind == DockerKind::Volume).then(|| CREATED.into()),
-            cache_limit: (kind == DockerKind::BuildCache).then_some(CacheLimit::EveryUnusedRecord),
-            consent: (kind == DockerKind::Container)
-                .then_some(ContainerConsent::OnlyStopped(SHOWN_RUN)),
-            used_elsewhere: InUse::No,
-        },
-        ..describe_engine_object(kind)
-    }
-}
-
-pub fn describe_container_agreed_to(name: &str, given: Option<ContainerConsent>) -> Item {
-    let mut item = describe_object(DockerKind::Container, name, &[]);
-    if let Target::Docker { consent, .. } = &mut item.target {
-        *consent = given;
-    }
-    item
-}
-
-pub fn describe_cache(name: &str, limit: Option<CacheLimit>) -> Item {
-    let mut item = describe_object(DockerKind::BuildCache, name, &[]);
-    if let Target::Docker { cache_limit, .. } = &mut item.target {
-        *cache_limit = limit;
-    }
-    item
-}
-
-pub fn list_objects(objects: &[(DockerKind, &str)]) -> Workshop {
-    let mut workshop = Workshop::new();
-    for (kind, name) in objects {
-        workshop.add_item(describe_object(*kind, name, &[]));
-    }
-    workshop
 }

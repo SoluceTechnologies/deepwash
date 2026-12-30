@@ -1,3 +1,4 @@
+use super::active_projects::{assert_only_active, change, create_rust_project};
 use super::fixtures::{Found, Workshop, set_age, write_aged_file};
 use crate::test_git::run_git;
 
@@ -93,4 +94,65 @@ fn a_folder_above_the_home_is_no_project_for_what_is_beside_the_home() {
     let found = workshop.scan_roots(&[above]);
     assert_eq!(found.items.len(), 1);
     assert!(found.items[0].preselected, "{:?}", found.items[0]);
+}
+
+#[test]
+fn a_change_anywhere_in_the_outermost_project_unticks_all_its_output() {
+    for changed in ["all", "all/edited", "all/edited/inner"] {
+        let workshop = Workshop::new();
+        let places = ["all", "all/edited", "all/edited/inner", "all/quiet"];
+        for place in places.iter().chain(&["other"]) {
+            create_rust_project(&workshop, place);
+        }
+        change(&workshop, &format!("{changed}/src/deep/inside/main.rs"));
+        let found = workshop.scan();
+        for place in places {
+            assert_only_active(&workshop, &found, &format!("{place}/target"));
+        }
+        assert!(found.is_ticked(&workshop, "other/target"));
+    }
+}
+
+#[test]
+fn a_part_with_a_project_file_of_its_own_belongs_to_the_whole() {
+    let workshop = Workshop::new();
+    workshop.write("desktop/package.json");
+    workshop.write("desktop/src-tauri/Cargo.toml");
+    workshop.write("desktop/src-tauri/target/app");
+    change(&workshop, "desktop/src/App.tsx");
+    workshop.write("phone/package.json");
+    workshop.write("phone/android/build.gradle");
+    workshop.write("phone/android/app/build.gradle");
+    workshop.write("phone/android/app/build/output");
+    change(&workshop, "phone/App.tsx");
+    workshop.write("tool/pyproject.toml");
+    workshop.write("tool/tests/requirements.txt");
+    workshop.write("tool/tests/__pycache__/module.pyc");
+    change(&workshop, "tool/src/main.py");
+    for project in ["desktop", "phone", "tool"] {
+        workshop.start_repository(project, "target\nbuild\n__pycache__\n");
+    }
+    let found = workshop.scan();
+    for place in [
+        "desktop/src-tauri/target",
+        "phone/android/app/build",
+        "tool/tests/__pycache__",
+    ] {
+        assert_only_active(&workshop, &found, place);
+    }
+}
+
+#[test]
+fn a_repository_inside_a_project_is_a_project_of_its_own() {
+    for (changed, quiet) in [("app", "app/library"), ("app/library", "app")] {
+        let workshop = Workshop::new();
+        for place in ["app", "app/library"] {
+            create_rust_project(&workshop, place);
+            workshop.start_repository(place, "target\n");
+        }
+        change(&workshop, &format!("{changed}/src/deep/inside/main.rs"));
+        let found = workshop.scan();
+        assert_only_active(&workshop, &found, &format!("{changed}/target"));
+        assert!(found.is_ticked(&workshop, &format!("{quiet}/target")));
+    }
 }

@@ -3,7 +3,7 @@ use super::records::{NPM, PNPM};
 
 pub const PACKAGES: &str = "mono/packages/app/node_modules";
 pub const LEFT_OUT: &str = "mono/packages/other/node_modules";
-const NPM_LOCK: &str = r#"{"lockfileVersion": 3, "packages": {
+pub const NPM_LOCK: &str = r#"{"lockfileVersion": 3, "packages": {
     "": {"workspaces": ["packages/*"]}, "packages/app": {}, "packages/other": {}
 }}"#;
 const PNPM_LOCK: &str = "lockfileVersion: '9.0'
@@ -61,7 +61,7 @@ fn name_both(record: &str) -> String {
     )
 }
 
-fn assert_no_record_covers(workshop: &Workshop, relative: &str) {
+pub fn assert_no_record_covers(workshop: &Workshop, relative: &str) {
     let found = workshop.scan();
     assert!(!found.is_ticked(workshop, relative), "{relative} is ticked");
     let reasons = found.list_reasons(workshop, relative);
@@ -230,35 +230,4 @@ fn a_record_that_cannot_be_read_covers_nothing() {
     let record = workshop.path("mono/node_modules/.package-lock.json");
     std::fs::set_permissions(record, std::fs::Permissions::from_mode(0o000)).unwrap();
     assert_no_record_covers(&workshop, PACKAGES);
-}
-
-#[test]
-fn the_environment_of_a_member_needs_a_lock_file_beside_it() {
-    let workshop = Workshop::new();
-    let lock = "version = 1
-
-[manifest]
-members = [\"app\", \"root\"]
-
-[[package]]
-name = \"app\"
-version = \"1\"
-source = { virtual = \"packages/app\" }
-";
-    workshop.write_text("mono/uv.lock", lock);
-    workshop.write_text("mono/package-lock.json", NPM_LOCK);
-    write_record(&workshop, ".package-lock.json", NPM);
-    for project in ["mono", "mono/packages/app"] {
-        workshop.write(&format!("{project}/pyproject.toml"));
-        workshop.write(&format!("{project}/.venv/pyvenv.cfg"));
-        workshop.write(&format!("{project}/.tox/py/output"));
-        workshop.write(&format!("{project}/.nox/tests/output"));
-    }
-    let found = workshop.scan();
-    for environment in [".venv", ".tox", ".nox"] {
-        assert!(found.is_ticked(&workshop, &format!("mono/{environment}")));
-        let of_member = format!("mono/packages/app/{environment}");
-        assert!(found.is_offered(&workshop, &of_member));
-        assert_no_record_covers(&workshop, &of_member);
-    }
 }

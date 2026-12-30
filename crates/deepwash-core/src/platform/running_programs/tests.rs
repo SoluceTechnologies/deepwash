@@ -11,6 +11,9 @@ use super::{RunningProgram, RunningPrograms};
 use crate::platform::resolve_path;
 use crate::safety::tests::fixtures::report_not_run;
 
+#[cfg(target_os = "linux")]
+mod other_namespace;
+
 const STARTED_INSIDE: &str = "DEEPWASH_TEST_STARTED_INSIDE";
 const NAME_OF_TEST_STARTED_INSIDE: &str =
     "platform::running_programs::tests::deepwash_and_the_programs_that_wait_for_it_do_not_count";
@@ -217,46 +220,4 @@ fn a_program_older_than_deepwash_counts_whatever_identifiers_it_shows() {
         describe_program(PROBE, DEEPWASH, START_OF_DEEPWASH - 1),
     ];
     assert_eq!(list_others(programs), [1, PROBE]);
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn a_program_that_sees_the_project_under_another_name_is_found() {
-    let sandbox = TempDir::new().unwrap();
-    let project = resolve_path(sandbox.path()).unwrap().join("project");
-    let other = resolve_path(sandbox.path()).unwrap().join("other");
-    fs::create_dir_all(project.join("source")).unwrap();
-    fs::create_dir(&other).unwrap();
-    let steps = "mount --bind \"$1\" /mnt && cd /mnt/source && echo ready && exec cat";
-    let program = Command::new("unshare")
-        .args([
-            "--user",
-            "--map-root-user",
-            "--mount",
-            "sh",
-            "-c",
-            steps,
-            "sh",
-        ])
-        .arg(&project)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn();
-    let Ok(mut program) = program else {
-        return report_not_run("this system has no program that starts a namespace");
-    };
-    let mut line = String::new();
-    BufReader::new(program.stdout.as_mut().unwrap())
-        .read_line(&mut line)
-        .unwrap();
-    let programs = RunningPrograms::read().unwrap();
-    program.kill().unwrap();
-    program.wait().unwrap();
-    if line.is_empty() {
-        return report_not_run("this system does not let a user namespace mount a folder");
-    }
-    assert!(programs.find_inside(&project).is_some());
-    assert!(programs.find_inside(&project.join("source")).is_some());
-    assert_eq!(programs.find_inside(&other), None);
 }
