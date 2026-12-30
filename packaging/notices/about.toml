@@ -60,12 +60,15 @@ override-git-commit = "ee9a7ada2131f5944b8750428e265c15632f2a19"
 path = "LICENSE-MIT.txt"
 checksum = "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070"
 
-[mimalloc.clarify]
+[libmimalloc-sys.clarify]
 license = "MIT"
-override-git-commit = "b6d7aea7fb5715860553ed358d8beccab6de7902"
 
-[[mimalloc.clarify.git]]
-path = "LICENSE"
+[[libmimalloc-sys.clarify.files]]
+path = "LICENSE.txt"
+checksum = "a08554fab028af3af047e8588d32d019662c1b1bf07959a195a2f75fe340726b"
+
+[[libmimalloc-sys.clarify.files]]
+path = "c_src/mimalloc/v2/LICENSE"
 checksum = "82ade5d7d9b029044b5fbbc326207fc47c2d44ee4dd71e8a559c36d728217de9"
 
 [windows.clarify]

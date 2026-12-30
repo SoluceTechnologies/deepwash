@@ -141,7 +141,8 @@ Decisions that shape the code, and why:
 | Engines older than API 1.52 give their disk usage through `docker system df`, always with `--host` | The client reads only the newer answer. The sizes of the program are rounded, so they are estimated |
 | Dates are read with `time` | The other usual library has an open advisory without a fix |
 | The Linux archives are static programs built with musl, and the Windows ones hold the C runtime | They start on any distribution and on a fresh Windows |
-| Programs built with musl, and only these, take their memory from `mimalloc` | The allocator of musl has one lock for all threads. The walk of 200,000 files with 16 threads took 83 ms with it, 32 ms with `mimalloc`, and 30 ms in the ordinary program. It costs about 25 to 50 MB of memory, whatever the size of the tree |
+| Programs built with musl, and only these, take their memory from `mimalloc` | The allocator of musl has one lock for all threads. The walk of 200,000 files with 16 threads took 83 ms with it, and 34 ms with `mimalloc`, against 33 ms in the ordinary program. It costs about 40 to 80 MB of memory, whatever the size of the tree |
+| `mimalloc` stays at 0.1.52 with the feature `v2` | It holds version 2.3.2 of the C library, which its author calls stable. Version 3 of the library had several defects of memory repaired in 2026, and the crate changed hands with 3.7.3. A program that deletes files takes the older one |
 
 ### Risk levels
 
