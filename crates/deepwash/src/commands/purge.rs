@@ -4,7 +4,6 @@ use std::sync::Arc;
 use deepwash_core::model::{CancelToken, Filters};
 use deepwash_core::platform::{Mounts, is_elevated_by_sudo, is_root_user};
 use deepwash_core::providers::{ProjectGuard, Projects, default_roots};
-use deepwash_core::safety::Guard;
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::scan::Walker;
 
@@ -17,7 +16,7 @@ use crate::session::Session;
 
 pub struct ProjectSearch {
     pub provider: Projects,
-    pub guard: Arc<dyn Guard>,
+    pub guard: ProjectGuard,
     pub filters: Filters,
 }
 
@@ -61,13 +60,13 @@ pub fn open_project_search(
         walker: Arc::clone(&walker),
     };
     let filters = arguments.choice.read_filters();
-    let guard = Arc::new(ProjectGuard {
+    let guard = ProjectGuard {
         extra_names: arguments.name.clone(),
         recent_days: session.loaded.config.recent_days,
         filters,
         walker,
         cancel: cancel.clone(),
-    });
+    };
     let search = ProjectSearch {
         provider,
         guard,
@@ -80,7 +79,7 @@ impl ProjectSearch {
     pub fn describe_work(&self) -> Work<'_> {
         Work::Folders {
             provider: &self.provider,
-            guard: Arc::clone(&self.guard),
+            guard: &self.guard,
         }
     }
 }

@@ -1,5 +1,6 @@
 use std::sync::mpsc;
 
+use deepwash_core::config::load;
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::{Journal, Outcome};
 use deepwash_core::model::{Item, Plan, Selection, Size, Target};
@@ -21,8 +22,9 @@ pub fn remove_from_engines(
         if !plan.items.iter().any(|item| selection.holds(item)) {
             continue;
         }
+        let loaded = load(&removal.session.dirs);
         let Some(before) = so_far.as_mut() else {
-            so_far = Some(removal.apply(&plan, &selection, Vec::new(), Some(engine))?);
+            so_far = Some(removal.apply(&loaded, &plan, &selection, Vec::new(), Some(engine))?);
             continue;
         };
         if before.report.journal_turned_off.is_some() {
@@ -36,7 +38,7 @@ pub fn remove_from_engines(
                 removal.leave_alone(&plan, &selection, &reason)
             }
             None => removal
-                .apply(&plan, &selection, Vec::new(), Some(engine))
+                .apply(&loaded, &plan, &selection, Vec::new(), Some(engine))
                 .unwrap_or_else(|failure| removal.leave_alone(&plan, &selection, &failure.message)),
         };
         before.add(next);

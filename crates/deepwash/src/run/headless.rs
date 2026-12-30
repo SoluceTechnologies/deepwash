@@ -1,10 +1,9 @@
 use std::io;
-use std::sync::Arc;
 use std::time::Instant;
 
 use deepwash_core::model::{CancelToken, Filters, Provider};
+use deepwash_core::providers::ProjectGuard;
 use deepwash_core::providers::docker::Engine;
-use deepwash_core::safety::Guard;
 
 use super::engines::EngineSearch;
 use super::journal::open_journal;
@@ -39,7 +38,7 @@ pub struct Job<'a> {
 pub enum Work<'a> {
     Folders {
         provider: &'a dyn Provider,
-        guard: Arc<dyn Guard>,
+        guard: &'a ProjectGuard,
     },
     Engines(EngineSearch),
 }

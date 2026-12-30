@@ -1,10 +1,11 @@
 use std::sync::{Arc, mpsc};
 use std::thread;
 
-use deepwash_core::config::load;
+use deepwash_core::config::{Loaded, load};
 use deepwash_core::exec::{ApplyContext, EngineOps, Report, apply};
 use deepwash_core::journal::Journal;
 use deepwash_core::model::{CancelToken, Plan, Selection, Tool};
+use deepwash_core::providers::ProjectGuard;
 use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::Guard;
 use deepwash_core::scan::forget_total;
@@ -45,8 +46,13 @@ pub fn remove(
     let _ = forget_total(dirs, tool);
     let done = match work {
         Work::Folders { guard, .. } => {
-            let guards = vec![(tool, Arc::clone(guard))];
-            removal.apply(&findings.plan, &findings.selection, guards, None)
+            let loaded = load(dirs);
+            let guard = ProjectGuard {
+                recent_days: loaded.config.recent_days,
+                ..(*guard).clone()
+            };
+            let guards: Vec<(Tool, Arc<dyn Guard>)> = vec![(tool, Arc::new(guard))];
+            removal.apply(&loaded, &findings.plan, &findings.selection, guards, None)
         }
         Work::Engines(_) => remove_from_engines(&mut removal, findings, engines),
     };
@@ -57,17 +63,17 @@ pub fn remove(
 impl Removal<'_, '_> {
     pub fn apply(
         &mut self,
+        loaded: &Loaded,
         plan: &Plan,
         selection: &Selection,
         guards: Vec<(Tool, Arc<dyn Guard>)>,
         engine: Option<&dyn EngineOps>,
     ) -> Result<Done, Failure> {
-        let settings_of_this_moment = load(&self.session.dirs);
         let (sender, events) = mpsc::channel();
         let (observer, cancel) = (&mut *self.observer, self.cancel);
         let context = ApplyContext {
             dirs: &self.session.dirs,
-            loaded: &settings_of_this_moment,
+            loaded,
             guards,
             journal: self.journal,
             goes_on_without_journal: self.goes_on_without_journal,

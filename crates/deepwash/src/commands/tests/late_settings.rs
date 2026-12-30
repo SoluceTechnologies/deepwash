@@ -117,3 +117,20 @@ fn an_engine_loses_nothing_when_the_settings_became_unusable() {
     assert_eq!(conversation.unwrap().exit, Exit::Refused);
     assert_eq!(engines.count_changes(), [0, 0]);
 }
+
+#[test]
+fn a_longer_age_written_while_the_question_waits_counts() {
+    let name =
+        "commands::tests::late_settings::a_longer_age_written_while_the_question_waits_counts";
+    let Some(home) = find_made_up_home(name) else {
+        return;
+    };
+    let target = create_project(&home);
+    let conversation = talk(&["--apply"], &CancelToken::new(), &|| {
+        write_settings("recent_days = 60");
+        Ok("y".into())
+    });
+    assert_eq!(conversation.exit, Exit::Refused, "{}", conversation.results);
+    assert!(conversation.results.contains("changed in the last 60 days"));
+    assert!(target.join("app").exists());
+}
