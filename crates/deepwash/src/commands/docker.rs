@@ -70,6 +70,7 @@ pub fn clean_engines(
         cancel,
         choice: &arguments.choice,
         filters: arguments.choice.read_filters(),
+        searches_a_given_path: false,
     };
     Ok(run_headless(&job, &session, global, console))
 }

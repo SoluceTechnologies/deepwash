@@ -10,7 +10,6 @@ pub use pipe::name_of_pipe;
 use super::EndpointError;
 
 const SCHEME_END: &str = "://";
-const USUAL_SCHEME: &str = "tcp";
 const EMPTY_LOCAL_ADDRESSES: [&str; 3] = ["", "unix://", "npipe://"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,17 +28,21 @@ impl Address {
         } else {
             trimmed
         };
-        let (scheme, place) = completed
-            .split_once(SCHEME_END)
-            .unwrap_or((USUAL_SCHEME, completed));
-        let read = match scheme {
+        let read = match completed.split_once(SCHEME_END) {
+            None => None,
+            Some((scheme, place)) => Self::read_place(scheme, place),
+        };
+        read.ok_or_else(|| EndpointError::InvalidAddress { host: host.into() })
+    }
+
+    fn read_place(scheme: &str, place: &str) -> Option<Self> {
+        match scheme {
             "unix" => socket::read(place, cfg!(unix)).map(Self::Socket),
             "npipe" => pipe::read(place).map(Self::Pipe),
             "tcp" => tcp::read(place).map(Self::Tcp),
             "ssh" => ssh::read(place).map(Self::Ssh),
             _ => None,
-        };
-        read.ok_or_else(|| EndpointError::InvalidAddress { host: host.into() })
+        }
     }
 
     pub fn is_local(&self) -> bool {

@@ -119,7 +119,9 @@ fn a_second_run_says_at_once_that_another_one_removes() {
     let held = lock(&home.locate_dirs()).unwrap();
     let ran = home.run(&["purge", "--apply", "--no-journal"]);
     assert_eq!(ran.code, 3);
-    assert!(ran.messages.contains("another run"), "{}", ran.messages);
+    let expected =
+        "another run of Deepwash is removing files, or waits for an answer in another terminal";
+    assert!(ran.messages.contains(expected), "{}", ran.messages);
     assert!(ran.results.is_empty(), "{}", ran.results);
     assert_eq!(home.run(&["purge"]).code, 0);
     assert!(is_there(&target));

@@ -142,3 +142,27 @@ fn the_folders_of_the_config_are_scanned_and_kept_folders_are_never_ticked() {
     assert!(is_there(&kept.join("target").join("file")));
     assert!(is_there(&elsewhere));
 }
+
+#[test]
+fn a_list_without_a_ticked_item_does_not_ask_for_apply() {
+    let home = MadeUpHome::new();
+    let nothing_ticked = "Nothing was removed, because no item is ticked.";
+    let empty = home.run(&["purge", home.home.to_str().unwrap()]);
+    assert_eq!(empty.results.lines().last(), Some(nothing_ticked));
+    home.create_project_of("recent", 2, 100);
+    let recent = home.run(&["purge"]);
+    assert!(recent.results.contains("[ ]"), "{}", recent.results);
+    assert_eq!(recent.results.lines().last(), Some(nothing_ticked));
+}
+
+#[test]
+fn the_build_output_itself_as_path_gets_an_advice() {
+    let home = MadeUpHome::new();
+    let target = home.create_project("app");
+    let advice = "give the folder of the project instead";
+    let inside = home.run(&["purge", target.to_str().unwrap()]);
+    assert_eq!(inside.code, 0);
+    assert!(inside.results.contains(advice), "{}", inside.results);
+    let project = home.run(&["purge", target.parent().unwrap().to_str().unwrap()]);
+    assert!(!project.results.contains(advice), "{}", project.results);
+}

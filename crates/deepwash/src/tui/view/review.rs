@@ -5,7 +5,7 @@ use ratatui::style::Style;
 use ratatui::text::Line;
 
 use super::details::list_facts_and_age;
-use super::fitting::wrap;
+use super::fitting::{cut_end, wrap};
 use super::item_row::{ItemRow, shows_an_age};
 use super::list::clean_title;
 use super::page::{Page, wrap_styled, wrap_with_mark};
@@ -64,10 +64,19 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
                 let facts =
                     item.map(|item| list_what_the_row_leaves_out(app, findings, item, area));
                 rows.extend(facts.into_iter().flatten().map(ReviewRow::Fact));
+                let reason = item.and_then(|item| say_why_it_was_left(app, item, width));
+                rows.extend(reason.map(ReviewRow::Fact));
             }
         }
     }
     rows
+}
+
+fn say_why_it_was_left(app: &App, item: &Item, width: usize) -> Option<String> {
+    let reason = item.list_reasons_not_ticked().next()?;
+    let sentence = text::say_despite(&clean_text(reason.as_ref()));
+    let room = width.saturating_sub(INDENT + 1);
+    Some(cut_end(&sentence, room, &app.theme.symbols))
 }
 
 fn list_what_the_row_leaves_out(

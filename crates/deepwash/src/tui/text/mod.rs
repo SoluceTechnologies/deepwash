@@ -44,6 +44,10 @@ pub const NOT_AVAILABLE: &str = "not available";
 pub const MAY_BE_UNIQUE: &str = "data";
 pub const NO_MESSAGES: &str = "The scan left no message.";
 pub const LAST_USE: &str = "Last use";
+pub const LAST_CHANGE: &str = "Last change";
+pub const KEPT: &str = "stays: you keep it";
+pub const NOW_REMOVING: &str = "removing";
+pub const REMOVAL_ENDED: &str = "done";
 pub const MORE_WITH: &str = "more with";
 pub const COSTLY: &str = "costly";
 pub const NOTHING_WAS_REMOVED: &str = "Nothing was removed.";
@@ -90,6 +94,12 @@ pub fn say_ticked_many(many: TickedMany) -> String {
     } else {
         format!("Ticked {}.", say_count(many.ticked, "more item"))
     };
+    if many.despite_a_reason > 0 {
+        text.push_str(&format!(
+            " The scan had left {} of them unticked for a reason, which the review shows.",
+            many.despite_a_reason
+        ));
+    }
     if many.left_as_data > 0 {
         text.push_str(&format!(
             " {} may hold data that exists nowhere else: tick those one by one.",
@@ -100,6 +110,10 @@ pub fn say_ticked_many(many: TickedMany) -> String {
         text.push_str(&format!(" {} cannot be ticked.", many.left_otherwise));
     }
     text
+}
+
+pub fn say_despite(reason: &str) -> String {
+    format!("although {reason}")
 }
 
 pub fn say_unticked_many(count: usize) -> String {
@@ -180,7 +194,7 @@ pub fn name_order(order: Sort) -> &'static str {
     match order {
         Sort::Grouped => "Sorted by group.",
         Sort::Biggest => "Sorted by size, biggest first.",
-        Sort::Oldest => "Sorted by last use, oldest first.",
+        Sort::Oldest => "Sorted by age, oldest first.",
         Sort::Name => "Sorted by name.",
     }
 }

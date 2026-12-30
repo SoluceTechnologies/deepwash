@@ -23,6 +23,9 @@ use crate::session::Session;
 
 const NOTHING_TICKED: &str = "Nothing was removed, because no item is ticked.\n";
 
+const ADVICE_ABOUT_THE_PATH: &str =
+    "If that path is build output itself, give the folder of the project instead.\n";
+
 pub struct Job<'a> {
     pub command: &'static str,
     pub work: Work<'a>,
@@ -30,6 +33,7 @@ pub struct Job<'a> {
     pub cancel: &'a CancelToken,
     pub choice: &'a ItemChoice,
     pub filters: Filters,
+    pub searches_a_given_path: bool,
 }
 
 pub enum Work<'a> {
@@ -80,10 +84,13 @@ fn show_what_would_go(
         return Ok(());
     }
     let mut text = describe_plan(findings, console.painter);
-    let has_nothing_to_offer = !findings.engines.is_empty() && findings.count_ticked() == 0;
+    let is_empty = findings.plan.items.is_empty() && findings.plan.hidden.is_empty();
+    if is_empty && job.searches_a_given_path {
+        text.push_str(ADVICE_ABOUT_THE_PATH);
+    }
     text.push_str(if global.apply {
         "Nothing was removed, because --dry-run wins over --apply.\n"
-    } else if has_nothing_to_offer {
+    } else if findings.count_ticked() == 0 {
         NOTHING_TICKED
     } else {
         "Nothing was removed. Use --apply to remove.\n"

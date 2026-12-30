@@ -38,7 +38,11 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
 
 pub fn list_facts_and_age(app: &App, item: &Item, findings: &Findings) -> Vec<String> {
     let age = say_item_age(app, item, findings);
-    let age = (!age.is_empty()).then(|| format!("{}: {age}", text::LAST_USE));
+    let date = match item.tool {
+        Tool::Docker => text::LAST_USE,
+        _ => text::LAST_CHANGE,
+    };
+    let age = (!age.is_empty()).then(|| format!("{date}: {age}"));
     age.into_iter().chain(list_facts(item)).collect()
 }
 
@@ -61,6 +65,11 @@ pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<L
             SelectionError::Unavailable { .. } | SelectionError::Blocked { .. }
         )
     });
+    let refusal = if findings.selection.excludes(item) {
+        Some((text::KEPT.into(), palette.accent))
+    } else {
+        refusal.map(|refusal| (refusal.to_string(), palette.danger))
+    };
     let size = say_size_of(item);
     let size = (!size.is_empty()).then_some(size);
     let facts = size
@@ -72,7 +81,7 @@ pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<L
     let sentences = label
         .into_iter()
         .chain([(item.id.clone(), plain), (facts.join("; "), palette.faint)])
-        .chain(refusal.map(|refusal| (refusal.to_string(), palette.danger)))
+        .chain(refusal)
         .chain(
             explain_mark(item, is_ticked)
                 .into_iter()

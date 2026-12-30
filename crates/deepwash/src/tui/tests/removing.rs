@@ -1,10 +1,11 @@
 use std::time::Duration;
 
+use deepwash_core::exec::Report;
 use deepwash_core::model::CacheLimit;
 use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
-use crate::tui::message::{Approved, Effect, Stage};
+use crate::tui::message::{Approved, Effect, Msg, Stage};
 
 pub fn confirm(person: &mut Person) -> Vec<Effect> {
     person.press(KeyCode::Enter);
@@ -169,4 +170,21 @@ fn a_small_terminal_accepts_no_step_towards_a_removal() {
         person.press(KeyCode::Enter)[..],
         [Effect::Apply(_)]
     ));
+}
+
+#[test]
+fn the_total_of_a_tool_is_not_shown_beside_its_result() {
+    let mut person = Person::see_folders();
+    let list_sidebar = |person: &Person| -> String {
+        let screen = person.look();
+        let lines = screen.lines().filter_map(|line| line.split('│').next());
+        lines.collect()
+    };
+    assert!(list_sidebar(&person).contains("[x]"));
+    confirm(&mut person);
+    assert!(list_sidebar(&person).contains("removing"));
+    assert!(!list_sidebar(&person).contains("[x]"));
+    person.app.update(Msg::Applied(Ok(Report::default())));
+    assert_eq!(person.app.stage, Stage::Result);
+    assert!(!list_sidebar(&person).contains("[x]"), "{}", person.look());
 }

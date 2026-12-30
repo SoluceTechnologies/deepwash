@@ -34,7 +34,6 @@ fn tcp_loopback_is_remote() {
         "tcp://127.0.0.1:2375",
         "tcp://localhost:2375",
         "tcp://[::1]:2375",
-        "127.0.0.1:2375",
         "tcp://",
     ] {
         assert!(!is_local(host), "{host}");
@@ -68,7 +67,6 @@ fn an_address_is_completed_like_the_docker_program_does() {
         ("unix://", DEFAULT),
         (" npipe:////./pipe/a ", "npipe:////./pipe/a"),
         ("tcp://", "tcp://localhost:2375"),
-        ("build.example", "tcp://build.example:2375"),
         ("tcp://build.example", "tcp://build.example:2375"),
         ("tcp://:4000", "tcp://localhost:4000"),
         ("tcp://[fe80::1]", "tcp://[fe80::1]:2375"),
@@ -84,6 +82,10 @@ fn an_address_is_completed_like_the_docker_program_does() {
 #[test]
 fn an_address_that_would_be_understood_differently_is_refused() {
     for host in [
+        "foo",
+        "build.example",
+        "127.0.0.1:2375",
+        "/run/engine.sock",
         "unix://run/engine.sock",
         "unix:///run/tcp://a",
         "npipe:////./pipe/",

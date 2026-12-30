@@ -3,7 +3,7 @@ use ratatui::crossterm::event::KeyCode;
 
 use super::objects::{build_object, list_objects};
 use super::person::Person;
-use super::plans::{build_folder, leave_unticked};
+use super::plans::{build_folder, leave_unticked, list_folders};
 
 const WIDTHS: [u16; 5] = [60, 70, 89, 100, 140];
 
@@ -116,4 +116,32 @@ fn a_question_about_one_engine_names_it_once() {
         screen.contains("1 container, 1 image, 1 build cache row"),
         "{screen}"
     );
+}
+
+#[test]
+fn the_review_says_why_the_scan_had_left_an_item_unticked() {
+    let long = "it holds 'a-package-with-a-long-name', which the install record does not name, so installing again may not bring it back";
+    let mut folders = list_folders();
+    folders.push(leave_unticked(
+        build_folder("long", "node_modules", "npm packages", Size::Exact(1), 41),
+        Risk::Safe,
+        long,
+    ));
+    for width in WIDTHS {
+        let mut person = Person::see(Tool::Purge, folders.clone());
+        person.resize(width, 40);
+        person.type_key('a');
+        let notice = person.read_notice();
+        assert!(notice.contains("Ticked 3 more items"), "{notice}");
+        assert!(notice.contains("left 3 of them unticked for a reason"));
+        person.press(KeyCode::Enter);
+        let page = person.look();
+        let reasons = page.lines().filter(|line| line.contains("although "));
+        assert_eq!(reasons.count(), 3, "{width}\n{page}");
+        assert!(page.contains("although it changed less than 7 days ago"));
+        assert!(page.contains("although it holds 'a-package-with"), "{page}");
+    }
+    let mut person = Person::see_folders();
+    person.press(KeyCode::Enter);
+    assert!(!person.look().contains("although "));
 }

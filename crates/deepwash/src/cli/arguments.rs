@@ -133,7 +133,7 @@ pub struct Global {
     #[arg(
         long,
         global = true,
-        help = "Remove the ticked items, after a question on a terminal"
+        help = "Remove the ticked items. It asks first in a terminal, and removes without a question where no terminal can ask, such as in a script"
     )]
     pub apply: bool,
     #[arg(

@@ -38,6 +38,7 @@ pub fn purge(
         cancel,
         choice: &arguments.choice,
         filters: search.filters,
+        searches_a_given_path: arguments.path.is_some(),
     };
     Ok(run_headless(&job, &session, global, console))
 }

@@ -49,6 +49,9 @@ fn capital_k_keeps_and_lowercase_k_moves_up() {
     };
     assert_eq!(path.to_str(), Some(first.as_str()));
     assert!(!person.list_ticked().contains(&first.as_str()));
+    let screen = person.look();
+    assert!(screen.contains("stays: you keep it"), "{screen}");
+    assert!(!screen.contains("cannot be selected"), "{screen}");
     assert!(person.type_key(' ').is_empty());
     assert!(!person.list_ticked().contains(&first.as_str()));
     assert!(person.read_notice().contains("excluded"));

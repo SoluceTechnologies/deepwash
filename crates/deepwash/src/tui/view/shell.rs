@@ -1,3 +1,4 @@
+use deepwash_core::model::Tool;
 use deepwash_core::units::format_size;
 use ratatui::layout::{Position, Rect};
 use ratatui::text::{Line, Span};
@@ -109,6 +110,9 @@ fn say_status(app: &App, screen: Screen) -> String {
     let Some(list) = screen.find_tool().map(|tool| app.list_of(tool)) else {
         return String::new();
     };
+    if let Some(status) = say_status_of_a_removal(app, list.tool) {
+        return status.into();
+    }
     match &list.phase {
         Phase::NotStarted => String::new(),
         Phase::Scanning { .. } => "scanning".into(),
@@ -117,6 +121,18 @@ fn say_status(app: &App, screen: Screen) -> String {
             let total = format_size(list.total).replace('≥', app.theme.symbols.at_least);
             format!("{} {total}", Mark::Ticked.write())
         }
+    }
+}
+
+fn say_status_of_a_removal(app: &App, tool: Tool) -> Option<&'static str> {
+    let removal = app.removal.as_ref()?;
+    if removal.approved.tool != tool {
+        return None;
+    }
+    match app.stage {
+        Stage::Progress => Some(text::NOW_REMOVING),
+        Stage::Result => Some(text::REMOVAL_ENDED),
+        Stage::List | Stage::Review | Stage::Confirm => None,
     }
 }
 

@@ -112,7 +112,7 @@ Type `deepwash`. It looks at your projects and at the container engines of this 
 
 1. Choose Docker or Purge with the arrows, then press `Enter`.
 2. Look through the list. `[x]` goes, `[ ]` stays, `[-]` cannot be removed. The lower part of the page says why.
-3. Tick or untick with `Space`, then press `Enter` to see the review: exactly what goes, and nothing else.
+3. Tick or untick with `Space`, then press `Enter` to see the review: exactly what goes, and nothing else. When you ticked something that Deepwash had left unticked, the review repeats why.
 4. Press `Enter` again for the last question, and answer it.
 
 ![The review: four folders of three projects, 1.2 GB, under the title "Goes for good"](docs-public/pictures/review.svg)
@@ -263,7 +263,7 @@ The identifier of a folder is its full path. The one of a container object is th
 | Only for one command | What it does |
 |---|---|
 | `purge --name NAME` | Also offer folders with this name. In a repository, only those that Git ignores |
-| `docker --context NAME`, `docker --host ADDRESS` | Use this engine |
+| `docker --context NAME`, `docker --host ADDRESS` | Use this engine. An address starts with `unix://`, `npipe://`, `tcp://` or `ssh://` |
 | `docker --stopped-older-than DAYS` | Tick containers stopped for this long |
 | `docker --cache-older-than DAYS` | Tick build cache unused for this long |
 | `docker --all` | Tick everything that one engine holds |
@@ -331,7 +331,7 @@ reduced_motion = true
 | `stopped_days` | A container stopped for this long is ticked | 7 |
 | `cache_days` | Build cache unused for this long is ticked | 7 |
 | `threads` | Number of threads that read the disk | one per core |
-| `theme` | `auto`, `dark` or `light` | `auto` |
+| `theme` | `auto`, `dark` or `light`. A terminal with 16 colours shows few of them with `light` | `auto` |
 | `reduced_motion` | No animation | `false` |
 
 On Windows, write paths between single quotes: `'C:\Users\Zoe\Projects'`. When the file cannot be read, or holds a key that Deepwash does not know, nothing is removed until it is corrected: a misspelled `keep` would protect nothing. The lists still work, and name the key.

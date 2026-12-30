@@ -41,7 +41,7 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
                     "/",
                     "show only the names that hold a text. Hidden items keep their ticks",
                 ),
-                ("s", "sort by group, size, last use or name"),
+                ("s", "sort by group, size, age or name"),
                 ("g", "group containers by Compose project, or by kind again"),
                 (
                     "K",

@@ -81,6 +81,7 @@ impl Palette {
         };
         match depth {
             Depth::None => Self::without_colours(),
+            Depth::Sixteen if background == Background::Light => Self::of_sixteen_on_light(),
             Depth::Sixteen => Self::of_sixteen_colours(),
             Depth::Indexed => Self::paint(shades, |shade| Color::Indexed(shade.index)),
             Depth::True => Self::paint(shades, |shade| Color::from_u32(shade.red_green_blue)),
@@ -110,6 +111,14 @@ impl Palette {
             success: style(Color::Green),
             faint: Style::new(),
             cursor: style(Color::Black).bg(Color::Cyan),
+        }
+    }
+
+    fn of_sixteen_on_light() -> Self {
+        Self {
+            danger: Self::of_sixteen_colours().danger,
+            cursor: Self::of_sixteen_colours().cursor,
+            ..Self::without_colours()
         }
     }
 

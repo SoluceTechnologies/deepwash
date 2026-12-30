@@ -149,3 +149,27 @@ fn reduced_motion_stops_the_animation() {
     assert!(!clues.choose_theme(&config).is_animated);
     assert!(clues.choose_theme(&Config::default()).is_animated);
 }
+
+#[test]
+fn sixteen_colours_on_a_light_background_use_no_pale_one() {
+    let choose_for = |theme| {
+        let clues = ThemeClues {
+            terminal: "xterm".into(),
+            ..ThemeClues::default()
+        };
+        let config = Config {
+            theme,
+            ..Config::default()
+        };
+        clues.choose_theme(&config).palette
+    };
+    let light = choose_for(ThemeChoice::Light);
+    let pale = [Color::Yellow, Color::Cyan, Color::Green];
+    for style in [light.accent, light.title, light.size, light.success] {
+        assert!(
+            style.fg.is_none_or(|colour| !pale.contains(&colour)),
+            "{style:?}"
+        );
+    }
+    assert_eq!(choose_for(ThemeChoice::Dark).size.fg, Some(Color::Yellow));
+}

@@ -9,6 +9,7 @@ use crate::run::{Counted, Findings};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TickedMany {
     pub ticked: usize,
+    pub despite_a_reason: usize,
     pub left_as_data: usize,
     pub left_otherwise: usize,
 }
@@ -36,8 +37,16 @@ impl ToolList {
         let left = left.filter_map(|position| plan.items.get(*position));
         let left = left.filter(|item| item.state == State::Available);
         let (data, other): (Vec<_>, Vec<_>) = left.partition(|item| item.risk == Risk::Data);
+        let had_a_reason = |position: &&usize| {
+            let item = plan.items.get(**position);
+            item.is_some_and(|item| item.list_reasons_not_ticked().next().is_some())
+        };
         let result = TickedMany {
             ticked: changed.len(),
+            despite_a_reason: changed
+                .iter()
+                .filter(|position| had_a_reason(position))
+                .count(),
             left_as_data: data.len(),
             left_otherwise: other.len(),
         };
