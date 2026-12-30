@@ -5,7 +5,7 @@ Deepwash frees disk space on a developer's computer. It finds two things that gr
 - the build output of your projects: `node_modules`, `target`, `.venv`, `build` and similar folders;
 - what Docker and Podman leave behind: stopped containers, unused images, old build cache.
 
-It shows what it found, how much space each item takes and when it was last used, and removes only what you confirm. It works in an interactive terminal interface or from scripts, on Linux, macOS and Windows.
+It shows what it found, how much space each item takes and how old it is, and removes only what you confirm. It works in an interactive terminal interface or from scripts, on Linux, macOS and Windows.
 
 ![The overview: Docker could free 6.7 GB, of which 4.7 GB is ticked, and the projects 2.1 GB, of which 1.2 GB is ticked](docs-public/pictures/overview.svg)
 
@@ -19,8 +19,8 @@ It shows what it found, how much space each item takes and when it was last used
 Deepwash deletes files, and **what it removes is gone for good: it does not use the Trash**. These rules hold everywhere:
 
 - Nothing is removed until you ask for it. The interface shows a review and asks for a confirmation. The text commands only list, until you add `--apply`: then they show the list and ask in a terminal. In a script, `--apply` is your agreement.
-- A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or a repository, is refused.
-- Build output is ticked only when nothing changed for 7 days, neither inside it nor in the rest of its project. What you work on is listed and stays, and so does what Git does not ignore. A project in which a program runs is left alone.
+- A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused. One with a repository deeper inside is listed, never ticked for you.
+- Build output is ticked only in a project that you have not changed for 7 days: see [Projects](#projects). What Git does not ignore in a repository is never ticked for you. A project in which a program runs is left alone.
 - System folders, SSH, GPG and AWS keys, password stores, the profiles of the usual browsers and the storage of container engines are refused, whatever you ask.
 - Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder.
 - Running containers, named images and volumes are never ticked for you. The one command that takes them all asks you to type the name of the engine.
@@ -142,7 +142,7 @@ deepwash purge --no-tui
 
 During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
 
-An item marked `costly` can be downloaded or built again, but it is large or may come back in another version. For a stopped container it means more: the files written inside it are lost. One marked `data` may exist nowhere else: `a` never ticks it, and removing it asks for the key `y`.
+An item marked `costly` can be downloaded or built again, but it is large or may come back in another version. For a stopped container it means more: the files written inside it are lost. One marked `data` may exist nowhere else, such as a volume, or a folder with a Git repository deep inside: `a` never ticks it, and removing it asks for the key `y`.
 
 ## Projects
 
@@ -170,7 +170,12 @@ A name alone is never enough: `target` counts only beside a `Cargo.toml` or a `p
 
 The names `dist`, `build`, `coverage` and your own say little. In a Git repository, such a folder is offered only when Git ignores it. Outside a repository nothing confirms what it is, so it is listed, never ticked for you, and marked `data`: look inside first.
 
-An item is ticked when it can be rebuilt at little cost and when nobody touched the project for 7 days: no file changed inside the folder, nor in the rest of the project. So the old output of a project that you left is ticked, and the one of a project that you use is only listed. The age in the list is the one of the newest file inside the folder, not of the project: the packages of a project that you opened this morning can show 90 days.
+An item is ticked when it can be rebuilt at little cost and when nothing changed for 7 days, neither inside the folder nor in its project. What counts, exactly:
+
+- **The project** is the outermost folder with a project file, inside the same Git repository if there is one. A change in one member of a workspace leaves the build output of all its members unticked.
+- **A change** is a visible file with a recent date. Hidden files and folders, `*.log`, `*.tsbuildinfo` and the build output itself do not count, and Deepwash does not notice that a file was deleted.
+- **Using a project is not a change.** Deepwash cannot see that you run a project every day without changing it, so its old build output can be ticked.
+- **The age in the list** is the one of the newest file inside the folder, not of the project. The packages of a project that you changed this morning can show 90 days.
 
 The list gives the reason for every item that is not ticked. Packages without a lock file, or that were changed by hand after they were installed, stay unticked. Deepwash asks `git` about each project that is in a repository. Without that program, these projects are listed but cannot be removed.
 
@@ -305,7 +310,7 @@ reduced_motion = true
 |---|---|---|
 | `keep` | Folders that are never removed, nor anything inside them. `K` in the interface adds one | none |
 | `purge_paths` | Folders that `purge` searches | found in your home |
-| `recent_days` | Build output is not ticked when it, or the rest of its project, changed in this number of days | 7 |
+| `recent_days` | Build output is not ticked when it, or its [project](#projects), changed in this number of days | 7 |
 | `stopped_days` | A container stopped for this long is ticked | 7 |
 | `cache_days` | Build cache unused for this long is ticked | 7 |
 | `threads` | Number of threads that read the disk | one per core |

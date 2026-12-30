@@ -37,7 +37,7 @@ The letters `-e`, `-f`, `-i`, `-v`, `-n`, `-m` and `-s` have no meaning any more
 | Containers | All of them, also running | Stopped for 7 days or more |
 | Images, volumes | None without `-i` or `-v` | Unused images without a name. Volumes never |
 | Build cache | With `--full` | Unused for 7 days or more |
-| Project folders | Every folder with a known name | Only when a project file shows what it is, and nothing changed for 7 days, neither inside it nor in the rest of the project |
+| Project folders | Every folder with a known name | Only when a project file shows what it is, in a [project](../README.md#projects) that you have not changed for 7 days |
 | Folders with files tracked by Git | Removed | Refused |
 | `.cache` inside a project | Removed | Not offered. Use `--name .cache` |
 | Engine on another computer | Used, when Docker pointed to it | Refused, unless you name it with `--host` or `--context` |
