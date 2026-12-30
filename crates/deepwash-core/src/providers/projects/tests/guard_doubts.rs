@@ -2,7 +2,7 @@ use std::fs;
 
 use super::fixtures::{Workshop, set_age};
 use super::records::NPM_PROJECT;
-use crate::model::{Filters, Item};
+use crate::model::{Filters, Item, Risk};
 use crate::providers::ProjectGuard;
 use crate::safety::Guard;
 
@@ -35,13 +35,33 @@ fn assert_only_refused_when_ticked(workshop: &Workshop, item: &Item, expected: &
     workshop.ask_guard(&ticked_by_hand).unwrap();
 }
 
+fn assert_refused_unless_shown_as_data(workshop: &Workshop, item: &Item, expected: &str) {
+    for preselected in [true, false] {
+        for risk in [Risk::Safe, Risk::Costly] {
+            let item = Item {
+                preselected,
+                risk,
+                ..item.clone()
+            };
+            let refusal = workshop.ask_guard(&item).unwrap_err();
+            assert!(refusal.contains(expected), "{refusal}");
+        }
+    }
+    let shown_as_data = Item {
+        preselected: false,
+        risk: Risk::Data,
+        ..item.clone()
+    };
+    workshop.ask_guard(&shown_as_data).unwrap();
+}
+
 #[test]
 fn a_repository_that_went_away_refuses_what_it_vouched_for() {
     let workshop = Workshop::new();
     write_repository(&workshop);
     let item = find_ticked(&workshop, "app/dist");
     fs::rename(workshop.path("app/.git"), workshop.path("moved")).unwrap();
-    assert_only_refused_when_ticked(&workshop, &item, "not in a Git repository");
+    assert_refused_unless_shown_as_data(&workshop, &item, "not in a Git repository");
 }
 
 #[test]
@@ -119,7 +139,7 @@ fn a_folder_no_longer_ignored_refuses_the_removal_of_every_row() {
     write_repository(&workshop);
     let item = find_ticked(&workshop, "app/.next");
     workshop.write_text("app/.gitignore", "dist\n");
-    assert_only_refused_when_ticked(&workshop, &item, "neither tracks nor ignores");
+    assert_refused_unless_shown_as_data(&workshop, &item, "neither tracks nor ignores");
 }
 
 #[cfg(unix)]

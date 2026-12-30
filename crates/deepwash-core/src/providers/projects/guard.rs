@@ -16,7 +16,7 @@ use super::place::Place;
 use super::rule::{Marker, Surroundings, is_tagged_cache};
 use super::rule_table::TAGGED_CACHE;
 use crate::exec::read_other_programs;
-use crate::model::{CancelToken, Filters, Item, Target};
+use crate::model::{CancelToken, Filters, Item, Risk, Target};
 use crate::platform::{DirEntryMeta, Kind, metadata};
 use crate::safety::Guard;
 use crate::scan::Walker;
@@ -106,8 +106,15 @@ impl ProjectGuard {
             Some(doubt) => Err(Objection::Doubtful(doubt)),
             None => Ok(()),
         };
+        let known_doubts = list_known_doubts(candidate, answer);
+        if item.risk != Risk::Data {
+            let mut doubts = known_doubts.iter();
+            if let Some(doubt) = doubts.find(|doubt| doubt.is_about_unsaved_work()) {
+                return Err(Objection::Doubtful(doubt.clone()));
+            }
+        }
         if item.preselected {
-            refuse_first(list_known_doubts(candidate, answer))?;
+            refuse_first(known_doubts)?;
         } else if !self.filters.are_given() {
             return Ok(());
         }
