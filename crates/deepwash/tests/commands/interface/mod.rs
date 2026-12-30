@@ -5,5 +5,6 @@ mod last_totals;
 mod leftovers;
 mod live_terminal;
 mod overview;
+mod saved_nowhere;
 mod screen;
 mod sudden_ends;

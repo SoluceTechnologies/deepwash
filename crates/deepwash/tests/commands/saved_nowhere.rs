@@ -1,0 +1,73 @@
+use std::fs;
+use std::path::PathBuf;
+
+use serde_json::Value;
+use tempfile::TempDir;
+
+use crate::support::{MadeUpHome, Ran, create_file, is_there};
+
+const NOWHERE_ELSE: &str = "may hold something that exists nowhere else";
+
+pub struct OutsideAnyRepository {
+    _folder: TempDir,
+    pub root: PathBuf,
+    pub dist: PathBuf,
+}
+
+impl OutsideAnyRepository {
+    pub fn new() -> Self {
+        let folder = TempDir::new().unwrap();
+        let root = folder.path().to_path_buf();
+        let project = root.join("app");
+        create_file(&project.join("package.json"), 30, 2);
+        let dist = project.join("dist");
+        create_file(&dist.join("handmade.txt"), 30, 10);
+        Self {
+            _folder: folder,
+            root,
+            dist,
+        }
+    }
+
+    pub fn run(&self, home: &MadeUpHome, arguments: &[&str]) -> Ran {
+        let mut command = home.command();
+        command.env("DEEPWASH_SANDBOX", &self.root);
+        let output = command
+            .arg("purge")
+            .arg(&self.root)
+            .args(arguments)
+            .output();
+        let output = output.unwrap();
+        Ran {
+            code: output.status.code().unwrap(),
+            results: String::from_utf8(output.stdout).unwrap(),
+            messages: String::from_utf8(output.stderr).unwrap(),
+        }
+    }
+}
+
+fn find_only_item(document: &str) -> Value {
+    let document: Value = serde_json::from_str(document).unwrap();
+    assert_eq!(document["items"].as_array().unwrap().len(), 1, "{document}");
+    document["items"][0].clone()
+}
+
+#[test]
+fn a_folder_that_git_does_not_vouch_for_goes_only_when_it_is_named() {
+    let (home, project) = (MadeUpHome::new(), OutsideAnyRepository::new());
+    let shown = project.run(&home, &[]);
+    assert!(shown.results.contains(NOWHERE_ELSE), "{shown:?}");
+    let item = find_only_item(&project.run(&home, &["--json"]).results);
+    assert_eq!(item["risk"], "data");
+    assert_eq!(item["ticked"], false);
+    let reasons = item["reasons_not_ticked"].to_string();
+    assert!(reasons.contains(NOWHERE_ELSE), "{reasons}");
+    let id = item["id"].as_str().unwrap();
+    assert_eq!(project.run(&home, &["--apply", "--yes"]).code, 0);
+    assert!(is_there(&project.dist));
+    let ran = project.run(&home, &["--apply", "--yes", "--select", id]);
+    assert!(ran.results.contains("Removed 1 item"), "{ran:?}");
+    assert!(ran.results.contains(NOWHERE_ELSE), "{ran:?}");
+    assert!(!is_there(&project.dist));
+    assert!(fs::exists(&project.root).unwrap());
+}

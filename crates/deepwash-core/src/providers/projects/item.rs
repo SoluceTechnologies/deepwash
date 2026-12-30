@@ -3,7 +3,7 @@ use std::path::Path;
 use super::candidate::Candidate;
 use super::doubt::Doubt;
 use super::objection::Objection;
-use crate::model::{Item, Method, NOT_TICKED, Size, State, Target, Tool};
+use crate::model::{Item, Method, NOT_TICKED, Risk, Size, State, Target, Tool};
 use crate::sanitize::escape_text;
 
 const KIND: &str = "Kind";
@@ -28,13 +28,21 @@ pub fn describe(
             method: Method::Delete,
         },
         size: Size::Unknown,
-        risk: candidate.risk(),
+        risk: judge_risk(candidate, known_doubts),
         preselected: false,
         state: objection.map_or(State::Available, |objection| {
             State::Skipped(objection.to_string())
         }),
         last_used: None,
         blocked_by: Vec::new(),
+    }
+}
+
+fn judge_risk(candidate: &Candidate, known_doubts: &[Doubt]) -> Risk {
+    if known_doubts.iter().any(Doubt::is_about_unsaved_work) {
+        Risk::Data
+    } else {
+        candidate.risk()
     }
 }
 

@@ -24,6 +24,7 @@ mod overview;
 mod purge;
 mod readme;
 mod refusals;
+mod saved_nowhere;
 #[cfg(target_os = "linux")]
 mod sudo;
 mod support;

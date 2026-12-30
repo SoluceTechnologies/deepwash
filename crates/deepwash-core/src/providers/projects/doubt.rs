@@ -17,11 +17,15 @@ pub enum Doubt {
         "no lock file is beside it and no install record above names it, so other versions may come back"
     )]
     NoLockFile,
-    #[error("the project is not in a Git repository, so nothing confirms that it is build output")]
+    #[error(
+        "the project is not in a Git repository, so nothing confirms that it is build output: it may hold something that exists nowhere else"
+    )]
     NoRepository,
     #[error("Git neither tracks nor ignores it, so it may hold work that is saved nowhere")]
     NotIgnored,
-    #[error("Git could not say what it tracks there: {0}")]
+    #[error(
+        "Git could not say what it tracks there, so it may hold something that exists nowhere else: {0}"
+    )]
     GitSilent(String),
     #[error("{0} runs in this project")]
     InUse(String),
@@ -43,6 +47,15 @@ pub enum Doubt {
     UnnamedPackage(OsString),
     #[error("it holds '{}', which pnpm set aside because it did not install it, so installing again would not bring it back", escape_text(.0))]
     SetAsideByPnpm(OsString),
+}
+
+impl Doubt {
+    pub fn is_about_unsaved_work(&self) -> bool {
+        matches!(
+            self,
+            Self::NoRepository | Self::NotIgnored | Self::GitSilent(_)
+        )
+    }
 }
 
 pub fn list_known_doubts(candidate: &Candidate, answer: &GitAnswer) -> Vec<Doubt> {

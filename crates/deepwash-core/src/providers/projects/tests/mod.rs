@@ -14,6 +14,7 @@ mod not_ignored;
 mod programs;
 mod records;
 mod roots;
+mod saved_nowhere;
 mod scanning;
 mod set_aside;
 mod survey;
