@@ -32,15 +32,22 @@ jobs:
         with:
           ref: ${{ inputs.version }}
 
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Install cargo-about
+        run: cargo install cargo-about --version 0.9.3 --locked --features cli
 
       - name: Build
         run: cargo build --release --locked -p deepwash --target ${{ matrix.target }}
+
+      - name: Write the licence notices and the README
+        run: |
+          packaging/notices/make.sh ${{ matrix.target }} target/documents
+          packaging/readme-with-full-addresses.sh "${{ inputs.version }}" > target/documents/README.md
+          cp LICENSE target/documents/
 
       - name: Package tarball
         run: |
@@ -48,7 +55,7 @@ jobs:
           NAME=deepwash-${{ inputs.version }}-${{ matrix.target }}
           mkdir -p "dist/$NAME"
           cp "$BIN" "dist/$NAME/deepwash"
-          cp README.md LICENSE "dist/$NAME/"
+          cp target/documents/* "dist/$NAME/"
           tar -C dist -czf "dist/$NAME.tar.gz" "$NAME"
           shasum -a 256 "dist/$NAME.tar.gz" | awk '{print $1}' > "dist/$NAME.tar.gz.sha256"
 
@@ -77,12 +84,10 @@ jobs:
         with:
           ref: ${{ inputs.version }}
 
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
-
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Install zig + cargo tools
         run: |
@@ -91,9 +96,16 @@ jobs:
           echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
           cargo install cargo-zigbuild --version 0.25.1 --locked
           cargo install cargo-deb --version 3.8.0 --locked
+          cargo install cargo-about --version 0.9.3 --locked --features cli
 
       - name: Build
         run: cargo zigbuild --release --locked -p deepwash --target ${{ matrix.target }}
+
+      - name: Write the licence notices and the README
+        run: |
+          packaging/notices/make.sh ${{ matrix.target }} target/documents
+          packaging/readme-with-full-addresses.sh "${{ inputs.version }}" > target/documents/README.md
+          cp LICENSE target/documents/
 
       - name: Package tarball
         run: |
@@ -101,7 +113,7 @@ jobs:
           NAME=deepwash-${{ inputs.version }}-${{ matrix.target }}
           mkdir -p "dist/$NAME"
           cp "$BIN" "dist/$NAME/deepwash"
-          cp README.md LICENSE "dist/$NAME/"
+          cp target/documents/* "dist/$NAME/"
           tar -C dist -czf "dist/$NAME.tar.gz" "$NAME"
           sha256sum "dist/$NAME.tar.gz" | awk '{print $1}' > "dist/$NAME.tar.gz.sha256"
 
