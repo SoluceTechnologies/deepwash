@@ -5,13 +5,7 @@ use toml_edit::{DocumentMut, Item, TableLike};
 
 use super::sources::{find_repository, list_files};
 
-const WORDS_THAT_LIFT_LINTS: [&str; 5] = [
-    "CLIPPY_CONF_DIR",
-    "cap-lints",
-    "-A clippy",
-    "--allow clippy",
-    "rustflags",
-];
+const SEPARATORS_OF_FLAGS: &str = "\"'=,[]";
 
 fn find_objection(path: &Path, text: &str) -> Option<String> {
     let name = path.file_name()?.to_str()?;
@@ -23,25 +17,45 @@ fn find_objection(path: &Path, text: &str) -> Option<String> {
         }
         "clippy.toml" if !is_at_the_top => Some("it hides the list of banned calls".into()),
         ".clippy.toml" => Some("it hides the list of banned calls".into()),
+        "Cargo.toml" if text.replace('\'', "\"").contains("\"allow\"") => {
+            Some("it allows a lint. Lift it in the source, with a reason".into())
+        }
         "Cargo.toml" => find_objection_to_a_manifest(&text.parse().unwrap()),
-        "config" | "config.toml" if is_in(".cargo") => find_a_lifting_word(text),
-        _ if is_in(".github/workflows") => find_a_lifting_word(text),
+        "config" | "config.toml" if is_in(".cargo") => find_a_lifting_flag(text),
+        _ if is_in(".github/workflows") => find_a_lifting_flag(text),
         _ => None,
     }
 }
 
-fn find_a_lifting_word(text: &str) -> Option<String> {
-    let mut words = WORDS_THAT_LIFT_LINTS.into_iter();
-    let word = words.find(|word| text.contains(word))?;
-    Some(format!("'{word}' can lift a lint"))
+fn find_a_lifting_flag(text: &str) -> Option<String> {
+    let lines = text
+        .lines()
+        .filter(|line| !line.trim_start().starts_with('#'));
+    let text = lines.collect::<Vec<_>>().join("\n").replace("\\x1f", " ");
+    if text.to_lowercase().contains("clippy_conf_dir") {
+        return Some("CLIPPY_CONF_DIR hides the list of banned calls".into());
+    }
+    let ends_a_word = |letter: char| letter.is_whitespace() || SEPARATORS_OF_FLAGS.contains(letter);
+    let words: Vec<&str> = text
+        .split(ends_a_word)
+        .filter(|word| !word.is_empty())
+        .collect();
+    let next_words = words.iter().skip(1).copied().chain([""]);
+    let mut pairs = words.iter().zip(next_words);
+    let (word, _) = pairs.find(|(word, next)| {
+        let value = word.strip_prefix("--allow").or(word.strip_prefix("-A"));
+        let value = value.map(|value| if value.is_empty() { next } else { value });
+        let lifts_the_ban =
+            |value: &str| value.starts_with("warnings") || value.starts_with("clippy");
+        *word == &"--cap-lints" || value.is_some_and(lifts_the_ban)
+    })?;
+    Some(format!("'{word}' lifts the lints that keep the ban"))
 }
 
 fn find_objection_to_a_manifest(manifest: &DocumentMut) -> Option<String> {
     let find = |names: &[&str]| find_item(manifest.as_table(), names);
     let objections = [
-        (&["lints"][..], "it can lift a lint"),
-        (&["workspace", "lints"], "it can lift a lint"),
-        (&["package", "build"], "it adds a build script"),
+        (&["package", "build"][..], "it adds a build script"),
         (&["build-dependencies"], "only a build script needs them"),
         (&["lib", "path"], "it moves the sources"),
     ];
@@ -92,7 +106,6 @@ fn every_way_to_lift_the_ban_by_accident_is_refused() {
     for (path, text) in [
         ("Cargo.toml", format!("[workspace.lints.clippy]\n{bans}")),
         ("crates/a/Cargo.toml", format!("[lints.clippy]\n{bans}")),
-        ("crates/a/Cargo.toml", "lints.workspace = true".into()),
         (
             "crates/a/Cargo.toml",
             "[package]\nbuild = \"make.rs\"".into(),
@@ -113,7 +126,10 @@ fn every_way_to_lift_the_ban_by_accident_is_refused() {
             ".cargo/config.toml",
             "build.rustflags = [\"-Aclippy::all\"]".into(),
         ),
-        ("crates/a/.cargo/config", "[build]\nrustflags = []".into()),
+        (
+            "crates/a/.cargo/config",
+            "[build]\nrustflags = [\"-Awarnings\"]".into(),
+        ),
         (
             ".github/workflows/ci.yml",
             "run: cargo clippy -- -A clippy::all".into(),
@@ -139,4 +155,51 @@ fn every_way_to_lift_the_ban_by_accident_is_refused() {
     ] {
         assert_eq!(find_objection(Path::new(path), text), None, "{path}");
     }
+}
+
+#[test]
+fn every_spelling_that_allows_a_lint_is_refused_and_other_flags_are_not() {
+    let find = |path: &str, text: &str| find_objection(Path::new(path), text);
+    let workflow = ".github/workflows/ci.yml";
+    for text in [
+        "RUSTFLAGS: \"-Aclippy::disallowed_methods\"",
+        "RUSTFLAGS: -Awarnings",
+        "RUSTFLAGS: >-\n  -C target-feature=+crt-static\n  -A  warnings",
+        "CARGO_ENCODED_RUSTFLAGS: \"-Cdebuginfo=0\\x1f-Aclippy::all\"",
+        "run: cargo clippy -- -Aclippy::all",
+        "run: cargo clippy -- --allow=clippy::all",
+        "run: cargo clippy -- --allow  clippy::all",
+        "run: cargo clippy -- -A warnings",
+        "RUSTFLAGS: --cap-lints=allow",
+        "clippy_conf_dir: elsewhere",
+    ] {
+        assert!(find(workflow, text).is_some(), "{text}");
+    }
+    for text in [
+        "alias.lint = \"clippy -- -Aclippy::all\"",
+        "[build]\nrustflags = [\"-A\", \"clippy::all\"]",
+        "[env]\nCLIPPY_CONF_DIR = \"elsewhere\"",
+    ] {
+        assert!(find(".cargo/config.toml", text).is_some(), "{text}");
+    }
+    for text in [
+        "RUSTFLAGS: ${{ matrix.system != 'macos' && '-C target-feature=+crt-static' || '' }}",
+        "# never add -A warnings here",
+        "run: cp -a one two && git log --all",
+        "run: git add -A",
+    ] {
+        assert_eq!(find(workflow, text), None, "{text}");
+    }
+    let quicker = "[build]\nrustflags = [\"-C\", \"link-arg=-fuse-ld=mold\"]";
+    assert_eq!(find(".cargo/config.toml", quicker), None);
+}
+
+#[test]
+fn stricter_lints_in_a_manifest_are_accepted() {
+    let find = |text: &str| find_objection(Path::new("crates/a/Cargo.toml"), text);
+    assert_eq!(find("[lints.rust]\nunsafe_code = \"forbid\""), None);
+    assert_eq!(find("[lints.clippy]\ndisallowed_methods = \"deny\""), None);
+    assert_eq!(find("[lints]\nworkspace = true"), None);
+    let nested = "[lints.clippy]\nall = { level = \"allow\", priority = -1 }";
+    assert!(find(nested).is_some());
 }

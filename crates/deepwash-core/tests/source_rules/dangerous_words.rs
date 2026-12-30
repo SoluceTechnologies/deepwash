@@ -2,9 +2,11 @@ use std::fs;
 
 use super::sources::{find_repository, list_shipped_sources};
 
-const WORDS_THAT_DESTROY_CONTENTS: [&str; 10] = [
+const NAMES_THAT_DESTROY_CONTENTS: [&str; 2] = ["write", "copy"];
+const WORDS_THAT_DESTROY_CONTENTS: [&str; 11] = [
     "fs::write",
     "fs::copy",
+    "fs::*",
     "File::create",
     ".truncate(true)",
     "OFlags::TRUNC",
@@ -23,7 +25,18 @@ fn find_dangerous_words(source: &str) -> Vec<&'static str> {
         places.any(|(place, _)| ends_there(&source[place + word.len()..]))
     };
     let words = WORDS_THAT_DESTROY_CONTENTS.into_iter();
-    words.filter(is_used).collect()
+    let imported = NAMES_THAT_DESTROY_CONTENTS.into_iter();
+    let imported = imported.filter(|name| is_imported_in_a_group(source, name));
+    words.filter(is_used).chain(imported).collect()
+}
+
+fn is_imported_in_a_group(source: &str, name: &str) -> bool {
+    let mut groups = source.split("fs::{").skip(1);
+    groups.any(|group| {
+        let names = group.split('}').next().unwrap_or_default();
+        let mut names = names.split(|letter: char| !letter.is_alphanumeric() && letter != '_');
+        names.any(|imported| imported == name)
+    })
 }
 
 #[test]
@@ -31,6 +44,10 @@ fn a_call_that_destroys_contents_is_found_and_a_harmless_one_is_not() {
     for source in [
         "fs::write(path, text)?;",
         "use std::fs::write;",
+        "use std::fs::{self, write};",
+        "use std::fs::{copy, File};",
+        "use std::{\n    fs::{\n        self,\n        write as put,\n    },\n    io,\n};",
+        "use std::fs::*;",
         "let file = File::create(path)?;",
         "options.write(true).truncate(true).open(path)",
         ".custom_flags(FILE_FLAG_DELETE_ON_CLOSE.0)",
@@ -39,6 +56,8 @@ fn a_call_that_destroys_contents_is_found_and_a_harmless_one_is_not() {
     }
     for source in [
         "File::create_new(path)?;",
+        "use std::fs::{self, File, OpenOptions};\nfn write() {}",
+        "use std::io::{self, Write};",
         "options.write(true).create(true).truncate(false).open(path)",
         "lines.truncate(most);",
     ] {
