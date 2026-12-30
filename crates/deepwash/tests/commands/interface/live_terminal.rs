@@ -73,7 +73,7 @@ impl LiveTerminal {
         let started = Instant::now();
         loop {
             let screen = self.look();
-            if screen.contains(wanted) {
+            if screen.contains(wanted) || join_lines_of_the_panel(&screen).contains(wanted) {
                 return screen;
             }
             assert!(started.elapsed() < DEADLINE, "no '{wanted}' in\n{screen}");
@@ -120,6 +120,12 @@ impl LiveTerminal {
             text: String::from_utf8_lossy(&written).into_owned(),
         }
     }
+}
+
+fn join_lines_of_the_panel(screen: &str) -> String {
+    let lines = screen.lines().map(|line| line.rsplit('│').next());
+    let lines: Vec<&str> = lines.map(|line| line.unwrap_or_default().trim()).collect();
+    lines.join(" ")
 }
 
 impl Ended {

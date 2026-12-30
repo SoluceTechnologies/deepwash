@@ -4,5 +4,5 @@ fn version_is_printed() {
         .arg("--version")
         .assert()
         .success()
-        .stdout(predicates::str::contains("2.0.0-beta.1"));
+        .stdout(predicates::str::contains(env!("CARGO_PKG_VERSION")));
 }
