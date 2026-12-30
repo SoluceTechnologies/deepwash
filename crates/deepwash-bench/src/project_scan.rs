@@ -15,6 +15,7 @@ use crate::timing::Timings;
 struct ProjectScan {
     first_item: Duration,
     last_item: Duration,
+    first_size: Duration,
     with_sizes: Duration,
     offered: usize,
     ticked: usize,
@@ -40,11 +41,12 @@ pub fn measure_project_scan(
     let last_scan = scans.last();
     let last_scan = last_scan.ok_or_else(|| io::Error::other("at least one run is needed"))?;
     Ok(format!(
-        "offered: {}\nticked: {}\nthreads: {threads}\n{}\n{}\n{}",
+        "offered: {}\nticked: {}\nthreads: {threads}\n{}\n{}\n{}\n{}",
         last_scan.offered,
         last_scan.ticked,
         describe("first item", &scans, |scan| scan.first_item),
         describe("last item", &scans, |scan| scan.last_item),
+        describe("first size", &scans, |scan| scan.first_size),
         describe("with sizes", &scans, |scan| scan.with_sizes),
     ))
 }
@@ -56,6 +58,7 @@ fn time_scan(projects: &Projects) -> io::Result<ProjectScan> {
         let mut scan = ProjectScan {
             first_item: Duration::MAX,
             last_item: Duration::ZERO,
+            first_size: Duration::MAX,
             with_sizes: Duration::ZERO,
             offered: 0,
             ticked: 0,
@@ -67,7 +70,10 @@ fn time_scan(projects: &Projects) -> io::Result<ProjectScan> {
                     scan.first_item = scan.first_item.min(scan.last_item);
                     scan.offered += usize::from(item.state == State::Available);
                 }
-                ScanEvent::Sized { preselected, .. } => scan.ticked += usize::from(preselected),
+                ScanEvent::Sized { preselected, .. } => {
+                    scan.first_size = scan.first_size.min(started.elapsed());
+                    scan.ticked += usize::from(preselected);
+                }
                 ScanEvent::Progress { .. } | ScanEvent::Note(_) | ScanEvent::Missed(_) => {}
             }
         }
