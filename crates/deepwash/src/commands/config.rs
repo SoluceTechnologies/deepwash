@@ -38,7 +38,7 @@ pub fn show_config(console: &mut Console) -> Result<Exit, Failure> {
     let problem = problem
         .map(|error| Failure::refused(format!("{error}\nUntil then, nothing can be removed")));
     if let Some(problem) = &problem {
-        console.report(problem);
+        console.report_problem(problem);
     }
     let exit = problem
         .as_ref()

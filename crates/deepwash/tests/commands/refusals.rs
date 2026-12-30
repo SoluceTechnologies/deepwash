@@ -161,3 +161,20 @@ fn a_misspelled_setting_stops_the_removal_and_not_the_list() {
     assert_eq!(shown.code, 3);
     assert!(shown.messages.contains(warning), "{}", shown.messages);
 }
+
+#[test]
+fn settings_that_cannot_be_used_say_once_that_nothing_goes() {
+    let home = MadeUpHome::new();
+    home.create_project("app");
+    for text in ["keep = [", "kept = []"] {
+        home.write_config(text);
+        for arguments in [&["purge", "--apply", "--yes"][..], &["config"]] {
+            let ran = home.run(arguments);
+            assert_eq!(ran.code, 3);
+            let messages = ran.messages.to_lowercase();
+            let count = ["nothing can be removed", "nothing was removed"]
+                .map(|sentence| messages.matches(sentence).count());
+            assert_eq!(count.iter().sum::<usize>(), 1, "{messages}");
+        }
+    }
+}

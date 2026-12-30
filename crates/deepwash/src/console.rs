@@ -46,8 +46,13 @@ impl Console<'_> {
     }
 
     pub fn report(&mut self, failure: &Failure) {
+        self.report_problem(failure);
+        self.tell("Nothing was removed.\n");
+    }
+
+    pub fn report_problem(&mut self, failure: &Failure) {
         let message = clean_lines(&failure.message);
-        self.tell(&format!("error: {message}\nNothing was removed.\n"));
+        self.tell(&format!("error: {message}\n"));
     }
 
     pub fn deliver(&mut self, text: &str, exit: Exit) -> Exit {
