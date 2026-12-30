@@ -2,8 +2,10 @@ use std::fs;
 
 use super::fixtures::Workshop;
 use super::programs::WaitingProgram;
-use crate::model::{Item, Target};
+use crate::model::{Filters, Item, Target};
+use crate::providers::ProjectGuard;
 use crate::providers::projects::objection::Objection;
+use crate::safety::Guard;
 
 fn write_repository(workshop: &Workshop) {
     workshop.write("app/package.json");
@@ -135,4 +137,31 @@ fn a_project_above_the_scanned_folder_or_the_repository_does_not_count() {
     };
     *root = workshop.path("scripts");
     assert_refused(&workshop, &item, "nothing shows any more");
+}
+
+#[test]
+fn a_cancelled_check_says_so_and_blames_nothing_else() {
+    let workshop = Workshop::new();
+    write_repository(&workshop);
+    let item = find_item(&workshop, "app/.next");
+    workshop.write("plain/Cargo.toml");
+    workshop.write("plain/target/output");
+    let plain = find_item(&workshop, "plain/target");
+    let by_size = Filters {
+        min_size: Some(1),
+        ..Filters::default()
+    };
+    for (item, filters) in [
+        (&item, Filters::default()),
+        (&plain, Filters::default()),
+        (&plain, by_size),
+    ] {
+        let guard = ProjectGuard {
+            filters,
+            ..workshop.guard()
+        };
+        guard.cancel.cancel();
+        let reason = guard.still_ok(item).unwrap_err();
+        assert!(reason.contains("stopped"), "{reason}");
+    }
 }

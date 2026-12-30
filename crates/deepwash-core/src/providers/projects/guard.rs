@@ -53,10 +53,14 @@ impl ProjectGuard {
             .ok_or(Objection::NoMarker)?;
         let is_only_tagged = matches!(candidate.rule.marker, Marker::CacheTagInside);
         if is_only_tagged {
-            refuse_work_at_any_depth(path, &self.walker, &self.cancel)?;
+            let refusal = refuse_work_at_any_depth(path, &self.walker, &self.cancel);
+            self.refuse_when_stopped()?;
+            refusal?;
         }
         let repository = place.destination.find_repository();
-        for answer in ask_git(repository, slice::from_ref(&candidate), &self.cancel) {
+        let answers = ask_git(repository, slice::from_ref(&candidate), &self.cancel);
+        self.refuse_when_stopped()?;
+        for answer in answers {
             if let GitAnswer::Unknown(reason) = answer {
                 return Err(Objection::GitSilent(reason));
             }
@@ -70,6 +74,13 @@ impl ProjectGuard {
             Some(program) => Err(Objection::InUse(program.to_string())),
             None => Ok(()),
         }
+    }
+
+    fn refuse_when_stopped(&self) -> Result<(), Objection> {
+        if self.cancel.is_cancelled() {
+            return Err(Objection::Stopped);
+        }
+        Ok(())
     }
 
     fn examine(&self, path: &Path, folder: &Path, place: &Place) -> io::Result<Option<Candidate>> {
@@ -117,6 +128,7 @@ impl ProjectGuard {
             return Ok(());
         }
         let contents = read_contents(candidate, &self.walker, &self.cancel);
+        self.refuse_when_stopped()?;
         let now = SystemTime::now();
         let measured = &contents.measured;
         if !self.filters.accept(measured.size, measured.newest, now) {

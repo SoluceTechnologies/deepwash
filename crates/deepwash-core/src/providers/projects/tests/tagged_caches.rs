@@ -123,7 +123,7 @@ fn a_cancelled_guard_does_not_vouch_for_a_tagged_folder() {
     let item: Item = workshop.scan().get(&workshop, "cache").clone();
     let guard = workshop.guard();
     guard.cancel.cancel();
-    assert!(guard.still_ok(&item).unwrap_err().contains("not read"));
+    assert!(guard.still_ok(&item).unwrap_err().contains("stopped"));
 }
 
 #[cfg(unix)]

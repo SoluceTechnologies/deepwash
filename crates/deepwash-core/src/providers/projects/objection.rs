@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use super::candidate::Candidate;
 use super::doubt::Doubt;
 use super::git::GitAnswer;
-use super::place::REPOSITORY_MARK;
+use super::version_control::REPOSITORY_MARK;
 use crate::platform::{Mounts, metadata};
 use crate::sanitize::escape_text;
 
@@ -34,6 +34,8 @@ pub enum Objection {
     ProgramsUnknown,
     #[error("it changed, and no longer passes the size or the age that you asked for")]
     LeftOut,
+    #[error("the run was stopped before this could be checked")]
+    Stopped,
     #[error("{0}. Scan again")]
     Doubtful(Doubt),
 }
