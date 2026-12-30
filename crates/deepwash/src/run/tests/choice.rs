@@ -1,12 +1,12 @@
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-use deepwash_core::model::{Filters, Item, Risk, State};
+use deepwash_core::model::{Filters, Item, Risk, State, Weight, WhyNotTicked};
 
 use super::fixtures::describe_item;
 use crate::cli::ItemChoice;
 use crate::run::Findings;
-use crate::run::choice::choose;
+use crate::run::choice::{choose, note_what_stays};
 
 const LIMIT: Duration = Duration::from_secs(10);
 
@@ -83,4 +83,22 @@ fn everything_but_what_is_excluded_is_ticked_and_what_cannot_be_is_reported() {
     let refused = findings.refused_choices.iter();
     let refused: HashSet<&str> = refused.map(|choice| choice.id.as_str()).collect();
     assert_eq!(refused, HashSet::from(["twin"]));
+}
+
+#[test]
+fn what_the_person_excluded_says_so_before_any_other_reason() {
+    let mut item = describe_item("app");
+    let serious = WhyNotTicked::new("it may exist nowhere else", Weight::OnlyCopy);
+    item.reasons_not_ticked.push(serious);
+    let mut findings = Findings::default();
+    findings.plan.items.push(item);
+    let choice = ItemChoice {
+        exclude: vec!["app".into()],
+        ..ItemChoice::default()
+    };
+    choose(&mut findings, &choice, Filters::default(), false).unwrap();
+    note_what_stays(&mut findings);
+    let mut reasons = findings.plan.items[0].list_reasons_not_ticked();
+    assert_eq!(reasons.next(), Some("excluded by --exclude"));
+    assert_eq!(reasons.last(), Some("it may exist nowhere else"));
 }

@@ -1,5 +1,5 @@
 use super::fixtures::*;
-use crate::model::{Risk, Size, Target};
+use crate::model::{Risk, Size, Target, Weight};
 use crate::providers::docker::{InUse, Snapshot, VolumeInfo};
 
 fn plan_volumes(volumes: Vec<VolumeInfo>) -> crate::model::Plan {
@@ -22,6 +22,7 @@ fn volume_is_never_ticked() {
     ] {
         assert_not_ticked(&plan, id, "data that exists nowhere else");
         let item = find(&plan, id);
+        assert_eq!(item.reasons_not_ticked[0].weight, Weight::OnlyCopy);
         assert_eq!((item.risk, item.group.as_str()), (Risk::Data, group));
         assert_eq!(item.size, Size::Exact(50));
     }

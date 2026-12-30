@@ -2,7 +2,7 @@ use std::fs;
 
 use super::fixtures::{Workshop, set_age};
 use super::records::NPM_PROJECT;
-use crate::model::{Filters, Item, Risk};
+use crate::model::{Filters, Item, Risk, Weight};
 use crate::providers::ProjectGuard;
 use crate::safety::Guard;
 
@@ -165,4 +165,46 @@ fn a_part_that_became_unreadable_refuses_the_removal() {
         refusal.is_err(),
         "a part that nobody could read is accepted"
     );
+}
+
+#[test]
+fn a_filter_does_not_bring_back_a_doubt_that_the_person_saw() {
+    let workshop = Workshop::new();
+    workshop.write("app/package.json");
+    workshop.write("app/dist/bundle.js");
+    let found = workshop.scan();
+    let shown_as_data = found.get(&workshop, "app/dist");
+    assert_eq!(shown_as_data.risk, Risk::Data);
+    let guard = ProjectGuard {
+        filters: Filters {
+            min_size: Some(1),
+            ..Filters::default()
+        },
+        ..workshop.guard()
+    };
+    guard.still_ok(shown_as_data).unwrap();
+}
+
+#[test]
+fn each_doubt_says_what_it_weighs() {
+    let workshop = Workshop::new();
+    workshop.write("cloud/terragrunt.hcl");
+    workshop.write("cloud/.terragrunt-cache/state");
+    workshop.write("php/composer.json");
+    workshop.write("php/composer.lock");
+    workshop.write("php/vendor/package/file.php");
+    workshop.write("web/package.json");
+    workshop.write("web/node_modules/left/index.js");
+    workshop.write("rust/Cargo.toml");
+    set_age(&workshop.write("rust/target/output"), 1);
+    let found = workshop.scan();
+    for (place, weight) in [
+        ("cloud/.terragrunt-cache", Weight::OnlyCopy),
+        ("php/vendor", Weight::Lasting),
+        ("web/node_modules", Weight::Lasting),
+        ("rust/target", Weight::Passing),
+    ] {
+        let reasons = &found.get(&workshop, place).reasons_not_ticked;
+        assert_eq!(reasons[0].weight, weight, "{place}: {reasons:?}");
+    }
 }
