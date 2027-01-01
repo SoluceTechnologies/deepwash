@@ -10,8 +10,7 @@ use crate::exec::{
 
 const ONE_PACKAGE: &str =
     "acme-editor\t1\t10\tinstalled\tno\tno\toptional\tAcme <packages@acme.example>\n";
-const OWNER: &str = "acme-editor: {root}/usr/share/applications/acme-editor.desktop\n\
-                     apt: {root}/usr/bin/apt-get\n";
+const OWNER: &str = "acme-editor: {root}/usr/share/applications/acme-editor.desktop\n";
 
 fn start_with_one_package(packages: &str) -> TestMachine {
     let mut machine = TestMachine::new();

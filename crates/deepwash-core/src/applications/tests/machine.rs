@@ -12,6 +12,10 @@ use crate::platform::{Mount, Mounts, resolve_path};
 
 type Answer = Box<dyn Fn(&[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync>;
 
+pub const OWNERS_OF_THE_SYSTEM: &str = "apt: {root}/usr/bin/apt-get\n\
+    acme-kernel: {root}/lib/modules/7.0.0-made-up\n\
+    acme-shell: {root}/usr/bin/acme-shell\n";
+
 const KERNEL_NAME: &str = "proc/sys/kernel/osrelease";
 
 pub struct TestMachine {
@@ -33,7 +37,7 @@ impl TestMachine {
         fs::create_dir_all(&home).unwrap();
         let machine = Self {
             own_program: None,
-            shell: None,
+            shell: Some("/bin/acme-shell".into()),
             variables: Vec::new(),
             _sandbox: sandbox,
             home,

@@ -3,95 +3,13 @@ use std::path::Path;
 use crate::applications::{
     Application, Identifier, Installed, Locked, Marking, PackageName, Source,
 };
-use crate::safety::protected::package_rows::{DEBIAN, NEEDED_FILES, PACMAN, PackageRow, RPM};
-use crate::safety::protected::packages::{find_row, mark_what_holds_deepwash};
+use crate::safety::protected::packages::mark_what_holds_deepwash;
 use crate::safety::{System, find_protected_package, find_protection};
 
-const HOSTILE_PACKAGES: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/tests/hostile_packages.txt"
-));
-
-pub struct HostilePackage {
-    pub table: &'static str,
-    pub row: &'static str,
-    pub name: &'static str,
-}
-
-pub fn read_hostile_packages() -> Vec<HostilePackage> {
-    let read = |line: &'static str| {
-        let columns: Vec<&str> = line.split('|').map(str::trim).collect();
-        let [table, row, name] = columns[..] else {
-            panic!("a line with other columns: {line}");
-        };
-        HostilePackage { table, row, name }
-    };
-    HOSTILE_PACKAGES.lines().map(read).collect()
-}
-
-fn write_package(source: Source, name: &str) -> Application {
+pub fn write_package(source: Source, name: &str) -> Application {
     Application {
         identifiers: vec![Identifier::Package(name.into())],
         ..Application::new(source, name.into())
-    }
-}
-
-fn describe(hostile: &HostilePackage) -> Vec<(System, Application)> {
-    let name = hostile.name;
-    let linux = |source| (System::Linux, write_package(source, name));
-    let bundle = Application::new(Source::Bundle, name.into());
-    match hostile.table {
-        "apt" => vec![linux(Source::Apt)],
-        "rpm" => vec![linux(Source::Dnf), linux(Source::Zypper)],
-        "pacman" => vec![linux(Source::Pacman)],
-        "bundle" => vec![(
-            System::MacOs,
-            Application {
-                identifiers: vec![Identifier::BundleId(name.into())],
-                ..bundle
-            },
-        )],
-        "place" => vec![(
-            System::MacOs,
-            Application {
-                place: Some(name.into()),
-                ..bundle
-            },
-        )],
-        "file" => Vec::new(),
-        unknown => panic!("unknown table {unknown}"),
-    }
-}
-
-#[test]
-fn every_hostile_package_is_refused() {
-    for hostile in read_hostile_packages() {
-        for (system, application) in describe(&hostile) {
-            let name = hostile.name;
-            assert!(find_protection(system, &application).is_some(), "{name}");
-            if system == System::Linux {
-                let row = find_row(application.source, name);
-                assert_eq!(row.map(|row| row.0), Some(hostile.row), "{name}");
-            }
-        }
-    }
-}
-
-#[test]
-fn every_row_has_a_hostile_package() {
-    let hostile_packages = read_hostile_packages();
-    let tables: [(&str, &[PackageRow]); 4] = [
-        ("apt", DEBIAN),
-        ("rpm", RPM),
-        ("pacman", PACMAN),
-        ("file", NEEDED_FILES),
-    ];
-    for (table, rows) in tables {
-        for (row, _) in rows {
-            let mut lines = hostile_packages.iter();
-            let is_tested = lines.any(|line| line.table == table && line.row == *row);
-            assert!(is_tested, "{table} {row}");
-        }
     }
 }
 
@@ -100,6 +18,10 @@ fn a_package_that_only_looks_like_a_protected_one_can_go() {
     for (source, name) in [
         (Source::Apt, "aptitude"),
         (Source::Apt, "grubby"),
+        (Source::Apt, "grub-customizer"),
+        (Source::Apt, "grub-theme-starfield"),
+        (Source::Pacman, "linux-firmware"),
+        (Source::Registered, "Microsoft Visual Studio Code"),
         (Source::Apt, "libc6-dbg"),
         (Source::Dnf, "sudoku"),
         (Source::Dnf, "network-manager"),
@@ -221,4 +143,16 @@ fn a_protected_application_is_shown_as_locked() {
         installed.others[0].locked,
         Some(Locked::System(_))
     ));
+}
+
+#[test]
+fn a_place_that_is_a_whole_disk_is_refused_with_a_true_reason() {
+    let mut application = Application {
+        place: Some(r"C:\".into()),
+        ..Application::new(Source::Registered, "Draw".into())
+    };
+    let program = Path::new(r"C:\Tools\deepwash.exe");
+    mark_what_holds_deepwash(System::Windows, &mut application, program);
+    let reason = find_protection(System::Windows, &application).unwrap();
+    assert!(reason.contains("whole disk"), "{reason}");
 }

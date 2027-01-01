@@ -1,4 +1,5 @@
 mod appimage;
+mod compulsory_parts;
 mod container;
 mod debian;
 mod desktop_entries;
@@ -9,7 +10,7 @@ mod needed_files;
 mod packages;
 mod pacman;
 mod rpm;
-mod rpm_marks;
+mod settings_marks;
 mod snap;
 
 use self::packages::Survey;

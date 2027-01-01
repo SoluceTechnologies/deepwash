@@ -1,7 +1,8 @@
 use super::add_bundle;
+use crate::applications::macos::casks::{Cask, tie};
 use crate::applications::macos::list;
 use crate::applications::tests::machine::{TestMachine, find, list_names};
-use crate::applications::{Identifier, Source, TraceKind};
+use crate::applications::{Application, Identifier, Installed, Locked, Source, TraceKind};
 
 const CASKS: &str = "opt/homebrew/Caskroom";
 
@@ -82,4 +83,28 @@ fn casks_that_cannot_be_read_are_a_doubt() {
     let installed = machine.list(list);
     assert_eq!(installed.unreadable[0].source, Some(Source::Cask));
     assert!(!installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
+}
+
+#[test]
+fn a_cask_of_another_owner_is_removed_by_brew_and_not_locked() {
+    let machine = TestMachine::new();
+    let installed = machine.list(|machine| {
+        let place = machine.root.join("Applications/Draw.app");
+        let mut installed = Installed {
+            applications: vec![Application {
+                place: Some(place.clone()),
+                locked: Some(Locked::OtherOwner),
+                ..Application::new(Source::Bundle, "Draw".into())
+            }],
+            ..Installed::default()
+        };
+        let cask = Cask {
+            token: "acme-draw".into(),
+            version: None,
+            bundles: vec![place],
+        };
+        tie(machine, &mut installed, cask);
+        installed
+    });
+    assert_eq!(installed.applications[0].locked, None);
 }

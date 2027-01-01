@@ -11,10 +11,10 @@ use crate::sanitize::clean_text;
 
 const CASK_FOLDERS: [&str; 2] = ["opt/homebrew/Caskroom", "usr/local/Caskroom"];
 
-struct Cask {
-    token: String,
-    version: Option<String>,
-    bundles: Vec<PathBuf>,
+pub(super) struct Cask {
+    pub token: String,
+    pub version: Option<String>,
+    pub bundles: Vec<PathBuf>,
 }
 
 pub(super) fn name_casks(machine: &Machine, installed: &mut Installed) {
@@ -100,7 +100,7 @@ fn list_bundles(machine: &Machine, version: &Path) -> Result<Vec<PathBuf>, Strin
     Ok(bundles)
 }
 
-fn tie(machine: &Machine, installed: &mut Installed, cask: Cask) {
+pub(super) fn tie(machine: &Machine, installed: &mut Installed, cask: Cask) {
     let is_known = |installed: &Installed, bundle: &PathBuf| {
         let mut known = installed.applications.iter();
         known.any(|found| found.place.as_ref() == Some(bundle))
@@ -115,6 +115,7 @@ fn tie(machine: &Machine, installed: &mut Installed, cask: Cask) {
         let place = application.place.as_ref();
         if place.is_some_and(|place| cask.bundles.contains(place)) {
             application.source = Source::Cask;
+            application.locked = None;
             application.identifiers.push(package.clone());
             has_bundle = true;
         }

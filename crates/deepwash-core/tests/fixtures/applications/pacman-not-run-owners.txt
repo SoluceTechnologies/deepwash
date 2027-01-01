@@ -1,2 +1,4 @@
 {root}/usr/share/applications/acme-editor.desktop is owned by acme-editor 4.2.0-1
 {root}/usr/bin/pacman is owned by pacman 7.1.0-1
+{root}/usr/lib/modules/7.0.0-made-up is owned by linux 7.0.0-1
+{root}/usr/bin/acme-shell is owned by acme-shell 1-1

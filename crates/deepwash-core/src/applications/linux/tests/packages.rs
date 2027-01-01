@@ -117,6 +117,7 @@ fn packages_of_rpm_are_read_from_their_recorded_answer() {
 #[test]
 fn packages_of_pacman_are_read_from_their_recorded_answer() {
     let mut machine = start_with_an_editor();
+    machine.write("etc/pacman.conf", "[options]\n#HoldPkg = acme-editor\n");
     machine.answer(&PACMAN_PACKAGES, PACMAN_ANSWER);
     machine.answer(&PACMAN_OWNERS, PACMAN_OWNERS_ANSWER);
     let installed = machine.list(list);

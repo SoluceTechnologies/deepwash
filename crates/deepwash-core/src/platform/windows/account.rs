@@ -35,6 +35,10 @@ pub fn read_account_home() -> io::Result<Option<PathBuf>> {
     }
 }
 
+pub fn read_account_shell() -> io::Result<Option<PathBuf>> {
+    Ok(None)
+}
+
 fn read_until_null(text: &[u16]) -> PathBuf {
     let path = text.split(|unit| *unit == 0).next().unwrap_or_default();
     OsString::from_wide(path).into()

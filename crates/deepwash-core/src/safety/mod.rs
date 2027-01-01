@@ -31,7 +31,7 @@ pub use forecast::mark_refused_items;
 pub use gate::Gate;
 pub use guard::Guard;
 pub(crate) use location::explain_read_error;
-pub(crate) use protected::package_rows::{NEEDED_FILES, REASON_OF_COMPULSORY_PARTS};
+pub(crate) use protected::package_rows::{COMPULSORY_PART, NEEDED_FILES, Owner};
 pub use protected::packages::{find_protected_package, find_protection};
 pub(crate) use protected::packages::{fits, is_of_macos, mark_what_holds_deepwash};
 pub use refusal::Refusal;

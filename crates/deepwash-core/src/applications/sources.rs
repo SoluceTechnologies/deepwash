@@ -1,5 +1,5 @@
 use std::env;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::thread;
 
 use super::local_paths::LocalPaths;
@@ -7,11 +7,10 @@ use super::machine::Machine;
 use super::{Installed, linux, macos, windows};
 use crate::exec::ask;
 use crate::model::CancelToken;
-use crate::platform::{Dirs, Mounts, resolve_path};
+use crate::platform::{Dirs, Mounts, read_account_shell, resolve_path};
 use crate::safety::System;
 
 const ROOT: &str = "/";
-const SHELL: &str = "SHELL";
 
 pub(super) type List<'a> = &'a (dyn Fn() -> Installed + Sync);
 
@@ -25,7 +24,7 @@ pub fn list_installed(dirs: &Dirs, cancel: &CancelToken) -> Installed {
     };
     let own_program = env::current_exe().and_then(|program| resolve_path(&program));
     let own_program = own_program.ok();
-    let shell = env::var_os(SHELL).map(PathBuf::from);
+    let shell = read_account_shell().ok().flatten();
     let machine = Machine {
         root: Path::new(ROOT),
         home: &dirs.home,

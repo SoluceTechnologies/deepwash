@@ -6,3 +6,4 @@ mod marks;
 mod packages;
 mod problems;
 mod sandboxed;
+mod settings;

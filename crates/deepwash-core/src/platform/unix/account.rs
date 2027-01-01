@@ -10,15 +10,37 @@ use rustix::process::geteuid;
 const FIRST_BUFFER_BYTES: usize = 1 << 12;
 const LARGEST_BUFFER_BYTES: usize = 1 << 20;
 
+type Field = fn(&libc::passwd) -> *mut c_char;
+
+const HOME: Field = |entry| entry.pw_dir;
+const SHELL: Field = |entry| entry.pw_shell;
+const SHELL_WITHOUT_AN_ENTRY: &str = "/bin/sh";
+
 pub fn read_account_home() -> io::Result<Option<PathBuf>> {
-    read_home_of(geteuid().as_raw(), FIRST_BUFFER_BYTES)
+    read_field_of(geteuid().as_raw(), FIRST_BUFFER_BYTES, HOME)
+        .map(|home| home.filter(|home| !home.as_os_str().is_empty()))
 }
 
-fn read_home_of(user: libc::uid_t, first_buffer_bytes: usize) -> io::Result<Option<PathBuf>> {
+pub fn read_account_shell() -> io::Result<Option<PathBuf>> {
+    let shell = read_field_of(geteuid().as_raw(), FIRST_BUFFER_BYTES, SHELL)?;
+    Ok(shell.map(|shell| {
+        if shell.as_os_str().is_empty() {
+            SHELL_WITHOUT_AN_ENTRY.into()
+        } else {
+            shell
+        }
+    }))
+}
+
+fn read_field_of(
+    user: libc::uid_t,
+    first_buffer_bytes: usize,
+    field: Field,
+) -> io::Result<Option<PathBuf>> {
     let mut buffer_bytes = first_buffer_bytes;
     loop {
-        match look_up_home(user, buffer_bytes) {
-            Ok(home) => return Ok(home),
+        match look_up(user, buffer_bytes, field) {
+            Ok(found) => return Ok(found),
             Err(libc::EINTR) => {}
             Err(libc::ERANGE) if buffer_bytes < LARGEST_BUFFER_BYTES => buffer_bytes *= 2,
             Err(code) if means_no_entry(code) => return Ok(None),
@@ -31,7 +53,7 @@ fn means_no_entry(code: i32) -> bool {
     matches!(code, libc::ENOENT | libc::ESRCH)
 }
 
-fn look_up_home(user: libc::uid_t, buffer_bytes: usize) -> Result<Option<PathBuf>, i32> {
+fn look_up(user: libc::uid_t, buffer_bytes: usize, field: Field) -> Result<Option<PathBuf>, i32> {
     let mut buffer: Vec<c_char> = vec![0; buffer_bytes];
     let mut entry = MaybeUninit::<libc::passwd>::uninit();
     let mut found = ptr::null_mut();
@@ -50,12 +72,12 @@ fn look_up_home(user: libc::uid_t, buffer_bytes: usize) -> Result<Option<PathBuf
     if found.is_null() {
         return Ok(None);
     }
-    let home = unsafe { (*found).pw_dir };
-    if home.is_null() {
+    let text = field(unsafe { &*found });
+    if text.is_null() {
         return Ok(None);
     }
-    let home = unsafe { CStr::from_ptr(home) }.to_bytes().to_vec();
-    Ok((!home.is_empty()).then(|| OsString::from_vec(home).into()))
+    let text = unsafe { CStr::from_ptr(text) }.to_bytes().to_vec();
+    Ok(Some(OsString::from_vec(text).into()))
 }
 
 #[cfg(test)]

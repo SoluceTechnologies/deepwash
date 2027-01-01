@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use super::packages::{Owner, Package, PackageManager, Survey, sort_packages};
-use super::rpm_marks::read_marks;
+use super::settings_marks::read_marks;
 use crate::applications::fields::{Entries, clean_field, split_columns};
 use crate::applications::machine::Machine;
 use crate::applications::names::is_rpm_package;

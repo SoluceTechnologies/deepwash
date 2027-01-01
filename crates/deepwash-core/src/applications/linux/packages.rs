@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::desktop_entries::{DesktopEntries, DesktopEntry, choose_name, read_folder};
-use super::needed_files::{NeededFile, list_needed_files};
+use super::needed_files::{Needed, list_needed_files};
 use crate::applications::fields::Entries;
 use crate::applications::local_paths::NotLocal;
 use crate::applications::machine::Machine;
@@ -41,7 +41,7 @@ pub(super) struct PackageManager {
 
 pub(super) struct Survey {
     entries: DesktopEntries,
-    needed: Result<Vec<NeededFile>, String>,
+    needed: Result<Vec<Needed>, String>,
     is_an_image: bool,
     owned_entries: Mutex<HashSet<PathBuf>>,
 }
@@ -137,7 +137,7 @@ fn find_owners(
     survey: &Survey,
 ) -> Result<Vec<Owner>, String> {
     let needed = survey.needed.iter().flatten();
-    let needed = needed.map(|(file, _)| file.as_path());
+    let needed = needed.flat_map(|needed| needed.places.iter().map(PathBuf::as_path));
     let files = survey.entries.visible.iter().flat_map(list_places);
     let files: BTreeSet<&Path> = files.chain(needed).filter(|file| is_plain(file)).collect();
     if files.is_empty() {
@@ -153,19 +153,20 @@ fn find_owners(
 }
 
 fn mark_needed(packages: &mut [Package], owners: &[Owner], survey: &Survey) {
-    let needed = survey.needed.as_deref().unwrap_or_default();
-    let reasons: HashMap<&Path, &'static str> = needed
-        .iter()
-        .map(|(file, reason)| (file.as_path(), *reason))
-        .collect();
-    let owners = owners.iter();
-    let needed: HashMap<&str, &'static str> = owners
-        .filter_map(|(file, package)| Some((package.as_str(), *reasons.get(file.as_path())?)))
-        .collect();
+    let mut reasons: HashMap<&str, &'static str> = HashMap::new();
+    let mut is_every_owner_known = survey.needed.is_ok();
+    for needed in survey.needed.iter().flatten() {
+        let owners = owners
+            .iter()
+            .filter(|(file, _)| needed.places.contains(file));
+        let owners: Vec<&str> = owners.map(|(_, package)| package.as_str()).collect();
+        is_every_owner_known &= !needed.must_have_an_owner || !owners.is_empty();
+        reasons.extend(owners.iter().map(|owner| (*owner, needed.reason)));
+    }
     for package in packages {
-        if let Some(reason) = needed.get(package.name.as_str()) {
+        if let Some(reason) = reasons.get(package.name.as_str()) {
             package.marking = Marking::Needed(reason);
-        } else if needed.is_empty() && package.marking == Marking::Ordinary {
+        } else if !is_every_owner_known && package.marking == Marking::Ordinary {
             package.marking = Marking::Unknown;
         }
     }

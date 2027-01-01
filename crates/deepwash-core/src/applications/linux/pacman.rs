@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use super::packages::{Owner, Package, PackageManager, Survey, sort_packages};
+use super::settings_marks::read_marks;
 use crate::applications::fields::{Entries, clean_field};
 use crate::applications::machine::Machine;
 use crate::applications::names::is_pacman_package;
@@ -23,7 +24,17 @@ const PACMAN: PackageManager = PackageManager {
 
 pub(super) fn list(machine: &Machine, survey: &Survey) -> Installed {
     match machine.ask_about_everything(&PACMAN_PACKAGES) {
-        Ok(Some(answer)) => sort_packages(machine, &PACMAN, read_packages(&answer), survey),
+        Ok(Some(answer)) => {
+            let mut packages = read_packages(&answer);
+            let marks = read_marks(machine, Source::Pacman);
+            for package in &mut packages.read {
+                package.marking = match package.marking {
+                    Marking::Ordinary => marks.find(&package.name),
+                    known => known,
+                };
+            }
+            sort_packages(machine, &PACMAN, packages, survey)
+        }
         Ok(None) => Installed::default(),
         Err(why) => Installed::failed(Source::Pacman, why),
     }
