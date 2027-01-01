@@ -111,7 +111,7 @@ impl Screen {
         match tool {
             Tool::Docker => Some(Self::Docker),
             Tool::Purge => Some(Self::Purge),
-            Tool::Clean | Tool::Installer => None,
+            Tool::Clean | Tool::Installer | Tool::Analyze => None,
         }
     }
 

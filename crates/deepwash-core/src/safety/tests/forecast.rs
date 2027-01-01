@@ -1,5 +1,10 @@
+use std::path::{Path, PathBuf};
+
 use super::fixtures::{GateOptions, TemporaryHome, describe_engine_object};
-use crate::model::{DockerKind, Item, Plan, Selection, State};
+use crate::model::{DockerKind, Item, Plan, Selection, Size, State};
+use crate::platform::metadata;
+use crate::providers::analyze::{Marked, plan_removal};
+use crate::safety::Refusal;
 use crate::safety::forecast::mark_items_refused_by;
 
 fn forecast(home: &TemporaryHome, options: GateOptions, items: Vec<Item>) -> Plan {
@@ -70,4 +75,39 @@ fn a_reason_found_by_the_scan_and_an_engine_object_are_left_as_they_are() {
     let items = vec![skipped, describe_engine_object(DockerKind::Volume)];
     let plan = forecast(&home, GateOptions::default(), items.clone());
     assert_eq!(plan.items, items);
+}
+
+fn mark_by_hand(root: &Path, paths: &[PathBuf]) -> Vec<Item> {
+    let mark = |path: &PathBuf| Marked {
+        path: path.clone(),
+        shown: metadata(path).unwrap(),
+        size: Size::Exact(1),
+        newest: None,
+    };
+    let marks: Vec<Marked> = paths.iter().map(mark).collect();
+    plan_removal(root, &marks).items
+}
+
+#[test]
+fn a_protected_folder_that_was_marked_by_hand_is_not_available_with_the_reason() {
+    let home = TemporaryHome::new();
+    let protected = home.create_folder(".ssh");
+    let first_folder = home.create_folder("Documents");
+    let free = home.create_folder("Documents/old");
+    let marked = mark_by_hand(&home.dirs.home, &[protected, first_folder, free]);
+
+    let plan = forecast(&home, GateOptions::default(), marked);
+
+    assert!(read_refusal(&plan.items[0]).contains("never removes"));
+    assert!(read_refusal(&plan.items[1]).contains("never removes"));
+    assert_eq!(plan.items[2].state, State::Available);
+}
+
+#[test]
+fn what_was_marked_by_hand_has_no_guard_yet_so_the_gate_refuses_it() {
+    let home = TemporaryHome::new();
+    let free = home.create_folder("Documents/old");
+    let marked = mark_by_hand(&home.dirs.home, &[free]);
+    let refusal = home.open_gate().check(&marked[0]).err().unwrap();
+    assert!(matches!(refusal, Refusal::NoGuard { .. }), "{refusal}");
 }

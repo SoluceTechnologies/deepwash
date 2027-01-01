@@ -19,7 +19,7 @@ impl SearchArguments {
         match tool {
             Tool::Docker => Some(&self.docker.choice),
             Tool::Purge => Some(&self.purge.choice),
-            Tool::Clean | Tool::Installer => None,
+            Tool::Clean | Tool::Installer | Tool::Analyze => None,
         }
     }
 
@@ -52,7 +52,7 @@ impl SearchArguments {
                 let (session, search) = open_project_search(&self.purge, cancel)?;
                 Ok(act(&session, &search.describe_work()))
             }
-            Tool::Clean | Tool::Installer => Err(Failure::refused(format!(
+            Tool::Clean | Tool::Installer | Tool::Analyze => Err(Failure::refused(format!(
                 "this version of Deepwash has no '{}' yet. 'deepwash --help' lists what it can do",
                 tool.name()
             ))),

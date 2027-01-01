@@ -9,7 +9,7 @@ use crate::out::words::{describe_tool, name_tool};
 use crate::tui::message::{Effect, Message, Screen, Stage};
 use crate::tui::overview::DiskNews;
 
-const NOT_OFFERED: [Tool; 2] = [Tool::Clean, Tool::Installer];
+const NOT_OFFERED: [Tool; 3] = [Tool::Clean, Tool::Installer, Tool::Analyze];
 
 fn list_items_of(tool: Tool) -> Vec<Item> {
     let mut items = list_folders();

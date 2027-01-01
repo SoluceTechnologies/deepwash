@@ -10,10 +10,17 @@ pub enum Tool {
     Docker,
     Purge,
     Installer,
+    Analyze,
 }
 
 impl Tool {
-    pub const ALL: [Self; 4] = [Self::Clean, Self::Docker, Self::Purge, Self::Installer];
+    pub const ALL: [Self; 5] = [
+        Self::Clean,
+        Self::Docker,
+        Self::Purge,
+        Self::Installer,
+        Self::Analyze,
+    ];
     pub const OFFERED: &'static [Self] = &[Self::Docker, Self::Purge];
 
     pub fn name(self) -> &'static str {
@@ -22,6 +29,7 @@ impl Tool {
             Self::Docker => "docker",
             Self::Purge => "purge",
             Self::Installer => "installer",
+            Self::Analyze => "analyze",
         }
     }
 }

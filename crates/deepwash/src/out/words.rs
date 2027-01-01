@@ -13,6 +13,7 @@ pub fn name_tool(tool: Tool) -> &'static str {
         Tool::Docker => "Docker",
         Tool::Purge => "Purge",
         Tool::Installer => "Installer",
+        Tool::Analyze => "Analyze",
     }
 }
 
@@ -22,6 +23,7 @@ pub fn describe_tool(tool: Tool) -> &'static str {
         Tool::Docker => "containers, images and caches",
         Tool::Purge => "build output of your projects",
         Tool::Installer => "old installers in your downloads",
+        Tool::Analyze => "where the space of a folder goes",
     }
 }
 

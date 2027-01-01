@@ -6,6 +6,7 @@ pub struct ToolMap<Value> {
     docker: Value,
     purge: Value,
     installer: Value,
+    analyze: Value,
 }
 
 impl<Value> ToolMap<Value> {
@@ -15,6 +16,7 @@ impl<Value> ToolMap<Value> {
             docker: make(Tool::Docker),
             purge: make(Tool::Purge),
             installer: make(Tool::Installer),
+            analyze: make(Tool::Analyze),
         }
     }
 
@@ -24,6 +26,7 @@ impl<Value> ToolMap<Value> {
             Tool::Docker => &self.docker,
             Tool::Purge => &self.purge,
             Tool::Installer => &self.installer,
+            Tool::Analyze => &self.analyze,
         }
     }
 
@@ -33,6 +36,7 @@ impl<Value> ToolMap<Value> {
             Tool::Docker => &mut self.docker,
             Tool::Purge => &mut self.purge,
             Tool::Installer => &mut self.installer,
+            Tool::Analyze => &mut self.analyze,
         }
     }
 }

@@ -23,7 +23,7 @@ impl App {
         match list.tool {
             Tool::Docker => {}
             Tool::Purge => return self.tell(text::GROUPED_BY_PROJECT_ALREADY.into()),
-            Tool::Clean | Tool::Installer => return,
+            Tool::Clean | Tool::Installer | Tool::Analyze => return,
         }
         let is_by_project = list.view.sort == Sort::Grouped && list.view.grouping == ByProject;
         list.view.grouping = if is_by_project { ByKind } else { ByProject };
