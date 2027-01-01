@@ -8,7 +8,7 @@ use super::explorations::{
     GB, MB, ROOT, answer, build_entry, build_walked, end_walk, list_home, name_entry_at_cursor,
     read_request, refresh, see_home, start_exploring, tell,
 };
-use super::person::Person;
+use super::person::{Person, write_separators_alike};
 use crate::exit::{Exit, Failure};
 use crate::tui::explorer::{ExplorerNews, ExplorerTask};
 use crate::tui::message::{Effect, Screen};
@@ -55,7 +55,8 @@ fn a_path_is_copied_whole_or_not_at_all() {
         panic!("{effects:?}");
     };
     assert_eq!(copied, expected);
-    assert!(person.read_notice().contains(expected));
+    let shown = write_separators_alike(expected);
+    assert!(person.read_notice().contains(&shown));
     for hostile in ["a\nrm -rf b", "a\u{1b}]52;c;AA==\u{7}", "a\u{202e}b"] {
         let entry = build_entry(hostile, EntryKind::File, Size::Exact(1), 1);
         refresh(&mut person, vec![entry]);

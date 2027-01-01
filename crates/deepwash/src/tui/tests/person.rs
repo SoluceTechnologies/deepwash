@@ -162,9 +162,10 @@ impl Person {
         panic!("{wanted} is not in the list");
     }
 
-    pub fn read_notice(&self) -> &str {
+    pub fn read_notice(&self) -> String {
         let notice = self.app.notice.as_ref();
-        notice.map_or("", |notice| &notice.text)
+        let text = notice.map_or("", |notice| &notice.text);
+        write_separators_alike(text)
     }
 
     pub fn draw(&self) -> Buffer {
@@ -196,9 +197,13 @@ pub fn write_down(buffer: &Buffer) -> String {
         text.push_str(line.trim_end());
         text.push('\n');
     }
+    write_separators_alike(&text)
+}
+
+pub fn write_separators_alike(text: &str) -> String {
     if cfg!(windows) {
         text.replace('\\', "/")
     } else {
-        text
+        text.into()
     }
 }
