@@ -4,8 +4,8 @@ use deepwash_core::model::{Size, Tool};
 use ratatui::crossterm::event::KeyCode;
 
 use super::explorations::{
-    ROOT, answer, build_entry, end_walk, find_walk, finish_walk, list_largest, read_request,
-    see_home, start_exploring, start_walk, tell,
+    ROOT, answer, build_entry, build_walked, end_walk, find_walk, finish_walk, list_largest,
+    read_request, see_home, start_exploring, start_walk, tell,
 };
 use super::objects::list_objects;
 use super::person::Person;
@@ -64,7 +64,7 @@ fn no_old_file_has_its_own_sentence() {
     finish_walk(&mut person);
     let walked = Walked {
         oldest: Listing::default(),
-        ..Walked::default()
+        ..build_walked()
     };
     person.type_key('r');
     end_walk(&mut person, Ok(walked));
@@ -83,7 +83,7 @@ fn news_of_a_walk_that_was_cancelled_change_nothing() {
     person.type_key('r');
     let walked = Walked {
         largest: list_largest(Path::new(ROOT)),
-        ..Walked::default()
+        ..build_walked()
     };
     let outcome = Ok(walked);
     let late = ExplorerNews::Ended {
@@ -100,4 +100,16 @@ fn news_of_a_walk_that_was_cancelled_change_nothing() {
     };
     assert!(tell(&mut person, late).is_empty());
     assert_eq!(person.app.explorer.root, Path::new(ROOT));
+}
+
+#[test]
+fn a_folder_that_leads_elsewhere_after_a_second_walk_is_the_new_start() {
+    let mut person = see_home();
+    person.type_key('r');
+    let walked = Walked {
+        root: "/home/other".into(),
+        ..build_walked()
+    };
+    end_walk(&mut person, Ok(walked));
+    assert_eq!(person.app.explorer.root, Path::new("/home/other"));
 }

@@ -5,12 +5,12 @@ use deepwash_core::scan::EntryKind;
 use ratatui::crossterm::event::KeyCode;
 
 use super::explorations::{
-    GB, MB, ROOT, answer, build_entry, end_walk, list_home, name_entry_at_cursor, read_request,
-    refresh, see_home, start_exploring, tell,
+    GB, MB, ROOT, answer, build_entry, build_walked, end_walk, list_home, name_entry_at_cursor,
+    read_request, refresh, see_home, start_exploring, tell,
 };
 use super::person::Person;
 use crate::exit::{Exit, Failure};
-use crate::tui::explorer::{ExplorerNews, ExplorerTask, Walked};
+use crate::tui::explorer::{ExplorerNews, ExplorerTask};
 use crate::tui::message::{Effect, Screen};
 
 #[test]
@@ -107,7 +107,7 @@ fn a_folder_that_cannot_be_read_is_told_and_gives_its_code() {
 #[test]
 fn a_part_that_could_not_be_read_is_told_beside_the_total() {
     let mut person = start_exploring();
-    let walked = Walked::default();
+    let walked = build_walked();
     let effects = end_walk(&mut person, Ok(walked));
     answer(&mut person, &effects, Size::AtLeast(900 * MB), list_home(0));
     let screen = person.look();

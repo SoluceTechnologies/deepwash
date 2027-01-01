@@ -36,6 +36,7 @@ pub enum ExplorerTask {
 
 #[derive(Debug, Default)]
 pub struct Walked {
+    pub root: PathBuf,
     pub largest: Listing,
     pub oldest: Listing,
     pub marked: Vec<Marked>,

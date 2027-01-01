@@ -119,12 +119,15 @@ fn choose_roots(arguments: &PurgeArgs, session: &mut Session) -> Result<Vec<Path
 }
 
 pub fn start_walker(threads: Option<usize>) -> Result<Arc<Walker>, Failure> {
-    let fail = |message: String| Failure::new(Exit::SomeFailed, message);
-    let mounts = Mounts::load().map_err(|error| {
-        fail(format!(
-            "the mounted filesystems cannot be listed: {error}. Try again"
-        ))
-    })?;
-    let walker = Walker::new(threads, Arc::new(mounts)).map_err(|error| fail(error.to_string()))?;
+    let mounts = Arc::new(load_mounts()?);
+    let walker = Walker::new(threads, mounts);
+    let walker = walker.map_err(|error| Failure::new(Exit::SomeFailed, error))?;
     Ok(Arc::new(walker))
+}
+
+pub fn load_mounts() -> Result<Mounts, Failure> {
+    Mounts::load().map_err(|error| {
+        let message = format!("the mounted filesystems cannot be listed: {error}. Try again");
+        Failure::new(Exit::SomeFailed, message)
+    })
 }

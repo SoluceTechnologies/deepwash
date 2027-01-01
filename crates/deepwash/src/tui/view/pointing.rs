@@ -6,18 +6,31 @@ use ratatui::layout::{Position, Rect};
 use super::areas::{Areas, arrange};
 use super::{measure_window, overview, shell};
 use crate::tui::app::App;
+use crate::tui::explorer::{Sight, Walk};
 use crate::tui::message::{Screen, Stage};
 
 const WIDTH_OF_THE_BOX: u16 = 5;
 
+pub fn find_sight_of_the_entries(app: &App) -> Option<Sight> {
+    let is_shown = app.screen == Screen::Analyze
+        && app.stage == Stage::List
+        && app.overlay.is_none()
+        && app.explorer.has_a_folder()
+        && !app.is_too_small();
+    let areas = is_shown.then(|| arrange(app, measure_window(app)))?;
+    Some(Sight {
+        top: (areas.body.x, areas.body.y),
+        first_row: app.explorer.page().first_row,
+    })
+}
+
 pub fn find_rows_in_sight(app: &App) -> Range<usize> {
-    let is_shown = app.screen == Screen::Analyze && app.stage == Stage::List;
-    if !is_shown || app.overlay.is_some() || app.is_too_small() {
+    let sight = find_sight_of_the_entries(app);
+    let Some(sight) = sight.filter(|_| app.explorer.walk == Walk::Ended) else {
         return 0..0;
-    }
+    };
     let areas = arrange(app, measure_window(app));
-    let first_row = app.explorer.page().first_row;
-    first_row..first_row + count_free_lines(&areas)
+    sight.first_row..sight.first_row + count_free_lines(&areas)
 }
 
 fn count_free_lines(areas: &Areas) -> usize {

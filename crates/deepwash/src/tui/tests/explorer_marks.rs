@@ -5,11 +5,10 @@ use deepwash_core::scan::{EntryKind, FolderEntry, FolderState};
 use ratatui::crossterm::event::KeyCode;
 
 use super::explorations::{
-    GB, ROOT, answer, build_entry, build_listing, end_walk, go_to, list_home, list_names,
-    open_videos, read_request, refresh, see_home,
+    GB, ROOT, answer, build_entry, build_listing, build_walked, end_walk, go_to, list_home,
+    list_names, open_videos, read_request, refresh, see_home,
 };
 use super::plans::tell_opening;
-use crate::tui::explorer::Walked;
 use crate::tui::message::Effect;
 
 #[test]
@@ -73,7 +72,7 @@ fn a_mark_ends_by_name_when_what_was_shown_is_no_longer_true() {
 fn a_mark_that_the_new_walk_did_not_find_unchanged_is_named() {
     let mut person = see_home();
     person.type_key(' ');
-    let walked = Walked::default();
+    let walked = build_walked();
     let effects = end_walk(&mut person, Ok(walked));
     assert_eq!(person.app.explorer.marks.count(), 0);
     assert!(person.read_notice().contains("Videos"));
@@ -171,5 +170,5 @@ fn a_folder_without_known_facts_cannot_be_selected() {
     person.type_key(' ');
     assert_eq!(person.app.explorer.marks.count(), 0);
     let notice = person.read_notice();
-    assert!(notice.contains("Its size is not known"), "{notice}");
+    assert!(notice.contains("its size is not known"), "{notice}");
 }

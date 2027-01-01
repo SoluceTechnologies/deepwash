@@ -155,6 +155,6 @@ fn a_reason_can_be_read_in_a_low_window() {
         person.type_key('m');
         assert!(person.look().contains(expected), "{}", person.look());
         person.press(KeyCode::Esc);
-        assert!(person.look().contains("[ ]"), "{}", person.look());
+        assert!(person.look().contains("Enter open"), "{}", person.look());
     }
 }

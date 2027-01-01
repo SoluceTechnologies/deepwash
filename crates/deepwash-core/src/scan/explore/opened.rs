@@ -47,7 +47,7 @@ impl Tree {
         }
     }
 
-    pub(super) fn list_entries(&self, folder: FolderId, mounts: &Mounts) -> ListedEntries {
+    pub fn list_entries(&self, folder: FolderId, mounts: &Mounts) -> ListedEntries {
         let path = self.find_path(folder);
         if self.is_on_another_disk(&path, mounts) {
             return ListedEntries::fail(folder, ON_ANOTHER_DISK.into());

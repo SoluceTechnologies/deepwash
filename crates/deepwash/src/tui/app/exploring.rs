@@ -109,6 +109,11 @@ impl App {
             | Action::Messages
                 if self.explorer.is_opening() => {}
             Action::Enter | Action::Right => return self.open_entry_at_cursor(),
+            Action::Filter if self.explorer.is_leaving() => self.explorer.type_ahead(),
+            Action::Sort if self.explorer.is_leaving() => {
+                let order = self.explorer.sort_ahead();
+                self.tell(text::name_order_of_entries(order).into());
+            }
             Action::Filter => self.type_filter(true),
             Action::Sort => {
                 let page = self.explorer.page_mut();
@@ -161,15 +166,16 @@ impl App {
         let Some((path, entry)) = self.explorer.find_at_cursor() else {
             return Vec::new();
         };
-        let reason = text::explain_state(entry).unwrap_or_default();
         match entry.kind {
             EntryKind::Folder(FolderState::MountPoint { .. } | FolderState::Unreadable) => {
-                self.warn(reason.into());
+                let reason = text::explain_entry(&path, entry, false);
+                self.warn(reason.unwrap_or_default());
             }
-            EntryKind::FolderNotWalked if self.explorer.is_walking() => {
-                self.tell(text::NOT_READ_YET.into());
+            EntryKind::FolderNotWalked => {
+                let is_walking = self.explorer.is_walking();
+                let reason = text::explain_entry(&path, entry, is_walking);
+                self.tell(reason.unwrap_or_default());
             }
-            EntryKind::FolderNotWalked => self.tell(reason.into()),
             EntryKind::Folder(_) => {
                 return vec![Effect::Explore(self.explorer.open(path, None))];
             }

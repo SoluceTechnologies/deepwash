@@ -5,7 +5,7 @@ use crate::tui::message::{Screen, Stage};
 impl App {
     pub(super) fn is_typing(&self) -> bool {
         let is_open = if self.screen == Screen::Analyze {
-            self.explorer.page().is_typing_filter
+            self.explorer.has_a_folder() && self.explorer.page().is_typing_filter
         } else {
             self.find_list()
                 .is_some_and(|list| list.view.is_typing_filter)
@@ -23,7 +23,7 @@ impl App {
 
     pub(super) fn has_filter(&self) -> bool {
         if self.screen == Screen::Analyze {
-            return !self.explorer.page().filter.is_empty();
+            return self.explorer.has_a_folder() && !self.explorer.page().filter.is_empty();
         }
         self.find_list()
             .is_some_and(|list| !list.view.filter.is_empty())

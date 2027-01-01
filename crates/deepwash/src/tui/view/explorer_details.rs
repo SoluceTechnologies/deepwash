@@ -63,9 +63,7 @@ fn list_reasons(app: &App, entry: &FolderEntry) -> Vec<String> {
         let folder = app.shorten_home(&clean_text(folder.as_os_str()));
         text::say_inside_a_mark(&folder)
     });
-    let is_being_read = explorer.is_walking() && entry.kind == EntryKind::FolderNotWalked;
-    let state = text::explain_state(entry).filter(|_| !is_being_read);
-    let state = state.map(str::to_string);
+    let state = text::explain_entry(&path, entry, explorer.is_walking());
     state.into_iter().chain(around).collect()
 }
 

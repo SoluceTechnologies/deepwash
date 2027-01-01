@@ -1,3 +1,5 @@
+mod drawing;
+mod leaving;
 mod listing;
 mod marks;
 mod news;
@@ -7,12 +9,13 @@ use std::ffi::OsString;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use deepwash_core::model::FileIdentity;
 use deepwash_core::scan::FolderEntry;
 
+pub use drawing::Sight;
+use drawing::{Drawing, DrawnRow};
+pub use leaving::Arrival;
 pub use listing::Listing;
 use marks::Marks;
-pub use marks::{describe_mark, is_unchanged};
 pub use news::{ExplorerNews, ExplorerTask, Walked};
 pub use page::{Order, Page};
 
@@ -35,13 +38,6 @@ pub enum Place {
     Oldest,
 }
 
-#[derive(Debug, PartialEq, Eq)]
-struct Drawn {
-    row: usize,
-    path: PathBuf,
-    identity: Option<FileIdentity>,
-}
-
 #[derive(Debug, Default)]
 pub struct Explorer {
     pub walk: Walk,
@@ -57,13 +53,8 @@ pub struct Explorer {
     came_from: Option<OsString>,
     request: u64,
     walk_number: u64,
-    drawn: Vec<Drawn>,
-}
-
-pub enum Arrival {
-    Arrived,
-    WentElsewhere(PathBuf),
-    TooLate,
+    drawing: Drawing,
+    has_typed_ahead: bool,
 }
 
 impl Explorer {
@@ -84,7 +75,8 @@ impl Explorer {
     }
 
     pub fn has_a_folder(&self) -> bool {
-        !self.folder.listing.folder.as_os_str().is_empty()
+        let has_failed = matches!(self.walk, Walk::Failed(_));
+        !has_failed && !self.folder.listing.folder.as_os_str().is_empty()
     }
 
     pub fn is_at_the_root(&self) -> bool {
@@ -109,7 +101,8 @@ impl Explorer {
 
     pub fn find_at_cursor(&self) -> Option<(PathBuf, &FolderEntry)> {
         let page = self.page();
-        let entry = page.find_entry_at_cursor()?;
+        let entry = page.find_entry_at_cursor();
+        let entry = entry.filter(|_| self.has_a_folder())?;
         Some((page.listing.locate(entry), entry))
     }
 
@@ -122,81 +115,34 @@ impl Explorer {
         }
     }
 
-    pub fn note_drawing(&mut self, rows: Range<usize>) {
-        let drawn = rows.filter_map(|row| self.describe_row(row));
-        self.drawn = drawn.collect();
+    pub fn note_drawing(&mut self, sight: Option<Sight>, rows: Range<usize>) {
+        let rows = rows.filter_map(|row| self.describe_row(row)).collect();
+        self.drawing = Drawing { sight, rows };
+    }
+
+    pub fn was_drawn_at(&self, sight: Option<Sight>) -> bool {
+        sight.is_some() && self.drawing.sight == sight
     }
 
     pub fn was_cursor_drawn(&self) -> bool {
         let now = self.describe_row(self.page().cursor);
-        now.is_some_and(|row| self.drawn.contains(&row))
+        now.is_some_and(|row| self.drawing.rows.contains(&row))
     }
 
-    fn describe_row(&self, row: usize) -> Option<Drawn> {
+    fn describe_row(&self, row: usize) -> Option<DrawnRow> {
         let page = self.page();
         let entry = page.find_entry_at(row)?;
-        Some(Drawn {
+        Some(DrawnRow {
             row,
             path: page.listing.locate(entry),
             identity: entry.shown.as_ref().map(|shown| shown.identity),
         })
     }
 
-    pub fn open(&mut self, folder: PathBuf, came_from: Option<OsString>) -> ExplorerTask {
-        self.request += 1;
-        self.came_from = came_from;
-        self.opening = Some(folder.clone());
-        ExplorerTask::Open {
-            request: self.request,
-            folder,
-        }
-    }
-
-    pub fn open_again(&mut self) -> ExplorerTask {
-        let came_from = self.came_from.take();
-        let folder = self.opening.take();
-        let folder = folder.unwrap_or_else(|| self.folder.listing.folder.clone());
-        self.open(folder, came_from)
-    }
-
-    pub fn leave_folder(&mut self) -> Option<ExplorerTask> {
-        let folder = self.opening.as_ref();
-        let folder = folder.unwrap_or(&self.folder.listing.folder).clone();
-        if folder == self.root || !self.has_a_folder() {
-            return None;
-        }
-        let parent = folder.parent()?.to_path_buf();
-        let name = folder.file_name().map(Into::into);
-        Some(self.open(parent, name))
-    }
-
-    pub fn arrive(&mut self, request: u64, listing: Listing) -> Arrival {
-        if request != self.request {
-            return Arrival::TooLate;
-        }
-        let wanted = self.opening.take();
-        let came_from = self.came_from.take();
-        let gone = wanted.filter(|wanted| *wanted != listing.folder);
-        if listing.folder == self.folder.listing.folder {
-            self.folder.refresh(listing);
-            if came_from.is_some() {
-                self.folder.point_at_name(came_from);
-                self.place = Place::Folder;
-            }
-        } else {
-            self.folder = Page::open(listing, came_from, self.folder.order);
-            self.place = if gone.is_some() {
-                self.place
-            } else {
-                Place::Folder
-            };
-        }
-        gone.map_or(Arrival::Arrived, Arrival::WentElsewhere)
-    }
-
     pub fn finish_walk(&mut self, walked: Walked) -> Vec<String> {
         self.walk = Walk::Ended;
         self.knows_the_largest = true;
+        self.root = walked.root;
         self.largest.refresh(walked.largest);
         self.oldest.refresh(walked.oldest);
         self.marks.replace(&self.root, walked.marked)

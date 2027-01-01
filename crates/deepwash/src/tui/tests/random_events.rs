@@ -9,7 +9,7 @@ use ratatui::crossterm::event::{
     KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 
-use super::explorations::{ROOT, build_listing, find_walk, list_home, list_largest};
+use super::explorations::{ROOT, build_listing, build_walked, find_walk, list_home, list_largest};
 use super::journals::build_history;
 use super::objects::{build_engine, list_objects};
 use super::person::Person;
@@ -129,7 +129,7 @@ fn choose_explorer_news(random: &mut RandomNumbers, walk: u64) -> ExplorerNews {
             walk,
             outcome: Ok(Walked {
                 largest: list_largest(Path::new(ROOT)),
-                ..Walked::default()
+                ..build_walked()
             }),
         },
         3 => ExplorerNews::Revealed(Err("no".into())),

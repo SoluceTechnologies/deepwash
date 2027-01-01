@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use deepwash_core::model::{Item, Size, add_sizes};
 use deepwash_core::providers::analyze::{Marked, plan_removal};
-use deepwash_core::scan::FolderEntry;
+use deepwash_core::scan::{EntryKind, FolderEntry, FolderState};
 
 use super::{Listing, name_folder};
 
@@ -54,7 +54,7 @@ impl Marks {
     pub fn toggle(&mut self, root: &Path, path: PathBuf, entry: &FolderEntry) {
         if self.holds(&path, entry) {
             self.by_path.remove(&path);
-        } else if let Some(mark) = describe_mark(&path, entry) {
+        } else if let Ok(mark) = Marked::describe(&path, entry) {
             self.by_path.insert(path, mark);
         }
         self.add_up(root);
@@ -79,13 +79,7 @@ impl Marks {
     pub fn refresh(&mut self, root: &Path, listing: &Listing) -> Vec<String> {
         let mut dropped = Vec::new();
         self.by_path.retain(|path, mark| {
-            if path.parent() != Some(&listing.folder) || listing.problem.is_some() {
-                return true;
-            }
-            let entry = listing.find_path(path);
-            let entry = entry.and_then(|position| listing.entries.get(position));
-            let latest = entry.and_then(|entry| describe_mark(path, entry));
-            let is_kept = latest.is_some_and(|latest| is_unchanged(mark, &latest));
+            let is_kept = listing.problem.is_some() || may_stay(mark, listing);
             if !is_kept {
                 dropped.push(name_folder(path));
             }
@@ -102,19 +96,24 @@ impl Marks {
     }
 }
 
-pub fn describe_mark(path: &Path, entry: &FolderEntry) -> Option<Marked> {
-    Some(Marked {
-        path: path.to_path_buf(),
-        shown: entry.shown.clone()?,
-        size: entry.size,
-        newest: entry.newest,
-    })
-}
-
-pub fn is_unchanged(mark: &Marked, latest: &Marked) -> bool {
-    let read = |mark: &Marked| {
-        let shown = &mark.shown;
-        (shown.identity, shown.len, shown.modified)
+fn may_stay(mark: &Marked, listing: &Listing) -> bool {
+    let Ok(inside) = mark.path.strip_prefix(&listing.folder) else {
+        return true;
     };
-    read(mark) == read(latest) && (mark.size, mark.newest) == (latest.size, latest.newest)
+    let mut names = inside.components();
+    let Some(first) = names.next() else {
+        return true;
+    };
+    let entry = listing.find(first.as_os_str());
+    let Some(entry) = entry.and_then(|position| listing.entries.get(position)) else {
+        return false;
+    };
+    if names.next().is_some() {
+        return matches!(
+            entry.kind,
+            EntryKind::Folder(FolderState::Read | FolderState::PartlyRead)
+        );
+    }
+    let latest = Marked::describe(&mark.path, entry);
+    latest.is_ok_and(|latest| mark.is_unchanged(&latest))
 }

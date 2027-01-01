@@ -15,7 +15,7 @@ use super::news::{News, start_task};
 use crate::commands::start_exploration;
 use crate::exit::Failure;
 use crate::session::Session;
-use crate::tui::explorer::{ExplorerNews, Listing, Walked, describe_mark, is_unchanged};
+use crate::tui::explorer::{ExplorerNews, Listing, Walked};
 use crate::tui::message::Message;
 
 const WALK_THREAD: &str = "deepwash-explore";
@@ -110,6 +110,7 @@ impl Exploring {
             largest: list(&explored.largest),
             oldest: list(&explored.oldest),
             marked: keep_unchanged(&tree, marked),
+            root,
         };
         let mut shown = self.lock_shown();
         let whole = Shown {
@@ -171,8 +172,8 @@ impl Exploring {
 fn keep_unchanged(tree: &Tree, marked: &[Marked]) -> Vec<Marked> {
     let look_again = |mark: &&Marked| {
         let entry = tree.look_again(&mark.path);
-        let latest = entry.and_then(|entry| describe_mark(&mark.path, &entry));
-        latest.is_some_and(|latest| is_unchanged(mark, &latest))
+        let latest = entry.and_then(|entry| Marked::describe(&mark.path, &entry).ok());
+        latest.is_some_and(|latest| mark.is_unchanged(&latest))
     };
     marked.iter().filter(look_again).cloned().collect()
 }

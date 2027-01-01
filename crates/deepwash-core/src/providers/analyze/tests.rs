@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -7,6 +8,7 @@ use crate::model::{
     add_sizes,
 };
 use crate::platform::{Kind, Meta};
+use crate::scan::{EntryKind, FolderEntry, FolderState};
 
 const ROOT: &str = "/home/zoe/videos";
 
@@ -27,6 +29,8 @@ fn mark(path: &str, kind: Kind, size: Size) -> Marked {
             owner_is_me: Some(true),
         },
         size,
+        files: 1,
+        holds_shared_files: false,
         newest: Some(SystemTime::UNIX_EPOCH + Duration::from_secs(9)),
     }
 }
@@ -121,4 +125,81 @@ fn a_name_that_acts_on_a_terminal_is_escaped() {
     assert_eq!(plan.items[0].id, "/home/zoe/videos/%1B[2J.mkv");
     assert!(!plan.items[0].label.contains('\u{1b}'));
     assert_eq!(plan.items[0].find_path(), Some(Path::new(hostile)));
+}
+
+fn describe_entry(kind: EntryKind, shown: Option<Meta>) -> FolderEntry {
+    FolderEntry {
+        name: "entry".into(),
+        id: None,
+        kind,
+        size: Size::Exact(1),
+        files: 3,
+        newest: None,
+        holds_shared_files: true,
+        shown,
+    }
+}
+
+#[test]
+fn only_what_was_read_whole_can_be_marked() {
+    let path = Path::new("/home/zoe/videos/entry");
+    let shown = mark("/home/zoe/videos/entry", Kind::Dir, Size::Exact(1)).shown;
+    let describe = |kind| Marked::describe(path, &describe_entry(kind, Some(shown.clone())));
+    let folder = EntryKind::Folder;
+    for kind in [folder(FolderState::Read), EntryKind::File, EntryKind::Link] {
+        let marked = describe(kind).unwrap();
+        assert_eq!((marked.files, marked.holds_shared_files), (3, true));
+        assert_eq!(marked.path, path);
+        let unseen = Marked::describe(path, &describe_entry(kind, None));
+        assert!(unseen.unwrap_err().contains("could not be looked at"));
+    }
+    let refused = [
+        folder(FolderState::Walking),
+        folder(FolderState::PartlyRead),
+        folder(FolderState::Unreadable),
+        folder(FolderState::MountPoint { is_remote: false }),
+        folder(FolderState::MountPoint { is_remote: true }),
+        EntryKind::FolderNotWalked,
+        EntryKind::Special,
+    ];
+    let reasons: HashSet<&str> = refused
+        .map(|kind| describe(kind).unwrap_err())
+        .into_iter()
+        .collect();
+    assert_eq!(reasons.len(), refused.len());
+}
+
+#[test]
+fn a_mark_is_unchanged_only_while_what_was_shown_is_true() {
+    type Change = fn(&mut Marked);
+    let path = "/home/zoe/videos/2019";
+    let changes: [(Change, [bool; 2]); 7] = [
+        (|_| (), [true, true]),
+        (|mark| mark.shown.identity.file += 1, [false, false]),
+        (
+            |mark| mark.shown.modified += Duration::from_secs(1),
+            [false, false],
+        ),
+        (|mark| mark.newest = None, [false, false]),
+        (|mark| mark.files += 1, [false, false]),
+        (|mark| mark.size = Size::Exact(9), [false, false]),
+        (|mark| mark.shown.len += 4_096, [true, false]),
+    ];
+    for (change, expected) in changes {
+        let kinds = [Kind::Dir, Kind::File];
+        let found = kinds.map(|kind| {
+            let earlier = mark(path, kind, Size::Exact(5));
+            let mut latest = earlier.clone();
+            change(&mut latest);
+            earlier.is_unchanged(&latest)
+        });
+        assert_eq!(found, expected);
+    }
+    for (kind, expected) in [(Kind::Dir, true), (Kind::File, false)] {
+        let mut earlier = mark(path, kind, Size::Exact(5));
+        earlier.holds_shared_files = true;
+        let mut latest = earlier.clone();
+        latest.size = Size::Exact(9);
+        assert_eq!(earlier.is_unchanged(&latest), expected);
+    }
 }

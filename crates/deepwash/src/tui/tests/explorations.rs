@@ -114,6 +114,13 @@ pub fn end_walk(person: &mut Person, outcome: Result<Walked, Failure>) -> Vec<Ef
     tell(person, ExplorerNews::Ended { walk, outcome })
 }
 
+pub fn build_walked() -> Walked {
+    Walked {
+        root: ROOT.into(),
+        ..Walked::default()
+    }
+}
+
 pub fn read_request(effects: &[Effect]) -> (u64, PathBuf) {
     match effects {
         [Effect::Explore(ExplorerTask::Open { request, folder })] => (*request, folder.clone()),
@@ -149,6 +156,7 @@ pub fn finish_walk(person: &mut Person) -> Vec<Effect> {
         .entries
         .retain(|entry| entry.newest < Some(tell_opening() - ONE_DAY * 365));
     let walked = Walked {
+        root: root.into(),
         largest: list_largest(root),
         oldest: build_listing(root, oldest.size, oldest.entries),
         marked: person.app.explorer.marks.list(),

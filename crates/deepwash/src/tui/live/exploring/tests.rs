@@ -9,7 +9,6 @@ use deepwash_core::scan::{Exploration, Tree, Walker};
 use tempfile::TempDir;
 
 use super::keep_unchanged;
-use crate::tui::explorer::describe_mark;
 
 fn create(folder: &Path, files: &[&str]) {
     for file in files {
@@ -50,7 +49,7 @@ fn reading_again_keeps_only_the_marks_of_what_did_not_change() {
     .iter()
     .map(|name| {
         let path = root.join(name);
-        describe_mark(&path, &tree.look_again(&path).unwrap()).unwrap()
+        Marked::describe(&path, &tree.look_again(&path).unwrap()).unwrap()
     })
     .collect();
     assert_eq!(keep_unchanged(&tree, &marks), marks);
@@ -65,4 +64,19 @@ fn reading_again_keeps_only_the_marks_of_what_did_not_change() {
     let kept = keep_unchanged(&walk(&root), &marks);
     let kept: Vec<PathBuf> = kept.into_iter().map(|mark| mark.path).collect();
     assert_eq!(kept, [root.join("same"), root.join("file")]);
+}
+
+#[test]
+fn a_folder_with_many_files_is_the_same_in_a_listing_and_at_a_second_look() {
+    let sandbox = TempDir::new().unwrap();
+    for index in 0..200 {
+        let name = format!("many/a rather long name of a picture {index}.jpeg");
+        create(sandbox.path(), &[&name]);
+    }
+    let tree = walk(sandbox.path());
+    let opened = tree.list_entries_now(tree.root()).join(&tree);
+    let folder = &opened.entries[0];
+    assert_eq!((folder.name.to_str(), folder.files), (Some("many"), 200));
+    let mark = Marked::describe(&opened.path.join("many"), folder).unwrap();
+    assert_eq!(keep_unchanged(&tree, std::slice::from_ref(&mark)), [mark]);
 }

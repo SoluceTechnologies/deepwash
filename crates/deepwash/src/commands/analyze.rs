@@ -3,12 +3,13 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use deepwash_core::model::CancelToken;
+use deepwash_core::platform::Mounts;
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::scan::{
     Exploration, Explored, FolderEntry, FolderFacts, FolderId, Tree, Walker,
 };
 
-use super::purge::start_walker;
+use super::purge::{load_mounts, start_walker};
 use crate::cli::AnalyzeArgs;
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -46,18 +47,22 @@ pub fn analyze(
     let session = Session::open()?;
     let (walker, exploration) = start_exploration(arguments.path.as_deref(), &session)?;
     let tree = exploration.share_tree();
-    let explored = tell_when_slow(console, AWAITED, || walker.explore(exploration, cancel));
-    console.detail(&format!("{} entries read", explored.entries));
-    let reader = Reader {
-        tree: &tree,
-        cancel,
-    };
-    let analysis = Analysis {
-        folder: reader.open(tree.root(), arguments.choose_depth()),
-        explored,
-        is_cancelled: cancel.is_cancelled(),
-        ended: SystemTime::now(),
-    };
+    let analysis = tell_when_slow(console, AWAITED, || {
+        let explored = walker.explore(exploration, cancel);
+        let mounts = load_mounts()?;
+        let reader = Reader {
+            tree: &tree,
+            mounts: &mounts,
+            cancel,
+        };
+        Ok(Analysis {
+            folder: reader.open(tree.root(), arguments.choose_depth()),
+            explored,
+            is_cancelled: cancel.is_cancelled(),
+            ended: SystemTime::now(),
+        })
+    })?;
+    console.detail(&format!("{} entries read", analysis.explored.entries));
     let exit = if analysis.is_cancelled {
         Exit::Cancelled
     } else {
@@ -88,12 +93,13 @@ pub fn start_exploration(
 
 struct Reader<'analysis> {
     tree: &'analysis Tree,
+    mounts: &'analysis Mounts,
     cancel: &'analysis CancelToken,
 }
 
 impl Reader<'_> {
     fn open(&self, folder: FolderId, levels: u8) -> AnalysedFolder {
-        let mut opened = self.tree.list_entries_now(folder).join(self.tree);
+        let mut opened = self.tree.list_entries(folder, self.mounts).join(self.tree);
         opened.entries.sort_by(|one, other| {
             let by_size = one.compare_sizes(other);
             by_size.then_with(|| one.name.cmp(&other.name))

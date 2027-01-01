@@ -1,4 +1,5 @@
 use deepwash_core::model::Size;
+use deepwash_core::providers::analyze::Marked;
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::scan::{EntryKind, FolderEntry, FolderState};
 use ratatui::layout::Rect;
@@ -72,7 +73,7 @@ fn write_entry(app: &App, entry: &FolderEntry, is_at_cursor: bool, width: usize)
         Span::styled(text::INSIDE_A_MARK, palette.success)
     } else if app.explorer.is_walking() {
         Span::raw("   ")
-    } else if entry.shown.is_some() && entry.kind != EntryKind::FolderNotWalked {
+    } else if Marked::describe(&path, entry).is_ok() {
         Span::raw(Mark::NotTicked.write())
     } else {
         Span::styled(Mark::NotAvailable.write(), palette.faint)

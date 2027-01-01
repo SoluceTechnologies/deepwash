@@ -39,8 +39,8 @@ pub use menu::lay_out_menu;
 use notice::wrap_notice;
 use page::Page;
 pub use pointing::{
-    find_entry_at, find_row_at, find_rows_in_sight, find_run_at, find_screen_at, find_tool_at,
-    is_cursor_in_sight,
+    find_entry_at, find_row_at, find_rows_in_sight, find_run_at, find_screen_at,
+    find_sight_of_the_entries, find_tool_at, is_cursor_in_sight,
 };
 
 use super::app::App;
@@ -149,7 +149,12 @@ fn count_lines_below(app: &App, areas: &Areas) -> usize {
         (count, app.dashboard.first_line, room)
     } else if app.stage == Stage::List && app.screen == Screen::Analyze {
         let page = app.explorer.page();
-        (page.rows.len(), page.first_row, height)
+        let count = if app.explorer.has_a_folder() {
+            page.rows.len()
+        } else {
+            0
+        };
+        (count, page.first_row, height)
     } else if app.stage == Stage::List {
         let view = app.find_list().map(|list| &list.view);
         view.map_or((0, 0, 0), |view| (view.rows.len(), view.first_row, height))

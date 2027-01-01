@@ -82,7 +82,9 @@ fn mark_by_hand(root: &Path, paths: &[PathBuf]) -> Vec<Item> {
         path: path.clone(),
         shown: metadata(path).unwrap(),
         size: Size::Exact(1),
+        files: 0,
         newest: None,
+        holds_shared_files: false,
     };
     let marks: Vec<Marked> = paths.iter().map(mark).collect();
     plan_removal(root, &marks).items
