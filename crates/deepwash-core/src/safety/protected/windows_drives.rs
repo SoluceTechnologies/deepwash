@@ -36,7 +36,7 @@ impl WindowsDrives {
         }
         let windows_path = mounted.translate();
         self.protection
-            .check_spelling(&windows_path, &windows_path)
+            .check_path(&windows_path)
             .map_err(|refusal| mounted.explain(path, refusal))
     }
 }

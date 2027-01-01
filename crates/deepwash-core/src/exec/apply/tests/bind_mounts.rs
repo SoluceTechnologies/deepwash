@@ -6,8 +6,9 @@ use std::process::Command;
 use super::fixtures::{Applied, Workshop};
 use crate::exec::removal::race::{Step, interfere};
 use crate::model::{Item, Size};
-use crate::safety::Guard;
+use crate::safety::tests::browser_caches::CHROME;
 use crate::safety::tests::fixtures::report_not_run;
+use crate::safety::{Guard, Refusal};
 
 const INSIDE_NAMESPACE: &str = "DEEPWASH_TEST_MAY_MOUNT";
 const START_IN_NAMESPACE: [&str; 3] = ["--user", "--map-root-user", "--mount"];
@@ -206,4 +207,28 @@ fn a_mount_that_appears_after_the_first_check_refuses_the_whole_item() {
     let reason = applied.explain_skip("app");
     assert!(reason.contains("another filesystem is mounted"), "{reason}");
     assert_eq!(fs::read_dir(&scene.target).unwrap().count(), 4);
+}
+
+#[test]
+fn a_folder_that_is_a_profile_by_its_identity_is_refused() {
+    if !may_mount("a_folder_that_is_a_profile_by_its_identity_is_refused") {
+        return;
+    }
+    let scene = Scene::new();
+    let home = &scene.workshop.home;
+    let real_cache = home.create_folder(&format!("{CHROME}/Default/Cache"));
+    home.create_folder(&format!("{CHROME}/Default/Local Storage"));
+    let other_name = home.create_folder(&format!("{CHROME}/Profile 1/Cache"));
+    let gate = home.open_gate();
+    for place in [&scene.target, &other_name] {
+        mount(&home.path(CHROME), place);
+        for below in ["", "Default", "Default/Cache", "Default/Local Storage"] {
+            let outcome = gate.check(&home.describe(&place.join(below)));
+            let is_refused = matches!(outcome, Err(Refusal::Protected { .. }));
+            assert!(is_refused, "{} {below}: {outcome:?}", place.display());
+        }
+        assert!(gate.check(&home.describe(&real_cache)).is_ok());
+        let status = Command::new("umount").arg(place).status().unwrap();
+        assert!(status.success());
+    }
 }

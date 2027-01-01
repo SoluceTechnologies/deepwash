@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::fixtures::{TemporaryHome, choose_home, describe_folder, plan_protection};
+use super::fixtures::{TemporaryHome, choose_home, plan_protection};
 use super::hostile_file::{HostilePath, expand_home, read_hostile_paths};
 use crate::safety::Refusal;
 use crate::safety::comparable_path::ComparablePath;
@@ -100,24 +100,31 @@ fn every_row_has_a_hostile_path() {
     }
 }
 
+fn create_if_possible(path: &Path) -> bool {
+    let without_a_last_separator: PathBuf = path.components().collect();
+    fs::create_dir_all(without_a_last_separator).is_ok()
+}
+
 #[test]
 fn hostile_paths_that_exist_in_the_home_are_refused_by_the_gate() {
     let mut checked_paths = 0;
-    for hostile in read_hostile_paths() {
+    for line in read_hostile_paths().chunk_by(HostilePath::is_on_the_line_of) {
+        let hostile = &line[0];
         let is_for_here = hostile.system == System::CURRENT && hostile.reason == "protected";
         if !is_for_here || !hostile.is_inside_home() || hostile.row.contains("deepwash") {
             continue;
         }
         let home = TemporaryHome::new();
-        let path = hostile.build_path_below(home.dirs.home.to_str().unwrap());
-        let created_folder: PathBuf = path.components().collect();
-        if fs::create_dir_all(&created_folder).is_err() {
-            continue;
+        let locate =
+            |hostile: &HostilePath| hostile.build_path_below(home.dirs.home.to_str().unwrap());
+        let mut paths: Vec<_> = line.iter().map(locate).collect();
+        paths.retain(|path| create_if_possible(path));
+        let gate = home.open_gate();
+        for path in &paths {
+            let refusal = gate.check(&home.describe(path)).unwrap_err();
+            assert_eq!(name_reason(&refusal), "protected", "{path:?}: {refusal}");
         }
-        let item = describe_folder(&path, &home.dirs.home);
-        let refusal = home.open_gate().check(&item).unwrap_err();
-        assert_eq!(name_reason(&refusal), "protected", "{hostile:?}: {refusal}");
-        checked_paths += 1;
+        checked_paths += paths.len();
     }
     assert!(checked_paths > 20);
 }

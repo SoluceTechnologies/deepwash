@@ -1,5 +1,8 @@
 mod aliases;
 mod attacks;
+pub(crate) mod browser_caches;
+pub(crate) mod browser_names;
+mod caches_of_other_homes;
 mod clearing;
 mod consent;
 mod contents;
@@ -22,6 +25,7 @@ mod links;
 mod messages;
 mod methods;
 mod moved;
+pub(crate) mod open_caches;
 mod random_paths;
 mod random_trees;
 mod sandbox;

@@ -6,6 +6,7 @@ use super::comparable_path::ComparablePath;
 use super::disk_place::{DiskIdentity, DiskPlace};
 use super::link_chain::list_links_to;
 use super::location::resolve_existing_part;
+use super::protected::open_caches::{ExactSpellings, OpenCaches};
 use super::system::System;
 use crate::platform::metadata;
 
@@ -43,6 +44,7 @@ pub(super) struct ForbiddenFolder {
     places: Vec<ComparablePath>,
     openings: Vec<ComparablePath>,
     may_be_opened_whole: bool,
+    open_caches: Option<OpenCaches>,
     identities: HashSet<DiskIdentity>,
     holders: HashSet<DiskIdentity>,
 }
@@ -56,6 +58,7 @@ impl ForbiddenFolder {
             reach,
             openings: Vec::new(),
             may_be_opened_whole: false,
+            open_caches: None,
             identities: HashSet::new(),
             holders: HashSet::new(),
         }
@@ -69,6 +72,15 @@ impl ForbiddenFolder {
         }
     }
 
+    pub fn open_caches_of_row(self, row: &str) -> Self {
+        let mut open_caches = OpenCaches::of_row(self.system, row);
+        open_caches.add_place(&self.path);
+        Self {
+            open_caches: Some(open_caches),
+            ..self
+        }
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -77,6 +89,9 @@ impl ForbiddenFolder {
         let real_path = resolve_existing_part(&self.path);
         self.places
             .push(ComparablePath::new(self.system, &real_path));
+        if let Some(open_caches) = &mut self.open_caches {
+            open_caches.add_place(&real_path);
+        }
         let links = list_links_to(&self.path);
         for place in links.iter().chain([&self.path, &real_path]) {
             self.identities.extend(read_identity(place));
@@ -112,6 +127,17 @@ impl ForbiddenFolder {
         } else {
             self.find_folder_above(found)
         }
+    }
+
+    pub fn opens_a_cache_for(&self, item: &ExactSpellings) -> bool {
+        let open_caches = self.open_caches.as_ref();
+        open_caches.is_some_and(|caches| caches.cover(item))
+    }
+
+    pub fn is_met_once_above(&self, found: &DiskPlace) -> bool {
+        let folders_above = found.folders_above.iter();
+        let own_names = folders_above.filter(|folder| self.identities.contains(folder));
+        own_names.count() == 1
     }
 
     pub fn count_names_below(&self, item: &ComparablePath) -> Option<usize> {
