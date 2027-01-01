@@ -7,8 +7,9 @@ use super::fixtures::{Found, Workshop, collect, write_aged_file};
 use super::records::{NPM, PNPM};
 use super::workspaces::{PACKAGES, write_npm_workspace, write_pnpm_workspace};
 use crate::platform::questions::WatchedPlace;
-use crate::platform::{Dirs, Mounts};
+use crate::platform::{Dirs, Mount, Mounts};
 use crate::providers::projects::{DefaultRoots, ProjectGuard, Projects, find_default_roots};
+use crate::providers::remote_way::leads_to_a_remote_mount;
 use crate::safety::Guard;
 use crate::safety::tests::fixtures::{
     create_mount_table, create_mount_table_with_servers, link_to_folder,
@@ -16,13 +17,17 @@ use crate::safety::tests::fixtures::{
 use crate::sanitize::escape_text;
 use crate::scan::Walker;
 
-fn scan_beside_mounts(workshop: &Workshop, mounted: &[&str]) -> Found {
+fn scan_beside_servers(workshop: &Workshop, mounted: &[&str]) -> Found {
     let mounted: Vec<PathBuf> = mounted.iter().map(|place| workshop.path(place)).collect();
     let watched: Vec<WatchedPlace> = mounted
         .iter()
         .map(|place| WatchedPlace::start(place))
         .collect();
-    let found = collect(&workshop.projects(&[workshop.path("")], &mounted));
+    let projects = Projects {
+        walker: start_walker(create_mount_table_with_servers(&mounted)),
+        ..workshop.projects(&[workshop.path("")], &[])
+    };
+    let found = collect(&projects);
     for place in watched {
         place.assert_never_asked();
     }
@@ -30,12 +35,12 @@ fn scan_beside_mounts(workshop: &Workshop, mounted: &[&str]) -> Found {
 }
 
 #[test]
-fn a_mount_beside_projects_is_named_and_never_asked() {
+fn a_server_beside_projects_is_named_and_never_asked() {
     let workshop = Workshop::new();
     workshop.write("server/app/Cargo.toml");
     workshop.write("free/Cargo.toml");
     workshop.write("free/target/output");
-    let found = scan_beside_mounts(&workshop, &["server"]);
+    let found = scan_beside_servers(&workshop, &["server"]);
     let server = escape_text(workshop.path("server").as_os_str());
     assert_eq!(found.notes.len(), 1, "{:?}", found.notes);
     assert!(found.notes[0].contains(&server), "{:?}", found.notes);
@@ -44,7 +49,7 @@ fn a_mount_beside_projects_is_named_and_never_asked() {
 }
 
 #[test]
-fn build_output_that_is_or_holds_a_mount_is_skipped_and_the_mount_never_asked() {
+fn build_output_that_is_or_holds_a_server_is_skipped_and_the_server_never_asked() {
     let workshop = Workshop::new();
     for project in ["on-it", "inside", "other", "free"] {
         workshop.write(&format!("{project}/Cargo.toml"));
@@ -52,7 +57,7 @@ fn build_output_that_is_or_holds_a_mount_is_skipped_and_the_mount_never_asked() 
     }
     workshop.start_repository("inside", "target/\n");
     let mounted = ["on-it/target", "other/target", "inside/target/deep"];
-    let found = scan_beside_mounts(&workshop, &mounted);
+    let found = scan_beside_servers(&workshop, &mounted);
     for place in ["on-it/target", "other/target", "inside/target"] {
         let reason = found.explain_skip(&workshop, place);
         assert!(reason.contains("mounted"), "{reason}");
@@ -61,7 +66,7 @@ fn build_output_that_is_or_holds_a_mount_is_skipped_and_the_mount_never_asked() 
 }
 
 #[test]
-fn a_mount_named_like_a_project_mark_counts_and_is_never_asked() {
+fn a_server_named_like_a_project_mark_counts_and_is_never_asked() {
     let workshop = Workshop::new();
     for project in ["repository", "subversion", "cvs", "environment"] {
         workshop.write(&format!("{project}/Cargo.toml"));
@@ -81,7 +86,7 @@ fn a_mount_named_like_a_project_mark_counts_and_is_never_asked() {
         "cvs/CVS",
         "environment/conda-meta",
     ];
-    let found = scan_beside_mounts(&workshop, &marks);
+    let found = scan_beside_servers(&workshop, &marks);
     for project in ["repository", "subversion", "cvs"] {
         let target = format!("{project}/target");
         assert!(!found.is_ticked(&workshop, &target), "{project}");
@@ -124,13 +129,13 @@ fn an_install_record_on_a_server_covers_nothing_and_is_never_asked() {
 fn mounted_packages_of_a_workspace_member_are_skipped_and_never_asked() {
     let workshop = Workshop::new();
     write_npm_workspace(&workshop, NPM);
-    let found = scan_beside_mounts(&workshop, &[PACKAGES]);
+    let found = scan_beside_servers(&workshop, &[PACKAGES]);
     let reason = found.explain_skip(&workshop, PACKAGES);
     assert!(reason.contains("mounted"), "{reason}");
 }
 
 #[test]
-fn the_guard_asks_no_mount_beside_an_item() {
+fn the_guard_asks_no_server_beside_an_item() {
     let workshop = Workshop::new();
     workshop.write("app/Cargo.toml");
     workshop.write("app/target/output");
@@ -140,7 +145,7 @@ fn the_guard_asks_no_mount_beside_an_item() {
     let mounted = ["app/server", "nas"].map(|place| workshop.path(place));
     let watched = mounted.clone().map(|place| WatchedPlace::start(&place));
     let guard = ProjectGuard {
-        walker: start_walker(create_mount_table(&mounted)),
+        walker: start_walker(create_mount_table_with_servers(&mounted)),
         ..workshop.guard()
     };
     guard.still_ok(found.get(&workshop, "app/target")).unwrap();
@@ -170,7 +175,7 @@ fn a_repository_whose_history_is_on_a_server_vouches_for_nothing() {
         ..workshop.guard()
     };
     let reason = guard.still_ok(&item).unwrap_err();
-    assert!(reason.contains("network folder"), "{reason}");
+    assert!(reason.contains("may never answer"), "{reason}");
 }
 
 fn find_roots(workshop: &Workshop, mounts: Arc<Mounts>) -> DefaultRoots {
@@ -228,4 +233,23 @@ fn a_local_disk_in_the_home_is_still_a_usual_folder() {
     let roots = find_roots(&workshop, create_mount_table(&disks));
     assert_eq!(roots.folders, disks);
     assert!(roots.mounts_left_out.is_empty());
+}
+
+#[test]
+fn a_disk_below_an_automount_is_near() {
+    let workshop = Workshop::new();
+    let disk = workshop.path_in_home("misc/disk");
+    fs::create_dir_all(disk.join("code")).unwrap();
+    let automount = Mount {
+        is_automount: true,
+        ..Mount::on_a_server(workshop.path_in_home("misc"))
+    };
+    let mounts = vec![Mount::on_a_local_disk("/"), automount];
+    let with_disk = [mounts.clone(), vec![Mount::on_a_local_disk(&disk)]].concat();
+    let is_reached = |mounts: Vec<Mount>| {
+        let mounts = Mounts::from_entries(mounts).unwrap();
+        !leads_to_a_remote_mount(&disk.join("code"), &workshop.path(""), &mounts)
+    };
+    assert!(is_reached(with_disk));
+    assert!(!is_reached(mounts));
 }

@@ -1,3 +1,4 @@
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -37,12 +38,23 @@ impl Drop for WatchedPlace {
 
 pub fn note_question(path: &Path) {
     let mut watched = lock_watched();
-    let concerned = watched
-        .iter_mut()
-        .filter(|watch| path.starts_with(&watch.place));
-    for watch in concerned {
-        watch.questions.push(path.to_path_buf());
+    if watched.is_empty() {
+        return;
     }
+    let behind_links = find_place_behind_links(path);
+    for watch in watched.iter_mut() {
+        if path.starts_with(&watch.place) || behind_links.starts_with(&watch.place) {
+            watch.questions.push(path.to_path_buf());
+        }
+    }
+}
+
+fn find_place_behind_links(path: &Path) -> PathBuf {
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+        return path.to_path_buf();
+    };
+    let parent = fs::canonicalize(parent).unwrap_or_else(|_| parent.to_path_buf());
+    parent.join(name)
 }
 
 fn lock_watched() -> MutexGuard<'static, Vec<Watch>> {

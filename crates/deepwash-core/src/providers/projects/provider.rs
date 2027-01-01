@@ -120,7 +120,7 @@ impl Projects {
 
 fn explain_mount_left_out(mount: &Path) -> String {
     format!(
-        "'{}' is another disk or a mounted folder, so it was not searched. \
+        "'{}' is on, or leads to, another disk or a mounted folder, so it was not searched. \
          Give its path to 'deepwash purge' to search it.",
         escape_text(mount.as_os_str())
     )

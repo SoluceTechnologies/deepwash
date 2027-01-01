@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use tempfile::TempDir;
 
 use super::fixtures::{
@@ -6,6 +8,8 @@ use super::fixtures::{
 };
 use crate::model::CancelToken;
 use crate::platform::questions::WatchedPlace;
+use crate::platform::{Mount, Mounts};
+use crate::scan::Walker;
 
 #[test]
 fn folder_that_is_a_mount_point_is_neither_entered_nor_counted() {
@@ -46,19 +50,26 @@ fn starting_folder_may_be_a_mount_point_but_mounts_below_it_are_left_out() {
 }
 
 #[test]
-fn a_mount_is_never_asked_by_any_walk() {
+fn a_server_is_never_asked_by_any_walk_and_a_disk_never_by_measure() {
     let sandbox = TempDir::new().unwrap();
     let root = sandbox.path();
-    let server = root.join("nested/server");
-    write_file(&server.join("file"), 10_000);
+    let mounted = root.join("nested/mounted");
+    write_file(&mounted.join("file"), 10_000);
     write_file(&root.join("nested/beside/file"), 10_000);
-    let watched = WatchedPlace::start(&server);
-    let walker = start_walker_with_mounts(&[&server]);
+    let watched = WatchedPlace::start(&mounted);
 
-    let measured = walker.measure(root, &CancelToken::new());
-    watched.assert_never_asked();
-    assert_eq!((measured.entries, measured.unreadable_folders), (3, 0));
+    for mount in [Mount::on_a_local_disk, Mount::on_a_server] {
+        let mounts = vec![Mount::on_a_local_disk("/"), mount(mounted.clone())];
+        let mounts = Arc::new(Mounts::from_entries(mounts).unwrap());
+        let walker = Walker::new(Some(4), mounts).unwrap();
+        let measured = walker.measure(root, &CancelToken::new());
+        watched.assert_never_asked();
+        assert_eq!((measured.entries, measured.unreadable_folders), (3, 0));
+    }
 
+    let mounts = vec![Mount::on_a_local_disk("/"), Mount::on_a_server(&mounted)];
+    let mounts = Arc::new(Mounts::from_entries(mounts).unwrap());
+    let walker = Walker::new(Some(4), mounts).unwrap();
     let (discovery, visited) = discover_everything(&walker, &[root.to_path_buf()]);
     watched.assert_never_asked();
     assert_eq!(discovery.unreadable_folders, 0);

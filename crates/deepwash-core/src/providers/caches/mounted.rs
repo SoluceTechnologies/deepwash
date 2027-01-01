@@ -1,11 +1,10 @@
 use std::ffi::OsString;
-use std::io;
 use std::path::{Path, PathBuf};
 
 use super::listing::{Listing, Problem};
-use super::surroundings::{Disk, Surroundings};
+use super::surroundings::Surroundings;
 use super::survey::Survey;
-use crate::platform::{DirEntryMeta, Kind, Mounts};
+use crate::platform::{DirEntryMeta, Mounts};
 use crate::providers::remote_way::find_remote_on_the_way;
 
 impl Survey<'_> {
@@ -39,15 +38,5 @@ impl Survey<'_> {
 }
 
 pub fn find_remote_mount(surroundings: &Surroundings, home: &Path, path: &Path) -> Option<PathBuf> {
-    let disk = surroundings.disk;
-    find_remote_on_the_way(path, home, surroundings.mounts, &|entered| {
-        read_link(disk, entered)
-    })
-}
-
-pub fn read_link(disk: &dyn Disk, path: &Path) -> io::Result<Option<PathBuf>> {
-    match disk.describe(path)?.kind {
-        Kind::Symlink => disk.read_link(path).map(Some),
-        Kind::File | Kind::Dir | Kind::Other => Ok(None),
-    }
+    find_remote_on_the_way(path, home, surroundings.mounts, surroundings.disk)
 }

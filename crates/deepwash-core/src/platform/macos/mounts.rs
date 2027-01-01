@@ -6,6 +6,7 @@ use std::ptr;
 use crate::platform::mounts::Mount;
 
 const SPARE_ENTRIES: usize = 8;
+const AUTOMOUNT: &[u8] = b"autofs";
 const LOCAL_FILESYSTEM_FLAG: u32 = libc::MNT_LOCAL as u32;
 
 pub fn read_mounts() -> io::Result<Vec<Mount>> {
@@ -41,9 +42,11 @@ fn list_filesystems(capacity: usize) -> io::Result<Vec<libc::statfs>> {
 
 pub(super) fn describe_mount(filesystem: &libc::statfs) -> Mount {
     let is_local = filesystem.f_flags & LOCAL_FILESYSTEM_FLAG != 0;
+    let kind = read_text(&filesystem.f_fstypename);
     Mount {
         path: OsString::from_vec(read_text(&filesystem.f_mntonname)).into(),
-        is_known_as_remote: is_remote_filesystem(&read_text(&filesystem.f_fstypename), is_local),
+        is_known_as_remote: is_remote_filesystem(&kind, is_local),
+        is_automount: kind == AUTOMOUNT,
     }
 }
 
@@ -57,7 +60,7 @@ pub fn read_text(field: &[c_char]) -> Vec<u8> {
 
 fn is_remote_filesystem(name: &[u8], is_local: bool) -> bool {
     let runs_in_user_space = name.windows(b"fuse".len()).any(|part| part == b"fuse");
-    !is_local || runs_in_user_space || name == b"autofs"
+    !is_local || runs_in_user_space || name == AUTOMOUNT
 }
 
 #[cfg(test)]

@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use rayon::{Scope, ThreadPool};
 
 use super::folder::Folder;
-use super::listing::{Listed, list_folder};
+use super::listing::{Listed, describe_mount_point, list_folder};
 use super::locking::lock;
 use crate::model::CancelToken;
 use crate::platform::{DirEntryMeta, Kind, Mounts};
@@ -145,7 +145,9 @@ impl<Context: FolderContext> DiscoveryWalk<'_, Context> {
         let mut has_unreadable_entry = false;
         let listing = list_folder(folder, self.mounts, &mut |listed| match listed {
             Listed::Entry(entry) => entries.push(entry),
-            Listed::MountPoint(name) => entries.push(DirEntryMeta::of_a_mount_point(name)),
+            Listed::MountPoint(name) => {
+                entries.push(describe_mount_point(folder, name, self.mounts));
+            }
             Listed::Unreadable(_) => has_unreadable_entry = true,
         });
         let is_whole = listing.is_ok() && !has_unreadable_entry;

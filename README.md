@@ -153,7 +153,7 @@ deepwash purge
 deepwash purge ~/work --older-than 30
 ```
 
-Without a path, `purge` searches the folders of your home that hold projects, such as `Projects`, `Code`, `dev` or `src`. Set `purge_paths` in the [settings](#settings) to choose them yourself.
+Without a path, `purge` searches the folders of your home that hold projects, such as `Projects`, `Code`, `dev` or `src`. Set `purge_paths` in the [settings](#settings) to choose them yourself. One that is on a network, or given by another program such as an encrypted folder, is named and not searched: give its path, or add it to `purge_paths`.
 
 | Ecosystem | Folders |
 |---|---|

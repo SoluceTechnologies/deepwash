@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 use std::ffi::OsStr;
-use std::path::Path;
+use std::fs::File;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::candidate::Candidate;
@@ -8,11 +10,14 @@ use super::git_ignored::{Question, find_ignored};
 use super::git_work_tree::check_index_describes;
 use crate::exec::{ProbeError, Program, REPOSITORY_MARK, probe};
 use crate::model::CancelToken;
-use crate::platform::Mounts;
+use crate::platform::{Mounts, read_path_from_output};
+use crate::providers::remote_way::leads_to_a_remote_mount;
 
 pub const LONGEST_ANSWER: Duration = Duration::from_secs(30);
 pub const SEPARATOR: u8 = b'/';
 pub const END_OF_PATH: u8 = 0;
+const START_OF_A_PLACE: &[u8] = b"gitdir:";
+const LONGEST_LINE: u64 = 8 * 1024;
 const ANY_NAME_OUTSIDE_ASCII: &[u8] = b"?";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,7 +38,7 @@ pub enum GitSilence {
     AnotherFolder,
     #[error("the repository has no index, the list of the files that Git tracks")]
     NoIndex,
-    #[error("its history is in a network folder, which is not asked")]
+    #[error("its history is on a network, or given by another program, so it may never answer")]
     HistoryIsRemote,
     #[error(transparent)]
     Probe(#[from] ProbeError),
@@ -63,8 +68,7 @@ fn ask_repository(
         .map(|candidate| write_for_git(repository, &candidate.path))
         .collect::<Option<Vec<Vec<u8>>>>()
         .ok_or(GitSilence::OutsideRepository)?;
-    let history = repository.join(REPOSITORY_MARK);
-    if mounts.find_remote_around(&history, repository).is_some() {
+    if is_history_remote(repository, mounts) {
         return Err(GitSilence::HistoryIsRemote);
     }
     check_index_describes(repository, cancel)?;
@@ -88,6 +92,21 @@ fn ask_repository(
             },
         })
         .collect())
+}
+
+fn is_history_remote(repository: &Path, mounts: &Mounts) -> bool {
+    let is_remote = |path: &Path| leads_to_a_remote_mount(path, repository, mounts);
+    let history = repository.join(REPOSITORY_MARK);
+    is_remote(&history)
+        || read_place_of_history(&history).is_some_and(|place| is_remote(&repository.join(place)))
+}
+
+fn read_place_of_history(mark: &Path) -> Option<PathBuf> {
+    let mut line = Vec::new();
+    let file = File::open(mark).ok()?;
+    file.take(LONGEST_LINE).read_to_end(&mut line).ok()?;
+    let place = line.strip_prefix(START_OF_A_PLACE)?.trim_ascii();
+    read_path_from_output(place)
 }
 
 fn find_tracked(

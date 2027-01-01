@@ -1,12 +1,10 @@
-use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
 
 use super::folder_listing::list_folder;
 use super::installed_software::{is_installed_software, may_hold_projects};
 use super::project_files::is_project;
 use crate::platform::{DirEntryMeta, Dirs, Kind, Mounts, metadata, resolve_path};
-use crate::providers::remote_way::find_remote_on_the_way;
+use crate::providers::remote_way::leads_to_a_remote_mount;
 use crate::scan::Walker;
 
 const USUAL_NAMES: [&str; 14] = [
@@ -39,7 +37,7 @@ pub fn find_default_roots(dirs: &Dirs, walker: &Walker) -> DefaultRoots {
         mounts_left_out: Vec::new(),
     };
     let mut folders = Vec::new();
-    for entry in search.list_where_projects_may_be(&dirs.home) {
+    for entry in search.choose(&dirs.home, search.list(&dirs.home)) {
         let folder = dirs.home.join(&entry.name);
         let is_root = match entry.meta.kind {
             Kind::Dir => has_usual_name(&entry) || search.holds_a_project(&folder),
@@ -65,8 +63,11 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
-    fn list_where_projects_may_be(&mut self, folder: &Path) -> Vec<DirEntryMeta> {
-        let listing = list_folder(folder, self.mounts).unwrap_or_default();
+    fn list(&self, folder: &Path) -> Vec<DirEntryMeta> {
+        list_folder(folder, self.mounts).unwrap_or_default()
+    }
+
+    fn choose(&mut self, folder: &Path, listing: Vec<DirEntryMeta>) -> Vec<DirEntryMeta> {
         let may_hold_projects = |entry: &DirEntryMeta| {
             !is_installed_software(self.home, folder, &entry.name) && may_hold_projects(&entry.name)
         };
@@ -91,33 +92,22 @@ impl Search<'_> {
     }
 
     fn holds_a_project(&mut self, folder: &Path) -> bool {
-        let is_a_project_folder =
-            |folder: &Path| list_folder(folder, self.mounts).is_ok_and(|found| is_project(&found));
-        if is_a_project_folder(folder) {
+        let listing = self.list(folder);
+        if is_project(&listing) {
             return true;
         }
-        let subfolders = self.list_where_projects_may_be(folder).into_iter();
-        let mut subfolders = subfolders.filter(|entry| entry.meta.kind == Kind::Dir);
-        subfolders.any(|entry| {
-            list_folder(&folder.join(&entry.name), self.mounts)
-                .is_ok_and(|found| is_project(&found))
-        })
+        let chosen = self.choose(folder, listing).into_iter();
+        let mut subfolders = chosen.filter(|entry| entry.meta.kind == Kind::Dir);
+        subfolders.any(|entry| is_project(&self.list(&folder.join(&entry.name))))
     }
 
     fn leads_to_a_folder(&mut self, link: &Path) -> bool {
-        if find_remote_on_the_way(link, self.home, self.mounts, &read_link_on_disk).is_some() {
+        if leads_to_a_remote_mount(link, self.home, self.mounts) {
             self.mounts_left_out.push(link.to_path_buf());
             return false;
         }
         let target = resolve_path(link).and_then(|target| metadata(&target));
         target.is_ok_and(|target| target.kind == Kind::Dir)
-    }
-}
-
-fn read_link_on_disk(path: &Path) -> io::Result<Option<PathBuf>> {
-    match metadata(path)?.kind {
-        Kind::Symlink => fs::read_link(path).map(Some),
-        Kind::File | Kind::Dir | Kind::Other => Ok(None),
     }
 }
 

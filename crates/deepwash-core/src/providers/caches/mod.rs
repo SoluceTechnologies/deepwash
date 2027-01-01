@@ -17,6 +17,7 @@ mod versions;
 
 pub use guard::CacheGuard;
 pub use provider::Caches;
+pub(super) use surroundings::{Disk, RealDisk};
 
 #[cfg(test)]
 #[allow(

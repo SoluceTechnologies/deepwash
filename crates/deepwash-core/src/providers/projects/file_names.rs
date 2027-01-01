@@ -8,17 +8,22 @@ pub enum FileName {
 }
 
 impl FileName {
-    fn describes(&self, entry: &DirEntryMeta) -> bool {
+    pub fn names(&self, entry: &DirEntryMeta) -> bool {
         let name = entry.name.as_encoded_bytes();
         match self {
-            Self::Is(expected) => name == expected.as_bytes() && entry.meta.kind == Kind::File,
-            Self::EndsWith(ending) => {
-                name.ends_with(ending.as_bytes()) && entry.meta.kind == Kind::File
-            }
-            Self::FolderEndsWith(ending) => {
-                name.ends_with(ending.as_bytes()) && entry.meta.kind == Kind::Dir
+            Self::Is(expected) => name == expected.as_bytes(),
+            Self::EndsWith(ending) | Self::FolderEndsWith(ending) => {
+                name.ends_with(ending.as_bytes())
             }
         }
+    }
+
+    fn describes(&self, entry: &DirEntryMeta) -> bool {
+        let kind = match self {
+            Self::Is(_) | Self::EndsWith(_) => Kind::File,
+            Self::FolderEndsWith(_) => Kind::Dir,
+        };
+        entry.meta.kind == kind && self.names(entry)
     }
 }
 

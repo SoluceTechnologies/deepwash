@@ -48,7 +48,7 @@ pub enum Remark {
         folder: PathBuf,
     },
     #[error(
-        "'{}' is a network folder, so no cache was looked for there",
+        "no cache was looked for in '{}': it is on a network, or given by another program, so it may never answer",
         escape_text(.0.as_os_str())
     )]
     RemoteMount(PathBuf),

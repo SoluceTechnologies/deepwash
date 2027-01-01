@@ -20,7 +20,7 @@
 | `deepwash docker -f`, `--full` | `deepwash docker --all --apply` | Asks for the name of the engine. In a script, add `--confirm NAME`. It empties one engine, volumes included |
 | `deepwash docker -i`, `--images` | `deepwash docker --select ID --apply` | Name each image. `deepwash docker --no-tui` prints the identifiers. What is selected by default goes too: to keep something, give it to `--exclude` |
 | `deepwash docker -v`, `--volumes` | `deepwash docker --select ID --apply` | Name each volume. The same holds: what is selected by default goes too. A volume is never selected for you, except with `--all` |
-| `deepwash clean` | `deepwash purge .` | 1.x searched the current folder. `purge` without a path searches the project folders of your home |
+| `deepwash clean` | `deepwash purge .` | 1.x searched the current folder. `purge` without a path searches the project folders of your home. One that is on a network, or given by another program, is only named: give its path, or add it to `purge_paths` |
 | `deepwash clean PATH`, `deepwash c PATH` | `deepwash purge PATH` | |
 | `deepwash clean PATH -e`, `--execute` | `deepwash purge PATH --apply` | Only selected items go. See below |
 | `deepwash clean PATH -n NAME`, `--name NAME` | `deepwash purge PATH --name NAME` | In a repository, only when Git ignores the folder. Without one it is listed, not selected, and marked `may be unique` |

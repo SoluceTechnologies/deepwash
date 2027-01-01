@@ -77,7 +77,9 @@ impl Survey<'_> {
             Problem::Missing => "it disappeared".to_string(),
             Problem::OnARemoteMount(mount) => {
                 let mount = escape_text(mount.as_os_str());
-                format!("it is in the network folder '{mount}'")
+                format!(
+                    "it is in '{mount}', which is on a network, or given by another program, so it may never answer"
+                )
             }
             Problem::NeedsPermission => "macOS hides it".to_string(),
         };

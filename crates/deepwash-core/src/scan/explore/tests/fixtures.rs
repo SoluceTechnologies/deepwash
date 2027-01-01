@@ -26,10 +26,12 @@ pub fn start_walker_beside(mount_points: &[(&Path, bool)]) -> Walker {
 }
 
 pub fn mount_beside(mount_points: &[(&Path, bool)]) -> Mounts {
-    let mounted = mount_points.iter().map(|(path, is_remote)| Mount {
-        path: path.to_path_buf(),
-        is_known_as_remote: *is_remote,
-    });
+    let mounted = mount_points
+        .iter()
+        .map(|(path, is_remote)| match is_remote {
+            true => Mount::on_a_server(path),
+            false => Mount::on_a_local_disk(path),
+        });
     let mounts = [Mount::on_a_local_disk("/")].into_iter().chain(mounted);
     Mounts::from_entries(mounts.collect()).unwrap()
 }

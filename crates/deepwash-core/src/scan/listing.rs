@@ -41,6 +41,17 @@ pub fn list_at_once(
     })
 }
 
+pub fn describe_mount_point(folder: &Folder, name: OsString, mounts: &Mounts) -> DirEntryMeta {
+    let place = folder.path.join(&name);
+    if !mounts.is_known_as_remote(&place)
+        && let Ok(meta) = metadata(&place)
+        && meta.kind == Kind::File
+    {
+        return DirEntryMeta { name, meta };
+    }
+    DirEntryMeta::of_a_mount_point(name)
+}
+
 fn list_names_first(
     folder: &Folder,
     mounts: &Mounts,

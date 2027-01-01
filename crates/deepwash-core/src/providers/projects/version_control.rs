@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::exec::REPOSITORY_MARK;
-use crate::platform::{DirEntryMeta, Mounts, metadata};
+use crate::platform::{DirEntryMeta, Kind, Mounts, metadata};
+use crate::providers::remote_way::leads_to_a_remote_mount;
 
 const GIT: &str = "Git";
 const JUJUTSU: &str = ".jj";
@@ -63,12 +64,12 @@ pub fn is_repository(listing: &[DirEntryMeta]) -> bool {
 
 pub fn find_working_copy(folder: &Path, listing: &[DirEntryMeta]) -> Option<WorkingCopy> {
     let holds = |mark: &str| listing.iter().any(|entry| entry.name == mark);
-    let is_mounted = |mark: &str| {
-        let mut entries = listing.iter();
-        entries.any(|entry| entry.name == mark && !entry.meta.was_asked())
+    let may_be_elsewhere = |mark: &str| {
+        let mut entries = listing.iter().filter(|entry| entry.name == mark);
+        entries.any(|entry| entry.meta.kind == Kind::Symlink || !entry.meta.was_asked())
     };
     find_mark(folder, holds, |mark, file| {
-        is_mounted(mark) || exists(&folder.join(mark).join(file))
+        may_be_elsewhere(mark) || exists(&folder.join(mark).join(file))
     })
 }
 
@@ -77,7 +78,8 @@ pub fn find_working_copy_above(start: &Path, mounts: &Mounts) -> Option<WorkingC
     for folder in start.ancestors() {
         let holds = |mark: &str| is_there(&folder.join(mark));
         let found = find_mark(folder, holds, |mark, file| {
-            is_there(&folder.join(mark).join(file))
+            let file = folder.join(mark).join(file);
+            leads_to_a_remote_mount(&file, start, mounts) || is_there(&file)
         });
         if found.is_some() || holds(REPOSITORY_MARK) {
             return found;

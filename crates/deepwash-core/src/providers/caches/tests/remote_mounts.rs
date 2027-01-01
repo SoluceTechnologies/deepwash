@@ -63,7 +63,7 @@ fn the_guard_refuses_a_cache_that_is_on_a_server_now() {
     let server = workshop.path(".cache");
     workshop.mounts = create_mount_table_with_servers(std::slice::from_ref(&server));
     let watched = WatchedPlace::start(&server);
-    workshop.refuse(&item, "network folder");
+    workshop.refuse(&item, "may never answer");
     watched.assert_never_asked();
 }
 
@@ -85,7 +85,7 @@ fn a_link_to_the_version_in_use_on_a_server_keeps_every_version() {
     assert!(!plan.items.is_empty());
     for item in &plan.items {
         let reason = super::fixtures::explain_skip(item);
-        assert!(reason.contains("network folder"), "{reason}");
+        assert!(reason.contains("may never answer"), "{reason}");
     }
 }
 

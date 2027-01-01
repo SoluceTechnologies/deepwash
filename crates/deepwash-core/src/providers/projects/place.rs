@@ -8,7 +8,7 @@ use super::file_names::holds_any;
 use super::folder_listing::list_folder;
 use super::open_cache::OpenCache;
 use super::open_project::OpenProject;
-use super::project_files::{PYTHON_LOCKS, is_project};
+use super::project_files::{PYTHON_LOCKS, find_unread_project_file, is_project};
 use super::version_control::{
     WorkingCopy, find_repository, find_working_copy, find_working_copy_above, is_repository,
 };
@@ -29,6 +29,7 @@ pub struct Place {
     pub open_project: Option<Arc<OpenProject>>,
     pub workspace: Option<Arc<Workspace>>,
     pub working_copy: Option<WorkingCopy>,
+    pub unread_project_file: Option<Arc<Path>>,
     pub destination: Destination,
     pub is_only_checked: bool,
     mounts: Arc<Mounts>,
@@ -54,6 +55,7 @@ impl Place {
             open_project: repository.as_deref().map(OpenRepository::share_project),
             workspace: None,
             working_copy: find_working_copy_above(root, &mounts),
+            unread_project_file: None,
             destination: Destination {
                 repository,
                 cache: None,
@@ -90,6 +92,7 @@ impl Place {
             place.project = None;
             place.workspace = None;
             place.working_copy = None;
+            place.unread_project_file = None;
         }
         if place.project.is_none() && is_project(listing) {
             place.project = Some(folder.into());
@@ -97,6 +100,10 @@ impl Place {
         let may_have_output = is_project(listing) || holds_any(listing, PYTHON_LOCKS);
         if place.open_project.is_none() && may_have_output {
             place.open_project = Some(OpenProject::start(folder));
+        }
+        if let Some(file) = find_unread_project_file(listing) {
+            place.unread_project_file = Some(folder.join(&file.name).into());
+            place.note_unread_part();
         }
         place.working_copy = find_working_copy(folder, listing).or(place.working_copy);
         place.workspace = Workspace::find_at(folder, listing, &self.mounts).or(place.workspace);

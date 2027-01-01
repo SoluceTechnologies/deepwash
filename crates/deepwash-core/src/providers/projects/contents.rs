@@ -6,11 +6,11 @@ use std::time::SystemTime;
 
 use super::candidate::Candidate;
 use super::first_name::FirstName;
-use super::install_records::is_near;
+use super::install_records::list_near_records;
 use super::unnamed_packages::UnnamedPackages;
 use super::version_control::name_system_with_history;
 use crate::model::CancelToken;
-use crate::platform::{Kind, Mounts, metadata};
+use crate::platform::{Kind, Mounts};
 use crate::scan::{Measured, Sight, Walker};
 
 const PACKAGE_STORES: [&str; 3] = [".pnpm", ".store", ".bun"];
@@ -90,14 +90,11 @@ fn find_installation_time(candidate: &Candidate, mounts: &Mounts) -> Option<Syst
         Some(workspace) => workspace.folder.join(candidate.path.file_name()?),
         None => candidate.path.clone(),
     };
-    let records = candidate.rule.install_records.iter();
-    records
-        .map(|name| folder.join(name))
-        .filter(|record| is_near(record, &folder, mounts))
-        .filter_map(|record| metadata(&record).ok())
-        .filter(|record| record.kind == Kind::File)
-        .map(|record| record.modified)
-        .max()
+    let records = list_near_records(&folder, candidate.rule.install_records, mounts);
+    let files = records
+        .into_iter()
+        .filter(|(_, record)| record.kind == Kind::File);
+    files.map(|(_, record)| record.modified).max()
 }
 
 fn is_installed_content(packages: &Path, file: &Path) -> bool {

@@ -5,12 +5,13 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use super::listing::{Listing, Problem};
-use super::mounted::{find_remote_mount, read_link};
+use super::mounted::find_remote_mount;
 use super::moved_folders::{FolderVariables, is_at_or_below, read_folder_variables};
 use super::spots::Starts;
 use super::surroundings::Surroundings;
 use crate::model::CancelToken;
 use crate::platform::{DirEntryMeta, Dirs, Meta, RunningPrograms, normalize_for_comparison};
+use crate::providers::remote_way::read_link;
 use crate::rules::Rule;
 use crate::safety::{System, resolve_existing_part, walk_through_links};
 use crate::scan::Listed;

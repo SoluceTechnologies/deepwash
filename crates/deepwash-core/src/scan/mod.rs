@@ -19,7 +19,7 @@ pub use explore::{
     ListedEntries, OpenedFolder, Tree,
 };
 pub(crate) use folder::Folder;
-pub(crate) use listing::{Listed, list_folder};
+pub(crate) use listing::{Listed, describe_mount_point, list_folder};
 pub use measure::Measured;
 pub(crate) use measure::Sight;
 pub use walker::Walker;

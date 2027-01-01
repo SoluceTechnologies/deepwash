@@ -38,9 +38,14 @@ fn a_listed_mount_keeps_the_folder_around_it_and_is_never_asked() {
     assert!(workshop.target("app").join("disk/precious").exists());
 }
 
+#[cfg(unix)]
 #[test]
 fn an_excluded_mount_that_left_the_plan_keeps_the_folder_around_it() {
-    let mut workshop = Workshop::with_projects(&["app"]);
+    let mut workshop = Workshop::new();
+    let target = workshop.home.create_folder("projects/app/target");
+    let link = workshop.home.path("projects/alias");
+    std::os::unix::fs::symlink(target.parent().unwrap(), &link).unwrap();
+    workshop.add_folder("app", &link.join("target"));
     let watched = add_disk(&mut workshop, "projects/app/target/disk");
     let mut selection = Selection::default();
     let excluded = ["disk".to_string()];
@@ -51,6 +56,7 @@ fn an_excluded_mount_that_left_the_plan_keeps_the_folder_around_it() {
     selection.select_all(&workshop.plan);
     let applied = workshop.apply_selection(&selection, None, |_| {});
     watched.assert_never_asked();
-    assert_eq!(applied.report.removed, 0);
-    assert!(workshop.target("app").join("disk/precious").exists());
+    let reason = applied.explain_skip("app");
+    assert!(reason.contains("'disk', which is excluded"), "{reason}");
+    assert!(target.join("disk/precious").exists());
 }

@@ -5,7 +5,8 @@ use std::path::Path;
 
 use super::npm_record::read_npm_packages;
 use super::pnpm_record::{add_hoisted_packages, read_pnpm_packages};
-use crate::platform::{Kind, Mounts, metadata};
+use crate::platform::{Kind, Meta, Mounts, metadata};
+use crate::providers::remote_way::leads_to_a_remote_mount;
 
 const NPM_RECORD: &str = ".package-lock.json";
 const PNPM_STATE: &str = ".modules.yaml";
@@ -31,14 +32,12 @@ pub struct InstallRecord {
 
 impl InstallRecord {
     pub fn read_all(packages: &Path, mounts: &Mounts) -> Vec<Self> {
-        let present = NODE_RECORDS.iter().filter(|file| {
-            let record = packages.join(file);
-            is_near(&record, packages, mounts) && metadata(&record).is_ok()
-        });
+        let records = Records { packages, mounts };
+        let present = list_near_records(packages, NODE_RECORDS, mounts).into_iter();
         present
-            .map(|file| Self {
+            .map(|(file, _)| Self {
                 file,
-                packages_by_folder: read_named_packages(packages, file, mounts).unwrap_or_default(),
+                packages_by_folder: records.read_named_packages(file).unwrap_or_default(),
             })
             .collect()
     }
@@ -61,31 +60,56 @@ impl InstallRecord {
     }
 }
 
-fn read_named_packages(packages: &Path, file: &str, mounts: &Mounts) -> Option<NamedPackages> {
-    match file {
-        NPM_RECORD => read_npm_packages(&read_text(&packages.join(NPM_RECORD))?),
-        PNPM_STATE if is_near(&packages.join(PNPM_RECORD), packages, mounts) => {
-            let mut named = read_pnpm_packages(&read_text(&packages.join(PNPM_RECORD))?)?;
-            add_hoisted_packages(&mut named, &read_text(&packages.join(PNPM_STATE))?);
-            Some(named)
+struct Records<'a> {
+    packages: &'a Path,
+    mounts: &'a Mounts,
+}
+
+impl Records<'_> {
+    fn read_named_packages(&self, file: &str) -> Option<NamedPackages> {
+        match file {
+            NPM_RECORD => read_npm_packages(&self.read_text(NPM_RECORD)?),
+            PNPM_STATE => {
+                let mut named = read_pnpm_packages(&self.read_text(PNPM_RECORD)?)?;
+                add_hoisted_packages(&mut named, &self.read_text(PNPM_STATE)?);
+                Some(named)
+            }
+            _ => None,
         }
-        _ => None,
+    }
+
+    fn read_text(&self, file: &str) -> Option<String> {
+        let record = self.packages.join(file);
+        if leads_to_a_remote_mount(&record, find_folder_around(self.packages), self.mounts) {
+            return None;
+        }
+        let mut text = String::new();
+        let file = File::open(record).ok()?;
+        let length = file
+            .take(LARGEST_RECORD + 1)
+            .read_to_string(&mut text)
+            .ok()?;
+        (length as u64 <= LARGEST_RECORD).then_some(text)
     }
 }
 
-pub fn is_near(record: &Path, packages: &Path, mounts: &Mounts) -> bool {
-    let beside = packages.parent().unwrap_or(packages);
-    mounts.find_remote_around(record, beside).is_none()
+pub fn list_near_records(
+    packages: &Path,
+    files: &'static [&'static str],
+    mounts: &Mounts,
+) -> Vec<(&'static str, Meta)> {
+    let around = find_folder_around(packages);
+    if leads_to_a_remote_mount(packages, around, mounts) {
+        return Vec::new();
+    }
+    let places = files.iter().map(|file| (*file, packages.join(file)));
+    let near = places.filter(|(_, place)| mounts.find_remote_around(place, around).is_none());
+    near.filter_map(|(file, place)| Some((file, metadata(&place).ok()?)))
+        .collect()
 }
 
-fn read_text(record: &Path) -> Option<String> {
-    let mut text = String::new();
-    let file = File::open(record).ok()?;
-    let length = file
-        .take(LARGEST_RECORD + 1)
-        .read_to_string(&mut text)
-        .ok()?;
-    (length as u64 <= LARGEST_RECORD).then_some(text)
+fn find_folder_around(packages: &Path) -> &Path {
+    packages.parent().unwrap_or(packages)
 }
 
 pub struct PackagePlace<'a> {

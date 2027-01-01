@@ -147,10 +147,7 @@ pub fn create_mount_table(mount_points: &[PathBuf]) -> Arc<Mounts> {
 
 pub fn create_mount_table_with_servers(servers: &[PathBuf]) -> Arc<Mounts> {
     let root = PathBuf::from(if cfg!(windows) { r"C:\" } else { "/" });
-    let servers = servers.iter().map(|path| Mount {
-        path: path.clone(),
-        is_known_as_remote: true,
-    });
+    let servers = servers.iter().map(Mount::on_a_server);
     let mounts = [Mount::on_a_local_disk(root)].into_iter().chain(servers);
     Arc::new(Mounts::from_entries(mounts.collect()).unwrap())
 }
