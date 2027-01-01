@@ -29,8 +29,7 @@ futures-util = { version = "0.3", default-features = false }
 time = { version = "0.3", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = "1"
-toml_edit = "0.25"
+toml_edit = { version = "0.25", features = ["serde"] }
 sysinfo = { version = "0.38", default-features = false }
 rustix = "1"
 libc = "0.2"

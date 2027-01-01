@@ -1,0 +1,35 @@
+[[rule]]
+id = "npm-cache"
+name = "npm cache"
+family = "dev"
+risk = "safe"
+source = "https://docs.npmjs.com/cli/v11/commands/npm-cache"
+skip_if_running = ["npm"]
+paths.linux = ["~/.npm/_cacache"]
+paths.macos = ["~/.npm/_cacache"]
+paths.windows = ["%LOCALAPPDATA%/npm-cache/_cacache"]
+moved_by = { variable = "npm_config_cache", replaces = { linux = "~/.npm", macos = "~/.npm", windows = "%LOCALAPPDATA%/npm-cache" } }
+
+[[rule]]
+id = "pnpm-cache"
+name = "pnpm cache"
+family = "dev"
+risk = "safe"
+source = "https://pnpm.io/settings/other"
+skip_if_running = ["pnpm"]
+paths.linux = ["~/.cache/pnpm"]
+paths.macos = ["~/Library/Caches/pnpm"]
+paths.windows = ["%LOCALAPPDATA%/pnpm-cache"]
+
+[[rule]]
+id = "playwright-browsers"
+name = "Playwright browsers"
+family = "dev"
+risk = "costly"
+caution = "These browsers run the tests of your projects. To get them back, 'npx playwright install' downloads several hundred megabytes"
+source = "https://playwright.dev/docs/browsers"
+paths.linux = ["~/.cache/ms-playwright"]
+paths.macos = ["~/Library/Caches/ms-playwright"]
+paths.windows = ["%LOCALAPPDATA%/ms-playwright"]
+moved_by = { variable = "PLAYWRIGHT_BROWSERS_PATH", replaces = { linux = "~/.cache/ms-playwright", macos = "~/Library/Caches/ms-playwright", windows = "%LOCALAPPDATA%/ms-playwright" } }
+proof = [".links"]

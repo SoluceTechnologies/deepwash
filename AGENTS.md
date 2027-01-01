@@ -11,6 +11,7 @@ Goals, in order: never remove something the user did not agree to, find more rec
 | Path | Role |
 |---|---|
 | `crates/deepwash-core` | Scanning, plan, safety checks, removal, journal. Never prints, reads arguments or touches the terminal |
+| `crates/deepwash-core/rules` | Cleanup rules: TOML files that say which folders a program fills and may lose. They are data, embedded in the program |
 | `crates/deepwash` | Command line, text and JSON output, terminal interface |
 | `crates/deepwash-bench` | Unpublished. Generates test data and measures speed |
 | `crates/deepwash-fake-engine` | Unpublished. A container engine with made-up answers, for the tests of the two crates |
@@ -189,6 +190,25 @@ What shapes the code, and why, by subject.
 | The footer names the details first when they are not below the list, and after filter and sort when they are | In a low window nothing else shows the reason of an item |
 | The review writes in full what a row cuts: every name of an image, the path of a folder, the facts of a container | What goes is what was read |
 
+### Cleanup rules
+
+| Decision | Reason |
+|---|---|
+| A rule is data, in a TOML file below `crates/deepwash-core/rules`. `rules/files.rs` embeds each file, and a test compares it with the folder. Nothing else is embedded in the shipped sources | A cache is added without new code, and no file on the computer of the user can add or change a rule |
+| `RuleBook::load` reads all files once, and one wrong rule refuses the whole book. The message is for the person who writes the rule: the file, the rule by its `id` or its position, what is wrong and what to write | A rule that is left out without a word would look like a cache that is not there. A test loads the embedded files, so a wrong rule never leaves the machine of its author |
+| The loader checks the form of a rule, never the disk. The gate and the guard decide at the removal | A rule can only propose |
+| Everything that could widen what goes, or that would have no effect, is refused: an unknown key, a name in `keep`, `proof` or `skip_if_running` that holds a separator or `*`, a variable that replaces no path | A misspelled `keep` or `skip_if_running` would protect nothing |
+| A path starts with `~/`, and on Windows also with `%LOCALAPPDATA%/` or `%APPDATA%/`, and is written with `/`. The two folders that have such a variable are not written with `~/` | One folder has one spelling, and Windows can move these two |
+| `*` stands for one whole name and never comes first. Below `~/`, a path has two components at least | `~/*` and `~/.cache` belong to everybody |
+| A folder that programs share (the list is in `rules/path_reach.rs`) is never taken whole: no path may be one, hold one, or go below one with `*` only. Letter case does not count, and the lists of the three systems apply on each of them | `~/.cache/*` would take the folder of every program, and `~/.local/*` would take `~/.local/share` |
+| `keep` and `versions` need paths that all end with `/*`. Each match is an item of its own | What stays is never inside what goes |
+| `versions = {}` or `versions = { current = { linux = "~/.local/bin/tool" } }`: `current` is the link that leads to the version in use, for each system | The place of this link differs between systems |
+| `moved_by` names a variable and the beginning of the path that it replaces. When no name is left after that beginning, only `*` or nothing, the rule needs `proof`: names that only this tool writes, all needed in the folder | `UV_CACHE_DIR=~/Projects` must not offer the projects. A name that is left, such as `_cacache`, already limits what is found |
+| `elevated = true` is for places outside the homes. Its paths start with `/` and name two folders before any `*`, or start with `%SystemRoot%/`. It takes no other start, and no `moved_by` | Administrator rights and a variable of the user must never meet |
+| A rule that is not `safe` needs a `caution` | It is the reason shown beside an item that is not ticked |
+| `source` is the `https://` page of the documentation, or `observed: PROGRAM VERSION, SYSTEM, DATE`. Write only what you opened or saw | A guessed folder is worse than a missing one |
+| `owner` is refused, and every rule needs a path, until the table of owner commands exists | A rule will name a row of that table, never a program |
+
 ### Build and dependencies
 
 | Decision | Reason |
@@ -347,6 +367,13 @@ Scripts depend on these, so changing one is a breaking change:
 3. Choose the risk level, and explain every skipped item.
 4. Add a guard that checks the same conditions again at removal time.
 5. Connect it to the command line, then to the terminal interface.
+
+## Adding a cleanup rule
+
+1. Find the page of the documentation that names the folder, or watch the program in a temporary folder.
+2. Write the rule below `crates/deepwash-core/rules`, without a comment. Add a new file to `rules/files.rs`.
+3. Choose the risk level. What a lock file or a checksum gives back in the same version is `safe`.
+4. Run `cargo test -p deepwash-core rules`.
 
 ## Commits and branches
 
