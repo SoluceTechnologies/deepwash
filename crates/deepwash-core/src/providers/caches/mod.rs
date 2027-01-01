@@ -3,6 +3,7 @@ mod guard;
 mod item;
 mod listing;
 mod locate;
+mod mounted;
 mod moved_folders;
 mod objection;
 mod offer;

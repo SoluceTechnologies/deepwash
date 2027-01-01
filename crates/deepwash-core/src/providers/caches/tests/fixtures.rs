@@ -8,7 +8,7 @@ use tempfile::TempDir;
 
 use super::made_up_disk::MadeUpDisk;
 use crate::model::{CancelToken, Filters, Item, Plan, PlanRecorder, ProviderError, State};
-use crate::platform::{Dirs, MadeUpProgram, RunningPrograms, resolve_path};
+use crate::platform::{Dirs, MadeUpProgram, Mounts, RunningPrograms, resolve_path};
 use crate::providers::caches::surroundings::Surroundings;
 use crate::providers::{CacheGuard, Caches};
 use crate::rules::RuleBook;
@@ -49,6 +49,7 @@ pub struct Workshop {
     pub disk: MadeUpDisk,
     pub rules: &'static RuleBook,
     pub filters: Filters,
+    pub mounts: Arc<Mounts>,
 }
 
 impl Workshop {
@@ -76,6 +77,7 @@ impl Workshop {
             disk: MadeUpDisk::default(),
             rules,
             filters: Filters::default(),
+            mounts: create_mount_table(&[]),
         }
     }
 
@@ -105,15 +107,15 @@ impl Workshop {
         }
     }
 
-    pub fn walker() -> Arc<Walker> {
-        Arc::new(Walker::new(Some(4), create_mount_table(&[])).unwrap())
+    pub fn walker(&self) -> Arc<Walker> {
+        Arc::new(Walker::new(Some(4), Arc::clone(&self.mounts)).unwrap())
     }
 
     pub fn caches(&self) -> Caches {
         Caches {
             rules: self.rules,
             dirs: self.dirs(),
-            walker: Self::walker(),
+            walker: self.walker(),
         }
     }
 
@@ -122,7 +124,7 @@ impl Workshop {
             rules: self.rules,
             dirs: self.dirs(),
             filters: self.filters,
-            walker: Self::walker(),
+            walker: self.walker(),
             cancel: CancelToken::new(),
         }
     }
@@ -141,6 +143,7 @@ impl Workshop {
             system: self.system,
             variables: &find_variable,
             disk: &self.disk,
+            mounts: &self.mounts,
             read_programs: &read_programs,
         })
     }

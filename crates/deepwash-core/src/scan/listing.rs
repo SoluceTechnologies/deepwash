@@ -2,21 +2,21 @@ use std::ffi::OsString;
 use std::fs;
 use std::io;
 
+use super::folder::Folder;
 use crate::platform::{DirEntryMeta, Kind, Mounts, metadata, read_dir_meta};
-use crate::scan::folder::Folder;
 
 const LISTING_ASKS_EACH_ENTRY: bool = cfg!(unix);
 
 pub enum Listed {
     Entry(DirEntryMeta),
     MountPoint(OsString),
-    Unreadable,
+    Unreadable(io::Error),
 }
 
 pub fn list_folder(
     folder: &Folder,
     mounts: &Mounts,
-    each: &mut dyn FnMut(Listed),
+    each: &mut impl FnMut(Listed),
 ) -> io::Result<()> {
     if LISTING_ASKS_EACH_ENTRY && folder.has_mount_below() {
         list_names_first(folder, mounts, each)
@@ -28,7 +28,7 @@ pub fn list_folder(
 pub fn list_at_once(
     folder: &Folder,
     mounts: &Mounts,
-    each: &mut dyn FnMut(Listed),
+    each: &mut impl FnMut(Listed),
 ) -> io::Result<()> {
     read_dir_meta(&folder.path, &mut |entry| {
         each(match entry {
@@ -36,7 +36,7 @@ pub fn list_at_once(
                 Listed::MountPoint(entry.name)
             }
             Ok(entry) => Listed::Entry(entry),
-            Err(_) => Listed::Unreadable,
+            Err(error) => Listed::Unreadable(error),
         });
     })
 }
@@ -44,24 +44,26 @@ pub fn list_at_once(
 fn list_names_first(
     folder: &Folder,
     mounts: &Mounts,
-    each: &mut dyn FnMut(Listed),
+    each: &mut impl FnMut(Listed),
 ) -> io::Result<()> {
     if metadata(&folder.path)?.kind != Kind::Dir {
         return Err(io::ErrorKind::NotADirectory.into());
     }
     for entry in fs::read_dir(&folder.path)? {
-        let Ok(entry) = entry else {
-            each(Listed::Unreadable);
-            continue;
+        let name = match entry {
+            Ok(entry) => entry.file_name(),
+            Err(error) => {
+                each(Listed::Unreadable(error));
+                continue;
+            }
         };
-        let name = entry.file_name();
         if folder.is_mount_point(&name, mounts) {
             each(Listed::MountPoint(name));
             continue;
         }
         each(match metadata(&folder.path.join(&name)) {
             Ok(meta) => Listed::Entry(DirEntryMeta { name, meta }),
-            Err(_) => Listed::Unreadable,
+            Err(error) => Listed::Unreadable(error),
         });
     }
     Ok(())

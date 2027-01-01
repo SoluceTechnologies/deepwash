@@ -51,6 +51,13 @@ pub fn read_dir_meta(
         return list_folder_in_steps(folder, each);
     }
     let folder = remove_trailing_separator(folder);
+    #[cfg(test)]
+    let each: &mut dyn FnMut(io::Result<DirEntryMeta>) = &mut |entry| {
+        if let Ok(entry) = &entry {
+            crate::platform::questions::note_question(&folder.join(&entry.name));
+        }
+        each(entry);
+    };
     let opened_folder = open_folder(&folder)?;
     if !has_trusted_bulk_listing(fstatfs(&opened_folder)) {
         return list_one_by_one(opened_folder, each);

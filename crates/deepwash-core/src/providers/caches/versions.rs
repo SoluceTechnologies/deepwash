@@ -6,6 +6,7 @@ use super::places::{Located, Stays};
 use super::survey::Survey;
 use crate::platform::{Kind, normalize_for_comparison};
 use crate::rules::{Rule, Versions};
+use crate::sanitize::escape_text;
 
 const LEADING_LETTER: char = 'v';
 
@@ -74,6 +75,10 @@ impl Survey<'_> {
         let refuse = |problem| match problem {
             Problem::Unreadable(reason) => reason,
             Problem::Missing => "it disappeared".to_string(),
+            Problem::OnARemoteMount(mount) => {
+                let mount = escape_text(mount.as_os_str());
+                format!("it is in the network folder '{mount}'")
+            }
             Problem::NeedsPermission => "macOS hides it".to_string(),
         };
         if found.map_err(refuse)? != Kind::Symlink {

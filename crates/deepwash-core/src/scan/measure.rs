@@ -7,9 +7,10 @@ use rayon::{Scope, ThreadPool};
 
 use super::folder::Folder;
 use super::link_count::LinkCountReader;
+use super::listing::{Listed, list_folder};
 use super::totals::{FolderTotals, SharedTotals};
 use crate::model::{CancelToken, Size};
-use crate::platform::{DirEntryMeta, Kind, Meta, Mounts, metadata, read_dir_meta};
+use crate::platform::{DirEntryMeta, Kind, Meta, Mounts, metadata};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Measured {
@@ -101,19 +102,19 @@ impl<Look: Fn(&Path, Sight) + Sync> MeasureWalk<'_, Look> {
     ) {
         let link_counts = LinkCountReader::for_folder(&folder.path);
         let mut has_unreadable_entry = false;
-        let listing = read_dir_meta(&folder.path, &mut |entry| {
-            let entry = match entry {
-                Ok(entry) => entry,
-                Err(error) => {
+        let listing = list_folder(folder, self.mounts, &mut |listed| {
+            let entry = match listed {
+                Listed::Entry(entry) => entry,
+                Listed::MountPoint(name) => {
+                    (self.look)(&folder.path, Sight::MountPoint(&name));
+                    return;
+                }
+                Listed::Unreadable(error) => {
                     has_unreadable_entry = true;
                     (self.look)(&folder.path, Sight::Unreadable(error));
                     return;
                 }
             };
-            if folder.is_mount_point(&entry.name, self.mounts) {
-                (self.look)(&folder.path, Sight::MountPoint(&entry.name));
-                return;
-            }
             (self.look)(&folder.path, Sight::Entry(&entry));
             totals.count_entry(&entry.meta, link_counts.find(&entry));
             if entry.meta.kind == Kind::Dir {

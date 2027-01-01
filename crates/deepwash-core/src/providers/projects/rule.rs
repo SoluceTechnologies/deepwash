@@ -43,7 +43,8 @@ pub struct Surroundings<'a> {
 
 impl Surroundings<'_> {
     pub fn find_rule(&self, entry: &DirEntryMeta, extra_names: &[String]) -> Option<&'static Rule> {
-        if entry.meta.kind != Kind::Dir || entry.name == REPOSITORY_MARK {
+        let may_be_a_folder = entry.meta.kind == Kind::Dir || !entry.meta.was_asked();
+        if !may_be_a_folder || entry.name == REPOSITORY_MARK {
             return None;
         }
         let is_named = |name: &str| entry.name == name;
@@ -59,8 +60,11 @@ impl Surroundings<'_> {
         match rule.marker {
             Marker::AnyBeside(names) => holds_any(self.listing, names),
             Marker::AllBeside(names) => holds_each(self.listing, names),
-            Marker::FileInside(name) => metadata(&self.folder.join(&entry.name).join(name))
-                .is_ok_and(|found| found.kind == Kind::File),
+            Marker::FileInside(name) => {
+                let file = self.folder.join(&entry.name).join(name);
+                entry.meta.was_asked()
+                    && metadata(&file).is_ok_and(|found| found.kind == Kind::File)
+            }
             Marker::ProjectBeside => is_project(self.listing),
             Marker::ProjectAround => self.is_in_project,
             Marker::CacheTagInside => false,

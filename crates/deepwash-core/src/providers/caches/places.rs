@@ -42,6 +42,11 @@ pub enum Remark {
         folder: PathBuf,
     },
     #[error(
+        "'{}' is a network folder, so no cache was looked for there",
+        escape_text(.0.as_os_str())
+    )]
+    RemoteMount(PathBuf),
+    #[error(
         "'{}' is a link, so it is not offered: removing a link frees nothing",
         escape_text(.0.as_os_str())
     )]
@@ -73,6 +78,7 @@ impl Places {
         match problem {
             Problem::Missing => {}
             Problem::NeedsPermission => self.hidden.push(path.to_path_buf()),
+            Problem::OnARemoteMount(mount) => self.remarks.push(Remark::RemoteMount(mount)),
             Problem::Unreadable(reason) => self.unreadable.push((path.to_path_buf(), reason)),
         }
     }

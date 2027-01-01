@@ -6,10 +6,11 @@ use std::time::SystemTime;
 
 use super::candidate::Candidate;
 use super::first_name::FirstName;
+use super::install_records::is_near;
 use super::unnamed_packages::UnnamedPackages;
 use super::version_control::name_system_with_history;
 use crate::model::CancelToken;
-use crate::platform::{Kind, metadata};
+use crate::platform::{Kind, Mounts, metadata};
 use crate::scan::{Measured, Sight, Walker};
 
 const PACKAGE_STORES: [&str; 3] = [".pnpm", ".store", ".bun"];
@@ -32,7 +33,7 @@ pub enum Installation {
 }
 
 pub fn read_contents(candidate: &Candidate, walker: &Walker, cancel: &CancelToken) -> Contents {
-    let installed_at = find_installation_time(candidate);
+    let installed_at = find_installation_time(candidate, walker.mounts());
     let repository_inside = OnceLock::new();
     let not_made_by_its_tools = FirstName::default();
     let changed_since_installation = AtomicBool::new(false);
@@ -84,14 +85,16 @@ fn is_made_by_its_tools(candidate: &Candidate, name: &OsStr) -> bool {
     known.is_empty() || is_kept_by_tools(name) || known.iter().any(|known| name == *known)
 }
 
-fn find_installation_time(candidate: &Candidate) -> Option<SystemTime> {
+fn find_installation_time(candidate: &Candidate, mounts: &Mounts) -> Option<SystemTime> {
     let folder = match &candidate.workspace {
         Some(workspace) => workspace.folder.join(candidate.path.file_name()?),
         None => candidate.path.clone(),
     };
     let records = candidate.rule.install_records.iter();
     records
-        .filter_map(|name| metadata(&folder.join(name)).ok())
+        .map(|name| folder.join(name))
+        .filter(|record| is_near(record, &folder, mounts))
+        .filter_map(|record| metadata(&record).ok())
         .filter(|record| record.kind == Kind::File)
         .map(|record| record.modified)
         .max()

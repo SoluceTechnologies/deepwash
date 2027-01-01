@@ -91,6 +91,37 @@ fn last_mount_wins_when_several_share_a_folder() {
 }
 
 #[test]
+fn a_remote_mount_is_found_around_a_path_unless_the_start_is_in_it() {
+    let remote = |path: &str| Mount {
+        path: path.into(),
+        is_known_as_remote: true,
+    };
+    let disk = Mount::on_a_local_disk("/home/me/disk");
+    let mounts = vec![
+        Mount::on_a_local_disk("/"),
+        remote("/home/me/server"),
+        disk,
+        remote("/net"),
+    ];
+    let mounts = Mounts::from_entries(mounts).unwrap();
+    let home = Path::new("/home/me");
+    let find = |path: &str, start: &Path| {
+        let found = mounts.find_remote_around(Path::new(path), start);
+        found.map(Path::to_path_buf)
+    };
+    let server = Some("/home/me/server".into());
+    assert_eq!(find("/home/me/server", home), server);
+    assert_eq!(find("/home/me/server/deep/file", home), server);
+    for near in ["/home/me", "/home/me/disk/file", "/home/me/servers", "/var"] {
+        assert_eq!(find(near, home), None, "{near}");
+    }
+    assert_eq!(find("/net/me/file", Path::new("/net/me")), None);
+    assert!(mounts.hold_a_remote_one_beyond(home));
+    let only_around = Mounts::from_entries(vec![remote("/net")]).unwrap();
+    assert!(!only_around.hold_a_remote_one_beyond(Path::new("/net/me")));
+}
+
+#[test]
 fn empty_table_is_refused() {
     assert!(Mounts::from_entries(Vec::new()).is_err());
 }

@@ -10,6 +10,7 @@ mod made_up_disk;
 mod moved;
 mod permission;
 mod programs;
+mod remote_mounts;
 mod removal;
 mod scanning;
 mod strange_variables;

@@ -15,6 +15,7 @@ fn generated_tree_finds_all_artifacts_and_no_trap() {
     let mounts = Arc::new(Mounts::load().unwrap());
     let projects = Projects {
         roots: vec![tree.root().to_path_buf()],
+        mounts_left_out: Vec::new(),
         extra_names: Vec::new(),
         config: Config::default(),
         home: tree.root().to_path_buf(),

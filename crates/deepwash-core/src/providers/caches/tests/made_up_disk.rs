@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use crate::model::CancelToken;
-use crate::platform::Meta;
+use crate::platform::{Meta, Mounts};
 use crate::providers::caches::surroundings::{Disk, EachEntry, RealDisk};
 
 const REFUSED_BY_MACOS: i32 = 1;
@@ -44,10 +44,10 @@ impl Disk for MadeUpDisk {
         RealDisk.describe(path)
     }
 
-    fn list(&self, folder: &Path, each: EachEntry) -> io::Result<()> {
+    fn list(&self, folder: &Path, mounts: &Mounts, each: EachEntry) -> io::Result<()> {
         self.look_at(folder)?;
         self.listed.lock().unwrap().push(folder.to_path_buf());
-        RealDisk.list(folder, each)
+        RealDisk.list(folder, mounts, each)
     }
 
     fn resolve(&self, path: &Path) -> io::Result<PathBuf> {

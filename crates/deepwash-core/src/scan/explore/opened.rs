@@ -4,12 +4,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::entry::FolderEntry;
-use super::listing::{Listed, list_folder};
 use super::node::{FolderFacts, FolderId, FolderState};
 use super::tree::Tree;
 use crate::model::Size;
 use crate::platform::{DirEntryMeta, Kind, Meta, Mounts, metadata};
 use crate::scan::folder::Folder;
+use crate::scan::listing::{Listed, list_folder};
 
 const PARTLY_LISTED: &str = "a part of it cannot be read";
 const ON_ANOTHER_DISK: &str = "another disk was mounted over it after the folders were read";
@@ -118,7 +118,7 @@ impl ListedEntries {
                 let is_remote = mounts.is_known_as_remote(&folder.path.join(&name));
                 self.mount_points.push(MountPoint { name, is_remote });
             }
-            Listed::Unreadable => self.problem = Some(PARTLY_LISTED.into()),
+            Listed::Unreadable(_) => self.problem = Some(PARTLY_LISTED.into()),
         })
     }
 

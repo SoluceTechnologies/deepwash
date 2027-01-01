@@ -44,7 +44,8 @@ impl Candidate {
             project_end: place.open_project.as_deref().map(OpenProject::watch_end),
         };
         if !rule.lock_files.is_empty() {
-            let workspace = place.workspace.as_ref();
+            let was_asked = candidate.meta.was_asked();
+            let workspace = place.workspace.as_ref().filter(|_| was_asked);
             candidate.workspace = workspace
                 .filter(|workspace| workspace.covers(&candidate))
                 .cloned();

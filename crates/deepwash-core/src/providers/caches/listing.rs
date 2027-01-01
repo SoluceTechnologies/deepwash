@@ -1,4 +1,5 @@
 use std::io;
+use std::path::PathBuf;
 
 use crate::platform::DirEntryMeta;
 
@@ -6,6 +7,7 @@ use crate::platform::DirEntryMeta;
 pub enum Problem {
     Missing,
     NeedsPermission,
+    OnARemoteMount(PathBuf),
     Unreadable(String),
 }
 
@@ -13,6 +15,7 @@ pub enum Problem {
 pub struct Listing {
     pub entries: Vec<DirEntryMeta>,
     pub unreadable_entry: Option<String>,
+    pub remote_mounts: Vec<PathBuf>,
 }
 
 impl Listing {

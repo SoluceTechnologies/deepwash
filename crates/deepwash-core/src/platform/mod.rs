@@ -17,6 +17,8 @@ mod mounted_volumes;
 mod mounts;
 mod network_counter;
 mod paths;
+#[cfg(test)]
+pub(crate) mod questions;
 mod raw_path;
 mod running_programs;
 #[cfg(any(unix, test))]

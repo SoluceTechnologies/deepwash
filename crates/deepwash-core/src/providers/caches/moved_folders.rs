@@ -2,7 +2,9 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use crate::platform::{VariableLookup, normalize_for_comparison};
-use crate::safety::{System, resolve_existing_part};
+use crate::safety::System;
+
+pub type PathResolver<'a> = &'a dyn Fn(&Path) -> PathBuf;
 
 const ON_LINUX: [(&str, &str); 4] = [
     ("XDG_CACHE_HOME", ".cache"),
@@ -50,6 +52,7 @@ pub fn read_folder_variables(
     system: System,
     home: &Path,
     variables: VariableLookup,
+    resolve: PathResolver,
 ) -> FolderVariables {
     let table: &[(&str, &str)] = match system {
         System::Linux => &ON_LINUX,
@@ -59,10 +62,10 @@ pub fn read_folder_variables(
     let given = table.iter().map(|(variable, usual)| Given {
         variable,
         usual,
-        usual_place: resolve_existing_part(&home.join(usual)),
+        usual_place: resolve(&home.join(usual)),
         moved_to: variables(variable)
             .filter(|value| !value.is_empty())
-            .map(read_place),
+            .map(|value| read_place(value, resolve)),
     });
     let given: Vec<Given> = given.collect();
     let moved = given.iter().filter_map(|own| {
@@ -98,10 +101,10 @@ fn list_shared_folders(given: &[Given]) -> Vec<SharedFolder> {
     shared
 }
 
-fn read_place(value: OsString) -> PathBuf {
+fn read_place(value: OsString, resolve: PathResolver) -> PathBuf {
     let folder = PathBuf::from(value);
     if folder.is_absolute() {
-        resolve_existing_part(&folder)
+        resolve(&folder)
     } else {
         folder
     }

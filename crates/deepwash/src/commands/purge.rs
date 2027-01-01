@@ -4,7 +4,7 @@ use std::sync::Arc;
 use deepwash_core::config::Config;
 use deepwash_core::model::{CancelToken, Filters};
 use deepwash_core::platform::{Mounts, is_elevated_by_sudo, is_root_user};
-use deepwash_core::providers::{ProjectGuard, Projects, default_roots};
+use deepwash_core::providers::{DefaultRoots, ProjectGuard, Projects, find_default_roots};
 use deepwash_core::safety::Guard;
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::scan::Walker;
@@ -52,10 +52,11 @@ pub fn open_project_search(
     let mut session = Session::open()?;
     let warning = warn_about_administrator(is_root_user());
     session.warnings.extend(warning.map(str::to_string));
-    let roots = choose_roots(arguments, &mut session)?;
     let walker = start_walker(session.loaded.config.threads)?;
+    let roots = choose_roots(arguments, &mut session, &walker)?;
     let provider = Projects {
-        roots,
+        roots: roots.folders,
+        mounts_left_out: roots.mounts_left_out,
         extra_names: arguments.name.clone(),
         config: session.loaded.config.clone(),
         home: session.dirs.home.clone(),
@@ -95,10 +96,18 @@ impl MakeGuard for ProjectGuard {
     }
 }
 
-fn choose_roots(arguments: &PurgeArgs, session: &mut Session) -> Result<Vec<PathBuf>, Failure> {
+fn choose_roots(
+    arguments: &PurgeArgs,
+    session: &mut Session,
+    walker: &Walker,
+) -> Result<DefaultRoots, Failure> {
+    let named = |folders: Vec<PathBuf>| DefaultRoots {
+        folders,
+        ..DefaultRoots::default()
+    };
     if let Some(path) = &arguments.path {
         if path.is_dir() {
-            return Ok(vec![path.clone()]);
+            return Ok(named(vec![path.clone()]));
         }
         let path = clean_text(path.as_os_str());
         return Err(Failure::usage(format!(
@@ -107,10 +116,10 @@ fn choose_roots(arguments: &PurgeArgs, session: &mut Session) -> Result<Vec<Path
     }
     let configured = &session.loaded.config.purge_paths;
     if !configured.is_empty() {
-        return Ok(configured.clone());
+        return Ok(named(configured.clone()));
     }
-    let roots = default_roots(&session.dirs);
-    if roots.is_empty() {
+    let roots = find_default_roots(&session.dirs, walker);
+    if roots.folders.is_empty() {
         session.warnings.push(
             "no project folder was found in your home folder. Give one, such as 'deepwash purge PATH'".into(),
         );

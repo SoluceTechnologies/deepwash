@@ -6,8 +6,9 @@ use std::time::Duration;
 use super::candidate::Candidate;
 use super::git_ignored::{Question, find_ignored};
 use super::git_work_tree::check_index_describes;
-use crate::exec::{ProbeError, Program, probe};
+use crate::exec::{ProbeError, Program, REPOSITORY_MARK, probe};
 use crate::model::CancelToken;
+use crate::platform::Mounts;
 
 pub const LONGEST_ANSWER: Duration = Duration::from_secs(30);
 pub const SEPARATOR: u8 = b'/';
@@ -32,6 +33,8 @@ pub enum GitSilence {
     AnotherFolder,
     #[error("the repository has no index, the list of the files that Git tracks")]
     NoIndex,
+    #[error("its history is in a network folder, which is not asked")]
+    HistoryIsRemote,
     #[error(transparent)]
     Probe(#[from] ProbeError),
 }
@@ -39,18 +42,20 @@ pub enum GitSilence {
 pub fn ask_git(
     repository: Option<&Path>,
     candidates: &[Candidate],
+    mounts: &Mounts,
     cancel: &CancelToken,
 ) -> Vec<GitAnswer> {
     let Some(repository) = repository else {
         return vec![GitAnswer::NoRepository; candidates.len()];
     };
-    ask_repository(repository, candidates, cancel)
+    ask_repository(repository, candidates, mounts, cancel)
         .unwrap_or_else(|silence| vec![GitAnswer::Unknown(silence.to_string()); candidates.len()])
 }
 
 fn ask_repository(
     repository: &Path,
     candidates: &[Candidate],
+    mounts: &Mounts,
     cancel: &CancelToken,
 ) -> Result<Vec<GitAnswer>, GitSilence> {
     let paths = candidates
@@ -58,6 +63,10 @@ fn ask_repository(
         .map(|candidate| write_for_git(repository, &candidate.path))
         .collect::<Option<Vec<Vec<u8>>>>()
         .ok_or(GitSilence::OutsideRepository)?;
+    let history = repository.join(REPOSITORY_MARK);
+    if mounts.find_remote_around(&history, repository).is_some() {
+        return Err(GitSilence::HistoryIsRemote);
+    }
     check_index_describes(repository, cancel)?;
     let tracked = find_tracked(repository, &paths, cancel)?;
     let questions: Vec<Option<Question>> = candidates
@@ -65,7 +74,7 @@ fn ask_repository(
         .zip(&paths)
         .zip(&tracked)
         .map(|((candidate, path), is_tracked)| {
-            (!is_tracked).then(|| Question::about(&candidate.path, path))
+            (!is_tracked).then(|| Question::about(&candidate.path, path, mounts))
         })
         .collect();
     let ignored = find_ignored(repository, &questions, cancel);

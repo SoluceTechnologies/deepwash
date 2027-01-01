@@ -3,8 +3,10 @@ use std::path::PathBuf;
 
 use super::fixtures::{Workshop, write_aged_file};
 use crate::platform::Dirs;
-use crate::providers::projects::default_roots;
+use crate::providers::projects::find_default_roots;
+use crate::safety::tests::fixtures::create_mount_table;
 use crate::safety::tests::fixtures::link_to_folder;
+use crate::scan::Walker;
 
 fn write_project(workshop: &Workshop) {
     workshop.write("group/app/Cargo.toml");
@@ -83,7 +85,10 @@ fn default_roots_are_the_usual_folders_and_those_that_hold_a_project() {
         "single",
         "www",
     ];
-    assert_eq!(default_roots(&dirs), expected.map(|name| home.join(name)));
+    let walker = Walker::new(Some(1), create_mount_table(&[])).unwrap();
+    let roots = find_default_roots(&dirs, &walker);
+    assert!(roots.mounts_left_out.is_empty());
+    assert_eq!(roots.folders, expected.map(|name| home.join(name)));
 }
 
 #[test]
@@ -95,7 +100,9 @@ fn a_missing_home_has_no_default_roots() {
         state: missing.clone(),
         cache: missing,
     };
-    assert!(default_roots(&dirs).is_empty());
+    let walker = Walker::new(Some(1), create_mount_table(&[])).unwrap();
+    let roots = find_default_roots(&dirs, &walker);
+    assert!(roots.folders.is_empty());
 }
 
 #[test]

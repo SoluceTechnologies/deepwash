@@ -11,12 +11,6 @@ use crate::model::FileIdentity;
 use crate::platform::normalize_for_comparison;
 use crate::rules::Rule;
 
-const NEVER_LOOKED_AT: FileIdentity = FileIdentity {
-    volume: 0,
-    file: 0,
-    created: None,
-};
-
 #[derive(Debug)]
 pub struct Reached<'rules> {
     pub rule: &'rules Rule,
@@ -187,7 +181,7 @@ impl<'rules> Reached<'rules> {
             rule,
             root: path.parent().unwrap_or(&path).to_path_buf(),
             path,
-            identity: NEVER_LOOKED_AT,
+            identity: FileIdentity::NEVER_ASKED,
             moved_outside_by: None,
             stays: None,
             is_named_by_its_own_path: false,

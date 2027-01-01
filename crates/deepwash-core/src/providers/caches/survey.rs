@@ -5,21 +5,23 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use super::listing::{Listing, Problem};
+use super::mounted::{find_remote_mount, read_link};
 use super::moved_folders::{FolderVariables, is_at_or_below, read_folder_variables};
 use super::spots::Starts;
 use super::surroundings::Surroundings;
 use crate::model::CancelToken;
-use crate::platform::{DirEntryMeta, Dirs, Kind, Meta, RunningPrograms, normalize_for_comparison};
+use crate::platform::{DirEntryMeta, Dirs, Meta, RunningPrograms, normalize_for_comparison};
 use crate::rules::Rule;
 use crate::safety::{System, resolve_existing_part, walk_through_links};
+use crate::scan::Listed;
 
 const NOT_PERMITTED: i32 = 1;
 const FILE_BEHIND_FULL_DISK_ACCESS: &str = "Library/Application Support/com.apple.TCC/TCC.db";
 const FOLDERS_OF_OTHER_APPLICATIONS: [&str; 2] = ["Library/Containers", "Library/Group Containers"];
 
 pub struct Survey<'a> {
-    surroundings: &'a Surroundings<'a>,
-    home: PathBuf,
+    pub(super) surroundings: &'a Surroundings<'a>,
+    pub(super) home: PathBuf,
     own_folders: Vec<PathBuf>,
     folder_variables: FolderVariables,
     cancel: &'a CancelToken,
@@ -33,19 +35,20 @@ impl<'a> Survey<'a> {
     pub fn new(dirs: &Dirs, surroundings: &'a Surroundings<'a>, cancel: &'a CancelToken) -> Self {
         let own_folders = [&dirs.config, &dirs.state, &dirs.cache].into_iter();
         let home = resolve_existing_part(&dirs.home);
+        let resolve = |path: &Path| match find_remote_mount(surroundings, &home, path) {
+            Some(_) => path.to_path_buf(),
+            None => resolve_existing_part(path),
+        };
+        let folder_variables =
+            read_folder_variables(surroundings.system, &home, surroundings.variables, &resolve);
+        let own_folders = own_folders.map(|folder| normalize_for_comparison(&resolve(folder)));
         Self {
             surroundings,
-            folder_variables: read_folder_variables(
-                surroundings.system,
-                &home,
-                surroundings.variables,
-            ),
+            folder_variables,
+            own_folders: own_folders.collect(),
             home,
             cancel,
             wanted: None,
-            own_folders: own_folders
-                .map(|folder| normalize_for_comparison(&resolve_existing_part(folder)))
-                .collect(),
             listings: RefCell::default(),
             programs: OnceCell::new(),
             has_full_disk_access: OnceCell::new(),
@@ -106,18 +109,21 @@ impl<'a> Survey<'a> {
 
     pub fn resolve(&self, path: &Path) -> Result<PathBuf, Problem> {
         self.check_way_through_links(path)?;
+        self.check_is_near(path)?;
         let resolved = self.surroundings.disk.resolve(path);
         resolved.map_err(|error| self.explain(&error))
     }
 
     pub fn describe(&self, path: &Path) -> Result<Meta, Problem> {
         self.check_access(path)?;
+        self.check_holder_is_near(path)?;
         let described = self.surroundings.disk.describe(path);
         described.map_err(|error| self.explain(&error))
     }
 
     pub fn read_link(&self, link: &Path) -> Result<PathBuf, Problem> {
         self.check_access(link)?;
+        self.check_holder_is_near(link)?;
         let target = self.surroundings.disk.read_link(link);
         target.map_err(|error| self.explain(&error))
     }
@@ -151,9 +157,15 @@ impl<'a> Survey<'a> {
 
     fn read_listing(&self, folder: &Path) -> Result<Rc<Listing>, Problem> {
         self.check_access(folder)?;
+        self.check_is_near(folder)?;
         let mut listing = Listing::default();
         let disk = self.surroundings.disk;
-        match disk.list(folder, &mut |entry| listing.add(entry)) {
+        let listed = disk.list(folder, self.mounts(), &mut |listed| match listed {
+            Listed::Entry(entry) => listing.add(Ok(entry)),
+            Listed::MountPoint(name) => self.add_mount_point(&mut listing, folder, name),
+            Listed::Unreadable(error) => listing.add(Err(error)),
+        });
+        match listed {
             Ok(()) => Ok(Rc::new(listing)),
             Err(error) => Err(self.explain(&error)),
         }
@@ -170,10 +182,7 @@ impl<'a> Survey<'a> {
                 problem.set(Some(Problem::NeedsPermission));
                 return Err(io::ErrorKind::PermissionDenied.into());
             }
-            match disk.describe(entered)?.kind {
-                Kind::Symlink => disk.read_link(entered).map(Some),
-                Kind::File | Kind::Dir | Kind::Other => Ok(None),
-            }
+            read_link(disk, entered)
         });
         walk.map_err(|error| problem.take().unwrap_or_else(|| self.explain(&error)))
     }

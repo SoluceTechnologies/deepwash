@@ -27,7 +27,7 @@ pub struct CacheGuard {
 
 impl Guard for CacheGuard {
     fn still_ok(&self, item: &Item) -> Result<(), String> {
-        self.check(item, &Surroundings::of_this_computer())
+        self.check(item, &Surroundings::of_this_computer(self.walker.mounts()))
             .map_err(|objection| objection.to_string())
     }
 }
@@ -122,7 +122,9 @@ fn explain_absence(found: &Found, path: &Path) -> Objection {
 fn explains(remark: &Remark, absent: &Path) -> bool {
     match remark {
         Remark::NoProof { .. } => true,
-        Remark::StrangeVariable { folder, .. } => absent.starts_with(folder),
+        Remark::StrangeVariable { folder, .. } | Remark::RemoteMount(folder) => {
+            absent.starts_with(folder)
+        }
         Remark::Link(path) | Remark::AroundWhatMustStay(path) => absent == path,
     }
 }

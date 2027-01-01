@@ -6,13 +6,13 @@ use rayon::{Scope, ThreadPool};
 
 use super::biggest::{BigFile, BiggestFiles};
 use super::first_names::FirstNames;
-use super::listing::{Listed, list_folder};
 use super::node::{FolderId, FolderState, Note, OwnTotals};
 use super::tree::Tree;
 use crate::model::CancelToken;
 use crate::platform::{DirEntryMeta, Kind, Mounts, metadata};
 use crate::scan::folder::Folder;
 use crate::scan::link_count::LinkCountReader;
+use crate::scan::listing::{Listed, list_folder};
 use crate::scan::locking::lock;
 use crate::scan::totals::may_have_other_names;
 
@@ -92,7 +92,7 @@ impl ExploreWalk<'_> {
         let listing = list_folder(folder, self.mounts, &mut |listed| {
             is_empty = false;
             match listed {
-                Listed::Unreadable => self.tree.note(id, Note::SomethingIsMissing),
+                Listed::Unreadable(_) => self.tree.note(id, Note::SomethingIsMissing),
                 Listed::MountPoint(name) => self.add_mount_point(folder, id, &name),
                 Listed::Entry(entry) if entry.meta.kind == Kind::Dir => {
                     finds.entries += 1;

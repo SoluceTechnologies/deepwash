@@ -14,6 +14,8 @@ use super::times::to_system_time;
 use crate::platform::Meta;
 
 pub fn metadata(path: &Path) -> io::Result<Meta> {
+    #[cfg(test)]
+    crate::platform::questions::note_question(path);
     let file = open_without_following(path, FILE_READ_ATTRIBUTES | READ_CONTROL)
         .or_else(|_| open_without_following(path, FILE_READ_ATTRIBUTES))?;
     Ok(Meta {

@@ -16,6 +16,8 @@ pub const BLOCK_BYTES: u64 = 512;
 static EFFECTIVE_USER: LazyLock<u32> = LazyLock::new(|| geteuid().as_raw());
 
 pub fn metadata(path: &Path) -> io::Result<Meta> {
+    #[cfg(test)]
+    crate::platform::questions::note_question(path);
     describe(&fs::symlink_metadata(remove_trailing_separator(path))?)
 }
 

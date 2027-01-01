@@ -10,10 +10,10 @@ mod program;
 mod run;
 
 pub use error::ProbeError;
+pub(crate) use find::REPOSITORY_MARK;
 pub(super) use find::is_executable;
 #[cfg(unix)]
 pub(crate) use find::is_ssh_trusted;
-pub(crate) use find::{REPOSITORY_MARK, find_repository};
 pub(crate) use own_programs::read_other_programs;
 pub use program::{Program, probe, probe_with_input};
 

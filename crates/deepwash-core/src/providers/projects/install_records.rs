@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::npm_record::read_npm_packages;
 use super::pnpm_record::{add_hoisted_packages, read_pnpm_packages};
-use crate::platform::{Kind, metadata};
+use crate::platform::{Kind, Mounts, metadata};
 
 const NPM_RECORD: &str = ".package-lock.json";
 const PNPM_STATE: &str = ".modules.yaml";
@@ -30,14 +30,15 @@ pub struct InstallRecord {
 }
 
 impl InstallRecord {
-    pub fn read_all(packages: &Path) -> Vec<Self> {
-        let present = NODE_RECORDS
-            .iter()
-            .filter(|file| metadata(&packages.join(file)).is_ok());
+    pub fn read_all(packages: &Path, mounts: &Mounts) -> Vec<Self> {
+        let present = NODE_RECORDS.iter().filter(|file| {
+            let record = packages.join(file);
+            is_near(&record, packages, mounts) && metadata(&record).is_ok()
+        });
         present
             .map(|file| Self {
                 file,
-                packages_by_folder: read_named_packages(packages, file).unwrap_or_default(),
+                packages_by_folder: read_named_packages(packages, file, mounts).unwrap_or_default(),
             })
             .collect()
     }
@@ -60,16 +61,21 @@ impl InstallRecord {
     }
 }
 
-fn read_named_packages(packages: &Path, file: &str) -> Option<NamedPackages> {
+fn read_named_packages(packages: &Path, file: &str, mounts: &Mounts) -> Option<NamedPackages> {
     match file {
         NPM_RECORD => read_npm_packages(&read_text(&packages.join(NPM_RECORD))?),
-        PNPM_STATE => {
+        PNPM_STATE if is_near(&packages.join(PNPM_RECORD), packages, mounts) => {
             let mut named = read_pnpm_packages(&read_text(&packages.join(PNPM_RECORD))?)?;
             add_hoisted_packages(&mut named, &read_text(&packages.join(PNPM_STATE))?);
             Some(named)
         }
         _ => None,
     }
+}
+
+pub fn is_near(record: &Path, packages: &Path, mounts: &Mounts) -> bool {
+    let beside = packages.parent().unwrap_or(packages);
+    mounts.find_remote_around(record, beside).is_none()
 }
 
 fn read_text(record: &Path) -> Option<String> {

@@ -1,10 +1,9 @@
 use std::ffi::OsStr;
-use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::exec::REPOSITORY_MARK;
-use crate::platform::DirEntryMeta;
+use crate::platform::{DirEntryMeta, Mounts, metadata};
 
 const GIT: &str = "Git";
 const JUJUTSU: &str = ".jj";
@@ -64,18 +63,34 @@ pub fn is_repository(listing: &[DirEntryMeta]) -> bool {
 
 pub fn find_working_copy(folder: &Path, listing: &[DirEntryMeta]) -> Option<WorkingCopy> {
     let holds = |mark: &str| listing.iter().any(|entry| entry.name == mark);
-    find_mark(folder, holds)
+    let is_mounted = |mark: &str| {
+        let mut entries = listing.iter();
+        entries.any(|entry| entry.name == mark && !entry.meta.was_asked())
+    };
+    find_mark(folder, holds, |mark, file| {
+        is_mounted(mark) || exists(&folder.join(mark).join(file))
+    })
 }
 
-pub fn find_working_copy_above(folder: &Path) -> Option<WorkingCopy> {
-    for folder in folder.ancestors() {
-        let holds = |mark: &str| exists(&folder.join(mark));
-        let found = find_mark(folder, holds);
+pub fn find_working_copy_above(start: &Path, mounts: &Mounts) -> Option<WorkingCopy> {
+    let is_there = |path: &Path| is_mounted_or_exists(path, start, mounts);
+    for folder in start.ancestors() {
+        let holds = |mark: &str| is_there(&folder.join(mark));
+        let found = find_mark(folder, holds, |mark, file| {
+            is_there(&folder.join(mark).join(file))
+        });
         if found.is_some() || holds(REPOSITORY_MARK) {
             return found;
         }
     }
     None
+}
+
+pub fn find_repository(start: &Path, mounts: &Mounts) -> Option<PathBuf> {
+    let mut folders = start.ancestors();
+    let holds_mark =
+        |folder: &&Path| is_mounted_or_exists(&folder.join(REPOSITORY_MARK), start, mounts);
+    folders.find(holds_mark).map(Path::to_path_buf)
 }
 
 pub fn name_system_with_history(name: &OsStr) -> Option<&'static str> {
@@ -86,10 +101,14 @@ pub fn name_system_with_history(name: &OsStr) -> Option<&'static str> {
     marks.find(|mark| name == mark.name).map(|mark| mark.system)
 }
 
-fn find_mark(folder: &Path, holds: impl Fn(&str) -> bool) -> Option<WorkingCopy> {
+fn find_mark(
+    folder: &Path,
+    holds: impl Fn(&str) -> bool,
+    holds_inside: impl Fn(&str, &str) -> bool,
+) -> Option<WorkingCopy> {
     let is_proven = |mark: &Mark| {
         let mut files = mark.files_that_prove_it.iter();
-        files.len() == 0 || files.any(|file| exists(&folder.join(mark.name).join(file)))
+        files.len() == 0 || files.any(|file| holds_inside(mark.name, file))
     };
     let is_used_beside_git = |mark: &Mark| mark.name == JUJUTSU && holds(REPOSITORY_MARK);
     let mut marks = MARKS.iter().filter(|mark| holds(mark.name));
@@ -100,6 +119,10 @@ fn find_mark(folder: &Path, holds: impl Fn(&str) -> bool) -> Option<WorkingCopy>
     })
 }
 
+fn is_mounted_or_exists(path: &Path, start: &Path, mounts: &Mounts) -> bool {
+    mounts.is_mount_point(path) || mounts.find_remote_around(path, start).is_some() || exists(path)
+}
+
 fn exists(path: &Path) -> bool {
-    fs::symlink_metadata(path).is_ok()
+    metadata(path).is_ok()
 }

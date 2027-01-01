@@ -27,6 +27,7 @@ impl Guard for GuardInAMadeUpHome {
             system: self.system,
             variables: &find_variable,
             disk: &MadeUpDisk::default(),
+            mounts: self.guard.walker.mounts(),
             read_programs: &|| Some(RunningPrograms::make_up(&[], &[])),
         };
         let answer = self.guard.check(item, &surroundings);

@@ -4,6 +4,7 @@ use std::time::UNIX_EPOCH;
 
 use super::fixtures::{GateOptions, TemporaryHome};
 use crate::model::{FileIdentity, InUse, Size, Target};
+use crate::platform::questions::WatchedPlace;
 use crate::platform::{DirEntryMeta, Kind, Meta, metadata};
 use crate::safety::contents::Inspection;
 use crate::safety::{Cleared, Gate, Refusal};
@@ -79,6 +80,26 @@ fn a_mount_that_the_first_check_did_not_see_refuses_the_item() {
         matches!(&refusal, Refusal::MountInside { mount, .. } if mount.ends_with("target/disk")),
         "{refusal}"
     );
+}
+
+#[test]
+fn a_mount_inside_refuses_the_item_and_is_never_asked() {
+    let home = TemporaryHome::new();
+    let file = home.create_file("projects/app/target/deep/server/file");
+    let server = file.parent().unwrap().to_path_buf();
+    let folder = home.path("projects/app/target");
+    let cleared = home.open_gate().check(&home.describe(&folder)).unwrap();
+    let later_gate = home.build_gate(GateOptions {
+        mounted: vec![server.clone()],
+        ..GateOptions::default()
+    });
+    let watched = WatchedPlace::start(&server);
+    let refusal = inspect(&later_gate, &cleared).unwrap_err();
+    assert!(
+        matches!(&refusal, Refusal::MountInside { mount, .. } if mount.ends_with("deep/server")),
+        "{refusal}"
+    );
+    watched.assert_never_asked();
 }
 
 #[test]

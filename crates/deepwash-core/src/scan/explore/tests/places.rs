@@ -7,9 +7,9 @@ use super::fixtures::{
 };
 use crate::model::Size;
 use crate::platform::{Mount, Mounts};
-use crate::scan::explore::listing::{Listed, list_at_once};
 use crate::scan::explore::tree::{FOLDERS_IN_A_BLOCK, Tree};
 use crate::scan::folder::Folder;
+use crate::scan::listing::{Listed, list_at_once};
 use crate::scan::tests::fixtures::{start_walker, sum_allocated, write_file};
 use crate::scan::{Exploration, FolderState};
 
@@ -85,7 +85,7 @@ fn a_listing_that_asks_nothing_leaves_out_the_mount_only() {
     list_at_once(&folder, &mounts, &mut |listed| match listed {
         Listed::Entry(entry) => entries.push(entry.name),
         Listed::MountPoint(name) => mount_points.push(name),
-        Listed::Unreadable => panic!("everything can be read"),
+        Listed::Unreadable(_) => panic!("everything can be read"),
     })
     .unwrap();
 

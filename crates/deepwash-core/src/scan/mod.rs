@@ -5,6 +5,7 @@ mod explore;
 mod folder;
 mod link_count;
 mod linked_files;
+mod listing;
 pub(crate) mod locking;
 mod measure;
 mod totals;
@@ -17,6 +18,8 @@ pub use explore::{
     BigFile, EntryKind, Exploration, Explored, FolderEntry, FolderFacts, FolderId, FolderState,
     ListedEntries, OpenedFolder, Tree,
 };
+pub(crate) use folder::Folder;
+pub(crate) use listing::{Listed, list_folder};
 pub use measure::Measured;
 pub(crate) use measure::Sight;
 pub use walker::Walker;

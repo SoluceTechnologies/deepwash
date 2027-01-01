@@ -110,6 +110,10 @@ impl Search<'_> {
             let problem = Problem::Unreadable(reason.clone());
             self.places.note_problem(folder, problem);
         }
+        for mount in &listing.remote_mounts {
+            let problem = Problem::OnARemoteMount(mount.clone());
+            self.places.note_problem(mount, problem);
+        }
         for entry in &listing.entries {
             if self.survey.is_cancelled() {
                 return;

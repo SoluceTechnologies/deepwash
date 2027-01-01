@@ -66,6 +66,22 @@ impl Mounts {
             .is_some_and(|mount| mount.is_known_as_remote)
     }
 
+    pub(crate) fn find_remote_around(&self, path: &Path, start: &Path) -> Option<&Path> {
+        let start = normalize_for_comparison(start);
+        let mut mounts_around = path.ancestors().filter_map(|folder| {
+            let folder = normalize_for_comparison(folder);
+            self.by_normalized_path.get(&folder)
+        });
+        let found = mounts_around.find(|mount| is_remote_beyond(mount, &start))?;
+        Some(&found.path)
+    }
+
+    pub(crate) fn hold_a_remote_one_beyond(&self, start: &Path) -> bool {
+        let start = normalize_for_comparison(start);
+        let mut mounts = self.by_normalized_path.values();
+        mounts.any(|mount| is_remote_beyond(mount, &start))
+    }
+
     pub(crate) fn has_mount_below(&self, folder: &Path) -> bool {
         let folder = normalize_for_comparison(folder);
         let below_folder = (Bound::Excluded(folder.as_path()), Bound::Unbounded);
@@ -74,6 +90,11 @@ impl Mounts {
             .next()
             .is_some_and(|(candidate, _)| candidate.starts_with(&folder))
     }
+}
+
+fn is_remote_beyond(mount: &Mount, normalized_start: &Path) -> bool {
+    let holds_the_start = || normalized_start.starts_with(normalize_for_comparison(&mount.path));
+    mount.is_known_as_remote && !holds_the_start()
 }
 
 #[cfg(test)]

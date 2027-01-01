@@ -2,7 +2,6 @@ mod biggest;
 mod entry;
 mod exploration;
 mod first_names;
-mod listing;
 mod node;
 mod opened;
 mod tree;

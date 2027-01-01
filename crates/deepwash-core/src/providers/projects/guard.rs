@@ -48,7 +48,7 @@ impl ProjectGuard {
             return Err(Objection::NoMarker);
         };
         let folder = path.parent().ok_or(Objection::NoMarker)?;
-        let place = Place::reach(folder, root).map_err(explain_unreadable)?;
+        let place = Place::reach(folder, root, self.walker.mounts()).map_err(explain_unreadable)?;
         let candidate = self
             .examine(path, folder, &place)
             .map_err(explain_unreadable)?
@@ -60,7 +60,12 @@ impl ProjectGuard {
             refusal?;
         }
         let repository = place.destination.find_repository();
-        let answers = ask_git(repository, slice::from_ref(&candidate), &self.cancel);
+        let answers = ask_git(
+            repository,
+            slice::from_ref(&candidate),
+            self.walker.mounts(),
+            &self.cancel,
+        );
         self.refuse_when_stopped()?;
         for answer in answers {
             if let GitAnswer::Unknown(reason) = answer {
@@ -90,7 +95,7 @@ impl ProjectGuard {
             name: path.file_name().unwrap_or_default().to_os_string(),
             meta: metadata(path)?,
         };
-        let listing = list_folder(folder)?;
+        let listing = list_folder(folder, self.walker.mounts())?;
         let surroundings = Surroundings {
             folder,
             listing: &listing,
@@ -98,7 +103,9 @@ impl ProjectGuard {
         };
         let rule = match surroundings.find_rule(&entry, &self.extra_names) {
             Some(rule) => rule,
-            None if entry.meta.kind == Kind::Dir && is_tagged_cache(path, &list_folder(path)?) => {
+            None if entry.meta.kind == Kind::Dir
+                && is_tagged_cache(path, &list_folder(path, self.walker.mounts())?) =>
+            {
                 &TAGGED_CACHE
             }
             None => return Ok(None),

@@ -145,6 +145,16 @@ pub fn create_mount_table(mount_points: &[PathBuf]) -> Arc<Mounts> {
     Arc::new(Mounts::from_entries(entries.map(Mount::on_a_local_disk).collect()).unwrap())
 }
 
+pub fn create_mount_table_with_servers(servers: &[PathBuf]) -> Arc<Mounts> {
+    let root = PathBuf::from(if cfg!(windows) { r"C:\" } else { "/" });
+    let servers = servers.iter().map(|path| Mount {
+        path: path.clone(),
+        is_known_as_remote: true,
+    });
+    let mounts = [Mount::on_a_local_disk(root)].into_iter().chain(servers);
+    Arc::new(Mounts::from_entries(mounts.collect()).unwrap())
+}
+
 pub fn read_cleared_path(gate: &Gate, item: &Item) -> PathBuf {
     let cleared = gate.check(item).unwrap_or_else(|refusal| {
         panic!("should be cleared: {refusal}");

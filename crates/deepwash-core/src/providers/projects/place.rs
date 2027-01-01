@@ -10,11 +10,10 @@ use super::open_cache::OpenCache;
 use super::open_project::OpenProject;
 use super::project_files::{PYTHON_LOCKS, is_project};
 use super::version_control::{
-    WorkingCopy, find_working_copy, find_working_copy_above, is_repository,
+    WorkingCopy, find_repository, find_working_copy, find_working_copy_above, is_repository,
 };
 use super::workspace::Workspace;
-use crate::exec::find_repository;
-use crate::platform::DirEntryMeta;
+use crate::platform::{DirEntryMeta, Mounts};
 use crate::scan::FolderContext;
 use crate::scan::locking::lock;
 
@@ -32,6 +31,7 @@ pub struct Place {
     pub working_copy: Option<WorkingCopy>,
     pub destination: Destination,
     pub is_only_checked: bool,
+    mounts: Arc<Mounts>,
 }
 
 #[derive(Clone)]
@@ -46,33 +46,35 @@ impl Place {
         root: &Path,
         repository: Option<Arc<OpenRepository>>,
         batches: Sender<Batch>,
+        mounts: Arc<Mounts>,
     ) -> Self {
         Self {
             root: root.into(),
             project: None,
             open_project: repository.as_deref().map(OpenRepository::share_project),
             workspace: None,
-            working_copy: find_working_copy_above(root),
+            working_copy: find_working_copy_above(root, &mounts),
             destination: Destination {
                 repository,
                 cache: None,
                 batches,
             },
             is_only_checked: false,
+            mounts,
         }
     }
 
-    pub fn reach(folder: &Path, root: &Path) -> io::Result<Self> {
+    pub fn reach(folder: &Path, root: &Path, mounts: &Arc<Mounts>) -> io::Result<Self> {
         let batches = mpsc::channel().0;
-        let repository =
-            find_repository(root).map(|folder| OpenRepository::new(folder, batches.clone()));
-        let mut place = Self::start(root, repository, batches);
+        let repository = find_repository(root, mounts)
+            .map(|folder| OpenRepository::new(folder, batches.clone()));
+        let mut place = Self::start(root, repository, batches, Arc::clone(mounts));
         let mut steps: Vec<&Path> = folder
             .ancestors()
             .take_while(|step| step.starts_with(root))
             .collect();
         while let Some(step) = steps.pop() {
-            place = place.enter(step, &list_folder(step)?);
+            place = place.enter(step, &list_folder(step, mounts)?);
         }
         Ok(place)
     }
@@ -97,7 +99,7 @@ impl Place {
             place.open_project = Some(OpenProject::start(folder));
         }
         place.working_copy = find_working_copy(folder, listing).or(place.working_copy);
-        place.workspace = Workspace::find_at(folder, listing).or(place.workspace);
+        place.workspace = Workspace::find_at(folder, listing, &self.mounts).or(place.workspace);
         place
     }
 }

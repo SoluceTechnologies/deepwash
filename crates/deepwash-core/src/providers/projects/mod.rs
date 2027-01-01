@@ -1,5 +1,6 @@
 mod candidate;
 mod contents;
+mod default_roots;
 mod doubt;
 mod file_names;
 mod first_name;
@@ -29,9 +30,9 @@ mod unnamed_packages;
 mod version_control;
 mod workspace;
 
+pub use default_roots::{DefaultRoots, find_default_roots};
 pub use guard::ProjectGuard;
 pub use provider::Projects;
-pub use roots::default_roots;
 #[cfg(test)]
 pub(crate) use rule_table::RULES;
 

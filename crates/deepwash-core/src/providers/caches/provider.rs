@@ -39,7 +39,11 @@ impl Provider for Caches {
     }
 
     fn scan(&self, cancel: &CancelToken, events: &Sender<ScanEvent>) -> Result<(), ProviderError> {
-        self.scan_in(&Surroundings::of_this_computer(), cancel, events)
+        self.scan_in(
+            &Surroundings::of_this_computer(self.walker.mounts()),
+            cancel,
+            events,
+        )
     }
 }
 
@@ -107,7 +111,7 @@ impl Caches {
 fn tell(remark: &Remark) -> ScanEvent {
     let text = remark.to_string();
     match remark {
-        Remark::StrangeVariable { .. } => ScanEvent::Missed(text),
+        Remark::StrangeVariable { .. } | Remark::RemoteMount(_) => ScanEvent::Missed(text),
         Remark::NoProof { .. } | Remark::Link(_) | Remark::AroundWhatMustStay(_) => {
             ScanEvent::Note(text)
         }

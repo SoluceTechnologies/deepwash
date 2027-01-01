@@ -11,6 +11,7 @@ mod hostile_names;
 mod install_records;
 mod installed_software;
 mod markers;
+mod mounted_places;
 mod node_packages;
 mod not_ignored;
 mod open_projects;
