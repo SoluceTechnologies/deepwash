@@ -209,6 +209,9 @@ What shapes the code, and why, by subject.
 | On Linux a card or a chip that is asleep is not asked | The question would wake it, and empty a battery |
 | On Linux only network cards with hardware count, and elsewhere a list of names leaves out loopback, containers and tunnels | The traffic of a tunnel also goes through the card |
 | On Linux the counters, sensors, graphics and batteries are read from `/proc` and `/sys` by `platform/kernel_files`, which every system compiles for its tests | `sysinfo` reads about ten files for each network, has no fans, and turns what it cannot read into 0 |
+| The health score is a pure function: 100 minus the points of the rules in `metrics/health/rules.rs`, where the README takes its table from. Each part costs points once, for its worst disk or sensor. A rule whose answer is not known costs nothing and is named in `not_checked`, and a rule that cannot apply, such as the one about swap while memory is not short, counts as checked | The number is a convention, so a person must see every reason and every gap |
+| `RecentLoad` keeps the processor totals of the last three samples, and a sample without a total empties it. Call `note` with each snapshot before `judge_health` | One snapshot cannot tell a busy second from a busy computer |
+| Only local disks of 10 GB or more count in the score | A start partition is small and full by design |
 | Windows gives no temperatures here | `sysinfo` asks a service that answers administrators only, without a time limit, and changes the security settings of the whole process |
 
 ### Build and dependencies

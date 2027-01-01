@@ -54,5 +54,6 @@ fn a_percentage_stays_between_0_and_100() {
     assert_eq!(Percent::new(-1.0).map(Percent::value), Some(0.0));
     assert_eq!(Percent::new(f64::NAN), None);
     assert_eq!(Percent::of(1, 0), None);
+    assert_eq!(Percent::of(57, 100).map(Percent::value), Some(57.0));
     assert_eq!(Percent::of(1, 4).map(Percent::value), Some(25.0));
 }

@@ -43,7 +43,7 @@ impl Percent {
     }
 
     pub fn of(part: u64, whole: u64) -> Option<Self> {
-        Self::new(part as f64 / whole as f64 * 100.0)
+        Self::new(part as f64 * 100.0 / whole as f64)
     }
 
     pub fn value(self) -> f64 {
