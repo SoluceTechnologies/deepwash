@@ -56,6 +56,8 @@ const NAMES_THAT_MAY_HOLD_DATA: [&str; 42] = [
     "databases",
     "optimization_guide_model_store",
 ];
+const ENDINGS_BESIDE_A_DATABASE: [&str; 3] = ["-journal", "-wal", "-shm"];
+const REPOSITORY: &str = ".git";
 const IN_EACH_PROFILE: &str = "*/";
 
 pub(super) fn is_in_each_profile(folder: &str) -> bool {
@@ -68,8 +70,12 @@ pub(super) fn is_cache_folder(folder: &str) -> bool {
 }
 
 pub(crate) fn may_hold_data(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    let mut endings = ENDINGS_BESIDE_A_DATABASE.into_iter();
+    let database = endings.find_map(|ending| name.strip_suffix(ending));
+    let name = database.unwrap_or(&name);
     let mut names = NAMES_THAT_MAY_HOLD_DATA.into_iter();
-    names.any(|known| known.eq_ignore_ascii_case(name))
+    name == REPOSITORY || names.any(|known| known.eq_ignore_ascii_case(name))
 }
 
 pub(super) fn find_name_that_may_hold_data(path: &str) -> Option<&'static str> {

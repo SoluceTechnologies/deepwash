@@ -30,6 +30,7 @@ pub use force_permit::ForcePermit;
 pub use forecast::mark_refused_items;
 pub use gate::Gate;
 pub use guard::Guard;
+pub(crate) use link_chain::walk_through_links;
 pub(crate) use location::{explain_read_error, resolve_existing_part};
 pub use refusal::Refusal;
 pub use system::System;

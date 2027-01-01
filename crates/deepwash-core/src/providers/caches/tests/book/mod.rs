@@ -6,6 +6,7 @@ mod protected;
 mod running;
 mod siblings;
 mod speed;
+mod unknown_places;
 
 use crate::providers::caches::tests::fixtures::{read_book, write_rule};
 use crate::rules::RuleBook;

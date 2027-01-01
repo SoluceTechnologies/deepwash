@@ -145,7 +145,7 @@ fn a_variable_that_is_empty_relative_or_leads_nowhere_is_ignored_without_a_note(
         "/".into(),
         missing,
     ] {
-        for variable in ["UV_CACHE_DIR", "npm_config_cache", "XDG_CACHE_HOME"] {
+        for variable in ["UV_CACHE_DIR", "npm_config_cache"] {
             workshop.set_variable(variable, value.clone());
         }
         let plan = workshop.scan();

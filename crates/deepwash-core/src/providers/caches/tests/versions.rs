@@ -136,7 +136,7 @@ fn a_current_that_leads_to_no_version_counts_as_none() {
 #[test]
 fn a_current_that_cannot_be_read_offers_nothing() {
     let mut workshop = Workshop::new(&[("tool", CURRENT)]);
-    plant(&workshop, &["1", "2", "3"]);
+    plant(&workshop, &["1", "2", "3", "stable"]);
     link_current(&workshop, workshop.path(".tool/versions/3"));
     let item = workshop.find_only();
     let assert_closed = |workshop: &Workshop| {

@@ -1,3 +1,6 @@
+use std::collections::BTreeSet;
+use std::iter;
+
 use super::places::{Part, choose_names_for_the_wildcards, fill, list_places, split_below_home};
 use super::{SYSTEMS, load_book, read_wrong_rule, write_for_every_system};
 use crate::rules::RuleBook;
@@ -12,11 +15,12 @@ pub fn find_protected_places(book: &RuleBook) -> Vec<String> {
             for place in list_places(rule, system) {
                 let parts = split_below_home(&place.pattern);
                 let names = choose_names_for_the_wildcards(&parts, system);
-                let samples = names.into_iter().map(|name| fill(&parts, name));
-                let rows = rows
-                    .iter()
-                    .filter_map(|row| take_names_of_a_row(&parts, row));
-                for sample in samples.chain(rows) {
+                let samples = names.into_iter().flat_map(|name| {
+                    let rows = rows.iter();
+                    let rows = rows.filter_map(|row| take_names_of_a_row(&parts, row, name));
+                    rows.chain([fill(&parts, name)]).collect::<Vec<_>>()
+                });
+                for sample in samples.collect::<BTreeSet<_>>() {
                     if let Some(reason) = explain(&sample) {
                         found.push(format!("{system:?} {}: {sample}: {reason}", rule.id));
                     }
@@ -27,14 +31,15 @@ pub fn find_protected_places(book: &RuleBook) -> Vec<String> {
     found
 }
 
-fn take_names_of_a_row(parts: &[Part], row: &str) -> Option<String> {
-    let names: Vec<&str> = row.split('/').collect();
-    let names = names.get(..parts.len())?;
-    let can_be_reached = parts.iter().zip(names).all(|(part, name)| match part {
-        Part::Name(part) => part.eq_ignore_ascii_case(name),
-        Part::Any => true,
+fn take_names_of_a_row(parts: &[Part], row: &str, name_below: &str) -> Option<String> {
+    let names = row.split('/').map(Some).chain(iter::repeat(None));
+    let names = parts.iter().zip(names).map(|pair| match pair {
+        (Part::Name(part), Some(name)) => part.eq_ignore_ascii_case(name).then_some(name),
+        (Part::Name(part), None) => Some(part.as_str()),
+        (Part::Any, name) => Some(name.unwrap_or(name_below)),
     });
-    can_be_reached.then(|| names.join("/"))
+    let names: Option<Vec<&str>> = names.collect();
+    Some(names?.join("/"))
 }
 
 #[test]
@@ -56,6 +61,9 @@ fn a_rule_that_reaches_a_protected_place_is_found() {
         "paths.macos = ['~/Library/Application Support/Google/*']",
         "paths.linux = ['~/.config/google-chrome/*/Service Worker']",
         "paths.linux = ['~/.config/BraveSoftware/*/Default/Cache']",
+        "paths.macos = ['~/Library/Application Support/Google/*/Default/Bookmarks']",
+        "paths.macos = ['~/Library/Application Support/Google/*/*/Bookmarks']",
+        "paths.windows = ['%LOCALAPPDATA%/Google/*/User Data/Default/Bookmarks']",
     ] {
         assert!(!find_protected_places(read_wrong_rule(rule)).is_empty());
     }

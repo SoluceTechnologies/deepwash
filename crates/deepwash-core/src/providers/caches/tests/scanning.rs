@@ -115,6 +115,24 @@ fn cancel_stops_the_scan() {
 }
 
 #[test]
+fn cancel_is_read_between_two_matches() {
+    let mut workshop = Workshop::new(&[("tool", "paths.linux = ['~/.tool/*']")]);
+    for number in 0..100 {
+        workshop.write(&format!(".tool/{number}/entry"));
+    }
+    let item = workshop.find(&workshop.scan(), ".tool/50");
+    let cancel = CancelToken::new();
+    workshop.disk.looked_at.lock().unwrap().clear();
+    workshop.disk.cancels_after = Some((20, cancel.clone()));
+    let (result, plan) = workshop.try_to_scan(&cancel);
+    assert_eq!(result, Err(ProviderError::Cancelled));
+    assert!(plan.items.is_empty());
+    assert!(workshop.disk.looked_at.lock().unwrap().len() < 30);
+    workshop.disk.cancels_after = None;
+    workshop.ask_guard(&item).unwrap();
+}
+
+#[test]
 fn a_folder_is_listed_once_for_all_the_patterns_that_need_it() {
     let workshop = Workshop::new(&[
         (

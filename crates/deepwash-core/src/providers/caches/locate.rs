@@ -1,17 +1,17 @@
-use std::ffi::OsStr;
 use std::path::Path;
 
 use super::listing::Problem;
 use super::places::{Located, Places, Remark};
 use super::spots::{Spot, Step};
 use super::survey::Survey;
-use crate::platform::{DirEntryMeta, Kind, Meta};
+use crate::platform::{Kind, Meta};
 use crate::rules::{Place, Rule, may_hold_data};
 
 struct Search<'a> {
     survey: &'a Survey<'a>,
     rule: &'a Rule,
     root: &'a Path,
+    moved_outside_by: Option<&'static str>,
     places: &'a mut Places,
 }
 
@@ -27,7 +27,10 @@ impl Survey<'_> {
 
     fn locate_place(&self, rule: &Rule, place: &Place, places: &mut Places) {
         let mut seen = Vec::new();
-        for spot in self.list_spots(&place.pattern, place.moved_by.as_ref()) {
+        let starts = self.starts();
+        let strange = starts.list_strange_folders(&place.pattern);
+        places.remarks.extend(strange);
+        for spot in starts.list_spots(&place.pattern, place.moved_by.as_ref()) {
             let root = match self.resolve(&spot.folder) {
                 Ok(root) => root,
                 Err(problem) => {
@@ -35,6 +38,9 @@ impl Survey<'_> {
                     continue;
                 }
             };
+            if !self.may_lead_to_what_is_wanted(&root) {
+                continue;
+            }
             let steps = spot.steps.clone();
             if seen.contains(&(root.clone(), steps.clone())) {
                 continue;
@@ -45,6 +51,7 @@ impl Survey<'_> {
                         survey: self,
                         rule,
                         root: &root,
+                        moved_outside_by: spot.moved_outside_by,
                         places: &mut *places,
                     };
                     search.follow(&root, &steps);
@@ -82,24 +89,39 @@ impl Search<'_> {
         };
         match step {
             Step::Name(name) => self.follow_name(&folder.join(name), next),
-            Step::AnyName => match self.survey.list(folder) {
-                Ok(listing) => {
-                    if let Some(reason) = &listing.unreadable_entry {
-                        let problem = Problem::Unreadable(reason.clone());
-                        self.places.note_problem(folder, problem);
-                    }
-                    for entry in &listing.entries {
-                        if self.is_a_match(entry, next) {
-                            self.accept(&folder.join(&entry.name), &entry.meta, next);
-                        }
-                    }
-                }
-                Err(problem) => self.places.note_problem(folder, problem),
-            },
+            Step::AnyName => self.follow_matches(folder, next),
+        }
+    }
+
+    fn follow_matches(&mut self, folder: &Path, next: &[Step]) {
+        let needs_all = next.is_empty() && self.rule.versions.is_some();
+        let listing = if needs_all {
+            self.survey.list(folder)
+        } else {
+            self.survey.list_matches(folder)
+        };
+        let listing = match listing {
+            Ok(listing) => listing,
+            Err(problem) => return self.places.note_problem(folder, problem),
+        };
+        if let Some(reason) = &listing.unreadable_entry {
+            let problem = Problem::Unreadable(reason.clone());
+            self.places.note_problem(folder, problem);
+        }
+        for entry in &listing.entries {
+            if self.survey.is_cancelled() {
+                return;
+            }
+            if !may_hold_data(&entry.name.to_string_lossy()) {
+                self.accept(&folder.join(&entry.name), &entry.meta, next);
+            }
         }
     }
 
     fn follow_name(&mut self, path: &Path, next: &[Step]) {
+        if !self.survey.may_lead_to_what_is_wanted(path) {
+            return;
+        }
         match self.survey.describe(path) {
             Ok(found) if found.kind == Kind::Symlink => {
                 self.places.remarks.push(Remark::Link(path.to_path_buf()));
@@ -109,14 +131,10 @@ impl Search<'_> {
         }
     }
 
-    fn is_a_match(&self, entry: &DirEntryMeta, next: &[Step]) -> bool {
-        let is_kept = next.is_empty() && self.is_kept(&entry.name);
-        !is_kept && !may_hold_data(&entry.name.to_string_lossy())
-    }
-
-    fn is_kept(&self, name: &OsStr) -> bool {
+    fn is_kept(&self, path: &Path) -> bool {
         let mut kept = self.rule.keep.iter();
-        kept.any(|kept| name.eq_ignore_ascii_case(kept))
+        path.file_name()
+            .is_some_and(|name| kept.any(|kept| name.eq_ignore_ascii_case(kept)))
     }
 
     fn accept(&mut self, path: &Path, found: &Meta, next: &[Step]) {
@@ -133,6 +151,8 @@ impl Search<'_> {
                 self.places.remarks.push(Remark::AroundWhatMustStay(path));
             }
             Ok(path) if path.starts_with(self.root) => self.places.located.push(Located {
+                stays: self.is_kept(&path),
+                moved_outside_by: self.moved_outside_by,
                 path,
                 root: self.root.to_path_buf(),
                 meta: found.clone(),

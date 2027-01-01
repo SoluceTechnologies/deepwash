@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use super::listing::Problem;
@@ -10,10 +10,10 @@ use crate::rules::{Rule, Versions};
 
 const LEADING_LETTER: char = 'v';
 
-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Version(Vec<Number>);
 
-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Number {
     length: usize,
     digits: String,
@@ -23,7 +23,11 @@ impl Version {
     fn read(path: &Path) -> Option<Self> {
         let name = path.file_name()?.to_str()?;
         let numbers = name.strip_prefix(LEADING_LETTER).unwrap_or(name).split('.');
-        numbers.map(Number::read).collect::<Option<_>>().map(Self)
+        let mut numbers: Vec<Number> = numbers.map(Number::read).collect::<Option<_>>()?;
+        while numbers.last().is_some_and(|number| number.length == 0) {
+            numbers.pop();
+        }
+        Some(Self(numbers))
     }
 }
 
@@ -52,7 +56,7 @@ impl Survey<'_> {
         for (_, pattern) in patterns {
             let places = rule.places.iter();
             for place in places.filter(|place| place.system == self.system()) {
-                for spot in self.list_spots(pattern, place.moved_by.as_ref()) {
+                for spot in self.starts().list_spots(pattern, place.moved_by.as_ref()) {
                     targets.extend(self.follow_link(&spot)?);
                 }
             }
@@ -87,28 +91,25 @@ impl Survey<'_> {
         Ok(places)
     }
 
-    pub fn leave_out_versions_that_stay(
-        &self,
-        located: Vec<Located>,
-        places_in_use: &[PathBuf],
-    ) -> Vec<Located> {
-        let mut by_folder: BTreeMap<PathBuf, Vec<(Version, Located)>> = BTreeMap::new();
-        for place in located {
-            let folder = place.path.parent().unwrap_or(&place.path).to_path_buf();
+    pub fn mark_versions_that_stay(&self, located: &mut [Located], places_in_use: &[PathBuf]) {
+        let mut versions: HashMap<PathBuf, Vec<(Version, bool)>> = HashMap::new();
+        for place in located.iter() {
             if let Some(version) = Version::read(&place.path) {
-                by_folder.entry(folder).or_default().push((version, place));
+                let is_in_use = self.is_in_use(&place.path, places_in_use);
+                let beside = versions.entry(find_folder(place)).or_default();
+                beside.push((version, is_in_use));
             }
         }
-        let old = by_folder.into_values().flat_map(|mut versions| {
-            let count = versions.len();
-            versions.retain(|(_, place)| !self.is_in_use(&place.path, places_in_use));
-            let newest_to_keep = if versions.len() < count { 1 } else { 2 };
-            versions.sort_by(|(version, place), (other_version, other)| {
-                (other_version, &other.path).cmp(&(version, &place.path))
-            });
-            versions.into_iter().skip(newest_to_keep)
-        });
-        old.map(|(_, place)| place).collect()
+        let kept: HashMap<PathBuf, BTreeSet<Version>> = versions
+            .into_iter()
+            .map(|(folder, versions)| (folder, choose_numbers_that_stay(versions)))
+            .collect();
+        for place in located {
+            let kept = kept.get(&find_folder(place));
+            let version = Version::read(&place.path);
+            place.stays |=
+                version.is_none_or(|version| kept.is_some_and(|kept| kept.contains(&version)));
+        }
     }
 
     fn is_in_use(&self, version: &Path, places_in_use: &[PathBuf]) -> bool {
@@ -119,6 +120,25 @@ impl Survey<'_> {
             .iter()
             .any(|place| place.starts_with(&version))
     }
+}
+
+fn find_folder(place: &Located) -> PathBuf {
+    let folder = place.path.parent().unwrap_or(&place.path);
+    folder.to_path_buf()
+}
+
+fn choose_numbers_that_stay(versions: Vec<(Version, bool)>) -> BTreeSet<Version> {
+    let (in_use, others): (Vec<_>, Vec<_>) =
+        versions.into_iter().partition(|(_, is_in_use)| *is_in_use);
+    let mut kept: BTreeSet<Version> = in_use.into_iter().map(|(version, _)| version).collect();
+    let newest_to_keep = if kept.is_empty() { 2 } else { 1 };
+    let others: BTreeSet<Version> = others
+        .into_iter()
+        .map(|(version, _)| version)
+        .filter(|version| !kept.contains(version))
+        .collect();
+    kept.extend(others.into_iter().rev().take(newest_to_keep));
+    kept
 }
 
 pub fn is_version(path: &Path) -> bool {

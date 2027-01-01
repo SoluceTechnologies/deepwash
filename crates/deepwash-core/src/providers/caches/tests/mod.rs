@@ -1,5 +1,6 @@
 mod book;
 mod careful;
+mod doubles;
 mod fixtures;
 mod guard;
 mod guard_by_hand;
@@ -8,7 +9,9 @@ mod made_up_disk;
 mod moved;
 mod permission;
 mod programs;
+mod removal;
 mod scanning;
+mod strange_variables;
 mod survey;
 mod unreadable;
 mod versions;

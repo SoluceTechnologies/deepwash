@@ -1,0 +1,62 @@
+use std::ffi::OsString;
+
+use super::fixtures::Workshop;
+use super::made_up_disk::MadeUpDisk;
+use crate::exec::apply_fixtures::{self, Applied};
+use crate::model::{Item, Plan, Selection, Tool};
+use crate::platform::RunningPrograms;
+use crate::providers::CacheGuard;
+use crate::providers::caches::surroundings::Surroundings;
+use crate::rules::RuleBook;
+use crate::safety::{Guard, System};
+
+struct GuardInAMadeUpHome {
+    guard: CacheGuard,
+    system: System,
+    variables: Vec<(&'static str, OsString)>,
+}
+
+impl Guard for GuardInAMadeUpHome {
+    fn still_ok(&self, item: &Item) -> Result<(), String> {
+        let find_variable = |wanted: &str| {
+            let mut variables = self.variables.iter();
+            let found = variables.find(|(name, _)| *name == wanted);
+            found.map(|(_, value)| value.clone())
+        };
+        let surroundings = Surroundings {
+            system: self.system,
+            variables: &find_variable,
+            disk: &MadeUpDisk::default(),
+            read_programs: &|| Some(RunningPrograms::make_up(&[], &[])),
+        };
+        let answer = self.guard.check(item, &surroundings);
+        answer.map_err(|objection| objection.to_string())
+    }
+}
+
+pub struct Removal {
+    pub workshop: Workshop,
+    pub cleaner: apply_fixtures::Workshop,
+}
+
+impl Removal {
+    pub fn prepare(rules: &'static RuleBook, system: System) -> Self {
+        let cleaner = apply_fixtures::Workshop::new();
+        let mut workshop = Workshop::with_book(rules, system);
+        workshop.home.clone_from(&cleaner.home.dirs.home);
+        workshop.shown_home.clone_from(&cleaner.home.dirs.home);
+        Self { workshop, cleaner }
+    }
+
+    pub fn remove(&mut self, choose: impl FnOnce(&Plan) -> Selection) -> Applied {
+        self.cleaner.plan = self.workshop.scan();
+        let guard = GuardInAMadeUpHome {
+            guard: self.workshop.guard(),
+            system: self.workshop.system,
+            variables: self.workshop.variables.clone(),
+        };
+        self.cleaner.guard_tool_with(Tool::Clean, guard);
+        let selection = choose(&self.cleaner.plan);
+        self.cleaner.apply_selection(&selection, None, |_| {})
+    }
+}

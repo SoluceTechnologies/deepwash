@@ -74,14 +74,17 @@ fn a_cache_folder_that_is_a_link_is_not_offered_and_named_once() {
 #[test]
 fn nothing_is_offered_at_or_around_the_home_and_the_folders_of_deepwash() {
     let mut workshop = Workshop::new(&[
-        ("home", "paths.linux = ['~/.cache/home']"),
+        (
+            "home",
+            "paths.linux = ['~/.tool/home']\nmoved_by = { variable = 'TOOL_HOME', replaces = { linux = '~/.tool' } }",
+        ),
         ("own", "paths.linux = ['~/.cache/deepwash']"),
         ("below-own", "paths.linux = ['~/.local/state/deepwash/x']"),
         ("nested", "paths.linux = ['~/.nested/*']"),
     ]);
     workshop.write(".cache/deepwash/last_totals.json");
     workshop.write(".local/state/deepwash/x/journal");
-    workshop.set_variable("XDG_CACHE_HOME", workshop.outside(""));
+    workshop.set_variable("TOOL_HOME", workshop.outside(""));
     link(&workshop.outside(""), &workshop.path(".nested"));
     let plan = workshop.scan();
     assert!(plan.items.is_empty(), "{:?}", workshop.list_places(&plan));

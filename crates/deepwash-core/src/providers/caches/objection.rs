@@ -17,8 +17,10 @@ pub enum Objection {
     CurrentUnknown(String),
     #[error("no cleanup rule offers it any more. Scan again")]
     NotOffered,
-    #[error("it is now a version that stays: the one in use, or one of the newest. Scan again")]
-    VersionThatStays,
+    #[error(
+        "it must stay: it is the version in use, one of the newest, or a name that a cleanup rule keeps. Scan again"
+    )]
+    MustStay,
     #[error("it could not be read: {0}")]
     Unreadable(String),
     #[error("{0}")]

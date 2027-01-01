@@ -7,7 +7,7 @@ use std::time::SystemTime;
 use super::doubt::list_doubts_from_contents;
 use super::item::describe;
 use super::objection::Objection;
-use super::offer::{Offer, keep_the_most_careful};
+use super::offer::Offer;
 use super::places::Remark;
 use super::surroundings::Surroundings;
 use super::survey::Survey;
@@ -50,18 +50,20 @@ impl Caches {
         cancel: &CancelToken,
         events: &Sender<ScanEvent>,
     ) -> Result<(), ProviderError> {
-        let survey = Survey::new(&self.dirs, surroundings);
-        let mut offers = Vec::new();
+        let survey = Survey::new(&self.dirs, surroundings, cancel);
+        let mut reached = Vec::new();
         let mut unreadable = HashSet::new();
         let mut remarks = Vec::new();
         for rule in self.rules.iterate_for(surroundings.system) {
             stop_if_cancelled(cancel)?;
             let found = survey.search(rule);
-            offers.extend(found.offers);
+            reached.extend(found.reached);
             unreadable.extend(found.unreadable.into_iter().map(|(path, _)| path));
             remarks.extend(found.remarks);
         }
-        let offers = keep_the_most_careful(offers);
+        stop_if_cancelled(cancel)?;
+        let mut offers = survey.join(reached);
+        offers.retain(|offer| offer.objection != Some(Objection::MustStay));
         for offer in &offers {
             let _ = events.send(ScanEvent::Item(describe(offer)));
         }
@@ -88,7 +90,7 @@ impl Caches {
         if cancel.is_cancelled() {
             return;
         }
-        let min_age_days = offer.rule.min_age_days;
+        let min_age_days = offer.min_age_days;
         let doubts = list_doubts_from_contents(&measured, SystemTime::now(), min_age_days);
         let _ = events.send(ScanEvent::Sized {
             id: identify(&offer.path),

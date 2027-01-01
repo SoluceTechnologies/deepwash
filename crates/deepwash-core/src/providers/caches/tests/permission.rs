@@ -1,5 +1,6 @@
 use super::fixtures::{Workshop, explain_skip};
 use crate::safety::System;
+use crate::safety::tests::fixtures::link_to_folder;
 
 const NEEDS_PERMISSION: &str = "needs permission: allow Full Disk Access for this terminal in \
                                 System Settings, Privacy & Security";
@@ -94,7 +95,7 @@ fn a_container_of_another_application_is_not_touched_without_full_disk_access() 
 fn a_link_that_leads_into_a_container_needs_permission_too() {
     let mut workshop = prepare("paths.macos = ['~/.linked/*/Cache']");
     workshop.write("Library/Containers/org.example/web/Cache/entry");
-    crate::safety::tests::fixtures::link_to_folder(
+    link_to_folder(
         &workshop.path("Library/Containers/org.example"),
         &workshop.path(".linked"),
     );
@@ -102,14 +103,29 @@ fn a_link_that_leads_into_a_container_needs_permission_too() {
     let plan = workshop.scan();
     assert_eq!(explain_skip(&plan.items[0]), NEEDS_PERMISSION);
     assert!(workshop.disk.listed.lock().unwrap().is_empty());
+    let looked_at = workshop.disk.looked_at.lock().unwrap();
+    for path in looked_at.iter() {
+        assert!(!path.to_str().unwrap().contains("Containers"), "{path:?}");
+    }
 }
 
 #[test]
-fn full_disk_access_is_asked_only_for_a_container() {
+fn a_place_outside_the_containers_needs_no_full_disk_access() {
     let mut workshop = prepare("paths.macos = ['~/Library/Caches/tool']");
     workshop.write("Library/Caches/tool/entry");
     workshop.disk.has_no_full_access = true;
     let plan = workshop.scan();
     assert!(plan.items[0].preselected);
     assert!(!plan.is_incomplete);
+}
+
+#[test]
+fn links_that_lead_in_a_circle_end_the_way_to_a_cache() {
+    let mut workshop = prepare("paths.macos = ['~/.linked/*/Cache']");
+    workshop.disk.has_no_full_access = true;
+    link_to_folder(&workshop.path(".other"), &workshop.path(".linked"));
+    link_to_folder(&workshop.path(".linked"), &workshop.path(".other"));
+    let plan = workshop.scan();
+    assert!(plan.items.is_empty());
+    assert!(plan.is_incomplete);
 }

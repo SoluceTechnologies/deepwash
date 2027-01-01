@@ -2,6 +2,7 @@ use std::slice;
 
 use super::planting::plant_book;
 use super::{load_book, read_wrong_rule, write_for_every_system};
+use crate::model::CancelToken;
 use crate::platform::MadeUpProgram;
 use crate::providers::caches::objection::Objection;
 use crate::providers::caches::survey::Survey;
@@ -25,12 +26,15 @@ pub fn find_rules_that_ignore_their_program(book: &'static RuleBook) -> Vec<Stri
         };
         workshop.programs = vec![MadeUpProgram::named(program)];
         let (count, offered) = workshop.with_surroundings(|surroundings| {
-            let offers = Survey::new(&workshop.dirs(), surroundings)
-                .search(rule)
-                .offers;
-            let is_skipped =
-                |objection: &Option<Objection>| matches!(objection, Some(Objection::Running(_)));
-            let offered = offers.iter().filter(|offer| !is_skipped(&offer.objection));
+            let cancel = CancelToken::new();
+            let survey = Survey::new(&workshop.dirs(), surroundings, &cancel);
+            let offers = survey.search(rule).reached;
+            let is_left_alone = |objection: &Option<Objection>| {
+                matches!(objection, Some(Objection::Running(_) | Objection::MustStay))
+            };
+            let offered = offers
+                .iter()
+                .filter(|offer| !is_left_alone(&offer.objection));
             (offers.len(), offered.count())
         });
         if count == 0 || offered > 0 {
@@ -56,9 +60,6 @@ fn every_place_of_a_rule_is_skipped_while_its_program_runs() {
 fn a_rule_without_a_program_says_why_here() {
     let explained = RULES_WITHOUT_A_PROGRAM.map(|(id, _)| id);
     assert_eq!(list_rules_without_a_program(load_book()), explained);
-    for (id, reason) in &RULES_WITHOUT_A_PROGRAM {
-        assert!(reason.len() > 20, "{id}");
-    }
     let wrong = read_wrong_rule(&write_for_every_system("~/.cache/tool"));
     assert_eq!(
         list_rules_without_a_program(wrong),

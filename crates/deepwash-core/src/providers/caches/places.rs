@@ -10,6 +10,8 @@ pub struct Located {
     pub path: PathBuf,
     pub root: PathBuf,
     pub meta: Meta,
+    pub stays: bool,
+    pub moved_outside_by: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, thiserror::Error)]
@@ -23,6 +25,14 @@ pub enum Remark {
         folder: PathBuf,
         missing: String,
         owner: String,
+    },
+    #[error(
+        "{variable} leads to '{}', which may belong to you or to another use, so no cache was looked for there",
+        escape_text(.folder.as_os_str())
+    )]
+    StrangeVariable {
+        variable: &'static str,
+        folder: PathBuf,
     },
     #[error(
         "'{}' is a link, so it is not offered: removing a link frees nothing",

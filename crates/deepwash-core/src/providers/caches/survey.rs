@@ -1,15 +1,16 @@
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use super::listing::{Listing, Problem};
-use super::spots::{Spot, Starts};
+use super::moved_folders::{MovedFolder, read_moved_folders};
+use super::spots::Starts;
 use super::surroundings::Surroundings;
-use crate::platform::{Dirs, Meta, RunningPrograms, normalize_for_comparison};
-use crate::rules::{MovedBy, PathPattern};
-use crate::safety::{System, resolve_existing_part};
+use crate::model::CancelToken;
+use crate::platform::{DirEntryMeta, Dirs, Kind, Meta, RunningPrograms, normalize_for_comparison};
+use crate::safety::{System, resolve_existing_part, walk_through_links};
 
 const NOT_PERMITTED: i32 = 1;
 const FILE_BEHIND_FULL_DISK_ACCESS: &str = "Library/Application Support/com.apple.TCC/TCC.db";
@@ -19,17 +20,24 @@ pub struct Survey<'a> {
     surroundings: &'a Surroundings<'a>,
     home: PathBuf,
     own_folders: Vec<PathBuf>,
+    moved_folders: Vec<MovedFolder>,
+    cancel: &'a CancelToken,
+    wanted: Option<PathBuf>,
     listings: RefCell<HashMap<PathBuf, Result<Rc<Listing>, Problem>>>,
     programs: OnceCell<Option<RunningPrograms>>,
     has_full_disk_access: OnceCell<bool>,
 }
 
 impl<'a> Survey<'a> {
-    pub fn new(dirs: &Dirs, surroundings: &'a Surroundings<'a>) -> Self {
+    pub fn new(dirs: &Dirs, surroundings: &'a Surroundings<'a>, cancel: &'a CancelToken) -> Self {
         let own_folders = [&dirs.config, &dirs.state, &dirs.cache].into_iter();
+        let home = resolve_existing_part(&dirs.home);
         Self {
             surroundings,
-            home: resolve_existing_part(&dirs.home),
+            moved_folders: read_moved_folders(surroundings.system, &home, surroundings.variables),
+            home,
+            cancel,
+            wanted: None,
             own_folders: own_folders
                 .map(|folder| normalize_for_comparison(&resolve_existing_part(folder)))
                 .collect(),
@@ -39,17 +47,34 @@ impl<'a> Survey<'a> {
         }
     }
 
+    #[must_use]
+    pub fn looking_only_for(self, path: &Path) -> Self {
+        Self {
+            wanted: Some(path.to_path_buf()),
+            ..self
+        }
+    }
+
     pub fn system(&self) -> System {
         self.surroundings.system
     }
 
-    pub fn list_spots(&self, pattern: &PathPattern, moved_by: Option<&MovedBy>) -> Vec<Spot> {
-        let starts = Starts {
-            system: self.system(),
+    pub fn starts(&self) -> Starts<'_> {
+        Starts {
             home: &self.home,
+            moved_folders: &self.moved_folders,
             variables: self.surroundings.variables,
-        };
-        starts.list_spots(pattern, moved_by)
+        }
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.cancel.is_cancelled()
+    }
+
+    pub fn may_lead_to_what_is_wanted(&self, path: &Path) -> bool {
+        let path = normalize_for_comparison(path);
+        let wanted = self.wanted.as_deref().map(normalize_for_comparison);
+        wanted.is_none_or(|wanted| wanted.starts_with(path))
     }
 
     pub fn find_programs(&self) -> Option<&RunningPrograms> {
@@ -69,7 +94,7 @@ impl<'a> Survey<'a> {
     }
 
     pub fn resolve(&self, path: &Path) -> Result<PathBuf, Problem> {
-        self.check_access(path)?;
+        self.check_way_through_links(path)?;
         let resolved = self.surroundings.disk.resolve(path);
         resolved.map_err(|error| self.explain(&error))
     }
@@ -84,6 +109,24 @@ impl<'a> Survey<'a> {
         self.check_access(link)?;
         let target = self.surroundings.disk.read_link(link);
         target.map_err(|error| self.explain(&error))
+    }
+
+    pub fn list_matches(&self, folder: &Path) -> Result<Rc<Listing>, Problem> {
+        let Some(wanted) = &self.wanted else {
+            return self.list(folder);
+        };
+        let mut listing = Listing::default();
+        if let Some(name) = wanted.iter().nth(folder.iter().count()) {
+            match self.describe(&folder.join(name)) {
+                Ok(meta) => listing.add(Ok(DirEntryMeta {
+                    name: name.to_os_string(),
+                    meta,
+                })),
+                Err(Problem::Missing) => {}
+                Err(problem) => return Err(problem),
+            }
+        }
+        Ok(Rc::new(listing))
     }
 
     pub fn list(&self, folder: &Path) -> Result<Rc<Listing>, Problem> {
@@ -106,15 +149,39 @@ impl<'a> Survey<'a> {
         }
     }
 
-    fn check_access(&self, path: &Path) -> Result<(), Problem> {
-        if self.system() != System::MacOs || !self.is_of_another_application(path) {
+    fn check_way_through_links(&self, path: &Path) -> Result<(), Problem> {
+        if self.system() != System::MacOs || self.has_full_disk_access() {
             return Ok(());
         }
-        let has_access = self.has_full_disk_access.get_or_init(|| {
+        let problem = Cell::new(None);
+        let disk = self.surroundings.disk;
+        let walk = walk_through_links(path, &|entered| {
+            if self.is_of_another_application(entered) {
+                problem.set(Some(Problem::NeedsPermission));
+                return Err(io::ErrorKind::PermissionDenied.into());
+            }
+            match disk.describe(entered)?.kind {
+                Kind::Symlink => disk.read_link(entered).map(Some),
+                Kind::File | Kind::Dir | Kind::Other => Ok(None),
+            }
+        });
+        walk.map_err(|error| problem.take().unwrap_or_else(|| self.explain(&error)))
+    }
+
+    fn check_access(&self, path: &Path) -> Result<(), Problem> {
+        let needs_permission = self.system() == System::MacOs
+            && self.is_of_another_application(path)
+            && !self.has_full_disk_access();
+        (!needs_permission)
+            .then_some(())
+            .ok_or(Problem::NeedsPermission)
+    }
+
+    fn has_full_disk_access(&self) -> bool {
+        *self.has_full_disk_access.get_or_init(|| {
             let file = self.home.join(FILE_BEHIND_FULL_DISK_ACCESS);
             self.surroundings.disk.can_open(&file)
-        });
-        has_access.then_some(()).ok_or(Problem::NeedsPermission)
+        })
     }
 
     fn is_of_another_application(&self, path: &Path) -> bool {

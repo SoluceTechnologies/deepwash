@@ -22,6 +22,22 @@ fn a_program_started_after_the_scan_stops_the_removal() {
 }
 
 #[test]
+fn the_guard_looks_only_at_the_item_that_it_is_asked_about() {
+    let workshop = Workshop::new(&[("tool", "paths.linux = ['~/.tool/*/Cache', '~/.other/*']")]);
+    for number in 0..1_000 {
+        workshop.write(&format!(".tool/{number}/Cache/entry"));
+    }
+    let plan = workshop.scan();
+    let item = workshop.find(&plan, ".tool/500/Cache");
+    workshop.disk.looked_at.lock().unwrap().clear();
+    workshop.disk.listed.lock().unwrap().clear();
+    workshop.ask_guard(&item).unwrap();
+    assert!(workshop.disk.listed.lock().unwrap().is_empty());
+    let looks = workshop.disk.looked_at.lock().unwrap().len();
+    assert!(looks < 20, "{looks}");
+}
+
+#[test]
 fn a_rule_that_no_longer_matches_is_refused() {
     let mut workshop = Workshop::new(&[("tool", "paths.linux = ['~/.tool/*/Cache']")]);
     workshop.write(".tool/one/Cache/entry");

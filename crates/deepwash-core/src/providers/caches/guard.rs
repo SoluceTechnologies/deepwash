@@ -1,17 +1,18 @@
+use std::path::Path;
 use std::sync::Arc;
 use std::time::SystemTime;
 
 use super::doubt::{Doubt, list_doubts_from_contents};
 use super::item::read_rule_id;
 use super::objection::Objection;
-use super::offer::{Found, Offer};
+use super::offer::{Found, Offer, Reached};
 use super::places::Remark;
 use super::surroundings::Surroundings;
 use super::survey::Survey;
 use crate::model::{CancelToken, Filters, Item, Target};
 use crate::platform::Dirs;
 use crate::providers::folder_reasons::Reason;
-use crate::rules::{Rule, RuleBook};
+use crate::rules::RuleBook;
 use crate::safety::Guard;
 use crate::scan::Walker;
 
@@ -33,10 +34,25 @@ impl Guard for CacheGuard {
 
 impl CacheGuard {
     pub(super) fn check(&self, item: &Item, surroundings: &Surroundings) -> Result<(), Objection> {
-        let rule = read_rule_id(item).and_then(|id| self.rules.find(id));
-        let rule = rule.ok_or(Objection::NotOffered)?;
-        let survey = Survey::new(&self.dirs, surroundings);
-        let offer = find_again(item, rule, survey.search(rule))?;
+        let Target::Path { path, .. } = &item.target else {
+            return Err(Objection::NotOffered);
+        };
+        let survey = Survey::new(&self.dirs, surroundings, &self.cancel).looking_only_for(path);
+        let mut reached = Vec::new();
+        let mut cause = Objection::NotOffered;
+        for rule in self.rules.iterate_for(surroundings.system) {
+            let found = survey.search(rule);
+            if read_rule_id(item) == Some(&rule.id) {
+                cause = explain_absence(&found, path);
+            }
+            reached.extend(found.reached);
+        }
+        let mut offers = survey.join(reached).into_iter();
+        let offer = offers.find(|offer| is_same(item, offer));
+        if self.cancel.is_cancelled() {
+            return Err(Objection::Stopped);
+        }
+        let offer = offer.ok_or(cause)?;
         if let Some(objection) = offer.objection {
             return Err(objection);
         }
@@ -56,7 +72,7 @@ impl CacheGuard {
         }
         let measured = self.walker.measure(&offer.path, &self.cancel);
         let now = SystemTime::now();
-        let from_contents = list_doubts_from_contents(&measured, now, offer.rule.min_age_days);
+        let from_contents = list_doubts_from_contents(&measured, now, offer.min_age_days);
         let doubts = offer.doubts.iter().chain(&from_contents);
         if let Some(weightiest) = doubts.max_by_key(|doubt| doubt.weigh())
             && item.preselected
@@ -70,11 +86,7 @@ impl CacheGuard {
     }
 }
 
-fn find_again<'rules>(
-    item: &Item,
-    rule: &Rule,
-    found: Found<'rules>,
-) -> Result<Offer<'rules>, Objection> {
+fn is_same(item: &Item, offer: &Offer) -> bool {
     let Target::Path {
         path,
         root,
@@ -82,36 +94,33 @@ fn find_again<'rules>(
         ..
     } = &item.target
     else {
-        return Err(Objection::NotOffered);
+        return false;
     };
-    let needs_permission = |offer: &Offer| offer.objection == Some(Objection::NeedsPermission);
-    let is_hidden = found.offers.iter().any(needs_permission);
-    let mut offers = found.offers.into_iter();
-    let same = offers
-        .find(|offer| offer.path == *path && offer.root == *root && offer.identity == *identity);
-    if let Some(offer) = same {
-        return Ok(offer);
-    }
-    let mut unreadable = found.unreadable.into_iter();
-    let mut remarks = found.remarks.into_iter();
-    Err(if is_hidden {
-        Objection::NeedsPermission
-    } else if let Some((_, reason)) = unreadable.next() {
-        Objection::Unreadable(reason)
-    } else if let Some(remark) = remarks.find(|remark| explains(remark, item)) {
-        Objection::LeftOutByTheScan(remark)
-    } else if rule.versions.is_some() {
-        Objection::VersionThatStays
-    } else {
-        Objection::NotOffered
-    })
+    read_rule_id(item) == Some(&offer.rule.id)
+        && offer.path == *path
+        && offer.root == *root
+        && offer.identity == *identity
 }
 
-fn explains(remark: &Remark, item: &Item) -> bool {
+fn explain_absence(found: &Found, path: &Path) -> Objection {
+    let needs_permission = |place: &Reached| place.objection == Some(Objection::NeedsPermission);
+    if found.reached.iter().any(needs_permission) {
+        return Objection::NeedsPermission;
+    }
+    if let Some((_, reason)) = found.unreadable.first() {
+        return Objection::Unreadable(reason.clone());
+    }
+    let mut remarks = found.remarks.iter();
+    match remarks.find(|remark| explains(remark, path)) {
+        Some(remark) => Objection::LeftOutByTheScan(remark.clone()),
+        None => Objection::NotOffered,
+    }
+}
+
+fn explains(remark: &Remark, absent: &Path) -> bool {
     match remark {
         Remark::NoProof { .. } => true,
-        Remark::Link(path) | Remark::AroundWhatMustStay(path) => {
-            item.find_path() == Some(path.as_path())
-        }
+        Remark::StrangeVariable { folder, .. } => absent.starts_with(folder),
+        Remark::Link(path) | Remark::AroundWhatMustStay(path) => absent == path,
     }
 }

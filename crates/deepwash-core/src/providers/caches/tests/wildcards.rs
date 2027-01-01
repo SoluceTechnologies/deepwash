@@ -38,7 +38,17 @@ fn a_wildcard_never_matches_a_name_that_may_hold_data() {
         ("electron", "paths.linux = ['~/.config/App/*/Cache']"),
         ("whole", "paths.linux = ['~/.whole/*']"),
     ]);
-    for name in ["User", "Partitions", "partitions", "Backups", "12"] {
+    for name in [
+        "User",
+        "Partitions",
+        "partitions",
+        "Backups",
+        "Cookies-journal",
+        "history-WAL",
+        "Web Data-shm",
+        ".git",
+        "12",
+    ] {
         workshop.write(&format!(".config/App/{name}/Cache/entry"));
         workshop.write(&format!(".whole/{name}/entry"));
     }
