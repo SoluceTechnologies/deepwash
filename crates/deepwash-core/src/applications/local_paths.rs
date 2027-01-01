@@ -19,6 +19,7 @@ pub(super) struct LocalPaths {
 pub(super) enum NotLocal {
     OnServer(PathBuf),
     Missing,
+    LeadsNowhere(PathBuf),
     Unreadable(io::Error),
 }
 
@@ -30,8 +31,12 @@ impl LocalPaths {
     pub fn resolve(&self, path: &Path) -> Result<PathBuf, NotLocal> {
         let mut real = PathBuf::new();
         let mut steps = list_steps(path);
+        let mut own_steps = steps.len();
+        let mut last_link = PathBuf::new();
         let mut link_count = 0;
         while let Some(step) = steps.pop_front() {
+            let is_of_a_link = steps.len() >= own_steps;
+            own_steps = own_steps.min(steps.len());
             if step == FOLDER_ABOVE {
                 real.pop();
                 continue;
@@ -40,7 +45,11 @@ impl LocalPaths {
             if self.mounts.is_known_as_remote(&entered) {
                 return Err(NotLocal::OnServer(entered));
             }
-            if !fs::symlink_metadata(&entered)?.is_symlink() {
+            let found = fs::symlink_metadata(&entered).map_err(|error| match error.into() {
+                NotLocal::Missing if is_of_a_link => NotLocal::LeadsNowhere(last_link.clone()),
+                problem => problem,
+            })?;
+            if !found.is_symlink() {
                 real = entered;
                 continue;
             }
@@ -51,6 +60,7 @@ impl LocalPaths {
             for step in list_steps(&fs::read_link(&entered)?).into_iter().rev() {
                 steps.push_front(step);
             }
+            last_link = entered;
         }
         Ok(real)
     }
@@ -100,7 +110,8 @@ fn list_steps(path: &Path) -> VecDeque<OsString> {
 impl NotLocal {
     pub fn explain(&self, path: &Path) -> Option<String> {
         let shown = clean_text(path.as_os_str());
-        (!matches!(self, Self::Missing)).then(|| format!("'{shown}' {self}"))
+        let is_here = !matches!(self, Self::Missing | Self::LeadsNowhere(_));
+        is_here.then(|| format!("'{shown}' {self}"))
     }
 }
 
@@ -113,6 +124,11 @@ impl Display for NotLocal {
                 clean_text(mount.as_os_str())
             ),
             Self::Missing => formatter.write_str("does not exist"),
+            Self::LeadsNowhere(link) => write!(
+                formatter,
+                "leads to a place that is not there, through the link '{}'",
+                clean_text(link.as_os_str())
+            ),
             Self::Unreadable(error) => write!(formatter, "cannot be read: {error}"),
         }
     }

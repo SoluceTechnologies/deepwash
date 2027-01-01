@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use plist::{Dictionary, Value};
 
 use crate::applications::macos::binary_list::TopDictionary;
@@ -12,6 +14,7 @@ fn describe_draw() -> Vec<u8> {
     let mut list = Dictionary::new();
     list.insert("Other".into(), Value::Array(vec![1.into(), 2.into()]));
     list.insert("CFBundleIdentifier".into(), "com.acme.draw".into());
+    list.insert("Clé".into(), "wide".into());
     list.insert("Name".into(), "Éditeur très long, plus de quinze".into());
     write(&Value::Dictionary(list))
 }
@@ -26,6 +29,8 @@ fn texts_of_the_top_dictionary_are_found() {
         find("Name").as_deref(),
         Some("Éditeur très long, plus de quinze")
     );
+    assert_eq!(find("Clé").as_deref(), Some("wide"));
+    assert_eq!(find("Clè"), None);
     assert_eq!(find("Other"), None);
     assert_eq!(find("Missing"), None);
 }
@@ -76,4 +81,29 @@ fn a_list_that_repeats_itself_is_read_without_unfolding_it() {
     }
     let list = TopDictionary::read(&content).unwrap();
     assert_eq!(list.find_text("a"), None);
+}
+
+#[test]
+fn many_keys_that_name_one_long_text_are_compared_without_copying_it() {
+    const KEYS: usize = 200_000;
+    const LENGTH: usize = 1_900_000;
+    let mut content = b"bplist00".to_vec();
+    let top = content.len() as u32;
+    content.extend([0xDF, 0x12]);
+    content.extend((KEYS as u32).to_be_bytes());
+    content.extend(vec![1; 2 * KEYS]);
+    let text = content.len() as u32;
+    content.extend([0x5F, 0x12]);
+    content.extend((LENGTH as u32).to_be_bytes());
+    content.extend(vec![b'C'; LENGTH]);
+    let table = content.len() as u64;
+    content.extend([top.to_be_bytes(), text.to_be_bytes()].concat());
+    content.extend([0, 0, 0, 0, 0, 0, 4, 1]);
+    for number in [2, 0, table] {
+        content.extend(number.to_be_bytes());
+    }
+    let started = Instant::now();
+    let list = TopDictionary::read(&content).unwrap();
+    assert_eq!(list.find_text("CFBundleIdentifier"), None);
+    assert!(started.elapsed() < Duration::from_secs(1));
 }

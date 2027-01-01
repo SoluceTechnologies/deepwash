@@ -7,22 +7,25 @@ const START: &str = "the computer needs it to start";
 const KERNEL: &str = "it holds the kernel that runs";
 const SECURITY: &str = "it shows whether the computer is protected";
 const RUNTIME: &str = "programs made with it cannot start without it";
-const SHELL: &str = "it holds the shell of this account";
+const PERHAPS_KERNEL: &str = "it may hold the kernel that runs";
+const SHELL: &str = "it holds the shell of this account or of the administrator";
+const PERHAPS_SHELL: &str = "it may hold the shell of this account or of the administrator";
 pub(super) const HOLDS_DEEPWASH: &str = "it holds Deepwash itself";
 
 pub(in crate::safety) type PackageRow = (&'static str, &'static str);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Owner {
-    MayBeNobody,
-    MustBeKnownWhenPresent,
-    MustBeKnown,
+pub(crate) enum Lock {
+    Nothing,
+    Everything,
+    OwnersOf(&'static [&'static str], &'static str),
+    PackagesOfItsNames(&'static str),
 }
 
 pub(crate) struct NeededFile {
     pub places: &'static [&'static str],
     pub reason: &'static str,
-    pub owner: Owner,
+    pub without_owner: Lock,
 }
 
 pub(crate) const NEEDED_FILES: &[NeededFile] = &[
@@ -37,46 +40,45 @@ pub(crate) const NEEDED_FILES: &[NeededFile] = &[
             "/usr/bin/snap",
         ],
         reason: PACKAGE_MANAGER,
-        owner: Owner::MustBeKnown,
+        without_owner: Lock::Everything,
     },
     NeededFile {
         places: &["/usr/bin/sudo"],
         reason: ADMINISTRATOR_RIGHTS,
-        owner: Owner::MustBeKnownWhenPresent,
+        without_owner: Lock::Nothing,
     },
     NeededFile {
-        places: &["/sbin/init", "/usr/sbin/init"],
+        places: &["/sbin/init"],
         reason: START,
-        owner: Owner::MustBeKnownWhenPresent,
+        without_owner: Lock::Nothing,
     },
     NeededFile {
-        places: &[
-            "/boot/vmlinuz-{kernel}",
-            "/lib/modules/{kernel}",
-            "/usr/lib/modules/{kernel}",
-        ],
+        places: &["/boot/vmlinuz-{kernel}", "/lib/modules/{kernel}"],
         reason: KERNEL,
-        owner: Owner::MustBeKnown,
+        without_owner: Lock::OwnersOf(
+            &["/boot/*", "/lib/modules/*", "/usr/lib/modules/*"],
+            PERHAPS_KERNEL,
+        ),
     },
     NeededFile {
         places: &["/etc/systemd/system/display-manager.service"],
         reason: LOGIN_PAGE,
-        owner: Owner::MustBeKnownWhenPresent,
+        without_owner: Lock::Nothing,
     },
     NeededFile {
         places: &["/usr/share/wayland-sessions/*", "/usr/share/xsessions/*"],
         reason: DESKTOP,
-        owner: Owner::MayBeNobody,
+        without_owner: Lock::Nothing,
     },
     NeededFile {
-        places: &["{shell}", "/bin/{shell}", "/usr/bin/{shell}"],
+        places: &["{shell}"],
         reason: SHELL,
-        owner: Owner::MustBeKnown,
+        without_owner: Lock::PackagesOfItsNames(PERHAPS_SHELL),
     },
     NeededFile {
         places: &["{deepwash}"],
         reason: HOLDS_DEEPWASH,
-        owner: Owner::MayBeNobody,
+        without_owner: Lock::Nothing,
     },
 ];
 
@@ -123,6 +125,8 @@ pub(in crate::safety) const DEBIAN: &[PackageRow] = &[
     ("grub-efi-*", START),
     ("grub-pc", START),
     ("grub-pc-bin", START),
+    ("grub-ieee1275", START),
+    ("grub-ieee1275-bin", START),
     ("grub2-common", START),
     ("shim-signed", START),
 ];
@@ -178,10 +182,6 @@ pub(in crate::safety) const PACMAN: &[PackageRow] = &[
     ("cinnamon", DESKTOP),
     ("xfce4-session", DESKTOP),
     ("glibc", START),
-    ("linux", START),
-    ("linux-hardened", START),
-    ("linux-lts", START),
-    ("linux-zen", START),
     ("systemd", START),
     ("grub", START),
     ("refind", START),

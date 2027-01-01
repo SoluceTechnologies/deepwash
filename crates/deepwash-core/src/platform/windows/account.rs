@@ -35,7 +35,7 @@ pub fn read_account_home() -> io::Result<Option<PathBuf>> {
     }
 }
 
-pub fn read_account_shell() -> io::Result<Option<PathBuf>> {
+pub fn read_login_shells() -> io::Result<Option<Vec<PathBuf>>> {
     Ok(None)
 }
 

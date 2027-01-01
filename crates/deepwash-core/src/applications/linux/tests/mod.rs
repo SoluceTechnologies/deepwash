@@ -3,6 +3,7 @@ mod containers;
 mod entries;
 mod flatpaks;
 mod marks;
+mod needed_files;
 mod packages;
 mod problems;
 mod sandboxed;

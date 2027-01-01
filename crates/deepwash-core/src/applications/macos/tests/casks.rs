@@ -12,9 +12,15 @@ fn start_with_casks() -> TestMachine {
     add_bundle(&machine, "Applications/Notes.app", "com.acme.notes");
     let bundle = machine.root.join("Applications/Draw.app");
     machine.link(&format!("{CASKS}/acme-draw/2.1/build/mac/Draw.app"), bundle);
-    machine.write(&format!("{CASKS}/acme-draw/.metadata/2.1/a.json"), "");
+    register(&machine, CASKS, "acme-draw", "json");
     machine.write("usr/local/Caskroom/font-acme/1.002/Acme.ttf", "");
+    register(&machine, "usr/local/Caskroom", "font-acme", "rb");
     machine
+}
+
+fn register(machine: &TestMachine, casks: &str, token: &str, ending: &str) {
+    let folder = format!("{casks}/{token}/.metadata/2.1/20260601120000.123/Casks");
+    machine.write(&format!("{folder}/{token}.{ending}"), "");
 }
 
 #[test]
@@ -57,6 +63,8 @@ fn a_bundle_of_a_cask_in_another_folder_is_listed_too() {
         &format!("{CASKS}/acme-kept/1.0/Kept.app"),
         "com.acme.kept",
     );
+    register(&machine, CASKS, "acme-draw", "json");
+    register(&machine, CASKS, "acme-kept", "internal.json");
     let installed = machine.list(list);
     assert_eq!(installed.unreadable, []);
     assert_eq!(list_names(&installed.applications), ["Draw", "Kept"]);
@@ -102,9 +110,75 @@ fn a_cask_of_another_owner_is_removed_by_brew_and_not_locked() {
             token: "acme-draw".into(),
             version: None,
             bundles: vec![place],
+            folders: Vec::new(),
         };
         tie(machine, &mut installed, cask);
         installed
     });
     assert_eq!(installed.applications[0].locked, None);
+}
+
+#[test]
+fn a_cask_without_its_record_leaves_its_bundle_ordinary() {
+    for other in ["acme-other.json", "acme-draw.txt"] {
+        let machine = TestMachine::new();
+        add_bundle(&machine, "Applications/Draw.app", "com.acme.draw");
+        let bundle = machine.root.join("Applications/Draw.app");
+        machine.link(&format!("{CASKS}/acme-draw/2.1/Draw.app"), bundle);
+        let folder = format!("{CASKS}/acme-draw/.metadata/2.1/20260601120000.123/Casks");
+        machine.write(&format!("{folder}/{other}"), "");
+        let installed = machine.list(list);
+        assert_eq!(installed.unreadable, []);
+        assert_eq!(installed.applications.len(), 1, "{other}");
+        assert_eq!(installed.applications[0].source, Source::Bundle);
+    }
+}
+
+#[test]
+fn a_cask_that_links_to_a_folder_owns_the_bundles_inside_it() {
+    let machine = TestMachine::new();
+    add_bundle(&machine, "Applications/Suite/Draw.app", "com.acme.draw");
+    add_bundle(
+        &machine,
+        "Applications/Suite/More/Notes.app",
+        "com.acme.notes",
+    );
+    add_bundle(&machine, "Applications/Other.app", "com.acme.other");
+    let applications = machine.root.join("Applications");
+    machine.link(
+        &format!("{CASKS}/acme-suite/1.0/Suite"),
+        applications.join("Suite"),
+    );
+    machine.link(
+        &format!("{CASKS}/acme-suite/1.0/Applications"),
+        &applications,
+    );
+    register(&machine, CASKS, "acme-suite", "json");
+    let installed = machine.list(list);
+    assert_eq!(installed.unreadable, []);
+    for (name, source) in [
+        ("Draw", Source::Cask),
+        ("Notes", Source::Cask),
+        ("Other", Source::Bundle),
+    ] {
+        assert_eq!(find(&installed.applications, name).source, source, "{name}");
+    }
+    assert_eq!(installed.applications.len(), 3);
+}
+
+#[test]
+fn a_cask_whose_bundle_is_not_there_is_a_doubt() {
+    let caskroom = TestMachine::new();
+    caskroom.link(CASKS, "/Volumes/Gone/Caskroom");
+    let bundle = TestMachine::new();
+    bundle.link(
+        &format!("{CASKS}/acme-draw/2.1/Draw.app"),
+        "/Volumes/Gone/Draw.app",
+    );
+    register(&bundle, CASKS, "acme-draw", "json");
+    for machine in [caskroom, bundle] {
+        let installed = machine.list(list);
+        assert_eq!(installed.unreadable[0].source, Some(Source::Cask));
+        assert!(!installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
+    }
 }

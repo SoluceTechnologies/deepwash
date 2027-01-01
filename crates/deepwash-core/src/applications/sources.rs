@@ -7,7 +7,7 @@ use super::machine::Machine;
 use super::{Installed, linux, macos, windows};
 use crate::exec::ask;
 use crate::model::CancelToken;
-use crate::platform::{Dirs, Mounts, read_account_shell, resolve_path};
+use crate::platform::{Dirs, Mounts, read_login_shells, resolve_path};
 use crate::safety::System;
 
 const ROOT: &str = "/";
@@ -24,12 +24,11 @@ pub fn list_installed(dirs: &Dirs, cancel: &CancelToken) -> Installed {
     };
     let own_program = env::current_exe().and_then(|program| resolve_path(&program));
     let own_program = own_program.ok();
-    let shell = read_account_shell().ok().flatten();
     let machine = Machine {
         root: Path::new(ROOT),
         home: &dirs.home,
         own_program: own_program.as_deref(),
-        shell: shell.as_deref().filter(|shell| shell.is_absolute()),
+        shells: read_login_shells().ok().flatten(),
         local: LocalPaths::new(mounts),
         ask: &|question, files| ask(question, files, cancel),
         find_variable: &|name| env::var_os(name),

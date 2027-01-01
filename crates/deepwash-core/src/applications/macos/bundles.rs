@@ -13,7 +13,7 @@ use crate::safety::is_of_macos;
 use crate::sanitize::clean_text;
 use crate::scan::locking::lock;
 
-const FOLDER: &str = "Applications";
+pub(super) const FOLDER: &str = "Applications";
 const ENDING: &str = "app";
 const DEEPEST_FOLDER: usize = 8;
 const BUNDLES_AT_ONCE: usize = 8;

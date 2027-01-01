@@ -19,6 +19,7 @@ fn a_package_that_only_looks_like_a_protected_one_can_go() {
         (Source::Apt, "aptitude"),
         (Source::Apt, "grubby"),
         (Source::Apt, "grub-customizer"),
+        (Source::Pacman, "linux"),
         (Source::Apt, "grub-theme-starfield"),
         (Source::Pacman, "linux-firmware"),
         (Source::Registered, "Microsoft Visual Studio Code"),

@@ -25,7 +25,7 @@ mod system_folder;
 mod times;
 mod volumes;
 
-pub(crate) use account::{read_account_home, read_account_shell};
+pub(crate) use account::{read_account_home, read_login_shells};
 pub use battery::read_battery;
 pub use dirs::locate_dirs;
 pub use disks::read_disks;

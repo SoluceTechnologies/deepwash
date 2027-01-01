@@ -10,7 +10,7 @@ const OWNERS_FOR_RPM: &str = "rpm\tx86_64\t{root}/usr/bin/rpm\n\
     kernel-core\tx86_64\t{root}/lib/modules/7.0.0-made-up\n\
     bash\tx86_64\t{root}/usr/bin/acme-shell\n";
 const OWNERS_FOR_PACMAN: &str = "{root}/usr/bin/pacman is owned by pacman 7.1.0-1\n\
-    {root}/usr/lib/modules/7.0.0-made-up is owned by linux 7.0.0-1\n\
+    {root}/usr/lib/modules/7.0.0-made-up/ is owned by linux 7.0.0-1\n\
     {root}/usr/bin/acme-shell is owned by bash 5.3-1\n";
 
 fn list_rpm(files: &[(&str, &str)]) -> Installed {
@@ -135,4 +135,15 @@ fn what_pacman_holds_is_protected() {
         let editor = find(&installed.others, "acme-editor");
         assert_eq!(is_locked(editor), wanted, "{settings:?}");
     }
+}
+
+#[test]
+fn pacman_that_cannot_read_its_packages_gives_no_owner_and_that_is_a_failure() {
+    let mut machine = TestMachine::new();
+    machine.write("etc/pacman.conf", "[options]\n");
+    machine.answer(&PACMAN_PACKAGES, PACMAN_ANSWER);
+    machine.answer(&PACMAN_OWNERS, "");
+    let installed = machine.list(list);
+    assert!(installed.others.iter().all(is_locked));
+    assert!(installed.unreadable[0].why.contains("cannot be right"));
 }

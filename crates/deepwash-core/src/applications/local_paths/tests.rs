@@ -87,3 +87,26 @@ fn only_an_ordinary_file_is_opened() {
         assert!(matches!(answer, Err(NotLocal::Unreadable(_))), "{path:?}");
     }
 }
+
+#[test]
+fn a_link_that_leads_nowhere_is_not_a_missing_file() {
+    let disk = start_with_a_server();
+    let folder = disk.root.join("folder");
+    symlink("/media/gone/disk", folder.join("gone")).unwrap();
+    symlink("gone/inside", folder.join("through")).unwrap();
+    symlink(&folder, folder.join("here")).unwrap();
+    for (path, leads_nowhere) in [
+        ("gone", true),
+        ("gone/file", true),
+        ("through", true),
+        ("here/gone", true),
+        ("here/file", false),
+        ("here/here/file", false),
+        ("file", false),
+    ] {
+        let problem = disk.local.resolve(&folder.join(path)).unwrap_err();
+        assert!(problem.explain(&folder).is_none(), "{path}");
+        let says_so = problem.to_string().contains("leads to a place");
+        assert_eq!(says_so, leads_nowhere, "{path}: {problem}");
+    }
+}

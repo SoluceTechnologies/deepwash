@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use super::fixtures::LONG_ENOUGH;
 use crate::exec::probe::installed::{
-    DEBIAN_OWNERS, LAST_USE, PACMAN_OWNERS, RPM_OWNERS, SNAPS, isolate_package_program,
+    DEBIAN_OWNERS, LAST_USE, PACMAN_OWNERS, PACMAN_PACKAGES, RPM_OWNERS, SNAPS,
+    isolate_package_program,
 };
 use crate::exec::probe::{ProbeError, Program, ask, probe};
 use crate::model::CancelToken;
@@ -77,4 +78,19 @@ fn a_package_program_gets_no_variable_that_leads_it_elsewhere() {
 #[test]
 fn a_silent_answer_about_one_bundle_never_holds_the_list_for_long() {
     assert!(LAST_USE.longest_wait <= Duration::from_secs(5));
+}
+
+#[test]
+fn files_without_an_owner_do_not_spoil_the_answer_about_the_others() {
+    for (question, code, is_an_answer) in [
+        (&PACMAN_OWNERS, 1, true),
+        (&PACMAN_OWNERS, 12, true),
+        (&RPM_OWNERS, 12, true),
+        (&DEBIAN_OWNERS, 1, true),
+        (&DEBIAN_OWNERS, 2, false),
+        (&PACMAN_PACKAGES, 1, false),
+        (&SNAPS, 1, false),
+    ] {
+        assert_eq!(question.accepts(code), is_an_answer, "{question:?} {code}");
+    }
 }

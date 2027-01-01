@@ -10,6 +10,8 @@ use rustix::process::geteuid;
 const FIRST_BUFFER_BYTES: usize = 1 << 12;
 const LARGEST_BUFFER_BYTES: usize = 1 << 20;
 
+const ADMINISTRATOR: libc::uid_t = 0;
+
 type Field = fn(&libc::passwd) -> *mut c_char;
 
 const HOME: Field = |entry| entry.pw_dir;
@@ -21,15 +23,25 @@ pub fn read_account_home() -> io::Result<Option<PathBuf>> {
         .map(|home| home.filter(|home| !home.as_os_str().is_empty()))
 }
 
-pub fn read_account_shell() -> io::Result<Option<PathBuf>> {
-    let shell = read_field_of(geteuid().as_raw(), FIRST_BUFFER_BYTES, SHELL)?;
-    Ok(shell.map(|shell| {
+pub fn read_login_shells() -> io::Result<Option<Vec<PathBuf>>> {
+    let accounts = list_login_accounts(geteuid().as_raw());
+    accounts.into_iter().map(read_shell_of).collect()
+}
+
+fn list_login_accounts(own: libc::uid_t) -> [libc::uid_t; 2] {
+    [own, ADMINISTRATOR]
+}
+
+fn read_shell_of(user: libc::uid_t) -> io::Result<Option<PathBuf>> {
+    let shell = read_field_of(user, FIRST_BUFFER_BYTES, SHELL)?;
+    let shell = shell.map(|shell| {
         if shell.as_os_str().is_empty() {
             SHELL_WITHOUT_AN_ENTRY.into()
         } else {
             shell
         }
-    }))
+    });
+    Ok(shell.filter(|shell| shell.is_absolute()))
 }
 
 fn read_field_of(

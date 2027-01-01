@@ -2,7 +2,16 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-const ENDINGS: [&str; 4] = ["app", "appex", "systemextension", "xpc"];
+const ENDINGS: [&str; 8] = [
+    "app",
+    "appex",
+    "bundle",
+    "dext",
+    "plugin",
+    "prefPane",
+    "systemextension",
+    "xpc",
+];
 
 pub(super) fn has_ending(path: &Path, endings: &[&str]) -> bool {
     let ending = path.extension().and_then(|found| found.to_str());

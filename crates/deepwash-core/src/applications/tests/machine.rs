@@ -24,6 +24,7 @@ pub struct TestMachine {
     pub home: PathBuf,
     pub own_program: Option<PathBuf>,
     pub shell: Option<PathBuf>,
+    pub administrator_shell: PathBuf,
     pub variables: Vec<(&'static str, String)>,
     answers: Vec<(&'static Question, Answer)>,
     mounts: Vec<Mount>,
@@ -38,6 +39,7 @@ impl TestMachine {
         let machine = Self {
             own_program: None,
             shell: Some("/bin/acme-shell".into()),
+            administrator_shell: "/bin/acme-shell".into(),
             variables: Vec::new(),
             _sandbox: sandbox,
             home,
@@ -113,7 +115,10 @@ impl TestMachine {
             root: &self.root,
             home: &self.home,
             own_program: self.own_program.as_deref(),
-            shell: self.shell.as_deref(),
+            shells: self
+                .shell
+                .clone()
+                .map(|shell| vec![shell, self.administrator_shell.clone()]),
             local: LocalPaths::new(Mounts::from_entries(self.mounts.clone()).unwrap()),
             ask: &ask,
             find_variable: &|name| {

@@ -134,6 +134,18 @@ fn a_bundle_on_a_disk_that_is_not_there_makes_the_list_incomplete() {
 }
 
 #[test]
+fn a_folder_of_bundles_that_is_not_there_is_a_doubt() {
+    for link in ["Applications/Suite", "home/lena/Applications"] {
+        let machine = TestMachine::new();
+        add_bundle(&machine, "Applications/Draw.app", "com.acme.draw");
+        machine.link(link, "/Volumes/Gone/Suite");
+        let installed = machine.list(list);
+        assert_eq!(list_names(&installed.applications), ["Draw"]);
+        assert!(!installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
+    }
+}
+
+#[test]
 fn the_size_of_a_bundle_is_measured_afterwards() {
     let machine = TestMachine::new();
     add_bundle(&machine, "Applications/Draw.app", "com.acme.draw");

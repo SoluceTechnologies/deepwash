@@ -91,13 +91,14 @@ fn the_folders_of_both_installations_are_read() {
 }
 
 #[test]
-fn the_variables_and_the_settings_of_flatpak_choose_its_folders() {
+fn the_variables_and_the_settings_of_flatpak_add_their_folders_to_the_usual_ones() {
     let mut machine = TestMachine::new();
     for (folder, name) in [
         ("disk/system", "org.acme.System"),
         ("disk/own", "org.acme.Own"),
         ("disk/extra", "org.acme.Extra"),
-        (SYSTEM, "org.acme.Unused"),
+        (SYSTEM, "org.acme.UsualSystem"),
+        (OWN, "org.acme.UsualOwn"),
     ] {
         deploy(&machine, folder, &format!("{name}/x86_64/stable"), b"");
     }
@@ -110,16 +111,61 @@ fn the_variables_and_the_settings_of_flatpak_choose_its_folders() {
         ("FLATPAK_CONFIG_DIR", format!("{root}/disk/settings")),
     ];
     let installed = machine.list(list);
-    assert_eq!(
-        list_names(&installed.applications),
-        ["org.acme.Extra", "org.acme.Own", "org.acme.System"]
-    );
-    let extra = find(&installed.applications, "org.acme.Extra");
-    assert_eq!(extra.locked, Some(Locked::NoUninstaller));
+    assert!(can_tell(&installed), "{installed:?}");
+    for (name, locked) in [
+        ("org.acme.Extra", Some(Locked::NoUninstaller)),
+        ("org.acme.Own", None),
+        ("org.acme.System", None),
+        ("org.acme.UsualOwn", Some(Locked::NoUninstaller)),
+        ("org.acme.UsualSystem", Some(Locked::NoUninstaller)),
+    ] {
+        let found = find(&installed.applications, name);
+        assert_eq!(found.locked, locked, "{name}");
+    }
 }
 
 #[test]
-fn data_without_an_installation_is_a_doubt_and_an_empty_installation_an_answer() {
+fn a_terminal_that_moves_the_data_folder_hides_no_installation() {
+    let mut machine = TestMachine::new();
+    deploy(&machine, OWN, "org.acme.Draw/x86_64/stable", b"");
+    let moved = machine.home.join("snap/acme/1/.local/share");
+    fs::create_dir_all(&moved).unwrap();
+    machine.variables = vec![("XDG_DATA_HOME", moved.display().to_string())];
+    let installed = machine.list(list);
+    assert_eq!(list_names(&installed.applications), ["org.acme.Draw"]);
+    assert!(can_tell(&installed), "{installed:?}");
+}
+
+#[test]
+fn a_named_installation_that_is_not_there_is_a_doubt() {
+    let gone = "/media/gone/flatpak";
+    for variable in ["FLATPAK_SYSTEM_DIR", "FLATPAK_USER_DIR", "XDG_DATA_HOME"] {
+        let mut machine = TestMachine::new();
+        machine.variables = vec![(variable, gone.into())];
+        assert!(!can_tell(&machine.list(list)), "{variable}");
+    }
+    let machine = TestMachine::new();
+    let extra = format!("[Installation \"extra\"]\nPath={gone}\n");
+    machine.write("etc/flatpak/installations.d/extra.conf", extra);
+    assert!(!can_tell(&machine.list(list)));
+}
+
+#[test]
+fn an_installation_behind_a_link_that_leads_nowhere_is_a_doubt() {
+    for link in [
+        OWN.to_string(),
+        format!("{OWN}/app"),
+        SYSTEM.to_string(),
+        format!("{SYSTEM}/app/org.acme.Draw/x86_64/stable/active"),
+    ] {
+        let machine = TestMachine::new();
+        machine.link(&link, "/media/gone/flatpak");
+        assert!(!can_tell(&machine.list(list)), "{link}");
+    }
+}
+
+#[test]
+fn data_is_a_doubt_when_there_is_no_installation_at_all() {
     let machine = TestMachine::new();
     assert!(can_tell(&machine.list(list)));
     fs::create_dir_all(machine.home.join(".var/app/org.acme.Gone")).unwrap();

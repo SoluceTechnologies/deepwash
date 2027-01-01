@@ -1,8 +1,8 @@
 use super::{
-    FIRST_BUFFER_BYTES, HOME, SHELL, look_up, means_no_entry, read_account_shell, read_field_of,
+    ADMINISTRATOR, FIRST_BUFFER_BYTES, HOME, list_login_accounts, look_up, means_no_entry,
+    read_field_of, read_login_shells, read_shell_of,
 };
 
-const ADMINISTRATOR: libc::uid_t = 0;
 const NOBODY_HAS_THIS_NUMBER: libc::uid_t = 3_999_999_123;
 
 #[test]
@@ -48,10 +48,13 @@ fn only_the_codes_for_a_missing_entry_mean_no_entry() {
 }
 
 #[test]
-fn the_shell_comes_from_the_entry_of_the_account() {
-    let shell = read_field_of(ADMINISTRATOR, FIRST_BUFFER_BYTES, SHELL).unwrap();
-    assert!(shell.unwrap().to_str().unwrap().contains("sh"));
-    if let Some(shell) = read_account_shell().unwrap() {
-        assert!(shell.is_absolute(), "{}", shell.display());
+fn the_shells_of_the_account_and_of_the_administrator_are_full_paths() {
+    let shell = read_shell_of(ADMINISTRATOR).unwrap().unwrap();
+    assert!(shell.to_str().unwrap().contains("sh"));
+    assert_eq!(list_login_accounts(1_000), [1_000, ADMINISTRATOR]);
+    assert_eq!(read_shell_of(NOBODY_HAS_THIS_NUMBER).unwrap(), None);
+    if let Some(shells) = read_login_shells().unwrap() {
+        assert!(shells.contains(&shell));
+        assert!(shells.iter().all(|shell| shell.is_absolute()));
     }
 }

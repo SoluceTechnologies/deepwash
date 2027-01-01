@@ -18,6 +18,10 @@ fn identifiers_inside_a_bundle_are_kept_with_the_bundle_that_holds_them() {
             "Frameworks/A.framework/Versions/B/Deep.app",
             "com.acme.deep",
         ),
+        ("Library/SystemExtensions/Disk.dext", "com.acme.disk"),
+        ("Resources/Settings.prefPane", "com.acme.settings"),
+        ("PlugIns/Filter.plugin", "com.acme.filter"),
+        ("Resources/Loader.bundle", "com.acme.loader"),
     ] {
         add_bundle(&machine, &format!("{DRAW}/Contents/{place}"), identifier);
     }
@@ -25,7 +29,7 @@ fn identifiers_inside_a_bundle_are_kept_with_the_bundle_that_holds_them() {
     let installed = machine.list(list);
     assert_eq!(installed.unreadable, []);
     assert_eq!(list_names(&installed.applications), ["Draw"]);
-    assert_eq!(installed.others.len(), 5);
+    assert_eq!(installed.others.len(), 9);
     let update = find(&installed.others, "Update");
     let identifier = Identifier::BundleId("org.acme.update".into());
     assert_eq!(update.identifiers, [identifier]);

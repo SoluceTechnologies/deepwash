@@ -134,7 +134,7 @@ pub(crate) const PACMAN_OWNERS: Question = Question {
     program: Program::Pacman,
     arguments: &["--query", "--owns"],
     files: Files::Many,
-    unowned_files: CodeWhenUnowned::Exactly(1),
+    unowned_files: CodeWhenUnowned::Any,
     longest_wait: LONGEST_WAIT,
 };
 

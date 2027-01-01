@@ -51,8 +51,7 @@ impl<'a> TopDictionary<'a> {
         let width = self.list.number_width;
         let mut pairs = self.names.chunks(width).zip(self.values.chunks(width));
         let (_, value) = pairs.find(|(found, _)| {
-            let found = read_number(found).and_then(|found| self.list.read_text(found));
-            found.as_deref() == Some(name)
+            read_number(found).is_some_and(|found| self.list.is_text(found, name))
         })?;
         self.list.read_text(read_number(value)?)
     }
@@ -74,6 +73,21 @@ impl<'a> BinaryList<'a> {
         let width = 1_usize << (mark & 0xF);
         let count = read_number(self.take(start + 1, width)?)?;
         (mark >> 4 == KIND_NUMBER).then_some((kind, count, start + 1 + width))
+    }
+
+    fn is_text(self, object: usize, text: &str) -> bool {
+        let Some((kind, count, start)) = self.open(object) else {
+            return false;
+        };
+        match kind {
+            KIND_ASCII => self.take(start, count) == Some(text.as_bytes()),
+            KIND_WIDE if count == text.encode_utf16().count() => {
+                let wide = text.encode_utf16().flat_map(u16::to_be_bytes);
+                let found = self.take(start, 2 * count);
+                found.is_some_and(|found| found.iter().copied().eq(wide))
+            }
+            _ => false,
+        }
     }
 
     fn read_text(self, object: usize) -> Option<String> {

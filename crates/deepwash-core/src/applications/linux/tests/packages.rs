@@ -20,7 +20,7 @@ const RPM_OWNERS_ANSWER: &str =
 const PACMAN_ANSWER: &str =
     include_str!("../../../../tests/fixtures/applications/pacman-from-its-manual-packages.txt");
 const PACMAN_OWNERS_ANSWER: &str =
-    include_str!("../../../../tests/fixtures/applications/pacman-not-run-owners.txt");
+    include_str!("../../../../tests/fixtures/applications/pacman-from-its-source-owners.txt");
 
 const EDITOR: &str = "usr/share/applications/acme-editor.desktop";
 

@@ -1,6 +1,7 @@
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use super::bundles::{describe_all, is_a_bundle};
+use super::bundles::{FOLDER, describe_all, is_a_bundle};
 use super::nested::list_inside;
 use crate::applications::fields::clean_field;
 use crate::applications::local_paths::NotLocal;
@@ -11,10 +12,21 @@ use crate::sanitize::clean_text;
 
 const CASK_FOLDERS: [&str; 2] = ["opt/homebrew/Caskroom", "usr/local/Caskroom"];
 
+const RECORDS: &str = ".metadata";
+const FOLDER_OF_A_RECORD: &str = "Casks";
+const RECORD_ENDINGS: [&str; 3] = ["json", "internal.json", "rb"];
+
 pub(super) struct Cask {
     pub token: String,
     pub version: Option<String>,
     pub bundles: Vec<PathBuf>,
+    pub folders: Vec<PathBuf>,
+}
+
+#[derive(Default)]
+struct Linked {
+    bundles: Vec<PathBuf>,
+    folders: Vec<PathBuf>,
 }
 
 pub(super) fn name_casks(machine: &Machine, installed: &mut Installed) {
@@ -51,6 +63,9 @@ fn read_cask(machine: &Machine, folder: &Path) -> Result<Option<Cask>, String> {
     }
     let token = name.filter(|name| is_cask(name));
     let token = token.ok_or("is not the name of a cask")?;
+    if !has_record(machine, folder, token)? {
+        return Ok(None);
+    }
     let versions = machine.local.list_folder(folder);
     let mut versions = versions.map_err(|problem| problem.to_string())?;
     versions.retain(|version| {
@@ -63,41 +78,68 @@ fn read_cask(machine: &Machine, folder: &Path) -> Result<Option<Cask>, String> {
     let version = newest
         .file_name()
         .and_then(|name| clean_field(name.to_str()?));
-    let mut bundles = Vec::new();
+    let mut linked = Linked::default();
     for version in &versions {
-        bundles.extend(list_bundles(machine, version)?);
+        add_linked(machine, version, &mut linked)?;
     }
-    bundles.sort();
-    bundles.dedup();
+    linked.bundles.sort();
+    linked.bundles.dedup();
     Ok(Some(Cask {
         token: token.to_string(),
         version,
-        bundles,
+        bundles: linked.bundles,
+        folders: linked.folders,
     }))
 }
 
-fn list_bundles(machine: &Machine, version: &Path) -> Result<Vec<PathBuf>, String> {
+fn has_record(machine: &Machine, folder: &Path, token: &str) -> Result<bool, String> {
+    let list = |folder: &PathBuf| match machine.local.list_folder(folder) {
+        Err(NotLocal::Missing) => Ok(Vec::new()),
+        entries => entries.map_err(|problem| problem.to_string()),
+    };
+    let records = RECORD_ENDINGS.map(|ending| OsString::from(format!("{token}.{ending}")));
+    for version in list(&folder.join(RECORDS))? {
+        for date in list(&version)? {
+            let files = list(&date.join(FOLDER_OF_A_RECORD))?;
+            let mut names = files.iter().filter_map(|file| file.file_name());
+            if names.any(|name| records.iter().any(|record| record == name)) {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+fn add_linked(machine: &Machine, version: &Path, linked: &mut Linked) -> Result<(), String> {
     if !machine.local.is_folder(version).unwrap_or(false) || version.is_symlink() {
-        return Ok(Vec::new());
+        return Ok(());
     }
     let entries = list_inside(version, |entry| {
-        (entry.is_link || entry.is_folder) && is_a_bundle(&entry.path)
+        entry.is_link || (entry.is_folder && is_a_bundle(&entry.path))
     });
     let entries = entries.map_err(|error| format!("cannot be read: {error}"))?;
     let mut bundles = Vec::new();
     for entry in entries {
         match machine.local.resolve(&entry) {
-            Ok(bundle) => bundles.push(bundle),
-            Err(NotLocal::Missing) => {}
-            Err(problem) => return Err(problem.to_string()),
+            Ok(bundle) if is_a_bundle(&entry) || is_a_bundle(&bundle) => bundles.push(bundle),
+            Ok(folder) if is_below_applications(machine, &folder) => linked.folders.push(folder),
+            Err(problem) if is_a_bundle(&entry) => return Err(problem.to_string()),
+            Ok(_) | Err(_) => {}
         }
     }
-    let whole = bundles.clone();
-    bundles.retain(|bundle| {
-        let mut around = whole.iter();
-        !around.any(|other| other != bundle && bundle.starts_with(other))
-    });
-    Ok(bundles)
+    let is_inside_another = |bundle: &PathBuf| {
+        let mut others = bundles.iter();
+        others.any(|other| other != bundle && bundle.starts_with(other))
+    };
+    let outermost = bundles.iter().filter(|bundle| !is_inside_another(bundle));
+    linked.bundles.extend(outermost.cloned());
+    Ok(())
+}
+
+fn is_below_applications(machine: &Machine, folder: &Path) -> bool {
+    let places = [machine.root, machine.home].map(|place| place.join(FOLDER));
+    let mut places = places.iter();
+    places.any(|place| folder != place && folder.starts_with(place))
 }
 
 pub(super) fn tie(machine: &Machine, installed: &mut Installed, cask: Cask) {
@@ -113,7 +155,11 @@ pub(super) fn tie(machine: &Machine, installed: &mut Installed, cask: Cask) {
     let mut has_bundle = false;
     for application in &mut installed.applications {
         let place = application.place.as_ref();
-        if place.is_some_and(|place| cask.bundles.contains(place)) {
+        let is_linked = |place: &PathBuf| {
+            let mut folders = cask.folders.iter();
+            cask.bundles.contains(place) || folders.any(|folder| place.starts_with(folder))
+        };
+        if place.is_some_and(is_linked) {
             application.source = Source::Cask;
             application.locked = None;
             application.identifiers.push(package.clone());

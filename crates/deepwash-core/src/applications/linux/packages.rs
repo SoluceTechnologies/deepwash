@@ -4,11 +4,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::desktop_entries::{DesktopEntries, DesktopEntry, choose_name, read_folder};
-use super::needed_files::{Needed, list_needed_files};
+use super::needed_files::{Needed, Otherwise, list_needed_files};
 use crate::applications::fields::Entries;
 use crate::applications::local_paths::NotLocal;
 use crate::applications::machine::Machine;
-use crate::applications::{Application, Identifier, Installed, Marking, Source};
+use crate::applications::{
+    Application, Identifier, Installed, Marking, Source, leave_out_architecture,
+};
 use crate::exec::Question;
 use crate::model::Size;
 use crate::sanitize::clean_text;
@@ -105,7 +107,7 @@ pub(super) fn sort_packages(
         installed.add_problem(source, why);
         Vec::new()
     });
-    mark_needed(&mut packages, &owners, survey);
+    mark_needed(source, &mut packages, &owners, survey);
     let mut owned = match_entries(&owners, &entries.visible);
     if owned.is_empty() && !entries.visible.is_empty() && !owners.is_empty() {
         installed.add_problem(
@@ -137,7 +139,7 @@ fn find_owners(
     survey: &Survey,
 ) -> Result<Vec<Owner>, String> {
     let needed = survey.needed.iter().flatten();
-    let needed = needed.flat_map(|needed| needed.places.iter().map(PathBuf::as_path));
+    let needed = needed.flat_map(Needed::list_places_to_ask);
     let files = survey.entries.visible.iter().flat_map(list_places);
     let files: BTreeSet<&Path> = files.chain(needed).filter(|file| is_plain(file)).collect();
     if files.is_empty() {
@@ -152,22 +154,41 @@ fn find_owners(
     Ok(owners)
 }
 
-fn mark_needed(packages: &mut [Package], owners: &[Owner], survey: &Survey) {
-    let mut reasons: HashMap<&str, &'static str> = HashMap::new();
-    let mut is_every_owner_known = survey.needed.is_ok();
+fn mark_needed(source: Source, packages: &mut [Package], owners: &[Owner], survey: &Survey) {
+    let list_owners = |places: &BTreeSet<PathBuf>| -> HashSet<&str> {
+        let owners = owners.iter().filter(|(file, _)| places.contains(file));
+        owners.map(|(_, package)| package.as_str()).collect()
+    };
+    let mut is_everything_locked = survey.needed.is_err();
     for needed in survey.needed.iter().flatten() {
-        let owners = owners
-            .iter()
-            .filter(|(file, _)| needed.places.contains(file));
-        let owners: Vec<&str> = owners.map(|(_, package)| package.as_str()).collect();
-        is_every_owner_known &= !needed.must_have_an_owner || !owners.is_empty();
-        reasons.extend(owners.iter().map(|owner| (*owner, needed.reason)));
+        let owners = list_owners(&needed.places);
+        if !owners.is_empty() {
+            lock_packages(packages, needed.reason, |name| owners.contains(name));
+            continue;
+        }
+        match &needed.without_owner {
+            Otherwise::Nothing => {}
+            Otherwise::Everything => is_everything_locked = true,
+            Otherwise::OwnersOf(places, reason) => {
+                let owners = list_owners(places);
+                lock_packages(packages, reason, |name| owners.contains(name));
+            }
+            Otherwise::PackagesNamed(names, reason) => lock_packages(packages, reason, |name| {
+                names.contains(leave_out_architecture(source, name))
+            }),
+        }
     }
     for package in packages {
-        if let Some(reason) = reasons.get(package.name.as_str()) {
-            package.marking = Marking::Needed(reason);
-        } else if !is_every_owner_known && package.marking == Marking::Ordinary {
+        if is_everything_locked && package.marking == Marking::Ordinary {
             package.marking = Marking::Unknown;
+        }
+    }
+}
+
+fn lock_packages(packages: &mut [Package], reason: &'static str, is_needed: impl Fn(&str) -> bool) {
+    for package in packages {
+        if is_needed(&package.name) {
+            package.marking = Marking::Needed(reason);
         }
     }
 }

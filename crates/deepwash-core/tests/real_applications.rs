@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::env;
 use std::time::{Duration, Instant};
 
-use deepwash_core::applications::{Application, TraceKind, list_installed};
+use deepwash_core::applications::{Application, Installed, Source, TraceKind, list_installed};
 use deepwash_core::model::CancelToken;
 use deepwash_core::platform::Dirs;
 
@@ -21,6 +21,18 @@ fn print_counts(title: &str, applications: &[Application]) {
     for (source, [all, locked]) in counts {
         println!("{title} {source}: {all}, {locked} of them locked");
     }
+}
+
+fn is_every_package_locked(installed: &Installed) -> bool {
+    let all = installed.applications.iter().chain(&installed.others);
+    let packages = all.filter(|application| {
+        matches!(
+            application.source,
+            Source::Apt | Source::Dnf | Source::Zypper | Source::Pacman
+        )
+    });
+    let mut packages = packages.peekable();
+    packages.peek().is_some() && packages.all(|package| package.locked.is_some())
 }
 
 #[test]
@@ -47,6 +59,11 @@ fn what_is_installed_on_this_computer_is_listed() {
     ] {
         println!("{kind:?}: {}", installed.can_tell_what_is_gone(kind));
     }
+    let is_in_a_container = installed
+        .unreadable
+        .iter()
+        .any(|problem| problem.why.contains(WORD_OF_A_CONTAINER));
+    assert!(is_in_a_container || !is_every_package_locked(&installed));
     let problems = installed.unreadable.iter();
     let problems = problems.filter(|problem| !problem.why.contains(WORD_OF_A_CONTAINER));
     let problems: Vec<_> = problems.collect();

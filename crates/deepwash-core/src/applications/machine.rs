@@ -11,7 +11,7 @@ pub(super) struct Machine<'a> {
     pub root: &'a Path,
     pub home: &'a Path,
     pub own_program: Option<&'a Path>,
-    pub shell: Option<&'a Path>,
+    pub shells: Option<Vec<PathBuf>>,
     pub local: LocalPaths,
     pub ask: Ask<'a>,
     pub find_variable: FindVariable<'a>,
@@ -24,12 +24,5 @@ impl Machine<'_> {
             Err(ProbeError::NotInstalled { .. }) => Ok(None),
             Err(error) => Err(error.to_string()),
         }
-    }
-
-    pub fn choose_folder(&self, variable: &str, usual: PathBuf) -> PathBuf {
-        let chosen = (self.find_variable)(variable).map(PathBuf::from);
-        chosen
-            .filter(|folder| folder.is_absolute())
-            .unwrap_or(usual)
     }
 }

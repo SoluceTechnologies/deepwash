@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use super::desktop_entries::read_name;
@@ -21,28 +22,31 @@ const FLATPAK: Source = Source::Flatpak { user: false };
 struct Installation {
     folder: PathBuf,
     user: bool,
-    is_usual: bool,
+    is_used_by_flatpak: bool,
+    must_be_there: bool,
 }
 
 pub(super) fn list(machine: &Machine) -> Installed {
     let mut installed = Installed::default();
-    let mut is_any_here = false;
+    let mut known = HashSet::new();
     for installation in list_installations(machine, &mut installed) {
-        let applications = installation.folder.join(APPLICATIONS);
-        match machine.local.is_folder(&applications) {
-            Ok(_) => {
-                is_any_here = true;
-                for branch in list_deployed(machine, &applications, &mut installed) {
-                    add_deployed(machine, &installation, &branch, &mut installed);
-                }
+        let folder = &installation.folder;
+        match machine.local.resolve(folder) {
+            Ok(real) if !known.insert(real.clone()) => continue,
+            Ok(_) => {}
+            Err(NotLocal::Missing) if !installation.must_be_there => continue,
+            Err(problem) => {
+                add_problem(&mut installed, folder, &problem.to_string());
+                continue;
             }
-            Err(NotLocal::Missing) => {}
-            Err(problem) => add_problem(&mut installed, &applications, &problem.to_string()),
+        }
+        for branch in list_deployed(machine, folder, &mut installed) {
+            add_deployed(machine, &installation, &branch, &mut installed);
         }
     }
     let data = machine.home.join(DATA);
     match machine.local.holds_something(&data) {
-        Ok(true) if !is_any_here => {
+        Ok(true) if known.is_empty() => {
             let why = "belongs to Flatpak applications, but no Flatpak installation was found";
             add_problem(&mut installed, &data, why);
         }
@@ -58,23 +62,54 @@ fn add_problem(installed: &mut Installed, place: &Path, why: &str) {
 }
 
 fn list_installations(machine: &Machine, installed: &mut Installed) -> Vec<Installation> {
-    let data = machine.choose_folder("XDG_DATA_HOME", machine.home.join(".local/share"));
-    let own = machine.choose_folder("FLATPAK_USER_DIR", data.join("flatpak"));
-    let system = machine.choose_folder("FLATPAK_SYSTEM_DIR", machine.root.join("var/lib/flatpak"));
-    let settings = machine.choose_folder("FLATPAK_CONFIG_DIR", machine.root.join("etc/flatpak"));
-    let settings = settings.join(OTHER_INSTALLATIONS);
-    let usual = |folder, user| Installation {
+    let find = |variable: &str| {
+        let folder = (machine.find_variable)(variable).map(PathBuf::from);
+        folder.filter(|folder| folder.is_absolute())
+    };
+    let describe = |folder, user, is_used_by_flatpak, must_be_there| Installation {
         folder,
         user,
-        is_usual: true,
+        is_used_by_flatpak,
+        must_be_there,
     };
-    let mut installations = vec![usual(system, false), usual(own, true)];
+    let system = find("FLATPAK_SYSTEM_DIR");
+    let own = find("FLATPAK_USER_DIR");
+    let data = find("XDG_DATA_HOME");
+    let mut installations = Vec::new();
+    let usual_system = describe(
+        machine.root.join("var/lib/flatpak"),
+        false,
+        system.is_none(),
+        false,
+    );
+    let usual_own = describe(
+        machine.home.join(".local/share/flatpak"),
+        true,
+        own.is_none() && data.is_none(),
+        false,
+    );
+    let is_data_folder_used = own.is_none();
+    installations.extend(system.map(|folder| describe(folder, false, true, true)));
+    installations.extend(own.map(|folder| describe(folder, true, true, true)));
+    if let Some(folder) = &data {
+        if let Err(problem) = machine.local.resolve(folder) {
+            add_problem(installed, folder, &problem.to_string());
+        }
+        installations.push(describe(
+            folder.join("flatpak"),
+            true,
+            is_data_folder_used,
+            false,
+        ));
+    }
+    installations.extend([usual_system, usual_own]);
+    let settings = find("FLATPAK_CONFIG_DIR").unwrap_or_else(|| machine.root.join("etc/flatpak"));
+    let settings = settings.join(OTHER_INSTALLATIONS);
     match read_settings(machine, &settings) {
-        Ok(folders) => installations.extend(folders.into_iter().map(|folder| Installation {
-            folder,
-            user: false,
-            is_usual: false,
-        })),
+        Ok(folders) => {
+            let folders = folders.into_iter();
+            installations.extend(folders.map(|folder| describe(folder, false, false, true)));
+        }
         Err(NotLocal::Missing) => {}
         Err(problem) => add_problem(installed, &settings, &problem.to_string()),
     }
@@ -98,17 +133,18 @@ fn read_settings(machine: &Machine, settings: &Path) -> Result<Vec<PathBuf>, Not
 
 fn list_deployed(
     machine: &Machine,
-    applications: &Path,
+    installation: &Path,
     installed: &mut Installed,
 ) -> Vec<PathBuf> {
     let mut list = |folder: &PathBuf| match machine.local.list_folder(folder) {
         Ok(entries) => entries,
+        Err(NotLocal::Missing) => Vec::new(),
         Err(problem) => {
             add_problem(installed, folder, &problem.to_string());
             Vec::new()
         }
     };
-    let mut folders = vec![applications.to_path_buf()];
+    let mut folders = vec![installation.join(APPLICATIONS)];
     for _ in LEVELS_OF_A_REFERENCE {
         folders = folders.iter().flat_map(&mut list).collect();
         folders.retain(|folder| !folder.is_symlink() && folder.is_dir());
@@ -151,7 +187,7 @@ fn add_deployed(
             Identifier::FlatpakId(identifier.to_string()),
             Identifier::Package(reference.to_string()),
         ],
-        locked: (!installation.is_usual).then_some(Locked::NoUninstaller),
+        locked: (!installation.is_used_by_flatpak).then_some(Locked::NoUninstaller),
         ..Application::new(source, name.unwrap_or_else(|| identifier.to_string()))
     });
 }
