@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::rates::Counters;
 use super::snapshot::{DiskUse, Missing, Part, Rate};
-use crate::platform::{DiskMount, Space, measure_space, read_disk_activity, read_disks};
+use crate::platform::{DiskList, DiskMount, Space, measure_space, read_disk_activity, read_disks};
 use crate::sanitize::clean_text;
 
 #[derive(Default)]
@@ -16,12 +16,19 @@ pub(super) struct DiskReader {
 
 impl DiskReader {
     pub fn read(&mut self, gap: Option<Duration>, missing: &mut Vec<Missing>) -> Vec<DiskUse> {
-        let mounts = read_disks().unwrap_or_else(|error| {
+        let list = read_disks().unwrap_or_else(|error| {
             let why = format!("The list of mounted disks cannot be read: {error}");
             missing.push(Missing::new(Part::Disks, why));
-            Vec::new()
+            DiskList {
+                disks: Vec::new(),
+                is_whole: true,
+            }
         });
-        let disks = describe_disks(mounts, measure_space, missing);
+        if !list.is_whole {
+            let why = "A volume cannot be read, so a disk may be missing from the list";
+            missing.push(Missing::new(Part::Disks, why));
+        }
+        let disks = describe_disks(list.disks, measure_space, missing);
         match read_disk_activity() {
             Ok(activity) => self.add_activity(disks, activity, gap, missing),
             Err(why) => {
@@ -75,7 +82,7 @@ pub(super) fn describe_disks(
     mounts
         .map(|mount| {
             let space = find_space(&mount, &ask)
-                .map_err(|why| missing.push(Missing::new(Part::Disks, why)))
+                .map_err(|reason| missing.push(reason))
                 .ok();
             let used = DiskUse {
                 place: mount.place,
@@ -103,16 +110,16 @@ fn keep_one_place_for_each_disk(mut mounts: Vec<DiskMount>) -> Vec<DiskMount> {
 fn find_space(
     mount: &DiskMount,
     ask: impl Fn(&Path) -> io::Result<Space>,
-) -> Result<Space, String> {
+) -> Result<Space, Missing> {
     let place = clean_text(mount.place.as_os_str());
     if mount.is_remote {
-        return Err(format!(
-            "'{place}' is on a server, which is never asked because it may not answer"
-        ));
+        let why = format!("'{place}' is on a server, which is never asked: it may not answer");
+        return Err(Missing::without_failure(Part::Disks, why));
     }
-    match ask(&mount.place) {
-        Ok(space) if space.total > 0 => Ok(space),
-        Ok(_) => Err(format!("'{place}' does not tell its size")),
-        Err(error) => Err(format!("The size of '{place}' cannot be read: {error}")),
-    }
+    let why = match ask(&mount.place) {
+        Ok(space) if space.total > 0 => return Ok(space),
+        Ok(_) => format!("'{place}' does not tell its size"),
+        Err(error) => format!("The size of '{place}' cannot be read: {error}"),
+    };
+    Err(Missing::new(Part::Disks, why))
 }

@@ -5,8 +5,7 @@ use std::time::Instant;
 
 use crate::metrics::{Battery, Graphics, Missing, Sensors};
 use crate::platform::NetworkCounter;
-use crate::platform::kernel_files::btrfs::find_devices_of_wide_volumes;
-use crate::platform::kernel_files::disk_activity::parse_disk_activity;
+use crate::platform::kernel_files::disk_activity::list_countable_activity;
 use crate::platform::kernel_files::network::parse_network_counters;
 use crate::platform::kernel_files::{battery, graphics, sensors};
 
@@ -19,10 +18,8 @@ const GRAPHICS_CARDS: &str = "/sys/class/drm";
 const SENSOR_CHIPS: &str = "/sys/class/hwmon";
 
 pub fn read_disk_activity() -> Result<HashMap<String, [u64; 2]>, String> {
-    let mut activity = parse_disk_activity(&read_text(DISK_COUNTERS)?);
-    let shared = find_devices_of_wide_volumes(Path::new(BTRFS_VOLUMES));
-    activity.retain(|device, _| !shared.contains(device));
-    Ok(activity)
+    let text = read_text(DISK_COUNTERS)?;
+    Ok(list_countable_activity(&text, Path::new(BTRFS_VOLUMES)))
 }
 
 pub fn read_network_counters() -> Result<Vec<NetworkCounter>, String> {

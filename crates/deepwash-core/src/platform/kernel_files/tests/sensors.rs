@@ -55,6 +55,7 @@ fn a_value_that_cannot_be_a_temperature_is_left_out() {
         .collect();
     assert_eq!(criticals, [None, None]);
     assert_eq!(missing.len(), 1);
+    assert!(!missing[0].is_failure);
 }
 
 #[test]
@@ -70,6 +71,31 @@ fn a_chip_that_does_not_answer_is_named_once_and_the_others_stay() {
     assert_eq!(missing.len(), 1);
     assert_eq!(missing[0].what, Part::Temperatures);
     assert!(missing[0].why.contains("silent"));
+    assert!(missing[0].is_failure);
+}
+
+#[test]
+fn a_chip_with_a_silent_and_an_unconnected_sensor_has_failed() {
+    let (_, missing) = read(&[
+        ("hwmon0/name", "chip\n"),
+        ("hwmon0/temp1_input", "-273200\n"),
+        ("hwmon0/temp2_input", "\n"),
+    ]);
+    let failures: Vec<_> = missing.iter().map(|missing| missing.is_failure).collect();
+    assert_eq!(failures, [true]);
+}
+
+#[test]
+fn a_folder_of_chips_that_cannot_be_listed_has_failed() {
+    let folder = tempdir().unwrap();
+    write_files(folder.path(), &[("hwmon", "not a folder")]);
+    let mut missing = Vec::new();
+    let mut reader = SensorReader::default();
+    reader.read(&folder.path().join("hwmon"), Instant::now(), &mut missing);
+    assert!(missing[0].is_failure);
+    missing.clear();
+    reader.read(&folder.path().join("nowhere"), Instant::now(), &mut missing);
+    assert_eq!(missing, []);
 }
 
 #[test]
@@ -81,6 +107,7 @@ fn a_sleeping_chip_is_not_woken() {
     ]);
     assert!(sensors.temperatures.is_empty());
     assert!(missing[0].why.contains("asleep"));
+    assert!(!missing[0].is_failure);
 }
 
 #[test]
@@ -92,6 +119,7 @@ fn a_hard_disk_is_not_kept_from_resting() {
     assert!(sensors.temperatures.is_empty());
     assert_eq!(missing[0].what, Part::Temperatures);
     assert!(missing[0].why.contains("drivetemp"));
+    assert!(!missing[0].is_failure);
 }
 
 #[test]

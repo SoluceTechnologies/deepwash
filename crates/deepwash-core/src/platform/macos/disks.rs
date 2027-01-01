@@ -3,17 +3,17 @@ use std::io;
 use std::os::unix::ffi::OsStringExt;
 
 use super::mounts::{describe_mount, list_all_filesystems, read_text};
-use crate::platform::disks::DiskMount;
+use crate::platform::disks::DiskList;
 use crate::platform::mounted_volumes::{MountedVolume, choose_disks};
 
 const HIDDEN_FROM_PEOPLE: u32 = libc::MNT_DONTBROWSE as u32;
 const READ_ONLY: u32 = libc::MNT_RDONLY as u32;
 const MOUNTED_WHEN_NEEDED: &[u8] = b"autofs";
 
-pub fn read_disks() -> io::Result<Vec<DiskMount>> {
+pub fn read_disks() -> io::Result<DiskList> {
     let filesystems = list_all_filesystems()?;
     let volumes: Vec<MountedVolume> = filesystems.iter().map(describe_volume).collect();
-    Ok(choose_disks(&volumes))
+    Ok(DiskList::of_all(choose_disks(&volumes)))
 }
 
 fn describe_volume(filesystem: &libc::statfs) -> MountedVolume {

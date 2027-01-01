@@ -9,6 +9,8 @@ mod error;
 mod keeper;
 #[cfg(any(target_os = "linux", test))]
 mod kernel_files;
+#[cfg(any(windows, test))]
+mod lettered_disks;
 mod metadata;
 #[cfg(any(target_os = "macos", test))]
 mod mounted_volumes;
@@ -40,7 +42,7 @@ use self::windows as system;
 
 pub use dirs::Dirs;
 pub(crate) use dirs::VariableLookup;
-pub(crate) use disks::{DiskMount, Space, measure_space};
+pub(crate) use disks::{DiskList, DiskMount, Space, measure_space};
 pub use error::PlatformError;
 pub use metadata::{DirEntryMeta, Kind, Meta};
 #[cfg(test)]

@@ -14,18 +14,26 @@ const LIFETIME: Duration = Duration::from_secs(5);
 #[derive(Default)]
 pub struct SensorReader {
     components: Components,
-    kept: Keeper<Vec<Temperature>>,
+    kept: Keeper<(Vec<Temperature>, usize)>,
 }
 
 impl SensorReader {
     pub fn read(&mut self, now: Instant, missing: &mut Vec<Missing>) -> Sensors {
         let components = &mut self.components;
-        let temperatures = self.kept.read(Path::new("all"), now, || {
+        let (temperatures, silent_count) = self.kept.read(Path::new("all"), now, || {
             components.refresh(true);
-            (list_temperatures(components), LIFETIME)
+            let silent = components
+                .iter()
+                .filter(|sensor| sensor.temperature().is_none());
+            let silent_count = silent.count();
+            ((list_temperatures(components), silent_count), LIFETIME)
         });
         if temperatures.is_empty() {
             let why = "No sensor gives a temperature";
+            missing.push(Missing::new(Part::Temperatures, why));
+        }
+        if silent_count > 0 {
+            let why = format!("Sensors that do not answer: {silent_count}");
             missing.push(Missing::new(Part::Temperatures, why));
         }
         explain_missing_fans(missing);

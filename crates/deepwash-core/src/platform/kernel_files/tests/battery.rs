@@ -111,6 +111,19 @@ POWER_SUPPLY_ENERGY_NOW=20000000
 }
 
 #[test]
+fn a_cell_that_cannot_be_read_leaves_a_mark() {
+    let (battery, missing) = read(&[
+        ("BAT0/type", "Battery\n"),
+        ("BAT0/uevent", HALF_FULL),
+        ("BAT1/type", "Battery\n"),
+    ]);
+    assert!(battery.unwrap().has_unread_cell);
+    assert_eq!(missing.len(), 1);
+    let (battery, _) = read(&[("BAT0/type", "Battery\n"), ("BAT0/uevent", HALF_FULL)]);
+    assert!(!battery.unwrap().has_unread_cell);
+}
+
+#[test]
 fn a_battery_that_gives_only_a_percentage_is_shown() {
     let simple = "POWER_SUPPLY_STATUS=Unknown\nPOWER_SUPPLY_CAPACITY=42\n";
     let (battery, _) = read(&[("BAT0/type", "Battery\n"), ("BAT0/uevent", simple)]);

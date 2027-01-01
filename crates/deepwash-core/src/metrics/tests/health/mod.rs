@@ -33,11 +33,13 @@ fn battery(capacity_left: Option<f64>) -> Option<Battery> {
         charge: Percent::new(50.0),
         state: None,
         capacity_left: capacity_left.and_then(Percent::new),
+        has_unread_cell: false,
     })
 }
 
 fn describe_healthy_computer() -> Snapshot {
     let mut snapshot = Snapshot::start_at(SystemTime::UNIX_EPOCH);
+    snapshot.is_complete = true;
     snapshot.disks = vec![disk("/", 1_000 * GIGABYTE, 500 * GIGABYTE)];
     snapshot.memory.total = Some(1_000);
     snapshot.memory.available = Some(600);

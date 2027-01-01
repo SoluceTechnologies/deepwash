@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::files::{find_value, list_sorted, read_line};
+use super::files::{find_value, list_if_present, read_line};
 use crate::metrics::{Battery, BatteryState, Missing, Part, Percent};
 use crate::sanitize::clean_text;
 
@@ -21,8 +21,14 @@ struct Amount {
 }
 
 pub fn read_battery(folder: &Path, missing: &mut Vec<Missing>) -> Option<Battery> {
+    let supplies = list_if_present(folder).unwrap_or_else(|error| {
+        let why = format!("The list of batteries cannot be read: {error}");
+        missing.push(Missing::new(Part::Battery, why));
+        Vec::new()
+    });
     let mut cells = Vec::new();
-    for supply in list_sorted(folder).unwrap_or_default() {
+    let mut has_unread_cell = false;
+    for supply in supplies {
         if read_line(&supply.join("type")).is_none_or(|kind| kind != "Battery") {
             continue;
         }
@@ -38,11 +44,12 @@ pub fn read_battery(folder: &Path, missing: &mut Vec<Missing>) -> Option<Battery
             let name = clean_text(supply.file_name().unwrap_or_default());
             let why = format!("The battery '{name}' cannot be read");
             missing.push(Missing::new(Part::Battery, why));
+            has_unread_cell = true;
             continue;
         }
         cells.push(cell);
     }
-    (!cells.is_empty()).then(|| describe_cells(&cells))
+    (!cells.is_empty()).then(|| describe_cells(&cells, has_unread_cell))
 }
 
 fn belongs_to_the_computer(text: &str) -> bool {
@@ -88,12 +95,13 @@ fn parse_state(status: &str) -> Option<BatteryState> {
     }
 }
 
-fn describe_cells(cells: &[Cell]) -> Battery {
+fn describe_cells(cells: &[Cell], has_unread_cell: bool) -> Battery {
     let charge = add_up(cells, |cell| cell.now, |cell| cell.full);
     Battery {
         charge: charge.or_else(|| average_capacity(cells)),
         state: choose_state(cells),
         capacity_left: add_up(cells, |cell| cell.full, |cell| cell.first_full),
+        has_unread_cell,
     }
 }
 

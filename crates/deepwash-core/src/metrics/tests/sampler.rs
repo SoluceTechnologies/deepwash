@@ -10,6 +10,7 @@ fn a_cancelled_sample_reads_nothing() {
     let cancel = CancelToken::new();
     cancel.cancel();
     let snapshot = Sampler::new(SECOND).sample(&cancel);
+    assert!(!snapshot.is_complete);
     assert!(snapshot.disks.is_empty());
     assert_eq!(snapshot.programs, None);
     assert_eq!(snapshot.memory.total, None);
@@ -18,6 +19,7 @@ fn a_cancelled_sample_reads_nothing() {
 #[test]
 fn the_first_sample_has_no_rate_and_says_why() {
     let snapshot = Sampler::new(SECOND).sample(&CancelToken::new());
+    assert!(snapshot.is_complete);
     assert_eq!(snapshot.processor.total, None);
     assert!(snapshot.processor.cores.is_empty());
     assert_eq!(snapshot.network, None);

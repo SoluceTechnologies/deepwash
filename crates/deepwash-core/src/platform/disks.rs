@@ -10,6 +10,20 @@ pub(crate) struct DiskMount {
     pub is_remote: bool,
 }
 
+#[derive(Debug)]
+pub(crate) struct DiskList {
+    pub disks: Vec<DiskMount>,
+    pub is_whole: bool,
+}
+
+impl DiskList {
+    #[cfg(unix)]
+    pub fn of_all(disks: Vec<DiskMount>) -> Self {
+        let is_whole = true;
+        Self { disks, is_whole }
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Space {
     pub total: u64,

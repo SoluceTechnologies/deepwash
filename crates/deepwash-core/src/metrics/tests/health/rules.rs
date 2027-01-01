@@ -22,6 +22,9 @@ fn a_full_disk_costs_more_the_fuller_it_is() {
     expect(&below_five, 25, "the disk '/' has 4 % free");
     let at_one_gigabyte = judge_disk(1_000, GIGABYTE);
     expect(&at_one_gigabyte, 25, "the disk '/' has less than 1 % free");
+    let just_below_one_gigabyte = judge_disk(1_000, GIGABYTE - 1);
+    let text = "the disk '/' has only 1 GB free";
+    expect(&just_below_one_gigabyte, 40, text);
     let below_one_gigabyte = judge_disk(1_000, 900_000_000);
     expect(&below_one_gigabyte, 40, "the disk '/' has only 900 MB free");
 }
@@ -123,8 +126,22 @@ fn a_sensor_above_its_own_limit_costs_points_once() {
         sensor("chip", 90.5, Some(90.0)),
         sensor("drive\n", 88.0, Some(85.0)),
     ];
-    let text = "the sensor 'drive\u{fffd}' is at 88.0 degrees, above its limit of 85.0";
+    let text = "the sensor 'drive\u{fffd}' is at 88 degrees, above its limit of 85";
     expect(&judge_sensors(above), 25, text);
+}
+
+#[test]
+fn a_temperature_and_its_limit_are_never_written_alike() {
+    for (celsius, limit, text) in [
+        (100.04, 100.0, "100.04 degrees, above its limit of 100.00"),
+        (90.3, 90.0, "90.3 degrees, above its limit of 90.0"),
+        (90.6, 90.0, "91 degrees, above its limit of 90"),
+    ] {
+        let health = judge(|snapshot| {
+            snapshot.sensors.temperatures = vec![sensor("chip", celsius, Some(limit))];
+        });
+        expect(&health, 25, &format!("the sensor 'chip' is at {text}"));
+    }
 }
 
 #[test]

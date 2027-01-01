@@ -110,6 +110,17 @@ fn a_disk_below_a_hidden_folder_is_left_out() {
 }
 
 #[test]
+fn a_hidden_disk_is_left_out_when_the_root_is_not_in_the_table() {
+    let table = "\
+2 99 8:2 / /data/old rw - ext4 /dev/sda2 rw
+4 99 8:4 / /data rw - ext4 /dev/sda4 rw
+5 99 8:5 / /work rw - ext4 /dev/sda5 rw
+";
+    let expected = expect(&[("/data", "sda4", false), ("/work", "sda5", false)]);
+    assert_eq!(list(table), expected);
+}
+
+#[test]
 fn what_was_mounted_below_a_covered_disk_is_left_out() {
     let table = "\
 1 1 8:1 / / rw - ext4 /dev/sda1 rw

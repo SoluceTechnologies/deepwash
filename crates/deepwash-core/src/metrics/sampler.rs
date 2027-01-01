@@ -86,10 +86,11 @@ impl Sampler {
         for read_part in PARTS_WITH_COUNTERS_FIRST {
             if cancel.is_cancelled() {
                 self.pace.forget();
-                break;
+                return snapshot;
             }
             read_part(self, &mut snapshot, turn);
         }
+        snapshot.is_complete = true;
         snapshot
     }
 }

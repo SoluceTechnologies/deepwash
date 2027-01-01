@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use super::mount_tree::{MountPoint, MountTree};
 use super::mounts::{MOUNT_TABLE, is_remote_filesystem, restore_escaped_bytes};
-use crate::platform::disks::{DiskMount, mark_disks_behind_servers};
+use crate::platform::disks::{DiskList, DiskMount, mark_disks_behind_servers};
 
 const FIELDS_BEFORE_THE_PLACE: usize = 2;
 const END_OF_OPTIONAL_FIELDS: &[u8] = b"-";
@@ -22,9 +22,10 @@ struct MountLine {
     source: PathBuf,
 }
 
-pub fn read_disks() -> io::Result<Vec<DiskMount>> {
+pub fn read_disks() -> io::Result<DiskList> {
     let table = fs::read(MOUNT_TABLE)?;
-    Ok(list_disks(&table, |link| fs::read_link(link).ok()))
+    let disks = list_disks(&table, |link| fs::read_link(link).ok());
+    Ok(DiskList::of_all(disks))
 }
 
 fn list_disks(table: &[u8], follow: impl Fn(&Path) -> Option<PathBuf>) -> Vec<DiskMount> {

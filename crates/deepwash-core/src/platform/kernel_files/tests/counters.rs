@@ -1,4 +1,7 @@
-use crate::platform::kernel_files::disk_activity::parse_disk_activity;
+use tempfile::tempdir;
+
+use super::write_files;
+use crate::platform::kernel_files::disk_activity::{list_countable_activity, parse_disk_activity};
 use crate::platform::kernel_files::network::parse_network_counters;
 
 const DISKS: &str = "\
@@ -43,6 +46,15 @@ fn a_counter_too_large_for_a_disk_does_not_overflow() {
         maximum = u64::MAX
     );
     assert_eq!(parse_disk_activity(&text)["sda"], [u64::MAX, u64::MAX]);
+}
+
+#[test]
+fn a_device_of_a_wide_volume_has_no_activity_of_its_own() {
+    let volumes = tempdir().unwrap();
+    let devices = [("wide/devices/dm-0", ""), ("wide/devices/sdx", "")];
+    write_files(volumes.path(), &devices);
+    let activity = list_countable_activity(DISKS, volumes.path());
+    assert_eq!(activity.keys().collect::<Vec<_>>(), ["nvme0n1"]);
 }
 
 #[test]

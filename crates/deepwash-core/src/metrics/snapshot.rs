@@ -14,9 +14,15 @@ pub struct Snapshot {
     pub battery: Option<Battery>,
     pub programs: Option<Vec<ProgramUse>>,
     pub missing: Vec<Missing>,
+    pub is_complete: bool,
 }
 
 impl Snapshot {
+    pub(super) fn has_failed(&self, part: Part) -> bool {
+        let mut missing = self.missing.iter();
+        missing.any(|missing| missing.what == part && missing.is_failure)
+    }
+
     pub(super) fn start_at(moment: SystemTime) -> Self {
         Self {
             at: moment,
@@ -30,6 +36,7 @@ impl Snapshot {
             battery: None,
             programs: None,
             missing: Vec::new(),
+            is_complete: false,
         }
     }
 }
@@ -129,6 +136,7 @@ pub struct Battery {
     pub charge: Option<Percent>,
     pub state: Option<BatteryState>,
     pub capacity_left: Option<Percent>,
+    pub has_unread_cell: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -151,12 +159,23 @@ pub struct ProgramUse {
 pub struct Missing {
     pub what: Part,
     pub why: String,
+    pub is_failure: bool,
 }
 
 impl Missing {
     pub(crate) fn new(what: Part, why: impl Into<String>) -> Self {
-        let why = why.into();
-        Self { what, why }
+        Self {
+            what,
+            why: why.into(),
+            is_failure: true,
+        }
+    }
+
+    pub(crate) fn without_failure(what: Part, why: impl Into<String>) -> Self {
+        Self {
+            is_failure: false,
+            ..Self::new(what, why)
+        }
     }
 }
 

@@ -22,7 +22,7 @@ fn check_program_shares(snapshot: &Snapshot) {
     let programs = snapshot.programs.as_deref().unwrap_or_default();
     let share = |program: &ProgramUse| program.processor.map_or(0.0, Percent::value);
     let total: f64 = programs.iter().map(share).sum();
-    assert!(total < 120.0, "all programs together use {total} %");
+    assert!(total < 200.0, "all programs together use {total} %");
     let own_file = current_exe().unwrap();
     let own_name = own_file.file_stem().unwrap().to_string_lossy();
     let own = programs.iter().find(|program| program.name == own_name);

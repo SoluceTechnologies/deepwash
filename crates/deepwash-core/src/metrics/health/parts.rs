@@ -1,7 +1,7 @@
 use super::load::RecentLoad;
 use super::rules::{Measure, SAMPLES_IN_A_ROW, SMALLEST_JUDGED_DISK, find_points};
 use super::{Penalty, Verdict};
-use crate::metrics::{DiskUse, Memory, Part, Percent, Sensors, Snapshot};
+use crate::metrics::{DiskUse, Memory, Part, Percent, Snapshot};
 use crate::model::Size;
 use crate::sanitize::clean_text;
 use crate::units::format_size;
@@ -29,8 +29,9 @@ fn write_share(share: f64) -> String {
     format!("{} %", share.floor())
 }
 
-pub fn judge_disks(disks: &[DiskUse]) -> Verdict {
-    let local: Vec<&DiskUse> = disks.iter().filter(|disk| !disk.is_remote).collect();
+pub fn judge_disks(snapshot: &Snapshot) -> Verdict {
+    let disks = snapshot.disks.iter();
+    let local: Vec<&DiskUse> = disks.filter(|disk| !disk.is_remote).collect();
     let sizes = local.iter().filter_map(|disk| {
         let (total, free) = disk.total.zip(disk.free)?;
         Some((*disk, total, free))
@@ -48,7 +49,7 @@ pub fn judge_disks(disks: &[DiskUse]) -> Verdict {
     });
     Verdict {
         penalty: worst.map(|(_, penalty)| penalty),
-        is_sure: known_count > 0 && known_count == local.len(),
+        is_sure: known_count > 0 && known_count == local.len() && !snapshot.has_failed(Part::Disks),
     }
 }
 
@@ -107,38 +108,59 @@ pub fn judge_processor(recent: &RecentLoad) -> Verdict {
     verdict
 }
 
-pub fn judge_sensors(sensors: &Sensors) -> Verdict {
-    let limited = sensors.temperatures.iter().filter_map(|sensor| {
+pub fn judge_sensors(snapshot: &Snapshot) -> Verdict {
+    let temperatures = &snapshot.sensors.temperatures;
+    let limited = temperatures.iter().filter_map(|sensor| {
         let limit = sensor.critical?;
         Some((sensor, limit, sensor.celsius - limit))
     });
     let hottest = limited.max_by(|(_, _, one), (_, _, other)| one.total_cmp(other));
     let Some((sensor, limit, excess)) = hottest else {
-        return Verdict::default();
+        let mut missing = snapshot.missing.iter();
+        let is_left_alone = missing.any(|missing| missing.what == Part::Temperatures)
+            && !snapshot.has_failed(Part::Temperatures);
+        return Verdict {
+            penalty: None,
+            is_sure: temperatures.is_empty() && is_left_alone,
+        };
     };
     let points = find_points(Measure::DegreesAboveLimit, excess);
-    Verdict::from_known(points.map(|points| {
+    let penalty = points.map(|points| {
         let name = clean_text(sensor.name.as_ref());
-        let celsius = sensor.celsius;
-        let text = format!(
-            "the sensor '{name}' is at {celsius:.1} degrees, above its limit of {limit:.1}"
-        );
+        let (celsius, limit) = write_apart(sensor.celsius, limit);
+        let text =
+            format!("the sensor '{name}' is at {celsius} degrees, above its limit of {limit}");
         Penalty { points, text }
-    }))
+    });
+    Verdict {
+        penalty,
+        is_sure: !snapshot.has_failed(Part::Temperatures),
+    }
+}
+
+fn write_apart(one: f64, other: f64) -> (String, String) {
+    const MOST_DECIMALS: usize = 2;
+    let write = |decimals: usize| (format!("{one:.decimals$}"), format!("{other:.decimals$}"));
+    let fewer = (0..MOST_DECIMALS).map(write);
+    let mut different = fewer.filter(|(one, other)| one != other);
+    different.next().unwrap_or_else(|| write(MOST_DECIMALS))
 }
 
 pub fn judge_battery(snapshot: &Snapshot) -> Verdict {
     let Some(battery) = &snapshot.battery else {
-        let mut missing = snapshot.missing.iter();
         return Verdict {
             penalty: None,
-            is_sure: missing.all(|missing| missing.what != Part::Battery),
+            is_sure: !snapshot.has_failed(Part::Battery),
         };
     };
     let Some(left) = battery.capacity_left else {
         return Verdict::default();
     };
-    judge_share(Measure::CapacityLeftInBattery, left.value(), |share| {
+    let verdict = judge_share(Measure::CapacityLeftInBattery, left.value(), |share| {
         format!("the battery holds {share} of its first capacity")
-    })
+    });
+    Verdict {
+        is_sure: !battery.has_unread_cell,
+        ..verdict
+    }
 }

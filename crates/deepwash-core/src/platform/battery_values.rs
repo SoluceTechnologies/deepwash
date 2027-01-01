@@ -31,6 +31,7 @@ pub fn describe_registry_battery(
         charge,
         state,
         capacity_left: worn.and_then(|(full, first)| Percent::of(full, first)),
+        has_unread_cell: false,
     }))
 }
 
@@ -64,6 +65,7 @@ pub fn describe_power_status(
         charge: Percent::new(percentage.into()),
         state,
         capacity_left: None,
+        has_unread_cell: false,
     }))
 }
 

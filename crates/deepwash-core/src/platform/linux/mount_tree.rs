@@ -26,12 +26,15 @@ impl<'table> MountTree<'table> {
             return false;
         }
         for _ in 0..self.points.len() {
+            if self.is_below_another(point) {
+                return false;
+            }
             let parent = self.points.get(point.parent);
             let Some(parent) = parent.filter(|parent| parent.identifier != point.identifier) else {
                 return true;
             };
             let is_over_its_parent = point.place == parent.place;
-            if !is_over_its_parent && (self.is_covered(parent) || self.is_below_another(point)) {
+            if !is_over_its_parent && self.is_covered(parent) {
                 return false;
             }
             point = parent;

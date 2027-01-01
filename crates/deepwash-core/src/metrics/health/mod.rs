@@ -29,14 +29,17 @@ struct Verdict {
 }
 
 pub fn judge_health(snapshot: &Snapshot, recent: &RecentLoad) -> Health {
-    let verdicts = [
-        (Part::Disks, judge_disks(&snapshot.disks)),
+    let mut verdicts = [
+        (Part::Disks, judge_disks(snapshot)),
         (Part::Memory, judge_memory(&snapshot.memory)),
         (Part::Swap, judge_swap(&snapshot.memory)),
         (Part::Processor, judge_processor(recent)),
-        (Part::Temperatures, judge_sensors(&snapshot.sensors)),
+        (Part::Temperatures, judge_sensors(snapshot)),
         (Part::Battery, judge_battery(snapshot)),
     ];
+    if !snapshot.is_complete {
+        verdicts = verdicts.map(|(part, _)| (part, Verdict::default()));
+    }
     let not_checked = verdicts.iter().filter(|(_, verdict)| !verdict.is_sure);
     let not_checked = not_checked.map(|(part, _)| *part).collect();
     let mut reasons: Vec<Penalty> = verdicts

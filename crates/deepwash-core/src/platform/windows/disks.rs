@@ -1,5 +1,5 @@
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use windows::Win32::Storage::FileSystem::GetDriveTypeW;
 use windows::Win32::System::WindowsProgramming::{
@@ -8,37 +8,26 @@ use windows::Win32::System::WindowsProgramming::{
 use windows::core::HSTRING;
 
 use super::mounts::list_drives;
-use super::volumes::{list_mount_folders, list_volumes};
-use crate::platform::disks::DiskMount;
+use super::volumes::{VolumeName, list_mount_folders, list_volumes};
+use crate::platform::disks::DiskList;
+use crate::platform::lettered_disks::{Volume, choose_lettered_disks};
 
-pub fn read_disks() -> io::Result<Vec<DiskMount>> {
-    let mut disks = Vec::new();
-    for volume in list_volumes()? {
-        let name = String::from_utf16_lossy(&volume);
-        let name = name.trim_end_matches('\0');
-        let places = list_mount_folders(&volume)?;
-        disks.extend(
-            places
-                .into_iter()
-                .filter_map(|place| describe_disk(place, name)),
-        );
-    }
-    for drive in list_drives()? {
-        let belongs_to_a_volume = disks.iter().any(|disk| disk.place == drive);
-        if !belongs_to_a_volume && may_lead_to_a_server(ask_drive_type(&drive)) {
-            let name = drive.to_string_lossy().into_owned();
-            disks.extend(describe_disk(drive, &name));
-        }
-    }
-    Ok(disks)
+pub fn read_disks() -> io::Result<DiskList> {
+    let letters = list_drives()?;
+    let volumes = list_volumes().map_or_else(
+        |_| vec![Volume::unread()],
+        |volumes| volumes.iter().map(describe_volume).collect(),
+    );
+    let is_remote = |place: &Path| judge_drive(ask_drive_type(place));
+    Ok(choose_lettered_disks(volumes, letters, is_remote))
 }
 
-fn describe_disk(place: PathBuf, disk: &str) -> Option<DiskMount> {
-    Some(DiskMount {
-        is_remote: judge_drive(ask_drive_type(&place))?,
-        place,
-        disk: disk.into(),
-    })
+fn describe_volume(name: &VolumeName) -> Volume {
+    let text = String::from_utf16_lossy(name);
+    Volume {
+        name: text.trim_end_matches('\0').into(),
+        places: list_mount_folders(name).ok(),
+    }
 }
 
 fn ask_drive_type(place: &Path) -> u32 {
@@ -51,10 +40,6 @@ fn judge_drive(kind: u32) -> Option<bool> {
         DRIVE_FIXED | DRIVE_REMOVABLE | DRIVE_RAMDISK => Some(false),
         _ => Some(true),
     }
-}
-
-fn may_lead_to_a_server(kind: u32) -> bool {
-    judge_drive(kind) == Some(true)
 }
 
 #[cfg(test)]

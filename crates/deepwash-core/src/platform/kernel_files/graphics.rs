@@ -53,7 +53,7 @@ fn read_card(card: &Path, rest: Rest, missing: &mut Vec<Missing>) -> Graphics {
     let name = driver.unwrap_or_else(|| clean_text(card.file_name().unwrap_or_default()));
     if rest == Rest::Asleep {
         let why = format!("The graphics card '{name}' is asleep, and a question would wake it");
-        missing.push(Missing::new(Part::Graphics, why));
+        missing.push(Missing::without_failure(Part::Graphics, why));
         return Graphics {
             name,
             busy: None,

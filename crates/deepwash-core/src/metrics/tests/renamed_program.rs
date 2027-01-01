@@ -1,11 +1,15 @@
+use std::ffi::OsStr;
 use std::io::Write;
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use sysinfo::System;
 
-use crate::metrics::programs::list_programs;
+use crate::metrics::programs::{list_programs, name_application};
+use crate::safety::tests::fixtures::report_not_run;
 
 const LONGEST_WAIT: Duration = Duration::from_secs(10);
 
@@ -24,8 +28,25 @@ fn find_name(system: &mut System, program: &StartedProgram) -> String {
     found.next().unwrap().application
 }
 
+fn find_file(program: &str) -> PathBuf {
+    let folders = std::env::var_os("PATH").unwrap();
+    let files = std::env::split_paths(&folders).map(|folder| folder.join(program));
+    let mut files = files.filter_map(|file| file.canonicalize().ok());
+    files.next().unwrap()
+}
+
+fn identify(file: &Path) -> (u64, u64) {
+    let details = file.metadata().unwrap();
+    (details.dev(), details.ino())
+}
+
 #[test]
 fn a_program_that_starts_another_in_its_place_gets_the_new_name() {
+    let (shell, other) = (find_file("sh"), find_file("sleep"));
+    if identify(&shell) == identify(&other) {
+        report_not_run("here 'sh' and 'sleep' are one and the same file");
+        return;
+    }
     let child = Command::new("sh")
         .args(["-c", "read line; exec sleep 60"])
         .stdin(Stdio::piped())
@@ -33,12 +54,20 @@ fn a_program_that_starts_another_in_its_place_gets_the_new_name() {
     let mut program = StartedProgram(child.unwrap());
     let mut system = System::new();
     sleep(Duration::from_millis(200));
-    let first_name = find_name(&mut system, &program);
+    let expected = name_application(Some(&other), OsStr::new("sleep"));
+    assert_ne!(find_name(&mut system, &program), expected);
     let input = program.0.stdin.as_mut().unwrap();
     input.write_all(b"go\n").unwrap();
     let start = Instant::now();
-    while find_name(&mut system, &program) == first_name {
-        assert!(start.elapsed() < LONGEST_WAIT, "still named {first_name}");
+    loop {
+        let name = find_name(&mut system, &program);
+        if name == expected {
+            return;
+        }
+        assert!(
+            start.elapsed() < LONGEST_WAIT,
+            "'{name}' is not '{expected}'"
+        );
         sleep(Duration::from_millis(50));
     }
 }

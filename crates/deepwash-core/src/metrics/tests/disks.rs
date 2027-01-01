@@ -49,6 +49,7 @@ fn a_remote_mount_is_named_and_never_asked() {
     assert_eq!((remote.total, remote.free), (None, None));
     assert_eq!(missing.len(), 1);
     assert!(missing[0].why.contains("/work/server"));
+    assert!(!missing[0].is_failure);
 }
 
 #[test]
@@ -80,6 +81,7 @@ fn a_disk_that_does_not_answer_loses_its_own_numbers_only() {
     assert_eq!(totals, [Some(1_000), None, None]);
     assert!(missing.iter().all(|missing| missing.what == Part::Disks));
     assert_eq!(missing.len(), 2);
+    assert!(missing.iter().all(|missing| missing.is_failure));
     assert!(!missing.iter().any(|missing| missing.why.contains('\u{7}')));
 }
 
