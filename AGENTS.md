@@ -381,6 +381,7 @@ Scripts depend on these, so changing one is a breaking change:
 - One subject line, no description and no trailer: `feat(core): add safety gate`.
 - Use `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `ci` or `chore`. Say what changes for the reader, not which files moved.
 - One commit is one coherent change that passes the three commands above.
+- A branch `stage-N` holds a stage that is being written. CI checks it on every push, the real engines only run on `v2`.
 - `v2` holds the 2.0 work. `main` stays on 1.x until 2.0.0, and merging a pull request into it publishes a release.
 - A tag `2.0.0-beta.N` on a commit of `v2` starts `beta.yml`: all checks, six archives, and a draft of a pre-release that the owner publishes by hand. It needs `docs-public/release-notes/TAG.md`. Homebrew, apt and crates.io stay on 1.x during the betas.
 - `release.yml` releases only the commit that was tested, and pushes the branch and the tag together or not at all.
