@@ -1,10 +1,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use tempfile::TempDir;
-
 use super::tree_entries::collect_entries;
-use crate::{MIN_FILES, TemporaryTree, TreeSpec, Truth, generate};
+use crate::layout::UNREADABLE_FOLDER;
+use crate::{MIN_FILES, TemporaryTree};
 
 const CHROME_CACHE: &str = ".cache/google-chrome";
 const CHROME_SETTINGS: &str = ".config/google-chrome";
@@ -92,39 +91,49 @@ fn each_cache_has_a_trap_beside_it() {
     }
 }
 
-fn generate_with_small_files(small_files: u64) -> (TempDir, Truth) {
-    let folder = TempDir::new().unwrap();
-    let spec = TreeSpec {
-        files: MIN_FILES,
-        seed: 5,
-        small_files,
-    };
-    let truth = generate(&folder.path().join("home"), &spec).unwrap();
-    (folder, truth)
+fn generate_with_small_files(small_files: u64) -> TemporaryTree {
+    TemporaryTree::generate_with_small_files(MIN_FILES, 5, small_files).unwrap()
 }
 
 #[test]
 fn small_files_come_on_top_in_one_more_cache_folder() {
-    let (_without_folder, without) = generate_with_small_files(0);
-    let (folder, with) = generate_with_small_files(70);
+    let without = generate_with_small_files(0);
+    let with = generate_with_small_files(70);
 
-    let cache = PathBuf::from(".cache/uv");
-    assert!(!without.caches.contains(&cache));
-    let mut expected_caches = without.caches.clone();
+    let cache = PathBuf::from(".cache/mesa_shader_cache");
+    assert!(!without.truth.caches.contains(&cache));
+    let mut expected_caches = without.truth.caches.clone();
     expected_caches.push(cache.clone());
     expected_caches.sort();
-    assert_eq!(with.caches, expected_caches);
+    assert_eq!(with.truth.caches, expected_caches);
 
-    let home = folder.path().join("home");
+    let listed_files = with
+        .list_entries()
+        .values()
+        .filter(|(file_type, _)| file_type.is_file())
+        .count() as u64;
+    let is_locked = cfg!(unix) && fs::read_dir(with.root().join(UNREADABLE_FOLDER)).is_err();
+    assert_eq!(listed_files + u64::from(is_locked), MIN_FILES + 70);
+
     let mut entries = Default::default();
-    collect_entries(&home.join(&cache), &home, &mut entries);
+    collect_entries(&with.root().join(&cache), with.root(), &mut entries);
     let sizes: Vec<u64> = entries
         .iter()
         .filter(|(_, (file_type, _))| file_type.is_file())
-        .map(|(path, _)| fs::metadata(home.join(path)).unwrap().len())
+        .map(|(path, _)| fs::metadata(with.root().join(path)).unwrap().len())
         .collect();
     assert_eq!(sizes.len(), 70);
     assert!(sizes.iter().all(|size| (1000..=4000).contains(size)));
-    assert!(with.entries >= without.entries + 70);
-    assert!(with.allocated_bytes >= without.allocated_bytes + sizes.iter().sum::<u64>());
+    assert!(with.truth.entries >= without.truth.entries + 70);
+    assert!(
+        with.truth.allocated_bytes >= without.truth.allocated_bytes + sizes.iter().sum::<u64>()
+    );
+}
+
+#[test]
+fn same_seed_gives_same_tree_with_small_files() {
+    let first = generate_with_small_files(70);
+    let second = generate_with_small_files(70);
+    assert_eq!(first.truth, second.truth);
+    assert_eq!(first.list_entries(), second.list_entries());
 }

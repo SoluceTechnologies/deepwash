@@ -71,7 +71,7 @@ const HOME_BULK_FOLDERS: &[BulkFolder] = &[
     },
 ];
 
-const FILES_PER_FOLDER: u64 = 32;
+pub const FILES_PER_FOLDER: u64 = 32;
 const FOLDERS_PER_GROUP: u64 = 64;
 
 const ONE_LARGE_FILE_IN: u64 = 200;

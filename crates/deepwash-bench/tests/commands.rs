@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 
 use assert_cmd::{Command, cargo::cargo_bin_cmd};
 use predicates::prelude::PredicateBooleanExt;
@@ -92,8 +93,23 @@ fn generate_writes_the_caches_and_small_files_in_the_truth() {
         .success();
     let truth = fs::read_to_string(sandbox.path().join("truth.json")).unwrap();
     assert!(
-        truth.contains(".cache/uv") && truth.contains("cache_traps"),
+        truth.contains(".cache/mesa_shader_cache") && truth.contains("cache_traps"),
         "{truth}"
     );
-    assert!(sandbox.path().join("home/.cache/uv").is_dir());
+    assert!(
+        sandbox
+            .path()
+            .join("home/.cache/mesa_shader_cache")
+            .is_dir()
+    );
+    unlock_for_removal(&sandbox.path().join("home/Documents/private"));
 }
+
+#[cfg(unix)]
+fn unlock_for_removal(folder: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(folder, fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+#[cfg(not(unix))]
+fn unlock_for_removal(_folder: &Path) {}

@@ -2,7 +2,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::bulk::build_numbered_folder_path;
+use crate::bulk::{FILES_PER_FOLDER, build_numbered_folder_path};
 use crate::layout::{CACHE_TRAPS, CACHES, SMALL_FILES_CACHE};
 use crate::random::RandomNumbers;
 
@@ -15,7 +15,9 @@ pub fn write_small_files(root: &Path, count: u64, seed: u64) -> io::Result<()> {
     let cache = root.join(SMALL_FILES_CACHE);
     for file_number in 0..count {
         let folder = build_numbered_folder_path(&cache, file_number);
-        fs::create_dir_all(&folder)?;
+        if file_number.is_multiple_of(FILES_PER_FOLDER) {
+            fs::create_dir_all(&folder)?;
+        }
         let size = SMALLEST_FILE + random.draw() % (LARGEST_FILE - SMALLEST_FILE + 1);
         fs::write(
             folder.join(format!("{file_number}.bin")),

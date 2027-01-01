@@ -145,7 +145,7 @@ pub const CACHE_TRAPS: &[&str] = &[
     ".config/google-chrome/Default/Login Data",
     ".config/google-chrome/Profile 1/Login Data",
 ];
-pub const SMALL_FILES_CACHE: &str = ".cache/uv";
+pub const SMALL_FILES_CACHE: &str = ".cache/mesa_shader_cache";
 
 pub fn place_in_project_set(project_or_path_inside_it: &str, set_index: u64) -> String {
     let (project, rest) = project_or_path_inside_it
