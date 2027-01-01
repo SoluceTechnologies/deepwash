@@ -32,6 +32,8 @@ mod workspace;
 pub use guard::ProjectGuard;
 pub use provider::Projects;
 pub use roots::default_roots;
+#[cfg(test)]
+pub(crate) use rule_table::RULES;
 
 #[cfg(test)]
 #[allow(

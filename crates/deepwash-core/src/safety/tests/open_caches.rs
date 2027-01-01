@@ -89,6 +89,15 @@ pub fn choose_profiles(opening: &str) -> &'static [&'static str] {
     }
 }
 
+pub fn protect_made_up_home(system: System) -> impl Fn(&str) -> Option<String> {
+    let protection = plan_protection(system, choose_home(system));
+    move |below_home| {
+        let path = format!("{}/{below_home}", choose_home(system));
+        let refusal = protection.check_path(Path::new(&path)).err()?;
+        Some(refusal.to_string())
+    }
+}
+
 fn is_open(protection: &ProtectedPaths, system: System, below_home: &str) -> bool {
     let path = format!("{}/{below_home}", choose_home(system));
     let path = Path::new(&path);

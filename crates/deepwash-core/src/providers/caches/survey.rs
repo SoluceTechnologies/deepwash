@@ -1,0 +1,138 @@
+use std::cell::{OnceCell, RefCell};
+use std::collections::HashMap;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use super::listing::{Listing, Problem};
+use super::spots::{Spot, Starts};
+use super::surroundings::Surroundings;
+use crate::platform::{Dirs, Meta, RunningPrograms, normalize_for_comparison};
+use crate::rules::{MovedBy, PathPattern};
+use crate::safety::{System, resolve_existing_part};
+
+const NOT_PERMITTED: i32 = 1;
+const FILE_BEHIND_FULL_DISK_ACCESS: &str = "Library/Application Support/com.apple.TCC/TCC.db";
+const FOLDERS_OF_OTHER_APPLICATIONS: [&str; 2] = ["Library/Containers", "Library/Group Containers"];
+
+pub struct Survey<'a> {
+    surroundings: &'a Surroundings<'a>,
+    home: PathBuf,
+    own_folders: Vec<PathBuf>,
+    listings: RefCell<HashMap<PathBuf, Result<Rc<Listing>, Problem>>>,
+    programs: OnceCell<Option<RunningPrograms>>,
+    has_full_disk_access: OnceCell<bool>,
+}
+
+impl<'a> Survey<'a> {
+    pub fn new(dirs: &Dirs, surroundings: &'a Surroundings<'a>) -> Self {
+        let own_folders = [&dirs.config, &dirs.state, &dirs.cache].into_iter();
+        Self {
+            surroundings,
+            home: resolve_existing_part(&dirs.home),
+            own_folders: own_folders
+                .map(|folder| normalize_for_comparison(&resolve_existing_part(folder)))
+                .collect(),
+            listings: RefCell::default(),
+            programs: OnceCell::new(),
+            has_full_disk_access: OnceCell::new(),
+        }
+    }
+
+    pub fn system(&self) -> System {
+        self.surroundings.system
+    }
+
+    pub fn list_spots(&self, pattern: &PathPattern, moved_by: Option<&MovedBy>) -> Vec<Spot> {
+        let starts = Starts {
+            system: self.system(),
+            home: &self.home,
+            variables: self.surroundings.variables,
+        };
+        starts.list_spots(pattern, moved_by)
+    }
+
+    pub fn find_programs(&self) -> Option<&RunningPrograms> {
+        let programs = self.programs.get_or_init(self.surroundings.read_programs);
+        programs.as_ref()
+    }
+
+    pub fn has_failed_to_list_programs(&self) -> bool {
+        matches!(self.programs.get(), Some(None))
+    }
+
+    pub fn is_around_what_must_stay(&self, path: &Path) -> bool {
+        let path = normalize_for_comparison(path);
+        let mut own_folders = self.own_folders.iter();
+        normalize_for_comparison(&self.home).starts_with(&path)
+            || own_folders.any(|own| own.starts_with(&path) || path.starts_with(own))
+    }
+
+    pub fn resolve(&self, path: &Path) -> Result<PathBuf, Problem> {
+        self.check_access(path)?;
+        let resolved = self.surroundings.disk.resolve(path);
+        resolved.map_err(|error| self.explain(&error))
+    }
+
+    pub fn describe(&self, path: &Path) -> Result<Meta, Problem> {
+        self.check_access(path)?;
+        let described = self.surroundings.disk.describe(path);
+        described.map_err(|error| self.explain(&error))
+    }
+
+    pub fn read_link(&self, link: &Path) -> Result<PathBuf, Problem> {
+        self.check_access(link)?;
+        let target = self.surroundings.disk.read_link(link);
+        target.map_err(|error| self.explain(&error))
+    }
+
+    pub fn list(&self, folder: &Path) -> Result<Rc<Listing>, Problem> {
+        if let Some(known) = self.listings.borrow().get(folder) {
+            return known.clone();
+        }
+        let listing = self.read_listing(folder);
+        let mut listings = self.listings.borrow_mut();
+        listings.insert(folder.to_path_buf(), listing.clone());
+        listing
+    }
+
+    fn read_listing(&self, folder: &Path) -> Result<Rc<Listing>, Problem> {
+        self.check_access(folder)?;
+        let mut listing = Listing::default();
+        let disk = self.surroundings.disk;
+        match disk.list(folder, &mut |entry| listing.add(entry)) {
+            Ok(()) => Ok(Rc::new(listing)),
+            Err(error) => Err(self.explain(&error)),
+        }
+    }
+
+    fn check_access(&self, path: &Path) -> Result<(), Problem> {
+        if self.system() != System::MacOs || !self.is_of_another_application(path) {
+            return Ok(());
+        }
+        let has_access = self.has_full_disk_access.get_or_init(|| {
+            let file = self.home.join(FILE_BEHIND_FULL_DISK_ACCESS);
+            self.surroundings.disk.can_open(&file)
+        });
+        has_access.then_some(()).ok_or(Problem::NeedsPermission)
+    }
+
+    fn is_of_another_application(&self, path: &Path) -> bool {
+        let path = normalize_for_comparison(path);
+        let mut folders = FOLDERS_OF_OTHER_APPLICATIONS.iter();
+        folders.any(|folder| {
+            let folder = normalize_for_comparison(&self.home.join(folder));
+            path.starts_with(folder)
+        })
+    }
+
+    fn explain(&self, error: &io::Error) -> Problem {
+        let is_hidden_by_macos =
+            self.system() == System::MacOs && error.raw_os_error() == Some(NOT_PERMITTED);
+        match error.kind() {
+            io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => Problem::Missing,
+            _ if is_hidden_by_macos => Problem::NeedsPermission,
+            _ => Problem::Unreadable(error.to_string()),
+        }
+    }
+}

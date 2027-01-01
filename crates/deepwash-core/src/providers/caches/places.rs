@@ -1,0 +1,62 @@
+use std::path::{Path, PathBuf};
+
+use super::listing::Problem;
+use super::spots::Spot;
+use crate::platform::Meta;
+use crate::sanitize::escape_text;
+
+#[derive(Debug)]
+pub struct Located {
+    pub path: PathBuf,
+    pub root: PathBuf,
+    pub meta: Meta,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, thiserror::Error)]
+pub enum Remark {
+    #[error(
+        "{variable} leads to '{}', which was not searched: '{missing}' is not in it, so nothing shows that it is the folder of {owner}",
+        escape_text(.folder.as_os_str())
+    )]
+    NoProof {
+        variable: String,
+        folder: PathBuf,
+        missing: String,
+        owner: String,
+    },
+    #[error(
+        "'{}' is a link, so it is not offered: removing a link frees nothing",
+        escape_text(.0.as_os_str())
+    )]
+    Link(PathBuf),
+    #[error(
+        "'{}' is not offered, because its removal would touch your home folder or a folder of Deepwash",
+        escape_text(.0.as_os_str())
+    )]
+    AroundWhatMustStay(PathBuf),
+}
+
+#[derive(Debug, Default)]
+pub struct Places {
+    pub located: Vec<Located>,
+    pub hidden: Vec<PathBuf>,
+    pub unreadable: Vec<(PathBuf, String)>,
+    pub remarks: Vec<Remark>,
+}
+
+impl Places {
+    pub fn note_unreachable_spot(&mut self, spot: &Spot, problem: Problem) {
+        match problem {
+            Problem::NeedsPermission => self.hidden.push(spot.write_first_place()),
+            other => self.note_problem(&spot.folder, other),
+        }
+    }
+
+    pub fn note_problem(&mut self, path: &Path, problem: Problem) {
+        match problem {
+            Problem::Missing => {}
+            Problem::NeedsPermission => self.hidden.push(path.to_path_buf()),
+            Problem::Unreadable(reason) => self.unreadable.push((path.to_path_buf(), reason)),
+        }
+    }
+}

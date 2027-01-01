@@ -67,6 +67,11 @@ pub(super) fn is_cache_folder(folder: &str) -> bool {
     CACHE_NAMES.contains(&name)
 }
 
+pub(crate) fn may_hold_data(name: &str) -> bool {
+    let mut names = NAMES_THAT_MAY_HOLD_DATA.into_iter();
+    names.any(|known| known.eq_ignore_ascii_case(name))
+}
+
 pub(super) fn find_name_that_may_hold_data(path: &str) -> Option<&'static str> {
     path.split('/').find_map(|part| {
         let mut names = NAMES_THAT_MAY_HOLD_DATA.into_iter();

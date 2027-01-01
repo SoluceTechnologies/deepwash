@@ -22,7 +22,7 @@ pub struct Workshop {
     pub reads_real_mounts: bool,
     pub goes_on_without_journal: bool,
     pub sandbox: Option<PathBuf>,
-    guard: Option<Arc<dyn Guard>>,
+    guard: Option<(Tool, Arc<dyn Guard>)>,
 }
 
 pub struct Applied {
@@ -83,7 +83,11 @@ impl Workshop {
     }
 
     pub fn guard_with(&mut self, guard: impl Guard + 'static) {
-        self.guard = Some(Arc::new(guard));
+        self.guard_tool_with(Tool::Purge, guard);
+    }
+
+    pub fn guard_tool_with(&mut self, tool: Tool, guard: impl Guard + 'static) {
+        self.guard = Some((tool, Arc::new(guard)));
     }
 
     pub fn journal_file(&self) -> PathBuf {
@@ -101,7 +105,7 @@ impl Workshop {
             ..GateOptions::default()
         });
         match &self.guard {
-            Some(guard) => gate.with_guard(Tool::Purge, Arc::clone(guard)),
+            Some((tool, guard)) => gate.with_guard(*tool, Arc::clone(guard)),
             None => gate,
         }
     }

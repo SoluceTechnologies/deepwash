@@ -6,11 +6,12 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind, ge
 #[cfg(target_os = "linux")]
 use super::linux::{DevicePlace, ProgramMounts};
 use super::system::{normalize_for_comparison, resolve_path};
-use crate::sanitize::clean_text;
+use names::ProgramNames;
 use places::{list_places, resolve_once};
 #[cfg(not(target_os = "linux"))]
 use without_mounts::{DevicePlace, ProgramMounts};
 
+mod names;
 mod places;
 #[cfg(not(target_os = "linux"))]
 mod without_mounts;
@@ -19,6 +20,7 @@ pub(crate) struct RunningPrograms {
     own_id: u32,
     own_start_time: u64,
     programs: Vec<RunningProgram>,
+    programs_that_wait_for_us: Vec<ProgramNames>,
     mounts: ProgramMounts,
 }
 
@@ -26,7 +28,7 @@ struct RunningProgram {
     id: u32,
     parent_id: Option<u32>,
     start_time: u64,
-    name: String,
+    names: ProgramNames,
     normalized_places: Vec<PathBuf>,
     places_on_devices: Vec<DevicePlace>,
 }
@@ -69,16 +71,21 @@ impl RunningPrograms {
                     id: id.as_u32(),
                     parent_id: process.parent().map(Pid::as_u32),
                     start_time: process.start_time(),
-                    name: clean_text(process.name()),
+                    names: ProgramNames::read(process.name(), process.exe()),
                     normalized_places,
                     places_on_devices: places_on_devices.collect(),
                 }
             })
             .collect();
+        let waiting = waiting_for_us.iter().filter_map(|id| system.process(*id));
+        let programs_that_wait_for_us = waiting
+            .map(|process| ProgramNames::read(process.name(), process.exe()))
+            .collect();
         Some(Self {
             own_id: own_id.as_u32(),
             own_start_time: own_process.start_time(),
             programs,
+            programs_that_wait_for_us,
             mounts,
         })
     }
@@ -137,7 +144,14 @@ impl RunningPrograms {
                     || others
                         .any(|other| on_device.as_ref().is_some_and(|folder| folder.holds(other)))
             })
-            .map(|program| program.name.as_str())
+            .map(|program| program.names.shown())
+    }
+
+    pub fn find_named(&self, wanted: &[String]) -> Option<&str> {
+        let others = self.programs.iter().map(|program| &program.names);
+        others
+            .chain(&self.programs_that_wait_for_us)
+            .find_map(|names| names.find_one_of(wanted))
     }
 }
 
@@ -169,4 +183,4 @@ fn list_with_ancestors(system: &System, id: Pid) -> HashSet<Pid> {
     clippy::disallowed_methods,
     reason = "tests start a program that waits in their own temporary folder"
 )]
-mod tests;
+pub(crate) mod tests;
