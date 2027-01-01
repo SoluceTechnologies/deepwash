@@ -13,7 +13,7 @@ mod walker;
 pub use cache::{LastTotals, forget_total, load_totals, remember_total, save_totals};
 pub use discover::{Discovery, FolderChooser, FolderContext, NextFolders};
 pub use error::WalkerError;
-pub use explore::{BigFile, Explored, FolderFacts, FolderId, FolderState, Tree};
+pub use explore::{BigFile, Exploration, Explored, FolderFacts, FolderId, FolderState, Tree};
 pub use measure::Measured;
 pub(crate) use measure::Sight;
 pub use walker::Walker;

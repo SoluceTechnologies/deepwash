@@ -4,15 +4,19 @@ use std::sync::Arc;
 use crate::model::CancelToken;
 use crate::platform::{Mount, Mounts};
 use crate::scan::tests::fixtures::start_walker;
-use crate::scan::{Explored, FolderFacts, FolderId, Tree, Walker};
+use crate::scan::{Exploration, Explored, FolderFacts, FolderId, Tree, Walker};
 
-pub fn explore(root: &Path) -> (Tree, Explored) {
+pub fn explore(root: &Path) -> (Arc<Tree>, Explored) {
     explore_with(&start_walker(), root)
 }
 
-pub fn explore_with(walker: &Walker, root: &Path) -> (Tree, Explored) {
-    let tree = Tree::new(root.to_path_buf());
-    let explored = walker.explore(&tree, &CancelToken::new());
+pub fn explore_with(walker: &Walker, root: &Path) -> (Arc<Tree>, Explored) {
+    explore_into(walker, Exploration::new(root.to_path_buf()))
+}
+
+pub fn explore_into(walker: &Walker, exploration: Exploration) -> (Arc<Tree>, Explored) {
+    let tree = exploration.share_tree();
+    let explored = walker.explore(exploration, &CancelToken::new());
     (tree, explored)
 }
 

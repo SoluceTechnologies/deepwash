@@ -1,14 +1,11 @@
-use std::ffi::OsStr;
-use std::fs;
-use std::os::unix::ffi::OsStrExt;
-use std::slice::from_ref;
+use std::os::unix::net::UnixListener;
 
 use tempfile::TempDir;
 
 use super::fixtures::{explore, explore_with, read_folder, start_walker_beside};
 use crate::model::Size;
 use crate::scan::FolderState;
-use crate::scan::tests::fixtures::{sum_allocated, write_file};
+use crate::scan::tests::fixtures::{measure, sum_allocated, write_file};
 use crate::scan::tests::unreadable::{
     FolderWithLimitedAccess, NAMES_ONLY, NO_ACCESS, permissions_do_not_apply_to_me,
 };
@@ -70,19 +67,25 @@ fn a_mount_is_never_asked_anything() {
 }
 
 #[test]
-fn a_name_that_is_not_unicode_is_kept_and_entered() {
+fn a_socket_and_a_pipe_are_counted_and_not_opened() {
     let sandbox = TempDir::new().unwrap();
-    let folder = sandbox.path().join(OsStr::from_bytes(b"caf\xe9"));
-    if fs::create_dir(&folder).is_err() {
-        return;
+    let root = sandbox.path();
+    let _listener = UnixListener::bind(root.join("socket")).unwrap();
+    let special_files = if cfg!(target_os = "linux") { 2 } else { 1 };
+    #[cfg(target_os = "linux")]
+    {
+        let (fifo, mode) = (rustix::fs::FileType::Fifo, rustix::fs::Mode::RUSR);
+        rustix::fs::mknodat(rustix::fs::CWD, root.join("pipe"), fifo, mode, 0).unwrap();
     }
-    write_file(&folder.join("file"), 10);
 
-    let (tree, explored) = explore(sandbox.path());
+    let (tree, explored) = explore(root);
 
-    let subfolders = tree.list_subfolders(tree.root());
-    let paths: Vec<_> = subfolders.iter().map(|id| tree.find_path(*id)).collect();
-    assert_eq!(paths.as_slice(), from_ref(&folder));
-    assert_eq!(tree.read(subfolders[0]).files, 1);
-    assert_eq!(explored.largest[0].path, folder.join("file"));
+    let whole = tree.read(tree.root());
+    assert_eq!(
+        (whole.files, explored.entries),
+        (special_files, special_files)
+    );
+    assert_eq!((whole.state, whole.newest), (FolderState::Read, None));
+    assert_eq!(whole.size, measure(root).size);
+    assert!(explored.largest.is_empty());
 }

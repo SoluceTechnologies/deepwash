@@ -78,11 +78,11 @@ pub struct Node {
 }
 
 impl Node {
-    pub fn new(name: OsString, parent: Option<FolderId>, next_sibling: u32, bytes: u64) -> Self {
+    pub fn new(name: OsString, parent: Option<FolderId>, bytes: u64) -> Self {
         Self {
             name: name.into_boxed_os_str(),
             parent,
-            next_sibling,
+            next_sibling: 0,
             first_subfolder: AtomicU32::new(0),
             unfinished_parts: AtomicU32::new(OWN_ENTRIES),
             notes: AtomicU8::new(0),
@@ -92,8 +92,17 @@ impl Node {
         }
     }
 
+    pub fn new_mount_point(name: OsString, parent: FolderId, is_remote: bool) -> Self {
+        let node = Self::new(name, Some(parent), 0);
+        node.note(Note::IsMountPoint);
+        if is_remote {
+            node.note(Note::IsRemote);
+        }
+        node
+    }
+
     pub fn add(&self, totals: &OwnTotals) {
-        self.bytes.fetch_add(totals.bytes, Ordering::Relaxed);
+        add_without_overflow(&self.bytes, totals.bytes);
         self.files.fetch_add(totals.files, Ordering::Relaxed);
         let newest = totals.newest.map_or(NO_DATE, count_nanoseconds);
         if newest > self.newest.load(Ordering::Relaxed) {
@@ -103,6 +112,11 @@ impl Node {
 
     pub fn note(&self, note: Note) {
         self.notes.fetch_or(note as u8, Ordering::AcqRel);
+    }
+
+    pub fn note_late(&self, note: Note) -> bool {
+        let notes_before = self.notes.fetch_or(note as u8, Ordering::AcqRel);
+        Note::HasEnded.is_in(notes_before) && !note.is_in(notes_before)
     }
 
     pub fn expect_one_more_part(&self) {
@@ -143,6 +157,12 @@ impl Node {
             holds_shared_files: Note::HoldsSharedFiles.is_in(notes),
         }
     }
+}
+
+fn add_without_overflow(total: &AtomicU64, bytes: u64) {
+    let _ = total.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |total| {
+        Some(total.saturating_add(bytes))
+    });
 }
 
 fn read_state(notes: u8) -> FolderState {

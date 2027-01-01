@@ -3,7 +3,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use deepwash_core::model::CancelToken;
-use deepwash_core::scan::{Explored, FolderFacts, Tree};
+use deepwash_core::scan::{Exploration, Explored, FolderFacts};
 use deepwash_core::units::format_size;
 
 use crate::measure::start_walker;
@@ -17,8 +17,9 @@ pub fn explore_folder(path: &Path, threads: Option<usize>, run_count: usize) -> 
     let walker = start_walker(threads)?;
     let (explorations, durations): (Vec<(FolderFacts, Explored)>, Vec<Duration>) = (0..run_count)
         .map(|_| {
-            let tree = Tree::new(path.clone());
-            let (explored, duration) = time(|| walker.explore(&tree, &CancelToken::new()));
+            let exploration = Exploration::new(path.clone());
+            let tree = exploration.share_tree();
+            let (explored, duration) = time(|| walker.explore(exploration, &CancelToken::new()));
             ((tree.read(tree.root()), explored), duration)
         })
         .unzip();

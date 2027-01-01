@@ -5,6 +5,8 @@ use std::io;
 use crate::platform::{DirEntryMeta, Kind, Mounts, metadata, read_dir_meta};
 use crate::scan::folder::Folder;
 
+const LISTING_ASKS_EACH_ENTRY: bool = cfg!(unix);
+
 pub enum Listed {
     Entry(DirEntryMeta),
     MountPoint(OsString),
@@ -16,15 +18,30 @@ pub fn list_folder(
     mounts: &Mounts,
     each: &mut dyn FnMut(Listed),
 ) -> io::Result<()> {
-    if folder.has_mount_below() {
-        return list_without_asking_mounts(folder, mounts, each);
+    if LISTING_ASKS_EACH_ENTRY && folder.has_mount_below() {
+        list_names_first(folder, mounts, each)
+    } else {
+        list_at_once(folder, mounts, each)
     }
+}
+
+pub fn list_at_once(
+    folder: &Folder,
+    mounts: &Mounts,
+    each: &mut dyn FnMut(Listed),
+) -> io::Result<()> {
     read_dir_meta(&folder.path, &mut |entry| {
-        each(entry.map_or(Listed::Unreadable, Listed::Entry));
+        each(match entry {
+            Ok(entry) if folder.is_mount_point(&entry.name, mounts) => {
+                Listed::MountPoint(entry.name)
+            }
+            Ok(entry) => Listed::Entry(entry),
+            Err(_) => Listed::Unreadable,
+        });
     })
 }
 
-fn list_without_asking_mounts(
+fn list_names_first(
     folder: &Folder,
     mounts: &Mounts,
     each: &mut dyn FnMut(Listed),

@@ -3,7 +3,7 @@ use std::path::Path;
 
 use crate::model::Size;
 use crate::scan::FolderState;
-use crate::scan::explore::node::{Note, OwnTotals};
+use crate::scan::explore::node::{Node, Note, OwnTotals};
 use crate::scan::explore::tree::{FOLDERS_IN_A_BLOCK, Tree};
 
 const SOME_BYTES: OwnTotals = OwnTotals {
@@ -92,7 +92,7 @@ fn a_tree_without_room_left_refuses_a_folder_and_keeps_the_others() {
 #[test]
 fn a_folder_linked_to_itself_ends_every_way_through_the_tree() {
     let tree = Tree::new("/work".into());
-    let looped = tree.add_linked_to_itself("looped".into());
+    let looped = tree.add_linked_to_itself(OsStr::new("looped"));
 
     assert_eq!(tree.list_subfolders(tree.root()), [looped]);
     assert_eq!(tree.find_parent(looped), None);
@@ -100,4 +100,55 @@ fn a_folder_linked_to_itself_ends_every_way_through_the_tree() {
     tree.add_upwards(looped, &SOME_BYTES);
     tree.finish_own_entries(looped);
     assert_eq!(tree.read(looped).size, Size::Exact(100));
+}
+
+#[test]
+fn a_shared_file_found_late_is_told_to_the_folders_above_that_have_ended() {
+    let tree = Tree::new("/work".into());
+    let root = tree.root();
+    let add = |parent, name: &str| tree.add_subfolder(parent, OsStr::new(name), 0).unwrap();
+    let around = add(root, "around");
+    let (first, beside) = (add(around, "first"), add(around, "beside"));
+    for folder in [first, beside, around] {
+        tree.finish_own_entries(folder);
+    }
+
+    tree.note_shared_files_upwards(first);
+    assert!(tree.read(first).holds_shared_files);
+    assert!(tree.read(around).holds_shared_files);
+    assert!(!tree.read(beside).holds_shared_files);
+
+    tree.finish_own_entries(root);
+    assert!(tree.read(root).holds_shared_files);
+    assert_eq!(tree.read(root).state, FolderState::Read);
+}
+
+#[test]
+fn a_mount_point_is_known_as_one_and_is_not_waited_for() {
+    let tree = Tree::new("/work".into());
+    let root = tree.root();
+    for is_remote in [false, true] {
+        let not_yet_in_the_tree = Node::new_mount_point("disk".into(), root, is_remote);
+        let state = not_yet_in_the_tree.read().state;
+        assert_eq!(state, FolderState::MountPoint { is_remote });
+
+        let mount = tree.add_mount_point(root, OsStr::new("disk"), is_remote);
+        let state = tree.read(mount.unwrap()).state;
+        assert_eq!(state, FolderState::MountPoint { is_remote });
+    }
+    tree.finish_own_entries(root);
+    assert_eq!(tree.read(root).state, FolderState::Read);
+}
+
+#[test]
+fn a_total_too_large_for_its_number_stays_at_the_largest() {
+    let tree = Tree::new("/work".into());
+    let nearly_full = OwnTotals {
+        bytes: u64::MAX - 10,
+        ..OwnTotals::default()
+    };
+    for totals in [nearly_full, SOME_BYTES, SOME_BYTES] {
+        tree.add_upwards(tree.root(), &totals);
+    }
+    assert_eq!(tree.read(tree.root()).size, Size::AtLeast(u64::MAX));
 }

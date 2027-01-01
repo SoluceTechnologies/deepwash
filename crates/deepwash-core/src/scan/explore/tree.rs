@@ -1,4 +1,4 @@
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::iter::successors;
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -20,7 +20,7 @@ pub struct Tree {
 }
 
 impl Tree {
-    pub fn new(root: PathBuf) -> Self {
+    pub(super) fn new(root: PathBuf) -> Self {
         Self::with_blocks(root, MOST_BLOCKS)
     }
 
@@ -29,7 +29,7 @@ impl Tree {
             blocks: (0..block_count).map(|_| OnceLock::new()).collect(),
             used_numbers: AtomicU32::new(0),
         };
-        tree.add(root.into_os_string(), None, NO_FOLDER, 0);
+        tree.add(Node::new(root.into_os_string(), None, 0));
         tree
     }
 
@@ -78,13 +78,20 @@ impl Tree {
         name: &OsStr,
         bytes: u64,
     ) -> Option<FolderId> {
-        let parent_node = self.find(parent)?;
-        let next_sibling = parent_node.first_subfolder.load(Ordering::Relaxed);
-        let subfolder = self.add(name.to_os_string(), Some(parent), next_sibling, bytes)?;
-        parent_node.expect_one_more_part();
-        let first = &parent_node.first_subfolder;
-        first.store(subfolder.0, Ordering::Release);
-        Some(subfolder)
+        let subfolder = Node::new(name.to_os_string(), Some(parent), bytes);
+        let id = self.add_in_front(parent, subfolder)?;
+        self.find(parent)?.expect_one_more_part();
+        Some(id)
+    }
+
+    pub(super) fn add_mount_point(
+        &self,
+        parent: FolderId,
+        name: &OsStr,
+        is_remote: bool,
+    ) -> Option<FolderId> {
+        let mount_point = Node::new_mount_point(name.to_os_string(), parent, is_remote);
+        self.add_in_front(parent, mount_point)
     }
 
     pub(super) fn add_upwards(&self, folder: FolderId, totals: &OwnTotals) {
@@ -111,27 +118,38 @@ impl Tree {
         }
     }
 
+    pub(super) fn note_shared_files_upwards(&self, folder: FolderId) {
+        for node in self.go_up(folder) {
+            if !node.note_late(Note::HoldsSharedFiles) {
+                return;
+            }
+        }
+    }
+
     #[cfg(test)]
-    pub(super) fn add_linked_to_itself(&self, name: OsString) -> FolderId {
+    pub(super) fn add_linked_to_itself(&self, name: &OsStr) -> FolderId {
         let own_number = self.used_numbers.load(Ordering::Relaxed);
         let itself = FolderId(own_number);
-        self.add(name, Some(itself), own_number, 0);
+        let mut looped = Node::new(name.to_os_string(), Some(itself), 0);
+        looped.next_sibling = own_number;
+        self.add(looped);
         if let Some(root) = self.find(ROOT) {
             root.first_subfolder.store(own_number, Ordering::Release);
         }
         itself
     }
 
-    fn add(
-        &self,
-        name: OsString,
-        parent: Option<FolderId>,
-        next_sibling: u32,
-        bytes: u64,
-    ) -> Option<FolderId> {
+    fn add_in_front(&self, parent: FolderId, mut subfolder: Node) -> Option<FolderId> {
+        let first = &self.find(parent)?.first_subfolder;
+        subfolder.next_sibling = first.load(Ordering::Relaxed);
+        let id = self.add(subfolder)?;
+        first.store(id.0, Ordering::Release);
+        Some(id)
+    }
+
+    fn add(&self, node: Node) -> Option<FolderId> {
         let number = self.take_number()?;
         let slot = self.find_block(number)?.get_or_init(create_block);
-        let node = Node::new(name, parent, next_sibling, bytes);
         slot[number as usize % FOLDERS_IN_A_BLOCK].set(node).ok()?;
         Some(FolderId(number))
     }

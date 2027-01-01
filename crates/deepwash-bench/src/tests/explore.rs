@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use deepwash_core::model::{CancelToken, Size};
 use deepwash_core::platform::Mounts;
-use deepwash_core::scan::{FolderFacts, FolderState, Tree, Walker};
+use deepwash_core::scan::{Exploration, FolderFacts, FolderState, Walker};
 
 use crate::TemporaryTree;
 
@@ -24,9 +24,10 @@ fn the_total_is_the_one_of_measure() {
     let root = files.root().canonicalize().unwrap();
     for threads in [1, 16] {
         let walker = start_walker(threads);
-        let tree = Tree::new(root.clone());
+        let exploration = Exploration::new(root.clone());
+        let tree = exploration.share_tree();
 
-        let explored = walker.explore(&tree, &CancelToken::new());
+        let explored = walker.explore(exploration, &CancelToken::new());
 
         let whole = tree.read(tree.root());
         let measured = walker.measure(&root, &CancelToken::new());
@@ -56,10 +57,11 @@ fn a_cancelled_walk_ends_within_200_ms() {
 
 fn cancel_after_the_first_files(root: &Path, whole: u64) -> bool {
     let walker = start_walker(1);
-    let tree = Tree::new(root.to_path_buf());
+    let exploration = Exploration::new(root.to_path_buf());
+    let tree = exploration.share_tree();
     let cancel = CancelToken::new();
     let (explored, time_to_end) = thread::scope(|scope| {
-        let walk = scope.spawn(|| walker.explore(&tree, &cancel));
+        let walk = scope.spawn(|| walker.explore(exploration, &cancel));
         let is_still_empty =
             |root: FolderFacts| root.files == 0 && root.state == FolderState::Walking;
         while is_still_empty(tree.read(tree.root())) {

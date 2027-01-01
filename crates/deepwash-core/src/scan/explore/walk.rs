@@ -5,6 +5,7 @@ use std::time::{Duration, SystemTime};
 use rayon::{Scope, ThreadPool};
 
 use super::biggest::{BigFile, BiggestFiles};
+use super::first_names::FirstNames;
 use super::listing::{Listed, list_folder};
 use super::node::{FolderId, FolderState, Note, OwnTotals};
 use super::tree::Tree;
@@ -12,7 +13,6 @@ use crate::model::CancelToken;
 use crate::platform::{DirEntryMeta, Kind, Mounts, metadata};
 use crate::scan::folder::Folder;
 use crate::scan::link_count::LinkCountReader;
-use crate::scan::linked_files::{LinkedFile, LinkedFiles};
 use crate::scan::locking::lock;
 use crate::scan::totals::may_have_other_names;
 
@@ -39,7 +39,7 @@ pub fn explore(pool: &ThreadPool, mounts: &Mounts, tree: &Tree, cancel: &CancelT
         tree,
         cancel,
         a_year_ago: SystemTime::now().checked_sub(A_YEAR),
-        linked_files: LinkedFiles::new(),
+        first_names: FirstNames::new(),
         finds_by_thread: (0..pool.current_num_threads())
             .map(|_| Mutex::default())
             .collect(),
@@ -55,7 +55,7 @@ struct ExploreWalk<'a> {
     tree: &'a Tree,
     cancel: &'a CancelToken,
     a_year_ago: Option<SystemTime>,
-    linked_files: LinkedFiles,
+    first_names: FirstNames,
     finds_by_thread: Vec<Mutex<Finds>>,
 }
 
@@ -118,15 +118,10 @@ impl ExploreWalk<'_> {
     }
 
     fn add_mount_point(&self, folder: &Folder, id: FolderId, name: &OsStr) {
-        let Some(mount_point) = self.tree.add_subfolder(id, name, 0) else {
+        let is_remote = self.mounts.is_known_as_remote(&folder.path.join(name));
+        if self.tree.add_mount_point(id, name, is_remote).is_none() {
             self.tree.note(id, Note::SomethingIsMissing);
-            return;
-        };
-        if self.mounts.is_known_as_remote(&folder.path.join(name)) {
-            self.tree.note(mount_point, Note::IsRemote);
         }
-        self.tree.note(mount_point, Note::IsMountPoint);
-        self.tree.finish_own_entries(mount_point);
     }
 
     fn enter<'scope>(
@@ -152,12 +147,17 @@ impl ExploreWalk<'_> {
         if !may_have_other_names(entry.meta.kind, link_count) {
             return bytes;
         }
-        let file = LinkedFile::new(&entry.meta, bytes, link_count);
-        let is_first_name = self.linked_files.record(file);
-        if link_count.is_some() || !is_first_name {
+        if link_count.is_some() {
             self.tree.note(id, Note::HoldsSharedFiles);
         }
-        if is_first_name { bytes } else { 0 }
+        let first_name = self.first_names.find_or_record(&entry.meta.identity, id);
+        let Some(folder_of_the_first_name) = first_name else {
+            return bytes;
+        };
+        self.tree.note(id, Note::HoldsSharedFiles);
+        self.tree
+            .note_shared_files_upwards(folder_of_the_first_name);
+        0
     }
 
     fn offer(&self, finds: &mut Finds, folder: &Folder, entry: &DirEntryMeta, bytes: u64) {

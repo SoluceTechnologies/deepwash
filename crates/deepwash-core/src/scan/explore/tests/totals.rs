@@ -49,22 +49,24 @@ fn totals_of_subfolders_and_files_add_up_to_their_parent() {
 }
 
 #[test]
-fn a_folder_says_that_it_holds_files_with_several_names() {
-    let sandbox = TempDir::new().unwrap();
-    let root = sandbox.path();
-    let file = root.join("around/first/file");
-    write_file(&file, 2_000_000);
-    write_file(&root.join("plain/file"), 10);
-    fs::create_dir(root.join("second")).unwrap();
-    fs::hard_link(&file, root.join("second/other-name")).unwrap();
+fn every_folder_that_holds_a_name_of_a_shared_file_says_so() {
+    for bytes in [10, 2_000_000] {
+        let sandbox = TempDir::new().unwrap();
+        let root = sandbox.path();
+        let file = root.join("around/first/file");
+        write_file(&file, bytes);
+        write_file(&root.join("plain/file"), bytes);
+        fs::create_dir(root.join("second")).unwrap();
+        fs::hard_link(&file, root.join("second/other-name")).unwrap();
 
-    let (tree, _) = explore(root);
+        let (tree, _) = explore(root);
 
-    for folder in ["around/first", "around", "second"] {
-        assert!(read_folder(&tree, folder).holds_shared_files, "{folder}");
+        for folder in ["around/first", "around", "second"] {
+            assert!(read_folder(&tree, folder).holds_shared_files, "{folder}");
+        }
+        assert!(tree.read(tree.root()).holds_shared_files);
+        assert!(!read_folder(&tree, "plain").holds_shared_files);
     }
-    assert!(tree.read(tree.root()).holds_shared_files);
-    assert!(!read_folder(&tree, "plain").holds_shared_files);
 }
 
 #[test]
