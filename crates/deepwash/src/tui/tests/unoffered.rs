@@ -87,7 +87,12 @@ fn a_tool_without_a_page_opens_none() {
     assert_eq!(with_a_page.collect::<Vec<_>>(), Tool::OFFERED);
     let without_a_tool = Screen::ALL.into_iter();
     let without_a_tool = without_a_tool.filter(|screen| screen.find_tool().is_none());
-    let expected = [Screen::Overview, Screen::Analyze, Screen::History];
+    let expected = [
+        Screen::Overview,
+        Screen::Analyze,
+        Screen::Status,
+        Screen::History,
+    ];
     assert_eq!(without_a_tool.collect::<Vec<_>>(), expected);
     for tool in Tool::ALL {
         let is_offered = Tool::OFFERED.contains(&tool);

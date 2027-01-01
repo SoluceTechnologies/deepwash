@@ -71,8 +71,12 @@ fn cover_bottom(whole: Rect, lines: u16) -> Rect {
     }
 }
 
+pub fn has_sidebar(width: u16) -> bool {
+    width >= LEAST_WIDTH_FOR_A_SIDEBAR
+}
+
 pub fn arrange(app: &App, whole: Rect) -> Areas {
-    let has_sidebar = whole.width >= LEAST_WIDTH_FOR_A_SIDEBAR;
+    let has_sidebar = has_sidebar(whole.width);
     let sidebar_width = if has_sidebar { WIDTH_OF_THE_SIDEBAR } else { 0 };
     let mut panel = Column {
         left: Rect {

@@ -4,8 +4,8 @@
 › 2 Docker      ~1.8 GB │ Compose project 'blog'
   3 Purge               │ [x]      5 B                 blog-web-1
   4 Analyze             │ Compose project 'shop'
-  5 History             │ [x]      5 B                 shop-api-1
-                        │›[x]      5 B                 shop-web-1
+  5 Status              │ [x]      5 B                 shop-api-1
+  6 History             │›[x]      5 B                 shop-web-1
                         │ Containers without a Compose project
                         │ [x]      5 B                 lonely
                         │ Images

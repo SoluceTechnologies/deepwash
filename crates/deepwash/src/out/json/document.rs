@@ -10,6 +10,7 @@ use super::engine::EngineEntry;
 use super::entries::{FreedEntry, ItemEntry, SizeEntry, SkippedEntry};
 use super::history::RunEntry;
 use super::overview::OverviewEntry;
+use super::status::StatusEntry;
 use crate::exit::{Exit, Failure};
 
 const SCHEMA_VERSION: u32 = 1;
@@ -39,6 +40,8 @@ pub struct Document {
     pub overview: Option<OverviewEntry>,
     #[serde(flatten, skip_serializing_if = "Option::is_none")]
     pub analysis: Option<AnalysisEntry>,
+    #[serde(flatten, skip_serializing_if = "Option::is_none")]
+    pub status: Option<StatusEntry>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -97,6 +100,7 @@ impl Document {
             config: None,
             overview: None,
             analysis: None,
+            status: None,
         }
     }
 
@@ -110,10 +114,16 @@ impl Document {
     }
 
     pub fn render(&self) -> serde_json::Result<String> {
-        let mut text = escape_hidden_characters(&serde_json::to_string_pretty(self)?);
-        text.push('\n');
-        Ok(text)
+        serde_json::to_string_pretty(self).map(|text| finish(&text))
     }
+
+    pub fn render_on_one_line(&self) -> serde_json::Result<String> {
+        serde_json::to_string(self).map(|text| finish(&text))
+    }
+}
+
+fn finish(text: &str) -> String {
+    format!("{}\n", escape_hidden_characters(text))
 }
 
 pub fn escape_hidden_characters(json: &str) -> String {

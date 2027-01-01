@@ -1,7 +1,6 @@
 use std::io::{self, Write};
 use std::time::{Duration, Instant};
 
-use deepwash_core::model::Tool;
 use deepwash_core::sanitize::clean_text;
 
 use crate::tui::explorer::ExplorerNews;
@@ -38,7 +37,7 @@ impl DebugLog {
             Message::ScanWaits(tool, awaited) => {
                 self.note(&format!("{}: '{awaited}'", tool.name()));
             }
-            Message::Scan(tool, _) => self.note_first_news(*tool),
+            Message::Scan(tool, _) => self.note_once(&format!("{}: first item", tool.name())),
             Message::ScanDone(tool, result) => {
                 let how = if result.is_ok() { "ended" } else { "failed" };
                 self.note(&format!("{}: scan {how}", tool.name()));
@@ -51,15 +50,15 @@ impl DebugLog {
                 let how = if outcome.is_ok() { "ended" } else { "failed" };
                 self.note(&format!("analyze: walk {how}"));
             }
+            Message::Sampled(_) => self.note_once("status: first sample"),
             Message::HistoryRead(_) => self.note("journal read"),
             _ => {}
         }
     }
 
-    fn note_first_news(&mut self, tool: Tool) {
-        let start = format!("{}: first item", tool.name());
-        if !self.lines.iter().rev().any(|line| line.starts_with(&start)) {
-            self.note(&start);
+    fn note_once(&mut self, start: &str) {
+        if !self.lines.iter().rev().any(|line| line.starts_with(start)) {
+            self.note(start);
         }
     }
 

@@ -11,9 +11,11 @@ pub use macos::{
 };
 #[cfg(unix)]
 pub use unix::{
-    SizeCounter, add_link_outside_tree, make_readable, make_unreadable, set_modification_time,
+    SizeCounter, add_link_outside_tree, make_readable, make_unreadable, read_own_processor_time,
+    set_modification_time,
 };
 #[cfg(windows)]
 pub use windows::{
-    SizeCounter, add_link_outside_tree, make_readable, make_unreadable, set_modification_time,
+    SizeCounter, add_link_outside_tree, make_readable, make_unreadable, read_own_processor_time,
+    set_modification_time,
 };

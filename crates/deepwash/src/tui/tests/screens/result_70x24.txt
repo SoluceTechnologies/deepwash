@@ -1,4 +1,4 @@
- ≈  1 Overview  [2 Docker]  3 Purge   4 Analyze   5 History
+ ≈  1 Overview [2 Docker] 3 Purge  4 Analyze  5 Status  6 History
  Docker › result
 ──────────────────────────────────────────────────────────────────────
  Docker engine 'default' at unix:///var/run/made-up.sock

@@ -8,7 +8,7 @@ use super::random_events::{RandomNumbers, choose_msg};
 use crate::tui::message::{Effect, Message, Screen, Stage};
 
 const WALKS: u64 = 8;
-const STEPS_OF_A_WALK: usize = 12_500;
+const STEPS_OF_A_WALK: usize = 15_000;
 
 #[derive(Default)]
 struct Witness {

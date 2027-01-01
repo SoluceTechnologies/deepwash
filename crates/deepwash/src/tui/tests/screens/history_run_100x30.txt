@@ -4,8 +4,8 @@
   2 Docker              │ failed 1, not finished 1
   3 Purge               │ removed  /home/zoe/Projects/shop-front/node_modules  1.2 GB
   4 Analyze             │ skipped  /home/zoe/Projects/shop-api/target
-› 5 History             │          a program runs in this project
-                        │ removed  /home/zoe/Projects/a/very/long/way/down/to/the/folder/of/an/old/
+  5 Status              │          a program runs in this project
+› 6 History             │ removed  /home/zoe/Projects/a/very/long/way/down/to/the/folder/of/an/old/
                         │          game/that/nobody/plays/any/more/target  ≥ 640 MB
                         │ failed   /home/zoe/Projects/old-game/target
                         │          'app' cannot be removed: permission denied. Check who owns it,

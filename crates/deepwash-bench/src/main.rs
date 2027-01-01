@@ -5,7 +5,7 @@ use std::{fs, io};
 use clap::{Parser, Subcommand};
 use deepwash_bench::{
     TreeSpec, compare_with_one_thread, explore_folder, generate, measure_folder, measure_listing,
-    measure_project_scan,
+    measure_program, measure_project_scan, measure_sampling,
 };
 
 #[cfg(target_env = "musl")]
@@ -73,6 +73,19 @@ enum Command {
         files: u64,
     },
     #[command(
+        about = "Measure the processor time of the state of the computer, read once each second"
+    )]
+    Sampling {
+        #[arg(long, value_parser = clap::value_parser!(u64).range(1..), default_value = "60")]
+        seconds: u64,
+        #[arg(
+            long,
+            value_name = "NUMBER",
+            help = "Measure this running program instead, such as 'deepwash status' in another terminal. Linux only"
+        )]
+        program: Option<u32>,
+    },
+    #[command(
         about = "Compare the parallel walk of a temporary tree with one thread, and fail if it is too slow"
     )]
     Speedup {
@@ -131,6 +144,14 @@ fn run(command: Command) -> io::Result<()> {
             Ok(())
         }
         Command::Listing { files } => measure_listing(files, &mut |part| println!("{part}")),
+        Command::Sampling { seconds, program } => {
+            let measured = match program {
+                Some(number) => measure_program(number, seconds),
+                None => measure_sampling(seconds),
+            };
+            println!("{}", measured?);
+            Ok(())
+        }
         Command::Speedup { files } => {
             compare_with_one_thread(files, &mut |round| println!("{round}"))
         }

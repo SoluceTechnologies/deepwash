@@ -91,6 +91,14 @@ fn list_hints_of_the_list(app: &App, shows_details: bool) -> Vec<Hint> {
     let Some(list) = app.find_list() else {
         return match (app.screen, app.history.opened) {
             (Screen::Analyze, _) => list_hints_of_the_explorer(app),
+            (Screen::Status, _) => {
+                let back = app.can_go_home().then_some(("Esc", "back"));
+                let first = [
+                    (app.theme.symbols.right, "details"),
+                    (up_and_down, "scroll"),
+                ];
+                first.into_iter().chain(back).collect()
+            }
             (Screen::History, Some(_)) => vec![("Esc", "back"), (up_and_down, "scroll")],
             (Screen::History, None) => vec![
                 ("Enter", "open"),

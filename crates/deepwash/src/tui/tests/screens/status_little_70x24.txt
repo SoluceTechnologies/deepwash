@@ -1,0 +1,24 @@
+ ≈  1 Overview  2 Docker  3 Purge  4 Analyze [5 Status] 6 History
+ Status  100 of 100  nothing costs points      started 4 days 1 h ago
+──────────────────────────────────────────────────────────────────────
+ Not checked: temperatures
+─ Processor ──────────────────────────────────────────────────────────
+ In use  8 cores, the busiest at 87 %              ███░░░░░░░░░  23 %
+─ Memory ─────────────────────────────────────────────────────────────
+ In use  12.4 GB available of 32 GB                ███████░░░░░  62 %
+─ Disks ──────────────────────────────────────────────────────────────
+ /         150 GB free of 500 GB                   ████████░░░░  70 %
+ ~/Videos  900 GB free of 2 TB                     ███████░░░░░  55 %
+─ Network ────────────────────────────────────────────────────────────
+ Received                                                    1.2 MB/s
+ Sent                                                         90 KB/s
+─ Programs ───────────────────────────────────────────────────────────
+ browser (12)                                          24 %    4.1 GB
+ editor (11)                                            6 %      2 GB
+ music (10)                                             3 %    1.4 GB
+ mail (9)                                               2 %      1 GB
+ terminal (8)                                          <1 %    820 MB
+ compiler (7)                                          <1 %    683 MB
+ Not available: load average, swap use, disk activity, graphics, tem…
+──────────────────────────────────────────────────────────────────────
+ → details  ↑↓ scroll  ? help  q quit

@@ -1,0 +1,24 @@
+ ≈  1 Overview  2 Docker  3 Purge  4 Analyze [5 Status] 6 History
+ Status  25 of 100  the disk '/home/zoe/Videos' has only 700 MB free
+──────────────────────────────────────────────────────────────────────
+ 2 more reasons, → tells all
+─ Processor ──────────────────────────────────────────────────────────
+ In use    8 cores, the busiest at 87 %            ███░░░░░░░░░  23 %
+ Graphics  made-up card; 1.2 GB used of 8 GB       █░░░░░░░░░░░  12 %
+─ Memory ─────────────────────────────────────────────────────────────
+ In use  4 GB available of 32 GB                   ███████████░  88 %
+   ! costs 10 points
+ Swap    1.2 GB used of 8 GB                       ██░░░░░░░░░░  15 %
+─ Disks ──────────────────────────────────────────────────────────────
+ /            40 GB free of 500 GB                 ███████████░  92 %
+ ~/Videos     700 MB free of 2 TB                  ████████████ 100 %
+   ! costs 40 points
+ /srv/office                                   on a server, not asked
+─ Network ────────────────────────────────────────────────────────────
+ Received                                                    1.2 MB/s
+ Sent                                                         90 KB/s
+─ Sensors and battery ────────────────────────────────────────────────
+ Hottest  processor; its limit is 100 degrees             104 degrees
+   ! costs 25 points
+─────────────────────────────────────────────────────── 8 more below ─
+ → details  ↑↓ scroll  ? help  q quit

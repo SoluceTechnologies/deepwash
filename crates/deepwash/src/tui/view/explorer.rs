@@ -75,6 +75,7 @@ fn write_entry(app: &App, entry: &FolderEntry, is_at_cursor: bool, width: usize)
     let bar = draw_meter(
         share_of_the_bar,
         choose_width_of_the_bar(app.explorer.place, width),
+        palette.accent,
         &app.theme,
     );
     bar.into_iter().for_each(|part| line.push(part));

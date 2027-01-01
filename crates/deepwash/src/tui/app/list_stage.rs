@@ -9,6 +9,17 @@ use crate::tui::{text, view};
 
 impl App {
     pub(super) fn open_screen(&mut self, screen: Screen) -> Vec<Effect> {
+        let was_watching = self.screen == Screen::Status;
+        if was_watching && screen == Screen::Status {
+            self.focus = Focus::Panel;
+            return Vec::new();
+        }
+        let mut effects = self.show_screen(screen);
+        effects.extend(was_watching.then_some(Effect::StopWatching));
+        effects
+    }
+
+    pub(super) fn show_screen(&mut self, screen: Screen) -> Vec<Effect> {
         self.screen = screen;
         self.pointed = screen;
         self.focus = Focus::Panel;
@@ -18,6 +29,7 @@ impl App {
             None => match screen {
                 Screen::History => self.read_history(),
                 Screen::Analyze => self.start_exploring(),
+                Screen::Status => vec![Effect::StartWatching],
                 Screen::Overview | Screen::Docker | Screen::Purge => self.look_at_every_tool(),
             },
         }
@@ -65,6 +77,7 @@ impl App {
             _ if self.screen == Screen::Overview => return self.act_on_overview(action),
             _ if self.screen == Screen::History => return self.act_on_history(action),
             _ if self.screen == Screen::Analyze => return self.act_on_explorer(action),
+            _ if self.screen == Screen::Status => return self.act_on_dashboard(action),
             Action::Left => self.switch_focus(),
             Action::ScanAgain => return self.start_scan(),
             Action::Back if !self.has_filter() => return self.go_home(),
@@ -149,6 +162,18 @@ impl App {
         vec![Effect::Keep(path)]
     }
 
+    fn act_on_dashboard(&mut self, action: Action) -> Vec<Effect> {
+        match action {
+            Action::Back => return self.go_home(),
+            Action::Left => self.switch_focus(),
+            Action::Enter | Action::Right if self.dashboard.latest.is_some() => {
+                self.open_overlay(OverlayKind::Details);
+            }
+            _ => self.move_cursor(action),
+        }
+        Vec::new()
+    }
+
     pub(super) fn switch_focus(&mut self) {
         self.pointed = self.screen;
         self.focus = match self.focus {
@@ -181,6 +206,10 @@ impl App {
             return self.move_in_the_explorer(action);
         }
         let page = view::count_lines_of_a_page(self);
+        if self.screen == Screen::Status {
+            let distance = action.find_distance(page).unwrap_or_default();
+            return self.dashboard.scroll(distance);
+        }
         if let Some((distance, list)) = action.find_distance(page).zip(self.find_list_mut()) {
             list.view.move_by(distance);
         }

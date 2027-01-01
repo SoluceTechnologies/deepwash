@@ -3,6 +3,7 @@ use std::time::{Duration, SystemTime};
 use deepwash_core::model::Tool;
 
 use super::App;
+use crate::tui::message::Screen;
 use crate::tui::text;
 
 const TIME_BETWEEN_FRAMES_OF_THE_SPINNER: Duration = Duration::from_millis(120);
@@ -39,7 +40,8 @@ impl App {
                 .iter()
                 .any(|tool| self.list_of(*tool).is_scanning())
             || self.history.is_reading
-            || self.explorer.is_working();
+            || self.explorer.is_working()
+            || (self.screen == Screen::Status && self.dashboard.latest.is_none());
         self.needs_drawing |= has_stood_still || (is_working && has_passed_a_step);
     }
 }

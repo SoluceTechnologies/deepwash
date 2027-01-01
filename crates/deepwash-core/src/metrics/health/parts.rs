@@ -15,8 +15,15 @@ impl Verdict {
     }
 }
 
-fn judge_share(measure: Measure, share: f64, explain: impl Fn(String) -> String) -> Verdict {
+fn judge_share(
+    part: Part,
+    measure: Measure,
+    share: f64,
+    explain: impl Fn(String) -> String,
+) -> Verdict {
     Verdict::from_known(find_points(measure, share).map(|points| Penalty {
+        part,
+        subject: None,
         points,
         text: explain(write_share(share)),
     }))
@@ -55,23 +62,32 @@ pub fn judge_disks(snapshot: &Snapshot) -> Verdict {
 
 fn judge_disk(disk: &DiskUse, free: u64, share: f64) -> Option<Penalty> {
     let name = clean_text(disk.place.as_os_str());
-    if let Some(points) = find_points(Measure::FreeBytesOfDisk, free as f64) {
+    let (points, text) = if let Some(points) = find_points(Measure::FreeBytesOfDisk, free as f64) {
         let free = format_size(Size::Exact(free));
-        let text = format!("the disk '{name}' has only {free} free");
-        return Some(Penalty { points, text });
-    }
-    let points = find_points(Measure::FreeShareOfDisk, share)?;
-    let text = format!("the disk '{name}' has {} free", write_share(share));
-    Some(Penalty { points, text })
+        (points, format!("the disk '{name}' has only {free} free"))
+    } else {
+        let points = find_points(Measure::FreeShareOfDisk, share)?;
+        let free = write_share(share);
+        (points, format!("the disk '{name}' has {free} free"))
+    };
+    Some(Penalty {
+        part: Part::Disks,
+        subject: Some(name),
+        points,
+        text,
+    })
 }
 
 pub fn judge_memory(memory: &Memory) -> Verdict {
     let Some(available) = find_available_share(memory) else {
         return Verdict::default();
     };
-    judge_share(Measure::AvailableShareOfMemory, available, |share| {
-        format!("{share} of the memory is available")
-    })
+    judge_share(
+        Part::Memory,
+        Measure::AvailableShareOfMemory,
+        available,
+        |share| format!("{share} of the memory is available"),
+    )
 }
 
 pub fn judge_swap(memory: &Memory) -> Verdict {
@@ -85,9 +101,12 @@ pub fn judge_swap(memory: &Memory) -> Verdict {
     let (Some(_), Some(used)) = (is_memory_short, used) else {
         return Verdict::default();
     };
-    judge_share(Measure::UsedShareOfSwap, used.value(), |share| {
-        format!("{share} of the swap is used while memory is short")
-    })
+    judge_share(
+        Part::Swap,
+        Measure::UsedShareOfSwap,
+        used.value(),
+        |share| format!("{share} of the swap is used while memory is short"),
+    )
 }
 
 fn find_available_share(memory: &Memory) -> Option<f64> {
@@ -99,7 +118,7 @@ pub fn judge_processor(recent: &RecentLoad) -> Verdict {
     let Some(lowest) = recent.find_lowest() else {
         return Verdict::default();
     };
-    let verdict = judge_share(Measure::UseOfProcessor, lowest, |share| {
+    let verdict = judge_share(Part::Processor, Measure::UseOfProcessor, lowest, |share| {
         format!("the processor was at least {share} busy in the last {SAMPLES_IN_A_ROW} samples")
     });
     if verdict.penalty.is_some() && !recent.is_complete() {
@@ -130,7 +149,12 @@ pub fn judge_sensors(snapshot: &Snapshot) -> Verdict {
         let (celsius, limit) = write_apart(sensor.celsius, limit);
         let text =
             format!("the sensor '{name}' is at {celsius} degrees, above its limit of {limit}");
-        Penalty { points, text }
+        Penalty {
+            part: Part::Temperatures,
+            subject: Some(name),
+            points,
+            text,
+        }
     });
     Verdict {
         penalty,
@@ -156,9 +180,12 @@ pub fn judge_battery(snapshot: &Snapshot) -> Verdict {
     let Some(left) = battery.capacity_left else {
         return Verdict::default();
     };
-    let verdict = judge_share(Measure::CapacityLeftInBattery, left.value(), |share| {
-        format!("the battery holds {share} of its first capacity")
-    });
+    let verdict = judge_share(
+        Part::Battery,
+        Measure::CapacityLeftInBattery,
+        left.value(),
+        |share| format!("the battery holds {share} of its first capacity"),
+    );
     Verdict {
         is_sure: !battery.has_unread_cell,
         ..verdict

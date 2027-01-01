@@ -1,4 +1,4 @@
- ≈ [1 Overview]  2 Docker   3 Purge   4 Analyze   5 History
+ ≈ [1 Overview] 2  3  4  5  6
  Overview  what each tool could free
 ────────────────────────────────────────────────────────────
  Free space on the disk of your home folder: 118 GB

@@ -4,8 +4,8 @@
   2 Docker     scanning │
   3 Purge      scanning │› Docker  containers, images and caches
   4 Analyze             │   ⠋ looking, 0 items  Waiting for the Docker engine 'default' at unix://…
-  5 History             │   last time        ~7.1 GB  3 days ago
-                        │
+  5 Status              │   last time        ~7.1 GB  3 days ago
+  6 History             │
                         │  Purge  build output of your projects
                         │   ⠋ looking, 7 items
                         │   last time       ≥ 5.1 GB  today

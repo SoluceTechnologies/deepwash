@@ -1,5 +1,6 @@
 mod areas;
 mod banners;
+mod dashboard;
 mod details;
 mod documents;
 mod explorer;
@@ -10,6 +11,7 @@ mod history;
 mod item_row;
 mod line_writer;
 mod list;
+mod menu;
 mod meter;
 mod notice;
 mod overview;
@@ -32,6 +34,8 @@ use documents::list_overlay_lines;
 #[cfg(test)]
 pub use fitting::measure;
 pub use fitting::wrap;
+#[cfg(test)]
+pub use menu::lay_out_menu;
 use notice::wrap_notice;
 use page::Page;
 pub use pointing::{
@@ -81,6 +85,7 @@ fn draw_body(app: &App, page: &mut Page, areas: &Areas) {
     match app.stage {
         Stage::List if app.screen == Screen::Overview => overview::draw(app, page, areas.body),
         Stage::List if app.screen == Screen::History => history::draw(app, page, areas.body),
+        Stage::List if app.screen == Screen::Status => dashboard::draw(app, page, areas.body),
         Stage::List if app.screen == Screen::Analyze => {
             explorer::draw(app, page, areas.body);
             if let Some(area) = areas.details {
@@ -138,6 +143,9 @@ fn count_lines_below(app: &App, areas: &Areas) -> usize {
     let (all, first, room) = if let Some(overlay) = app.overlay {
         let count = list_overlay_lines(app, overlay.kind, width).len();
         (count, overlay.first_line, height)
+    } else if app.stage == Stage::List && app.screen == Screen::Status {
+        let (count, room) = dashboard::count_lines(app, areas.body);
+        (count, app.dashboard.first_line, room)
     } else if app.stage == Stage::List && app.screen == Screen::Analyze {
         let page = app.explorer.page();
         (page.rows.len(), page.first_row, height)
@@ -181,6 +189,11 @@ pub fn keep_in_sight(app: &mut App) {
         app.history.keep_cursor_in_sight(height);
         history::scroll_opened_run(app, areas.body, 0);
         app.explorer.page_mut().keep_cursor_in_sight(height);
+        if app.screen == Screen::Status {
+            let (count, room) = dashboard::count_lines(app, areas.body);
+            let highest = count.saturating_sub(room);
+            app.dashboard.first_line = app.dashboard.first_line.min(highest);
+        }
         if let Some(list) = app.find_list_mut() {
             list.view.keep_cursor_in_sight(height);
         }

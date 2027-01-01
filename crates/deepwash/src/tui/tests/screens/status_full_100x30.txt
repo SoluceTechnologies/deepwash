@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Status  25 of 100  the disk '/home/zoe/Videos' has only 700 MB free
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ 2 more reasons, → tells all
+  2 Docker              │─ Processor ───────────────────────── ─ Network ───────────────────────────
+  3 Purge               │ In use           ███░░░░░░░░░  23 %   Received                   1.2 MB/s
+  4 Analyze             │   8 cores, the busiest at 87 %        Sent                        90 KB/s
+› 5 Status              │   load 1.18, 2.82, 4.07              ─ Sensors and battery ───────────────
+  6 History             │ Graphics         █░░░░░░░░░░░  12 %   Hottest                 104 degrees
+                        │   made-up card                          processor
+                        │   1.2 GB used of 8 GB                   its limit is 100 degrees
+                        │─ Memory ────────────────────────────    ! costs 25 points
+                        │ In use           ███████████░  88 %   Fans           2,400 turns a minute
+                        │   4 GB available of 32 GB               the fastest of 2
+                        │   ! costs 10 points                   Battery          ██████████░░  81 %
+                        │ Swap             ██░░░░░░░░░░  15 %     discharging
+                        │   1.2 GB used of 8 GB                   holds 92 % of its first capacity
+                        │─ Disks ───────────────────────────── ─ Programs ──────────────────────────
+                        │ /                ███████████░  92 %   browser (12)         24 %    4.1 GB
+                        │   40 GB free of 500 GB                editor (11)           6 %      2 GB
+                        │   read 1.2 MB/s, written 54.4 MB/s    music (10)            3 %    1.4 GB
+                        │ ~/Videos         ████████████ 100 %   mail (9)              2 %      1 GB
+                        │   700 MB free of 2 TB                 terminal (8)         <1 %    820 MB
+                        │   read 1.2 MB/s, written 54.4 MB/s    compiler (7)         <1 %    683 MB
+                        │   ! costs 40 points                   calendar (6)         <1 %    586 MB
+                        │ /srv/office  on a server, not asked   photos (5)           <1 %    512 MB
+                        │                                       notes (4)            <1 %    456 MB
+                        │                                       chat (3)             <1 %    410 MB
+                        │                                       maps (2)             <1 %    373 MB
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ → details  ↑↓ scroll  ? help  q quit

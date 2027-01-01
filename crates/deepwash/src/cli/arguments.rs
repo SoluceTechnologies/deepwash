@@ -5,14 +5,14 @@ use clap_complete::Shell;
 use deepwash_core::model::Filters;
 
 use super::values::{read_folder_name, read_size};
-use super::{AnalyzeArgs, DockerArgs};
+use super::{AnalyzeArgs, DockerArgs, StatusArgs};
 
 #[derive(Debug, Parser)]
 #[command(
     name = "deepwash",
     version,
     about = "Free disk space by removing what can be rebuilt",
-    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'purge', 'docker' and 'analyze' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document. The command 'clean' is not available yet."
+    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'purge', 'docker', 'analyze' and 'status' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document. The command 'clean' is not available yet."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -31,6 +31,8 @@ pub enum Command {
     Docker(DockerArgs),
     #[command(about = "Show where the space of a folder goes")]
     Analyze(AnalyzeArgs),
+    #[command(about = "Show the state of the computer and what costs it points")]
+    Status(StatusArgs),
     #[command(about = "Show what the previous runs removed")]
     History,
     #[command(about = "Print the completion script of a shell")]
@@ -48,6 +50,7 @@ impl Command {
             Self::Purge(_) => "purge",
             Self::Docker(_) => "docker",
             Self::Analyze(_) => "analyze",
+            Self::Status(_) => "status",
             Self::History => "history",
             Self::Completion { .. } => "completion",
             Self::Config => "config",

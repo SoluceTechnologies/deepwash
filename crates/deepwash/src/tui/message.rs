@@ -9,6 +9,7 @@ use ratatui::crossterm::event::{KeyEvent, MouseEvent};
 use super::explorer::{ExplorerNews, ExplorerTask};
 use super::history::ReadHistory;
 use super::overview::DiskNews;
+use crate::commands::Sample;
 use crate::exit::Failure;
 use crate::run::{Counted, Findings};
 
@@ -18,6 +19,7 @@ pub enum Screen {
     Docker,
     Purge,
     Analyze,
+    Status,
     History,
 }
 
@@ -48,6 +50,7 @@ pub enum Message {
     HistoryRead(Result<ReadHistory, String>),
     Kept(PathBuf, Result<PathBuf, String>),
     Explorer(ExplorerNews),
+    Sampled(Sample),
     Apply(ApplyEvent),
     Applied(Result<Report, NotStarted>),
     Tick(Duration),
@@ -61,6 +64,8 @@ pub enum Effect {
     ReadHistory,
     Forget(ReadHistory),
     Explore(ExplorerTask),
+    StartWatching,
+    StopWatching,
     Apply(Approved),
     CancelApply,
     LeaveAtOnce,
@@ -100,11 +105,12 @@ pub enum NotStarted {
 }
 
 impl Screen {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Overview,
         Self::Docker,
         Self::Purge,
         Self::Analyze,
+        Self::Status,
         Self::History,
     ];
 
@@ -114,6 +120,7 @@ impl Screen {
             Self::Docker => "Docker",
             Self::Purge => "Purge",
             Self::Analyze => "Analyze",
+            Self::Status => "Status",
             Self::History => "History",
         }
     }
@@ -130,7 +137,7 @@ impl Screen {
         match self {
             Self::Docker => Some(Tool::Docker),
             Self::Purge => Some(Tool::Purge),
-            Self::Overview | Self::Analyze | Self::History => None,
+            Self::Overview | Self::Analyze | Self::Status | Self::History => None,
         }
     }
 }

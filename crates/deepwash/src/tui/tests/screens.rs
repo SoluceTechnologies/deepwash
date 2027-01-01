@@ -214,5 +214,5 @@ fn the_help_and_the_details() {
     compare(&mut person, "details", (70, 24));
     person.press(KeyCode::Esc);
     person.type_key('?');
-    compare(&mut person, "help", (100, 78));
+    compare(&mut person, "help", (100, 84));
 }

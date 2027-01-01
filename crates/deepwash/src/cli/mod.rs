@@ -4,6 +4,7 @@ mod conflicts;
 mod docker_arguments;
 mod legacy;
 mod raw;
+mod status_arguments;
 mod values;
 
 pub use analyze_arguments::AnalyzeArgs;
@@ -12,6 +13,7 @@ pub use conflicts::find_conflict;
 pub use docker_arguments::DockerArgs;
 pub use legacy::legacy_hint;
 pub use raw::{explain_misplaced_option, find_command, has_option};
+pub use status_arguments::StatusArgs;
 
 #[cfg(test)]
 mod tests;

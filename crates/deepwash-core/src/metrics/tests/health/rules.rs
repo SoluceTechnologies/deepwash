@@ -155,3 +155,23 @@ fn a_worn_battery_costs_points() {
     let most_worn = "the battery holds 59 % of its first capacity";
     expect(&judge_battery(59.9), 10, most_worn);
 }
+
+#[test]
+fn a_reason_names_the_disk_or_the_sensor_that_costs_the_points() {
+    let health = judge(|snapshot| {
+        let full = disk("/data\u{7}", 1_000 * GIGABYTE, 20 * GIGABYTE);
+        snapshot.disks.push(full);
+        snapshot.memory.available = Some(149);
+        snapshot.sensors.temperatures = vec![sensor("drive\n", 88.0, Some(85.0))];
+    });
+    let reasons = health.reasons.into_iter();
+    let named: Vec<_> = reasons
+        .map(|reason| (reason.part, reason.subject))
+        .collect();
+    let expected = [
+        (Part::Disks, Some("/data\u{fffd}".to_string())),
+        (Part::Temperatures, Some("drive\u{fffd}".to_string())),
+        (Part::Memory, None),
+    ];
+    assert_eq!(named, expected);
+}

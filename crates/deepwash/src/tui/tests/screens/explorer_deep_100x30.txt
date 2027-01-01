@@ -4,8 +4,8 @@
   2 Docker              │›[ ] ████████████  71 %    150 GB  2019/                     2000 days ago
   3 Purge               │ [ ] █████░░░░░░░  29 %     62 GB  from-the-old…4 and 1991/  2900 days ago
 › 4 Analyze             │
-  5 History             │
-                        │
+  5 Status              │
+  6 History             │
                         │
                         │
                         │

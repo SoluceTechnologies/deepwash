@@ -4,8 +4,8 @@
   2 Docker              │      unknown    unknown age  .next               ~/Projects/shop-front
 › 3 Purge      scanning │      unknown    unknown age  target              ~/Projects/shop-api
   4 Analyze             │      unknown    unknown age  target              ~/Projects/old-game
-  5 History             │
-                        │
+  5 Status              │
+  6 History             │
                         │
                         │
                         │

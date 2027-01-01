@@ -1,5 +1,6 @@
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
+use deepwash_core::metrics::{Part, Rate};
 use deepwash_core::model::{Size, Tool};
 use deepwash_core::units::format_size;
 
@@ -25,6 +26,46 @@ pub fn describe_tool(tool: Tool) -> &'static str {
         Tool::Purge => "build output of your projects",
         Tool::Installer => "old installers in your downloads",
         Tool::Analyze => "where the space of a folder goes",
+    }
+}
+
+pub fn name_part(part: Part) -> &'static str {
+    match part {
+        Part::Rates => "rates",
+        Part::Uptime => "time since the start",
+        Part::Processor => "processor use",
+        Part::ProcessorName => "name of the processor",
+        Part::Load => "load average",
+        Part::Memory => "memory",
+        Part::Swap => "swap use",
+        Part::Disks => "disks",
+        Part::DiskActivity => "disk activity",
+        Part::Network => "network",
+        Part::Graphics => "graphics",
+        Part::Temperatures => "temperatures",
+        Part::Fans => "fans",
+        Part::Battery => "battery",
+        Part::Programs => "programs",
+    }
+}
+
+pub fn list_parts(parts: &[Part]) -> String {
+    let names: Vec<&str> = parts.iter().copied().map(name_part).collect();
+    names.join(", ")
+}
+
+pub fn say_rate(rate: Rate) -> String {
+    format!("{}/s", format_size(Size::Exact(rate.bytes_per_second)))
+}
+
+pub fn say_uptime(uptime: Duration) -> String {
+    let minutes = uptime.as_secs() / 60;
+    let (days, hours, minutes) = (minutes / 1_440, minutes / 60 % 24, minutes % 60);
+    match (days, hours) {
+        (0, 0) => format!("{minutes} min"),
+        (0, _) => format!("{hours} h {minutes} min"),
+        (1, _) => format!("1 day {hours} h"),
+        _ => format!("{days} days {hours} h"),
     }
 }
 

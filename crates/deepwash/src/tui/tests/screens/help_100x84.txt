@@ -4,8 +4,8 @@
 › 2 Docker      ~1.8 GB │ In a list
   3 Purge               │   ↑↓               move, also with j and k, Page Up, Page Down, Home,
   4 Analyze             │                    End and the mouse
-  5 History             │   Space            select or unselect the item. A click does the same
-                        │   a                select everything shown, except what may hold data
+  5 Status              │   Space            select or unselect the item. A click does the same
+  6 History             │   a                select everything shown, except what may hold data
                         │                    that exists nowhere else
                         │   n                unselect everything shown
                         │   →                all details of the item, also with l
@@ -18,7 +18,7 @@
                         │   r                scan again. Your selection stays on what did not
                         │                    change
                         │   m                read the messages of the scan
-                        │   Tab              go to the list of tools and back. 1 to 5 open a page
+                        │   Tab              go to the list of tools and back. 1 to 6 open a page
                         │
                         │ On the overview and in the history
                         │   ↑↓               choose a tool or a run, also with the mouse
@@ -42,6 +42,11 @@
                         │   v                show it in the file manager
                         │   c                give its path to the clipboard
                         │   r                read every folder again
+                        │
+                        │ On the state of the computer
+                        │   →                everything that was read, what costs points and what
+                        │                    is not available, also with Enter
+                        │   ↑↓               scroll, when the page is longer than the window
                         │
                         │ To remove
                         │   Enter            from the list: review what is selected. From the
@@ -73,6 +78,7 @@
                         │                    quit and run 'deepwash docker --all'.
                         │   mouse            to select text, hold Shift while dragging. Some
                         │                    terminals use Option or Fn
+                        │
                         │
                         ├───────────────────────────────────────────────────────────────────────────
                         │ Esc close  ↑↓ scroll  q quit

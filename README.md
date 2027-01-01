@@ -5,7 +5,7 @@ Deepwash frees disk space on a developer's computer. It finds two things that gr
 - the build output of your projects: `node_modules`, `target`, `.venv`, `build` and similar folders;
 - what Docker and Podman leave behind: stopped containers, unused images, old build cache.
 
-It also shows [where the space of a folder goes](#where-the-space-goes), whatever is in it.
+It also shows [where the space of a folder goes](#where-the-space-goes), whatever is in it, and [how the computer is doing](#the-state-of-the-computer).
 
 It shows what it found, how much space each item takes and how old it is, and removes only what you confirm. It works in an interactive terminal interface or from scripts, on Linux, macOS and Windows.
 
@@ -14,7 +14,7 @@ It shows what it found, how much space each item takes and how old it is, and re
 > [!IMPORTANT]
 > This page describes **2.0, which is in beta**. Homebrew, apt and crates.io still install 1.4, whose commands do something else: there, `deepwash docker` removes every container at once, running ones included, without a preview. Check with `deepwash --version`. If you come from 1.x, read the [migration guide](docs-public/migration-2.0.md).
 
-**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Projects](#projects) · [Containers](#containers) · [Where the space goes](#where-the-space-goes) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
+**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Projects](#projects) · [Containers](#containers) · [Where the space goes](#where-the-space-goes) · [The state of the computer](#the-state-of-the-computer) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
 
 ## What it never does
 
@@ -139,7 +139,7 @@ deepwash purge --no-tui
 | `s`, `g` | Change the order; group containers by Compose project |
 | `K` | Add a folder to the keep list, so that no run removes it |
 | `r`, `m` | Scan again; read the messages of the scan |
-| `Tab`, `1` to `5` | Go to another page |
+| `Tab`, `1` to `6` | Go to another page |
 | `?`, `q` | Help; quit |
 
 During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
@@ -265,6 +265,31 @@ Good to know:
 - Another disk or a network folder inside the folder is named, and not counted. Give its path to look at it.
 - A file with several names counts once, in the first folder that was read. So these sizes say where the space is, not what a removal would free.
 
+## The state of the computer
+
+```bash
+deepwash status
+```
+
+The page shows the processor, memory, disks, network, graphics card, temperatures, fans, battery and the programs that use the most, and is renewed each second. **It only looks: no program is stopped and nothing is changed.** `→` shows everything that was read, and why something is not available.
+
+The score starts at 100, and every point that it loses has its reason beside it:
+
+| What costs points | Points |
+|---|---|
+| A disk of 10 GB or more has less than 10 % free, less than 5 %, or less than 1 GB. Only the worst disk counts | 10, 25, 40 |
+| Less than 15 % of the memory is available, or less than 5 % | 10, 25 |
+| More than half of the swap is used while memory is short | 10 |
+| The processor is more than 90 % busy in three samples in a row | 10 |
+| A sensor is above its own limit | 25 |
+| The battery holds less than 80 % of its first capacity, or less than 60 % | 5, 10 |
+
+What could not be checked costs nothing, and is named beside the score. Good to know:
+
+- macOS and Windows do not tell everything here: Windows gives no temperatures, fans, load average or swap use, and the activity of the disks is read on Linux only. Few graphics cards tell their use.
+- A disk on a server is named, and never asked: it may not answer.
+- The share of a program is the one of the whole processor, all cores together.
+
 ## Options
 
 | Command | What it does |
@@ -273,6 +298,7 @@ Good to know:
 | `deepwash purge [PATH]` | Build output of projects |
 | `deepwash docker` | Containers, images, networks, volumes and build cache |
 | `deepwash analyze [PATH]` | Where the space of a folder goes |
+| `deepwash status` | State of the computer, with a score and its reasons |
 | `deepwash history` | What the previous runs removed |
 | `deepwash config` | Settings in use, and what is wrong with them |
 | `deepwash completion SHELL` | Completion script of a shell |
@@ -298,6 +324,8 @@ The identifier of a folder is its full path. The one of a container object is th
 | `docker --cache-older-than DAYS` | Select build cache unused for this long |
 | `docker --all` | Select everything that one engine holds |
 | `analyze --depth LEVELS` | Levels of folders to list as text or JSON, from 1 to 20. In a terminal, it prints text |
+| `status --watch` | Go on, with one answer after each interval, until Ctrl-C |
+| `status --interval SECONDS` | Time between two samples, from 1 to 3600 |
 | `docker --confirm NAME` | Name of the engine that `--all --apply` empties, for scripts |
 
 | Everywhere | What it does |
@@ -311,7 +339,7 @@ The identifier of a folder is its full path. The one of a container object is th
 ## Scripts
 
 > [!WARNING]
-> In a terminal, `deepwash`, `deepwash purge`, `deepwash docker` and `deepwash analyze` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
+> In a terminal, `deepwash`, `deepwash purge`, `deepwash docker`, `deepwash analyze` and `deepwash status` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
 
 > [!WARNING]
 > Only a terminal can be asked. **Where there is none, such as in a scheduled task, `--apply` removes without a question**, with or without `--yes`. Run the same command without `--apply` first.
@@ -334,6 +362,12 @@ deepwash docker --all --apply --confirm default
 
 ```bash
 deepwash analyze ~/Videos --depth 2 --json | jq '.tree.folders[] | {path, size: .size.bytes}'
+```
+
+`deepwash status --json` takes two samples, one interval apart, because rates need two. It gives the `health` with its `score`, `reasons` and what was `not_checked`, then every value. A value that is not known is `null`, and `missing` says why. With `--watch`, each line is one document:
+
+```bash
+deepwash status --watch --interval 10 --json | jq -c '{at, score: .health.score}'
 ```
 
 | Exit code | Meaning |

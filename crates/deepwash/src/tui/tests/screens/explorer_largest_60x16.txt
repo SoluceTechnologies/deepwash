@@ -1,4 +1,4 @@
- ≈  1 Overview   2 Docker   3 Purge  [4 Analyze]  5 History
+ ≈  1  2  3 [4 Analyze] 5  6
  Analyze › largest files
 ────────────────────────────────────────────────────────────
  The 5 files that take the most space, in every folder

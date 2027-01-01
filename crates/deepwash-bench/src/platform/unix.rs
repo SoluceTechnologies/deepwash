@@ -3,8 +3,10 @@ use std::fs;
 use std::io;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::Path;
+use std::time::Duration;
 
 use rustix::fs::{AtFlags, CWD, Timespec, Timestamps, utimensat};
+use rustix::time::{ClockId, clock_gettime};
 
 use crate::layout::OUTSIDE_LINK;
 
@@ -18,6 +20,11 @@ pub fn set_modification_time(path: &Path, seconds: u64) -> io::Result<()> {
         last_modification: time,
     };
     Ok(utimensat(CWD, path, &times, AtFlags::SYMLINK_NOFOLLOW)?)
+}
+
+pub fn read_own_processor_time() -> io::Result<Duration> {
+    let time = clock_gettime(ClockId::ProcessCPUTime);
+    Duration::try_from(time).map_err(io::Error::other)
 }
 
 pub fn add_link_outside_tree(root: &Path) -> io::Result<()> {

@@ -1,0 +1,24 @@
+ ≈  1 Overview  2 Docker  3 Purge  4 Analyze [5 Status] 6 History
+ Status  100 of 100  nothing costs points      started 4 days 1 h ago
+──────────────────────────────────────────────────────────────────────
+─ Processor ──────────────────────────────────────────────────────────
+ In use    8 cores, the busiest at 87 %            ███░░░░░░░░░  23 %
+ Graphics  made-up card; 1.2 GB used of 8 GB       █░░░░░░░░░░░  12 %
+─ Memory ─────────────────────────────────────────────────────────────
+ In use  12.4 GB available of 32 GB                ███████░░░░░  62 %
+ Swap    1.2 GB used of 8 GB                       ██░░░░░░░░░░  15 %
+─ Disks ──────────────────────────────────────────────────────────────
+ /         150 GB free of 500 GB                   ████████░░░░  70 %
+ ~/Videos  900 GB free of 2 TB                     ███████░░░░░  55 %
+─ Network ────────────────────────────────────────────────────────────
+ Received                                                    1.2 MB/s
+ Sent                                                         90 KB/s
+─ Sensors and battery ────────────────────────────────────────────────
+ Hottest  processor; its limit is 100 degrees              62 degrees
+ Fans     the fastest of 2                       2,400 turns a minute
+ Battery  discharging                              ██████████░░  81 %
+─ Programs ───────────────────────────────────────────────────────────
+ browser (12)                                          24 %    4.1 GB
+ editor (11)                                            6 %      2 GB
+─────────────────────────────────────────────────────── 3 more below ─
+ → details  ↑↓ scroll  ? help  q quit

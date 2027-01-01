@@ -9,12 +9,14 @@ mod purge;
 mod rights;
 mod search;
 mod start;
+mod status;
 
 pub use analyze::{AnalysedEntry, AnalysedFolder, Analysis, start_exploration};
 pub use config::ConfigReport;
 pub use overview::{OverviewReport, ToolReport};
 pub use search::SearchArguments;
 pub use start::start;
+pub use status::{Sample, Watcher};
 
 #[cfg(test)]
 #[allow(

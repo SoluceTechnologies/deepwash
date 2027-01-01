@@ -91,6 +91,16 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
             ]),
         ),
         (
+            "On the state of the computer",
+            write(&[
+                (
+                    right,
+                    "everything that was read, what costs points and what is not available, also with Enter",
+                ),
+                (arrows, "scroll, when the page is longer than the window"),
+            ]),
+        ),
+        (
             "To remove",
             write(&[
                 (
@@ -151,6 +161,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
         Screen::Overview | Screen::History => 0,
         Screen::Docker | Screen::Purge => 1,
         Screen::Analyze => 2,
+        Screen::Status => 3,
     };
     sections[..=shown_first].rotate_right(1);
     sections

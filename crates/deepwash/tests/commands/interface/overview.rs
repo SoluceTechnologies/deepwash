@@ -83,7 +83,7 @@ fn full_flow_in_pseudo_terminal() {
     assert!(is_there(&target) && !is_there(&recent));
     terminal.read_then_type("Removed 1 item", "\r");
     terminal.wait_for("selected, ");
-    terminal.type_text("5");
+    terminal.type_text("6");
     terminal.wait_for("removed 1 item, ");
     terminal.type_text("\r");
     terminal.wait_for("removed  ");

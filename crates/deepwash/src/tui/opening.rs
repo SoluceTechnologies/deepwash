@@ -1,6 +1,7 @@
 use std::path::PathBuf;
+use std::time::Duration;
 
-use crate::cli::{Command, Global};
+use crate::cli::{Command, Global, StatusArgs};
 use crate::commands::SearchArguments;
 use crate::terminal::TerminalClues;
 use crate::tui::message::Screen;
@@ -9,6 +10,7 @@ pub struct Opening {
     pub start: Screen,
     pub arguments: SearchArguments,
     pub explored_folder: Option<PathBuf>,
+    pub interval: Duration,
     pub is_colour_refused: bool,
     pub writes_details: bool,
 }
@@ -30,6 +32,7 @@ impl Opening {
         }
         let mut arguments = SearchArguments::default();
         let mut explored_folder = None;
+        let mut interval = StatusArgs::default().choose_interval();
         let start = match command {
             None => Screen::Overview,
             Some(Command::Purge(purge)) => {
@@ -44,12 +47,17 @@ impl Opening {
                 explored_folder.clone_from(&analyze.path);
                 Screen::Analyze
             }
+            Some(Command::Status(status)) => {
+                interval = status.choose_interval();
+                Screen::Status
+            }
             Some(_) => return None,
         };
         Some(Self {
             start,
             arguments,
             explored_folder,
+            interval,
             is_colour_refused: global.no_color,
             writes_details: global.debug,
         })

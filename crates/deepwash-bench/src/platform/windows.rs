@@ -19,6 +19,11 @@ pub fn set_modification_time(path: &Path, seconds: u64) -> io::Result<()> {
         .set_times(fs::FileTimes::new().set_accessed(time).set_modified(time))
 }
 
+pub fn read_own_processor_time() -> io::Result<Duration> {
+    let why = "the processor time is not measured on this system";
+    Err(io::Error::new(io::ErrorKind::Unsupported, why))
+}
+
 pub fn add_link_outside_tree(_root: &Path) -> io::Result<()> {
     Ok(())
 }

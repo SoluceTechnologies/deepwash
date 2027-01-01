@@ -1,0 +1,16 @@
+ ≈  1  2  3  4 [5 Status] 6
+ Status  100 of 100  nothing costs points
+────────────────────────────────────────────────────────────
+ Not checked: temperatures
+─ Processor ────────────────────────────────────────────────
+ In use  8 cores, the busiest at 87 %    ███░░░░░░░░░  23 %
+─ Memory ───────────────────────────────────────────────────
+ In use  12.4 GB available of 32 GB      ███████░░░░░  62 %
+─ Disks ────────────────────────────────────────────────────
+ /         150 GB free of 500 GB         ████████░░░░  70 %
+ ~/Videos  900 GB free of 2 TB           ███████░░░░░  55 %
+─ Network ──────────────────────────────────────────────────
+ Received                                          1.2 MB/s
+ Not available: load average, swap use, disk activity, gra…
+───────────────────────────────────────────── 7 more below ─
+ → details  ↑↓ scroll  ? help  q quit

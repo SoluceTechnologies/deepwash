@@ -1,4 +1,4 @@
- ≈  1 Overview   2 Docker   3 Purge   4 Analyze  [5 History]
+ ≈  1 Overview  2 Docker  3 Purge  4 Analyze  5 Status [6 History]
  History  what the previous runs did, in UTC
 ──────────────────────────────────────────────────────────────────────
  2027-01-15 08:00 UTC, purge: removed 2 items, ≥ 1.9 GB, skipped 1,

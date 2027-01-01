@@ -6,6 +6,7 @@ use super::areas::Areas;
 use super::banners::list_banners;
 use super::fitting::measure;
 use super::footer::write_footer;
+use super::menu;
 use super::page::Page;
 use super::title::draw_title;
 use crate::tui::app::{App, Focus};
@@ -21,7 +22,7 @@ pub fn draw_around(app: &App, page: &mut Page, areas: &Areas) {
         draw_sidebar(app, page, area);
     }
     if let Some(area) = areas.menu {
-        draw_menu(app, page, area);
+        menu::draw(app, page, area);
     }
     draw_title(app, page, areas.title);
     let width = usize::from(areas.body.width);
@@ -149,33 +150,6 @@ fn say_status_of_a_removal(app: &App, tool: Tool) -> Option<&'static str> {
         Stage::Result => Some(text::REMOVAL_ENDED),
         Stage::List | Stage::Review | Stage::Confirm => None,
     }
-}
-
-fn draw_menu(app: &App, page: &mut Page, area: Rect) {
-    let palette = &app.theme.palette;
-    let mut spans = vec![Span::styled(
-        format!(" {}", app.theme.symbols.wave),
-        palette.title,
-    )];
-    for (index, screen) in Screen::ALL.into_iter().enumerate() {
-        let is_open = app.screen == screen;
-        let is_pointed = app.focus == Focus::Sidebar && app.pointed == screen;
-        let entry = if is_open {
-            format!("[{} {}]", index + 1, screen.name())
-        } else {
-            format!(" {} {} ", index + 1, screen.name())
-        };
-        let style = if is_pointed {
-            palette.cursor
-        } else if is_open {
-            palette.title
-        } else {
-            palette.faint
-        };
-        spans.push(Span::raw(" "));
-        spans.push(Span::styled(entry, style));
-    }
-    page.put(area, 0, &Line::from(spans));
 }
 
 pub fn find_screen_at(areas: &Areas, position: Position) -> Option<Screen> {

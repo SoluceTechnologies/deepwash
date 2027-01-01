@@ -4,8 +4,8 @@
   2 Docker     scanning |
   3 Purge     >= 2.2 GB |> Docker  containers, images and caches
   4 Analyze             |   ... looking, 0 items
-  5 History             |   last time         ~7.1 GB  3 days ago
-                        |
+  5 Status              |   last time         ~7.1 GB  3 days ago
+  6 History             |
                         |  Purge  build output of your projects
                         |   could be freed  >= 3.6 GB  6 items
                         |   selected        >= 2.2 GB  3 items

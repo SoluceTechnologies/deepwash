@@ -4,8 +4,8 @@
   2 Docker      problem │
   3 Purge      ≥ 2.2 GB │› Docker: not running
   4 Analyze             │   no container engine was found. Start Docker or Podman, or give its
-  5 History             │   address with 'deepwash docker --host ADDRESS'. Deepwash never starts
-                        │   an engine: start Docker with 'sudo systemctl start docker', or Podman
+  5 Status              │   address with 'deepwash docker --host ADDRESS'. Deepwash never starts
+  6 History             │   an engine: start Docker with 'sudo systemctl start docker', or Podman
                         │   with 'systemctl --user start podman.socket'
                         │
                         │  Purge  build output of your projects

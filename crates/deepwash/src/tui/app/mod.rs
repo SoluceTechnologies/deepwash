@@ -23,6 +23,7 @@ use mouse::Click;
 pub use overlay::{Overlay, OverlayKind};
 use pace::Pace;
 
+use super::dashboard::Dashboard;
 use super::explorer::{Explorer, Walk};
 use super::history::HistoryPage;
 use super::home::Home;
@@ -62,6 +63,7 @@ pub struct App {
     pub overview: Overview,
     pub history: HistoryPage,
     pub explorer: Explorer,
+    pub dashboard: Dashboard,
     pub size: (u16, u16),
     pub now: Duration,
     opened: SystemTime,
@@ -89,6 +91,7 @@ impl App {
             overview: Overview::default(),
             history: HistoryPage::default(),
             explorer: Explorer::default(),
+            dashboard: Dashboard::default(),
             size: (0, 0),
             now: Duration::ZERO,
             opened,
@@ -115,7 +118,7 @@ impl App {
     }
 
     pub fn open(&mut self) -> Vec<Effect> {
-        self.open_screen(self.start)
+        self.show_screen(self.start)
     }
 
     pub fn update(&mut self, message: Message) -> Vec<Effect> {
@@ -165,6 +168,10 @@ impl App {
                 earlier.map(Effect::Forget).into_iter().collect()
             }
             Message::Explorer(news) => self.take_news_of_the_explorer(news),
+            Message::Sampled(sample) => {
+                self.dashboard.take(sample);
+                Vec::new()
+            }
             Message::Kept(path, result) => {
                 self.report_kept(&path, result);
                 Vec::new()

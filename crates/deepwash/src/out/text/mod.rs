@@ -9,6 +9,7 @@ mod painter;
 mod plan;
 mod removal;
 mod stakes;
+mod status;
 
 pub use analyze::{describe_analysis, name_entry, say_state};
 pub use config::describe_config;
@@ -24,3 +25,6 @@ pub use painter::{ColourClues, Painter};
 pub use plan::{NOTHING_FOUND, count_what_goes_and_stays, describe_plan, explain_mark, say_hidden};
 pub use removal::{describe_report, describe_result, name_outcome, say_what_it_freed};
 pub use stakes::describe_stakes;
+pub use status::{
+    describe_status, list_facts_of_the_computer, name_measure, name_program, write_use,
+};

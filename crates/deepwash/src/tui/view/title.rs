@@ -3,6 +3,7 @@ use deepwash_core::sanitize::{clean_text, escape_text};
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
+use super::dashboard;
 use super::fitting::{cut_middle, measure};
 use super::page::Page;
 use crate::out::words::{describe_tool, say_count};
@@ -15,6 +16,12 @@ const SPACE_BEFORE_THE_STATE: usize = 2;
 const WIDTH_AROUND_A_PLACE: usize = 4;
 
 pub fn draw_title(app: &App, page: &mut Page, area: Rect) {
+    let is_the_state = app.screen == Screen::Status && app.overlay.is_none();
+    let state = is_the_state.then(|| dashboard::write_title(app, area.width.into()));
+    if let Some(state) = state.flatten() {
+        page.put(area, 0, &state);
+        return page.put_rule(area, 1);
+    }
     let right = write_state_of_the_list(app);
     let width_of_right = right.as_ref().map_or(0, |right| right.width() + 1);
     let room = usize::from(area.width).saturating_sub(width_of_right + SPACE_BEFORE_THE_STATE);
@@ -106,6 +113,7 @@ fn describe_screen(screen: Screen) -> &'static str {
         Some(tool) => describe_tool(tool),
         None => match screen {
             Screen::Analyze => text::ABOUT_THE_EXPLORER,
+            Screen::Status => text::ABOUT_THE_STATE,
             Screen::History => text::ABOUT_HISTORY,
             Screen::Overview | Screen::Docker | Screen::Purge => text::ABOUT_THE_OVERVIEW,
         },

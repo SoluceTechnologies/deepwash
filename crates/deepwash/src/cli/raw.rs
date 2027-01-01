@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::ffi::OsString;
 
 const END_OF_OPTIONS: &str = "--";
-const OPTIONS_WITH_A_VALUE: [&str; 11] = [
+const OPTIONS_WITH_A_VALUE: [&str; 12] = [
     "--select",
     "--exclude",
     "--min-size",
@@ -14,6 +14,7 @@ const OPTIONS_WITH_A_VALUE: [&str; 11] = [
     "--stopped-older-than",
     "--cache-older-than",
     "--depth",
+    "--interval",
 ];
 
 pub fn list_options(arguments: &[OsString]) -> impl Iterator<Item = Cow<'_, str>> {
@@ -45,6 +46,7 @@ pub fn explain_misplaced_option(arguments: &[OsString]) -> Option<String> {
     })?;
     let command = match find_command(arguments).as_deref() {
         _ if option == "--depth" => "analyze",
+        _ if option == "--interval" => "status",
         Some("docker") => "docker",
         _ => "purge",
     };

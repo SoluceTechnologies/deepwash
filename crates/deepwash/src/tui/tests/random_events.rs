@@ -2,6 +2,7 @@ use std::path::Path;
 
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::Outcome;
+use deepwash_core::metrics::Snapshot;
 use deepwash_core::model::{Item, ScanEvent, Size, Target, Tool, Weight, WhyNotTicked};
 use deepwash_core::scan::LastTotals;
 use ratatui::crossterm::event::{
@@ -13,11 +14,22 @@ use super::journals::build_history;
 use super::objects::{build_engine, list_objects};
 use super::person::Person;
 use super::plans::{finish, list_folders, tell_opening};
+use super::samples::{
+    describe_computer_that_tells_little, describe_first_second, describe_full_computer,
+    describe_laptop, judge,
+};
 use crate::exit::{Exit, Failure};
 use crate::tui::explorer::{ExplorerNews, Walked};
 use crate::tui::history::ReadHistory;
 use crate::tui::message::{Message, NotStarted};
 use crate::tui::overview::DiskNews;
+
+const STATES: [fn() -> Snapshot; 4] = [
+    describe_laptop,
+    describe_first_second,
+    describe_computer_that_tells_little,
+    describe_full_computer,
+];
 
 pub struct RandomNumbers(pub u64);
 
@@ -68,7 +80,7 @@ fn choose_key(random: &mut RandomNumbers) -> KeyEvent {
     } else if random.draw_below(2) == 0 {
         random.choose(&[KeyCode::Enter, KeyCode::Char('y'), KeyCode::Char(' ')])
     } else {
-        let letters: Vec<char> = "anKkjhl/srgmtovc?12345Éz".chars().collect();
+        let letters: Vec<char> = "anKkjhl/srgmtovc?123456Éz".chars().collect();
         KeyCode::Char(random.choose(&letters))
     };
     let modifiers = random.choose(&[KeyModifiers::NONE; 9])
@@ -126,7 +138,8 @@ fn choose_explorer_news(random: &mut RandomNumbers) -> ExplorerNews {
 
 pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
     let tool = random.choose(&[Tool::Docker, Tool::Purge]);
-    match random.draw_below(25) {
+    match random.draw_below(26) {
+        25 => Message::Sampled(judge(random.choose(&STATES)())),
         22..=24 => Message::Explorer(choose_explorer_news(random)),
         20 => Message::DiskRead(DiskNews {
             free_space: random.choose(&[None, Some(0), Some(118_000_000_000)]),

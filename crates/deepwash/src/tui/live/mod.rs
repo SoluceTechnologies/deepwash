@@ -8,6 +8,7 @@ mod running;
 mod screen;
 mod signals;
 mod tasks;
+mod watching;
 mod workshop;
 
 use std::io::{self, Write};

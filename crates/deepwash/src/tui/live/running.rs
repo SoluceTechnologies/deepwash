@@ -103,6 +103,8 @@ impl Running<'_> {
                 Effect::ReadDisk => self.workshop.read_disk()?,
                 Effect::ReadHistory => self.workshop.read_history()?,
                 Effect::Forget(history) => self.workshop.forget(history)?,
+                Effect::StartWatching => self.workshop.watching.start()?,
+                Effect::StopWatching => self.workshop.watching.stop(),
                 Effect::Explore(task) => self.explore(task)?,
                 Effect::Apply(approved) => self.workshop.start_removal(approved)?,
                 Effect::CancelApply => self.workshop.cancel_removal(),

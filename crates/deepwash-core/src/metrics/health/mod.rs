@@ -18,6 +18,8 @@ pub struct Health {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Penalty {
+    pub part: Part,
+    pub subject: Option<String>,
     pub points: u8,
     pub text: String,
 }

@@ -14,6 +14,7 @@ use super::history::show_history;
 use super::overview::show_overview;
 use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
+use super::status::show_status;
 use crate::cli::{
     Cli, Command, explain_misplaced_option, find_command, find_conflict, has_option, legacy_hint,
 };
@@ -25,7 +26,7 @@ use crate::out::text::{ColourClues, Painter};
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const COMMANDS: [&str; 7] = [
+const COMMANDS: [&str; 8] = [
     "analyze",
     "clean",
     "completion",
@@ -33,6 +34,7 @@ const COMMANDS: [&str; 7] = [
     "docker",
     "history",
     "purge",
+    "status",
 ];
 
 pub fn start(arguments: &[OsString]) -> Exit {
@@ -113,6 +115,10 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
         Command::Analyze(arguments) => {
             interrupt.listen();
             analyze(arguments, &interrupt.cancel, console)
+        }
+        Command::Status(arguments) => {
+            interrupt.listen();
+            show_status(arguments, &interrupt.cancel, console)
         }
         Command::History => show_history(console),
         Command::Completion { shell } => Ok(print_completion(*shell, console)),
