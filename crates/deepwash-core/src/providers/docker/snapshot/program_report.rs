@@ -5,9 +5,9 @@ use serde::Deserialize;
 use super::dates::read_date_of_the_program;
 use super::disk_usage::{DiskUsage, VolumeUse};
 use super::facts::CacheInfo;
-use super::human_size::read_human_size;
 use crate::providers::docker::Endpoint;
 use crate::providers::docker::address::Address;
+use crate::units::read_human_size;
 
 const QUESTION: [&str; 5] = ["system", "df", "--verbose", "--format", "{{json .}}"];
 const IN_USE_MARK: char = '*';

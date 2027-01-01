@@ -51,6 +51,7 @@ fn a_probe_and_its_own_children_do_not_use_the_folder_they_ask_about() {
     let limits = Limits {
         time: LONG_ENOUGH,
         output_bytes: 1_000_000,
+        accepts_code: &|_| false,
     };
     let cancel = CancelToken::new();
     thread::scope(|scope| {

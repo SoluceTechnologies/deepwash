@@ -4,6 +4,7 @@ mod docker;
 mod finding;
 mod fixtures;
 mod git;
+mod installed;
 mod isolation;
 mod limits;
 mod own_programs;

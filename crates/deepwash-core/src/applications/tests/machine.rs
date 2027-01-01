@@ -1,0 +1,120 @@
+use std::ffi::OsStr;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use tempfile::TempDir;
+
+use crate::applications::local_paths::LocalPaths;
+use crate::applications::machine::Machine;
+use crate::applications::{Application, Installed};
+use crate::exec::{ProbeError, Program, Question};
+use crate::platform::{Mount, Mounts, resolve_path};
+
+type Answer = Box<dyn Fn(&[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync>;
+
+pub struct TestMachine {
+    _sandbox: TempDir,
+    pub root: PathBuf,
+    pub home: PathBuf,
+    answers: Vec<(&'static Question, Answer)>,
+    mounts: Vec<Mount>,
+}
+
+impl TestMachine {
+    pub fn new() -> Self {
+        let sandbox = TempDir::new().unwrap();
+        let root = resolve_path(sandbox.path()).unwrap();
+        let home = root.join("home/lena");
+        fs::create_dir_all(&home).unwrap();
+        Self {
+            _sandbox: sandbox,
+            home,
+            root,
+            answers: Vec::new(),
+            mounts: vec![Mount::on_a_local_disk("/")],
+        }
+    }
+
+    pub fn write(&self, place: &str, content: impl AsRef<[u8]>) -> PathBuf {
+        let file = self.root.join(place);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, content).unwrap();
+        file
+    }
+
+    pub fn link(&self, place: &str, target: impl AsRef<Path>) {
+        let link = self.root.join(place);
+        fs::create_dir_all(link.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(target, link).unwrap();
+    }
+
+    pub fn add_entry(&self, place: &str, name: &str, more: &str) {
+        let content = format!("[Desktop Entry]\nType=Application\nName={name}\n{more}\n");
+        self.write(place, content);
+    }
+
+    pub fn mount_a_server(&mut self, place: &str) {
+        let path = self.root.join(place);
+        fs::create_dir_all(&path).unwrap();
+        self.mounts.push(Mount {
+            path,
+            is_known_as_remote: true,
+        });
+    }
+
+    pub fn answer(&mut self, question: &'static Question, text: &str) {
+        let text = text.replace("{root}", self.root.to_str().unwrap());
+        self.answer_with(question, move |_| Ok(text.clone().into_bytes()));
+    }
+
+    pub fn answer_with(
+        &mut self,
+        question: &'static Question,
+        answer: impl Fn(&[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync + 'static,
+    ) {
+        self.answers.push((question, Box::new(answer)));
+    }
+
+    pub fn fail(&mut self, question: &'static Question) {
+        self.answer_with(question, |_| {
+            Err(ProbeError::Failed {
+                program: Program::Git,
+                code: Some(2),
+                message: "made-up failure".into(),
+            })
+        });
+    }
+
+    pub fn list(&self, list: fn(&Machine) -> Installed) -> Installed {
+        let ask = |question: &Question, files: &[&OsStr]| {
+            let mut answers = self.answers.iter();
+            match answers.find(|(known, _)| *known == question) {
+                Some((_, answer)) => answer(files),
+                None => Err(ProbeError::NotInstalled {
+                    program: Program::Git,
+                }),
+            }
+        };
+        let machine = Machine {
+            root: &self.root,
+            home: &self.home,
+            local: LocalPaths::new(Mounts::from_entries(self.mounts.clone()).unwrap()),
+            ask: &ask,
+        };
+        let mut installed = list(&machine);
+        installed.sort();
+        installed
+    }
+}
+
+pub fn list_names(applications: &[Application]) -> Vec<&str> {
+    let names = applications.iter();
+    names.map(|application| application.name.as_str()).collect()
+}
+
+pub fn find<'a>(applications: &'a [Application], name: &str) -> &'a Application {
+    let mut applications = applications.iter();
+    applications
+        .find(|application| application.name == name)
+        .unwrap()
+}

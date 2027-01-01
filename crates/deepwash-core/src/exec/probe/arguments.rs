@@ -10,6 +10,7 @@ pub(super) fn find_risky_argument(program: Program, arguments: &[&OsStr]) -> Opt
     match program {
         Program::Git => find_risky_git_argument(arguments),
         Program::Docker => find_risky_docker_argument(arguments),
+        _ => Some(OsStr::new("a question that is not in the list")),
     }
     .map(clean_text)
 }

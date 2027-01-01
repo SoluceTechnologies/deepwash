@@ -11,6 +11,10 @@ pub use own_files::OwnFileError;
 pub(crate) use own_files::{number_file, replace_file, replace_private_file, rotate_files};
 #[cfg(unix)]
 pub(crate) use probe::is_ssh_trusted;
+pub(crate) use probe::{
+    CASKS, DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, FLATPAKS, LAST_USE,
+    PACMAN_OWNERS, PACMAN_PACKAGES, Question, RPM_OWNERS, RPM_PACKAGES, SNAPS, ask,
+};
 pub use probe::{ProbeError, Program, probe, probe_with_input};
 pub(crate) use probe::{REPOSITORY_MARK, find_repository, read_other_programs};
 use removal::{RemovalError, remove_path};

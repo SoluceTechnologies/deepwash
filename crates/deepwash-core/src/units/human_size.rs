@@ -1,13 +1,18 @@
 use crate::model::Size;
 
-const UNITS: [(&str, f64); 7] = [
+const UNITS: [(&str, f64); 12] = [
     ("B", 1.0),
+    ("bytes", 1.0),
     ("kB", 1e3),
     ("MB", 1e6),
     ("GB", 1e9),
     ("TB", 1e12),
     ("PB", 1e15),
     ("EB", 1e18),
+    ("KiB", 1024.0),
+    ("MiB", 1_048_576.0),
+    ("GiB", 1_073_741_824.0),
+    ("TiB", 1_099_511_627_776.0),
 ];
 
 pub fn read_human_size(written: &str) -> Size {

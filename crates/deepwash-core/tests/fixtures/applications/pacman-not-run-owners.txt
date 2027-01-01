@@ -1,0 +1,1 @@
+{root}/usr/share/applications/acme-editor.desktop is owned by acme-editor 4.2.0-1

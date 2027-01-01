@@ -1,0 +1,32 @@
+Name            : acme-editor
+Version         : 4.2.0-1
+Description     : An editor : small and made up
+Architecture    : x86_64
+URL             : https://acme.example
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : acme-libs  glibc
+Optional Deps   : acme-spell: checks the spelling
+                  acme-print: prints
+Required By     : None
+Installed Size  : 50.50 MiB
+Packager        : Acme Packager <packager@acme.example>
+Build Date      : Mon 01 Jun 2026 10:00:00 AM UTC
+Install Date    : Tue 02 Jun 2026 10:00:00 AM UTC
+Install Reason  : Explicitly installed
+Install Script  : No
+Validated By    : Signature
+
+Name            : acme-libs
+Version         : 1.0-3
+Description     : Libraries
+Architecture    : x86_64
+Groups          : None
+Depends On      : glibc
+Required By     : acme-editor
+Installed Size  : 120.00 KiB
+Packager        : Unknown Packager
+Install Reason  : Installed as a dependency for another package
+Install Script  : No
+

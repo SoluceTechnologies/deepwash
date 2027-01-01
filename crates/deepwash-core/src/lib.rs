@@ -1,3 +1,4 @@
+pub mod applications;
 pub mod config;
 pub mod exec;
 pub mod journal;

@@ -1,0 +1,7 @@
+Name           Version        Rev    Tracking         Publisher      Notes
+acme-draw      2.1            97     latest/stable    acmecrafters*  -
+acme-tool      0.14.0         1902   latest/stable    lena           classic
+acme-toolkit   0+git.1a2b3c4  120    latest/stable    acme**         -
+base24         20260601       500    latest/stable    acme**         base
+snapd          2.78           3000   latest/stable    acme**         snapd
+acme-local     1.0            x1     -                -              disabled,devmode

@@ -15,9 +15,10 @@ const LONGEST_END: Duration = Duration::from_secs(1);
 const PAUSE_BETWEEN_CHECKS: Duration = Duration::from_millis(1);
 const LONGEST_WAIT_BEFORE_CANCELLING: Duration = Duration::from_millis(20);
 
-pub(super) struct Limits {
+pub(super) struct Limits<'a> {
     pub time: Duration,
     pub output_bytes: u64,
+    pub accepts_code: &'a (dyn Fn(i32) -> bool + Sync),
 }
 
 pub(super) fn run_within(
@@ -54,7 +55,7 @@ pub(super) fn run_within(
         patience.check()?;
         thread::sleep(PAUSE_BETWEEN_CHECKS);
     };
-    if status.success() {
+    if status.success() || status.code().is_some_and(limits.accepts_code) {
         return Ok(output);
     }
     let message = patience.receive(&message).ok().and_then(Result::ok);

@@ -5,6 +5,7 @@ mod bulk_listing;
 mod dirs;
 mod disks;
 mod error;
+mod installed_programs;
 #[cfg(any(unix, test))]
 mod keeper;
 #[cfg(any(target_os = "linux", test))]
@@ -23,6 +24,8 @@ mod running_programs;
 mod temperatures;
 #[cfg(not(target_os = "linux"))]
 mod without_kernel_files;
+#[cfg(not(windows))]
+mod without_registry;
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -44,6 +47,7 @@ pub use dirs::Dirs;
 pub(crate) use dirs::VariableLookup;
 pub(crate) use disks::{DiskList, DiskMount, Space, measure_space};
 pub use error::PlatformError;
+pub(crate) use installed_programs::{RegistrySubkey, StorePackage};
 pub use metadata::{DirEntryMeta, Kind, Meta};
 #[cfg(test)]
 pub(crate) use mounts::Mount;
@@ -57,6 +61,11 @@ pub(crate) use system::{
     GraphicsReader, SensorReader, can_be_a_socket_address, read_battery, read_disk_activity,
     read_disks, read_load, read_network_counters, resolve_path,
 };
+
+#[cfg(windows)]
+pub(crate) use self::windows::{read_registry, read_store_packages};
+#[cfg(not(windows))]
+pub(crate) use without_registry::{read_registry, read_store_packages};
 
 #[cfg(test)]
 pub(crate) use system::normalize_for_comparison;

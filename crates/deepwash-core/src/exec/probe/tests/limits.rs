@@ -46,6 +46,10 @@ fn plays_the_program_that_the_other_tests_start() {
             io::stderr().write_all(&vec![b'e'; 200_000]).unwrap();
             process::exit(3);
         }
+        Ok("partial answer") => {
+            println!("one of two");
+            process::exit(1);
+        }
         Ok("polite failure") => {
             eprintln!("bad\u{1b}[31m news");
             process::exit(4);
@@ -75,6 +79,7 @@ fn start_with_input(role: &str, time: Duration, input: Vec<u8>) -> Result<String
     let limits = Limits {
         time,
         output_bytes: ONE_MEGABYTE,
+        accepts_code: &|_| false,
     };
     run_within(
         Program::Git,
@@ -84,6 +89,26 @@ fn start_with_input(role: &str, time: Duration, input: Vec<u8>) -> Result<String
         &CancelToken::new(),
     )
     .map(|output| String::from_utf8_lossy(&output).into_owned())
+}
+
+#[test]
+fn an_accepted_code_keeps_what_was_written() {
+    let limits = Limits {
+        time: LONG_ENOUGH,
+        output_bytes: ONE_MEGABYTE,
+        accepts_code: &|code| code == 1,
+    };
+    let run = |role| {
+        let cancel = CancelToken::new();
+        run_within(Program::Git, play(role), Vec::new(), &limits, &cancel)
+    };
+    let output = String::from_utf8(run("partial answer").unwrap()).unwrap();
+    assert!(output.contains("one of two"), "{output}");
+    let other_code = run("polite failure").unwrap_err();
+    assert!(matches!(
+        other_code,
+        ProbeError::Failed { code: Some(4), .. }
+    ));
 }
 
 #[test]
@@ -109,6 +134,7 @@ fn a_program_that_closes_its_output_and_goes_on_is_stopped() {
     let limits = Limits {
         time: SHORT,
         output_bytes: ONE_MEGABYTE,
+        accepts_code: &|_| false,
     };
     assert_is_too_slow(
         &run_within(
@@ -187,6 +213,7 @@ fn a_program_that_cannot_be_started_is_a_failure_without_a_code() {
     let limits = Limits {
         time: LONG_ENOUGH,
         output_bytes: ONE_MEGABYTE,
+        accepts_code: &|_| false,
     };
     let missing = Command::new(env::temp_dir().join("deepwash-no-such-program"));
     let error = run_within(
@@ -209,6 +236,7 @@ fn processes_started_by_a_stopped_program_are_stopped_too() {
     let limits = Limits {
         time: LONG_ENOUGH,
         output_bytes: ONE_MEGABYTE,
+        accepts_code: &|_| false,
     };
     let error = run_within(
         Program::Git,

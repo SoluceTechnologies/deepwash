@@ -7,8 +7,9 @@ use super::fake_engine::FakeEngine;
 use super::fixtures::{at_second, connect, find_endpoint, name_local_host, read_snapshot};
 use crate::exec::{ProbeError, Program};
 use crate::model::{CancelToken, Size};
-use crate::providers::docker::snapshot::{list_program_arguments, read_human_size};
+use crate::providers::docker::snapshot::list_program_arguments;
 use crate::providers::docker::{CacheInfo, InUse, Snapshot};
+use crate::units::read_human_size;
 
 const REPORT: &str = include_str!("../../../../tests/fixtures/docker/program_report.json");
 

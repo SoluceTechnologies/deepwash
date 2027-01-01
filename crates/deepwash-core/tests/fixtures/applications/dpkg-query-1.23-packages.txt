@@ -1,0 +1,7 @@
+acme-editor	4.2.0-1ubuntu1	52000	installed	no	no	optional	Acme Packages <packages@acme.example>
+acme-office-common	1:7.1-2	900	installed	no	no	optional	Acme Packages <packages@acme.example>
+acme-office	1:7.1-2		installed	no		optional	Acme Packages <packages@acme.example>
+libacme1:amd64	1.0-3	120	installed	no	no	optional	Acme Packages <packages@acme.example>
+libacme1:i386	1.0-3	110	installed	no	no	optional	Acme Packages <packages@acme.example>
+acme-gone	1.0	10	config-files	no	no	optional	Acme Packages <packages@acme.example>
+acme-base	12	300	installed	yes	no	required	Acme Packages <packages@acme.example>

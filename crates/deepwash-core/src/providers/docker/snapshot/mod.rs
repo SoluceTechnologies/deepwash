@@ -7,7 +7,6 @@ mod disk_usage;
 mod engine_time;
 mod facts;
 mod folders;
-mod human_size;
 mod images;
 mod in_use;
 mod inspection;
@@ -32,4 +31,4 @@ pub use facts::{
     Snapshot, UnclearContainers, UnclearOfEachKind, UsedNames, VolumeInfo,
 };
 #[cfg(test)]
-pub(super) use {human_size::read_human_size, program_report::list_program_arguments};
+pub(super) use program_report::list_program_arguments;

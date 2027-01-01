@@ -16,9 +16,11 @@ mod owner;
 mod paths;
 mod privacy;
 mod raw_path;
+mod registry;
 mod reparse;
 mod sensors;
 mod space;
+mod store_packages;
 mod system_folder;
 mod times;
 mod volumes;
@@ -43,8 +45,10 @@ pub use paths::{
 };
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
+pub(crate) use registry::read_registry;
 pub use sensors::{SensorReader, read_load};
 pub use space::{free_space, total_space};
+pub(crate) use store_packages::read_store_packages;
 pub(crate) use system_folder::find_windows_folder;
 
 pub use super::without_kernel_files::{GraphicsReader, read_disk_activity, read_network_counters};

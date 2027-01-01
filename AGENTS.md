@@ -282,6 +282,23 @@ What shapes the code, and why, by subject.
 | `Partitions/*/Cache` of an Electron application is not in the template | `Partitions` holds the sessions of the application and is a refused name. An exception would cost more than the space that it gives back |
 | `owner` is refused, and every rule needs a path, until the table of owner commands exists | A rule will name a row of that table, never a program |
 
+### Applications
+
+| Decision | Reason |
+|---|---|
+| `applications/` only reads. `list_installed` gives `Installed`: the `applications` that a person knows, the `others` (libraries, runtimes, updates, system parts) with the same identifiers, and in `unreadable` what may be missing. One entry there makes the list incomplete | An identifier that is only in `others` still belongs to something installed, so its files are no leftovers |
+| On Linux an application is a package that owns a visible desktop entry, a snap with a desktop entry or a command, a Flatpak application, or an AppImage in `~/Applications`, in `~/.local/bin` or named by an entry of `~/.local/share/applications`. Any other package is in `others`, with `installed_by_hand`, so that a person can still name it | 2,600 of the 2,700 packages of a computer are libraries and tools that nobody looks for in such a list |
+| `installed_by_hand` is known for apt and pacman only. rpm does not tell it, and the two programs that do may read their repositories from the network first | A question never waits for a server |
+| An AppImage is known by its mark (`AI` and 1 or 2 at byte 8 of a program), never by its name | The specification of AppImage gives it, and says that the ending of the name is free |
+| The code of every system is compiled and tested on all of them, and `System::CURRENT` chooses. Only `platform/windows/registry.rs` and `store_packages.rs` need Windows | The tests give a made-up root, home and answers, so the list of macOS is tested on Linux |
+| Every path that a link or a desktop entry names is followed step by step by `LocalPaths`, which looks in the mount table before it touches each step. What is on a server is never asked and is named in `unreadable`. A bundle whose link leads nowhere too, but a desktop entry or a command that leads nowhere is left out without a word | A question to a server that is gone never returns. A bundle may be on a disk that is not connected, while old desktop entries are on every computer |
+| `Package` holds the name that the package manager takes: a package, the token of a cask, the full reference of a Flatpak application, the full name of a Store package. Every identifier must match the strict form of its kind, otherwise the entry counts as damaged | It goes back to a program, and links files to an application |
+| A cask is tied to its bundle by the link that Homebrew leaves in the `Caskroom`. Casks without `brew` in `PATH` make the list incomplete | A bundle of a cask must go through `brew`, so it must not pass for an ordinary one |
+| The last use is known on macOS only, from `kMDItemLastUsedDate`. A date in the future or before 2001 is none | Access dates are off or rough on most Linux and Windows computers |
+| The size comes from the package manager or the registry, as an estimate. The one of a bundle is unknown until `Application::measure` | Measuring 100 bundles takes longer than listing them |
+| A registered entry without a name, with a parent or marked as a system component is in `others`. `NoUninstaller` marks what nothing can remove | Windows does not show the first three either |
+| Measured on a computer with 2,700 packages, 170 desktop entries, 34 snaps and 5 Flatpak applications: 0.45 s, nearly all of it in `dpkg-query` and `apt-mark` | The budget is 1 s |
+
 ### Explorer
 
 | Decision | Reason |
@@ -382,6 +399,7 @@ When hesitating between two levels, take the higher one.
 - An image without a tag that is stored under a name by digest (store of containerd, Podman) was asked for by that name, and the engine does not call it dangling. It is `Costly` and not ticked. The old version left by a new pull loses its name on these engines, and they call it dangling: containerd keeps it as `moby-dangling@DIGEST`, which it never shows.
 - The differences of Podman are in `providers/docker/podman.rs`: its identifier changes at each question, it computes no shared size, its build cache is always given as empty, its default network has another name, it writes the name of a mounted image in another field, and a container may have no image at all. Podman 4 calls an untagged image dangling even when a local manifest list needs it, and says nothing about that list. So with a Podman below version 5, or whose version cannot be read, an untagged image that no container uses is `Unknown`, with a note.
 - `unix://` is refused on Windows, and a socket path that starts with two separators is refused everywhere: Windows would contact the server of that name just by looking at the path.
+- The programs that know what is installed (`dpkg-query`, `apt-mark`, `rpm`, `pacman`, `snap`, `flatpak`, `brew`, `mdls`) are asked only through `exec::ask`, with a `Question` of `exec/probe/installed.rs`: a fixed list of arguments, then full paths after `--` where the program accepts it. `probe` refuses them. They get eight variables of the environment and no other. A `Question` about the owners of files accepts the code that means "one of them has none", so an answer without any owner counts as a failure.
 - `docker` runs only through `probe`, only for `system df`, with an explicit `--host`, and without the settings and variables that could lead it elsewhere or start a helper program.
 - One failure never stops the other items, and is always reported with its cause.
 - File and container names are untrusted: clean them before display, and never pass them through a shell.
