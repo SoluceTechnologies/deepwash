@@ -46,7 +46,7 @@ fn write_run(app: &App, run: &RunLine, is_at_cursor: bool, width: usize) -> Line
         cut_end(&run.tool, 6, symbols)
     );
     let room = width.saturating_sub(start.chars().count() + 1);
-    let results = cut_end(&run.results, room, symbols);
+    let results = cut_end(&run.results.replace('≥', symbols.at_least), room, symbols);
     let line = Line::from(vec![
         Span::styled(start, palette.title),
         Span::raw(format!("{results:<room$} ")),
@@ -61,7 +61,8 @@ fn write_run(app: &App, run: &RunLine, is_at_cursor: bool, width: usize) -> Line
 pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
     let palette = &app.theme.palette;
     if let Some((run, _, _)) = app.history.find_opened() {
-        return wrap_styled(&run.title, width, palette.accent);
+        let title = run.title.replace('≥', app.theme.symbols.at_least);
+        return wrap_styled(&title, width, palette.accent);
     }
     let history = app.history.find_history();
     let note = history.and_then(|history| history.note.as_deref());
@@ -86,7 +87,8 @@ fn write_item(app: &App, item: &ItemRecord, width: usize) -> Vec<Line<'static>> 
         Some(Outcome::Skipped(_)) => palette.size,
         Some(Outcome::Failed(_)) | None => palette.danger,
     };
-    let lines = list_lines_of(item, width).into_iter();
+    let painter = app.theme.symbols.choose_painter();
+    let lines = list_lines_of(item, painter, width).into_iter();
     lines
         .map(|(word, line)| {
             Line::from(vec![
@@ -97,8 +99,8 @@ fn write_item(app: &App, item: &ItemRecord, width: usize) -> Vec<Line<'static>> 
         .collect()
 }
 
-fn list_lines_of(item: &ItemRecord, width: usize) -> Vec<(String, String)> {
-    let described = describe_record(item, Painter::plain());
+fn list_lines_of(item: &ItemRecord, painter: Painter, width: usize) -> Vec<(String, String)> {
+    let described = describe_record(item, painter);
     let (word, name) = described.split_once("  ").unwrap_or_default();
     let mut lines = Vec::new();
     for sentence in name.lines().map(str::trim_start) {
@@ -115,9 +117,10 @@ fn list_lines_of(item: &ItemRecord, width: usize) -> Vec<(String, String)> {
 fn move_place(app: &App, area: Rect, distance: isize) -> Option<Place> {
     let (_, run, place) = app.history.find_opened()?;
     let width = usize::from(area.width);
+    let painter = app.theme.symbols.choose_painter();
     let measure = |index: usize| {
         let item = run.items.get(index);
-        item.map_or(0, |item| list_lines_of(item, width).len())
+        item.map_or(0, |item| list_lines_of(item, painter, width).len())
     };
     let heights = Heights {
         count: run.items.len(),
@@ -140,10 +143,11 @@ pub fn count_items_below(app: &App, area: Rect) -> usize {
         return app.history.count_runs().saturating_sub(seen);
     };
     let width = usize::from(area.width);
+    let painter = app.theme.symbols.choose_painter();
     let mut room = usize::from(area.height) + place.line;
     let mut below = run.items.len().saturating_sub(place.item);
     for item in run.items.iter().skip(place.item) {
-        let height = list_lines_of(item, width).len();
+        let height = list_lines_of(item, painter, width).len();
         if height > room {
             break;
         }

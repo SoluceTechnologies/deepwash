@@ -8,8 +8,7 @@ use super::banners::list_banners;
 use super::fitting::measure;
 use super::footer::write_footer;
 use super::page::Page;
-use crate::out::text::Mark;
-use crate::out::words::{describe_tool, say_count, say_size};
+use crate::out::words::{describe_tool, say_count};
 use crate::tui::app::{App, Focus, OverlayKind};
 use crate::tui::list::Phase;
 use crate::tui::message::{Screen, Stage};
@@ -64,7 +63,7 @@ fn draw_sidebar(app: &App, page: &mut Page, area: Rect) {
         let start = format!("{pointer} {} {}", index + 1, screen.name());
         let room = usize::from(inside.width).saturating_sub(measure(&start) + 1);
         let status = fit_status(status, room);
-        let entry = format!("{start} {status:>room$}");
+        let status = format!(" {status:>room$}");
         let style = if is_pointed {
             palette.cursor
         } else if is_open {
@@ -72,7 +71,12 @@ fn draw_sidebar(app: &App, page: &mut Page, area: Rect) {
         } else {
             ratatui::style::Style::new()
         };
-        page.put(inside, line, &Line::styled(entry, style));
+        let style_of_the_status = if is_pointed { style } else { palette.size };
+        let entry = vec![
+            Span::styled(start, style),
+            Span::styled(status, style_of_the_status),
+        ];
+        page.put(inside, line, &Line::from(entry));
     }
     let edge = Rect {
         x: area.x + inside.width,
@@ -117,10 +121,7 @@ fn say_status(app: &App, screen: Screen) -> String {
         Phase::NotStarted => String::new(),
         Phase::Scanning { .. } => "scanning".into(),
         Phase::Failed(_) => "problem".into(),
-        Phase::Ready => {
-            let total = format_size(list.total).replace('≥', app.theme.symbols.at_least);
-            format!("{} {total}", Mark::Ticked.write())
-        }
+        Phase::Ready => format_size(list.total).replace('≥', app.theme.symbols.at_least),
     }
 }
 
@@ -217,8 +218,8 @@ fn write_state_of_the_list(app: &App) -> Option<Line<'static>> {
     }
     let count = say_count(list.ticks.count(), "item");
     Some(Line::from(vec![
-        Span::raw(format!("{count} ticked, ")),
-        Span::styled(say_size(list.total), palette.size),
+        Span::raw(format!("{count} selected, ")),
+        Span::styled(app.theme.symbols.write_size(list.total), palette.size),
     ]))
 }
 

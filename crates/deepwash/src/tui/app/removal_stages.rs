@@ -22,7 +22,7 @@ impl App {
             self.tell(text::NOTHING_IS_TICKED.into());
             return;
         }
-        self.removal = Some(Removal::review(list));
+        self.removal = Some(Removal::review(list, self.theme.symbols.choose_painter()));
         self.go_to_stage(Stage::Review);
     }
 

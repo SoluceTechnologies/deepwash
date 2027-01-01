@@ -24,7 +24,7 @@ fn filter_keeps_hidden_items_ticked_and_says_so() {
     let screen = person.look();
     assert!(screen.contains("2 of 7 shown"), "{screen}");
     assert!(
-        screen.contains("2 items hidden and still ticked"),
+        screen.contains("2 items hidden and still selected"),
         "{screen}"
     );
     person.press(KeyCode::Esc);

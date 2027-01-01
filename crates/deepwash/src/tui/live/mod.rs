@@ -35,6 +35,7 @@ pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
     let theme = ThemeClues::from_env(opening.is_colour_refused);
     let theme = theme.choose_theme(&session.loaded.config);
     let mut app = App::new(opening.start, theme, SystemTime::now());
+    app.set_home(&session.dirs.home);
     let (sender, news) = mpsc::channel();
     let signals = Signals::listen(&sender).map_err(explain)?;
     let panics = record_panics();

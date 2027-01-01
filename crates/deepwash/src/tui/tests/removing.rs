@@ -137,7 +137,7 @@ fn nothing_ticked_opens_no_review() {
     person.type_key('n');
     person.press(KeyCode::Enter);
     assert_eq!(person.app.stage, Stage::List);
-    assert!(person.read_notice().contains("Nothing is ticked"));
+    assert!(person.read_notice().contains("Nothing is selected"));
 }
 
 #[test]
@@ -180,11 +180,15 @@ fn the_total_of_a_tool_is_not_shown_beside_its_result() {
         let lines = screen.lines().filter_map(|line| line.split('│').next());
         lines.collect()
     };
-    assert!(list_sidebar(&person).contains("[x]"));
+    assert!(list_sidebar(&person).contains("2.2 GB"));
     confirm(&mut person);
     assert!(list_sidebar(&person).contains("removing"));
-    assert!(!list_sidebar(&person).contains("[x]"));
+    assert!(!list_sidebar(&person).contains("2.2 GB"));
     person.app.update(Msg::Applied(Ok(Report::default())));
     assert_eq!(person.app.stage, Stage::Result);
-    assert!(!list_sidebar(&person).contains("[x]"), "{}", person.look());
+    assert!(
+        !list_sidebar(&person).contains("2.2 GB"),
+        "{}",
+        person.look()
+    );
 }

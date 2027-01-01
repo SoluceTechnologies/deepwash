@@ -19,10 +19,10 @@ fn the_ticked_objects_of_an_engine_go_after_the_confirmation() {
     let Some(mut terminal) = open(&home, &engine) else {
         return;
     };
-    terminal.read_then_type("3 items ticked", "\r");
-    let screen = terminal.wait_for("Goes for good");
+    terminal.read_then_type("3 items selected", "\r");
+    let screen = terminal.wait_for("Will be removed permanently");
     assert!(screen.contains("lost for good: 2.1 MB"), "{screen}");
-    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
     terminal.wait_for("Press Enter or y to remove");
     assert_eq!(engine.list_changes(), [""; 0]);
     terminal.read_then_type("Press Enter or y to remove", "y");
@@ -39,8 +39,8 @@ fn a_second_ctrl_c_leaves_a_removal_that_hangs() {
     let Some(mut terminal) = open(&home, &engine) else {
         return;
     };
-    terminal.read_then_type("3 items ticked", "\r");
-    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("3 items selected", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
     terminal.read_then_type("Press Enter or y to remove", "\r");
     terminal.wait_for("still removing shop-web-1");
     terminal.type_text("\u{3}");

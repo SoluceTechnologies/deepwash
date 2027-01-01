@@ -5,12 +5,12 @@
 
 › Docker  containers, images and caches
    ⠋ looking, 0 items  Waiting for the Docker engine 'defa…
-   last time       estimated 7.1 GB  3 days ago
+   last time        ~7.1 GB  3 days ago
 
   Purge  build output of your projects
    ⠋ looking, 7 items
-   last time        at least 5.1 GB  today
+   last time       ≥ 5.1 GB  today
 
- Ticked is what goes once you review and confirm it.
+ Nothing is removed before you review and confirm it.
 ────────────────────────────────────────────────────────────
  Enter open  ↑↓ choose  r scan again  ? help  q quit

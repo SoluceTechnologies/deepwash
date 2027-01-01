@@ -146,7 +146,7 @@ fn the_folders_of_the_config_are_scanned_and_kept_folders_are_never_ticked() {
 #[test]
 fn a_list_without_a_ticked_item_does_not_ask_for_apply() {
     let home = MadeUpHome::new();
-    let nothing_ticked = "Nothing was removed, because no item is ticked.";
+    let nothing_ticked = "Nothing was removed, because no item is selected.";
     let empty = home.run(&["purge", home.home.to_str().unwrap()]);
     assert_eq!(empty.results.lines().last(), Some(nothing_ticked));
     home.create_project_of("recent", 2, 100);

@@ -68,12 +68,12 @@ fn overview_shows_last_known_then_replaces_it() {
     let mut person = Person::open(Screen::Overview);
     assert!(!person.look().contains("last time"));
     tell_last_time(&mut person);
-    let old = find_line(&person, "estimated 7.1 GB");
+    let old = find_line(&person, "~7.1 GB");
     assert!(
         old.contains("last time") && old.contains("3 days ago"),
         "{old}"
     );
-    assert!(find_line(&person, "at least 5.1 GB").contains("today"));
+    assert!(find_line(&person, "≥ 5.1 GB").contains("today"));
     person.finish_scan(Tool::Docker, list_objects());
     let screen = person.look();
     assert!(!screen.contains("7.1 GB"), "{screen}");
@@ -115,7 +115,7 @@ fn docker_down_does_not_hide_purge() {
     person.finish_scan(Tool::Purge, list_folders());
     let screen = person.look();
     assert!(screen.contains("Docker: not running"), "{screen}");
-    assert!(find_line(&person, "ticked  ").contains("3 items"));
+    assert!(find_line(&person, "selected  ").contains("3 items"));
     assert_eq!(person.app.conclude(), Exit::Success);
 }
 
@@ -217,7 +217,7 @@ fn a_warning_of_a_tool_is_not_lost_on_the_overview() {
 }
 
 #[test]
-fn a_new_person_reads_what_ticked_means_and_the_sidebar_says_it_too() {
+fn a_new_person_reads_what_protects_them_and_the_sidebar_gives_amounts() {
     let mut person = Person::open(Screen::Overview);
     person.finish_scan(Tool::Docker, list_objects());
     person.finish_scan(Tool::Purge, list_folders());
@@ -225,12 +225,12 @@ fn a_new_person_reads_what_ticked_means_and_the_sidebar_says_it_too() {
         person.resize(width, height);
         find_line(
             &person,
-            "Ticked is what goes once you review and confirm it.",
+            "Nothing is removed before you review and confirm it.",
         );
     }
     person.resize(100, 30);
-    find_line(&person, "2 Docker  [x] ~1.8 GB │");
-    find_line(&person, "3 Purge  [x] ≥ 2.2 GB │");
+    find_line(&person, "2 Docker      ~1.8 GB │");
+    find_line(&person, "3 Purge      ≥ 2.2 GB │");
 }
 
 #[test]
@@ -252,10 +252,7 @@ fn a_long_total_never_touches_the_name_in_the_sidebar() {
             let screen = person.look();
             let line = screen.lines().find(|line| line.contains("2 Docker"));
             let side: String = line.unwrap().chars().take(24).collect();
-            assert!(
-                side.contains("2 Docker [x] ") || side.contains("2 Docker  [x] "),
-                "{side}"
-            );
+            assert!(side.contains("2 Docker ") && !side.contains('['), "{side}");
             assert!(side.trim_end().ends_with(written), "{side}");
         }
     }

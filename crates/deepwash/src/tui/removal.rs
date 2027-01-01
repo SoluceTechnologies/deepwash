@@ -66,13 +66,14 @@ pub struct Removal {
     width_of_the_rows: usize,
     holds_data: bool,
     ticks: Ticks,
+    painter: Painter,
 }
 
 impl Removal {
-    pub fn review(list: &ToolList) -> Self {
+    pub fn review(list: &ToolList, painter: Painter) -> Self {
         let findings = Arc::clone(&list.findings);
-        let stakes = describe_stakes(&findings, Painter::plain());
-        let totals = count_what_goes_and_stays(&findings);
+        let stakes = describe_stakes(&findings, painter);
+        let totals = count_what_goes_and_stays(&findings, painter);
         let unique = say_what_may_be_unique(&findings);
         let warnings = unique.into_iter().chain(stakes.lines().map(Into::into));
         let left = findings.iterate_ticked().filter(|item| !item.preselected);
@@ -99,6 +100,7 @@ impl Removal {
             width_of_the_rows: 0,
             holds_data,
             ticks: list.ticks.clone(),
+            painter,
             approved: Approved {
                 tool: list.tool,
                 findings,
@@ -119,7 +121,7 @@ impl Removal {
     }
 
     pub fn prepare_question(&mut self) {
-        self.question = ask(&self.approved.findings, None);
+        self.question = ask(&self.approved.findings, None, self.painter);
         self.approved.goes_on_without_journal = false;
         self.first_row = 0;
     }
@@ -133,7 +135,7 @@ impl Removal {
     }
 
     pub fn ask_again_without_journal(&mut self, problem: String) {
-        self.question = ask(&self.approved.findings, Some(&problem));
+        self.question = ask(&self.approved.findings, Some(&problem), self.painter);
         self.approved.goes_on_without_journal = true;
         self.first_row = 0;
     }
@@ -188,8 +190,8 @@ impl Removal {
     }
 }
 
-fn ask(findings: &Findings, journal_problem: Option<&str>) -> Vec<String> {
-    let question = describe_question(findings, journal_problem, Painter::plain());
+fn ask(findings: &Findings, journal_problem: Option<&str>, painter: Painter) -> Vec<String> {
+    let question = describe_question(findings, journal_problem, painter);
     question.lines().map(Into::into).collect()
 }
 

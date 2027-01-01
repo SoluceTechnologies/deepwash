@@ -2,7 +2,7 @@ use deepwash_core::model::{DockerKind, Risk};
 
 use super::{EngineSummary, Findings, find_kind, is_at};
 use crate::out::text::{Painter, describe_stakes, name_engine};
-use crate::out::words::{say_count, say_size};
+use crate::out::words::say_count;
 
 const NAMED_KINDS: [(DockerKind, &str); 5] = [
     (DockerKind::Container, "container"),
@@ -60,7 +60,7 @@ pub fn describe_question(
     painter: Painter,
 ) -> String {
     let ticked = findings.count_ticked();
-    let size = say_size(findings.selection.total(&findings.plan));
+    let size = painter.write_size(findings.selection.total(&findings.plan));
     let mut question = String::new();
     if let Some(problem) = journal_problem {
         question.push_str(&format!(
@@ -73,7 +73,7 @@ pub fn describe_question(
     }
     question.push_str(&describe_stakes(findings, painter));
     let items = say_count(ticked, "item");
-    question.push_str(&format!("Remove {items} ({size}) for good?"));
+    question.push_str(&format!("Permanently remove {items} ({size})?"));
     question
 }
 

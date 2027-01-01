@@ -1,24 +1,24 @@
  ≈  1 Overview   2 Docker  [3 Purge]  4 History
- Purge                                3 items ticked, at least 2.2 GB
+ Purge  build output of your projects      3 items selected, ≥ 2.2 GB
 ──────────────────────────────────────────────────────────────────────
- /home/zoe/Projects/shop-front
+ ~/Projects/shop-front
 ›[x]   1.2 GB  node_modules            npm packages
  [x]   310 MB  .next                   Next.js build output
- /home/zoe/Projects/shop-api
+ ~/Projects/shop-api
  [ ]   980 MB  target                  Rust build output
- /home/zoe/Projects/old-game
+ ~/Projects/old-game
  [x] ≥ 640 MB  target                  Rust build output
  [-]    52 MB  assets/node_modules     npm packages     not available
- /home/zoe/Projects/data-lab
- [ ]   410 MB  .venv                   Python environment      costly
- [ ]    12 MB  .terragrunt-cache       Terragrunt cache          data
+ ~/Projects/data-lab
+ [ ]   410 MB  .venv               Python environment slow to rebuild
+ [ ]    12 MB  .terragrunt-cache       Terragrunt cache may be unique
 
 
 ─ node_modules ───────────────────────────────────────────────────────
+ 1.2 GB; Last change: 41 days ago; Kind: npm packages
  /home/zoe/Projects/shop-front/node_modules
- 1.2 GB; Last change: 41 days; Kind: npm packages
 
 
 
 ──────────────────────────────────────────────────────────────────────
- Space tick  Enter review  → details  a all  n none  ? help  q quit
+ Space select  Enter review  → details  / filter  ? help  q quit

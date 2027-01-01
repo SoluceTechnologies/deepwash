@@ -1,4 +1,4 @@
-use super::{COSTLY, HOW_TO_EMPTY_AN_ENGINE, MAY_BE_UNIQUE};
+use super::{COSTLY, HOW_TO_EMPTY_AN_ENGINE, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE};
 use crate::tui::theme::Symbols;
 
 const NOT_EXACT: &str = "~";
@@ -30,16 +30,19 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
                     arrows,
                     "move, also with j and k, Page Up, Page Down, Home, End and the mouse",
                 ),
-                ("Space", "tick or untick the item. A click does the same"),
+                (
+                    "Space",
+                    "select or unselect the item. A click does the same",
+                ),
                 (
                     "a",
-                    "tick everything shown, except what may hold data that exists nowhere else",
+                    "select everything shown, except what may hold data that exists nowhere else",
                 ),
-                ("n", "untick everything shown"),
+                ("n", "unselect everything shown"),
                 (right, "all details of the item, also with l"),
                 (
                     "/",
-                    "show only the names that hold a text. Hidden items keep their ticks",
+                    "show only the names that hold a text. Hidden items stay selected",
                 ),
                 ("s", "sort by group, size, age or name"),
                 ("g", "group containers by Compose project, or by kind again"),
@@ -47,7 +50,10 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
                     "K",
                     "keep: add the folder to the keep list, so that no run removes it",
                 ),
-                ("r", "scan again. Your ticks stay on what did not change"),
+                (
+                    "r",
+                    "scan again. Your selection stays on what did not change",
+                ),
                 ("m", "read the messages of the scan"),
                 (
                     "Tab",
@@ -60,11 +66,11 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
             write(&[
                 (
                     "Enter",
-                    "from the list: review what is ticked. From the review: go on to the last question. Nothing goes before that question is answered",
+                    "from the list: review what is selected. From the review: go on to the last question. Nothing is removed before that question is answered",
                 ),
                 (
                     "y",
-                    "answers the last question. It is the only key that does when something ticked may exist nowhere else",
+                    "answers the last question. It is the only key that does when a selected item may exist nowhere else",
                 ),
                 (
                     "Esc",
@@ -80,14 +86,22 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
         (
             "Marks",
             write(&[
-                ("[x]", "ticked, goes when you confirm"),
-                ("[ ]", "not ticked, stays"),
+                ("[x]", "selected, removed when you confirm"),
+                ("[ ]", "not selected, stays"),
                 ("[-]", "not available, with the reason in its details"),
                 (NOT_EXACT, "in front of a size: estimated"),
                 (symbols.at_least, "in front of a size: at least this much"),
                 (
                     COSTLY,
                     "can be made again, but with a large download or maybe not the same",
+                ),
+                (
+                    LOSES_FILES,
+                    "a container: what was written inside it is lost",
+                ),
+                (
+                    LOSES_SETTINGS,
+                    "a network: it can be made again, but not with the same settings",
                 ),
                 (MAY_BE_UNIQUE, "may exist nowhere else"),
             ]),

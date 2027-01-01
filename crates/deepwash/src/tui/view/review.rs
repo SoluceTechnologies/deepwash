@@ -67,7 +67,7 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
             Going::Along => rows.push(ReviewRow::Title(text::GOES_ALONG.into())),
             Going::Group(position) => {
                 let title = items.get(*position).map_or("", |item| &item.group);
-                let title = clean_title(findings, title);
+                let title = clean_title(app, findings, title);
                 let lines = wrap(&title, width.saturating_sub(2)).into_iter();
                 rows.extend(lines.map(ReviewRow::Group));
             }

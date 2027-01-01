@@ -62,7 +62,7 @@ fn an_image_that_somebody_stored_by_its_digest_stays_by_default() {
     let ran = run(&home, &engine, &["--apply", "--yes"]);
     assert_eq!(ran.code, 0, "{}", ran.results);
     assert_eq!(list_changed_images(&engine), [""; 0]);
-    let reason = "not ticked: it is stored under a name by digest";
+    let reason = "not selected: it is stored under a name by digest";
     assert!(ran.results.contains(reason), "{}", ran.results);
 }
 

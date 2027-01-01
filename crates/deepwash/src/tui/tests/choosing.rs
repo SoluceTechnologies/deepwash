@@ -141,7 +141,7 @@ fn a_folder_that_holds_an_unticked_one_is_refused_with_the_name_of_that_one() {
     let mut person = Person::see(Tool::Purge, vec![outer, inner]);
     assert!(person.list_ticked().is_empty());
     let screen = person.look();
-    assert!(screen.contains("which is not ticked"), "{screen}");
+    assert!(screen.contains("which is not selected"), "{screen}");
     person.type_key(' ');
     assert!(person.read_notice().contains("target/inner"));
     assert!(person.list_ticked().is_empty());

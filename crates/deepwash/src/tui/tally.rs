@@ -1,7 +1,7 @@
 use super::list::Phase;
 use super::removal::Removal;
 use crate::exit::Exit;
-use crate::out::text::describe_report;
+use crate::out::text::{Painter, describe_report};
 use crate::run::{Findings, judge};
 
 #[derive(Debug, Default)]
@@ -24,7 +24,7 @@ impl Tally {
                     ..Findings::default()
                 };
                 let exit = judge(&findings, removal.is_stopping);
-                (exit, describe_report(report))
+                (exit, describe_report(report, Painter::plain()))
             }
             Some(Err(failure)) => (failure.exit, failure.message.clone()),
             None => return,

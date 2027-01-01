@@ -48,10 +48,10 @@ fn the_review_of_everything_counts_what_runs_and_what_is_unique() {
     let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
     let shown = run(&home, &engine, &["--all"]).results;
     for expected in [
-        "Ticked: 11 items",
+        "Selected: 11 items",
         "Containers that run now and will be stopped: 1",
         "Volumes, which hold data that may exist nowhere else: 2",
-        "Own files of the ticked containers, lost for good: 4.2 MB",
+        "Own files of the selected containers, lost for good: 4.2 MB",
     ] {
         assert!(shown.contains(expected), "{expected:?} is not in {shown}");
     }

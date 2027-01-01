@@ -7,7 +7,7 @@ use crate::model::CancelToken;
 use crate::providers::docker::Engine;
 use crate::providers::docker::engine::read_identity;
 
-const NO_TIME: &str = "The engine does not say its time, so nothing is ticked because of its age, and the build cache cannot be emptied by age";
+const NO_TIME: &str = "The engine does not say its time, so nothing is selected because of its age, and the build cache cannot be emptied by age";
 
 impl Engine {
     pub(super) fn note_engine_time(

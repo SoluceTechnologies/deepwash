@@ -3,7 +3,7 @@
 <text x="104.4" y="25.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2"> 2.0.0-beta.1</text>
 <path d="M217.8 21L217.8 12M217.8 21L217.8 30" stroke="#4fd1c5"/>
 <text x="222" y="25.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="126"> Purge › review</text>
-<text x="348" y="25.5" fill="#d7dee0" xml:space="preserve" textLength="445.2">                                     4 items ticked, </text>
+<text x="348" y="25.5" fill="#d7dee0" xml:space="preserve" textLength="445.2">                                   4 items selected, </text>
 <text x="793.2" y="25.5" fill="#f2c14e" xml:space="preserve" textLength="50.4">1.2 GB</text>
 <path d="M16.2 39L12 39M16.2 39L20.4 39" stroke="#4fd1c5"/>
 <path d="M24.6 39L20.4 39M24.6 39L28.8 39" stroke="#4fd1c5"/>
@@ -105,47 +105,49 @@
 <path d="M831 39L826.8 39M831 39L835.2 39" stroke="#4fd1c5"/>
 <path d="M839.4 39L835.2 39M839.4 39L843.6 39" stroke="#4fd1c5"/>
 <path d="M847.8 39L843.6 39M847.8 39L852 39" stroke="#4fd1c5"/>
-<text x="12" y="61.5" fill="#d7dee0" xml:space="preserve" textLength="201.6">  1 Overview            </text>
+<text x="12" y="61.5" fill="#d7dee0" xml:space="preserve" textLength="100.8">  1 Overview</text>
 <path d="M217.8 57L217.8 48M217.8 57L217.8 66" stroke="#4fd1c5"/>
-<text x="222" y="61.5" fill="#d7dee0" xml:space="preserve" textLength="630"> Ticked: 4 items, 1.2 GB                                                   </text>
-<text x="12" y="79.5" fill="#d7dee0" xml:space="preserve" textLength="201.6">  2 Docker  [x] ~4.7 GB </text>
+<text x="222" y="61.5" fill="#d7dee0" xml:space="preserve" textLength="630"> Selected: 4 items, 1.2 GB                                                 </text>
+<text x="12" y="79.5" fill="#d7dee0" xml:space="preserve" textLength="84">  2 Docker</text>
+<text x="96" y="79.5" fill="#f2c14e" xml:space="preserve" textLength="117.6">      ~4.7 GB </text>
 <path d="M217.8 75L217.8 66M217.8 75L217.8 84" stroke="#4fd1c5"/>
-<text x="222" y="79.5" fill="#d7dee0" xml:space="preserve" textLength="630"> Not ticked: 2 items, 990 MB                                               </text>
-<text x="12" y="97.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="201.6">› 3 Purge    [x] 1.2 GB </text>
+<text x="222" y="79.5" fill="#d7dee0" xml:space="preserve" textLength="630"> Not selected: 2 items, 990 MB                                             </text>
+<text x="12" y="97.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="75.6">› 3 Purge</text>
+<text x="87.6" y="97.5" fill="#f2c14e" xml:space="preserve" textLength="126">        1.2 GB </text>
 <path d="M217.8 93L217.8 84M217.8 93L217.8 102" stroke="#4fd1c5"/>
-<text x="12" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="201.6">  4 History             </text>
+<text x="12" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="92.4">  4 History</text>
 <path d="M217.8 111L217.8 102M217.8 111L217.8 120" stroke="#4fd1c5"/>
-<text x="222" y="115.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="117.6"> Goes for good</text>
+<text x="222" y="115.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="235.2"> Will be removed permanently</text>
 <path d="M217.8 129L217.8 120M217.8 129L217.8 138" stroke="#4fd1c5"/>
-<text x="222" y="133.5" fill="#4fd1c5" xml:space="preserve" textLength="235.2"> /home/zoe/Projects/old-game</text>
+<text x="222" y="133.5" fill="#4fd1c5" xml:space="preserve" textLength="168"> ~/Projects/old-game</text>
 <path d="M217.8 147L217.8 138M217.8 147L217.8 156" stroke="#4fd1c5"/>
 <text x="230.4" y="151.5" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="151.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">   640 MB  </text>
-<text x="348" y="151.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">   400 days  </text>
-<text x="457.2" y="151.5" fill="#d7dee0" xml:space="preserve" textLength="168">target              </text>
-<text x="625.2" y="151.5" fill="#9aa5a8" xml:space="preserve" textLength="210">Cargo or Maven build out…</text>
+<text x="348" y="151.5" fill="#9aa5a8" xml:space="preserve" textLength="126"> 400 days ago  </text>
+<text x="474" y="151.5" fill="#d7dee0" xml:space="preserve" textLength="168">target              </text>
+<text x="642" y="151.5" fill="#9aa5a8" xml:space="preserve" textLength="193.2">Cargo or Maven build o…</text>
 <path d="M217.8 165L217.8 156M217.8 165L217.8 174" stroke="#4fd1c5"/>
-<text x="222" y="169.5" fill="#4fd1c5" xml:space="preserve" textLength="252"> /home/zoe/Projects/shop-front</text>
+<text x="222" y="169.5" fill="#4fd1c5" xml:space="preserve" textLength="184.8"> ~/Projects/shop-front</text>
 <path d="M217.8 183L217.8 174M217.8 183L217.8 192" stroke="#4fd1c5"/>
 <text x="230.4" y="187.5" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="187.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">   412 MB  </text>
-<text x="348" y="187.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">    41 days  </text>
-<text x="457.2" y="187.5" fill="#d7dee0" xml:space="preserve" textLength="168">node_modules        </text>
-<text x="625.2" y="187.5" fill="#9aa5a8" xml:space="preserve" textLength="134.4">Node.js packages</text>
+<text x="348" y="187.5" fill="#9aa5a8" xml:space="preserve" textLength="126">  41 days ago  </text>
+<text x="474" y="187.5" fill="#d7dee0" xml:space="preserve" textLength="168">node_modules        </text>
+<text x="642" y="187.5" fill="#9aa5a8" xml:space="preserve" textLength="134.4">Node.js packages</text>
 <path d="M217.8 201L217.8 192M217.8 201L217.8 210" stroke="#4fd1c5"/>
 <text x="230.4" y="205.5" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="205.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">    96 MB  </text>
-<text x="348" y="205.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">    41 days  </text>
-<text x="457.2" y="205.5" fill="#d7dee0" xml:space="preserve" textLength="168">.next               </text>
-<text x="625.2" y="205.5" fill="#9aa5a8" xml:space="preserve" textLength="134.4">web build output</text>
+<text x="348" y="205.5" fill="#9aa5a8" xml:space="preserve" textLength="126">  41 days ago  </text>
+<text x="474" y="205.5" fill="#d7dee0" xml:space="preserve" textLength="168">.next               </text>
+<text x="642" y="205.5" fill="#9aa5a8" xml:space="preserve" textLength="134.4">web build output</text>
 <path d="M217.8 219L217.8 210M217.8 219L217.8 228" stroke="#4fd1c5"/>
-<text x="222" y="223.5" fill="#4fd1c5" xml:space="preserve" textLength="260.4"> /home/zoe/Projects/weather-map</text>
+<text x="222" y="223.5" fill="#4fd1c5" xml:space="preserve" textLength="193.2"> ~/Projects/weather-map</text>
 <path d="M217.8 237L217.8 228M217.8 237L217.8 246" stroke="#4fd1c5"/>
 <text x="230.4" y="241.5" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="241.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">     3 MB  </text>
-<text x="348" y="241.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">    90 days  </text>
-<text x="457.2" y="241.5" fill="#d7dee0" xml:space="preserve" textLength="168">__pycache__         </text>
-<text x="625.2" y="241.5" fill="#9aa5a8" xml:space="preserve" textLength="100.8">Python cache</text>
+<text x="348" y="241.5" fill="#9aa5a8" xml:space="preserve" textLength="126">  90 days ago  </text>
+<text x="474" y="241.5" fill="#d7dee0" xml:space="preserve" textLength="168">__pycache__         </text>
+<text x="642" y="241.5" fill="#9aa5a8" xml:space="preserve" textLength="100.8">Python cache</text>
 <path d="M217.8 255L217.8 246M217.8 255L217.8 264" stroke="#4fd1c5"/>
 <path d="M217.8 273L217.8 264M217.8 273L217.8 282" stroke="#4fd1c5"/>
 <path d="M217.8 291L217.8 282M217.8 291L217.8 300" stroke="#4fd1c5"/>

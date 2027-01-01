@@ -12,7 +12,7 @@ fn a_terminal_opens_the_interface_and_q_gives_it_back() {
     let Some(mut terminal) = LiveTerminal::open(&home, PURGE) else {
         return;
     };
-    let screen = terminal.wait_for("1 item ticked");
+    let screen = terminal.wait_for("1 item selected");
     assert!(screen.contains("› 3 Purge"), "{screen}");
     terminal.type_text("q");
     let ended = terminal.end();
@@ -30,8 +30,8 @@ fn a_folder_goes_only_after_the_review_and_the_confirmation() {
     let Some(mut terminal) = LiveTerminal::open(&home, PURGE) else {
         return;
     };
-    terminal.read_then_type("1 item ticked", "\r");
-    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("1 item selected", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
     assert!(is_there(&target));
     terminal.read_then_type("Press Enter or y to remove", "\r");
     let screen = terminal.wait_for("Removed 1 item");
@@ -57,9 +57,9 @@ fn keys_typed_ahead_remove_nothing() {
         return;
     };
     terminal.type_text("\r\r\ry");
-    terminal.wait_for("1 item ticked");
+    terminal.wait_for("1 item selected");
     terminal.type_text("\r\r\ry\r\ryy");
-    terminal.wait_for("Goes for good");
+    terminal.wait_for("Will be removed permanently");
     terminal.type_text("\u{3}");
     let ended = terminal.end();
     assert_eq!(ended.code, 130, "{}", ended.text);
@@ -74,10 +74,10 @@ fn a_kept_folder_is_in_the_config_and_no_longer_offered() {
     let Some(mut terminal) = LiveTerminal::open(&home, PURGE) else {
         return;
     };
-    terminal.wait_for("1 item ticked");
+    terminal.wait_for("1 item selected");
     terminal.type_text("K");
     terminal.wait_for("is in the keep list now");
-    terminal.wait_for("0 items ticked");
+    terminal.wait_for("0 items selected");
     terminal.type_text("r");
     terminal.wait_for("not available");
     terminal.type_text("q");
@@ -94,7 +94,7 @@ fn leaving_right_after_a_keep_still_writes_it() {
     let Some(mut terminal) = LiveTerminal::open(&home, PURGE) else {
         return;
     };
-    terminal.wait_for("1 item ticked");
+    terminal.wait_for("1 item selected");
     terminal.type_text("Kq");
     assert_eq!(terminal.end().code, 0);
     let config = home.locate_dirs().config.join("config.toml");
@@ -111,8 +111,8 @@ fn a_journal_that_cannot_be_written_asks_a_second_time() {
     let Some(mut terminal) = LiveTerminal::open(&home, PURGE) else {
         return;
     };
-    terminal.read_then_type("1 item ticked", "\r");
-    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("1 item selected", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
     terminal.read_then_type("Press Enter or y to remove", "\r");
     terminal.wait_for("will not be written down");
     assert!(is_there(&target));
@@ -137,11 +137,11 @@ fn an_item_named_by_an_option_is_ticked_and_its_removal_does_not_break_the_next_
     let Some(mut terminal) = LiveTerminal::open(&home, &command) else {
         return;
     };
-    terminal.read_then_type("2 items ticked", "\r");
-    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("2 items selected", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
     terminal.read_then_type("Press Enter or y to remove", "\r");
     terminal.read_then_type("Removed 2 items", "\r");
-    let screen = terminal.wait_for("0 items ticked");
+    let screen = terminal.wait_for("0 items selected");
     assert!(screen.contains("stays"), "{screen}");
     assert!(!is_there(&old) && !is_there(&recent) && is_there(&kept));
     terminal.type_text("q");

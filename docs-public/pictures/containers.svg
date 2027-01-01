@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 636" role="img" font-family="ui-monospace,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14"><title>List of containers, images, volumes and build cache, some of them ticked</title><rect width="100%" height="100%" rx="8" fill="#10191c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 636" role="img" font-family="ui-monospace,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14"><title>List of containers, images, volumes and build cache, some of them selected</title><rect width="100%" height="100%" rx="8" fill="#10191c"/>
 <text x="12" y="25.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="92.4"> ≈ deepwash</text>
 <text x="104.4" y="25.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2"> 2.0.0-beta.1</text>
 <path d="M217.8 21L217.8 12M217.8 21L217.8 30" stroke="#4fd1c5"/>
 <text x="222" y="25.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="58.8"> Docker</text>
 <text x="280.8" y="25.5" fill="#9aa5a8" xml:space="preserve" textLength="260.4">  containers, images and caches</text>
-<text x="541.2" y="25.5" fill="#d7dee0" xml:space="preserve" textLength="168">    5 items ticked, </text>
-<text x="709.2" y="25.5" fill="#f2c14e" xml:space="preserve" textLength="134.4">estimated 4.7 GB</text>
+<text x="541.2" y="25.5" fill="#d7dee0" xml:space="preserve" textLength="243.6">           5 items selected, </text>
+<text x="784.8" y="25.5" fill="#f2c14e" xml:space="preserve" textLength="58.8">~4.7 GB</text>
 <path d="M16.2 39L12 39M16.2 39L20.4 39" stroke="#4fd1c5"/>
 <path d="M24.6 39L20.4 39M24.6 39L28.8 39" stroke="#4fd1c5"/>
 <path d="M33 39L28.8 39M33 39L37.2 39" stroke="#4fd1c5"/>
@@ -106,97 +106,99 @@
 <path d="M831 39L826.8 39M831 39L835.2 39" stroke="#4fd1c5"/>
 <path d="M839.4 39L835.2 39M839.4 39L843.6 39" stroke="#4fd1c5"/>
 <path d="M847.8 39L843.6 39M847.8 39L852 39" stroke="#4fd1c5"/>
-<text x="12" y="61.5" fill="#d7dee0" xml:space="preserve" textLength="201.6">  1 Overview            </text>
+<text x="12" y="61.5" fill="#d7dee0" xml:space="preserve" textLength="100.8">  1 Overview</text>
 <path d="M217.8 57L217.8 48M217.8 57L217.8 66" stroke="#4fd1c5"/>
 <text x="222" y="61.5" fill="#9aa5a8" xml:space="preserve" textLength="462"> Docker engine &#x27;default&#x27; at unix:///var/run/docker.sock</text>
-<text x="12" y="79.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="201.6">› 2 Docker  [x] ~4.7 GB </text>
+<text x="12" y="79.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="84">› 2 Docker</text>
+<text x="96" y="79.5" fill="#f2c14e" xml:space="preserve" textLength="117.6">      ~4.7 GB </text>
 <path d="M217.8 75L217.8 66M217.8 75L217.8 84" stroke="#4fd1c5"/>
 <text x="222" y="79.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="92.4"> Containers</text>
-<text x="12" y="97.5" fill="#d7dee0" xml:space="preserve" textLength="201.6">  3 Purge    [x] 1.2 GB </text>
+<text x="12" y="97.5" fill="#d7dee0" xml:space="preserve" textLength="75.6">  3 Purge</text>
+<text x="87.6" y="97.5" fill="#f2c14e" xml:space="preserve" textLength="126">        1.2 GB </text>
 <path d="M217.8 93L217.8 84M217.8 93L217.8 102" stroke="#4fd1c5"/>
 <rect x="222" y="84" width="8.4" height="18" fill="#0b4f5c"/><text x="222" y="97.5" fill="#ffffff" font-weight="bold" xml:space="preserve" textLength="8.4">›</text>
-<rect x="230.4" y="84" width="621.6" height="18" fill="#0b4f5c"/><text x="230.4" y="97.5" fill="#ffffff" xml:space="preserve" textLength="621.6">[x]    18 MB      12 days  shop-worker-1       stopped             costly </text>
-<text x="12" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="201.6">  4 History             </text>
+<rect x="230.4" y="84" width="621.6" height="18" fill="#0b4f5c"/><text x="230.4" y="97.5" fill="#ffffff" xml:space="preserve" textLength="621.6">[x]    18 MB    12 days ago  shop-worker-1       stopped  loses its files </text>
+<text x="12" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="92.4">  4 History</text>
 <path d="M217.8 111L217.8 102M217.8 111L217.8 120" stroke="#4fd1c5"/>
 <text x="230.4" y="115.5" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="115.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">   2.1 MB  </text>
-<text x="348" y="115.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">    41 days  </text>
-<text x="457.2" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="168">shop-web-1          </text>
-<text x="625.2" y="115.5" fill="#9aa5a8" xml:space="preserve" textLength="58.8">stopped</text>
-<text x="793.2" y="115.5" fill="#f2c14e" xml:space="preserve" textLength="50.4">costly</text>
+<text x="348" y="115.5" fill="#9aa5a8" xml:space="preserve" textLength="126">  41 days ago  </text>
+<text x="474" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="168">shop-web-1          </text>
+<text x="642" y="115.5" fill="#9aa5a8" xml:space="preserve" textLength="58.8">stopped</text>
+<text x="717.6" y="115.5" fill="#f2c14e" xml:space="preserve" textLength="126">loses its files</text>
 <path d="M217.8 129L217.8 120M217.8 129L217.8 138" stroke="#4fd1c5"/>
 <text x="230.4" y="133.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="133.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">   400 KB  </text>
-<text x="348" y="133.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">     2 days  </text>
-<text x="457.2" y="133.5" fill="#d7dee0" xml:space="preserve" textLength="168">blog-web-1          </text>
-<text x="625.2" y="133.5" fill="#9aa5a8" xml:space="preserve" textLength="58.8">stopped</text>
-<text x="810" y="133.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="33.6">data</text>
+<text x="348" y="133.5" fill="#9aa5a8" xml:space="preserve" textLength="126">   2 days ago  </text>
+<text x="474" y="133.5" fill="#d7dee0" xml:space="preserve" textLength="168">blog-web-1          </text>
+<text x="642" y="133.5" fill="#9aa5a8" xml:space="preserve" textLength="58.8">stopped</text>
+<text x="734.4" y="133.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
 <path d="M217.8 147L217.8 138M217.8 147L217.8 156" stroke="#4fd1c5"/>
 <text x="230.4" y="151.5" fill="#9aa5a8" xml:space="preserve" textLength="25.2">[-]</text>
 <text x="255.6" y="151.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">   100 KB  </text>
-<text x="457.2" y="151.5" fill="#d7dee0" xml:space="preserve" textLength="168">shop-db-1           </text>
-<text x="625.2" y="151.5" fill="#9aa5a8" xml:space="preserve" textLength="58.8">running</text>
+<text x="474" y="151.5" fill="#d7dee0" xml:space="preserve" textLength="168">shop-db-1           </text>
+<text x="642" y="151.5" fill="#9aa5a8" xml:space="preserve" textLength="58.8">running</text>
 <text x="734.4" y="151.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">not available</text>
 <path d="M217.8 165L217.8 156M217.8 165L217.8 174" stroke="#4fd1c5"/>
 <text x="222" y="169.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="58.8"> Images</text>
 <path d="M217.8 183L217.8 174M217.8 183L217.8 192" stroke="#4fd1c5"/>
 <text x="230.4" y="187.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="187.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~1.1 GB  </text>
-<text x="457.2" y="187.5" fill="#d7dee0" xml:space="preserve" textLength="352.8">node:24                                   </text>
-<text x="810" y="187.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="33.6">data</text>
+<text x="474" y="187.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">node:24                        </text>
+<text x="734.4" y="187.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
 <path d="M217.8 201L217.8 192M217.8 201L217.8 210" stroke="#4fd1c5"/>
 <text x="230.4" y="205.5" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="205.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~655 MB  </text>
-<text x="457.2" y="205.5" fill="#d7dee0" xml:space="preserve" textLength="394.8">image without a name, 5c09ad7c8cfb             </text>
+<text x="474" y="205.5" fill="#d7dee0" xml:space="preserve" textLength="378">image without a name, 5c09ad7c8cfb           </text>
 <path d="M217.8 219L217.8 210M217.8 219L217.8 228" stroke="#4fd1c5"/>
 <text x="230.4" y="223.5" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="223.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~640 MB  </text>
-<text x="457.2" y="223.5" fill="#d7dee0" xml:space="preserve" textLength="394.8">image without a name, 1adc5a0b0c25             </text>
+<text x="474" y="223.5" fill="#d7dee0" xml:space="preserve" textLength="378">image without a name, 1adc5a0b0c25           </text>
 <path d="M217.8 237L217.8 228M217.8 237L217.8 246" stroke="#4fd1c5"/>
 <text x="230.4" y="241.5" fill="#9aa5a8" xml:space="preserve" textLength="25.2">[-]</text>
 <text x="255.6" y="241.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~438 MB  </text>
-<text x="457.2" y="241.5" fill="#d7dee0" xml:space="preserve" textLength="277.2">postgres:17                      </text>
+<text x="474" y="241.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">postgres:17                    </text>
 <text x="734.4" y="241.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">not available</text>
 <path d="M217.8 255L217.8 246M217.8 255L217.8 264" stroke="#4fd1c5"/>
 <text x="230.4" y="259.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="259.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~312 MB  </text>
-<text x="457.2" y="259.5" fill="#d7dee0" xml:space="preserve" textLength="352.8">shop/web:1.8                              </text>
-<text x="810" y="259.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="33.6">data</text>
+<text x="474" y="259.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">shop/web:1.8                   </text>
+<text x="734.4" y="259.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
 <path d="M217.8 273L217.8 264M217.8 273L217.8 282" stroke="#4fd1c5"/>
 <text x="230.4" y="277.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="277.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~187 MB  </text>
-<text x="457.2" y="277.5" fill="#d7dee0" xml:space="preserve" textLength="352.8">blog/web:3                                </text>
-<text x="810" y="277.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="33.6">data</text>
+<text x="474" y="277.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">blog/web:3                     </text>
+<text x="734.4" y="277.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
 <path d="M217.8 291L217.8 282M217.8 291L217.8 300" stroke="#4fd1c5"/>
 <text x="222" y="295.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="75.6"> Networks</text>
 <path d="M217.8 309L217.8 300M217.8 309L217.8 318" stroke="#4fd1c5"/>
 <text x="230.4" y="313.5" fill="#9aa5a8" xml:space="preserve" textLength="25.2">[-]</text>
-<text x="457.2" y="313.5" fill="#d7dee0" xml:space="preserve" textLength="277.2">shop_default                     </text>
+<text x="474" y="313.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">shop_default                   </text>
 <text x="734.4" y="313.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">not available</text>
 <path d="M217.8 327L217.8 318M217.8 327L217.8 336" stroke="#4fd1c5"/>
 <text x="222" y="331.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="117.6"> Named volumes</text>
 <path d="M217.8 345L217.8 336M217.8 345L217.8 354" stroke="#4fd1c5"/>
 <text x="230.4" y="349.5" fill="#9aa5a8" xml:space="preserve" textLength="25.2">[-]</text>
 <text x="255.6" y="349.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">   480 MB  </text>
-<text x="457.2" y="349.5" fill="#d7dee0" xml:space="preserve" textLength="277.2">shop_data                        </text>
+<text x="474" y="349.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">shop_data                      </text>
 <text x="734.4" y="349.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">not available</text>
 <path d="M217.8 363L217.8 354M217.8 363L217.8 372" stroke="#4fd1c5"/>
 <text x="230.4" y="367.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="367.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">    96 MB  </text>
-<text x="457.2" y="367.5" fill="#d7dee0" xml:space="preserve" textLength="352.8">old_blog_db                               </text>
-<text x="810" y="367.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="33.6">data</text>
+<text x="474" y="367.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">old_blog_db                    </text>
+<text x="734.4" y="367.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
 <path d="M217.8 381L217.8 372M217.8 381L217.8 390" stroke="#4fd1c5"/>
 <text x="222" y="385.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="100.8"> Build cache</text>
 <path d="M217.8 399L217.8 390M217.8 399L217.8 408" stroke="#4fd1c5"/>
 <text x="230.4" y="403.5" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="403.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~3.4 GB  </text>
-<text x="348" y="403.5" fill="#9aa5a8" xml:space="preserve" textLength="109.2">    30 days  </text>
-<text x="457.2" y="403.5" fill="#d7dee0" xml:space="preserve" textLength="394.8">records unused for 7 days or more              </text>
+<text x="348" y="403.5" fill="#9aa5a8" xml:space="preserve" textLength="126">  30 days ago  </text>
+<text x="474" y="403.5" fill="#d7dee0" xml:space="preserve" textLength="378">records unused for 7 days or more            </text>
 <path d="M217.8 417L217.8 408M217.8 417L217.8 426" stroke="#4fd1c5"/>
 <text x="230.4" y="421.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="421.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~260 MB  </text>
-<text x="457.2" y="421.5" fill="#d7dee0" xml:space="preserve" textLength="336">every unused record…ade after this scan </text>
-<text x="793.2" y="421.5" fill="#f2c14e" xml:space="preserve" textLength="50.4">costly</text>
+<text x="474" y="421.5" fill="#d7dee0" xml:space="preserve" textLength="243.6">every unused r…ter this scan </text>
+<text x="717.6" y="421.5" fill="#f2c14e" xml:space="preserve" textLength="126">slow to rebuild</text>
 <path d="M217.8 435L217.8 426M217.8 435L217.8 444" stroke="#4fd1c5"/>
 <path d="M226.2 435L222 435M226.2 435L230.4 435" stroke="#4fd1c5"/>
 <text x="230.4" y="439.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="126"> shop-worker-1 </text>
@@ -260,13 +262,13 @@
 <path d="M839.4 435L835.2 435M839.4 435L843.6 435" stroke="#4fd1c5"/>
 <path d="M847.8 435L843.6 435M847.8 435L852 435" stroke="#4fd1c5"/>
 <path d="M217.8 453L217.8 444M217.8 453L217.8 462" stroke="#4fd1c5"/>
-<text x="222" y="457.5" fill="#d7dee0" xml:space="preserve" textLength="630"> container:f8e93563eb9c2b5465330c1d33899a4e57511a3e83a31667834930962984b34 </text>
+<text x="222" y="457.5" fill="#d7dee0" xml:space="preserve" textLength="630"> 18 MB; Last use: 12 days ago; State: stopped; Image: shop/web:1.8;        </text>
 <path d="M217.8 471L217.8 462M217.8 471L217.8 480" stroke="#4fd1c5"/>
-<text x="222" y="475.5" fill="#d7dee0" xml:space="preserve" textLength="630"> 6@default                                                                 </text>
+<text x="222" y="475.5" fill="#d7dee0" xml:space="preserve" textLength="630"> Stopped: 2026-12-20 17:51 UTC; Own files: 18 MB; Compose project: shop    </text>
 <path d="M217.8 489L217.8 480M217.8 489L217.8 498" stroke="#4fd1c5"/>
-<text x="222" y="493.5" fill="#9aa5a8" xml:space="preserve" textLength="604.8"> 18 MB; Last use: 12 days; State: stopped; Image: shop/web:1.8; Stopped:</text>
+<text x="222" y="493.5" fill="#9aa5a8" xml:space="preserve" textLength="621.6"> container:f8e93563eb9c2b5465330c1d33899a4e57511a3e83a31667834930962984b34</text>
 <path d="M217.8 507L217.8 498M217.8 507L217.8 516" stroke="#4fd1c5"/>
-<text x="222" y="511.5" fill="#9aa5a8" xml:space="preserve" textLength="520.8"> 2026-12-13 04:49 UTC; Own files: 18 MB; Compose project: shop</text>
+<text x="222" y="511.5" fill="#9aa5a8" xml:space="preserve" textLength="84"> 6@default</text>
 <path d="M217.8 525L217.8 516M217.8 525L217.8 534" stroke="#4fd1c5"/>
 <path d="M217.8 543L217.8 534M217.8 543L217.8 552" stroke="#4fd1c5"/>
 <path d="M217.8 561L217.8 552M217.8 561L217.8 570" stroke="#4fd1c5"/>
@@ -349,17 +351,17 @@
 <path d="M847.8 597L843.6 597M847.8 597L852 597" stroke="#4fd1c5"/>
 <path d="M217.8 615L217.8 606M217.8 615L217.8 624" stroke="#4fd1c5"/>
 <text x="230.4" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="42">Space</text>
-<text x="272.4" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="58.8"> tick  </text>
-<text x="331.2" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="42">Enter</text>
-<text x="373.2" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="75.6"> review  </text>
-<text x="448.8" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">→</text>
-<text x="457.2" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="84"> details  </text>
-<text x="541.2" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">a</text>
-<text x="549.6" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="50.4"> all  </text>
-<text x="600" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">n</text>
-<text x="608.4" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="58.8"> none  </text>
-<text x="667.2" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">?</text>
-<text x="675.6" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="58.8"> help  </text>
-<text x="734.4" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">q</text>
-<text x="742.8" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="109.2"> quit        </text>
+<text x="272.4" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="75.6"> select  </text>
+<text x="348" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="42">Enter</text>
+<text x="390" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="75.6"> review  </text>
+<text x="465.6" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">/</text>
+<text x="474" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="75.6"> filter  </text>
+<text x="549.6" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">s</text>
+<text x="558" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="58.8"> sort  </text>
+<text x="616.8" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="25.2">a/n</text>
+<text x="642" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="92.4"> all/none  </text>
+<text x="734.4" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">?</text>
+<text x="742.8" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="58.8"> help  </text>
+<text x="801.6" y="619.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">q</text>
+<text x="810" y="619.5" fill="#d7dee0" xml:space="preserve" textLength="42"> quit</text>
 </svg>

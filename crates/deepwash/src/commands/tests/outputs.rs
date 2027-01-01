@@ -5,7 +5,7 @@ use deepwash_core::model::CancelToken;
 use super::fixtures::{Streams, create_project, find_made_up_home, talk_through};
 use crate::exit::Exit;
 
-const LIST: &str = "Ticked: 1 item";
+const LIST: &str = "Selected: 1 item";
 const QUESTION: &str = "[y/N]";
 const SUMMARY: &str = "Removed 1 item";
 

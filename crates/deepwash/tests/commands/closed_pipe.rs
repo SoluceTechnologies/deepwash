@@ -65,7 +65,7 @@ fn a_pipe_closed_after_the_preview_does_not_stop_the_removal_halfway() {
     let (reader, writer) = io::pipe().unwrap();
     let running = start(&home, &["purge", "--apply"], writer);
     let mut lines = BufReader::new(reader).lines();
-    assert!(lines.any(|line| line.unwrap().starts_with("Ticked: 40 items")));
+    assert!(lines.any(|line| line.unwrap().starts_with("Selected: 40 items")));
     drop(lines);
     let output = running.wait_with_output().unwrap();
     let messages = String::from_utf8_lossy(&output.stderr);

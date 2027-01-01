@@ -8,11 +8,11 @@
    … Enter shows the whole message
 
   Purge  build output of your projects
-   could be freed   at least 3.6 GB  6 items
-   ticked           at least 2.2 GB  3 items
+   could be freed  ≥ 3.6 GB  6 items
+   selected        ≥ 2.2 GB  3 items
 
- Ticked is what goes once you review and confirm it.
- Enter opens the list of a tool, where you choose what is ticked.
+ Nothing is removed before you review and confirm it.
+ Enter opens the list of a tool, where you change what is selected.
 
 
 

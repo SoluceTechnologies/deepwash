@@ -46,7 +46,7 @@ fn only_a_clear_yes_removes() {
         let refused = answer(&["--apply"], text);
         assert_eq!(refused.exit, Exit::Success, "{text:?}");
         assert!(is_asked(&refused), "{}", refused.messages);
-        assert!(refused.messages.contains("Remove 1 item ("));
+        assert!(refused.messages.contains("Permanently remove 1 item ("));
         assert!(refused.messages.ends_with("Nothing was removed.\n"));
         assert!(refused.results.contains("[x]"), "{}", refused.results);
         assert!(target.join("app").exists(), "{text:?}");

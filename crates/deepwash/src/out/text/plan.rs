@@ -14,7 +14,7 @@ use crate::out::words::{find_width, say_age, say_count, say_size};
 use crate::run::{Age, Findings};
 
 const INDENT_OF_REASONS: &str = "        ";
-pub(super) const LEGEND: &str = "[x] ticked   [ ] not ticked   [-] not available\n";
+pub(super) const LEGEND: &str = "[x] selected   [ ] not selected   [-] not available\n";
 pub const NOTHING_FOUND: &str = "Nothing that can be removed was found.\n";
 
 pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
@@ -76,7 +76,7 @@ impl Table<'_> {
             format!(" ({})", clean_text(kind.as_ref()))
         });
         let width = self.size_width;
-        let mut row = format!("  {mark} {size:>width$}  {age:>11}  {label}{kind}\n");
+        let mut row = format!("  {mark} {size:>width$}  {age:>13}  {label}{kind}\n");
         for reason in explain(item, self.findings) {
             let reason = self
                 .painter
@@ -101,7 +101,7 @@ pub(super) fn explain(item: &Item, findings: &Findings) -> Vec<String> {
     let is_ticked = findings.selection.holds(item);
     let mut reasons = explain_mark(item, is_ticked);
     if !is_ticked && reasons.is_empty() {
-        reasons.push("not ticked: name it with --select to remove it".into());
+        reasons.push("not selected: name it with --select to remove it".into());
     }
     reasons
 }
@@ -111,9 +111,9 @@ pub fn explain_mark(item: &Item, is_ticked: bool) -> Vec<String> {
         return vec![format!("not available: {reason}")];
     }
     let start = if is_ticked {
-        "ticked, although"
+        "selected, although"
     } else {
-        "not ticked:"
+        "not selected:"
     };
     let reasons = item.list_reasons_not_ticked();
     reasons.map(|reason| format!("{start} {reason}")).collect()
@@ -121,10 +121,10 @@ pub fn explain_mark(item: &Item, is_ticked: bool) -> Vec<String> {
 
 pub(super) fn describe_totals(findings: &Findings, painter: Painter) -> String {
     let stakes = describe_stakes(findings, painter);
-    format!("{}{stakes}", count_what_goes_and_stays(findings))
+    format!("{}{stakes}", count_what_goes_and_stays(findings, painter))
 }
 
-pub fn count_what_goes_and_stays(findings: &Findings) -> String {
+pub fn count_what_goes_and_stays(findings: &Findings, painter: Painter) -> String {
     let (available, unavailable): (Vec<&Item>, Vec<&Item>) = findings
         .plan
         .items
@@ -133,9 +133,12 @@ pub fn count_what_goes_and_stays(findings: &Findings) -> String {
     let (ticked, unticked): (Vec<&Item>, Vec<&Item>) = available
         .into_iter()
         .partition(|item| findings.selection.holds(item));
-    let mut text = format!("Ticked: {}\n", describe_items(&ticked));
+    let mut text = format!("Selected: {}\n", describe_items(&ticked, painter));
     if !unticked.is_empty() {
-        text.push_str(&format!("Not ticked: {}\n", describe_items(&unticked)));
+        text.push_str(&format!(
+            "Not selected: {}\n",
+            describe_items(&unticked, painter)
+        ));
     }
     if !unavailable.is_empty() {
         let count = say_count(unavailable.len(), "item");
@@ -169,9 +172,9 @@ pub(super) fn advise_to_choose(findings: &Findings) -> &'static str {
     } else if findings.takes_everything {
         "To keep something, give the last line below it, its identifier, to --exclude.\n"
     } else if findings.engines.is_empty() {
-        "To change what is ticked, give the full path of an item to --select or --exclude.\n"
+        "To change what is selected, give the full path of an item to --select or --exclude.\n"
     } else {
-        "To change what is ticked, give the last line below an item, its identifier, to --select or --exclude.\n"
+        "To change what is selected, give the last line below an item, its identifier, to --select or --exclude.\n"
     }
 }
 
@@ -203,7 +206,7 @@ fn explain_hidden(findings: &Findings) -> String {
         .collect()
 }
 
-fn describe_items(items: &[&Item]) -> String {
-    let total = say_size(add_sizes(items));
+fn describe_items(items: &[&Item], painter: Painter) -> String {
+    let total = painter.write_size(add_sizes(items));
     format!("{}, {total}", say_count(items.len(), "item"))
 }

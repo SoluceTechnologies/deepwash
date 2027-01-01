@@ -20,20 +20,20 @@ fn assert_needs_its_own_tick_and_y(
     let Some(mut terminal) = LiveTerminal::open_with(home, command, &settings) else {
         return;
     };
-    terminal.wait_for("0 items ticked");
+    terminal.wait_for("0 items selected");
     terminal.type_text("a");
     terminal.wait_for("1 may hold data that exists nowhere else");
-    terminal.wait_for("0 items ticked");
+    terminal.wait_for("0 items selected");
     terminal.type_text(" ");
-    terminal.read_then_type("1 item ticked", "\r");
+    terminal.read_then_type("1 item selected", "\r");
     terminal.wait_for("1 item may hold something that exists nowhere else");
-    terminal.wait_for("Goes for good");
+    terminal.wait_for("Will be removed permanently");
     for sentence in shown_in_the_review {
         terminal.wait_for(sentence);
     }
-    terminal.wait_for("The scan had left 1 of these items unticked.");
-    terminal.read_then_type("Goes for good", "\r");
-    terminal.wait_for("The scan had left 1 of these items unticked.");
+    terminal.wait_for("1 of these items was not selected by default.");
+    terminal.read_then_type("Will be removed permanently", "\r");
+    terminal.wait_for("1 of these items was not selected by default.");
     terminal.read_then_type("Press y to remove", "\r");
     terminal.wait_for("Enter does not count here");
     assert!(is_there(folder));

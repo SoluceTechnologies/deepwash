@@ -42,7 +42,7 @@ fn a_request_to_end_restores_the_terminal() {
         let Some(terminal) = LiveTerminal::open(&home, PURGE_THAT_TELLS_ITS_NUMBER) else {
             return;
         };
-        terminal.wait_for("1 item ticked");
+        terminal.wait_for("1 item selected");
         assert!(terminal.signal(signal));
         let ended = terminal.end();
         assert_eq!(ended.code, code, "{signal}: {}", ended.text);
@@ -61,7 +61,7 @@ fn a_closed_terminal_ends_the_program_even_when_the_signal_is_ignored() {
         let Some(mut terminal) = LiveTerminal::open(&home, &command) else {
             return;
         };
-        terminal.wait_for("1 item ticked");
+        terminal.wait_for("1 item selected");
         terminal.close();
         terminal.wait_for_the_end_after_closing();
     }
@@ -74,11 +74,11 @@ fn keys_typed_while_the_program_is_stopped_remove_nothing() {
     let Some(mut terminal) = LiveTerminal::open(&home, PURGE_THAT_TELLS_ITS_NUMBER) else {
         return;
     };
-    terminal.read_then_type("1 item ticked", "\r");
-    terminal.wait_for("Goes for good");
+    terminal.read_then_type("1 item selected", "\r");
+    terminal.wait_for("Will be removed permanently");
     stop_and_type(&mut terminal, "\ry");
     assert!(!terminal.look().contains("› confirm"));
-    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
     terminal.wait_for("Press Enter or y to remove");
     stop_and_type(&mut terminal, "y");
     assert!(terminal.look().contains("› confirm"), "{}", terminal.look());

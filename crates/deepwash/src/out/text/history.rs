@@ -8,7 +8,7 @@ use deepwash_core::units::format_date;
 use super::Painter;
 use super::painter::Colour;
 use super::removal::describe_result;
-use crate::out::words::{say_count, say_size};
+use crate::out::words::say_count;
 use crate::run::ItemResult;
 
 const CONTAINER_TOOL: &str = "docker";
@@ -40,7 +40,7 @@ fn describe_run(run: &RunRecord, painter: Painter) -> String {
     let items = run.items.iter().map(|item| describe_record(item, painter));
     format!(
         "{title}: {}\n{}",
-        list_results_of_run(run).join(", "),
+        list_results_of_run(run, painter).join(", "),
         items.collect::<String>()
     )
 }
@@ -54,7 +54,7 @@ pub fn name_tool_of_run(run: &RunRecord) -> String {
     clean_text(tool.as_ref())
 }
 
-pub fn list_results_of_run(run: &RunRecord) -> Vec<String> {
+pub fn list_results_of_run(run: &RunRecord, painter: Painter) -> Vec<String> {
     let count = |is_counted: fn(&ItemRecord) -> bool| {
         let items = run.items.iter();
         items.filter(|item| is_counted(item)).count()
@@ -68,7 +68,7 @@ pub fn list_results_of_run(run: &RunRecord) -> Vec<String> {
         _ => format!(
             "removed {}, {}",
             say_count(removed, "item"),
-            say_size(freed)
+            painter.write_size(freed)
         ),
     }];
     for (count, word) in [

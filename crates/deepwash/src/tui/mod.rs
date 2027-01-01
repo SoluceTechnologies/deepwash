@@ -1,5 +1,6 @@
 mod app;
 mod history;
+mod home;
 mod list;
 mod live;
 mod message;

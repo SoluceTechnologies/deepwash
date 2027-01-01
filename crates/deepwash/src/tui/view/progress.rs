@@ -8,7 +8,6 @@ use ratatui::text::{Line, Span};
 use super::fitting::cut_end;
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use super::result::write_done;
-use crate::out::words::say_size;
 use crate::run::{PATIENCE, say_what_is_awaited};
 use crate::tui::app::App;
 use crate::tui::removal::Removal;
@@ -74,7 +73,7 @@ fn write_gauge(app: &App, removal: &Removal) -> Line<'static> {
             palette.faint,
         ),
         Span::raw(format!(" {done} of {} done, ", removal.count)),
-        Span::styled(say_size(removal.freed), palette.size),
+        Span::styled(symbols.write_size(removal.freed), palette.size),
         Span::raw(format!(" freed, {seconds} s")),
     ])
 }

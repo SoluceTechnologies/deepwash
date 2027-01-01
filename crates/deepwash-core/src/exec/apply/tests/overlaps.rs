@@ -99,7 +99,7 @@ fn an_item_that_holds_an_unticked_one_is_refused_even_when_the_selection_holds_i
         let (workshop, applied) = tick_both_then(change);
         let reason = applied.explain_skip("app");
         assert!(reason.contains(name), "{reason}");
-        assert!(reason.contains("which is not ticked"), "{reason}");
+        assert!(reason.contains("which is not selected"), "{reason}");
         assert!(workshop.target("app").join(name).join("file").exists());
         assert!(!applied.list_started().contains(&"app"));
     }

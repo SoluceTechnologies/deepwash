@@ -1,3 +1,7 @@
+use deepwash_core::model::Size;
+
+use crate::out::words::{say_size, write_size};
+
 #[derive(Debug, Clone, Copy)]
 pub enum Colour {
     Bold,
@@ -10,6 +14,7 @@ pub enum Colour {
 #[derive(Debug, Clone, Copy)]
 pub struct Painter {
     is_coloured: bool,
+    sign_of_at_least: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -22,7 +27,17 @@ pub struct ColourClues {
 
 impl Painter {
     pub fn plain() -> Self {
-        Self { is_coloured: false }
+        Self {
+            is_coloured: false,
+            sign_of_at_least: None,
+        }
+    }
+
+    pub fn with_signs(sign_of_at_least: &'static str) -> Self {
+        Self {
+            sign_of_at_least: Some(sign_of_at_least),
+            ..Self::plain()
+        }
     }
 
     pub fn choose(clues: ColourClues) -> Self {
@@ -31,6 +46,14 @@ impl Painter {
                 && clues.understands_colours
                 && !clues.is_refused_by_option
                 && !clues.is_refused_by_environment,
+            sign_of_at_least: None,
+        }
+    }
+
+    pub fn write_size(self, size: Size) -> String {
+        match self.sign_of_at_least {
+            Some(sign) => write_size(size, sign),
+            None => say_size(size),
         }
     }
 

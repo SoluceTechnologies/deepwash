@@ -40,7 +40,11 @@ fn an_item_that_took_the_id_of_the_ticked_one_stays() {
     let applied = apply(&workshop, &selection);
 
     assert!(other.exists());
-    assert!(applied.explain_skip("app").contains("not what was ticked"));
+    assert!(
+        applied
+            .explain_skip("app")
+            .contains("not what was selected")
+    );
     assert_eq!(*applied.outcome("ticked too"), Outcome::Removed);
 }
 

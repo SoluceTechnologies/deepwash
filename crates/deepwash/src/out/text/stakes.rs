@@ -1,6 +1,5 @@
 use super::Painter;
 use super::engines::name_engine;
-use crate::out::words::say_size;
 use crate::run::{Findings, Stakes};
 
 pub fn describe_stakes(findings: &Findings, painter: Painter) -> String {
@@ -26,8 +25,8 @@ pub fn describe_stakes(findings: &Findings, painter: Painter) -> String {
     }
     if let Some(own_files) = stakes.own_files {
         text.push_str(&format!(
-            "Own files of the ticked containers, lost for good: {}\n",
-            say_size(own_files)
+            "Own files of the selected containers, lost for good: {}\n",
+            painter.write_size(own_files)
         ));
     }
     text

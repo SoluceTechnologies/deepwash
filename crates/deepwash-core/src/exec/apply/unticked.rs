@@ -27,7 +27,7 @@ pub fn refuse_holders_of_what_stays<'plan>(
     let unticked = shown
         .filter(|item| !ticked_ids.contains(item.id.as_str()))
         .chain(&plan.hidden)
-        .filter_map(|item| Some((item.id.as_str(), item.find_path()?, "not ticked")));
+        .filter_map(|item| Some((item.id.as_str(), item.find_path()?, "not selected")));
     let excluded = selection
         .iterate_excluded_paths()
         .map(|(id, path)| (id, path, "excluded"));

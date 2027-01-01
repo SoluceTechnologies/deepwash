@@ -1,4 +1,4 @@
-use deepwash_core::model::{Item, Risk};
+use deepwash_core::model::{DockerKind, Item, Risk};
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::units::format_size;
 use ratatui::layout::Rect;
@@ -7,14 +7,14 @@ use ratatui::text::{Line, Span};
 use super::fitting::{cut_end, cut_middle, measure};
 use crate::out::text::{Mark, find_short_fact, name_section, say_size_of};
 use crate::out::words::say_age;
-use crate::run::{Age, Findings};
+use crate::run::{Age, Findings, find_kind};
 use crate::tui::app::App;
 use crate::tui::text;
 use crate::tui::theme::Theme;
 
 const WIDTH_OF_A_SIZE: usize = 8;
-const WIDTH_OF_AN_AGE: usize = 11;
-const LEAST_WIDTH_WITH_AN_AGE: usize = 72;
+const WIDTH_OF_AN_AGE: usize = 13;
+const LEAST_WIDTH_WITH_AN_AGE: usize = 74;
 const LEAST_ROOM_FOR_A_LABEL: usize = 24;
 const WIDTH_BESIDE_THE_LABEL: usize = 48;
 const LEAST_ROOM_BESIDE: usize = 12;
@@ -57,7 +57,7 @@ impl ItemRow<'_> {
         }
         let hint = self.write_hint(app);
         let room = line.room.saturating_sub(measure(&hint.content) + 2);
-        self.write_name(app, room, &mut line);
+        self.write_name(app, room, !hint.content.is_empty(), &mut line);
         line.push(Span::raw(
             " ".repeat(line.room.saturating_sub(measure(&hint.content) + 1)),
         ));
@@ -100,19 +100,19 @@ impl ItemRow<'_> {
         }
         match self.item.risk {
             Risk::Data => Span::styled(text::MAY_BE_UNIQUE, palette.danger),
-            Risk::Costly => Span::styled(text::COSTLY, palette.size),
+            Risk::Costly => Span::styled(say_what_it_costs(self.item), palette.size),
             Risk::Safe => Span::raw(""),
         }
     }
 
-    fn write_name(&self, app: &App, room: usize, line: &mut LineWriter) {
+    fn write_name(&self, app: &App, room: usize, has_a_hint: bool, line: &mut LineWriter) {
         let label = clean_text(self.item.label.as_ref());
         let fact = find_short_fact(self.item).map(|fact| clean_text(fact.as_ref()));
         let beside = if self.names_its_group {
             let group = self.item.group.as_str();
             let engine = self.findings.find_only_engine();
             let group = engine.map_or(group, |engine| name_section(group, engine));
-            Some(clean_text(group.as_ref()))
+            Some(clean_text(app.shorten_home(group).as_ref()))
         } else {
             fact
         };
@@ -131,10 +131,15 @@ impl ItemRow<'_> {
             line.push(Span::raw(label));
             return;
         };
+        let needed = if has_a_hint {
+            measure(&beside).min(beside_room)
+        } else {
+            LEAST_ROOM_BESIDE
+        };
         let column = line.room * 2 / 5;
         let gap = column
             .saturating_sub(measure(&label))
-            .min(beside_room - LEAST_ROOM_BESIDE);
+            .min(beside_room - needed);
         let beside = if self.names_its_group {
             cut_middle(&beside, beside_room - gap, symbols)
         } else {
@@ -142,6 +147,14 @@ impl ItemRow<'_> {
         };
         line.push(Span::raw(format!("{label}{}  ", " ".repeat(gap))));
         line.push(Span::styled(beside, app.theme.palette.faint));
+    }
+}
+
+fn say_what_it_costs(item: &Item) -> &'static str {
+    match find_kind(item) {
+        Some(DockerKind::Container) => text::LOSES_FILES,
+        Some(DockerKind::Network) => text::LOSES_SETTINGS,
+        _ => text::COSTLY,
     }
 }
 

@@ -1,3 +1,7 @@
+use deepwash_core::model::Size;
+
+use crate::out::text::Painter;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Symbols {
     pub is_ascii: bool,
@@ -18,6 +22,14 @@ pub struct Symbols {
 }
 
 impl Symbols {
+    pub fn choose_painter(&self) -> Painter {
+        Painter::with_signs(self.at_least)
+    }
+
+    pub fn write_size(&self, size: Size) -> String {
+        self.choose_painter().write_size(size)
+    }
+
     pub fn unicode() -> Self {
         Self {
             is_ascii: false,

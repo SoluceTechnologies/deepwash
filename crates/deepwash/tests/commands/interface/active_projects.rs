@@ -10,12 +10,12 @@ fn old_output_of_an_active_project_waits_for_a_tick_by_hand() {
     let Some(mut terminal) = LiveTerminal::open_with(&home, command, &Settings::default()) else {
         return;
     };
-    terminal.wait_for("0 items ticked");
+    terminal.wait_for("0 items selected");
     terminal.wait_for("its project changed in the last 7 days");
     terminal.type_text(" ");
-    terminal.read_then_type("1 item ticked", "\r");
-    terminal.read_then_type("Goes for good", "\r");
-    terminal.read_then_type("Remove 1 item", "\r");
+    terminal.read_then_type("1 item selected", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
+    terminal.read_then_type("Permanently remove 1 item", "\r");
     terminal.wait_for("Removed 1 item");
     assert!(!is_there(&active));
     terminal.type_text("q");

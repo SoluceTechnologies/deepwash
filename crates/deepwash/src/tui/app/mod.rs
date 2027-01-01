@@ -11,7 +11,7 @@ mod removal_stages;
 mod scans;
 mod time;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use deepwash_core::model::Tool;
@@ -22,6 +22,7 @@ pub use overlay::{Overlay, OverlayKind};
 use pace::Pace;
 
 use super::history::HistoryPage;
+use super::home::Home;
 use super::list::ToolList;
 use super::message::{Effect, Msg, Screen, Stage};
 use super::overview::Overview;
@@ -67,6 +68,7 @@ pub struct App {
     needs_drawing: bool,
     last_click: Option<Click>,
     keeping: Vec<(PathBuf, usize)>,
+    home: Home,
 }
 
 impl App {
@@ -93,7 +95,19 @@ impl App {
             needs_drawing: true,
             last_click: None,
             keeping: Vec::new(),
+            home: Home::default(),
         }
+    }
+
+    pub fn set_home(&mut self, folder: &Path) {
+        self.home = Home::new(folder);
+        for list in [&mut self.docker, &mut self.purge] {
+            list.view.home = self.home.clone();
+        }
+    }
+
+    pub fn shorten_home(&self, place: &str) -> String {
+        self.home.shorten(place)
     }
 
     pub fn open(&mut self) -> Vec<Effect> {

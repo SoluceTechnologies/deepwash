@@ -23,7 +23,7 @@ fn an_engine_that_is_left_out_is_named_wherever_a_person_decides() {
     let line = format!("Left out, nothing goes from it: {named}\n");
     assert_eq!(applied.results.matches(&line).count(), 1);
     assert_eq!(applied.messages.matches(&line).count(), 1);
-    let (_, after_the_totals) = applied.results.split_once("Ticked: ").unwrap();
+    let (_, after_the_totals) = applied.results.split_once("Selected: ").unwrap();
     assert!(after_the_totals.contains(&line), "{after_the_totals}");
 }
 
@@ -66,7 +66,7 @@ fn a_preview_of_everything_warns_once_about_an_engine_that_is_too_old() {
     let shown = engines.talk_to_the_first(&["--all"], None).unwrap();
     assert_eq!(shown.exit, Exit::Success, "{}", shown.messages);
     assert!(
-        !shown.messages.contains("is not ticked"),
+        !shown.messages.contains("is not selected"),
         "{}",
         shown.messages
     );

@@ -20,7 +20,7 @@ use crate::out::json::describe_run;
 use crate::out::text::{Painter, describe_plan, describe_report};
 use crate::session::Session;
 
-const NOTHING_TICKED: &str = "Nothing was removed, because no item is ticked.\n";
+const NOTHING_TICKED: &str = "Nothing was removed, because no item is selected.\n";
 
 const ADVICE_ABOUT_THE_PATH: &str =
     "If that path is build output itself, give the folder of the project instead.\n";
@@ -57,7 +57,7 @@ pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut
     let exit = match (&outcome, &findings.report) {
         (Err(failure), _) => failure.exit,
         (Ok(()), Some(report)) if !console.writes_json => {
-            console.deliver(&describe_report(report), judged)
+            console.deliver(&describe_report(report, console.painter), judged)
         }
         (Ok(()), _) => judged,
     };
@@ -221,7 +221,7 @@ fn find_items(
     outcome?;
     for refused in &findings.refused_choices {
         console.warn(&format!(
-            "'{}' is not ticked: {}",
+            "'{}' is not selected: {}",
             refused.id, refused.reason
         ));
     }

@@ -8,23 +8,23 @@ use crate::out::words::say_count;
 pub const NAME: &str = "deepwash";
 pub const WORKING: &str = "...";
 pub const WAIT_FOR_THE_SCAN: &str =
-    "The scan is not complete yet. Items can be ticked when their sizes are known.";
+    "The scan is not complete yet. Items can be selected when their sizes are known.";
 pub const LOOKING: &str = "looking,";
 pub const NOTHING_IS_TICKED: &str =
-    "Nothing is ticked, so there is nothing to review. Space ticks the item at the cursor.";
-pub const NO_KEEP_LIST_FOR_OBJECTS: &str = "The keep list holds folders only, not containers, images or volumes. Leave the item unticked, or start with 'deepwash docker --exclude IDENTIFIER'.";
+    "Nothing is selected, so there is nothing to review. Space selects the item at the cursor.";
+pub const NO_KEEP_LIST_FOR_OBJECTS: &str = "The keep list holds folders only, not containers, images or volumes. Leave the item unselected, or start with 'deepwash docker --exclude IDENTIFIER'.";
 pub const TOO_FAST: &str =
     "That key came too soon to count, or was held down. Read this page, then press it again.";
 pub const KEY_LEFT_OUT: &str =
     "Deepwash stood still for a moment, so that key did not count. Press it again.";
-pub const ENTER_DOES_NOT_COUNT: &str = "Enter does not count here, because something ticked may exist nowhere else. Press y to remove, Esc to go back.";
+pub const ENTER_DOES_NOT_COUNT: &str = "Enter does not count here, because a selected item may exist nowhere else. Press y to remove, Esc to go back.";
 pub const SCANNING: &str = "Looking for what can be removed";
 pub const ABOUT_THE_OVERVIEW: &str = "what each tool could free";
 pub const ABOUT_HISTORY: &str = "what the previous runs did, in UTC";
-pub const OPEN_A_TOOL_TO_TICK: &str = "Enter opens the tool. Its list is where items are ticked.";
-pub const WHAT_TICKED_MEANS: &str = "Ticked is what goes once you review and confirm it.";
+pub const OPEN_A_TOOL_TO_TICK: &str = "Enter opens the tool. Its list is where items are selected.";
+pub const WHAT_TICKED_MEANS: &str = "Nothing is removed before you review and confirm it.";
 pub const WHERE_TO_CHANGE_TICKS: &str =
-    "Enter opens the list of a tool, where you choose what is ticked.";
+    "Enter opens the list of a tool, where you change what is selected.";
 pub const LAST_TIME: &str = "last time";
 pub const NOT_KNOWN: &str = "not known";
 pub const ENTER_READS_ALL: &str = "Enter shows the whole message";
@@ -35,13 +35,13 @@ pub const GROUPED_BY_PROJECT: &str =
 pub const GROUPED_BY_KIND: &str = "Grouped by kind.";
 pub const GROUPED_BY_PROJECT_ALREADY: &str = "Folders are grouped by project already.";
 pub const NOTHING_MATCHES: &str = "Nothing matches the filter. Esc clears it.";
-pub const GOES: &str = "Goes for good";
-pub const REMOVING: &str = "Now:";
+pub const GOES: &str = "Will be removed permanently";
+pub const REMOVING: &str = "Removing";
 pub const CHECKING: &str = "Checking what comes next";
 pub const GOES_ALONG: &str = "Goes with the folder around it, counted once";
 pub const STAYS: &str = "stays";
 pub const NOT_AVAILABLE: &str = "not available";
-pub const MAY_BE_UNIQUE: &str = "data";
+pub const MAY_BE_UNIQUE: &str = "may be unique";
 pub const NO_MESSAGES: &str = "The scan left no message.";
 pub const LAST_USE: &str = "Last use";
 pub const LAST_CHANGE: &str = "Last change";
@@ -49,10 +49,12 @@ pub const KEPT: &str = "stays: you keep it";
 pub const NOW_REMOVING: &str = "removing";
 pub const REMOVAL_ENDED: &str = "ended";
 pub const MORE_WITH: &str = "more with";
-pub const COSTLY: &str = "costly";
+pub const COSTLY: &str = "slow to rebuild";
+pub const LOSES_FILES: &str = "loses its files";
+pub const LOSES_SETTINGS: &str = "loses settings";
 pub const NOTHING_WAS_REMOVED: &str = "Nothing was removed.";
 pub const PRESS_ENTER_OR_Y: &str = "Press Enter or y to remove, Esc to go back.";
-pub const PRESS_ONLY_Y: &str = "Press y to remove, Esc to go back. Enter does not count here, because something ticked may exist nowhere else.";
+pub const PRESS_ONLY_Y: &str = "Press y to remove, Esc to go back. Enter does not count here, because a selected item may exist nowhere else.";
 pub const STOPPING: &str = "Stopping: what is being removed is finished first, the rest stays. Ctrl-C leaves at once, and may leave an item half removed.";
 pub const LONGEST_WAITS: &str =
     "An engine can take up to 5 minutes for one object, and up to 30 minutes for its build cache.";
@@ -81,33 +83,26 @@ pub fn say_too_small_while_removing(done: usize, count: usize) -> Vec<String> {
     ]
 }
 
-pub fn say_when(age: &str) -> String {
-    match age {
-        "today" | "unknown age" => age.into(),
-        _ => format!("{age} ago"),
-    }
-}
-
 pub fn say_ticked_many(many: TickedMany) -> String {
     let mut text = if many.ticked == 0 {
-        "Nothing more was ticked.".into()
+        "Nothing more was selected.".into()
     } else {
-        format!("Ticked {}.", say_count(many.ticked, "more item"))
+        format!("Selected {}.", say_count(many.ticked, "more item"))
     };
     if many.despite_a_reason > 0 {
         text.push_str(&format!(
-            " The scan had left {} of them unticked for a reason, which the review shows.",
+            " {} of them were not selected by default, and the review says why.",
             many.despite_a_reason
         ));
     }
     if many.left_as_data > 0 {
         text.push_str(&format!(
-            " {} may hold data that exists nowhere else: tick those one by one.",
+            " {} may hold data that exists nowhere else: select those one by one.",
             many.left_as_data
         ));
     }
     if many.left_otherwise > 0 {
-        text.push_str(&format!(" {} cannot be ticked.", many.left_otherwise));
+        text.push_str(&format!(" {} cannot be selected.", many.left_otherwise));
     }
     text
 }
@@ -120,16 +115,17 @@ pub fn say_despite(reason: &str, left_out: usize) -> String {
 }
 
 pub fn say_left_by_the_scan(count: usize) -> String {
-    format!("The scan had left {count} of these items unticked.")
+    let were = if count == 1 { "was" } else { "were" };
+    format!("{count} of these items {were} not selected by default.")
 }
 
 pub fn say_unticked_many(count: usize) -> String {
-    format!("Unticked {}.", say_count(count, "item"))
+    format!("Unselected {}.", say_count(count, "item"))
 }
 
 pub fn say_unticked_along(count: usize) -> String {
     let items = say_count(count, "other item");
-    format!("Unticked {items} too, which cannot go without this one.")
+    format!("Unselected {items} too, which cannot go without this one.")
 }
 
 pub fn add_what_is_unticked_along(text: String, others: usize) -> String {
@@ -140,7 +136,7 @@ pub fn add_what_is_unticked_along(text: String, others: usize) -> String {
 }
 
 pub fn say_keeping(path: &str) -> String {
-    format!("Unticked. Adding '{path}' to the keep list.")
+    format!("Unselected. Adding '{path}' to the keep list.")
 }
 
 pub fn say_kept(path: &str, file: &str) -> String {
@@ -165,19 +161,19 @@ pub fn say_changed_ticks(changed: &ChangedTicks) -> String {
     let mut sentences = Vec::new();
     if !changed.ticked_again.is_empty() {
         sentences.push(format!(
-            "Back in the list and ticked again, as you had left it: {}.",
+            "Back in the list and selected again, as you had left it: {}.",
             list_some(&changed.ticked_again)
         ));
     }
     if !changed.dropped.is_empty() {
         sentences.push(format!(
-            "Your tick was dropped where something changed since the last scan, so the scan chose again: {}.",
+            "Your selection was dropped where something changed since the last scan, so the scan chose again: {}.",
             list_some(&changed.dropped)
         ));
     }
     if !changed.no_longer_listed.is_empty() {
         sentences.push(format!(
-            "Ticked before and no longer in the list: {}.",
+            "Selected before and no longer in the list: {}.",
             list_some(&changed.no_longer_listed)
         ));
     }

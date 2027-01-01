@@ -36,7 +36,7 @@ fn the_last_total_is_shown_until_the_new_one_is_there() {
         return;
     };
     let screen = terminal.wait_for("last time");
-    assert!(screen.contains("estimated 2") && screen.contains("today"));
+    assert!(screen.contains("~2") && screen.contains("today"));
     quit(terminal);
 }
 
@@ -84,7 +84,7 @@ fn only_the_overview_writes_the_totals() {
             return;
         };
         if !command.contains("--") {
-            terminal.wait_for("ticked, ");
+            terminal.wait_for("selected, ");
             terminal.type_text("1");
             terminal.wait_for("Free space on the disk");
             terminal.wait_for("1 item");
@@ -106,8 +106,8 @@ fn a_removal_drops_the_last_total_of_its_tool_only() {
     wait_for_totals(&home, "purge");
     wait_for_totals(&home, "docker");
     terminal.type_text("3");
-    terminal.read_then_type("1 item ticked", "\r");
-    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("1 item selected", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
     terminal.read_then_type("Press Enter or y to remove", "\r");
     terminal.wait_for("Removed 1 item");
     quit(terminal);
@@ -128,10 +128,10 @@ fn a_removal_that_is_left_at_once_drops_the_last_total_too() {
     wait_for_totals(&home, "purge");
     wait_for_totals(&home, "docker");
     terminal.type_text("2");
-    terminal.read_then_type("3 items ticked", "\r");
-    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("3 items selected", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
     terminal.read_then_type("Press Enter or y to remove", "\r");
-    terminal.wait_for("Now: shop-web-1");
+    terminal.wait_for("Removing shop-web-1");
     terminal.type_text("\u{3}");
     terminal.wait_for("Ctrl-C leaves at once");
     terminal.type_text("\u{3}");
@@ -173,8 +173,8 @@ fn a_removal_in_the_interface_of_one_tool_drops_its_total_too() {
     let Some(mut terminal) = open(&home, "", "\"$DEEPWASH\" purge") else {
         return;
     };
-    terminal.read_then_type("1 item ticked", "\r");
-    terminal.read_then_type("Goes for good", "\r");
+    terminal.read_then_type("1 item selected", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
     assert!(
         fs::read_to_string(locate_totals(&home))
             .unwrap()

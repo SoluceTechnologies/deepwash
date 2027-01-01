@@ -37,7 +37,7 @@ fn the_review_shows_the_project_and_the_age_of_a_stopped_container() {
         let page = read_whole_page(&mut person);
         for expected in [
             "Compose project: shop",
-            "41 days",
+            "41 days ago",
             "Stopped: 2026-12-01 10:20 UTC",
         ] {
             assert!(
@@ -97,7 +97,7 @@ fn the_review_shows_the_whole_path_of_a_folder() {
         let review = join_words(&read_whole_page(&mut person));
         assert!(review.contains(&project), "{width}\n{review}");
         assert!(review.contains(&name), "{width}\n{review}");
-        assert!(review.contains("40days"), "{width}\n{review}");
+        assert!(review.contains("40daysago"), "{width}\n{review}");
     }
 }
 
@@ -132,8 +132,8 @@ fn the_review_says_why_the_scan_had_left_an_item_unticked() {
         person.resize(width, 40);
         person.type_key('a');
         let notice = person.read_notice();
-        assert!(notice.contains("Ticked 3 more items"), "{notice}");
-        assert!(notice.contains("left 3 of them unticked for a reason"));
+        assert!(notice.contains("Selected 3 more items"), "{notice}");
+        assert!(notice.contains("3 of them were not selected by default"));
         person.press(KeyCode::Enter);
         let page = person.look();
         assert_eq!(page.matches("although ").count(), 3, "{width}\n{page}");
@@ -201,7 +201,7 @@ fn another_item_shows_its_weightiest_reason_whole_and_counts_the_others() {
 
 #[test]
 fn both_last_pages_count_at_their_head_what_the_scan_had_left() {
-    let sentence = "The scan had left 3 of these items unticked.";
+    let sentence = "3 of these items were not selected by default.";
     let mut folders = list_folders();
     for number in 0..20 {
         let project = format!("project-{number}");
@@ -219,6 +219,6 @@ fn both_last_pages_count_at_their_head_what_the_scan_had_left() {
     let mut untouched = Person::see(Tool::Purge, folders);
     for _ in 0..2 {
         untouched.press(KeyCode::Enter);
-        assert!(!untouched.look().contains("had left"));
+        assert!(!untouched.look().contains("by default"));
     }
 }

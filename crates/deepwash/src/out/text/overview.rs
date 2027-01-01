@@ -10,7 +10,7 @@ use crate::out::words::{describe_tool, find_width, name_tool, say_count, say_siz
 use crate::run::{Counted, Summary};
 
 pub const COULD_BE_FREED: &str = "could be freed";
-pub const TICKED: &str = "ticked";
+pub const TICKED: &str = "selected";
 pub const FREE_SPACE: &str = "Free space on the disk of your home folder:";
 const LABEL_WIDTH: usize = COULD_BE_FREED.len();
 
@@ -22,7 +22,7 @@ pub fn describe_overview(report: &OverviewReport, painter: Painter) -> String {
         text.push_str(&format!("{FREE_SPACE} {free}\n"));
     }
     text.push_str(
-        "Ticked is what --apply would remove, with 'deepwash docker' or 'deepwash purge'.\nNothing was removed. Without --apply, these two commands only list the items and say why each is ticked or not.\n",
+        "The selected items are what --apply would remove, with 'deepwash docker' or 'deepwash purge'.\nNothing was removed. Without --apply, these two commands only list the items and say why each is selected or not.\n",
     );
     text
 }

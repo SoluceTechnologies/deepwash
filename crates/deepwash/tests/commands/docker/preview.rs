@@ -51,7 +51,7 @@ fn the_list_says_what_a_removed_container_takes_with_it() {
     ] {
         assert!(row.contains(expected), "{expected:?} is not in {row}");
     }
-    let total = "Own files of the ticked containers, lost for good: 2.1 MB";
+    let total = "Own files of the selected containers, lost for good: 2.1 MB";
     assert!(shown.contains(total), "{shown}");
 }
 

@@ -81,7 +81,11 @@ fn the_question_repeats_what_the_containers_lose() {
     }
     let engine = Stock::usual().serve();
     let screen = run(&engine, "--apply", YES_OR_NO, "n\n").unwrap();
-    assert!(screen.text.contains("Remove 3 items"), "{}", screen.text);
+    assert!(
+        screen.text.contains("Permanently remove 3 items"),
+        "{}",
+        screen.text
+    );
     let lost = "lost for good: 2.1 MB";
     assert_eq!(screen.text.matches(lost).count(), 2, "{}", screen.text);
     assert_eq!(list_changes(&engine), [""; 0]);

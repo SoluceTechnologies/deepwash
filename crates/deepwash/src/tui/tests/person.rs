@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::time::Duration;
 
 use deepwash_core::model::{Item, Tool};
@@ -16,6 +17,7 @@ use crate::tui::message::{Effect, Msg, Screen};
 use crate::tui::theme::{Theme, ThemeClues};
 
 pub const PATIENT: Duration = Duration::from_secs(3);
+const HOME: &str = "/home/zoe";
 const USUAL_TICK: Duration = Duration::from_millis(60);
 
 pub struct Person {
@@ -41,6 +43,7 @@ impl Person {
 
     pub fn open_with(screen: Screen, theme: Theme) -> Self {
         let mut app = App::new(screen, theme, tell_opening());
+        app.set_home(Path::new(HOME));
         app.open();
         app.update(Msg::Resize(100, 30));
         Self {

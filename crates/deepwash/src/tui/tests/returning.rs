@@ -166,11 +166,11 @@ fn an_item_ticked_by_hand_that_comes_back_ticked_is_said() {
     assert!(is_ticked(&person, ".terragrunt-cache"));
     let notice = person.read_notice();
     assert!(
-        notice.contains("ticked again") && notice.contains("data-lab/.terragrunt-cache"),
+        notice.contains("selected again") && notice.contains("data-lab/.terragrunt-cache"),
         "{notice}"
     );
     person.type_key('m');
-    assert!(person.look().contains("ticked again"));
+    assert!(person.look().contains("selected again"));
     scan_again(&mut person, list_folders());
     assert!(person.read_notice().is_empty(), "{}", person.read_notice());
 }
@@ -205,7 +205,7 @@ fn an_item_that_comes_back_protected_is_not_said_to_be_ticked_again() {
     }
     scan_again(&mut person, folders);
     let notice = person.read_notice();
-    assert!(!notice.contains("ticked again"), "{notice}");
+    assert!(!notice.contains("selected again"), "{notice}");
     assert!(
         notice.contains("dropped") && notice.contains("data-lab/.venv"),
         "{notice}"

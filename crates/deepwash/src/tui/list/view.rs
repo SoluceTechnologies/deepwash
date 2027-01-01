@@ -1,6 +1,7 @@
 use deepwash_core::model::Plan;
 
 use super::rows::{Grouping, Row, Sort, is_matched, put_titles_between};
+use crate::tui::home::Home;
 
 #[derive(Debug, Default)]
 pub struct View {
@@ -11,6 +12,7 @@ pub struct View {
     pub is_typing_filter: bool,
     pub sort: Sort,
     pub grouping: Grouping,
+    pub home: Home,
     remembered_id: Option<String>,
     has_moved: bool,
     is_pointed_at: bool,
@@ -53,7 +55,7 @@ impl View {
         let Some(item) = plan.items.last() else {
             return;
         };
-        if !is_matched(item, &self.filter.to_lowercase()) {
+        if !is_matched(item, &self.read_filter()) {
             return;
         }
         self.rows.push(Row::Item(plan.items.len() - 1));
@@ -85,8 +87,12 @@ impl View {
         }
     }
 
+    fn read_filter(&self) -> String {
+        self.home.write_in_full(&self.filter).to_lowercase()
+    }
+
     fn arrange(&mut self, plan: &Plan) {
-        let wanted = self.filter.to_lowercase();
+        let wanted = self.read_filter();
         let items = plan.items.iter().enumerate();
         let matched = items.filter(|(_, item)| is_matched(item, &wanted));
         let mut positions: Vec<usize> = matched.map(|(position, _)| position).collect();

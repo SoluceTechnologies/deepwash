@@ -101,7 +101,7 @@ pub fn list_messages(list: &ToolList) -> Vec<String> {
     let findings = &list.findings;
     let refused = findings.refused_choices.iter();
     let refused =
-        refused.map(|refused| format!("'{}' is not ticked: {}", refused.id, refused.reason));
+        refused.map(|refused| format!("'{}' is not selected: {}", refused.id, refused.reason));
     let written = findings.warnings.iter().chain(&findings.plan.notes);
     let all = written.cloned().chain(refused);
     all.map(|message| clean_text(message.as_ref())).collect()
@@ -128,7 +128,7 @@ fn describe_filter(app: &App, list: &ToolList, width: usize) -> Option<Line<'sta
     let all = list.findings.plan.items.len();
     let hidden = list.count_ticked_out_of_sight();
     let hidden = if hidden > 0 {
-        format!(", {} hidden and still ticked", say_count(hidden, "item"))
+        format!(", {} hidden and still selected", say_count(hidden, "item"))
     } else {
         String::new()
     };

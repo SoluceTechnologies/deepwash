@@ -96,7 +96,7 @@ impl Projects {
             note_missed(explain_mount_left_out(mount));
         }
         if judge.find_programs().is_none() {
-            note("The running programs could not be listed, so no project is ticked.".into());
+            note("The running programs could not be listed, so no project is selected.".into());
         }
         Ok(())
     }

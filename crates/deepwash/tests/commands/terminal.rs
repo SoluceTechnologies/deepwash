@@ -102,7 +102,7 @@ fn the_list_is_shown_when_the_results_go_to_a_file() {
     };
     let into_a_file = format!("{APPLY} >\"$RESULTS\"");
     let screen = terminal.run(&into_a_file, "", "n\n").unwrap();
-    assert!(screen.text.contains("Ticked: 1 item"), "{}", screen.text);
+    assert!(screen.text.contains("Selected: 1 item"), "{}", screen.text);
     assert!(terminal.is_untouched());
 }
 

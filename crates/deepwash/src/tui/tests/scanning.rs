@@ -165,7 +165,7 @@ fn a_dropped_tick_is_said_on_the_page_of_its_tool_only() {
     person.type_key('2');
     let screen = person.look();
     assert!(
-        screen.contains("1 message, m to read: Your tick"),
+        screen.contains("1 message, m to read: Your selection"),
         "{screen}"
     );
 }

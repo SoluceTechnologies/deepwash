@@ -7,7 +7,6 @@ use ratatui::text::{Line, Span};
 use super::fitting::{cut_middle, measure};
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use crate::out::text::{describe_report, name_outcome, name_section};
-use crate::out::words::say_size;
 use crate::run::say_history_is_incomplete;
 use crate::tui::app::App;
 use crate::tui::removal::{DoneItem, INDENT, Removal, ResultRow};
@@ -47,7 +46,7 @@ fn write_head_of_result(app: &App, removal: &Removal, width: usize) -> Vec<Line<
             message.chain(end).collect()
         }
         Some(Ok(report)) => {
-            let described = describe_report(report);
+            let described = describe_report(report, app.theme.symbols.choose_painter());
             let mut sentences = described.trim().lines();
             let first = sentences.next().unwrap_or_default();
             let mut lines = wrap_styled(first, width, palette.title);
@@ -80,9 +79,9 @@ pub fn write_done(app: &App, removal: &Removal, done: &DoneItem, width: usize) -
     let group = item.map_or("", |item| item.group.as_str());
     let engine = findings.find_only_engine();
     let group = engine.map_or(group, |engine| name_section(group, engine));
-    let group = clean_text(group.as_ref());
+    let group = clean_text(app.shorten_home(group).as_ref());
     let freed = match reason {
-        None => say_size(done.result.freed),
+        None => app.theme.symbols.write_size(done.result.freed),
         Some(_) => String::new(),
     };
     let symbols = &app.theme.symbols;

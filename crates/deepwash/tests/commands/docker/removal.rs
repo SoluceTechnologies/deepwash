@@ -67,7 +67,11 @@ fn a_run_with_nothing_ticked_removes_nothing() {
     let (home, engine) = (MadeUpHome::new(), Stock::empty().serve());
     let ran = run(&home, &engine, &["--apply", "--yes"]);
     assert_eq!(ran.code, 0, "{}", ran.messages);
-    assert!(ran.results.contains("no item is ticked"), "{}", ran.results);
+    assert!(
+        ran.results.contains("no item is selected"),
+        "{}",
+        ran.results
+    );
     assert_eq!(list_changes(&engine), [""; 0]);
 }
 

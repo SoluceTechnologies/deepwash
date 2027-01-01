@@ -5,7 +5,7 @@ use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
 use super::painter::Colour;
-use crate::out::words::{say_count, say_size};
+use crate::out::words::say_count;
 use crate::run::ItemResult;
 
 const INDENT: &str = "         ";
@@ -25,7 +25,7 @@ pub fn describe_result(
     let word = painter.paint(colour, &format!("{word:<7}"));
     let name = clean_text(label.unwrap_or(id).as_ref());
     let mut text = match reason {
-        None => format!("{word}  {name}  {}\n", say_size(result.freed)),
+        None => format!("{word}  {name}  {}\n", painter.write_size(result.freed)),
         Some(_) => format!("{word}  {name}\n"),
     };
     let id = label.map(|_| id);
@@ -43,18 +43,18 @@ pub fn name_outcome(outcome: &Outcome) -> (&'static str, Option<&str>) {
     }
 }
 
-pub fn describe_report(report: &Report) -> String {
+pub fn describe_report(report: &Report, painter: Painter) -> String {
     let removed = usize::try_from(report.removed).unwrap_or(usize::MAX);
     let mut text = format!(
         "\nRemoved {}, {}. Skipped: {}. Failed: {}.\n",
         say_count(removed, "item"),
-        say_size(report.freed),
+        painter.write_size(report.freed),
         report.skipped,
         report.failed
     );
     if let Some(gain) = report.free_space_gain {
         let direction = if gain < 0 { "less" } else { "more" };
-        let bytes = say_size(Size::Exact(gain.unsigned_abs()));
+        let bytes = painter.write_size(Size::Exact(gain.unsigned_abs()));
         text.push_str(&format!(
             "The disk has {bytes} {direction} free space than before, other programs included.\n"
         ));

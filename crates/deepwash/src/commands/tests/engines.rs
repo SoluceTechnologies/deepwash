@@ -36,7 +36,7 @@ fn each_engine_has_its_own_section_and_one_question_covers_both() {
     assert_eq!(accepted.exit, Exit::Success, "{}", accepted.results);
     assert_eq!(engines.count_changes(), [3, 3]);
     assert_eq!(accepted.messages.matches("[y/N]").count(), 1);
-    let question = "Remove 6 items";
+    let question = "Permanently remove 6 items";
     assert!(
         accepted.messages.contains(question),
         "{}",

@@ -1,16 +1,16 @@
- ≈ deepwash VERSION     │ Purge  build output of your projects                                              3 items ticked, at least 2.2 GB
+ ≈ deepwash VERSION     │ Purge  build output of your projects                                                   3 items selected, ≥ 2.2 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  1 Overview            │ /home/zoe/Projects/shop-front
-  2 Docker              │›[x]   1.2 GB      41 days  node_modules                        npm packages
-› 3 Purge  [x] ≥ 2.2 GB │ [x]   310 MB      41 days  .next                               Next.js build output
-  4 History             │ /home/zoe/Projects/shop-api
-                        │ [ ]   980 MB        today  target                              Rust build output
-                        │ /home/zoe/Projects/old-game
-                        │ [x] ≥ 640 MB     400 days  target                              Rust build output
-                        │ [-]    52 MB     380 days  assets/node_modules                 npm packages                         not available
-                        │ /home/zoe/Projects/data-lab
-                        │ [ ]   410 MB      90 days  .venv                               Python environment                          costly
-                        │ [ ]    12 MB      90 days  .terragrunt-cache                   Terragrunt cache                              data
+  1 Overview            │ ~/Projects/shop-front
+  2 Docker              │›[x]   1.2 GB    41 days ago  node_modules                        npm packages
+› 3 Purge      ≥ 2.2 GB │ [x]   310 MB    41 days ago  .next                               Next.js build output
+  4 History             │ ~/Projects/shop-api
+                        │ [ ]   980 MB          today  target                              Rust build output
+                        │ ~/Projects/old-game
+                        │ [x] ≥ 640 MB   400 days ago  target                              Rust build output
+                        │ [-]    52 MB   380 days ago  assets/node_modules                 npm packages                       not available
+                        │ ~/Projects/data-lab
+                        │ [ ]   410 MB    90 days ago  .venv                               Python environment               slow to rebuild
+                        │ [ ]    12 MB    90 days ago  .terragrunt-cache                   Terragrunt cache                   may be unique
                         │
                         │
                         │
@@ -28,8 +28,8 @@
                         │
                         │
                         │─ node_modules ────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ 1.2 GB; Last change: 41 days ago; Kind: npm packages
                         │ /home/zoe/Projects/shop-front/node_modules
-                        │ 1.2 GB; Last change: 41 days; Kind: npm packages
                         │
                         │
                         │
@@ -37,4 +37,4 @@
                         │
                         │
                         ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-                        │ Space tick  Enter review  → details  a all  n none  / filter  s sort  K keep  r scan again  ? help  q quit
+                        │ Space select  Enter review  / filter  s sort  a/n all/none  → details  K keep  r scan again  ? help  q quit

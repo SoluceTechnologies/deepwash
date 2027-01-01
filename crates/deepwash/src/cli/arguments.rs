@@ -77,7 +77,7 @@ pub struct ItemChoice {
     #[arg(
         long,
         value_name = "ID,...",
-        help = "Tick these items too. Give the full path of each item, or its identifier in the JSON document. Can be repeated"
+        help = "Select these items too. Give the full path of each item, or its identifier in the JSON document. Can be repeated"
     )]
     pub select: Vec<String>,
     #[arg(
@@ -133,7 +133,7 @@ pub struct Global {
     #[arg(
         long,
         global = true,
-        help = "Remove the ticked items. It asks first in a terminal, and removes without a question where no terminal can ask, such as in a script"
+        help = "Remove the selected items. It asks first in a terminal, and removes without a question where no terminal can ask, such as in a script"
     )]
     pub apply: bool,
     #[arg(

@@ -7,7 +7,7 @@ pub enum SelectionError {
     #[error("{label} cannot be selected: {reason}")]
     Unavailable { label: String, reason: String },
     #[error(
-        "{label} cannot be selected: removing it would also remove '{inner}', which is not ticked"
+        "{label} cannot be selected: removing it would also remove '{inner}', which is not selected"
     )]
     HoldsUnticked { label: String, inner: String },
     #[error(

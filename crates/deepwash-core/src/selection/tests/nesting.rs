@@ -81,7 +81,7 @@ fn a_refusal_deep_inside_reaches_every_item_above() {
     assert_eq!(list_ticked_ids(&selection), ["app>target-old"]);
     let reasons = selection.explain_what_stays(&plan);
     assert_eq!(reasons.len(), 2);
-    assert!(reasons[OUTER_ID].contains("which is not ticked"));
+    assert!(reasons[OUTER_ID].contains("which is not selected"));
 }
 
 #[test]
@@ -133,6 +133,6 @@ fn the_refusal_names_the_inner_item() {
     };
     assert_eq!(
         error.to_string(),
-        "target cannot be selected: removing it would also remove '/app/target/inner', which is not ticked"
+        "target cannot be selected: removing it would also remove '/app/target/inner', which is not selected"
     );
 }

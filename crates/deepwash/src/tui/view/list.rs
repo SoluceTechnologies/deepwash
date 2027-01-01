@@ -120,14 +120,14 @@ fn write_row(
     }
 }
 
-pub fn clean_title(findings: &Findings, title: &str) -> String {
+pub fn clean_title(app: &App, findings: &Findings, title: &str) -> String {
     let engine = findings.find_only_engine();
     let title = engine.map_or(title, |engine| name_section(title, engine));
-    clean_text(title.as_ref())
+    clean_text(app.shorten_home(title).as_ref())
 }
 
 fn write_title(app: &App, findings: &Findings, title: &str, width: usize) -> Line<'static> {
-    let title = clean_title(findings, title);
+    let title = clean_title(app, findings, title);
     let title = cut_middle(&title, width.saturating_sub(2), &app.theme.symbols);
     Line::styled(format!(" {title}"), app.theme.palette.title)
 }

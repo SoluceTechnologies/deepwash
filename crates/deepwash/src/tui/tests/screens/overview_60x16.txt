@@ -4,13 +4,13 @@
  Free space on the disk of your home folder: 118 GB
 
 › Docker  containers, images and caches
-   could be freed  estimated 2.4 GB  5 items
-   ticked          estimated 1.8 GB  3 items
+   could be freed   ~2.4 GB  5 items
+   selected         ~1.8 GB  3 items
 
   Purge  build output of your projects
-   could be freed   at least 3.6 GB  6 items
-   ticked           at least 2.2 GB  3 items
+   could be freed  ≥ 3.6 GB  6 items
+   selected        ≥ 2.2 GB  3 items
 
- Ticked is what goes once you review and confirm it.
+ Nothing is removed before you review and confirm it.
 ────────────────────────────────────────────────────────────
  Enter open  ↑↓ choose  r scan again  ? help  q quit

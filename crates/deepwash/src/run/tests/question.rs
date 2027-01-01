@@ -57,13 +57,13 @@ fn the_question_counts_what_is_ticked_and_names_what_is_unique() {
         };
         write_question(&findings, &Agreement::YesOrNo, None, Painter::plain())
     };
-    assert_eq!(ask(&selection), "Remove 1 item (10 B) for good? [y/N] ");
+    assert_eq!(ask(&selection), "Permanently remove 1 item (10 B)? [y/N] ");
     let refused = selection.tick_what_may_go(&plan, &["data".into()]);
     assert!(refused.is_empty(), "{refused:?}");
     let question = ask(&selection);
     assert!(question.contains("1 item may hold something that exists nowhere else"));
     assert!(
-        question.contains("Remove 2 items (at least 1 KB)"),
+        question.contains("Permanently remove 2 items (at least 1 KB)"),
         "{question}"
     );
 }

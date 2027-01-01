@@ -70,8 +70,8 @@ pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<L
     } else {
         refusal.map(|refusal| (refusal.to_string(), palette.danger))
     };
-    let size = say_size_of(item);
-    let size = (!size.is_empty()).then_some(size);
+    let has_a_size = !say_size_of(item).is_empty();
+    let size = has_a_size.then(|| app.theme.symbols.write_size(item.size));
     let facts = size
         .into_iter()
         .chain(list_facts_and_age(app, item, findings));
@@ -80,13 +80,13 @@ pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<L
     let label = (names_it && item.tool == Tool::Docker).then(|| (item.label.clone(), plain));
     let sentences = label
         .into_iter()
-        .chain([(item.id.clone(), plain), (facts.join("; "), palette.faint)])
         .chain(refusal)
         .chain(
             explain_mark(item, is_ticked)
                 .into_iter()
                 .map(|reason| (reason, plain)),
-        );
+        )
+        .chain([(facts.join("; "), plain), (item.id.clone(), palette.faint)]);
     sentences
         .flat_map(|(sentence, style)| wrap_styled(&clean_text(sentence.as_ref()), width, style))
         .collect()

@@ -114,7 +114,7 @@ impl Selection {
         let held_back = held_back.filter(|(holder, _)| !exclusions.cover(holder));
         let explain = |(holder, held): (&Item, &Item)| {
             let held = clean_text(held.id.as_ref());
-            let reason = format!("removing it would also remove '{held}', which is not ticked");
+            let reason = format!("removing it would also remove '{held}', which is not selected");
             (holder.id.clone(), reason)
         };
         let explain_exclusion = |item: &Item| {

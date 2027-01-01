@@ -34,7 +34,7 @@ fn the_total_shows_its_certainty() {
             freed,
             ..Report::default()
         };
-        let text = describe_report(&report);
+        let text = describe_report(&report, Painter::plain());
         assert!(text.contains(expected), "{text}");
     }
 }

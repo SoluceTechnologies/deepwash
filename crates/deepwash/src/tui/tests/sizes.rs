@@ -56,8 +56,8 @@ fn the_title_never_runs_into_the_count() {
         for mut person in [Person::see_folders(), Person::see_objects()] {
             person.resize(width, 24);
             let screen = person.look();
-            let title = screen.lines().find(|line| line.contains(" ticked, "));
-            let (before, _) = title.unwrap().split_once("3 items ticked").unwrap();
+            let title = screen.lines().find(|line| line.contains(" selected, "));
+            let (before, _) = title.unwrap().split_once("3 items selected").unwrap();
             assert!(before.ends_with("  "), "{width}: {screen}");
         }
     }

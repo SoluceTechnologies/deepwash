@@ -9,11 +9,13 @@ type Hint = (&'static str, &'static str);
 const HELP: Hint = ("?", "help");
 const QUIT: Hint = ("q", "quit");
 const SPACE_BETWEEN_HINTS: usize = 2;
+const LEAST_WIDTH_WITH_EVERY_MAIN_HINT: usize = 75;
 
 pub fn write_footer(app: &App, width: usize) -> Line<'static> {
-    let (first, always) = list_hints(app);
+    let (first, always) = list_hints(app, width);
     let measure = |(key, label): &Hint| key.chars().count() + label.len() + 1 + SPACE_BETWEEN_HINTS;
-    let mut room = width.saturating_sub(1 + always.iter().map(measure).sum::<usize>());
+    let mut room =
+        (width + SPACE_BETWEEN_HINTS).saturating_sub(1 + always.iter().map(measure).sum::<usize>());
     let mut shown: Vec<Hint> = Vec::new();
     for hint in first {
         let needed = measure(&hint);
@@ -34,7 +36,7 @@ pub fn write_footer(app: &App, width: usize) -> Line<'static> {
     Line::from(spans)
 }
 
-fn list_hints(app: &App) -> (Vec<Hint>, Vec<Hint>) {
+fn list_hints(app: &App, width: usize) -> (Vec<Hint>, Vec<Hint>) {
     let symbols = &app.theme.symbols;
     let scroll = (symbols.up_and_down, "scroll");
     let shows_help = app
@@ -49,7 +51,7 @@ fn list_hints(app: &App) -> (Vec<Hint>, Vec<Hint>) {
         return (vec![("Esc", "close"), scroll], always);
     }
     match app.stage {
-        Stage::List => (list_hints_of_the_list(app), vec![HELP, QUIT]),
+        Stage::List => (list_hints_of_the_list(app, width), vec![HELP, QUIT]),
         Stage::Review => (
             vec![("Enter", "go on"), ("Esc", "back"), scroll],
             vec![HELP, QUIT],
@@ -78,7 +80,7 @@ fn list_hints(app: &App) -> (Vec<Hint>, Vec<Hint>) {
     }
 }
 
-fn list_hints_of_the_list(app: &App) -> Vec<Hint> {
+fn list_hints_of_the_list(app: &App, width: usize) -> Vec<Hint> {
     if app.focus == Focus::Sidebar {
         return vec![
             ("Enter", "open"),
@@ -113,15 +115,16 @@ fn list_hints_of_the_list(app: &App) -> Vec<Hint> {
     if list.findings.plan.items.is_empty() {
         return vec![("r", "scan again")];
     }
-    vec![
-        ("Space", "tick"),
-        ("Enter", "review"),
-        (app.theme.symbols.right, "details"),
-        ("a", "all"),
-        ("n", "none"),
-        ("/", "filter"),
-        ("s", "sort"),
-        ("K", "keep"),
-        ("r", "scan again"),
-    ]
+    let details = (app.theme.symbols.right, "details");
+    let find_and_sort = [("/", "filter"), ("s", "sort"), ("a/n", "all/none")];
+    let mut hints = vec![("Space", "select"), ("Enter", "review")];
+    if width < LEAST_WIDTH_WITH_EVERY_MAIN_HINT {
+        hints.push(details);
+        hints.extend(find_and_sort);
+    } else {
+        hints.extend(find_and_sort);
+        hints.push(details);
+    }
+    hints.extend([("K", "keep"), ("r", "scan again")]);
+    hints
 }

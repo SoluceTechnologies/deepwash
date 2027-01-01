@@ -9,7 +9,7 @@ use super::fitting::{cut_end, measure};
 use super::page::{Page, keep_first_lines, wrap_styled, wrap_with_mark};
 use crate::exit::Failure;
 use crate::out::text::{COULD_BE_FREED, FREE_SPACE, TICKED, say_problem};
-use crate::out::words::{describe_tool, find_width, name_tool, say_age, say_count, say_size};
+use crate::out::words::{describe_tool, find_width, name_tool, say_age, say_count};
 use crate::tui::app::{App, Focus};
 use crate::tui::list::{Phase, ToolList};
 use crate::tui::overview::FreeSpace;
@@ -87,7 +87,7 @@ fn write_free_space(app: &App) -> Line<'static> {
     let free = match app.overview.free_space {
         FreeSpace::NotAskedYet => text::WORKING.into(),
         FreeSpace::NotKnown => text::NOT_KNOWN.into(),
-        FreeSpace::Known(bytes) => say_size(Size::Exact(bytes)),
+        FreeSpace::Known(bytes) => app.theme.symbols.write_size(Size::Exact(bytes)),
     };
     Line::from(vec![
         Span::raw(format!(" {FREE_SPACE} ")),
@@ -177,7 +177,7 @@ fn list_facts(app: &App, list: &ToolList) -> Vec<Fact> {
         let last = last.map(|last| Fact {
             label: text::LAST_TIME,
             size: last.size,
-            end: text::say_when(&say_age(Some(last.at), app.tell_time())),
+            end: say_age(Some(last.at), app.tell_time()),
             style: palette.faint,
         });
         return last.into_iter().collect();
@@ -202,11 +202,12 @@ fn list_facts(app: &App, list: &ToolList) -> Vec<Fact> {
 fn write_fact(app: &App, fact: &Fact) -> Line<'static> {
     let lists = Tool::ALL.map(|tool| app.list_of(tool));
     let facts = lists.into_iter().flat_map(|list| list_facts(app, list));
-    let width = find_width(facts.map(|fact| say_size(fact.size)));
+    let write = |fact: &Fact| app.theme.symbols.write_size(fact.size);
+    let width = find_width(facts.map(|fact| write(&fact)));
     let label = fact.label;
     Line::from(vec![
         Span::raw(format!("{INDENT}{label:<WIDTH_OF_A_LABEL$}  ")),
-        Span::styled(format!("{:>width$}", say_size(fact.size)), fact.style),
+        Span::styled(format!("{:>width$}", write(fact)), fact.style),
         Span::raw(format!("  {}", fact.end)),
     ])
 }

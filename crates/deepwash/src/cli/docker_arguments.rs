@@ -5,7 +5,7 @@ use super::ItemChoice;
 #[derive(Debug, Default, Clone, Args)]
 #[command(
     mut_arg("select", |option| option.help(
-        "Tick these items too. Give the identifier that the list shows below each item. Can be repeated",
+        "Select these items too. Give the identifier that the list shows below each item. Can be repeated",
     )),
     mut_arg("exclude", |option| option.help(
         "Never remove these items. What they use stays too. Wins over --select and --all. Can be repeated",
@@ -32,7 +32,7 @@ pub struct DockerArgs {
     pub host: Option<String>,
     #[arg(
         long,
-        help = "Tick everything that one engine holds, running containers and volumes included. Before removing, asks for the name of the engine"
+        help = "Select everything that one engine holds, running containers and volumes included. Before removing, asks for the name of the engine"
     )]
     pub all: bool,
     #[arg(
@@ -44,13 +44,13 @@ pub struct DockerArgs {
     #[arg(
         long,
         value_name = "DAYS",
-        help = "Tick containers stopped for this long [default: 'stopped_days' of the config, or 7]"
+        help = "Select containers stopped for this long [default: 'stopped_days' of the config, or 7]"
     )]
     pub stopped_older_than: Option<u32>,
     #[arg(
         long,
         value_name = "DAYS",
-        help = "Tick build cache unused for this long [default: 'cache_days' of the config, or 7]"
+        help = "Select build cache unused for this long [default: 'cache_days' of the config, or 7]"
     )]
     pub cache_older_than: Option<u32>,
     #[command(flatten)]

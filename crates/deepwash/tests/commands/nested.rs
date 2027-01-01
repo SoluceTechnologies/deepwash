@@ -42,7 +42,7 @@ fn an_excluded_item_inside_another_one_keeps_both() {
     let ran = nest.home.run(&["purge", "--apply", "--exclude", &id]);
     assert_eq!(ran.code, 0, "{}", ran.messages);
     assert!(ran.results.contains("excluded by --exclude"));
-    let reason = "not ticked: removing it would also remove '";
+    let reason = "not selected: removing it would also remove '";
     assert!(ran.results.contains(reason), "{}", ran.results);
     assert!(ran.results.contains(&write_inner_name(&nest.inner)));
     nest.assert_both_stay();
@@ -60,7 +60,7 @@ fn an_excluded_folder_keeps_everything_inside_it() {
         let ran = nest.home.run(&[&["purge", "--apply"], choice].concat());
         assert_eq!(ran.code, 0, "{}", ran.messages);
         assert!(ran.results.contains("excluded by --exclude"));
-        let reason = format!("not ticked: it is inside '{outer}', which is excluded");
+        let reason = format!("not selected: it is inside '{outer}', which is excluded");
         assert!(ran.results.contains(&reason), "{}", ran.results);
         assert!(!ran.results.contains("would also remove"));
         nest.assert_both_stay();

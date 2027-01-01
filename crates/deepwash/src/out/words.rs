@@ -29,6 +29,13 @@ pub fn say_size(size: Size) -> String {
     }
 }
 
+pub fn write_size(size: Size, at_least: &str) -> String {
+    match size {
+        Size::Unknown | Size::AtLeast(0) => say_size(size),
+        _ => format_size(size).replace('≥', at_least),
+    }
+}
+
 pub fn say_count(count: usize, name: &str) -> String {
     if count == 1 {
         format!("1 {name}")
@@ -42,8 +49,8 @@ pub fn say_age(changed: Option<SystemTime>, now: SystemTime) -> String {
     match age.map(|age| age.as_secs() / SECONDS_IN_A_DAY) {
         None => "unknown age".into(),
         Some(0) => "today".into(),
-        Some(1) => "1 day".into(),
-        Some(days) => format!("{days} days"),
+        Some(1) => "1 day ago".into(),
+        Some(days) => format!("{days} days ago"),
     }
 }
 

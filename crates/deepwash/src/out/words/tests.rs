@@ -19,8 +19,8 @@ fn ages_are_whole_days_and_a_date_to_come_gives_none() {
     let now = SystemTime::now();
     let hours = |count: u64| Some(now - Duration::from_secs(count * 60 * 60));
     assert_eq!(say_age(hours(23), now), "today");
-    assert_eq!(say_age(hours(47), now), "1 day");
-    assert_eq!(say_age(hours(48), now), "2 days");
+    assert_eq!(say_age(hours(47), now), "1 day ago");
+    assert_eq!(say_age(hours(48), now), "2 days ago");
     assert_eq!(say_age(None, now), "unknown age");
     let tomorrow = now + Duration::from_secs(60 * 60 * 24);
     assert_eq!(say_age(Some(tomorrow), now), "unknown age");

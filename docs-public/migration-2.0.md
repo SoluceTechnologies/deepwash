@@ -18,12 +18,12 @@
 |---|---|---|
 | `deepwash docker` | `deepwash docker --apply` | 1.x removed every container at once, running ones included. 2.0 lists, and removes only with `--apply`. By default it takes containers stopped for 7 days or more, images without a name and old build cache |
 | `deepwash docker -f`, `--full` | `deepwash docker --all --apply` | Asks for the name of the engine. In a script, add `--confirm NAME`. It empties one engine, volumes included |
-| `deepwash docker -i`, `--images` | `deepwash docker --select ID --apply` | Name each image. `deepwash docker --no-tui` prints the identifiers. What is ticked by default goes too: to keep something, give it to `--exclude` |
-| `deepwash docker -v`, `--volumes` | `deepwash docker --select ID --apply` | Name each volume. The same holds: what is ticked by default goes too. A volume is never ticked for you, except with `--all` |
+| `deepwash docker -i`, `--images` | `deepwash docker --select ID --apply` | Name each image. `deepwash docker --no-tui` prints the identifiers. What is selected by default goes too: to keep something, give it to `--exclude` |
+| `deepwash docker -v`, `--volumes` | `deepwash docker --select ID --apply` | Name each volume. The same holds: what is selected by default goes too. A volume is never selected for you, except with `--all` |
 | `deepwash clean` | `deepwash purge .` | 1.x searched the current folder. `purge` without a path searches the project folders of your home |
 | `deepwash clean PATH`, `deepwash c PATH` | `deepwash purge PATH` | |
-| `deepwash clean PATH -e`, `--execute` | `deepwash purge PATH --apply` | Only ticked items go. See below |
-| `deepwash clean PATH -n NAME`, `--name NAME` | `deepwash purge PATH --name NAME` | In a repository, only when Git ignores the folder. Without one it is listed, not ticked, and marked `data` |
+| `deepwash clean PATH -e`, `--execute` | `deepwash purge PATH --apply` | Only selected items go. See below |
+| `deepwash clean PATH -n NAME`, `--name NAME` | `deepwash purge PATH --name NAME` | In a repository, only when Git ignores the folder. Without one it is listed, not selected, and marked `may be unique` |
 | `deepwash clean PATH -m SIZE`, `--min-size SIZE` | `deepwash purge PATH --min-size SIZE` | |
 | `deepwash clean -s`, `--system` | None yet | 1.x emptied the Trash and `~/.cache`. In a later beta, `deepwash clean` will clean caches of the system |
 | Restart of Docker Desktop on macOS, with `--full` | None | Deepwash never starts nor stops an engine |
@@ -37,14 +37,14 @@ The letters `-e`, `-f`, `-i`, `-v`, `-n`, `-m` and `-s` have no meaning any more
 | Containers | All of them, also running | Stopped for 7 days or more |
 | Images, volumes | None without `-i` or `-v` | Unused images without a name. Volumes never |
 | Build cache | With `--full` | Unused for 7 days or more |
-| Project folders | Every folder with a known name | Only when a project file shows what it is, in a [project](../README.md#what-is-ticked) that you have not changed for 7 days |
+| Project folders | Every folder with a known name | Only when a project file shows what it is, in a [project](../README.md#what-is-selected) that you have not changed for 7 days |
 | Folders with files tracked by Git | Removed | Refused |
 | `.cache` inside a project | Removed | Not offered. Use `--name .cache` |
 | Engine on another computer | Used, when Docker pointed to it | Refused, unless you name it with `--host` or `--context` |
 
 2.0 also knows more kinds of folders. The [README](../README.md#projects) lists them.
 
-To remove an item that is not ticked, give its full path to `--select`. What is ticked by default goes as well: to remove a few items only, choose them in the interface, or keep the others with `--exclude`. What is refused for safety stays refused.
+To remove an item that is not selected, give its full path to `--select`. What is selected by default goes as well: to remove a few items only, choose them in the interface, or keep the others with `--exclude`. What is refused for safety stays refused.
 
 ## Exit codes
 

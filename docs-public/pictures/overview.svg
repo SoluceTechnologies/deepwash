@@ -104,42 +104,44 @@
 <path d="M831 39L826.8 39M831 39L835.2 39" stroke="#4fd1c5"/>
 <path d="M839.4 39L835.2 39M839.4 39L843.6 39" stroke="#4fd1c5"/>
 <path d="M847.8 39L843.6 39M847.8 39L852 39" stroke="#4fd1c5"/>
-<text x="12" y="61.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="201.6">› 1 Overview            </text>
+<text x="12" y="61.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="100.8">› 1 Overview</text>
 <path d="M217.8 57L217.8 48M217.8 57L217.8 66" stroke="#4fd1c5"/>
 <text x="222" y="61.5" fill="#d7dee0" xml:space="preserve" textLength="378"> Free space on the disk of your home folder: </text>
 <text x="600" y="61.5" fill="#f2c14e" xml:space="preserve" textLength="58.8">30.5 GB</text>
-<text x="12" y="79.5" fill="#d7dee0" xml:space="preserve" textLength="201.6">  2 Docker  [x] ~4.7 GB </text>
+<text x="12" y="79.5" fill="#d7dee0" xml:space="preserve" textLength="84">  2 Docker</text>
+<text x="96" y="79.5" fill="#f2c14e" xml:space="preserve" textLength="117.6">      ~4.7 GB </text>
 <path d="M217.8 75L217.8 66M217.8 75L217.8 84" stroke="#4fd1c5"/>
-<text x="12" y="97.5" fill="#d7dee0" xml:space="preserve" textLength="201.6">  3 Purge    [x] 1.2 GB </text>
+<text x="12" y="97.5" fill="#d7dee0" xml:space="preserve" textLength="75.6">  3 Purge</text>
+<text x="87.6" y="97.5" fill="#f2c14e" xml:space="preserve" textLength="126">        1.2 GB </text>
 <path d="M217.8 93L217.8 84M217.8 93L217.8 102" stroke="#4fd1c5"/>
 <rect x="222" y="84" width="67.2" height="18" fill="#0b4f5c"/><text x="222" y="97.5" fill="#ffffff" font-weight="bold" xml:space="preserve" textLength="67.2">› Docker</text>
 <rect x="289.2" y="84" width="562.8" height="18" fill="#0b4f5c"/><text x="289.2" y="97.5" fill="#ffffff" xml:space="preserve" textLength="562.8">  containers, images and caches                                    </text>
-<text x="12" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="201.6">  4 History             </text>
+<text x="12" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="92.4">  4 History</text>
 <path d="M217.8 111L217.8 102M217.8 111L217.8 120" stroke="#4fd1c5"/>
 <text x="222" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="159.6">   could be freed  </text>
-<text x="381.6" y="115.5" fill="#f2c14e" xml:space="preserve" textLength="134.4">estimated 6.7 GB</text>
-<text x="516" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="336">  11 items                              </text>
+<text x="381.6" y="115.5" fill="#f2c14e" xml:space="preserve" textLength="58.8">~6.7 GB</text>
+<text x="440.4" y="115.5" fill="#d7dee0" xml:space="preserve" textLength="411.6">  11 items                                       </text>
 <path d="M217.8 129L217.8 120M217.8 129L217.8 138" stroke="#4fd1c5"/>
-<text x="222" y="133.5" fill="#d7dee0" xml:space="preserve" textLength="159.6">   ticked          </text>
-<text x="381.6" y="133.5" fill="#f2c14e" xml:space="preserve" textLength="134.4">estimated 4.7 GB</text>
-<text x="516" y="133.5" fill="#d7dee0" xml:space="preserve" textLength="336">  5 items                               </text>
+<text x="222" y="133.5" fill="#d7dee0" xml:space="preserve" textLength="159.6">   selected        </text>
+<text x="381.6" y="133.5" fill="#f2c14e" xml:space="preserve" textLength="58.8">~4.7 GB</text>
+<text x="440.4" y="133.5" fill="#d7dee0" xml:space="preserve" textLength="411.6">  5 items                                        </text>
 <path d="M217.8 147L217.8 138M217.8 147L217.8 156" stroke="#4fd1c5"/>
 <path d="M217.8 165L217.8 156M217.8 165L217.8 174" stroke="#4fd1c5"/>
 <text x="222" y="169.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="58.8">  Purge</text>
 <text x="280.8" y="169.5" fill="#9aa5a8" xml:space="preserve" textLength="260.4">  build output of your projects</text>
 <path d="M217.8 183L217.8 174M217.8 183L217.8 192" stroke="#4fd1c5"/>
 <text x="222" y="187.5" fill="#d7dee0" xml:space="preserve" textLength="159.6">   could be freed  </text>
-<text x="381.6" y="187.5" fill="#f2c14e" xml:space="preserve" textLength="134.4">          2.1 GB</text>
-<text x="516" y="187.5" fill="#d7dee0" xml:space="preserve" textLength="336">  6 items                               </text>
+<text x="381.6" y="187.5" fill="#f2c14e" xml:space="preserve" textLength="58.8"> 2.1 GB</text>
+<text x="440.4" y="187.5" fill="#d7dee0" xml:space="preserve" textLength="411.6">  6 items                                        </text>
 <path d="M217.8 201L217.8 192M217.8 201L217.8 210" stroke="#4fd1c5"/>
-<text x="222" y="205.5" fill="#d7dee0" xml:space="preserve" textLength="159.6">   ticked          </text>
-<text x="381.6" y="205.5" fill="#f2c14e" xml:space="preserve" textLength="134.4">          1.2 GB</text>
-<text x="516" y="205.5" fill="#d7dee0" xml:space="preserve" textLength="336">  4 items                               </text>
+<text x="222" y="205.5" fill="#d7dee0" xml:space="preserve" textLength="159.6">   selected        </text>
+<text x="381.6" y="205.5" fill="#f2c14e" xml:space="preserve" textLength="58.8"> 1.2 GB</text>
+<text x="440.4" y="205.5" fill="#d7dee0" xml:space="preserve" textLength="411.6">  4 items                                        </text>
 <path d="M217.8 219L217.8 210M217.8 219L217.8 228" stroke="#4fd1c5"/>
 <path d="M217.8 237L217.8 228M217.8 237L217.8 246" stroke="#4fd1c5"/>
-<text x="222" y="241.5" fill="#9aa5a8" xml:space="preserve" textLength="436.8"> Ticked is what goes once you review and confirm it.</text>
+<text x="222" y="241.5" fill="#9aa5a8" xml:space="preserve" textLength="445.2"> Nothing is removed before you review and confirm it.</text>
 <path d="M217.8 255L217.8 246M217.8 255L217.8 264" stroke="#4fd1c5"/>
-<text x="222" y="259.5" fill="#9aa5a8" xml:space="preserve" textLength="546"> Enter opens the list of a tool, where you choose what is ticked.</text>
+<text x="222" y="259.5" fill="#9aa5a8" xml:space="preserve" textLength="562.8"> Enter opens the list of a tool, where you change what is selected.</text>
 <path d="M217.8 273L217.8 264M217.8 273L217.8 282" stroke="#4fd1c5"/>
 <path d="M217.8 291L217.8 282M217.8 291L217.8 300" stroke="#4fd1c5"/>
 <path d="M217.8 309L217.8 300M217.8 309L217.8 318" stroke="#4fd1c5"/>

@@ -8,7 +8,7 @@ use crate::out::words::name_tool;
 use crate::tui::app::{App, OverlayKind};
 use crate::tui::text;
 
-const WIDTH_OF_THE_KEYS: usize = 16;
+const WIDTH_OF_THE_KEYS: usize = 20;
 
 pub fn list_overlay_lines(app: &App, kind: OverlayKind, width: usize) -> Vec<Line<'static>> {
     match kind {
@@ -52,7 +52,7 @@ fn write_help(app: &App, width: usize) -> Vec<Line<'static>> {
             for (index, part) in wrapped.into_iter().enumerate() {
                 let key = if index == 0 { key.as_str() } else { "" };
                 lines.push(Line::from(vec![
-                    Span::styled(format!("   {key:<13}"), palette.accent),
+                    Span::styled(format!("   {key:<17}"), palette.accent),
                     Span::raw(part),
                 ]));
             }
