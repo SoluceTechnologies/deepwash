@@ -38,6 +38,10 @@ impl OpenCaches {
         self.places.extend(split_exactly(self.system, place));
     }
 
+    pub fn is_a_place(&self, folder: &Path) -> bool {
+        split_exactly(self.system, folder).is_some_and(|names| self.places.contains(&names))
+    }
+
     pub fn cover(&self, item: &ExactSpellings) -> bool {
         item.are_all(|names| {
             let mut places = self.places.iter();

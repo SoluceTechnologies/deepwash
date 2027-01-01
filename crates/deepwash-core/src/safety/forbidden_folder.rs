@@ -138,7 +138,9 @@ impl ForbiddenFolder {
         let folders_above = item.ancestors().skip(1).zip(&found.folders_above);
         let mut own_places = folders_above.filter(|(_, folder)| self.identities.contains(folder));
         let (place, _) = own_places.next()?;
-        own_places.next().is_none().then_some(place)
+        let is_only_place = own_places.next().is_none();
+        let open_caches = self.open_caches.as_ref()?;
+        (is_only_place && open_caches.is_a_place(place)).then_some(place)
     }
 
     pub fn count_names_below(&self, item: &ComparablePath) -> Option<usize> {

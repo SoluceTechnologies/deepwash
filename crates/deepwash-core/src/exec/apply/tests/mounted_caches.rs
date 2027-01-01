@@ -158,3 +158,37 @@ fn a_folder_that_is_a_profile_by_its_identity_is_refused() {
         unmount(&place);
     }
 }
+
+#[test]
+fn a_cache_goes_when_the_settings_have_a_disk_of_their_own_and_the_root_is_the_user_data() {
+    if !may_mount(
+        module_path!(),
+        "a_cache_goes_when_the_settings_have_a_disk_of_their_own_and_the_root_is_the_user_data",
+    ) {
+        return;
+    }
+    let mut workshop = Workshop::new();
+    workshop.reads_real_mounts = true;
+    let settings = workshop.home.create_folder(".config");
+    mount(&workshop.home.create_folder("disk"), &settings);
+    let entry = workshop
+        .home
+        .create_file(&format!("{CHROME}/Default/Cache/entry"));
+    let cookies = workshop
+        .home
+        .create_file(&format!("{CHROME}/Default/Cookies"));
+    let cache = entry.parent().unwrap();
+
+    workshop.add_folder("home as root", cache);
+    let applied = workshop.apply_everything();
+    let reason = applied.explain_skip("home as root");
+    assert!(reason.contains("filesystem is mounted"), "{reason}");
+    assert!(entry.exists());
+
+    workshop.plan.items.clear();
+    workshop.add_item(describe_folder(cache, &workshop.home.path(CHROME)));
+    let applied = workshop.apply_everything();
+    assert_eq!(applied.report.removed, 1);
+    assert!(!cache.exists() && cookies.exists());
+    unmount(&settings);
+}

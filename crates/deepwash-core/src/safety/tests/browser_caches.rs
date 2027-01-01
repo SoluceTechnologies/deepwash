@@ -152,43 +152,6 @@ fn a_link_that_leads_into_or_out_of_an_open_cache_is_refused() {
 }
 
 #[test]
-fn a_mount_between_the_item_and_the_user_data_folder_is_refused_whatever_the_root() {
-    let home = TemporaryHome::new();
-    let inside = home.create_folder(&format!("{CHROME}/Default/Cache/x/y/Network"));
-    let user_data = home.path(CHROME);
-    let check = |mounted: &str, root: &Path| {
-        let gate = home.build_gate(GateOptions {
-            mounted: vec![user_data.join(mounted)],
-            ..GateOptions::default()
-        });
-        gate.check(&describe_folder(&inside, root))
-    };
-    let roots = inside.ancestors().skip(1);
-    for root in roots.take_while(|root| root.starts_with(&user_data)) {
-        for mounted in [
-            "Default/Cache/x/y",
-            "Default/Cache/x",
-            "Default/Cache",
-            "Default",
-        ] {
-            let outcome = check(mounted, root);
-            let is_refused = matches!(outcome, Err(Refusal::MountInside { .. }));
-            assert!(is_refused, "{mounted} {}: {outcome:?}", root.display());
-        }
-        assert!(check("", root).is_ok(), "{}", root.display());
-    }
-    assert!(check("", &home.dirs.home).is_err());
-}
-
-#[test]
-fn a_user_data_folder_made_after_the_gate_opened_stays_closed() {
-    let home = TemporaryHome::new();
-    let gate = home.open_gate();
-    let cache = home.create_folder(&format!("{CHROME}/Default/Cache"));
-    assert!(is_protected(&gate, &home, &cache));
-}
-
-#[test]
 fn a_cache_written_through_a_home_that_is_a_link_is_refused_and_its_real_path_cleared() {
     let mut home = TemporaryHome::new();
     let cache = format!("{CHROME}/Default/Cache");

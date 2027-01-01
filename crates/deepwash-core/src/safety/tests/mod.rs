@@ -29,6 +29,7 @@ mod moved;
 pub(crate) mod open_caches;
 mod random_paths;
 mod random_trees;
+mod replaced_user_data;
 mod sandbox;
 mod system_paths;
 mod usable_paths;
