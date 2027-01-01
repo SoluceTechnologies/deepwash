@@ -86,7 +86,13 @@ impl Table<'_> {
         let name = first.map_or("", |item| &item.group);
         let name = self.painter.paint(Colour::Bold, &clean_text(name.as_ref()));
         let name = match first.and_then(read_rule_id) {
-            Some(rule) => format!("{name}  {}", clean_text(rule.as_ref())),
+            Some(rule) => {
+                let rule = clean_text(rule.as_ref());
+                let all: Vec<&Item> = items.iter().collect();
+                let sum = (all.len() > 1).then(|| describe_items(&all, self.painter));
+                let sum = sum.map_or(String::new(), |sum| format!(": {sum}"));
+                format!("{name} (rule {rule}){sum}")
+            }
             None => name,
         };
         let rows: String = items.iter().map(|item| self.describe_item(item)).collect();

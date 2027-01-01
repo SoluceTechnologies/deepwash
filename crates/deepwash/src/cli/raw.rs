@@ -15,6 +15,7 @@ const OPTIONS_WITH_A_VALUE: [&str; 10] = [
     "--cache-older-than",
 ];
 
+const VERBS_OF_RULES: [&str; 3] = ["list", "explain", "help"];
 const OLD_LETTERS_WITH_A_VALUE: [char; 2] = ['m', 'n'];
 
 pub fn list_options(arguments: &[OsString]) -> impl Iterator<Item = Cow<'_, str>> {
@@ -26,35 +27,24 @@ pub fn has_option(arguments: &[OsString], name: &str) -> bool {
     list_options(arguments).any(|text| is_option(&text, name))
 }
 
-pub fn find_command(arguments: &[OsString]) -> Option<String> {
-    let mut texts = list_options(arguments);
-    while let Some(text) = texts.next() {
-        if OPTIONS_WITH_A_VALUE.contains(&text.as_ref()) {
-            texts.next();
-        } else if !text.starts_with('-') {
-            return Some(text.into_owned());
-        }
-    }
-    None
-}
-
-pub fn has_argument_after(arguments: &[OsString], command: &str) -> bool {
+pub fn list_positional(arguments: &[OsString]) -> Vec<String> {
+    let mut found = Vec::new();
     let mut are_options_over = false;
-    let mut has_met_the_command = false;
     let mut texts = arguments.iter().map(|argument| argument.to_string_lossy());
     while let Some(text) = texts.next() {
         if are_options_over || !text.starts_with('-') {
-            if has_met_the_command {
-                return true;
-            }
-            has_met_the_command = text == command;
+            found.push(text.into_owned());
         } else if text == END_OF_OPTIONS {
             are_options_over = true;
         } else if OPTIONS_WITH_A_VALUE.contains(&text.as_ref()) || ends_with_an_old_letter(&text) {
             texts.next();
         }
     }
-    false
+    found
+}
+
+pub fn find_command(arguments: &[OsString]) -> Option<String> {
+    list_positional(arguments).into_iter().next()
 }
 
 fn ends_with_an_old_letter(text: &str) -> bool {
@@ -74,6 +64,25 @@ pub fn explain_misplaced_option(arguments: &[OsString]) -> Option<String> {
     let command = command.as_deref().unwrap_or("purge");
     Some(format!(
         "{option} goes after the command, such as 'deepwash {command} {option} ...'"
+    ))
+}
+
+pub fn explain_missing_verb(arguments: &[OsString]) -> Option<String> {
+    let positional = list_positional(arguments);
+    let [command, word, ..] = positional.as_slice() else {
+        return None;
+    };
+    if command != "rules" || VERBS_OF_RULES.contains(&word.as_str()) {
+        return None;
+    }
+    let is_plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
+    let id = if word.chars().all(is_plain) {
+        word
+    } else {
+        "ID"
+    };
+    Some(format!(
+        "'deepwash rules' only lists. To read about one rule, run 'deepwash rules explain {id}'"
     ))
 }
 

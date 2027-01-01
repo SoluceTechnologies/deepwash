@@ -42,7 +42,7 @@ fn no_arguments_without_terminal_prints_text_summary() {
         let ran = run(&home, &engine.host, arguments);
         assert_eq!(ran.code, 0, "{ran:?}");
         for expected in [
-            "Clean  caches of the system and of applications\n",
+            "Clean  caches of your applications and developer tools\n",
             "Docker  containers, images and caches\n",
             "Purge  build output of your projects\n",
             "Free space on the disk of your home folder: ",

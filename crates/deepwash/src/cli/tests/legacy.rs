@@ -49,6 +49,7 @@ fn an_old_form_of_clean_names_only_the_commands_that_it_may_mean() {
     for (arguments, expected) in [
         (&["clean", "--execute"][..], vec![caches, projects]),
         (&["c"], vec![caches, projects]),
+        (&["-m", "1G", "clean"], vec![caches, projects]),
         (&["clean", "-m", "1G"], vec![caches, projects]),
         (&["clean", "."], vec![projects]),
         (&["clean", "--", "."], vec![projects]),

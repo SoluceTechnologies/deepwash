@@ -18,7 +18,7 @@
  2.3 GB; Last change: 3 days ago; Rule: npm-cache; Family: Developer
  tools
  /home/zoe/.npm/_cacache
- Source: https://docs.npmjs.com/cli/v11/commands/npm-cache
-
+ Sources:
+ https://docs.npmjs.com/cli/v11/commands/npm-cache
 ──────────────────────────────────────────────────────────────────────
  Space select  Enter review  / filter  s sort  ? help  q quit

@@ -21,7 +21,7 @@ pub fn name_tool(tool: Tool) -> &'static str {
 
 pub fn describe_tool(tool: Tool) -> &'static str {
     match tool {
-        Tool::Clean => "caches of the system and of applications",
+        Tool::Clean => "caches of your applications and developer tools",
         Tool::Docker => "containers, images and caches",
         Tool::Purge => "build output of your projects",
         Tool::Installer => "old installers in your downloads",
@@ -53,8 +53,8 @@ pub fn name_family(family: Family) -> &'static str {
 
 pub fn say_source(source: &str) -> String {
     match source.strip_prefix(OBSERVED) {
-        Some(program) => format!("Source: observed with {program}"),
-        None => format!("Source: {source}"),
+        Some(program) => format!("observed with {program}"),
+        None => source.to_string(),
     }
 }
 

@@ -100,6 +100,17 @@ fn leave_out_what_is_above(mut blocks: Vec<Block>, pointed: Tool, area: Rect) ->
     blocks
 }
 
+pub fn count_tools_above(app: &App, area: Rect) -> usize {
+    Tool::OFFERED.len() - place_blocks(app, area).len()
+}
+
+pub fn count_tools_below(app: &App, area: Rect) -> usize {
+    let height = usize::from(area.height);
+    let blocks = place_blocks(app, area).into_iter();
+    let is_cut = |(first, block): &(usize, Block)| first + block.lines.len() > height;
+    blocks.filter(is_cut).count()
+}
+
 fn write_free_space(app: &App) -> Line<'static> {
     let free = match app.overview.free_space {
         FreeSpace::NotAskedYet => text::WORKING.into(),

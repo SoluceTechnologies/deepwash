@@ -11,7 +11,7 @@ pub use clean_arguments::{CleanArgs, RulesAction};
 pub use conflicts::find_conflict;
 pub use docker_arguments::DockerArgs;
 pub use legacy::legacy_hint;
-pub use raw::{explain_misplaced_option, find_command, has_option};
+pub use raw::{explain_misplaced_option, explain_missing_verb, find_command, has_option};
 
 #[cfg(test)]
 mod tests;

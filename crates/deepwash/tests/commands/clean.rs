@@ -16,8 +16,8 @@ fn clean_lists_and_removes_nothing_by_itself() {
         found.unwrap_or_else(|| panic!("{text} in {}", ran.results))
     };
     let family = place("\nDeveloper tools\n");
-    let larger = place("\n  Playwright browsers  playwright-browsers\n    [ ]");
-    let smaller = place("\n  pnpm cache  pnpm-cache\n    [x]");
+    let larger = place("\n  Playwright browsers (rule playwright-browsers)\n    [ ]");
+    let smaller = place("\n  pnpm cache (rule pnpm-cache)\n    [x]");
     assert!(family < larger && larger < smaller, "{}", ran.results);
     place(&home.identify_with("clean", &cache));
     place("not selected: these browsers run the tests of your projects");
@@ -167,4 +167,48 @@ fn keep_list_protects_a_cache_from_clean() {
         assert_eq!(ran.code, 3, "{}", ran.results);
         assert!(is_there(&cache.join("metadata").join("entry")));
     }
+}
+
+#[test]
+fn a_cache_outside_the_home_is_listed_and_not_removed() {
+    let home = MadeUpHome::new();
+    let moved = home.sandbox.join("disk").join("npm");
+    let cache = moved.join("_cacache");
+    create_file(&cache.join("entry"), 30, 10);
+    for arguments in [&["clean"][..], &["clean", "--apply", "--yes"]] {
+        let mut command = home.command();
+        let output = command.env("npm_config_cache", &moved).args(arguments);
+        let output = output.output().unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert_eq!(output.status.code(), Some(0), "{text}");
+        assert!(text.contains("[ ]"), "{text}");
+        assert!(text.contains("npm_config_cache leads outside your home folder"));
+        assert!(is_there(&cache.join("entry")));
+    }
+}
+
+#[test]
+fn a_rule_with_several_places_tells_their_count_and_their_sum() {
+    let home = MadeUpHome::new();
+    let usual = home.locate(&[".npm", "_cacache"]);
+    let usual = if cfg!(windows) {
+        home.locate_cache_folder()
+            .join("npm-cache")
+            .join("_cacache")
+    } else {
+        usual
+    };
+    let moved = home.locate(&[".own", "npm"]);
+    create_file(&usual.join("entry"), 30, 40_000);
+    create_file(&moved.join("_cacache").join("entry"), 30, 40_000);
+    let mut command = home.command();
+    let output = command
+        .env("npm_config_cache", &moved)
+        .arg("clean")
+        .output();
+    let text = String::from_utf8(output.unwrap().stdout).unwrap();
+    assert!(
+        text.contains("  npm cache (rule npm-cache): 2 items, "),
+        "{text}"
+    );
 }

@@ -103,6 +103,22 @@ fn a_strange_folder_variable_is_told_and_the_document_is_incomplete() {
     assert!(is_there(&papers.join("pnpm").join("only copy")));
 }
 
+#[test]
+fn a_moved_place_that_was_not_searched_makes_the_document_incomplete() {
+    let home = MadeUpHome::new();
+    let moved = home.locate(&[".pw"]);
+    fs::create_dir(&moved).unwrap();
+    let mut command = home.command();
+    let output = command
+        .env("PLAYWRIGHT_BROWSERS_PATH", &moved)
+        .args(["clean", "--json"])
+        .output();
+    let document: Value = serde_json::from_slice(&output.unwrap().stdout).unwrap();
+    assert_eq!(document["incomplete"], true, "{document}");
+    let notes = document["notes"].to_string();
+    assert!(notes.contains("PLAYWRIGHT_BROWSERS_PATH"), "{notes}");
+}
+
 #[cfg(target_os = "macos")]
 #[allow(
     clippy::disallowed_methods,

@@ -16,7 +16,8 @@ use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
 use super::rules::show_rules;
 use crate::cli::{
-    Cli, Command, explain_misplaced_option, find_command, find_conflict, has_option, legacy_hint,
+    Cli, Command, explain_misplaced_option, explain_missing_verb, find_command, find_conflict,
+    has_option, legacy_hint,
 };
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -65,7 +66,9 @@ pub fn start(arguments: &[OsString]) -> Exit {
     };
     let command = find_command(arguments).filter(|name| COMMANDS.contains(&name.as_str()));
     let command = command.as_deref();
-    let refusal = legacy_hint(arguments).or_else(|| explain_misplaced_option(arguments));
+    let refusal = legacy_hint(arguments)
+        .or_else(|| explain_misplaced_option(arguments))
+        .or_else(|| explain_missing_verb(arguments));
     if let Some(hint) = refusal {
         return fail(&mut console, command, true, &Failure::usage(hint));
     }

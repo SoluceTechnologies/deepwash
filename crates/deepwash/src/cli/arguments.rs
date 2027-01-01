@@ -24,7 +24,7 @@ pub struct Cli {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     #[command(
-        about = "List the caches of the system and of applications, or remove them with --apply"
+        about = "List the caches of your applications and developer tools, or remove them with --apply"
     )]
     Clean(CleanArgs),
     #[command(about = "List the build output of your projects, or remove it with --apply")]

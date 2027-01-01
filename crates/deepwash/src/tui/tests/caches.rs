@@ -5,9 +5,10 @@ use deepwash_core::rules::RuleBook;
 use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
-use super::plans::{build_folder, leave_unticked, protect};
+use super::plans::{build_folder, finish, leave_unticked, protect};
 use super::recorded::compare;
-use crate::tui::message::{Effect, Screen, Stage};
+use crate::run::RefusedChoice;
+use crate::tui::message::{Effect, Message, Screen, Stage};
 
 const SIZES: [(u16, u16); 4] = [(140, 40), (100, 30), (70, 24), (60, 16)];
 
@@ -69,7 +70,7 @@ pub fn list_caches() -> Vec<Item> {
         ),
         protect(
             build_cache("slack-cache", ".config/Slack/Cache", Size::Unknown, 0),
-            "slack is running. Close it, then scan again",
+            "slack is running. Close it, then try again",
         ),
     ]
 }
@@ -125,7 +126,30 @@ fn the_details_end_with_the_identifier_and_the_source_of_the_rule() {
     };
     let facts = place("Rule: npm-cache; Family: Developer tools");
     let identifier = place(" /home/zoe/.npm/_cacache");
-    assert!(facts < identifier && identifier < place("Source: https://docs.npmjs.com/"));
+    assert!(facts < identifier && identifier < place("Sources:"));
+}
+
+#[test]
+fn a_refused_cache_is_named_once_and_shortly() {
+    let mut person = Person::see(Tool::Clean, list_caches());
+    person.go_to("Slack");
+    person.type_key(' ');
+    let notice = person.read_notice();
+    let expected = "~/.config/Slack/Cache cannot be selected: slack is running";
+    assert!(notice.starts_with(expected), "{notice}");
+
+    let mut person = Person::open(Screen::Clean);
+    let mut scanned = finish(list_caches(), Vec::new());
+    scanned.findings.refused_choices = vec![RefusedChoice {
+        id: "/home/zoe/.config/Slack/Cache".into(),
+        reason: "slack is running. Close it, then try again".into(),
+    }];
+    let done = Message::ScanDone(Tool::Clean, Ok(scanned));
+    person.app.update(done);
+    person.resize(140, 40);
+    let screen = person.look();
+    let expected = "'~/.config/Slack/Cache' is not selected: slack is running";
+    assert!(screen.contains(expected), "{screen}");
 }
 
 #[test]
@@ -175,6 +199,15 @@ fn what_is_approved_belongs_to_clean() {
 }
 
 #[test]
+fn a_low_overview_says_what_it_leaves_out() {
+    let mut person = Person::open(Screen::Overview);
+    person.finish_every_scan_with_a_warning();
+    compare(&mut person, "overview_low_first", (60, 16));
+    person.press(KeyCode::End);
+    compare(&mut person, "overview_low_last", (60, 16));
+}
+
+#[test]
 fn the_pointed_tool_stays_in_sight_on_a_low_page() {
     for scans in [false, true] {
         let mut person = Person::open(Screen::Overview);
@@ -196,6 +229,15 @@ fn the_pointed_tool_stays_in_sight_on_a_low_page() {
                 .unwrap();
             assert!(place + 3 <= end, "{screen}");
             assert!(screen.contains("Free space on the disk"), "{screen}");
+            let is_shown = |tool: &&str| {
+                let mut lines = lines.iter().skip(3);
+                lines.any(|line| line.trim_start_matches(['›', ' ']).starts_with(*tool))
+            };
+            let tools = ["Clean", "Docker", "Purge"];
+            let above = tools.iter().take_while(|tool| !is_shown(tool)).count();
+            assert_eq!(screen.contains("more above"), above > 0, "{screen}");
+            let says = screen.contains(&format!(" {above} more above "));
+            assert!(above == 0 || says, "{screen}");
             person.press(KeyCode::Down);
         }
     }

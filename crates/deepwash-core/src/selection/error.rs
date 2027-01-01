@@ -30,3 +30,32 @@ pub enum SelectionError {
         blockers: Vec<String>,
     },
 }
+
+const REFUSED: &str = " cannot be selected";
+
+impl SelectionError {
+    pub fn explain(&self) -> String {
+        let text = self.to_string();
+        let after = self.find_label().and_then(|label| text.strip_prefix(label));
+        match after.and_then(|after| after.strip_prefix(REFUSED)) {
+            Some(after) => match after.strip_prefix(": ") {
+                Some(reason) => reason.to_string(),
+                None => format!("it{REFUSED}{after}"),
+            },
+            None => text,
+        }
+    }
+
+    fn find_label(&self) -> Option<&str> {
+        match self {
+            Self::UnknownId { .. } | Self::SharedId { .. } => None,
+            Self::Unavailable { label, .. }
+            | Self::HoldsUnticked { label, .. }
+            | Self::HoldsExcluded { label, .. }
+            | Self::HoldsAnotherMethod { label, .. }
+            | Self::Excluded { label }
+            | Self::InsideExcluded { label, .. }
+            | Self::Blocked { label, .. } => Some(label),
+        }
+    }
+}

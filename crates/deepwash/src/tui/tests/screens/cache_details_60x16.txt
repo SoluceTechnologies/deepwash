@@ -7,9 +7,9 @@
  1.1 GB; Last change: 60 days ago; Rule:
  playwright-browsers; Family: Developer tools
  /home/zoe/.cache/ms-playwright
- Source: https://playwright.dev/docs/browsers
- Source: observed with Playwright 1.66.0, Linux, 2027-01-01
-
+ Sources:
+ https://playwright.dev/docs/browsers
+ observed with Playwright 1.66.0, Linux, 2027-01-01
 
 
 ────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
- ≈ deepwash VERSION     │ Clean  caches of the system and of applications                                         5 items selected, ~3.4 GB
+ ≈ deepwash VERSION     │ Clean  caches of your applications and developer tools                                  5 items selected, ~3.4 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ npm cache
 › 2 Clean       ~3.4 GB │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
@@ -30,8 +30,8 @@
                         │─ ~/.npm/_cacache ─────────────────────────────────────────────────────────────────────────────────────────────────
                         │ 2.3 GB; Last change: 3 days ago; Rule: npm-cache; Family: Developer tools
                         │ /home/zoe/.npm/_cacache
-                        │ Source: https://docs.npmjs.com/cli/v11/commands/npm-cache
-                        │
+                        │ Sources:
+                        │ https://docs.npmjs.com/cli/v11/commands/npm-cache
                         │
                         │
                         │

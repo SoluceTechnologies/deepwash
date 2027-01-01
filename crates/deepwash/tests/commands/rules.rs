@@ -37,6 +37,8 @@ fn rules_list_names_every_rule_of_this_system() {
         expected
     };
     assert!(list.results.contains(&counts), "{}", list.results);
+    let legend = "[ ] not selected by default: slow to rebuild, or may be unique\n";
+    assert!(list.results.contains(legend), "{}", list.results);
     assert!(document["notes"][0].as_str().unwrap().contains(&counts));
 }
 
@@ -56,31 +58,74 @@ fn rules_look_at_no_folder_of_the_home() {
 }
 
 #[test]
-fn rules_explain_prints_source_paths_and_reason() {
+fn rules_explain_says_what_and_why_then_the_places_then_the_sources() {
     let home = MadeUpHome::new();
+    let find_places = |text: &str, expected: &[&str]| {
+        let places = expected.iter().map(|part| {
+            let place = text.find(part);
+            place.unwrap_or_else(|| panic!("{part}\n{text}"))
+        });
+        let places: Vec<usize> = places.collect();
+        assert!(places.is_sorted(), "{places:?}\n{text}");
+    };
+    let own = name_own_system();
     let ran = home.run(&["rules", "explain", "playwright-browsers"]);
     assert_eq!(ran.code, 0, "{}", ran.messages);
-    for expected in [
-        "playwright-browsers  Playwright browsers\n",
-        "Family: Developer tools\n",
-        "Not selected by default: these browsers run the tests of your projects",
-        "Looks on Linux at:\n  ~/.cache/ms-playwright\n",
-        "Looks on macOS at:\n  ~/Library/Caches/ms-playwright\n",
-        "and where PLAYWRIGHT_BROWSERS_PATH leads",
-        "Source: https://playwright.dev/docs/browsers\n",
-    ] {
-        assert!(
-            ran.results.contains(expected),
-            "{expected}\n{}",
-            ran.results
-        );
-    }
-    let ran = home.run(&["rules", "explain", "npm-cache"]);
-    assert!(ran.results.contains("\nSelected by default\n"));
-    assert!(
-        ran.results
-            .contains("while one of these programs runs: npm\n")
+    let first_places = format!("\nLooks on {own} at:\n");
+    find_places(
+        &ran.results,
+        &[
+            "playwright-browsers  Playwright browsers\n",
+            "Family: Developer tools\n",
+            "Not selected by default: these browsers run the tests of your projects",
+            &first_places,
+            "and where PLAYWRIGHT_BROWSERS_PATH leads",
+            "\nSources:\n  https://playwright.dev/docs/browsers\n  observed with Playwright",
+        ],
     );
+    let first = ran.results.find("Looks on ").unwrap();
+    assert!(ran.results[first..].starts_with(&first_places[1..]));
+    assert_eq!(ran.results.matches("Looks on ").count(), 3);
+    for path in [
+        "  ~/.cache/ms-playwright\n",
+        "  ~/Library/Caches/ms-playwright\n",
+    ] {
+        assert!(ran.results.contains(path), "{path}\n{}", ran.results);
+    }
+    let ran = home.run(&["rules", "explain", "chrome-cache"]);
+    find_places(
+        &ran.results,
+        &[
+            "\nSelected by default: the program makes it again by itself\n",
+            "while one of these programs runs: chrome, ",
+            &first_places,
+            "\nSources:\n",
+        ],
+    );
+    let grouped = "  in ~/.config/google-chrome/*: Cache, Code Cache, GPUCache";
+    assert!(ran.results.contains(grouped), "{}", ran.results);
+}
+
+fn name_own_system() -> &'static str {
+    match System::CURRENT {
+        System::Linux => "Linux",
+        System::MacOs => "macOS",
+        System::Windows => "Windows",
+    }
+}
+
+#[test]
+fn the_name_of_a_rule_alone_leads_to_its_explanation() {
+    let home = MadeUpHome::new();
+    for (word, form) in [
+        ("npm-cache", "'deepwash rules explain npm-cache'"),
+        ("x y\u{1b}[2J", "'deepwash rules explain ID'"),
+    ] {
+        let ran = home.run(&["rules", word]);
+        assert_eq!(ran.code, 2);
+        assert!(ran.messages.contains(form), "{}", ran.messages);
+    }
+    assert_eq!(home.run(&["rules", "help"]).code, 0);
 }
 
 #[test]

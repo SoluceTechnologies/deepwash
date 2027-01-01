@@ -2,7 +2,7 @@
  Overview  what each tool could free
 ────────────────────────────────────────────────────────────
  Free space on the disk of your home folder: 118 GB
-› Clean  caches of the system and of applications
+› Clean  caches of your applications and developer tools
    could be freed   ~4.5 GB  6 items
    selected         ~3.4 GB  5 items
   Docker: not running

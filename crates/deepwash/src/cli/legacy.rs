@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 
-use super::raw::{find_command, has_argument_after, has_option, is_option, list_options};
+use super::raw::{find_command, has_option, is_option, list_options, list_positional};
 
 struct OldOption {
     letter: char,
@@ -56,8 +56,8 @@ const OF_DOCKER: [OldOption; 5] = [FULL, IMAGES, VOLUMES, EXECUTE, MIN_SIZE];
 
 pub fn legacy_hint(arguments: &[OsString]) -> Option<String> {
     match find_command(arguments).as_deref() {
-        Some("c") => Some(explain_clean(arguments, "c")),
-        Some("clean") => is_old_form_of_clean(arguments).then(|| explain_clean(arguments, "clean")),
+        Some("c") => Some(explain_clean(arguments)),
+        Some("clean") => is_old_form_of_clean(arguments).then(|| explain_clean(arguments)),
         Some("docker") => {
             let mut given = OF_DOCKER.iter().filter(|old| old.is_in(arguments));
             given.next().map(OldOption::explain)
@@ -72,35 +72,46 @@ pub fn legacy_hint(arguments: &[OsString]) -> Option<String> {
 
 fn is_old_form_of_clean(arguments: &[OsString]) -> bool {
     let mut old_options = OF_CLEAN.iter();
-    has_argument_after(arguments, "clean")
+    has_a_path(arguments)
         || has_option(arguments, "--name")
         || old_options.any(|old| old.is_in(arguments))
 }
 
-fn explain_clean(arguments: &[OsString], command: &str) -> String {
+fn has_a_path(arguments: &[OsString]) -> bool {
+    list_positional(arguments).len() > 1
+}
+
+fn explain_clean(arguments: &[OsString]) -> String {
     let has_name = NAME.is_in(arguments) || has_option(arguments, "--name");
     let has_size = MIN_SIZE.is_in(arguments) || has_option(arguments, "--min-size");
-    let is_about_projects = has_name || has_argument_after(arguments, command);
+    let removes = EXECUTE.is_in(arguments) || has_option(arguments, "--apply");
+    let is_about_projects = has_name || has_a_path(arguments);
     let is_about_caches = SYSTEM.is_in(arguments);
+    let verb = if removes { "remove" } else { "list" };
     let mut options = String::new();
     if has_size {
         options.push_str(" --min-size SIZE");
     }
-    if EXECUTE.is_in(arguments) {
+    if removes {
         options.push_str(" --apply");
     }
     let mut sentences = vec![String::from(
-        "'deepwash clean' now cleans the caches of the system and of applications, not projects, and takes no path",
+        "'deepwash clean' now cleans the caches of your applications and developer tools, and takes no path",
     )];
-    if is_about_caches || !is_about_projects {
-        sentences.push(format!(
-            "For these caches, the new form is 'deepwash clean{options}'"
-        ));
-    }
     if is_about_projects || !is_about_caches {
         let name = if has_name { " --name NAME" } else { "" };
         sentences.push(format!(
-            "For the build output of projects, the new form is 'deepwash purge PATH{name}{options}'"
+            "To {verb} the build output of projects, as before: 'deepwash purge PATH{name}{options}'"
+        ));
+    }
+    if is_about_caches || !is_about_projects {
+        let novelty = if is_about_caches {
+            ""
+        } else {
+            ", which is something new"
+        };
+        sentences.push(format!(
+            "To {verb} caches{novelty}: 'deepwash clean{options}'"
         ));
     }
     sentences.join(". ")

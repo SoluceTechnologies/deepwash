@@ -38,8 +38,12 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
 }
 
 fn list_sources(item: &Item) -> impl Iterator<Item = String> {
-    let sources = find_rule(item).into_iter().flat_map(|rule| &rule.sources);
-    sources.map(|source| say_source(source))
+    let sources = find_rule(item).map(|rule| &rule.sources);
+    let title = sources.map(|_| text::SOURCES.to_string());
+    let sources = sources.into_iter().flatten();
+    title
+        .into_iter()
+        .chain(sources.map(|source| say_source(source)))
 }
 
 pub fn list_facts_and_age(app: &App, item: &Item, findings: &Findings) -> Vec<String> {
@@ -74,7 +78,7 @@ pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<L
     let refusal = if findings.selection.excludes(item) {
         Some((text::KEPT.into(), palette.accent))
     } else {
-        refusal.map(|refusal| (refusal.to_string(), palette.danger))
+        refusal.map(|refusal| (app.shorten_home(&refusal.to_string()), palette.danger))
     };
     let size = has_a_size(item).then(|| app.theme.symbols.write_size(item.size));
     let facts = size

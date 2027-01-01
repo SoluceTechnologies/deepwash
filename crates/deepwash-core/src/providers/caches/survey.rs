@@ -99,6 +99,10 @@ impl<'a> Survey<'a> {
         matches!(self.programs.get(), Some(None))
     }
 
+    pub fn is_inside_the_home(&self, path: &Path) -> bool {
+        is_at_or_below(path, &self.home)
+    }
+
     pub fn is_around_what_must_stay(&self, path: &Path) -> bool {
         let path = normalize_for_comparison(path);
         let mut own_folders = self.own_folders.iter();

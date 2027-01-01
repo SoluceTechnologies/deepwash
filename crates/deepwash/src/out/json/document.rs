@@ -13,6 +13,7 @@ use super::rules::RuleEntry;
 use crate::exit::{Exit, Failure};
 
 const SCHEMA_VERSION: u32 = 1;
+const WITHOUT_A_DRY_RUN: [&str; 3] = ["config", "history", "rules"];
 
 #[derive(Debug, Serialize)]
 pub struct Document {
@@ -105,7 +106,9 @@ impl Document {
         Self {
             cancelled: failure.exit == Exit::Cancelled,
             errors: vec![failure.into()],
-            dry_run: Some(dry_run),
+            dry_run: command
+                .is_none_or(|name| !WITHOUT_A_DRY_RUN.contains(&name))
+                .then_some(dry_run),
             ..Self::new(command)
         }
     }

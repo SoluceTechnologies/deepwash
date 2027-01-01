@@ -51,10 +51,13 @@ fn old_forms_are_rejected() {
     assert!(is_there(&target.join("debug").join("app")));
 }
 
-const CACHES: &str = "'deepwash clean'";
-const PROJECTS: &str = "'deepwash purge PATH'";
-const CACHES_APPLY: &str = "'deepwash clean --apply'";
-const PROJECTS_APPLY: &str = "'deepwash purge PATH --apply'";
+const CACHES: &str = "To list caches, which is something new: 'deepwash clean'";
+const SYSTEM: &str = "To list caches: 'deepwash clean'";
+const PROJECTS: &str = "To list the build output of projects, as before: 'deepwash purge PATH'";
+const CACHES_APPLY: &str = "To remove caches, which is something new: 'deepwash clean --apply'";
+const SYSTEM_APPLY: &str = "To remove caches: 'deepwash clean --apply'";
+const PROJECTS_APPLY: &str =
+    "To remove the build output of projects, as before: 'deepwash purge PATH --apply'";
 
 #[test]
 fn every_form_of_clean_from_1_x_is_refused_and_removes_nothing() {
@@ -67,28 +70,28 @@ fn every_form_of_clean_from_1_x_is_refused_and_removes_nothing() {
         (&["clean", "docker"], &[PROJECTS]),
         (&["clean", "--", "/tmp/x"], &[PROJECTS]),
         (&["clean", "--", "-e"], &[PROJECTS]),
-        (&["clean", ".", "--apply"], &[PROJECTS]),
-        (&["--apply", "--yes", "clean", "."], &[PROJECTS]),
-        (&["clean", "--apply", "--yes", "--", "."], &[PROJECTS]),
+        (&["clean", ".", "--apply"], &[PROJECTS_APPLY]),
+        (&["--apply", "--yes", "clean", "."], &[PROJECTS_APPLY]),
+        (&["clean", "--apply", "--yes", "--", "."], &[PROJECTS_APPLY]),
         (
             &["clean", "--min-size", "1", ".", "--apply"],
             &["PATH --min-size SIZE"],
         ),
-        (&["c"], &[CACHES, PROJECTS]),
-        (&["c", "--apply"], &[CACHES, PROJECTS]),
+        (&["c"], &[PROJECTS, CACHES]),
+        (&["c", "--apply"], &[PROJECTS_APPLY, CACHES_APPLY]),
         (&["c", "."], &[PROJECTS]),
-        (&["c", "-e"], &[CACHES_APPLY, PROJECTS_APPLY]),
-        (&["clean", "-e"], &[CACHES_APPLY, PROJECTS_APPLY]),
-        (&["clean", "--execute"], &[CACHES_APPLY, PROJECTS_APPLY]),
+        (&["c", "-e"], &[PROJECTS_APPLY, CACHES_APPLY]),
+        (&["clean", "-e"], &[PROJECTS_APPLY, CACHES_APPLY]),
+        (&["clean", "--execute"], &[PROJECTS_APPLY, CACHES_APPLY]),
         (
             &["clean", "--execute=true"],
-            &[CACHES_APPLY, PROJECTS_APPLY],
+            &[PROJECTS_APPLY, CACHES_APPLY],
         ),
         (
             &["clean", "--apply", "-ye"],
-            &[CACHES_APPLY, PROJECTS_APPLY],
+            &[PROJECTS_APPLY, CACHES_APPLY],
         ),
-        (&["-e", "clean"], &[CACHES_APPLY, PROJECTS_APPLY]),
+        (&["-e", "clean"], &[PROJECTS_APPLY, CACHES_APPLY]),
         (&["clean", ".", "-e"], &[PROJECTS_APPLY]),
         (
             &["clean", "-n", "x"],
@@ -99,26 +102,27 @@ fn every_form_of_clean_from_1_x_is_refused_and_removes_nothing() {
             &["clean", "--name", "x"],
             &["'deepwash purge PATH --name NAME'"],
         ),
-        (&["clean", "--name=x", "--apply"], &["PATH --name NAME"]),
+        (
+            &["clean", "--name=x", "--apply"],
+            &["PATH --name NAME --apply'"],
+        ),
         (
             &["clean", "-m", "1G"],
-            &["'deepwash clean --min-size SIZE'", "PATH --min-size SIZE"],
+            &["PATH --min-size SIZE", "'deepwash clean --min-size SIZE'"],
         ),
         (&["clean", "-m1G", "--apply"], &["clean --min-size SIZE"]),
-        (&["clean", "-s"], &[CACHES]),
-        (&["clean", "--system"], &[CACHES]),
-        (&["clean", "-se"], &[CACHES_APPLY]),
-        (&["clean", "-s", "--execute"], &[CACHES_APPLY]),
+        (&["clean", "-s"], &[SYSTEM]),
+        (&["clean", "--system"], &[SYSTEM]),
+        (&["clean", "-se"], &[SYSTEM_APPLY]),
+        (&["clean", "-s", "--execute"], &[SYSTEM_APPLY]),
     ] {
         let ran = home.run(arguments);
         assert_eq!(ran.code, 2, "{arguments:?}");
-        for form in new_forms {
-            assert!(
-                ran.messages.contains(form),
-                "{arguments:?} {}",
-                ran.messages
-            );
-        }
+        let places = new_forms.iter().map(|form| {
+            let place = ran.messages.find(form);
+            place.unwrap_or_else(|| panic!("{arguments:?} {form} {}", ran.messages))
+        });
+        assert!(places.is_sorted(), "{arguments:?} {}", ran.messages);
         assert!(ran.messages.contains("Nothing was removed"));
         assert!(ran.results.is_empty(), "{arguments:?}");
     }

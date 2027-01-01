@@ -156,8 +156,8 @@ deepwash clean --min-size 100M
 `clean` lists the folders that programs fill with copies of what they can download or make again, one line for each folder, by application. It looks only at places that it knows, and never searches for folders that look like a cache.
 
 - **Selected**: a cache that its program makes again by itself, in the same version, such as the one of a browser or of npm.
-- **Only listed**: what needs a large download, such as the browsers of a test tool, or what may hold something of yours. The list says why. So is a cache in a folder outside your home, where one of your variables, such as `XDG_CACHE_HOME`, leads.
-- **Not available**: the cache of a program that runs. Close the program, then scan again. When the running programs cannot be listed, nothing is selected.
+- **Only listed**: what needs a large download, such as the browsers of a test tool, or what may hold something of yours. The list says why. So is a cache in a folder outside your home, where one of your variables, such as `XDG_CACHE_HOME` or `npm_config_cache`, leads.
+- **Not available**: the cache of a program that runs. Close the program, then try again. When the running programs cannot be listed, nothing is selected.
 - **Never touched**: cookies, passwords, sessions, history, bookmarks, extensions and settings, also when they stand beside a cache. Your documents and downloads. A link in the place of a cache, and what it leads to.
 
 Good to know:
@@ -266,7 +266,7 @@ deepwash docker --all --apply   # asks for the name of the engine
 | Command | What it does |
 |---|---|
 | `deepwash` | Overview of what each tool could free |
-| `deepwash clean` | Caches of the system and of applications |
+| `deepwash clean` | Caches of your applications and developer tools |
 | `deepwash purge [PATH]` | Build output of projects |
 | `deepwash docker` | Containers, images, networks, volumes and build cache |
 | `deepwash rules`, `deepwash rules explain ID` | The caches that `clean` knows, and why |

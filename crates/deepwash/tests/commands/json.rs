@@ -105,8 +105,11 @@ fn an_error_is_a_document_too() {
     ] {
         let (found_code, document) = home.run_json(arguments);
         assert_eq!(found_code, code, "{arguments:?} {document}");
-        assert_is_envelope(&document);
         assert_eq!(document["command"].as_str(), command, "{arguments:?}");
+        if command == Some("rules") {
+            continue;
+        }
+        assert_is_envelope(&document);
         let message = document["errors"][0]["message"].as_str().unwrap();
         assert!(!message.is_empty() && !message.contains('\u{1b}'));
     }
@@ -144,7 +147,25 @@ fn only_a_document_about_items_speaks_of_a_dry_run_and_of_what_is_missing() {
             assert!(document.get(key).is_none(), "{key} in {document}");
         }
     }
+    home.write_config("keep = [");
+    for (arguments, expected) in [
+        (&["config"][..], 3),
+        (&["config", "--apply"], 2),
+        (&["history", "--yes"], 2),
+        (&["history", "--unknown"], 2),
+        (&["rules", "--apply"], 2),
+        (&["rules", "explain", "x"], 2),
+    ] {
+        let (code, document) = home.run_json(arguments);
+        assert_eq!(code, expected, "{arguments:?}");
+        assert!(
+            document.get("dry_run").is_none(),
+            "{arguments:?} {document}"
+        );
+        assert!(!document["errors"].as_array().unwrap().is_empty());
+    }
     let (_, refused) = home.run_json(&["purge", "missing"]);
+    assert_eq!(refused["dry_run"], true);
     assert!(refused.get("incomplete").is_none(), "{refused}");
 }
 

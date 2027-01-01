@@ -11,7 +11,7 @@ struct Search<'a> {
     survey: &'a Survey<'a>,
     rule: &'a Rule,
     root: &'a Path,
-    moved_outside_by: Option<&'static str>,
+    moved_outside_by: Option<String>,
     has_no_link_before_it: bool,
     places: &'a mut Places,
 }
@@ -52,7 +52,7 @@ impl Survey<'_> {
                         survey: self,
                         rule,
                         root: &root,
-                        moved_outside_by: spot.moved_outside_by,
+                        moved_outside_by: self.find_variable_that_leads_outside(&spot, &root),
                         has_no_link_before_it: spot.is_usual && root == spot.folder,
                         places: &mut *places,
                     };
@@ -63,6 +63,14 @@ impl Survey<'_> {
             }
             seen.push((root, steps));
         }
+    }
+
+    fn find_variable_that_leads_outside(&self, spot: &Spot, root: &Path) -> Option<String> {
+        if let Some(variable) = spot.moved_outside_by {
+            return Some(variable.to_string());
+        }
+        let moved_to = spot.moved_to.as_ref()?;
+        (!self.is_inside_the_home(root)).then(|| moved_to.variable.clone())
     }
 
     fn check_proof(
@@ -154,7 +162,7 @@ impl Search<'_> {
             Ok(path) if path.starts_with(self.root) => self.places.located.push(Located {
                 stays: self.is_kept(&path).then_some(Stays::ForItsOwnRule),
                 is_named_by_its_own_path: self.has_no_link_before_it,
-                moved_outside_by: self.moved_outside_by,
+                moved_outside_by: self.moved_outside_by.clone(),
                 path,
                 root: self.root.to_path_buf(),
                 meta: found.clone(),

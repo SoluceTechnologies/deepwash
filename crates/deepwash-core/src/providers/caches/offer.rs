@@ -23,7 +23,7 @@ pub struct Reached<'rules> {
     pub path: PathBuf,
     pub root: PathBuf,
     pub identity: FileIdentity,
-    pub moved_outside_by: Option<&'static str>,
+    pub moved_outside_by: Option<String>,
     pub stays: Option<Stays>,
     pub is_named_by_its_own_path: bool,
     pub objection: Option<Objection>,
@@ -118,7 +118,7 @@ impl Survey<'_> {
     fn decide<'rules>(&self, reached: Vec<Reached<'rules>>) -> Option<Offer<'rules>> {
         let mut doubts = Vec::new();
         for place in &reached {
-            let moved_outside = place.moved_outside_by.map(Doubt::MovedOutside);
+            let moved_outside = place.moved_outside_by.clone().map(Doubt::MovedOutside);
             for doubt in find_caution(place.rule).into_iter().chain(moved_outside) {
                 if !doubts.contains(&doubt) {
                     doubts.push(doubt);

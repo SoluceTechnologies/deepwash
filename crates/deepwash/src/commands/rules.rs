@@ -45,7 +45,10 @@ pub fn show_rules(action: Option<&RulesAction>, console: &mut Console) -> Result
         Some(RulesAction::Explain { id }) => {
             let rule = book.find(id).ok_or_else(|| explain_unknown(book, id))?;
             if !console.writes_json {
-                return Ok(console.deliver(&explain_rule(rule, console.painter), Exit::Success));
+                return Ok(console.deliver(
+                    &explain_rule(rule, System::CURRENT, console.painter),
+                    Exit::Success,
+                ));
             }
             let mut document = Document::new(Some("rules"));
             document.rules = Some(vec![rule.into()]);

@@ -124,7 +124,10 @@ impl App {
                 self.tell(text::say_unticked_along(changed.len() - 1));
             }
             Ok(_) => {}
-            Err(refusal) => self.warn(refusal.to_string()),
+            Err(refusal) => {
+                let refusal = self.shorten_home(&refusal.to_string());
+                self.warn(refusal);
+            }
         }
     }
 

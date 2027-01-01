@@ -6,9 +6,9 @@ use crate::sanitize::escape_text;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Objection {
-    #[error("{0} is running. Close it, then scan again")]
+    #[error("{0} is running. Close it, then try again")]
     Running(String),
-    #[error("{0} runs in this folder. Close it, then scan again")]
+    #[error("{0} runs in this folder. Close it, then try again")]
     RunsInside(String),
     #[error("the running programs could not be listed, so its program may be running. Scan again")]
     ProgramsUnknown,

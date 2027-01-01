@@ -45,11 +45,13 @@ fn the_cache_of_a_program_that_runs_stays_even_when_it_is_named() {
     let (_, document) = home.run_json(&["clean"]);
     let skipped = find_entry(&document["skipped"], "slack-cache");
     let reason = skipped["reason"].as_str().unwrap();
-    assert!(reason.contains("slack is running. Close it"), "{reason}");
+    assert!(reason.contains("slack is running. Close it, then try again"));
     assert_eq!(skipped["family"], "comms");
     let id = skipped["id"].as_str().unwrap();
     let ran = home.run(&["clean", "--apply", "--yes", "--select", id]);
     assert_eq!(ran.code, 0, "{}", ran.messages);
-    assert!(ran.messages.contains("is not selected"), "{}", ran.messages);
+    let warning = format!("warning: '{id}' is not selected: slack is running. Close it");
+    assert!(ran.messages.contains(&warning), "{}", ran.messages);
+    assert_eq!(ran.messages.matches(id).count(), 1, "{}", ran.messages);
     assert!(is_there(&cache.join("entry")) && !is_there(&other));
 }
