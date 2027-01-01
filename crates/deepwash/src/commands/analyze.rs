@@ -1,4 +1,3 @@
-use std::cmp::Reverse;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -50,7 +49,6 @@ pub fn analyze(
     let explored = tell_when_slow(console, AWAITED, || walker.explore(exploration, cancel));
     console.detail(&format!("{} entries read", explored.entries));
     let reader = Reader {
-        walker: &walker,
         tree: &tree,
         cancel,
     };
@@ -89,20 +87,16 @@ pub fn start_exploration(
 }
 
 struct Reader<'analysis> {
-    walker: &'analysis Walker,
     tree: &'analysis Tree,
     cancel: &'analysis CancelToken,
 }
 
 impl Reader<'_> {
     fn open(&self, folder: FolderId, levels: u8) -> AnalysedFolder {
-        let listed = self.walker.list_entries(&self.tree.find_path(folder));
-        let mut opened = listed.join(self.tree, folder);
+        let mut opened = self.tree.list_entries_now(folder).join(self.tree);
         opened.entries.sort_by(|one, other| {
-            let rank = |entry: &FolderEntry| Reverse(entry.size.known_bytes());
-            rank(one)
-                .cmp(&rank(other))
-                .then_with(|| one.name.cmp(&other.name))
+            let by_size = one.compare_sizes(other);
+            by_size.then_with(|| one.name.cmp(&other.name))
         });
         let open_entry = |entry: FolderEntry| AnalysedEntry {
             inside: entry

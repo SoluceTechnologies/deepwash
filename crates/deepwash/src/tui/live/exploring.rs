@@ -7,15 +7,15 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use deepwash_core::exec::reveal;
-use deepwash_core::model::{CancelToken, Size};
-use deepwash_core::platform::metadata;
-use deepwash_core::scan::{BigFile, EntryKind, FolderEntry, Tree, Walker};
+use deepwash_core::model::CancelToken;
+use deepwash_core::providers::analyze::Marked;
+use deepwash_core::scan::{BigFile, FolderEntry, Tree};
 
 use super::news::{News, start_task};
 use crate::commands::start_exploration;
 use crate::exit::Failure;
 use crate::session::Session;
-use crate::tui::explorer::{ExplorerNews, Listing, Walked};
+use crate::tui::explorer::{ExplorerNews, Listing, Walked, describe_mark, is_unchanged};
 use crate::tui::message::Message;
 
 const WALK_THREAD: &str = "deepwash-explore";
@@ -25,18 +25,19 @@ const SHORTEST_PAUSE: Duration = Duration::from_millis(150);
 const PAUSE_FOR_EACH_WORK: u32 = 10;
 
 #[derive(Clone)]
-struct Walk {
+struct Shown {
     tree: Arc<Tree>,
-    walker: Arc<Walker>,
     has_ended: Arc<AtomicBool>,
+    is_whole: bool,
 }
 
 #[derive(Clone)]
 pub struct Exploring {
     folder: Option<PathBuf>,
     sender: Sender<News>,
-    shown: Arc<Mutex<Option<Walk>>>,
+    shown: Arc<Mutex<Option<Shown>>>,
     latest_request: Arc<AtomicU64>,
+    walking: CancelToken,
 }
 
 impl Exploring {
@@ -46,16 +47,25 @@ impl Exploring {
             sender,
             shown: Arc::default(),
             latest_request: Arc::default(),
+            walking: CancelToken::new(),
         }
     }
 
-    pub fn walk(&self) -> io::Result<()> {
+    pub fn walk(&mut self, walk: u64, marked: Vec<Marked>) -> io::Result<()> {
+        self.cancel();
+        self.walking = CancelToken::new();
         let own = self.clone();
-        let walk = move || {
-            let walked = own.read_every_folder();
-            own.send(ExplorerNews::Ended(walked));
+        let read = move || {
+            let outcome = own.read_every_folder(walk, &marked);
+            if !own.walking.is_cancelled() {
+                own.send(ExplorerNews::Ended { walk, outcome });
+            }
         };
-        start_task(WALK_THREAD, self.sender.clone(), walk).map(|_| ())
+        start_task(WALK_THREAD, self.sender.clone(), read).map(|_| ())
+    }
+
+    pub fn cancel(&self) {
+        self.walking.cancel();
     }
 
     pub fn open(&self, request: u64, folder: PathBuf) -> io::Result<()> {
@@ -74,52 +84,70 @@ impl Exploring {
         start_task(MANAGER_THREAD, self.sender.clone(), show).map(|_| ())
     }
 
-    fn read_every_folder(&self) -> Result<Walked, Failure> {
+    fn read_every_folder(&self, walk: u64, marked: &[Marked]) -> Result<Walked, Failure> {
         let session = Session::open()?;
         let (walker, exploration) = start_exploration(self.folder.as_deref(), &session)?;
-        let walk = Walk {
+        let latest = Shown {
             tree: exploration.share_tree(),
-            walker,
             has_ended: Arc::default(),
+            is_whole: false,
         };
-        let root = walk.tree.find_path(walk.tree.root());
-        let is_first = self.lock_shown().is_none();
-        if is_first {
-            *self.lock_shown() = Some(walk.clone());
-            self.send(ExplorerNews::Started(root.clone()));
+        let tree = Arc::clone(&latest.tree);
+        let root = tree.find_path(tree.root());
+        if self.show_unless_a_whole_one_is_shown(&latest) {
+            let root = root.clone();
+            self.send(ExplorerNews::Started { walk, root });
         }
-        let explored = walk.walker.explore(exploration, &CancelToken::new());
-        walk.has_ended.store(true, Ordering::Release);
-        let facts = walk.tree.read(walk.tree.root());
+        let explored = walker.explore(exploration, &self.walking);
+        latest.has_ended.store(true, Ordering::Release);
+        let facts = tree.read(tree.root());
         let list = |files: &[BigFile]| {
-            let entries = files.iter().filter_map(|file| look_at(&root, file));
+            let entries = files.iter();
+            let entries = entries.map(|file| FolderEntry::describe_big_file(file, &root));
             Listing::build(root.clone(), facts.size, facts.files, entries.collect())
         };
         let walked = Walked {
             largest: list(&explored.largest),
             oldest: list(&explored.oldest),
-            is_complete: explored.is_complete,
+            marked: keep_unchanged(&tree, marked),
         };
-        let earlier = self.lock_shown().replace(walk);
+        let mut shown = self.lock_shown();
+        let whole = Shown {
+            is_whole: true,
+            ..latest
+        };
+        let earlier = (!self.walking.is_cancelled()).then(|| shown.replace(whole));
+        drop(shown);
         drop(earlier);
         Ok(walked)
     }
 
+    fn show_unless_a_whole_one_is_shown(&self, latest: &Shown) -> bool {
+        let mut shown = self.lock_shown();
+        if self.walking.is_cancelled() || shown.as_ref().is_some_and(|shown| shown.is_whole) {
+            return false;
+        }
+        *shown = Some(latest.clone());
+        true
+    }
+
     fn follow_folder(&self, request: u64, folder: &Path) {
-        let Some(walk) = self.lock_shown().clone() else {
+        let Some(Shown {
+            tree, has_ended, ..
+        }) = self.lock_shown().clone()
+        else {
             return;
         };
-        let found = walk.tree.find_nearest(folder);
-        let listed = walk.walker.list_entries(&walk.tree.find_path(found));
+        let listed = tree.list_entries_now(tree.find_nearest(folder));
         loop {
             let started = Instant::now();
-            let has_ended = walk.has_ended.load(Ordering::Acquire);
-            let listing = Listing::from(listed.join(&walk.tree, found));
+            let is_the_last = has_ended.load(Ordering::Acquire);
+            let listing = Listing::from(listed.join(&tree));
             if !self.is_latest(request) {
                 return;
             }
             self.send(ExplorerNews::Opened { request, listing });
-            if has_ended {
+            if is_the_last {
                 return;
             }
             let pause = started.elapsed() * PAUSE_FOR_EACH_WORK;
@@ -131,7 +159,7 @@ impl Exploring {
         self.latest_request.load(Ordering::Acquire) == request
     }
 
-    fn lock_shown(&self) -> MutexGuard<'_, Option<Walk>> {
+    fn lock_shown(&self) -> MutexGuard<'_, Option<Shown>> {
         self.shown.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -140,16 +168,18 @@ impl Exploring {
     }
 }
 
-fn look_at(root: &Path, file: &BigFile) -> Option<FolderEntry> {
-    let shown = metadata(&file.path).ok()?;
-    Some(FolderEntry {
-        name: file.path.strip_prefix(root).ok()?.as_os_str().into(),
-        id: None,
-        kind: EntryKind::File,
-        size: Size::Exact(file.size),
-        files: 0,
-        newest: Some(file.modified),
-        holds_shared_files: shown.links.is_some_and(|names| names > 1),
-        shown: Some(shown),
-    })
+fn keep_unchanged(tree: &Tree, marked: &[Marked]) -> Vec<Marked> {
+    let look_again = |mark: &&Marked| {
+        let entry = tree.look_again(&mark.path);
+        let latest = entry.and_then(|entry| describe_mark(&mark.path, &entry));
+        latest.is_some_and(|latest| is_unchanged(mark, &latest))
+    };
+    marked.iter().filter(look_again).cloned().collect()
 }
+
+#[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "tests change files inside their own temporary folder"
+)]
+mod tests;

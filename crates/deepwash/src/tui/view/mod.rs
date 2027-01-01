@@ -39,7 +39,8 @@ pub use menu::lay_out_menu;
 use notice::wrap_notice;
 use page::Page;
 pub use pointing::{
-    find_entry_at, find_row_at, find_run_at, find_screen_at, find_tool_at, is_cursor_in_sight,
+    find_entry_at, find_row_at, find_rows_in_sight, find_run_at, find_screen_at, find_tool_at,
+    is_cursor_in_sight,
 };
 
 use super::app::App;

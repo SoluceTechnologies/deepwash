@@ -75,13 +75,14 @@ pub use self::windows::{
 #[cfg(unix)]
 pub(crate) use self::unix::{
     ANY_ENTRY, FOLDER, can_hold_my_cache, decode_raw_path, describe_open_file, encode_raw_path,
-    make_path_literal, read_account_home, restrict_file_to_owner, restrict_folder_to_owner,
+    has_administrator_rights, make_path_literal, read_account_home, restrict_file_to_owner,
+    restrict_folder_to_owner,
 };
 #[cfg(windows)]
 pub(crate) use self::windows::{
-    Job, can_hold_my_cache, decode_raw_path, describe_open_file, encode_raw_path, list_open_folder,
-    make_path_literal, open_inside, read_account_home, reopen, restrict_file_to_owner,
-    restrict_folder_to_owner,
+    Job, can_hold_my_cache, decode_raw_path, describe_open_file, encode_raw_path,
+    find_windows_folder, has_administrator_rights, list_open_folder, make_path_literal,
+    open_inside, read_account_home, reopen, restrict_file_to_owner, restrict_folder_to_owner,
 };
 
 #[cfg(test)]

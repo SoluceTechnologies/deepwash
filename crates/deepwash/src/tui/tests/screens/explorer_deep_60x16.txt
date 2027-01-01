@@ -13,4 +13,4 @@
 
 
 ────────────────────────────────────────────────────────────
- Enter open  Esc back  Space select  ? help  q quit
+ Enter open  Space select  m more  Esc back  ? help  q quit

@@ -133,7 +133,7 @@ fn describe_big_file(file: &BigFile) -> FileNode {
         place: describe_place(&file.path),
         kind: "file",
         size: Size::Exact(file.size).into(),
-        newest: Some(count_seconds(file.modified)),
+        newest: Some(count_seconds(file.shown.modified)),
     }
 }
 

@@ -1,0 +1,16 @@
+ ≈  1  2  3 [4 Analyze] 5  6
+ Analyze › ~/Videos                 1 item selected, 212 GB
+────────────────────────────────────────────────────────────
+ 212 GB in 212,000 files
+ '~/Videos' is selected, with everything inside it.
+›[+] ████████  71 %    150 GB  2019/
+ [+] ███░░░░░  29 %     62 GB  2024/
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────
+ Enter open  Space select  m more  Esc back  ? help  q quit

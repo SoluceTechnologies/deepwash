@@ -3,6 +3,7 @@ use std::ffi::OsString;
 use deepwash_core::scan::FolderEntry;
 
 use super::Listing;
+use crate::tui::rows_in_sight::{find_first_row, move_cursor};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Order {
@@ -47,12 +48,21 @@ impl Page {
     }
 
     pub fn refresh(&mut self, listing: Listing) {
+        let earlier_row = self.cursor;
         let entry = self.find_entry_at_cursor();
         let pointed = entry.filter(|_| self.has_moved);
         let pointed = pointed.map(|entry| entry.name.clone());
+        let was_pinned = pointed.is_some();
         self.listing = listing;
         self.arrange();
         self.point_at_name(pointed);
+        if was_pinned && !self.has_moved {
+            self.point_at(earlier_row.min(self.rows.len().saturating_sub(1)));
+        }
+    }
+
+    pub fn pin_cursor(&mut self) {
+        self.has_moved = true;
     }
 
     pub fn point_at_name(&mut self, name: Option<OsString>) {
@@ -61,7 +71,11 @@ impl Page {
     }
 
     pub fn find_entry_at_cursor(&self) -> Option<&FolderEntry> {
-        self.listing.entries.get(*self.rows.get(self.cursor)?)
+        self.find_entry_at(self.cursor)
+    }
+
+    pub fn find_entry_at(&self, row: usize) -> Option<&FolderEntry> {
+        self.listing.entries.get(*self.rows.get(row)?)
     }
 
     pub fn sort_next(&mut self) {
@@ -79,8 +93,7 @@ impl Page {
     }
 
     pub fn move_by(&mut self, distance: isize) {
-        let last = self.rows.len().saturating_sub(1);
-        self.cursor = self.cursor.saturating_add_signed(distance).min(last);
+        self.cursor = move_cursor(self.cursor, distance, self.rows.len());
         self.has_moved = true;
     }
 
@@ -94,11 +107,7 @@ impl Page {
     }
 
     pub fn keep_cursor_in_sight(&mut self, height: usize) {
-        let highest_first_row = self.rows.len().saturating_sub(height);
-        if self.cursor >= self.first_row.saturating_add(height) {
-            self.first_row = (self.cursor + 1).saturating_sub(height);
-        }
-        self.first_row = self.first_row.min(self.cursor).min(highest_first_row);
+        self.first_row = find_first_row(self.first_row, self.cursor, self.rows.len(), height);
     }
 
     fn read_filter(&self) -> String {

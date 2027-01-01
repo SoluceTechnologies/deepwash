@@ -19,8 +19,12 @@ fn the_size_is_at_least_until_the_walk_ends() {
     assert_eq!(tree.read(root).state, FolderState::Walking);
     assert_eq!(tree.read(root).size, Size::AtLeast(0));
 
-    let folder = tree.add_subfolder(root, OsStr::new("folder"), 0).unwrap();
-    let deep = tree.add_subfolder(folder, OsStr::new("deep"), 0).unwrap();
+    let folder = tree
+        .add_subfolder(root, OsStr::new("folder"), 0, None)
+        .unwrap();
+    let deep = tree
+        .add_subfolder(folder, OsStr::new("deep"), 0, None)
+        .unwrap();
     tree.add_upwards(deep, &SOME_BYTES);
     tree.finish_own_entries(root);
     tree.finish_own_entries(folder);
@@ -40,8 +44,12 @@ fn the_size_is_at_least_until_the_walk_ends() {
 fn what_is_missing_in_a_folder_is_told_above_and_not_beside() {
     let tree = Tree::new("/work".into());
     let root = tree.root();
-    let whole = tree.add_subfolder(root, OsStr::new("whole"), 0).unwrap();
-    let partial = tree.add_subfolder(root, OsStr::new("partial"), 0).unwrap();
+    let whole = tree
+        .add_subfolder(root, OsStr::new("whole"), 0, None)
+        .unwrap();
+    let partial = tree
+        .add_subfolder(root, OsStr::new("partial"), 0, None)
+        .unwrap();
     tree.note(partial, Note::SomethingIsMissing);
     for folder in [partial, whole, root] {
         tree.finish_own_entries(folder);
@@ -55,9 +63,15 @@ fn what_is_missing_in_a_folder_is_told_above_and_not_beside() {
 fn paths_and_parents_lead_back_to_the_explored_folder() {
     let tree = Tree::new("/work".into());
     let root = tree.root();
-    let folder = tree.add_subfolder(root, OsStr::new("folder"), 0).unwrap();
-    let deep = tree.add_subfolder(folder, OsStr::new("deep"), 0).unwrap();
-    let beside = tree.add_subfolder(root, OsStr::new("beside"), 0).unwrap();
+    let folder = tree
+        .add_subfolder(root, OsStr::new("folder"), 0, None)
+        .unwrap();
+    let deep = tree
+        .add_subfolder(folder, OsStr::new("deep"), 0, None)
+        .unwrap();
+    let beside = tree
+        .add_subfolder(root, OsStr::new("beside"), 0, None)
+        .unwrap();
 
     assert_eq!(tree.find_path(deep), Path::new("/work/folder/deep"));
     assert_eq!(tree.find_path(root), Path::new("/work"));
@@ -76,10 +90,13 @@ fn a_tree_without_room_left_refuses_a_folder_and_keeps_the_others() {
     let room = 2 * FOLDERS_IN_A_BLOCK - 1;
     for index in 0..room {
         let name = index.to_string();
-        assert!(tree.add_subfolder(root, OsStr::new(&name), 0).is_some());
+        assert!(
+            tree.add_subfolder(root, OsStr::new(&name), 0, None)
+                .is_some()
+        );
     }
     for _ in 0..2 {
-        assert_eq!(tree.add_subfolder(root, OsStr::new("more"), 0), None);
+        assert_eq!(tree.add_subfolder(root, OsStr::new("more"), 0, None), None);
     }
     let subfolders = tree.list_subfolders(root);
     assert_eq!(subfolders.len(), room);
@@ -106,7 +123,10 @@ fn a_folder_linked_to_itself_ends_every_way_through_the_tree() {
 fn a_shared_file_found_late_is_told_to_the_folders_above_that_have_ended() {
     let tree = Tree::new("/work".into());
     let root = tree.root();
-    let add = |parent, name: &str| tree.add_subfolder(parent, OsStr::new(name), 0).unwrap();
+    let add = |parent, name: &str| {
+        tree.add_subfolder(parent, OsStr::new(name), 0, None)
+            .unwrap()
+    };
     let around = add(root, "around");
     let (first, beside) = (add(around, "first"), add(around, "beside"));
     for folder in [first, beside, around] {

@@ -61,7 +61,7 @@ fn a_file_changed_yesterday_is_not_old() {
     let old_paths: Vec<_> = explored.oldest.iter().map(|file| &file.path).collect();
     assert_eq!(old_paths, [&old]);
     let modified = fs::metadata(&old).unwrap().modified().unwrap();
-    assert_eq!(explored.oldest[0].modified, modified);
+    assert_eq!(explored.oldest[0].shown.modified, modified);
 }
 
 #[test]

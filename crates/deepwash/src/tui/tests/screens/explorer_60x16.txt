@@ -13,4 +13,4 @@
 
 
 ────────────────────────────────────────────────────────────
- Enter open  Space select  / filter  ? help  q quit
+ Enter open  Space select  m more  / filter  ? help  q quit

@@ -61,6 +61,7 @@ pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
             catch_unwind(AssertUnwindSafe(|| running.run()))
                 .unwrap_or_else(|panic| Ok(Ending::Panicked(panic)))
         });
+    workshop.exploring.cancel();
     drop(screen);
     panics.print();
     log.print();

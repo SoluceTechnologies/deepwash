@@ -19,6 +19,7 @@ mod raw_path;
 mod reparse;
 mod sensors;
 mod space;
+mod system_folder;
 mod times;
 mod volumes;
 
@@ -26,6 +27,7 @@ pub(crate) use account::read_account_home;
 pub use battery::read_battery;
 pub use dirs::locate_dirs;
 pub use disks::read_disks;
+pub(crate) use elevation::has_administrator_rights;
 pub use elevation::{is_elevated_by_sudo, is_root_user};
 pub(crate) use error_windows::ErrorWindowsClosed;
 pub(crate) use handle::{open_inside, reopen};
@@ -43,5 +45,6 @@ pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
 pub use sensors::{SensorReader, read_load};
 pub use space::{free_space, total_space};
+pub(crate) use system_folder::find_windows_folder;
 
 pub use super::without_kernel_files::{GraphicsReader, read_disk_activity, read_network_counters};

@@ -1,15 +1,32 @@
+use std::ops::Range;
+
 use deepwash_core::model::Tool;
 use ratatui::layout::{Position, Rect};
 
 use super::areas::{Areas, arrange};
 use super::{measure_window, overview, shell};
 use crate::tui::app::App;
-use crate::tui::message::Screen;
+use crate::tui::message::{Screen, Stage};
 
 const WIDTH_OF_THE_BOX: u16 = 5;
 
+pub fn find_rows_in_sight(app: &App) -> Range<usize> {
+    let is_shown = app.screen == Screen::Analyze && app.stage == Stage::List;
+    if !is_shown || app.overlay.is_some() || app.is_too_small() {
+        return 0..0;
+    }
+    let areas = arrange(app, measure_window(app));
+    let first_row = app.explorer.page().first_row;
+    first_row..first_row + count_free_lines(&areas)
+}
+
+fn count_free_lines(areas: &Areas) -> usize {
+    let Areas { body, notice, .. } = areas;
+    usize::from(body.height.min(notice.y.saturating_sub(body.y)))
+}
+
 pub fn is_cursor_in_sight(app: &App) -> bool {
-    let Areas { body, notice, .. } = arrange(app, measure_window(app));
+    let areas = arrange(app, measure_window(app));
     let (first_row, cursor) = if app.screen == Screen::Analyze {
         let page = app.explorer.page();
         (page.first_row, page.cursor)
@@ -18,8 +35,7 @@ pub fn is_cursor_in_sight(app: &App) -> bool {
     } else {
         return true;
     };
-    let seen = usize::from(body.height.min(notice.y.saturating_sub(body.y)));
-    (first_row..first_row + seen).contains(&cursor)
+    (first_row..first_row + count_free_lines(&areas)).contains(&cursor)
 }
 
 pub fn find_row_at(app: &App, column: u16, line: u16) -> Option<usize> {

@@ -6,7 +6,7 @@ use deepwash_core::model::{ScanEvent, Size, Tool};
 use deepwash_core::scan::EntryKind;
 use ratatui::crossterm::event::KeyCode;
 
-use super::explorations::{ROOT, build_entry, build_listing, read_request, tell};
+use super::explorations::{build_entry, build_listing, read_request, start_walk, tell};
 use super::journals::{build_record, build_run};
 use super::person::Person;
 use super::plans::{build_folder, finish};
@@ -168,7 +168,7 @@ fn a_folder_of_a_hundred_thousand_entries_stays_quick() {
     };
     let size = Size::Exact(1_000_000_000_000);
     let mut person = Person::open(Screen::Analyze);
-    let effects = tell(&mut person, ExplorerNews::Started(ROOT.into()));
+    let effects = start_walk(&mut person);
     for (name, grown) in [("first listing", 0), ("grown listing", 1), ("once more", 2)] {
         let (request, folder) = read_request(&effects);
         let entries = build(grown);

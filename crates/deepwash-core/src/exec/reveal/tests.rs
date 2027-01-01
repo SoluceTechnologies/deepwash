@@ -1,7 +1,10 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use super::{RevealError, SYSTEM_FOLDERS, find_opener, has_a_display, prepare};
+use super::{
+    RevealError, SYSTEM_FOLDERS, check_folder_around, find_program, find_windows_folder,
+    has_a_display, list_arguments,
+};
 use crate::safety::System;
 
 const EVERY_SYSTEM: [System; 3] = [System::Linux, System::MacOs, System::Windows];
@@ -45,47 +48,82 @@ fn nothing_is_offered_without_a_display() {
 fn a_path_that_starts_with_a_dash_is_given_whole() {
     let path = locate("/videos/--help, now/-rf name");
     let whole = path.to_str().unwrap();
-    let windows = prepare(System::Windows, &path, &|_| None).unwrap();
+    let list = |system| list_arguments(system, &path).unwrap();
     let expected = format!("/select,\"{whole}\"");
-    assert_eq!(windows.arguments, [OsString::from(expected)]);
-    let apple = prepare(System::MacOs, &path, &|_| None).unwrap();
-    assert_eq!(apple.arguments, [OsString::from("-R"), path.clone().into()]);
-    if let Ok(linux) = prepare(System::Linux, &path, &|_| None) {
-        assert_eq!(linux.arguments, [path.parent().unwrap()]);
-    }
+    assert_eq!(list(System::Windows), [OsString::from(expected)]);
+    let expected = [OsString::from("-R"), path.clone().into()];
+    assert_eq!(list(System::MacOs), expected);
+    assert_eq!(list(System::Linux), [path.parent().unwrap()]);
     for system in EVERY_SYSTEM {
-        let refused = prepare(system, Path::new("-rf"), &|_| None);
+        let refused = list_arguments(system, Path::new("-rf"));
         assert!(matches!(refused, Err(RevealError::UnusablePath)));
     }
 }
 
 #[test]
-fn a_program_inside_the_analysed_folder_is_never_started() {
-    let analysed = tempfile::TempDir::new().unwrap();
-    let fake = analysed.path().join("xdg-open");
-    std::fs::copy(std::env::current_exe().unwrap(), &fake).unwrap();
-    let path = analysed.path().join("film.mkv");
-    let variables = |name: &str| (name == "PATH").then(|| analysed.path().into());
-    for system in EVERY_SYSTEM {
-        let program = match prepare(system, &path, &variables) {
-            Ok(start) => start.program,
-            Err(RevealError::NotInstalled { .. }) => continue,
-            Err(error) => panic!("{error}"),
-        };
-        assert!(!program.starts_with(analysed.path()), "{program:?}");
+fn only_the_folders_of_the_system_are_searched_for_the_program() {
+    let folder = tempfile::TempDir::new().unwrap();
+    let place = folder.path().to_str().unwrap();
+    let missing = format!("{place}/missing");
+    for (system, name) in [
+        (System::Linux, "xdg-open"),
+        (System::Windows, "explorer.exe"),
+    ] {
+        let windows_folder = || Some(folder.path().to_path_buf());
+        let find = || find_program(system, windows_folder(), &[&missing, place]);
+        assert!(matches!(find(), Err(RevealError::NotInstalled { .. })));
+        let program = folder.path().join(name);
+        std::fs::copy(std::env::current_exe().unwrap(), &program).unwrap();
+        assert_eq!(find().unwrap(), program);
     }
-    let found = find_opener(&[&analysed.path().join("missing"), analysed.path()]);
-    assert_eq!(found.ok(), cfg!(any(unix, windows)).then_some(fake));
-    assert!(SYSTEM_FOLDERS.iter().all(|folder| folder.starts_with('/')));
+    let unknown = find_program(System::Windows, None, &[place]);
+    assert!(matches!(unknown, Err(RevealError::NotInstalled { .. })));
 }
 
 #[test]
-fn only_a_full_path_of_the_system_folder_is_believed() {
-    let path = locate("/videos/film.mkv");
-    for folder in ["", "relative"] {
-        let start = prepare(System::Windows, &path, &|_| Some(folder.into())).unwrap();
-        assert_eq!(start.program, Path::new(r"C:\Windows").join("explorer.exe"));
+fn a_program_inside_the_analysed_folder_is_never_started() {
+    assert!(SYSTEM_FOLDERS.iter().all(|folder| folder.starts_with('/')));
+    let source = include_str!("../reveal.rs");
+    for word in ["split_paths", "\"SystemRoot\"", "var_os(\"PATH\")"] {
+        assert!(!source.contains(word), "{word}");
     }
+    let found = find_program(System::CURRENT, find_windows_folder(), &SYSTEM_FOLDERS);
+    if let Ok(program) = found {
+        let is_of_the_system = ["/usr/bin", "/bin", "/run/current-system/sw/bin"]
+            .iter()
+            .any(|folder| program.starts_with(folder));
+        assert!(is_of_the_system || cfg!(windows), "{program:?}");
+    }
+}
+
+#[test]
+fn only_a_real_folder_is_opened() {
+    let sandbox = tempfile::TempDir::new().unwrap();
+    let folder = sandbox.path().join("videos");
+    let inside = folder.join("film.mkv");
+    let refuses = || {
+        let refused = check_folder_around(&inside);
+        matches!(refused, Err(RevealError::NotAFolder { .. }))
+    };
+    assert!(refuses());
+    std::fs::write(&folder, "[Desktop Entry]").unwrap();
+    assert!(refuses());
+    std::fs::remove_file(&folder).unwrap();
+    std::fs::create_dir(&folder).unwrap();
+    assert!(!refuses());
+    #[cfg(unix)]
+    {
+        std::fs::rename(&folder, sandbox.path().join("elsewhere")).unwrap();
+        std::os::unix::fs::symlink(sandbox.path().join("elsewhere"), &folder).unwrap();
+        assert!(refuses());
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn the_system_tells_its_own_folder() {
+    let folder = find_windows_folder().unwrap();
+    assert!(folder.join("explorer.exe").is_file(), "{folder:?}");
 }
 
 #[cfg(unix)]
@@ -101,6 +139,8 @@ mod on_unix {
     use super::super::{Start, launch};
     use super::{RevealError, SYSTEM_FOLDERS};
 
+    const LONG_ENOUGH: Duration = Duration::from_secs(60);
+
     fn write_program(folder: &Path, text: &str) -> PathBuf {
         let program = folder.join("made-up manager");
         fs::write(&program, format!("#!/bin/sh\n{text}\n")).unwrap();
@@ -108,16 +148,16 @@ mod on_unix {
         program
     }
 
-    fn launch_program(program: PathBuf) -> Result<Option<i32>, RevealError> {
+    fn launch_program(program: PathBuf, patience: Duration) -> Option<i32> {
         let arguments = vec!["/videos/$(touch here); -rf".into()];
         let start = Start { program, arguments };
         let started = Instant::now();
         loop {
-            match launch(&start) {
+            match launch(&start, patience) {
                 Err(RevealError::NotStarted { source })
                     if source.kind() == ErrorKind::ExecutableFileBusy
-                        && started.elapsed() < Duration::from_secs(20) => {}
-                outcome => return Ok(outcome?.map(|status| status.code().unwrap())),
+                        && started.elapsed() < LONG_ENOUGH => {}
+                outcome => return outcome.unwrap().map(|status| status.code().unwrap()),
             }
         }
     }
@@ -127,7 +167,7 @@ mod on_unix {
         let folder = TempDir::new().unwrap();
         let told = r#"printf '%s|' "$#" "$1" "$PATH" "$BROWSER" "$(pwd -P)" > told"#;
         let program = write_program(folder.path(), told);
-        assert_eq!(launch_program(program).unwrap(), Some(0));
+        assert_eq!(launch_program(program, LONG_ENOUGH), Some(0));
         let told = fs::read_to_string(folder.path().join("told")).unwrap();
         let told: Vec<&str> = told.split('|').collect();
         assert_eq!(told[0], "1");
@@ -142,13 +182,11 @@ mod on_unix {
     #[test]
     fn a_manager_that_stays_open_is_not_waited_for_and_a_refusal_is_told() {
         let folder = TempDir::new().unwrap();
-        let program = write_program(folder.path(), "exec sleep 4");
+        let program = write_program(folder.path(), "exec sleep 40");
         let started = Instant::now();
-        assert_eq!(launch_program(program).unwrap(), None);
-        assert!(started.elapsed() < Duration::from_millis(3_500));
+        assert_eq!(launch_program(program, Duration::from_millis(100)), None);
+        assert!(started.elapsed() < Duration::from_secs(30));
         let program = write_program(folder.path(), "exit 3");
-        assert_eq!(launch_program(program).unwrap(), Some(3));
-        let missing = launch_program(folder.path().join("missing"));
-        assert!(matches!(missing, Err(RevealError::NotInstalled { .. })));
+        assert_eq!(launch_program(program, LONG_ENOUGH), Some(3));
     }
 }

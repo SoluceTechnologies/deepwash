@@ -1,4 +1,3 @@
-use std::cmp::Reverse;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
@@ -47,10 +46,7 @@ impl Listing {
             (&*searched_names[*position], &*entries[*position].name)
         });
         let mut by_size = by_name.clone();
-        by_size.sort_by_key(|position| {
-            let size = entries[*position].size;
-            (size == Size::Unknown, Reverse(size.known_bytes()))
-        });
+        by_size.sort_by(|one, other| entries[*one].compare_sizes(&entries[*other]));
         let mut by_age = by_name.clone();
         by_age.sort_by_key(|position| {
             let newest = entries[*position].newest;

@@ -90,7 +90,7 @@ fn list_hints_of_the_list(app: &App, shows_details: bool) -> Vec<Hint> {
     let up_and_down = app.theme.symbols.up_and_down;
     let Some(list) = app.find_list() else {
         return match (app.screen, app.history.opened) {
-            (Screen::Analyze, _) => list_hints_of_the_explorer(app),
+            (Screen::Analyze, _) => list_hints_of_the_explorer(app, shows_details),
             (Screen::Status, _) => {
                 let back = app.can_go_home().then_some(("Esc", "back"));
                 let first = [
@@ -137,7 +137,7 @@ fn list_hints_of_the_list(app: &App, shows_details: bool) -> Vec<Hint> {
     hints
 }
 
-fn list_hints_of_the_explorer(app: &App) -> Vec<Hint> {
+fn list_hints_of_the_explorer(app: &App, shows_details: bool) -> Vec<Hint> {
     let explorer = &app.explorer;
     if explorer.page().is_typing_filter {
         return vec![("Enter", "keep the filter"), ("Esc", "clear it")];
@@ -145,12 +145,14 @@ fn list_hints_of_the_explorer(app: &App) -> Vec<Hint> {
     if !explorer.has_a_folder() {
         return vec![("r", "read again")];
     }
+    let has_a_way_back = !explorer.is_at_the_root() || app.can_go_home();
+    let back = has_a_way_back.then_some(("Esc", "back"));
+    let more = ("m", "more");
     let mut hints = vec![("Enter", "open")];
-    if !explorer.is_at_the_root() || app.can_go_home() {
-        hints.push(("Esc", "back"));
-    }
+    hints.extend((!explorer.is_walking()).then_some(("Space", "select")));
+    hints.extend((!shows_details).then_some(more));
+    hints.extend(back);
     hints.extend([
-        ("Space", "select"),
         ("/", "filter"),
         ("t", "largest"),
         ("o", "old"),

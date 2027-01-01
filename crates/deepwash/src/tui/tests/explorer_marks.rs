@@ -1,11 +1,15 @@
+use std::path::Path;
+
 use deepwash_core::model::Size;
-use deepwash_core::scan::{EntryKind, FolderState};
+use deepwash_core::scan::{EntryKind, FolderEntry, FolderState};
 use ratatui::crossterm::event::KeyCode;
 
 use super::explorations::{
-    GB, answer, build_entry, go_to, list_home, list_names, open_videos, read_request, refresh,
-    see_home, start_exploring,
+    GB, ROOT, answer, build_entry, build_listing, end_walk, go_to, list_home, list_names,
+    open_videos, read_request, refresh, see_home,
 };
+use super::plans::tell_opening;
+use crate::tui::explorer::Walked;
 use crate::tui::message::Effect;
 
 #[test]
@@ -42,18 +46,61 @@ fn what_is_inside_a_mark_says_so() {
 }
 
 #[test]
-fn a_mark_follows_the_size_of_its_folder_and_ends_with_it() {
-    let mut person = start_exploring();
+fn a_mark_ends_by_name_when_what_was_shown_is_no_longer_true() {
+    type Change = fn(&mut FolderEntry);
+    let changes: [Change; 4] = [
+        |entry| entry.shown.as_mut().unwrap().identity.file += 1,
+        |entry| entry.size = Size::Exact(213 * GB),
+        |entry| entry.newest = Some(tell_opening()),
+        |entry| entry.name = "Renamed".into(),
+    ];
+    for change in changes {
+        let mut person = see_home();
+        person.type_key(' ');
+        refresh(&mut person, list_home(0));
+        assert!(person.look().contains("1 item selected, 212 GB"));
+        let mut entries = list_home(0);
+        change(&mut entries[0]);
+        refresh(&mut person, entries);
+        assert_eq!(person.app.explorer.marks.count(), 0);
+        let notice = person.read_notice();
+        assert!(notice.contains("No longer selected"), "{notice}");
+        assert!(notice.contains("Videos"), "{notice}");
+    }
+}
+
+#[test]
+fn a_mark_that_the_new_walk_did_not_find_unchanged_is_named() {
+    let mut person = see_home();
     person.type_key(' ');
-    assert!(person.look().contains("1 item selected, ≥ 78.4 GB"));
-    refresh(&mut person, list_home(0));
-    assert!(person.look().contains("1 item selected, 212 GB"));
-    let mut entries = list_home(0);
-    entries[0].shown.as_mut().unwrap().identity.file += 1;
-    refresh(&mut person, entries);
+    let walked = Walked::default();
+    let effects = end_walk(&mut person, Ok(walked));
     assert_eq!(person.app.explorer.marks.count(), 0);
-    assert!(person.read_notice().contains("No longer selected"));
     assert!(person.read_notice().contains("Videos"));
+    answer(&mut person, &effects, Size::Exact(GB), list_home(0));
+    assert!(!person.look().contains("[x]"));
+}
+
+#[test]
+fn a_row_shows_as_selected_only_what_was_selected() {
+    let mut person = see_home();
+    go_to(&mut person, "old-laptop.img");
+    person.type_key(' ');
+    person.type_key('t');
+    assert!(person.look().contains("[x]"), "{}", person.look());
+    person.type_key('t');
+    person.type_key('n');
+    person.type_key('t');
+    person.press(KeyCode::Home);
+    person.type_key(' ');
+    person.type_key('t');
+    assert!(person.look().contains("[x]"), "{}", person.look());
+    let mut replaced = list_home(0);
+    replaced[5].shown.as_mut().unwrap().identity.file += 1;
+    let page = build_listing(Path::new(ROOT), Size::Exact(GB), replaced);
+    let marks = &person.app.explorer.marks;
+    let path = page.locate(&page.entries[5]);
+    assert!(marks.is_marked(&path) && !marks.holds(&path, &page.entries[5]));
 }
 
 #[test]
@@ -113,4 +160,16 @@ fn no_key_of_the_explorer_removes_or_keeps_anything() {
         }
         assert!(person.app.removal.is_none());
     }
+}
+
+#[test]
+fn a_folder_without_known_facts_cannot_be_selected() {
+    let mut person = see_home();
+    let new = build_entry("new", EntryKind::FolderNotWalked, Size::Unknown, 1);
+    refresh(&mut person, vec![new]);
+    assert!(person.look().contains("[-]"), "{}", person.look());
+    person.type_key(' ');
+    assert_eq!(person.app.explorer.marks.count(), 0);
+    let notice = person.read_notice();
+    assert!(notice.contains("Its size is not known"), "{notice}");
 }

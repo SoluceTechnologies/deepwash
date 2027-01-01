@@ -1,12 +1,14 @@
 use std::ffi::{OsStr, OsString};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::atomic::{AtomicI64, AtomicU8, AtomicU32, AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
-use crate::model::Size;
+use crate::model::{FileIdentity, Size};
 use crate::platform::{DirEntryMeta, Kind};
 
 const NO_DATE: i64 = i64::MIN;
 const OWN_ENTRIES: u32 = 1;
+const NO_IDENTITY: u64 = 0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FolderId(pub(super) u32);
@@ -75,6 +77,7 @@ pub struct Node {
     bytes: AtomicU64,
     files: AtomicU64,
     newest: AtomicI64,
+    identity: u64,
 }
 
 impl Node {
@@ -89,7 +92,19 @@ impl Node {
             bytes: AtomicU64::new(bytes),
             files: AtomicU64::new(0),
             newest: AtomicI64::new(NO_DATE),
+            identity: NO_IDENTITY,
         }
+    }
+
+    pub fn with_identity(self, identity: Option<&FileIdentity>) -> Self {
+        Self {
+            identity: identity.map_or(NO_IDENTITY, shorten_identity),
+            ..self
+        }
+    }
+
+    pub fn is_same(&self, identity: &FileIdentity) -> bool {
+        self.identity == shorten_identity(identity)
     }
 
     pub fn new_mount_point(name: OsString, parent: FolderId, is_remote: bool) -> Self {
@@ -157,6 +172,12 @@ impl Node {
             holds_shared_files: Note::HoldsSharedFiles.is_in(notes),
         }
     }
+}
+
+fn shorten_identity(identity: &FileIdentity) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    identity.hash(&mut hasher);
+    hasher.finish().max(NO_IDENTITY + 1)
 }
 
 fn add_without_overflow(total: &AtomicU64, bytes: u64) {

@@ -9,6 +9,7 @@ mod message;
 mod opening;
 mod overview;
 mod removal;
+mod rows_in_sight;
 mod tally;
 mod text;
 mod theme;

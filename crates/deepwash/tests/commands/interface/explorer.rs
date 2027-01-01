@@ -38,8 +38,10 @@ fn the_explorer_opens_folders_goes_back_and_changes_nothing() {
     terminal.type_text("\r");
     terminal.wait_for("~/videos/2019/may");
     terminal.wait_for("500 days ago");
-    terminal.type_text("r");
-    terminal.wait_for("film.mkv");
+    let folder = home.locate(&["videos", "2019", "may"]);
+    create_file(&folder.join("another.mkv"), 1, 400_000);
+    terminal.type_text("rr");
+    terminal.wait_for("another.mkv");
     terminal.type_text("q");
     let ended = terminal.end();
     assert_eq!(ended.code, 0, "{}", ended.text);

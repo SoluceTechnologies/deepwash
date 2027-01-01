@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::node::{FolderFacts, FolderId, FolderState, Node, Note, OwnTotals};
-use crate::model::Size;
+use crate::model::{FileIdentity, Size};
 
 pub const FOLDERS_IN_A_BLOCK: usize = 4096;
 const MOST_BLOCKS: usize = 16_384;
@@ -71,6 +71,15 @@ impl Tree {
         self.find(folder).map(|node| &*node.name)
     }
 
+    pub(super) fn is_same(&self, folder: FolderId, identity: &FileIdentity) -> bool {
+        self.find(folder).is_some_and(|node| node.is_same(identity))
+    }
+
+    pub(super) fn find_exactly(&self, path: &Path) -> Option<FolderId> {
+        let nearest = self.find_nearest(path);
+        (self.find_path(nearest) == path).then_some(nearest)
+    }
+
     pub fn find_nearest(&self, path: &Path) -> FolderId {
         let inside = path.strip_prefix(self.find_path(ROOT));
         let names = inside.unwrap_or(Path::new("")).components();
@@ -96,8 +105,10 @@ impl Tree {
         parent: FolderId,
         name: &OsStr,
         bytes: u64,
+        identity: Option<&FileIdentity>,
     ) -> Option<FolderId> {
         let subfolder = Node::new(name.to_os_string(), Some(parent), bytes);
+        let subfolder = subfolder.with_identity(identity);
         let id = self.add_in_front(parent, subfolder)?;
         self.find(parent)?.expect_one_more_part();
         Some(id)

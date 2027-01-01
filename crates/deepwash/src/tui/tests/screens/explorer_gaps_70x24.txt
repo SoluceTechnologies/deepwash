@@ -8,7 +8,7 @@
  [ ] ░░░░░░░░   0 %       0 B  agent.sock                special file
  [ ] ░░░░░░░░   0 %       0 B  latest                            link
  [-]                           backup/                   another disk
- [ ]                           new folder/               not read yet
+ [-]                           new folder/               not read yet
 ›[-]                           office/                 network folder
 
 

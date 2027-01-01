@@ -132,7 +132,10 @@ impl ExploreWalk<'_> {
         scope: &Scope<'scope>,
     ) -> u64 {
         let bytes = self.know_or_note(entry.meta.allocated, id);
-        match self.tree.add_subfolder(id, &entry.name, bytes) {
+        match self
+            .tree
+            .add_subfolder(id, &entry.name, bytes, Some(&entry.meta.identity))
+        {
             Some(subfolder_id) => {
                 let subfolder = folder.subfolder(&entry.name, self.mounts);
                 scope.spawn(move |scope| self.visit(&subfolder, subfolder_id, scope));
@@ -164,12 +167,14 @@ impl ExploreWalk<'_> {
         if entry.meta.kind != Kind::File || bytes == 0 {
             return;
         }
-        let modified = entry.meta.modified;
         let find_path = || folder.path.join(&entry.name);
-        finds.largest.offer(bytes, modified, find_path);
-        if self.a_year_ago.is_some_and(|limit| modified <= limit) {
+        finds.largest.offer(bytes, &entry.meta, find_path);
+        if self
+            .a_year_ago
+            .is_some_and(|limit| entry.meta.modified <= limit)
+        {
             let old = &mut finds.largest_unchanged_for_a_year;
-            old.offer(bytes, modified, find_path);
+            old.offer(bytes, &entry.meta, find_path);
         }
     }
 

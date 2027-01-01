@@ -4,6 +4,7 @@ mod filter;
 mod history;
 mod keys;
 mod list_stage;
+mod marking;
 mod mouse;
 mod order;
 mod overlay;
@@ -60,6 +61,7 @@ pub struct App {
     pub removal: Option<Removal>,
     pub overlay: Option<Overlay>,
     pub notice: Option<Notice>,
+    notice_for_the_explorer: Option<Notice>,
     pub overview: Overview,
     pub history: HistoryPage,
     pub explorer: Explorer,
@@ -88,6 +90,7 @@ impl App {
             removal: None,
             overlay: None,
             notice: None,
+            notice_for_the_explorer: None,
             overview: Overview::default(),
             history: HistoryPage::default(),
             explorer: Explorer::default(),
@@ -132,6 +135,7 @@ impl App {
             }
             Message::Drawn(now) => {
                 self.pace.note_drawing(now);
+                self.note_drawn_rows();
                 return Vec::new();
             }
             Message::Key(key, read_at) => self.react_to_key(key, read_at),

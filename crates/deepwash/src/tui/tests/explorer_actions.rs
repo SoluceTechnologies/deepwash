@@ -5,8 +5,8 @@ use deepwash_core::scan::EntryKind;
 use ratatui::crossterm::event::KeyCode;
 
 use super::explorations::{
-    GB, MB, ROOT, answer, build_entry, list_home, name_entry_at_cursor, read_request, refresh,
-    see_home, start_exploring, tell,
+    GB, MB, ROOT, answer, build_entry, end_walk, list_home, name_entry_at_cursor, read_request,
+    refresh, see_home, start_exploring, tell,
 };
 use super::person::Person;
 use crate::exit::{Exit, Failure};
@@ -93,14 +93,14 @@ fn the_file_manager_is_offered_only_where_it_can_open() {
 fn a_folder_that_cannot_be_read_is_told_and_gives_its_code() {
     let mut person = Person::open(Screen::Analyze);
     let failure = Failure::usage("'/gone' is not a folder that can be read");
-    tell(&mut person, ExplorerNews::Ended(Err(failure.clone())));
+    end_walk(&mut person, Err(failure.clone()));
     assert!(person.look().contains("'/gone' is not a folder"));
     assert!(person.look().contains("r read again"), "{}", person.look());
     assert_eq!(person.app.conclude(), Exit::BadUsage);
     assert_eq!(person.type_key('r').len(), 1);
     let mut elsewhere = Person::open(Screen::Overview);
     elsewhere.type_key('4');
-    tell(&mut elsewhere, ExplorerNews::Ended(Err(failure)));
+    end_walk(&mut elsewhere, Err(failure));
     assert_eq!(elsewhere.app.conclude(), Exit::Success);
 }
 
@@ -108,7 +108,7 @@ fn a_folder_that_cannot_be_read_is_told_and_gives_its_code() {
 fn a_part_that_could_not_be_read_is_told_beside_the_total() {
     let mut person = start_exploring();
     let walked = Walked::default();
-    let effects = tell(&mut person, ExplorerNews::Ended(Ok(walked)));
+    let effects = end_walk(&mut person, Ok(walked));
     answer(&mut person, &effects, Size::AtLeast(900 * MB), list_home(0));
     let screen = person.look();
     assert!(screen.contains("≥ 900 MB"), "{screen}");

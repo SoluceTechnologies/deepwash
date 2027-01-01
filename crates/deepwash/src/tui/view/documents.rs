@@ -4,6 +4,7 @@ use ratatui::text::{Line, Span};
 use super::banners::list_messages;
 use super::dashboard::describe_state;
 use super::details::describe_item_at_cursor;
+use super::explorer_details::describe_entry_at_cursor;
 use super::page::{wrap_styled, wrap_with_mark};
 use crate::out::words::name_tool;
 use crate::tui::app::{App, OverlayKind};
@@ -15,6 +16,9 @@ const WIDTH_OF_THE_KEYS: usize = 20;
 pub fn list_overlay_lines(app: &App, kind: OverlayKind, width: usize) -> Vec<Line<'static>> {
     match kind {
         OverlayKind::Details if app.screen == Screen::Status => describe_state(app, width),
+        OverlayKind::Details if app.screen == Screen::Analyze => {
+            describe_entry_at_cursor(app, width)
+        }
         OverlayKind::Details => describe_item_at_cursor(app, width, true),
         OverlayKind::Messages => {
             let messages = match app.find_list() {

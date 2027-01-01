@@ -40,8 +40,10 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
     if shown.rows.is_empty() {
         let message = if !shown.listing.entries.is_empty() {
             text::NOTHING_MATCHES
-        } else if explorer.place != Place::Folder {
+        } else if explorer.place == Place::Largest {
             text::NO_LARGE_FILE
+        } else if explorer.place == Place::Oldest {
+            text::NO_OLD_FILE
         } else if shown.listing.problem.is_some() {
             return;
         } else {
@@ -63,9 +65,14 @@ fn write_entry(app: &App, entry: &FolderEntry, is_at_cursor: bool, width: usize)
     let mut line = LineWriter::new(width);
     let pointer = if is_at_cursor { symbols.pointer } else { " " };
     line.push(Span::styled(pointer, palette.title));
-    line.push(if app.explorer.marks.holds(&listing.locate(entry)) {
+    let path = listing.locate(entry);
+    line.push(if app.explorer.marks.holds(&path, entry) {
         Span::styled(Mark::Ticked.write(), palette.success)
-    } else if entry.shown.is_some() {
+    } else if app.explorer.marks.find_around(&path).is_some() {
+        Span::styled(text::INSIDE_A_MARK, palette.success)
+    } else if app.explorer.is_walking() {
+        Span::raw("   ")
+    } else if entry.shown.is_some() && entry.kind != EntryKind::FolderNotWalked {
         Span::raw(Mark::NotTicked.write())
     } else {
         Span::styled(Mark::NotAvailable.write(), palette.faint)
@@ -93,7 +100,7 @@ fn write_entry(app: &App, entry: &FolderEntry, is_at_cursor: bool, width: usize)
     let end = write_end(app, entry, width);
     let room = line.room.saturating_sub(measure(&end.content) + 3);
     let name = cut_middle(&name_entry(entry), room, symbols);
-    line.push(if is_folder(entry) {
+    line.push(if entry.kind.is_folder() {
         Span::styled(name, palette.accent)
     } else {
         Span::raw(name)
@@ -139,13 +146,6 @@ fn write_end(app: &App, entry: &FolderEntry, width: usize) -> Span<'static> {
     Span::raw("")
 }
 
-fn is_folder(entry: &FolderEntry) -> bool {
-    matches!(
-        entry.kind,
-        EntryKind::Folder(_) | EntryKind::FolderNotWalked
-    )
-}
-
 pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
     let explorer = &app.explorer;
     if !explorer.has_a_folder() {
@@ -155,11 +155,18 @@ pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
     let page = explorer.page();
     let mut lines = match explorer.place {
         Place::Folder => vec![write_total(app)],
+        _ if page.listing.entries.is_empty() => Vec::new(),
         place => {
             let files = text::say_which_files(place, page.listing.entries.len());
             wrap_styled(&files, width, palette.accent)
         }
     };
+    let around = explorer.find_mark_around_the_folder();
+    if let Some(folder) = around.filter(|_| explorer.place == Place::Folder) {
+        let folder = app.shorten_home(&clean_text(folder.as_os_str()));
+        let sentence = text::say_folder_is_marked(&folder);
+        lines.extend(wrap_styled(&sentence, width, palette.success));
+    }
     if let Some(problem) = &page.listing.problem {
         let problem = text::say_not_listed(&clean_text(problem.as_ref()));
         lines.extend(wrap_with_mark(" ! ", &problem, width, palette.danger));

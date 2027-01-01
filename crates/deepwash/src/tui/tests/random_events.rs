@@ -9,7 +9,7 @@ use ratatui::crossterm::event::{
     KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 
-use super::explorations::{ROOT, build_listing, list_home, list_largest};
+use super::explorations::{ROOT, build_listing, find_walk, list_home, list_largest};
 use super::journals::build_history;
 use super::objects::{build_engine, list_objects};
 use super::person::Person;
@@ -114,15 +114,24 @@ fn choose_apply_event(random: &mut RandomNumbers, id: String) -> ApplyEvent {
     ApplyEvent::Finished { id, outcome, freed }
 }
 
-fn choose_explorer_news(random: &mut RandomNumbers) -> ExplorerNews {
+fn choose_explorer_news(random: &mut RandomNumbers, walk: u64) -> ExplorerNews {
     let folder = random.choose(&[ROOT, "/home/zoe/Videos", "/home/zoe/Projects"]);
     match random.draw_below(6) {
-        0 => ExplorerNews::Started(ROOT.into()),
-        1 => ExplorerNews::Ended(Err(Failure::refused("no"))),
-        2 => ExplorerNews::Ended(Ok(Walked {
-            largest: list_largest(Path::new(ROOT)),
-            ..Walked::default()
-        })),
+        0 => ExplorerNews::Started {
+            walk,
+            root: ROOT.into(),
+        },
+        1 => ExplorerNews::Ended {
+            walk,
+            outcome: Err(Failure::refused("no")),
+        },
+        2 => ExplorerNews::Ended {
+            walk,
+            outcome: Ok(Walked {
+                largest: list_largest(Path::new(ROOT)),
+                ..Walked::default()
+            }),
+        },
         3 => ExplorerNews::Revealed(Err("no".into())),
         _ => {
             let mut entries = list_home(random.choose(&[0, 3, 90]));
@@ -140,7 +149,7 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
     let tool = random.choose(&[Tool::Docker, Tool::Purge]);
     match random.draw_below(26) {
         25 => Message::Sampled(judge(random.choose(&STATES)())),
-        22..=24 => Message::Explorer(choose_explorer_news(random)),
+        22..=24 => Message::Explorer(choose_explorer_news(random, find_walk(person))),
         20 => Message::DiskRead(DiskNews {
             free_space: random.choose(&[None, Some(0), Some(118_000_000_000)]),
             last_totals: vec![LastTotals {

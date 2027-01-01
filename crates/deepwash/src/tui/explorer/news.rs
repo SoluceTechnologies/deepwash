@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use deepwash_core::providers::analyze::Marked;
+
 use super::Listing;
 use crate::exit::Failure;
 
@@ -9,15 +11,24 @@ use crate::exit::Failure;
     reason = "news are moved once through a channel, boxing them would buy nothing"
 )]
 pub enum ExplorerNews {
-    Started(PathBuf),
-    Opened { request: u64, listing: Listing },
-    Ended(Result<Walked, Failure>),
+    Started {
+        walk: u64,
+        root: PathBuf,
+    },
+    Opened {
+        request: u64,
+        listing: Listing,
+    },
+    Ended {
+        walk: u64,
+        outcome: Result<Walked, Failure>,
+    },
     Revealed(Result<(), String>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExplorerTask {
-    Walk,
+    Walk { walk: u64, marked: Vec<Marked> },
     Open { request: u64, folder: PathBuf },
     Reveal(PathBuf),
     Copy(String),
@@ -27,5 +38,5 @@ pub enum ExplorerTask {
 pub struct Walked {
     pub largest: Listing,
     pub oldest: Listing,
-    pub is_complete: bool,
+    pub marked: Vec<Marked>,
 }

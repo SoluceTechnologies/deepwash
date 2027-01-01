@@ -9,6 +9,7 @@ use crate::out::text::{
     Painter, list_results_of_run, name_run, name_tool_of_run, say_unreadable_lines,
 };
 use crate::out::words::AT_LEAST;
+use crate::tui::rows_in_sight::{find_first_row, move_cursor};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunLine {
@@ -106,8 +107,7 @@ impl HistoryPage {
     }
 
     pub fn move_cursor(&mut self, distance: isize) {
-        let last = self.count_runs().saturating_sub(1);
-        self.cursor = self.cursor.saturating_add_signed(distance).min(last);
+        self.cursor = move_cursor(self.cursor, distance, self.count_runs());
     }
 
     pub fn open_run_at_cursor(&mut self) {
@@ -120,10 +120,6 @@ impl HistoryPage {
     }
 
     pub fn keep_cursor_in_sight(&mut self, height: usize) {
-        let highest_first_row = self.count_runs().saturating_sub(height);
-        if self.cursor >= self.first_row.saturating_add(height) {
-            self.first_row = (self.cursor + 1).saturating_sub(height);
-        }
-        self.first_row = self.first_row.min(self.cursor).min(highest_first_row);
+        self.first_row = find_first_row(self.first_row, self.cursor, self.count_runs(), height);
     }
 }

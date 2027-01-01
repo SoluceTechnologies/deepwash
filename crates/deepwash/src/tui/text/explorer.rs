@@ -10,8 +10,15 @@ pub const READING_AGAIN: &str = "reading again, these sizes are the earlier ones
 pub const A_PART_IS_MISSING: &str = "a part could not be read";
 pub const EMPTY_FOLDER: &str = "This folder is empty.";
 pub const NO_LARGE_FILE: &str = "No file was found.";
+pub const INSIDE_A_MARK: &str = "[+]";
 pub const LARGEST_FILES: &str = "largest files";
 pub const OLDEST_FILES: &str = "old files";
+pub const NO_OLD_FILE: &str = "Every file changed within a year, so there is no old one.";
+pub const WAIT_FOR_EVERY_FOLDER: &str =
+    "The folders are still being read. Something can be selected when their sizes are known.";
+pub const ROW_HAS_CHANGED: &str =
+    "The list changed just before that key, so it did not count. Press it again.";
+pub const NOT_READ_YET: &str = "This folder has not been read yet. Try again in a moment.";
 pub const ONLY_A_FILE: &str =
     "This is not a folder, so there is nothing to open. v shows it in the file manager.";
 pub const WAIT_FOR_THE_WALK: &str =
@@ -37,13 +44,17 @@ pub fn say_gone(folder: &str) -> String {
 
 pub fn say_dropped_marks(names: &[String]) -> String {
     format!(
-        "No longer selected, because it changed place or another one took its name: {}.",
+        "No longer selected, because it changed since you selected it: {}.",
         list_some(names)
     )
 }
 
 pub fn say_walk_failed(problem: &str) -> String {
     format!("The folders could not be read again, so these sizes are the earlier ones: {problem}")
+}
+
+pub fn say_folder_is_marked(folder: &str) -> String {
+    format!("'{folder}' is selected, with everything inside it.")
 }
 
 pub fn say_inside_a_mark(folder: &str) -> String {
@@ -87,7 +98,7 @@ pub fn explain_state(entry: &FolderEntry) -> Option<&'static str> {
             Some("It is still being read, so its size grows.")
         }
         EntryKind::FolderNotWalked => Some(
-            "It was not there when the folders were read, so its size is not known. r reads them again.",
+            "This folder was made, or took the place of another one, after the folders were read. Its size is not known: r reads them again.",
         ),
         EntryKind::Link => Some("This is a link. What it leads to is not counted here."),
         EntryKind::Special => {

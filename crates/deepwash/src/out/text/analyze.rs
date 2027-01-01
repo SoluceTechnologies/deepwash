@@ -30,7 +30,11 @@ pub fn describe_analysis(analysis: &Analysis, painter: Painter) -> String {
     );
     let mut rows = Vec::new();
     list_rows(folder, 0, analysis.ended, &mut rows);
-    if folder.entries.is_empty() {
+    if let Some(problem) = &folder.problem {
+        text.push_str(&format!(
+            "  This folder could not be listed whole: {problem}\n"
+        ));
+    } else if folder.entries.is_empty() {
         text.push_str("  This folder is empty.\n");
     }
     text.push_str(&write_rows(&rows, painter));
@@ -68,7 +72,12 @@ fn say_total(folder: &AnalysedFolder, painter: Painter) -> String {
 
 fn list_rows(folder: &AnalysedFolder, level: usize, now: SystemTime, rows: &mut Vec<Row>) {
     let indent = "  ".repeat(level);
-    for AnalysedEntry { entry, inside } in folder.entries.iter().take(ENTRIES_OF_A_FOLDER) {
+    let (named, rest): (Vec<_>, Vec<_>) = folder
+        .entries
+        .iter()
+        .enumerate()
+        .partition(|(place, found)| *place < ENTRIES_OF_A_FOLDER || is_a_gap(&found.entry));
+    for (_, AnalysedEntry { entry, inside }) in named {
         rows.push(Row {
             size: entry.size,
             share: say_share(entry.size, folder.facts.size),
@@ -79,16 +88,22 @@ fn list_rows(folder: &AnalysedFolder, level: usize, now: SystemTime, rows: &mut 
             list_rows(inside, level + 1, now, rows);
         }
     }
-    let rest = folder.entries.iter().skip(ENTRIES_OF_A_FOLDER);
-    let sizes = rest.clone().map(|rest| rest.entry.size);
+    let sizes = rest.iter().map(|(_, found)| found.entry.size);
     if let Some(size) = sizes.reduce(|sum, size| sum + size) {
         rows.push(Row {
             size,
             share: say_share(size, folder.facts.size),
-            name: format!("{indent}{} more, all of them with --json", rest.count()),
+            name: format!("{indent}{} more, all of them with --json", rest.len()),
             end: String::new(),
         });
     }
+}
+
+fn is_a_gap(entry: &FolderEntry) -> bool {
+    matches!(
+        entry.kind,
+        EntryKind::Folder(FolderState::MountPoint { .. } | FolderState::Unreadable)
+    )
 }
 
 fn describe_file(file: &BigFile, folder: &AnalysedFolder, now: SystemTime) -> Row {
@@ -98,7 +113,7 @@ fn describe_file(file: &BigFile, folder: &AnalysedFolder, now: SystemTime) -> Ro
         size,
         share: say_share(size, folder.facts.size),
         name: clean_text(inside.as_os_str()),
-        end: say_age(Some(file.modified), now),
+        end: say_age(Some(file.shown.modified), now),
     }
 }
 
@@ -117,11 +132,10 @@ fn write_rows(rows: &[Row], painter: Painter) -> String {
 
 pub fn name_entry(entry: &FolderEntry) -> String {
     let name = clean_text(&entry.name);
-    match entry.kind {
-        EntryKind::Folder(_) | EntryKind::FolderNotWalked => {
-            format!("{name}{}", std::path::MAIN_SEPARATOR)
-        }
-        EntryKind::File | EntryKind::Link | EntryKind::Special => name,
+    if entry.kind.is_folder() {
+        format!("{name}{}", std::path::MAIN_SEPARATOR)
+    } else {
+        name
     }
 }
 

@@ -45,8 +45,8 @@ impl DebugLog {
             Message::DiskRead(news) if !news.last_totals.is_empty() => {
                 self.note("totals of the last time read");
             }
-            Message::Explorer(ExplorerNews::Started(_)) => self.note("analyze: walk started"),
-            Message::Explorer(ExplorerNews::Ended(outcome)) => {
+            Message::Explorer(ExplorerNews::Started { .. }) => self.note("analyze: walk started"),
+            Message::Explorer(ExplorerNews::Ended { outcome, .. }) => {
                 let how = if outcome.is_ok() { "ended" } else { "failed" };
                 self.note(&format!("analyze: walk {how}"));
             }

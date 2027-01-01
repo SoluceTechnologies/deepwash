@@ -80,6 +80,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                     "Space",
                     "select or unselect it, also with a click on its box. The title adds up the sizes",
                 ),
+                ("m", "more about it: why it is special, and its whole path"),
                 ("n", "unselect everything, also in the other folders"),
                 ("t", "the largest files of every folder, and back"),
                 ("o", "the largest files not changed for a year, and back"),
@@ -128,6 +129,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                 ("[x]", "selected, removed when you confirm"),
                 ("[ ]", "not selected, stays"),
                 ("[-]", "not available, with the reason in its details"),
+                ("[+]", "inside a folder that is selected, and goes with it"),
                 (NOT_EXACT, "in front of a size: estimated"),
                 (symbols.at_least, "in front of a size: at least this much"),
                 (

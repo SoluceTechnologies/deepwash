@@ -14,6 +14,7 @@ mod space;
 mod status;
 
 pub(crate) use account::read_account_home;
+pub(crate) use elevation::has_administrator_rights;
 pub use elevation::{is_elevated_by_sudo, is_root_user};
 pub(crate) use handles::{ANY_ENTRY, FOLDER};
 pub use keyboard::{forget_typed_input, is_terminal_gone};

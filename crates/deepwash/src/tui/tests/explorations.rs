@@ -8,6 +8,7 @@ use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
 use super::plans::{ONE_DAY, tell_opening};
+use crate::exit::Failure;
 use crate::tui::explorer::{ExplorerNews, ExplorerTask, Listing, Walked};
 use crate::tui::message::{Effect, Message, Screen};
 
@@ -96,6 +97,23 @@ pub fn tell(person: &mut Person, news: ExplorerNews) -> Vec<Effect> {
     person.app.update(Message::Explorer(news))
 }
 
+pub fn find_walk(person: &Person) -> u64 {
+    let mut numbers = 0..;
+    let found = numbers.find(|number| person.app.explorer.is_about(*number));
+    found.unwrap()
+}
+
+pub fn start_walk(person: &mut Person) -> Vec<Effect> {
+    let walk = find_walk(person);
+    let root = ROOT.into();
+    tell(person, ExplorerNews::Started { walk, root })
+}
+
+pub fn end_walk(person: &mut Person, outcome: Result<Walked, Failure>) -> Vec<Effect> {
+    let walk = find_walk(person);
+    tell(person, ExplorerNews::Ended { walk, outcome })
+}
+
 pub fn read_request(effects: &[Effect]) -> (u64, PathBuf) {
     match effects {
         [Effect::Explore(ExplorerTask::Open { request, folder })] => (*request, folder.clone()),
@@ -114,7 +132,7 @@ pub fn start_exploring() -> Person {
 }
 
 pub fn start_exploring_as(mut person: Person) -> Person {
-    let effects = tell(&mut person, ExplorerNews::Started(ROOT.into()));
+    let effects = start_walk(&mut person);
     answer(
         &mut person,
         &effects,
@@ -133,9 +151,9 @@ pub fn finish_walk(person: &mut Person) -> Vec<Effect> {
     let walked = Walked {
         largest: list_largest(root),
         oldest: build_listing(root, oldest.size, oldest.entries),
-        is_complete: true,
+        marked: person.app.explorer.marks.list(),
     };
-    tell(person, ExplorerNews::Ended(Ok(walked)))
+    end_walk(person, Ok(walked))
 }
 
 pub fn see_home() -> Person {

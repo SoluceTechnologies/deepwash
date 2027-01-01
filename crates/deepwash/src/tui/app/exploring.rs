@@ -4,9 +4,9 @@ use deepwash_core::sanitize::clean_text;
 use deepwash_core::scan::{EntryKind, FolderState};
 
 use super::keys::Action;
-use super::{App, Focus};
+use super::{App, Notice, OverlayKind};
 use crate::tui::explorer::{Arrival, ExplorerNews, ExplorerTask, Place, Walk};
-use crate::tui::message::Effect;
+use crate::tui::message::{Effect, Screen, Stage};
 use crate::tui::{text, view};
 
 impl App {
@@ -18,13 +18,14 @@ impl App {
     }
 
     fn explore(&mut self) -> Vec<Effect> {
-        let task = self.explorer.start_walk();
-        task.map(Effect::Explore).into_iter().collect()
+        vec![Effect::Explore(self.explorer.start_walk())]
     }
 
     pub(super) fn take_news_of_the_explorer(&mut self, news: ExplorerNews) -> Vec<Effect> {
         match news {
-            ExplorerNews::Started(root) => {
+            ExplorerNews::Started { walk, .. } | ExplorerNews::Ended { walk, .. }
+                if !self.explorer.is_about(walk) => {}
+            ExplorerNews::Started { root, .. } => {
                 self.explorer.root.clone_from(&root);
                 return vec![Effect::Explore(self.explorer.open(root, None))];
             }
@@ -33,27 +34,62 @@ impl App {
                     Arrival::TooLate => return Vec::new(),
                     Arrival::Arrived => {}
                     Arrival::WentElsewhere(folder) => {
-                        self.warn(text::say_gone(&clean_text(folder.as_os_str())));
+                        let gone = text::say_gone(&clean_text(folder.as_os_str()));
+                        self.tell_in_the_explorer(gone, true);
                     }
                 }
                 let dropped = self.explorer.refresh_marks();
-                if !dropped.is_empty() {
-                    self.warn(text::say_dropped_marks(&dropped));
-                }
+                self.name_dropped_marks(&dropped);
             }
-            ExplorerNews::Ended(Ok(walked)) => {
-                self.explorer.finish_walk(walked);
+            ExplorerNews::Ended {
+                outcome: Ok(walked),
+                ..
+            } => {
+                let dropped = self.explorer.finish_walk(walked);
+                self.name_dropped_marks(&dropped);
                 return vec![Effect::Explore(self.explorer.open_again())];
             }
-            ExplorerNews::Ended(Err(failure)) if self.explorer.has_a_folder() => {
-                self.explorer.walk = Walk::Ended;
-                self.warn(text::say_walk_failed(&failure.message));
+            ExplorerNews::Ended {
+                outcome: Err(failure),
+                ..
+            } => {
+                if self.explorer.knows_the_largest {
+                    self.explorer.walk = Walk::Ended;
+                    let problem = text::say_walk_failed(&failure.message);
+                    self.tell_in_the_explorer(problem, true);
+                } else {
+                    self.explorer.walk = Walk::Failed(failure);
+                }
             }
-            ExplorerNews::Ended(Err(failure)) => self.explorer.walk = Walk::Failed(failure),
-            ExplorerNews::Revealed(Ok(())) => self.tell(text::SHOWN_IN_THE_FILE_MANAGER.into()),
-            ExplorerNews::Revealed(Err(problem)) => self.warn(problem),
+            ExplorerNews::Revealed(Ok(())) => {
+                self.tell_in_the_explorer(text::SHOWN_IN_THE_FILE_MANAGER.into(), false);
+            }
+            ExplorerNews::Revealed(Err(problem)) => self.tell_in_the_explorer(problem, true),
         }
         Vec::new()
+    }
+
+    fn name_dropped_marks(&mut self, dropped: &[String]) {
+        if !dropped.is_empty() {
+            self.tell_in_the_explorer(text::say_dropped_marks(dropped), true);
+        }
+    }
+
+    fn tell_in_the_explorer(&mut self, text: String, is_problem: bool) {
+        let is_shown = self.screen == Screen::Analyze && self.stage == Stage::List;
+        let place = if is_shown {
+            &mut self.notice
+        } else {
+            &mut self.notice_for_the_explorer
+        };
+        let earlier = place.take().filter(|earlier| earlier.is_problem);
+        *place = Some(match earlier {
+            Some(earlier) => Notice {
+                text: format!("{} {text}", earlier.text),
+                is_problem: true,
+            },
+            None => Notice { text, is_problem },
+        });
     }
 
     pub(super) fn act_on_explorer(&mut self, action: Action) -> Vec<Effect> {
@@ -62,6 +98,16 @@ impl App {
             Action::Back if self.has_filter() => self.clear_filter(),
             Action::Back | Action::Left => return self.go_back_in_the_explorer(action),
             _ if !self.explorer.has_a_folder() => {}
+            Action::Tick | Action::TickNone if self.explorer.is_walking() => {
+                self.tell(text::WAIT_FOR_EVERY_FOLDER.into());
+            }
+            Action::Enter
+            | Action::Right
+            | Action::Tick
+            | Action::Reveal
+            | Action::CopyPath
+            | Action::Messages
+                if self.explorer.is_opening() => {}
             Action::Enter | Action::Right => return self.open_entry_at_cursor(),
             Action::Filter => self.type_filter(true),
             Action::Sort => {
@@ -79,6 +125,11 @@ impl App {
             Action::ShowOldest => self.show_files(Place::Oldest),
             Action::Reveal => return self.reveal_at_cursor(),
             Action::CopyPath => return self.copy_path_at_cursor(),
+            Action::Messages => {
+                if self.explorer.find_at_cursor().is_some() {
+                    self.open_overlay(OverlayKind::Details);
+                }
+            }
             _ => self.move_in_the_explorer(action),
         }
         Vec::new()
@@ -115,6 +166,9 @@ impl App {
             EntryKind::Folder(FolderState::MountPoint { .. } | FolderState::Unreadable) => {
                 self.warn(reason.into());
             }
+            EntryKind::FolderNotWalked if self.explorer.is_walking() => {
+                self.tell(text::NOT_READ_YET.into());
+            }
             EntryKind::FolderNotWalked => self.tell(reason.into()),
             EntryKind::Folder(_) => {
                 return vec![Effect::Explore(self.explorer.open(path, None))];
@@ -134,18 +188,6 @@ impl App {
         let name = file.file_name().map(Into::into);
         let task = self.explorer.open(folder.to_path_buf(), name);
         vec![Effect::Explore(task)]
-    }
-
-    pub(super) fn toggle_mark_at_cursor(&mut self) {
-        let Some((_, entry)) = self.explorer.find_at_cursor() else {
-            return;
-        };
-        if entry.shown.is_some() {
-            self.explorer.toggle_mark();
-        } else {
-            let reason = text::explain_state(entry).unwrap_or(text::NOT_LOOKED_AT);
-            self.warn(reason.into());
-        }
     }
 
     fn show_files(&mut self, place: Place) {
@@ -179,28 +221,5 @@ impl App {
         }
         self.tell(text::say_copied(&shown));
         vec![Effect::Explore(ExplorerTask::Copy(shown))]
-    }
-
-    pub(super) fn click_in_the_explorer(&mut self, row: usize, is_on_the_box: bool) -> Vec<Effect> {
-        self.focus = Focus::Panel;
-        self.notice = None;
-        if !self.explorer.page_mut().point_at(row) {
-            return Vec::new();
-        }
-        if is_on_the_box {
-            self.toggle_mark_at_cursor();
-            return Vec::new();
-        }
-        let entry = self.explorer.find_at_cursor();
-        let is_folder = entry.is_some_and(|(_, entry)| {
-            matches!(
-                entry.kind,
-                EntryKind::Folder(_) | EntryKind::FolderNotWalked
-            )
-        });
-        if is_folder {
-            return self.open_entry_at_cursor();
-        }
-        Vec::new()
     }
 }

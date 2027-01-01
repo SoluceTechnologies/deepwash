@@ -5,6 +5,8 @@ mod endless_keys;
 mod explorations;
 mod explorer_actions;
 mod explorer_marks;
+mod explorer_marks_on_moving_rows;
+mod explorer_messages;
 mod explorer_screens;
 mod exploring;
 mod filtering;

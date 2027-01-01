@@ -4,12 +4,15 @@ mod news;
 mod page;
 
 use std::ffi::OsString;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
+use deepwash_core::model::FileIdentity;
 use deepwash_core::scan::FolderEntry;
 
 pub use listing::Listing;
 use marks::Marks;
+pub use marks::{describe_mark, is_unchanged};
 pub use news::{ExplorerNews, ExplorerTask, Walked};
 pub use page::{Order, Page};
 
@@ -32,6 +35,13 @@ pub enum Place {
     Oldest,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+struct Drawn {
+    row: usize,
+    path: PathBuf,
+    identity: Option<FileIdentity>,
+}
+
 #[derive(Debug, Default)]
 pub struct Explorer {
     pub walk: Walk,
@@ -39,7 +49,6 @@ pub struct Explorer {
     pub place: Place,
     pub marks: Marks,
     pub can_reveal: bool,
-    pub is_complete: bool,
     pub knows_the_largest: bool,
     folder: Page,
     largest: Page,
@@ -47,6 +56,8 @@ pub struct Explorer {
     opening: Option<PathBuf>,
     came_from: Option<OsString>,
     request: u64,
+    walk_number: u64,
+    drawn: Vec<Drawn>,
 }
 
 pub enum Arrival {
@@ -62,6 +73,14 @@ impl Explorer {
 
     pub fn is_working(&self) -> bool {
         self.is_walking() || self.opening.is_some()
+    }
+
+    pub fn is_opening(&self) -> bool {
+        self.opening.is_some()
+    }
+
+    pub fn is_about(&self, walk: u64) -> bool {
+        self.walk_number == walk
     }
 
     pub fn has_a_folder(&self) -> bool {
@@ -94,12 +113,33 @@ impl Explorer {
         Some((page.listing.locate(entry), entry))
     }
 
-    pub fn start_walk(&mut self) -> Option<ExplorerTask> {
-        if self.is_walking() {
-            return None;
-        }
+    pub fn start_walk(&mut self) -> ExplorerTask {
         self.walk = Walk::Walking;
-        Some(ExplorerTask::Walk)
+        self.walk_number += 1;
+        ExplorerTask::Walk {
+            walk: self.walk_number,
+            marked: self.marks.list(),
+        }
+    }
+
+    pub fn note_drawing(&mut self, rows: Range<usize>) {
+        let drawn = rows.filter_map(|row| self.describe_row(row));
+        self.drawn = drawn.collect();
+    }
+
+    pub fn was_cursor_drawn(&self) -> bool {
+        let now = self.describe_row(self.page().cursor);
+        now.is_some_and(|row| self.drawn.contains(&row))
+    }
+
+    fn describe_row(&self, row: usize) -> Option<Drawn> {
+        let page = self.page();
+        let entry = page.find_entry_at(row)?;
+        Some(Drawn {
+            row,
+            path: page.listing.locate(entry),
+            identity: entry.shown.as_ref().map(|shown| shown.identity),
+        })
     }
 
     pub fn open(&mut self, folder: PathBuf, came_from: Option<OsString>) -> ExplorerTask {
@@ -120,8 +160,9 @@ impl Explorer {
     }
 
     pub fn leave_folder(&mut self) -> Option<ExplorerTask> {
-        let folder = self.folder.listing.folder.clone();
-        if self.is_at_the_root() {
+        let folder = self.opening.as_ref();
+        let folder = folder.unwrap_or(&self.folder.listing.folder).clone();
+        if folder == self.root || !self.has_a_folder() {
             return None;
         }
         let parent = folder.parent()?.to_path_buf();
@@ -153,23 +194,30 @@ impl Explorer {
         gone.map_or(Arrival::Arrived, Arrival::WentElsewhere)
     }
 
-    pub fn finish_walk(&mut self, walked: Walked) {
+    pub fn finish_walk(&mut self, walked: Walked) -> Vec<String> {
         self.walk = Walk::Ended;
-        self.is_complete = walked.is_complete;
         self.knows_the_largest = true;
         self.largest.refresh(walked.largest);
         self.oldest.refresh(walked.oldest);
+        self.marks.replace(&self.root, walked.marked)
     }
 
     pub fn toggle_mark(&mut self) {
         if let Some((path, entry)) = self.find_at_cursor() {
             let entry = entry.clone();
             self.marks.toggle(&self.root, path, &entry);
+            self.page_mut().pin_cursor();
         }
     }
 
     pub fn refresh_marks(&mut self) -> Vec<String> {
         self.marks.refresh(&self.root, &self.folder.listing)
+    }
+
+    pub fn find_mark_around_the_folder(&self) -> Option<&Path> {
+        let folder = &self.folder.listing.folder;
+        let mut from_here_up = folder.ancestors();
+        from_here_up.find(|folder| self.marks.is_marked(folder))
     }
 
     pub fn count_marks_out_of_sight(&self) -> usize {

@@ -119,9 +119,9 @@ impl Running<'_> {
     }
 
     fn explore(&mut self, task: ExplorerTask) -> io::Result<()> {
-        let exploring = &self.workshop.exploring;
+        let exploring = &mut self.workshop.exploring;
         match task {
-            ExplorerTask::Walk => exploring.walk(),
+            ExplorerTask::Walk { walk, marked } => exploring.walk(walk, marked),
             ExplorerTask::Open { request, folder } => exploring.open(request, folder),
             ExplorerTask::Reveal(path) => exploring.reveal(path),
             ExplorerTask::Copy(path) => self.screen.copy(&path),

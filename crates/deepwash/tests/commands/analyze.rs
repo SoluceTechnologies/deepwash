@@ -205,3 +205,29 @@ fn a_long_folder_is_cut_in_text_and_whole_in_json() {
     let files = document["tree"]["files_listed"].as_array().unwrap();
     assert_eq!(files.len(), 60);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_place_that_cannot_be_read_is_named_beyond_the_first_rows() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = MadeUpHome::new();
+    let folder = home.locate(&["many"]);
+    for index in 0..30 {
+        create_file(&folder.join(format!("file-{index}")), 1, 50_000);
+    }
+    let closed = folder.join("closed");
+    fs::create_dir(&closed).unwrap();
+    let allow = |mode| fs::set_permissions(&closed, fs::Permissions::from_mode(mode)).unwrap();
+    allow(0o000);
+    if fs::read_dir(&closed).is_ok() {
+        allow(0o700);
+        return report_not_run("this user may read everything");
+    }
+    let ran = home.run(&["analyze", folder.to_str().unwrap()]);
+    let alone = home.run(&["analyze", closed.to_str().unwrap()]);
+    allow(0o700);
+    assert!(ran.results.contains("10 more, "), "{}", ran.results);
+    let named = ran.results.lines().find(|line| line.contains("closed"));
+    assert!(named.unwrap().contains("cannot be read"), "{}", ran.results);
+    assert!(!alone.results.contains("is empty"), "{}", alone.results);
+}

@@ -21,13 +21,17 @@ pub fn explore_into(walker: &Walker, exploration: Exploration) -> (Arc<Tree>, Ex
 }
 
 pub fn start_walker_beside(mount_points: &[(&Path, bool)]) -> Walker {
+    let mounts = mount_beside(mount_points);
+    Walker::new(Some(4), Arc::new(mounts)).unwrap()
+}
+
+pub fn mount_beside(mount_points: &[(&Path, bool)]) -> Mounts {
     let mounted = mount_points.iter().map(|(path, is_remote)| Mount {
         path: path.to_path_buf(),
         is_known_as_remote: *is_remote,
     });
     let mounts = [Mount::on_a_local_disk("/")].into_iter().chain(mounted);
-    let mounts = Mounts::from_entries(mounts.collect()).unwrap();
-    Walker::new(Some(4), Arc::new(mounts)).unwrap()
+    Mounts::from_entries(mounts.collect()).unwrap()
 }
 
 pub fn find_folder(tree: &Tree, relative_path: &str) -> FolderId {

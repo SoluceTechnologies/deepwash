@@ -39,6 +39,22 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
     page.put_all(inside, lines.into_iter().chain(facts).chain([path]));
 }
 
+pub fn describe_entry_at_cursor(app: &App, width: usize) -> Vec<Line<'static>> {
+    let Some((path, entry)) = app.explorer.find_at_cursor() else {
+        return Vec::new();
+    };
+    let faint = app.theme.palette.faint;
+    let path = (clean_text(path.as_os_str()), faint);
+    let reasons = list_reasons(app, entry).into_iter();
+    let reasons = reasons.map(|reason| (reason, app.theme.palette.accent));
+    let facts = list_facts(app, entry).into_iter();
+    let facts = facts.map(|fact| (fact, Style::new()));
+    let sentences = reasons.chain(facts).chain([path]);
+    sentences
+        .flat_map(|(sentence, style)| wrap_styled(&sentence, width, style))
+        .collect()
+}
+
 fn list_reasons(app: &App, entry: &FolderEntry) -> Vec<String> {
     let explorer = &app.explorer;
     let path = explorer.page().listing.locate(entry);

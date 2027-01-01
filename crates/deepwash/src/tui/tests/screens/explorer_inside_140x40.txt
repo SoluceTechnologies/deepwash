@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Analyze › ~/Videos                                                                        1 item selected, 212 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ 212 GB in 212,000 files
+  2 Docker              │ '~/Videos' is selected, with everything inside it.
+  3 Purge               │›[+] ████████████████████  71 %    150 GB  2019/                                                     2000 days ago
+› 4 Analyze             │ [+] ████████░░░░░░░░░░░░  29 %     62 GB  2024/                                                        3 days ago
+  5 Status              │
+  6 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ 2019/ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ It is inside '~/Videos', which is selected.
+                        │ 150 GB; 150,000 files; Last change: 2000 days ago
+                        │ /home/zoe/Videos/2019
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter open  Space select  Esc back  / filter  t largest  o old  s sort  c copy path  r read again  ? help  q quit

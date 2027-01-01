@@ -253,6 +253,7 @@ Without a path, it reads your home folder. The largest folders and files come fi
 | `Esc`, `←` | Go back to the folder around |
 | `Space` | Select or unselect. The title adds up the sizes of what is selected |
 | `n` | Unselect everything, also in the other folders |
+| `m` | More about it: why it is special, and its whole path |
 | `t`, `o` | The 200 largest files of every folder; the largest ones that did not change for a year |
 | `/`, `s` | Show only the names that hold a text; sort by size, name or age |
 | `v` | Show it in the file manager. Not from a distant terminal, without a display, or as the administrator |
@@ -261,6 +262,7 @@ Without a path, it reads your home folder. The largest folders and files come fi
 
 Good to know:
 
+- Nothing can be selected while the folders are read. `[+]` stands inside a folder that is selected. What changes is no longer selected, and is named.
 - A size is the space taken on the disk. `≥` means that it is at least this much: a part is still being read, or cannot be read.
 - Another disk or a network folder inside the folder is named, and not counted. Give its path to look at it.
 - A file with several names counts once, in the first folder that was read. So these sizes say where the space is, not what a removal would free.

@@ -7,12 +7,14 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::probe::is_executable;
-use crate::platform::{VariableLookup, is_elevated_by_sudo, is_root_user};
+#[cfg(windows)]
+use crate::platform::find_windows_folder;
+use crate::platform::{Kind, VariableLookup, has_administrator_rights, metadata};
 use crate::safety::System;
+use crate::sanitize::clean_text;
 
 const TIME_FOR_A_REFUSAL: Duration = Duration::from_secs(2);
 const PAUSE_BETWEEN_LOOKS: Duration = Duration::from_millis(20);
-const OPENER: &str = "xdg-open";
 const SYSTEM_FOLDERS: [&str; 3] = ["/usr/bin", "/bin", "/run/current-system/sw/bin"];
 const MARKS_OF_A_DISTANT_TERMINAL: [&str; 3] = ["SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"];
 
@@ -23,8 +25,12 @@ pub enum RevealError {
         "the file manager is not opened from here: this terminal is on another computer, runs as the administrator, or has no display"
     )]
     NoDisplay,
-    #[error("no file manager was found. Deepwash looked for {}", .wanted.display())]
-    NotInstalled { wanted: PathBuf },
+    #[error(
+        "no file manager was found. Deepwash looked for '{wanted}' in the folders of the system"
+    )]
+    NotInstalled { wanted: &'static str },
+    #[error("'{}' is no folder any more, so nothing was opened", clean_text(.folder.as_os_str()))]
+    NotAFolder { folder: PathBuf },
     #[error("the file manager needs a full path that can be read as one")]
     UnusablePath,
     #[error("the file manager could not be opened: {source}")]
@@ -33,23 +39,25 @@ pub enum RevealError {
     Refused { status: ExitStatus },
 }
 
-#[derive(Debug, PartialEq, Eq)]
 struct Start {
     program: PathBuf,
     arguments: Vec<OsString>,
 }
 
 pub fn can_reveal() -> bool {
-    let is_administrator = is_root_user() || is_elevated_by_sudo();
-    !is_administrator && has_a_display(System::CURRENT, &|name| env::var_os(name))
+    !has_administrator_rights() && has_a_display(System::CURRENT, &|name| env::var_os(name))
 }
 
 pub fn reveal(path: &Path) -> Result<(), RevealError> {
     if !can_reveal() {
         return Err(RevealError::NoDisplay);
     }
-    let start = prepare(System::CURRENT, path, &|name| env::var_os(name))?;
-    let status = launch(&start)?;
+    let start = Start {
+        arguments: list_arguments(System::CURRENT, path)?,
+        program: find_program(System::CURRENT, find_windows_folder(), &SYSTEM_FOLDERS)?,
+    };
+    check_folder_around(path)?;
+    let status = launch(&start, TIME_FOR_A_REFUSAL)?;
     let is_told_by_the_status = System::CURRENT != System::Windows;
     match status {
         Some(status) if is_told_by_the_status && !status.success() => {
@@ -57,6 +65,11 @@ pub fn reveal(path: &Path) -> Result<(), RevealError> {
         }
         _ => Ok(()),
     }
+}
+
+#[cfg(not(windows))]
+fn find_windows_folder() -> Option<PathBuf> {
+    None
 }
 
 fn has_a_display(system: System, variables: VariableLookup) -> bool {
@@ -70,52 +83,59 @@ fn has_a_display(system: System, variables: VariableLookup) -> bool {
     }
 }
 
-fn prepare(system: System, path: &Path, variables: VariableLookup) -> Result<Start, RevealError> {
+fn list_arguments(system: System, path: &Path) -> Result<Vec<OsString>, RevealError> {
     if !path.is_absolute() {
         return Err(RevealError::UnusablePath);
     }
-    match system {
-        System::Linux => Ok(Start {
-            program: find_opener(&SYSTEM_FOLDERS.map(Path::new))?,
-            arguments: vec![path.parent().unwrap_or(path).into()],
-        }),
-        System::MacOs => Ok(Start {
-            program: "/usr/bin/open".into(),
-            arguments: vec!["-R".into(), path.into()],
-        }),
+    Ok(match system {
+        System::Linux => vec![find_folder_around(path).into()],
+        System::MacOs => vec!["-R".into(), path.into()],
         System::Windows => {
-            let folder = variables("SystemRoot").map(PathBuf::from);
-            let folder = folder.filter(|folder| folder.is_absolute());
             let mut argument = OsString::from("/select,\"");
             argument.push(path);
             argument.push("\"");
-            Ok(Start {
-                program: folder
-                    .unwrap_or_else(|| r"C:\Windows".into())
-                    .join("explorer.exe"),
-                arguments: vec![argument],
-            })
+            vec![argument]
         }
-    }
-}
-
-fn find_opener(folders: &[&Path]) -> Result<PathBuf, RevealError> {
-    let mut programs = folders.iter().map(|folder| folder.join(OPENER));
-    let found = programs.find(|program| is_executable(program));
-    found.ok_or(RevealError::NotInstalled {
-        wanted: OPENER.into(),
     })
 }
 
-fn launch(start: &Start) -> Result<Option<ExitStatus>, RevealError> {
-    if !is_executable(&start.program) {
-        let wanted = start.program.clone();
-        return Err(RevealError::NotInstalled { wanted });
+fn find_folder_around(path: &Path) -> &Path {
+    path.parent().unwrap_or(path)
+}
+
+fn check_folder_around(path: &Path) -> Result<(), RevealError> {
+    let folder = find_folder_around(path);
+    match metadata(folder) {
+        Ok(found) if found.kind == Kind::Dir => Ok(()),
+        _ => Err(RevealError::NotAFolder {
+            folder: folder.to_path_buf(),
+        }),
     }
+}
+
+fn find_program(
+    system: System,
+    windows_folder: Option<PathBuf>,
+    system_folders: &[&str],
+) -> Result<PathBuf, RevealError> {
+    let (wanted, places): (&str, Vec<PathBuf>) = match system {
+        System::Linux => (
+            "xdg-open",
+            system_folders.iter().map(PathBuf::from).collect(),
+        ),
+        System::MacOs => ("open", vec!["/usr/bin".into()]),
+        System::Windows => ("explorer.exe", windows_folder.into_iter().collect()),
+    };
+    let mut programs = places.into_iter().map(|folder| folder.join(wanted));
+    let found = programs.find(|program| is_executable(program));
+    found.ok_or(RevealError::NotInstalled { wanted })
+}
+
+fn launch(start: &Start, time_for_a_refusal: Duration) -> Result<Option<ExitStatus>, RevealError> {
     let fail = |source| RevealError::NotStarted { source };
     let mut child = build_command(start).spawn().map_err(fail)?;
     let started = Instant::now();
-    while started.elapsed() < TIME_FOR_A_REFUSAL {
+    while started.elapsed() < time_for_a_refusal {
         if let Some(status) = child.try_wait().map_err(fail)? {
             return Ok(Some(status));
         }
@@ -158,4 +178,8 @@ fn build_command(start: &Start) -> Command {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "tests replace a folder and start programs inside their own temporary folder"
+)]
 mod tests;

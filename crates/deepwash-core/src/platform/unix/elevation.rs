@@ -13,6 +13,10 @@ pub fn is_elevated_by_sudo() -> bool {
     is_sudo_session(geteuid().as_raw(), env::var_os("SUDO_UID").as_deref())
 }
 
+pub fn has_administrator_rights() -> bool {
+    is_root_user()
+}
+
 fn is_sudo_session(effective_user: u32, calling_user: Option<&OsStr>) -> bool {
     effective_user == ADMINISTRATOR && calling_user.is_some()
 }

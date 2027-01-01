@@ -5,8 +5,9 @@ use deepwash_core::scan::{EntryKind, FolderState};
 use ratatui::crossterm::event::KeyCode;
 
 use super::explorations::{
-    GB, ROOT, answer, build_entry, build_listing, finish_walk, go_to, list_home, list_names,
-    name_entry_at_cursor, open_videos, read_request, refresh, see_home, start_exploring, tell,
+    GB, ROOT, answer, build_entry, build_listing, end_walk, finish_walk, go_to, list_home,
+    list_names, name_entry_at_cursor, open_videos, read_request, refresh, see_home,
+    start_exploring, start_walk, tell,
 };
 use super::person::Person;
 use crate::exit::Failure;
@@ -17,12 +18,14 @@ use crate::tui::message::{Effect, Screen};
 fn the_page_reads_the_folders_once_and_again_only_when_asked() {
     let mut person = Person::open(Screen::Overview);
     let effects = person.type_key('4');
-    assert!(matches!(effects[..], [Effect::Explore(ExplorerTask::Walk)]));
+    assert!(matches!(
+        effects[..],
+        [Effect::Explore(ExplorerTask::Walk { .. })]
+    ));
     assert!(person.look().contains("Reading the folders"));
     person.type_key('1');
     assert!(person.type_key('4').is_empty());
-    assert!(person.type_key('r').is_empty());
-    let effects = tell(&mut person, ExplorerNews::Started(ROOT.into()));
+    let effects = start_walk(&mut person);
     assert_eq!(read_request(&effects).1, Path::new(ROOT));
 }
 
@@ -102,12 +105,15 @@ fn old_results_stay_visible_while_a_folder_is_read_again() {
     let mut person = see_home();
     go_to(&mut person, "Pictures");
     let effects = person.type_key('r');
-    assert!(matches!(effects[..], [Effect::Explore(ExplorerTask::Walk)]));
+    assert!(matches!(
+        effects[..],
+        [Effect::Explore(ExplorerTask::Walk { .. })]
+    ));
     let screen = person.look();
     assert!(screen.contains("reading again"), "{screen}");
     assert!(screen.contains("382 GB") && screen.contains("Videos/"));
     let failure = Failure::usage("the folder went away");
-    tell(&mut person, ExplorerNews::Ended(Err(failure)));
+    end_walk(&mut person, Err(failure));
     let screen = person.look();
     assert!(screen.contains("Videos/"), "{screen}");
     assert!(person.read_notice().contains("the folder went away"));
@@ -121,12 +127,12 @@ fn old_results_stay_visible_while_a_folder_is_read_again() {
 fn an_answer_about_a_folder_that_was_left_changes_nothing() {
     let mut person = see_home();
     let first = person.press(KeyCode::Enter);
-    person.press(KeyCode::Down);
-    let second = person.press(KeyCode::Enter);
-    answer(&mut person, &second, Size::Exact(GB), Vec::new());
-    answer(&mut person, &first, Size::Exact(9 * GB), list_home(0));
-    assert!(person.look().contains("~/Projects"), "{}", person.look());
-    assert!(person.look().contains("This folder is empty."));
+    let second = person.press(KeyCode::Esc);
+    answer(&mut person, &second, Size::Exact(382 * GB), list_home(0));
+    answer(&mut person, &first, Size::Exact(9 * GB), Vec::new());
+    let folder = &person.app.explorer.page().listing.folder;
+    assert_eq!(folder, Path::new(ROOT));
+    assert_eq!(list_names(&person).len(), 7);
 }
 
 #[test]

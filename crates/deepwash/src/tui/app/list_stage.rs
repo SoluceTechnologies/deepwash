@@ -28,7 +28,10 @@ impl App {
             Some(_) => Vec::new(),
             None => match screen {
                 Screen::History => self.read_history(),
-                Screen::Analyze => self.start_exploring(),
+                Screen::Analyze => {
+                    self.notice = self.notice_for_the_explorer.take().or(self.notice.take());
+                    self.start_exploring()
+                }
                 Screen::Status => vec![Effect::StartWatching],
                 Screen::Overview | Screen::Docker | Screen::Purge => self.look_at_every_tool(),
             },

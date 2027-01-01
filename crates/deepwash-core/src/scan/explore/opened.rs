@@ -2,35 +2,18 @@ use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
+use super::entry::FolderEntry;
 use super::listing::{Listed, list_folder};
 use super::node::{FolderFacts, FolderId, FolderState};
 use super::tree::Tree;
 use crate::model::Size;
-use crate::platform::{DirEntryMeta, Kind, Meta, Mounts};
+use crate::platform::{DirEntryMeta, Kind, Meta, Mounts, metadata};
 use crate::scan::folder::Folder;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EntryKind {
-    Folder(FolderState),
-    FolderNotWalked,
-    File,
-    Link,
-    Special,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FolderEntry {
-    pub name: OsString,
-    pub id: Option<FolderId>,
-    pub kind: EntryKind,
-    pub size: Size,
-    pub files: u64,
-    pub newest: Option<SystemTime>,
-    pub holds_shared_files: bool,
-    pub shown: Option<Meta>,
-}
+const PARTLY_LISTED: &str = "a part of it cannot be read";
+const ON_ANOTHER_DISK: &str = "another disk was mounted over it after the folders were read";
+const REPLACED: &str = "another folder took its place after the folders were read";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenedFolder {
@@ -40,100 +23,166 @@ pub struct OpenedFolder {
     pub problem: Option<String>,
 }
 
-pub struct ListedEntries {
-    entries: Vec<DirEntryMeta>,
-    problem: Option<io::Error>,
+struct MountPoint {
+    name: OsString,
+    is_remote: bool,
 }
 
-pub fn list_entries(path: &Path, mounts: &Mounts) -> ListedEntries {
-    let folder = Folder::start(path.to_path_buf(), mounts);
-    let mut entries = Vec::new();
-    let mut unreadable = None;
-    let outcome = list_folder(&folder, mounts, &mut |listed| match listed {
-        Listed::Entry(entry) => entries.push(entry),
-        Listed::MountPoint(_) => {}
-        Listed::Unreadable => {
-            unreadable = Some(io::Error::other("a part of it cannot be read"));
+pub struct ListedEntries {
+    folder: FolderId,
+    entries: Vec<DirEntryMeta>,
+    mount_points: Vec<MountPoint>,
+    is_replaced: bool,
+    problem: Option<String>,
+}
+
+impl Tree {
+    pub fn list_entries_now(&self, folder: FolderId) -> ListedEntries {
+        match Mounts::load() {
+            Ok(mounts) => self.list_entries(folder, &mounts),
+            Err(error) => {
+                let problem = format!("the mounted disks cannot be listed: {error}");
+                ListedEntries::fail(folder, problem)
+            }
         }
-    });
-    ListedEntries {
-        entries,
-        problem: outcome.err().or(unreadable),
+    }
+
+    pub(super) fn list_entries(&self, folder: FolderId, mounts: &Mounts) -> ListedEntries {
+        let path = self.find_path(folder);
+        if self.is_on_another_disk(&path, mounts) {
+            return ListedEntries::fail(folder, ON_ANOTHER_DISK.into());
+        }
+        let itself = match metadata(&path) {
+            Ok(itself) => itself,
+            Err(error) => return ListedEntries::fail(folder, error.to_string()),
+        };
+        if folder != self.root() && !self.is_same(folder, &itself.identity) {
+            return ListedEntries {
+                is_replaced: true,
+                ..ListedEntries::fail(folder, REPLACED.into())
+            };
+        }
+        let mut listed = ListedEntries {
+            problem: None,
+            ..ListedEntries::fail(folder, String::new())
+        };
+        if let Err(error) = listed.read(&Folder::start(path, mounts), mounts) {
+            listed.problem = Some(error.to_string());
+        }
+        listed
+    }
+
+    pub fn look_again(&self, path: &Path) -> Option<FolderEntry> {
+        self.look_again_beside(path, &Mounts::load().ok()?)
+    }
+
+    pub(super) fn look_again_beside(&self, path: &Path, mounts: &Mounts) -> Option<FolderEntry> {
+        let root = self.find_path(self.root());
+        if path == root || !path.starts_with(&root) || self.is_on_another_disk(path, mounts) {
+            return None;
+        }
+        let (name, shown) = (path.file_name()?, metadata(path).ok()?);
+        if shown.kind != Kind::Dir {
+            return Some(FolderEntry::describe_alone(name, &shown));
+        }
+        let folder = self.find_exactly(path)?;
+        let is_same = self.is_same(folder, &shown.identity);
+        is_same.then(|| {
+            let facts = self.read(folder);
+            FolderEntry::describe_folder(name, folder, facts, Some(&shown))
+        })
+    }
+
+    fn is_on_another_disk(&self, path: &Path, mounts: &Mounts) -> bool {
+        let root = self.find_path(self.root());
+        let mut inside_the_root = path.ancestors().take_while(|folder| *folder != root);
+        inside_the_root.any(|folder| mounts.is_mount_point(folder))
     }
 }
 
 impl ListedEntries {
-    pub fn join(&self, tree: &Tree, folder: FolderId) -> OpenedFolder {
+    fn fail(folder: FolderId, problem: String) -> Self {
+        Self {
+            folder,
+            entries: Vec::new(),
+            mount_points: Vec::new(),
+            is_replaced: false,
+            problem: Some(problem),
+        }
+    }
+
+    fn read(&mut self, folder: &Folder, mounts: &Mounts) -> io::Result<()> {
+        list_folder(folder, mounts, &mut |listed| match listed {
+            Listed::Entry(entry) => self.entries.push(entry),
+            Listed::MountPoint(name) => {
+                let is_remote = mounts.is_known_as_remote(&folder.path.join(&name));
+                self.mount_points.push(MountPoint { name, is_remote });
+            }
+            Listed::Unreadable => self.problem = Some(PARTLY_LISTED.into()),
+        })
+    }
+
+    pub fn join(&self, tree: &Tree) -> OpenedFolder {
         let (folders, others): (Vec<&DirEntryMeta>, Vec<&DirEntryMeta>) = self
             .entries
             .iter()
             .partition(|entry| entry.meta.kind == Kind::Dir);
-        let mut not_walked: HashMap<&OsStr, &Meta> = folders
+        let mut found: HashMap<&OsStr, &Meta> = folders
             .into_iter()
             .map(|entry| (entry.name.as_os_str(), &entry.meta))
             .collect();
         let mut entries = Vec::with_capacity(self.entries.len());
-        for id in tree.list_subfolders(folder) {
+        for id in self.list_walked_subfolders(tree) {
             let Some(name) = tree.find_name(id) else {
                 continue;
             };
-            let shown = not_walked.remove(name);
-            let facts = tree.read(id);
-            let is_mounted = matches!(facts.state, FolderState::MountPoint { .. });
-            if shown.is_some() || is_mounted || self.problem.is_some() {
-                entries.push(describe_folder(name, id, facts, shown));
+            let shown = found.get(name).copied();
+            let is_same = shown.is_some_and(|shown| tree.is_same(id, &shown.identity));
+            let is_unsure = shown.is_none() && self.problem.is_some();
+            if is_same || (is_unsure && !self.holds_mount_point(name)) {
+                found.remove(name);
+                let facts = tree.read(id);
+                entries.push(FolderEntry::describe_folder(name, id, facts, shown));
             }
         }
-        let found_later = not_walked.into_iter();
-        entries.extend(found_later.map(|(name, shown)| FolderEntry {
-            newest: None,
-            size: Size::Unknown,
-            ..describe_other(name, shown, EntryKind::FolderNotWalked)
+        let mount_points = self.mount_points.iter();
+        entries.extend(mount_points.map(|mount_point| {
+            FolderEntry::describe_mount_point(&mount_point.name, mount_point.is_remote)
         }));
-        entries.extend(others.into_iter().map(|entry| {
-            let kind = match entry.meta.kind {
-                Kind::File => EntryKind::File,
-                Kind::Symlink => EntryKind::Link,
-                Kind::Dir | Kind::Other => EntryKind::Special,
-            };
-            describe_other(&entry.name, &entry.meta, kind)
-        }));
+        let others = others.into_iter();
+        let others = others.map(|entry| (entry.name.as_os_str(), &entry.meta));
+        let alone = found.into_iter().chain(others);
+        entries.extend(alone.map(|(name, shown)| FolderEntry::describe_alone(name, shown)));
         OpenedFolder {
-            path: tree.find_path(folder),
-            facts: tree.read(folder),
+            path: tree.find_path(self.folder),
+            facts: self.read_facts(tree),
             entries,
-            problem: self.problem.as_ref().map(ToString::to_string),
+            problem: self.problem.clone(),
         }
     }
-}
 
-fn describe_folder(
-    name: &OsStr,
-    id: FolderId,
-    facts: FolderFacts,
-    shown: Option<&Meta>,
-) -> FolderEntry {
-    FolderEntry {
-        name: name.to_os_string(),
-        id: Some(id),
-        kind: EntryKind::Folder(facts.state),
-        size: facts.size,
-        files: facts.files,
-        newest: facts.newest,
-        holds_shared_files: facts.holds_shared_files,
-        shown: shown.cloned(),
+    fn list_walked_subfolders(&self, tree: &Tree) -> Vec<FolderId> {
+        if self.is_replaced {
+            return Vec::new();
+        }
+        tree.list_subfolders(self.folder)
     }
-}
 
-fn describe_other(name: &OsStr, shown: &Meta, kind: EntryKind) -> FolderEntry {
-    FolderEntry {
-        name: name.to_os_string(),
-        id: None,
-        kind,
-        size: shown.allocated.map_or(Size::Unknown, Size::Exact),
-        files: 0,
-        newest: Some(shown.modified),
-        holds_shared_files: shown.links.is_some_and(|names| names > 1),
-        shown: Some(shown.clone()),
+    fn holds_mount_point(&self, name: &OsStr) -> bool {
+        let mut mount_points = self.mount_points.iter();
+        mount_points.any(|mount_point| mount_point.name == name)
+    }
+
+    fn read_facts(&self, tree: &Tree) -> FolderFacts {
+        if self.is_replaced {
+            return FolderFacts {
+                size: Size::Unknown,
+                files: 0,
+                newest: None,
+                state: FolderState::Unreadable,
+                holds_shared_files: false,
+            };
+        }
+        tree.read(self.folder)
     }
 }
