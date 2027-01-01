@@ -1,7 +1,8 @@
-use super::cache_names::{find_name_that_may_hold_data, is_cache_folder};
+use super::cache_names::{find_name_that_may_hold_data, is_cache_folder, is_in_each_profile};
 use super::format::{BySystem, WrittenApplication, WrittenRule, WrittenTemplate};
+use super::path_overlap::is_same;
 use super::read_rule::{check_caution, check_id, read_rule, read_sources};
-use super::{PathPattern, Rule, RuleProblem};
+use super::{Component, PathPattern, Rule, RuleProblem};
 use crate::model::Risk;
 use crate::safety::System;
 
@@ -73,13 +74,10 @@ impl Template {
             });
         }
         let mut paths = BySystem::default();
-        join(&mut paths, USER_DATA, &written.user_data, &self.user_data)?;
-        join(
-            &mut paths,
-            CACHE_ROOT,
-            &written.cache_root,
-            &self.cache_root,
-        )?;
+        let (user_data, cache_root) = (&written.user_data, &written.cache_root);
+        self.join(&mut paths, USER_DATA, user_data, &self.user_data)?;
+        self.join(&mut paths, CACHE_ROOT, cache_root, &self.cache_root)?;
+        check_cache_root(cache_root, user_data)?;
         let mut rule = read_rule(WrittenRule {
             id: written.id,
             name: written.name,
@@ -104,28 +102,55 @@ impl Template {
         }
         Ok(rule)
     }
+
+    fn join(
+        &self,
+        paths: &mut BySystem<Vec<String>>,
+        key: &'static str,
+        folders: &BySystem<Vec<String>>,
+        caches: &[String],
+    ) -> Result<(), RuleProblem> {
+        let holds_profiles = caches.iter().any(|cache| is_in_each_profile(cache));
+        for (system, folders) in folders.iterate() {
+            if folders.is_empty() {
+                return Err(RuleProblem::NoFolder(key));
+            }
+            for folder in folders {
+                let pattern = read_folder(system, folder)?;
+                if holds_profiles && pattern.components().iter().any(Component::is_wildcard) {
+                    return Err(RuleProblem::SeveralFoldersOfProfiles {
+                        folder: folder.clone(),
+                        template: self.id.clone(),
+                    });
+                }
+                let joined = caches.iter().map(|cache| format!("{folder}/{cache}"));
+                paths.extend(system, joined);
+            }
+        }
+        Ok(())
+    }
 }
 
-fn join(
-    paths: &mut BySystem<Vec<String>>,
-    key: &'static str,
-    folders: &BySystem<Vec<String>>,
-    caches: &[String],
+fn check_cache_root(
+    cache_root: &BySystem<Vec<String>>,
+    user_data: &BySystem<Vec<String>>,
 ) -> Result<(), RuleProblem> {
-    for (system, folders) in folders.iterate() {
-        if folders.is_empty() {
-            return Err(RuleProblem::NoFolder(key));
-        }
-        for folder in folders {
-            check_folder(system, folder)?;
-            let joined = caches.iter().map(|cache| format!("{folder}/{cache}"));
-            paths.extend(system, joined);
+    for (system, roots) in cache_root.iterate() {
+        let Some(user_data) = user_data.get(system) else {
+            return Err(RuleProblem::NoUserData(system));
+        };
+        let is_user_data = |root: &&String| {
+            let mut folders = user_data.iter();
+            folders.any(|folder| is_same(system, folder, root))
+        };
+        if let Some(root) = roots.iter().find(is_user_data) {
+            return Err(RuleProblem::SameFolder(root.clone()));
         }
     }
     Ok(())
 }
 
-fn check_folder(system: System, folder: &str) -> Result<(), RuleProblem> {
+fn read_folder(system: System, folder: &str) -> Result<PathPattern, RuleProblem> {
     let pattern = PathPattern::read_place(system, folder, false);
     let pattern = pattern.map_err(|problem| RuleProblem::WrongPath {
         path: folder.to_string(),
@@ -134,5 +159,6 @@ fn check_folder(system: System, folder: &str) -> Result<(), RuleProblem> {
     if pattern.ends_with_wildcard() {
         return Err(RuleProblem::FolderWithoutName(folder.to_string()));
     }
-    refuse_data(folder)
+    refuse_data(folder)?;
+    Ok(pattern)
 }

@@ -58,6 +58,10 @@ const NAMES_THAT_MAY_HOLD_DATA: [&str; 42] = [
 ];
 const IN_EACH_PROFILE: &str = "*/";
 
+pub(super) fn is_in_each_profile(folder: &str) -> bool {
+    folder.starts_with(IN_EACH_PROFILE)
+}
+
 pub(super) fn is_cache_folder(folder: &str) -> bool {
     let name = folder.strip_prefix(IN_EACH_PROFILE).unwrap_or(folder);
     CACHE_NAMES.contains(&name)

@@ -64,10 +64,14 @@ fn describe(error: &de::Error) -> String {
     message.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+pub(super) fn name_by_id(kind: &str, id: &str) -> String {
+    format!("{kind} '{id}'")
+}
+
 fn name_entry(kind: &str, table: &Table, position: usize) -> String {
     let id = table.get("id").and_then(Item::as_str);
     match id.filter(|id| !id.is_empty()) {
-        Some(id) => format!("{kind} '{id}'"),
+        Some(id) => name_by_id(kind, id),
         None => format!("{kind} number {position}"),
     }
 }

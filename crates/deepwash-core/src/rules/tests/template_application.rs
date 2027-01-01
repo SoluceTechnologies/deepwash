@@ -55,9 +55,10 @@ fn the_folder_of_an_application_follows_the_rules_of_a_path() {
         ),
         ("windows", "~/AppData/Roaming/editor", "%APPDATA%/"),
     ] {
-        for kind in ["user_data", "cache_root"] {
-            let key = format!("{kind}.{key}");
-            refuse_application(&[(&key, &format!("['{folder}']"))], expected);
+        for (kind, other) in [("user_data", "cache_root"), ("cache_root", "user_data")] {
+            let [key, other] = [kind, other].map(|kind| format!("{kind}.{key}"));
+            let folder = format!("['{folder}']");
+            refuse_application(&[(&other, "['~/.editor/data']"), (&key, &folder)], expected);
         }
     }
 }
@@ -109,6 +110,37 @@ fn a_cache_root_without_effect_is_refused() {
 }
 
 #[test]
+fn a_cache_root_without_the_profiles_of_its_system_is_refused() {
+    for system in ["macos", "windows"] {
+        let key = format!("cache_root.{system}");
+        let expected = format!("'cache_root.{system}' stands without 'user_data.{system}'");
+        refuse_application(&[(&key, "['~/.editor/cache']")], &expected);
+    }
+}
+
+#[test]
+fn the_profiles_and_the_cache_root_are_two_folders() {
+    let expected = "'user_data' and 'cache_root' both name the folder";
+    refuse_application(&[("cache_root.linux", "['~/.config/editor']")], expected);
+    let other_letter_case = [
+        ("user_data.macos", "['~/.editor/beta', '~/.editor/data']"),
+        ("cache_root.macos", "['~/.editor/cache', '~/.editor/Data']"),
+    ];
+    refuse_application(&other_letter_case, expected);
+}
+
+#[test]
+fn the_folder_that_holds_the_profiles_is_one_folder() {
+    for key in ["user_data.linux", "cache_root.linux"] {
+        let folders = "['~/snap/editor/*/.config/editor']";
+        refuse_application(
+            &[(key, folders)],
+            "the template 'shell' takes each folder inside it as a profile",
+        );
+    }
+}
+
+#[test]
 fn an_application_names_its_program() {
     refuse_application(
         &[("skip_if_running", LEFT_OUT)],
@@ -125,7 +157,6 @@ fn two_folders_of_an_application_never_meet() {
             "user_data.linux",
             "['~/.config/editor', '~/.config/editor']",
         )],
-        [("cache_root.linux", "['~/.config/editor']")],
         [(
             "user_data.linux",
             "['~/.config/editor', '~/.config/editor/Default']",
@@ -156,8 +187,8 @@ fn an_application_never_repeats_an_id_or_a_path_of_the_book() {
     let same_path = write_application(&[("id", "'other-cache'")]);
     let same_rule = write_rule(&[("paths.linux", "['~/.config/editor/ShaderCache']")]);
     for (other, expected) in [
-        (&same_id, "already holds a rule with this id"),
-        (&same_path, "is already in the rule 'editor-cache'"),
+        (&same_id, "already holds the application 'editor-cache'"),
+        (&same_path, "is already in the application 'editor-cache'"),
         (&same_rule, "is already in the rule 'tool-cache'"),
     ] {
         let expected = [APPLICATIONS, expected];

@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 use super::files::FILES;
 use super::format::WrittenApplication;
 use super::read_rule::read_rule;
-use super::rule_file::{APPLICATION, RULE, RuleFile, TEMPLATE};
+use super::rule_file::{APPLICATION, RULE, RuleFile, TEMPLATE, name_by_id};
 use super::template::{Template, read_template};
 use super::{Place, Rule, RuleError, RuleProblem};
 use crate::safety::System;
@@ -15,6 +15,18 @@ pub struct RuleBook {
     rules: Vec<Rule>,
 }
 
+struct Added<'a> {
+    file: &'a str,
+    kind: &'static str,
+    rule: Rule,
+}
+
+impl Added<'_> {
+    fn name(&self) -> String {
+        name_by_id(self.kind, &self.rule.id)
+    }
+}
+
 impl RuleBook {
     pub fn load() -> Result<&'static Self, RuleError> {
         EMBEDDED.as_ref().map_err(Clone::clone)
@@ -24,21 +36,23 @@ impl RuleBook {
         let files = files.iter().map(|(name, text)| RuleFile::parse(name, text));
         let files = files.collect::<Result<Vec<_>, _>>()?;
         let templates = read_templates(&files)?;
-        let mut read: Vec<(&str, Rule)> = Vec::new();
+        let mut read: Vec<Added> = Vec::new();
         for file in &files {
-            let mut rules = file.read_each(RULE, read_rule)?;
-            rules.extend(
-                file.read_each(APPLICATION, |written| read_application(written, &templates))?,
-            );
-            let file = file.name;
-            for rule in rules {
-                for (first_file, first) in &read {
-                    check_against(file, &rule, first_file, first)?;
+            let rules = file.read_each(RULE, read_rule)?;
+            let applications =
+                file.read_each(APPLICATION, |written| read_application(written, &templates))?;
+            let rules = rules.into_iter().map(|rule| (RULE, rule));
+            let applications = applications.into_iter().map(|rule| (APPLICATION, rule));
+            for (kind, rule) in rules.chain(applications) {
+                let file = file.name;
+                let added = Added { file, kind, rule };
+                for first in &read {
+                    check_against(&added, first)?;
                 }
-                read.push((file, rule));
+                read.push(added);
             }
         }
-        let rules = read.into_iter().map(|(_, rule)| rule).collect();
+        let rules = read.into_iter().map(|added| added.rule).collect();
         Ok(Self { rules })
     }
 
@@ -82,29 +96,30 @@ fn read_application(
     }
 }
 
-fn check_against(file: &str, rule: &Rule, first_file: &str, first: &Rule) -> Result<(), RuleError> {
-    let (file, id) = (file.to_string(), rule.id.clone());
-    let first_file = first_file.to_string();
-    if first.id == id {
+fn check_against(added: &Added, first: &Added) -> Result<(), RuleError> {
+    let (file, entry) = (added.file.to_string(), added.name());
+    let (first_file, first_entry) = (first.file.to_string(), first.name());
+    if first.rule.id == added.rule.id {
         return Err(RuleError::RepeatedId {
             file,
-            id,
+            entry,
+            first_entry,
             first_file,
         });
     }
     let is_held = |place: &&Place| {
-        let mut others = first.places.iter();
+        let mut others = first.rule.places.iter();
         others.any(|other| {
             other.system == place.system
                 && (other.pattern).is_same_path(&place.pattern, place.system)
         })
     };
-    match rule.places.iter().find(is_held) {
+    match added.rule.places.iter().find(is_held) {
         Some(place) => Err(RuleError::RepeatedPath {
             file,
-            id,
+            entry,
             path: place.pattern.to_string(),
-            first_id: first.id.clone(),
+            first_entry,
             first_file,
         }),
         None => Ok(()),

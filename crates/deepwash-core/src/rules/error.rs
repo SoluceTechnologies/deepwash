@@ -14,22 +14,21 @@ pub enum RuleError {
         "{file} holds no rule. Write one below [[rule]] or [[application]], or a template below [[template]], or remove the file"
     )]
     NoRule { file: String },
-    #[error(
-        "{file}, rule '{id}': {first_file} already holds a rule with this id. Choose another one"
-    )]
+    #[error("{file}, {entry}: {first_file} already holds the {first_entry}. Choose another id")]
     RepeatedId {
         file: String,
-        id: String,
+        entry: String,
+        first_entry: String,
         first_file: String,
     },
     #[error(
-        "{file}, rule '{id}': the path '{path}' is already in the rule '{first_id}' of {first_file}. Remove it from one of them"
+        "{file}, {entry}: the path '{path}' is already in the {first_entry} of {first_file}. Remove it from one of them"
     )]
     RepeatedPath {
         file: String,
-        id: String,
+        entry: String,
         path: String,
-        first_id: String,
+        first_entry: String,
         first_file: String,
     },
     #[error("{file}, {entry}: {problem}")]
@@ -139,6 +138,21 @@ pub enum RuleProblem {
     )]
     NothingBelow { key: &'static str, template: String },
     #[error(
+        "the folder '{folder}' holds '*', but the template '{template}' takes each folder inside it as a profile. Name the one folder that holds the profiles"
+    )]
+    SeveralFoldersOfProfiles { folder: String, template: String },
+    #[error(
+        "'cache_root.{key}' stands without 'user_data.{key}'. Write the folder that holds the profiles too",
+        key = name_key(*.0)
+    )]
+    NoUserData(System),
+    #[error(
+        "'user_data' and 'cache_root' both name the folder '{0}'. Remove it from 'cache_root': the caches in the profiles are already in 'user_data'"
+    )]
+    SameFolder(String),
+    #[error("'skip_if_running' names the program '{0}'. Write it without '.exe'")]
+    ProgramWithExe(String),
+    #[error(
         "'skip_if_running' names no program. Write the name of the application, whose caches stay while it runs"
     )]
     NoProgram,
@@ -173,6 +187,14 @@ pub enum PathProblem {
     SharedFolder(&'static str),
     #[error("leads to a folder that Windows names by a variable. Start it with '{0}'")]
     OtherSpelling(&'static str),
+}
+
+fn name_key(system: System) -> &'static str {
+    match system {
+        System::Linux => "linux",
+        System::MacOs => "macos",
+        System::Windows => "windows",
+    }
 }
 
 fn list_starts(system: System) -> &'static str {

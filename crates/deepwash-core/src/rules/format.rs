@@ -97,13 +97,17 @@ pub(super) struct BySystem<T> {
 
 impl<T> BySystem<T> {
     pub fn iterate(&self) -> impl Iterator<Item = (System, &T)> {
-        let values = [
-            (System::Linux, &self.linux),
-            (System::MacOs, &self.macos),
-            (System::Windows, &self.windows),
-        ];
-        let values = values.into_iter();
-        values.filter_map(|(system, value)| Some((system, value.as_ref()?)))
+        let systems = [System::Linux, System::MacOs, System::Windows].into_iter();
+        systems.filter_map(|system| Some((system, self.get(system)?)))
+    }
+
+    pub fn get(&self, system: System) -> Option<&T> {
+        let value = match system {
+            System::Linux => &self.linux,
+            System::MacOs => &self.macos,
+            System::Windows => &self.windows,
+        };
+        value.as_ref()
     }
 }
 

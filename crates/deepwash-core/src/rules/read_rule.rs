@@ -90,7 +90,11 @@ fn check_names(written: &WrittenRule) -> Result<(), RuleProblem> {
             return Err(RuleProblem::NotAName { key, name });
         }
     }
-    Ok(())
+    let mut programs = written.skip_if_running.iter();
+    match programs.find(|name| name.to_ascii_lowercase().ends_with(".exe")) {
+        Some(name) => Err(RuleProblem::ProgramWithExe(name.clone())),
+        None => Ok(()),
+    }
 }
 
 fn check_every_path_has_matches(key: &'static str, places: &[Place]) -> Result<(), RuleProblem> {

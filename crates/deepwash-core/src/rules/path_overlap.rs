@@ -33,6 +33,6 @@ impl PathPattern {
     }
 }
 
-fn is_same(system: System, name: &str, other: &str) -> bool {
+pub(super) fn is_same(system: System, name: &str, other: &str) -> bool {
     name == other || (system != System::Linux && name.eq_ignore_ascii_case(other))
 }

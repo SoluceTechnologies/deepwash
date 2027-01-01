@@ -1,6 +1,8 @@
 use std::collections::BTreeSet;
 
-use super::templates::list_paths;
+use super::LEFT_OUT;
+use super::templates::{APPLICATIONS, list_paths, write_application};
+use crate::rules::files::FILES;
 use crate::rules::{Rule, RuleBook, Start};
 use crate::safety::System;
 use crate::safety::tests::open_caches::{list_openings, list_protected_rows};
@@ -149,19 +151,55 @@ fn every_chromium_place_is_open_in_the_gate() {
     }
 }
 
-#[test]
-fn no_rule_of_the_book_has_a_place_that_the_gate_keeps_closed() {
-    let book = RuleBook::load().unwrap_or_else(|error| panic!("{error}"));
+fn is_of_a_browser(place: &str) -> bool {
+    place.ends_with("/component_crx_cache")
+}
+
+fn list_closed_places(book: &RuleBook) -> Vec<String> {
+    let mut closed = Vec::new();
     for system in SYSTEMS {
         let openings: BTreeSet<String> =
             list_openings(system).map(|(_, opening)| opening).collect();
         let rows = list_protected_rows(system);
         for rule in book.iterate_for(system) {
-            for place in list_places_below_home(rule, system) {
-                let is_protected = rows.iter().any(|row| is_inside(&place, row));
-                let is_open = !is_protected || openings.contains(&place);
-                assert!(is_open, "{system:?} {} {place}", rule.id);
-            }
+            let places = list_places_below_home(rule, system).into_iter();
+            closed.extend(places.filter(|place| {
+                let needs_an_opening =
+                    is_of_a_browser(place) || rows.iter().any(|row| is_inside(place, row));
+                needs_an_opening && !openings.contains(place)
+            }));
         }
+    }
+    closed
+}
+
+#[test]
+fn no_rule_of_the_book_has_a_place_that_the_gate_keeps_closed() {
+    let book = RuleBook::load().unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(list_closed_places(book), Vec::<String>::new());
+}
+
+#[test]
+fn a_browser_that_no_protected_profile_knows_is_found() {
+    let mut files = FILES.iter();
+    let templates = files.find(|(name, _)| *name == "rules/templates.toml");
+    for (system, folder) in [
+        ("macos", "~/Library/Application Support/Google"),
+        ("windows", "%LOCALAPPDATA%/Google/Chrome"),
+        ("linux", "~/.config/thorium"),
+        ("linux", "~/.cache/google-chrome"),
+        ("linux", "~/.config/opera"),
+    ] {
+        let key = format!("user_data.{system}");
+        let folders = format!("['{folder}']");
+        let application = write_application(&[
+            ("template", "'chromium'"),
+            ("user_data.linux", LEFT_OUT),
+            ("cache_root.linux", LEFT_OUT),
+            (&key, &folders),
+        ]);
+        let book = RuleBook::read(&[*templates.unwrap(), (APPLICATIONS, &application)]);
+        let book = book.unwrap_or_else(|error| panic!("{folder}: {error}"));
+        assert!(!list_closed_places(&book).is_empty(), "{folder}");
     }
 }
