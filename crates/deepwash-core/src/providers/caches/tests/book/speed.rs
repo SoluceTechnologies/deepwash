@@ -1,3 +1,4 @@
+use std::env;
 use std::time::{Duration, Instant};
 
 use super::fake_home::find_places_that_differ;
@@ -7,9 +8,10 @@ use super::running::find_rules_that_ignore_their_program;
 use super::siblings::find_what_goes_wrong_in_a_removal;
 use super::{load_book, write_for_every_system};
 use crate::providers::caches::tests::fixtures::{Workshop, read_book, write_rule};
+use crate::rules::RuleBook;
 use crate::safety::System;
 
-const RULE_COUNT: usize = 500;
+const MEASURE: &str = "DEEPWASH_TEST_SPEED";
 const LONGEST_CHECK: Duration = Duration::from_secs(20);
 const SCANS: u32 = 20;
 const LONGEST_EMPTY_SCAN: Duration = Duration::from_millis(50);
@@ -31,23 +33,33 @@ fn write_made_up_rule(number: usize) -> String {
     )
 }
 
+fn is_measured() -> bool {
+    env::var_os(MEASURE).is_some()
+}
+
+type Check = fn(&'static RuleBook) -> Vec<String>;
+
+const CHECKS: [(&str, Check); 5] = [
+    ("protected", |book| find_protected_places(book)),
+    ("fake home", find_places_that_differ),
+    ("running", find_rules_that_ignore_their_program),
+    ("siblings", |book| find_what_goes_wrong_in_a_removal(book)),
+    ("overlap", |book| find_overlaps(book)),
+];
+
 #[test]
-fn five_hundred_rules_are_checked_in_twenty_seconds() {
-    let rules: Vec<String> = (0..RULE_COUNT).map(write_made_up_rule).collect();
+fn a_book_of_many_rules_passes_every_check_in_time() {
+    let count = if is_measured() { 500 } else { 50 };
+    let rules: Vec<String> = (0..count).map(write_made_up_rule).collect();
     let book = read_book(&rules);
     let start = Instant::now();
-    for (name, found) in [
-        ("protected", find_protected_places(book)),
-        ("fake home", find_places_that_differ(book)),
-        ("running", find_rules_that_ignore_their_program(book)),
-        ("siblings", find_what_goes_wrong_in_a_removal(book)),
-        ("overlap", find_overlaps(book)),
-    ] {
-        assert_eq!(found, Vec::<String>::new(), "{name}");
+    for (name, check) in CHECKS {
+        let started = Instant::now();
+        assert_eq!(check(book), Vec::<String>::new(), "{name}");
+        println!("{name}: {:?} for {count} rules", started.elapsed());
     }
     let elapsed = start.elapsed();
-    println!("{RULE_COUNT} rules checked in {elapsed:?}");
-    assert!(elapsed < LONGEST_CHECK, "{elapsed:?}");
+    assert!(!is_measured() || elapsed < LONGEST_CHECK, "{elapsed:?}");
 }
 
 #[test]

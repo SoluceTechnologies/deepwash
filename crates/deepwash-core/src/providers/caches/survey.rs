@@ -24,6 +24,7 @@ pub struct Survey<'a> {
     folder_variables: FolderVariables,
     cancel: &'a CancelToken,
     wanted: Option<PathBuf>,
+    real_folders: RefCell<HashMap<PathBuf, Result<PathBuf, Problem>>>,
     listings: RefCell<HashMap<PathBuf, Result<Rc<Listing>, Problem>>>,
     programs: OnceCell<Option<RunningPrograms>>,
     has_full_disk_access: OnceCell<bool>,
@@ -46,6 +47,7 @@ impl<'a> Survey<'a> {
             own_folders: own_folders
                 .map(|folder| normalize_for_comparison(&resolve_existing_part(folder)))
                 .collect(),
+            real_folders: RefCell::default(),
             listings: RefCell::default(),
             programs: OnceCell::new(),
             has_full_disk_access: OnceCell::new(),
@@ -108,6 +110,16 @@ impl<'a> Survey<'a> {
         self.check_way_through_links(path)?;
         let resolved = self.surroundings.disk.resolve(path);
         resolved.map_err(|error| self.explain(&error))
+    }
+
+    pub fn resolve_folder(&self, folder: &Path) -> Result<PathBuf, Problem> {
+        if let Some(known) = self.real_folders.borrow().get(folder) {
+            return known.clone();
+        }
+        let resolved = self.resolve(folder);
+        let mut real_folders = self.real_folders.borrow_mut();
+        real_folders.insert(folder.to_path_buf(), resolved.clone());
+        resolved
     }
 
     pub fn describe(&self, path: &Path) -> Result<Meta, Problem> {

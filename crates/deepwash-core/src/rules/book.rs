@@ -65,6 +65,12 @@ impl RuleBook {
             .filter(move |rule| rule.places.iter().any(|place| place.system == system))
     }
 
+    #[cfg(test)]
+    pub(crate) fn split(&self, size: usize) -> Vec<Self> {
+        let parts = self.rules.chunks(size).map(<[Rule]>::to_vec);
+        parts.map(|rules| Self { rules }).collect()
+    }
+
     pub fn find(&self, id: &str) -> Option<&Rule> {
         self.iterate().find(|rule| rule.id == id)
     }

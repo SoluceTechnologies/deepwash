@@ -7,6 +7,7 @@ const LETTERS_KEPT_BY_LINUX: usize = 15;
 const ENDING_ON_WINDOWS: &str = ".exe";
 const MARK_OF_A_REPLACED_FILE: &str = " (deleted)";
 
+#[derive(Debug)]
 pub(super) struct ProgramNames {
     process: String,
     file: Option<String>,

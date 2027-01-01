@@ -1,5 +1,6 @@
 use std::ffi::OsString;
 use std::fs::{self, File};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, SystemTime};
@@ -225,15 +226,19 @@ pub fn list_reasons(item: &Item) -> Vec<&str> {
 
 pub fn write_aged_file(file: &Path, age_in_days: u32) -> PathBuf {
     fs::create_dir_all(file.parent().unwrap()).unwrap();
-    fs::write(file, "content").unwrap();
-    set_age(file, age_in_days);
+    let mut created = File::create(file).unwrap();
+    created.write_all(b"content").unwrap();
+    created.set_modified(tell_age(age_in_days)).unwrap();
     file.to_path_buf()
 }
 
 pub fn set_age(file: &Path, days: u32) {
     let file = File::options().write(true).open(file).unwrap();
-    file.set_modified(SystemTime::now() - ONE_DAY * days)
-        .unwrap();
+    file.set_modified(tell_age(days)).unwrap();
+}
+
+fn tell_age(days: u32) -> SystemTime {
+    SystemTime::now() - ONE_DAY * days
 }
 
 fn join(folder: &Path, relative: &str) -> PathBuf {
