@@ -143,9 +143,6 @@ fn add_nested(local: &LocalPaths, bundle: &Path, installed: &mut Installed) {
                 continue;
             }
         };
-        if let Some(problem) = &information.problem {
-            add_problem(installed, &inside, problem);
-        }
         installed.others.push(Application {
             version: information.version,
             identifiers: information.identifier.into_iter().collect(),

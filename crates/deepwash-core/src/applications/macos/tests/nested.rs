@@ -50,6 +50,19 @@ fn a_damaged_bundle_inside_another_is_a_doubt() {
 }
 
 #[test]
+fn a_bundle_inside_another_whose_name_can_match_no_file_is_no_doubt() {
+    let machine = TestMachine::new();
+    add_bundle(&machine, DRAW, "com.acme.draw");
+    for (name, identifier) in [("Images", "Images"), ("Texts", "$(PRODUCT_NAME)")] {
+        let inside = format!("{DRAW}/Contents/Resources/{name}.bundle");
+        add_bundle(&machine, &inside, identifier);
+    }
+    let installed = machine.list(list);
+    assert_eq!(installed.unreadable, []);
+    assert!(installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
+}
+
+#[test]
 fn an_application_made_for_a_phone_is_read_behind_its_link() {
     let machine = TestMachine::new();
     machine.write(
