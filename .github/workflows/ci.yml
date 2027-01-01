@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [ v2 ]
+    branches: [ v2, "stage-*" ]
   workflow_call:
     inputs:
       ref:
