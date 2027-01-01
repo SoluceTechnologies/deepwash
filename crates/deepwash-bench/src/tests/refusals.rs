@@ -11,6 +11,7 @@ fn too_few_files_is_an_error_that_states_the_minimum() {
     let spec = TreeSpec {
         files: MIN_FILES - 1,
         seed: 1,
+        small_files: 0,
     };
     let error = generate(folder.path(), &spec).unwrap_err();
     assert_eq!(error.kind(), ErrorKind::InvalidInput);
@@ -25,6 +26,7 @@ fn a_folder_that_is_not_empty_is_refused() {
     let spec = TreeSpec {
         files: MIN_FILES,
         seed: 1,
+        small_files: 0,
     };
     let error = generate(folder.path(), &spec).unwrap_err();
     assert_eq!(error.kind(), ErrorKind::DirectoryNotEmpty);

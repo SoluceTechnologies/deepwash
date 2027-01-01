@@ -25,7 +25,12 @@ impl TemporaryTree {
     pub fn generate(files: u64, seed: u64) -> io::Result<Self> {
         let folder = TempDir::new()?;
         let locked_folder = UnlockedOnDrop(folder.path().join(UNREADABLE_FOLDER));
-        let truth = generate(folder.path(), &TreeSpec { files, seed })?;
+        let spec = TreeSpec {
+            files,
+            seed,
+            small_files: 0,
+        };
+        let truth = generate(folder.path(), &spec)?;
         Ok(Self {
             truth,
             locked_folder,
