@@ -49,5 +49,5 @@ fn each_application_has_its_own_date() {
     let find_date = |name| find(&installed.applications, name).last_used;
     assert_eq!(find_date("Draw"), Some(at_second(NOON)));
     assert_eq!(find_date("Notes"), None);
-    assert!(installed.is_complete());
+    assert_eq!(installed.unreadable, []);
 }

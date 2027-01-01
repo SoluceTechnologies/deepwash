@@ -1,12 +1,12 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::exec_line::{list_full_paths, unescape};
+use super::exec_line::{find_command_name, list_full_paths, unescape};
 use crate::applications::fields::clean_field;
 use crate::applications::local_paths::{LocalPaths, NotLocal};
+use crate::sanitize::clean_text;
 
 const LARGEST_ENTRY: u64 = 1_000_000;
-const DEEPEST_FOLDER: usize = 4;
+const DEEPEST_FOLDER: usize = 8;
 const EXTENSION: &str = "desktop";
 const MAIN_GROUP: &str = "[Desktop Entry]";
 
@@ -16,6 +16,7 @@ pub(super) struct DesktopEntry {
     pub real_file: PathBuf,
     pub name: Option<String>,
     pub programs: Vec<PathBuf>,
+    pub command: Option<String>,
 }
 
 #[derive(Default)]
@@ -39,9 +40,19 @@ fn read_below(local: &LocalPaths, folder: &Path, depth: usize, entries: &mut Des
         }
     };
     for file in files {
-        let is_folder = fs::symlink_metadata(&file).is_ok_and(|found| found.is_dir());
+        let is_folder = match local.is_folder(&file) {
+            Ok(is_folder) => is_folder,
+            Err(problem) => {
+                entries.problems.extend(problem.explain(&file));
+                continue;
+            }
+        };
         if is_folder && depth > 1 {
             read_below(local, &file, depth - 1, entries);
+        } else if is_folder {
+            let shown = clean_text(file.as_os_str());
+            let why = format!("'{shown}' is too deep below other folders and was not read");
+            entries.problems.push(why);
         } else if file.extension().is_some_and(|found| found == EXTENSION) {
             match read_entry(local, &file) {
                 Ok(entry) => entries.visible.extend(entry),
@@ -59,6 +70,10 @@ fn read_entry(local: &LocalPaths, file: &Path) -> Result<Option<DesktopEntry>, N
         file,
         real_file,
     ))
+}
+
+pub(super) fn read_name(local: &LocalPaths, file: &Path) -> Option<String> {
+    read_entry(local, file).ok().flatten()?.name
 }
 
 pub(super) fn describe(content: &str, file: &Path, real_file: PathBuf) -> Option<DesktopEntry> {
@@ -81,6 +96,7 @@ pub(super) fn describe(content: &str, file: &Path, real_file: PathBuf) -> Option
         real_file,
         name: find("Name").and_then(|name| clean_field(&unescape(name))),
         programs: find("Exec").map(list_full_paths).unwrap_or_default(),
+        command: find("Exec").and_then(find_command_name),
     })
 }
 

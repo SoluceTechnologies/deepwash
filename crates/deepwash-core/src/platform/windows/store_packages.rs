@@ -57,3 +57,6 @@ fn write_version(version: PackageVersion) -> String {
     } = version;
     format!("{major}.{minor}.{build}.{revision}")
 }
+
+#[cfg(test)]
+mod tests;

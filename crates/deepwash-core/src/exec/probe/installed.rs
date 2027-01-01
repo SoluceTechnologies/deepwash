@@ -1,5 +1,6 @@
 use std::ffi::OsStr;
 use std::process::Command;
+use std::time::Duration;
 
 use super::Program;
 
@@ -15,12 +16,8 @@ const KEPT_VARIABLES: [&str; 8] = [
     "XDG_DATA_HOME",
     "XDG_RUNTIME_DIR",
 ];
-const BREW_SETTINGS: [&str; 4] = [
-    "HOMEBREW_NO_ANALYTICS",
-    "HOMEBREW_NO_AUTO_UPDATE",
-    "HOMEBREW_NO_COLOR",
-    "HOMEBREW_NO_ENV_HINTS",
-];
+const LONGEST_WAIT: Duration = Duration::from_secs(60);
+const LONGEST_WAIT_FOR_ONE_BUNDLE: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Files {
@@ -42,6 +39,7 @@ pub(crate) struct Question {
     arguments: &'static [&'static str],
     files: Files,
     unowned_files: CodeWhenUnowned,
+    pub(super) longest_wait: Duration,
 }
 
 impl Question {
@@ -51,6 +49,7 @@ impl Question {
             arguments,
             files: Files::None,
             unowned_files: CodeWhenUnowned::None,
+            longest_wait: LONGEST_WAIT,
         }
     }
 
@@ -99,6 +98,7 @@ pub(crate) const DEBIAN_OWNERS: Question = Question {
     arguments: &["--search"],
     files: Files::Many,
     unowned_files: CodeWhenUnowned::Exactly(1),
+    longest_wait: LONGEST_WAIT,
 };
 
 pub(crate) const DEBIAN_PACKAGES_CHOSEN_BY_HAND: Question =
@@ -110,7 +110,7 @@ pub(crate) const RPM_PACKAGES: Question = Question::about_everything(
         "--query",
         "--all",
         "--queryformat",
-        r"%{NAME}\t%{VERSION}-%{RELEASE}\t%{LONGSIZE}\t%{VENDOR}\n",
+        r"%{NAME}\t%{ARCH}\t%{VERSION}-%{RELEASE}\t%{LONGSIZE}\t%{VENDOR}\n",
     ],
 );
 
@@ -120,10 +120,11 @@ pub(crate) const RPM_OWNERS: Question = Question {
         "--query",
         "--file",
         "--queryformat",
-        r"[%{=NAME}\t%{FILENAMES}\n]",
+        r"[%{=NAME}\t%{=ARCH}\t%{FILENAMES}\n]",
     ],
     files: Files::Many,
     unowned_files: CodeWhenUnowned::Any,
+    longest_wait: LONGEST_WAIT,
 };
 
 pub(crate) const PACMAN_PACKAGES: Question =
@@ -134,31 +135,21 @@ pub(crate) const PACMAN_OWNERS: Question = Question {
     arguments: &["--query", "--owns"],
     files: Files::Many,
     unowned_files: CodeWhenUnowned::Exactly(1),
+    longest_wait: LONGEST_WAIT,
 };
 
 pub(crate) const SNAPS: Question =
     Question::about_everything(Program::Snap, &["list", "--color=never", "--unicode=never"]);
-
-pub(crate) const FLATPAKS: Question = Question::about_everything(
-    Program::Flatpak,
-    &[
-        "list",
-        "--app",
-        "--columns=application,name,version,origin,installation,size,ref",
-    ],
-);
-
-pub(crate) const CASKS: Question =
-    Question::about_everything(Program::Brew, &["list", "--cask", "--versions"]);
 
 pub(crate) const LAST_USE: Question = Question {
     program: Program::Mdls,
     arguments: &["-raw", "-name", "kMDItemLastUsedDate"],
     files: Files::One,
     unowned_files: CodeWhenUnowned::None,
+    longest_wait: LONGEST_WAIT_FOR_ONE_BUNDLE,
 };
 
-pub(super) fn isolate_package_program(command: &mut Command, program: Program) {
+pub(super) fn isolate_package_program(command: &mut Command) {
     command.env_clear();
     for name in KEPT_VARIABLES {
         if let Some(value) = std::env::var_os(name) {
@@ -166,7 +157,4 @@ pub(super) fn isolate_package_program(command: &mut Command, program: Program) {
         }
     }
     command.env("LC_ALL", ENGLISH);
-    if program == Program::Brew {
-        command.envs(BREW_SETTINGS.map(|name| (name, "1")));
-    }
 }

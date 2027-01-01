@@ -8,7 +8,7 @@ use std::time::Duration;
 use super::ProbeError;
 use super::arguments::find_risky_argument;
 use super::docker::isolate_docker;
-use super::find::{Surroundings, find_program};
+use super::find::{NotFound, Surroundings, find_program};
 use super::git::isolate_git;
 use super::installed::{Question, isolate_package_program};
 use super::run::{Limits, run_within};
@@ -26,8 +26,6 @@ pub enum Program {
     Rpm,
     Pacman,
     Snap,
-    Flatpak,
-    Brew,
     Mdls,
 }
 
@@ -43,8 +41,6 @@ impl Program {
             Self::Rpm => "rpm",
             Self::Pacman => "pacman",
             Self::Snap => "snap",
-            Self::Flatpak => "flatpak",
-            Self::Brew => "brew",
             Self::Mdls => "mdls",
         }
     }
@@ -90,7 +86,6 @@ pub fn probe_with_input(
 pub(crate) fn ask(
     question: &Question,
     files: &[&OsStr],
-    time: Duration,
     cancel: &CancelToken,
 ) -> Result<Vec<u8>, ProbeError> {
     let program = question.program;
@@ -100,7 +95,7 @@ pub(crate) fn ask(
     }
     let limits = Limits {
         accepts_code: &|code| question.accepts(code),
-        ..time_limits(time)
+        ..time_limits(question.longest_wait)
     };
     let arguments = question.write_arguments(files);
     start(program, &arguments, None, Vec::new(), &limits, cancel)
@@ -124,8 +119,16 @@ fn start(
 ) -> Result<Vec<u8>, ProbeError> {
     let surroundings = Surroundings::new(folder, env::current_dir().ok().as_deref());
     let search_path = env::var_os("PATH").unwrap_or_default();
-    let file = find_program(program.file_name(), &search_path, &surroundings)
-        .ok_or(ProbeError::NotInstalled { program })?;
+    let file =
+        find_program(program.file_name(), &search_path, &surroundings).map_err(|problem| {
+            match problem {
+                NotFound::Nowhere => ProbeError::NotInstalled { program },
+                NotFound::OnlyAt(place) => ProbeError::InThisFolder {
+                    program,
+                    place: clean_text(place.as_os_str()),
+                },
+            }
+        })?;
     let mut command = prepare(program, &file, arguments);
     if let Some(folder) = folder {
         command.current_dir(folder);
@@ -142,7 +145,7 @@ fn prepare(program: Program, file: &Path, arguments: &[&OsStr]) -> Command {
     match program {
         Program::Git => isolate_git(&mut command, arguments),
         Program::Docker => isolate_docker(&mut command),
-        _ => isolate_package_program(&mut command, program),
+        _ => isolate_package_program(&mut command),
     }
     command.args(arguments);
     command

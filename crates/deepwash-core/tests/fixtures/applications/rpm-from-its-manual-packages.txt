@@ -1,3 +1,4 @@
-acme-editor	4.2.0-1.fc44	53248000	Acme Project
-gpg-pubkey	0a1b2c3d-5f000000	0	(none)
-libacme	1.0-3.fc44	120000	Acme Project
+acme-editor	x86_64	4.2.0-1.fc44	53248000	Acme Project
+gpg-pubkey	(none)	0a1b2c3d-5f000000	0	(none)
+libacme	x86_64	1.0-3.fc44	120000	Acme Project
+libacme	i686	1.0-3.fc44	110000	Acme Project

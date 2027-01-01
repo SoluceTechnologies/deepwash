@@ -34,16 +34,28 @@ impl Surroundings {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum NotFound {
+    Nowhere,
+    OnlyAt(PathBuf),
+}
+
 pub(super) fn find_program(
     file_name: &str,
     search_path: &OsStr,
     surroundings: &Surroundings,
-) -> Option<PathBuf> {
-    env::split_paths(search_path)
-        .filter(|folder| folder.is_absolute())
-        .map(|folder| resolve(&folder).join(file_name))
-        .filter(|program| is_executable(program) && surroundings.accept(program))
-        .find_map(avoid_apple_stub)
+) -> Result<PathBuf, NotFound> {
+    let folders = env::split_paths(search_path).filter(|folder| folder.is_absolute());
+    let programs = folders.map(|folder| resolve(&folder).join(file_name));
+    let mut refused = None;
+    for program in programs.filter(|program| is_executable(program)) {
+        if !surroundings.accept(&program) {
+            refused.get_or_insert(program);
+        } else if let Some(program) = avoid_apple_stub(program) {
+            return Ok(program);
+        }
+    }
+    Err(refused.map_or(NotFound::Nowhere, NotFound::OnlyAt))
 }
 
 #[cfg(unix)]

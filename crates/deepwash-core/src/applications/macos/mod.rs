@@ -1,15 +1,18 @@
+mod binary_list;
 mod bundles;
 mod casks;
 mod information;
 mod last_use;
+mod nested;
 
-use super::Installed;
 use super::machine::Machine;
+use super::{Installed, TraceKind};
 use crate::safety::System;
 
 pub(super) fn list(machine: &Machine) -> Installed {
     let mut installed = bundles::list(machine);
     casks::name_casks(machine, &mut installed);
+    let mut installed = installed.tell_when_whole(TraceKind::BundleIdentifier);
     last_use::add_last_uses(machine, &mut installed.applications);
     installed.finish(System::MacOs, machine.own_program)
 }

@@ -1,17 +1,24 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use super::desktop_entries::{DesktopEntries, DesktopEntry, choose_name, read_folder};
 use super::needed_files::{NeededFile, list_needed_files};
 use crate::applications::fields::Entries;
+use crate::applications::local_paths::NotLocal;
 use crate::applications::machine::Machine;
 use crate::applications::{Application, Identifier, Installed, Marking, Source};
 use crate::exec::Question;
 use crate::model::Size;
 use crate::sanitize::clean_text;
+use crate::scan::locking::lock;
 
 const ENTRIES: &str = "usr/share/applications";
+const OWN_ENTRIES: &str = "usr/local/share/applications";
+const IMAGE_MARK: &str = "run/ostree-booted";
+const PART_OF_AN_IMAGE: &str =
+    "it is a part of the image of this system, which a package manager cannot change";
 const PATTERN_MARKS: &[u8] = br"*?[\";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,15 +42,38 @@ pub(super) struct PackageManager {
 pub(super) struct Survey {
     entries: DesktopEntries,
     needed: Result<Vec<NeededFile>, String>,
+    is_an_image: bool,
+    owned_entries: Mutex<HashSet<PathBuf>>,
 }
 
 impl Survey {
     pub fn read(machine: &Machine) -> Self {
         Self {
-            entries: read_folder(&machine.local, &machine.root.join(ENTRIES)),
+            entries: read_entries(machine),
             needed: list_needed_files(machine),
+            is_an_image: is_an_image(machine),
+            owned_entries: Mutex::default(),
         }
     }
+
+    pub fn list_unowned_entries(&self) -> impl Iterator<Item = &DesktopEntry> {
+        let owned = lock(&self.owned_entries).clone();
+        let entries = self.entries.visible.iter();
+        entries.filter(move |entry| !owned.contains(&entry.file))
+    }
+}
+
+fn read_entries(machine: &Machine) -> DesktopEntries {
+    let mut entries = read_folder(&machine.local, &machine.root.join(ENTRIES));
+    let own = read_folder(&machine.local, &machine.root.join(OWN_ENTRIES));
+    entries.visible.extend(own.visible);
+    entries.problems.extend(own.problems);
+    entries
+}
+
+fn is_an_image(machine: &Machine) -> bool {
+    let mark = machine.local.resolve(&machine.root.join(IMAGE_MARK));
+    !matches!(mark, Err(NotLocal::Missing))
 }
 
 pub(super) fn sort_packages(
@@ -83,7 +113,12 @@ pub(super) fn sort_packages(
             "No package owns a desktop entry, which cannot be right",
         );
     }
-    for package in packages {
+    let own_files = owned.values().flatten().map(|entry| entry.file.clone());
+    lock(&survey.owned_entries).extend(own_files);
+    for mut package in packages {
+        if survey.is_an_image {
+            package.marking = Marking::Needed(PART_OF_AN_IMAGE);
+        }
         let entries = owned.remove(package.name.as_str());
         let shown_name = choose_name(&package.name, entries.as_deref().unwrap_or_default());
         let application = package.describe(source, shown_name);

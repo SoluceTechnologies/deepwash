@@ -83,7 +83,47 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: cargo test --workspace --locked --no-fail-fast
+      - name: List what is installed on this computer
+        shell: bash
+        env:
+          DEEPWASH_TEST_REAL_APPLICATIONS: "1"
+        run: |
+          cargo test --locked -p deepwash-core --test real_applications -- --nocapture | tee "$RUNNER_TEMP/list.txt"
+          grep "listed in" "$RUNNER_TEMP/list.txt"
       - run: cargo run --release --locked -p deepwash-bench -- speedup --files 200000
+
+  package-managers:
+    name: packages of other systems
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build the test
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/test"
+          PROGRAM=$(cargo test --locked -p deepwash-core --test real_applications --no-run --message-format=json \
+            | jq -r 'select(.target.name == "real_applications") | .executable // empty')
+          cp "$PROGRAM" "$RUNNER_TEMP/test/real_applications"
+      - name: List what is installed in an image of each system
+        shell: bash
+        run: |
+          for image in \
+            fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e \
+            opensuse/tumbleweed:latest@sha256:a86602117460daa69505b8b9f5ceb6c77c2b0f4a5b8b4cf040c476af457bff03 \
+            archlinux:base@sha256:2ae190ae22928877ca9c8c3b6f4843db3462597fea2c376958402e05715f731c
+          do
+            echo "== $image"
+            docker run --rm --network none --env DEEPWASH_TEST_REAL_APPLICATIONS=1 \
+              --volume "$RUNNER_TEMP/test:/test:ro" "$image" /test/real_applications --nocapture \
+              | tee "$RUNNER_TEMP/list.txt"
+            grep "listed in" "$RUNNER_TEMP/list.txt"
+          done
 
   msrv:
     name: build (Rust 1.90)

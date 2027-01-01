@@ -5,7 +5,7 @@ use super::packages::{Owner, Package, PackageManager, Survey, sort_packages};
 use crate::applications::fields::{Entries, clean_field, split_columns};
 use crate::applications::machine::Machine;
 use crate::applications::names::is_debian_package;
-use crate::applications::{Installed, Marking, Source};
+use crate::applications::{Installed, Marking, Source, leave_out_architecture};
 use crate::exec::{DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND};
 use crate::model::Size;
 
@@ -92,7 +92,7 @@ fn mark_chosen_by_hand(packages: &mut [Package], chosen: &str) {
     let chosen: HashSet<&str> = chosen.lines().map(str::trim).collect();
     for package in packages {
         let name = package.name.as_str();
-        let bare_name = name.split(':').next().unwrap_or(name);
+        let bare_name = leave_out_architecture(Source::Apt, name);
         let is_chosen = chosen.contains(name) || chosen.contains(bare_name);
         package.installed_by_hand = Some(is_chosen);
     }

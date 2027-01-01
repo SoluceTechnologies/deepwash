@@ -5,14 +5,15 @@ use super::rpm_marks::read_marks;
 use crate::applications::fields::{Entries, clean_field, split_columns};
 use crate::applications::machine::Machine;
 use crate::applications::names::is_rpm_package;
-use crate::applications::{Installed, Marking, Source};
+use crate::applications::{Installed, Marking, Source, leave_out_architecture};
 use crate::exec::{RPM_OWNERS, RPM_PACKAGES};
 use crate::model::Size;
 
 const ZYPPER: &str = "usr/bin/zypper";
+const NO_ARCHITECTURE: &str = "(none)";
 
 pub(super) fn list(machine: &Machine, survey: &Survey) -> Installed {
-    let uses_zypper = machine.root.join(ZYPPER).exists();
+    let uses_zypper = machine.local.resolve(&machine.root.join(ZYPPER)).is_ok();
     let source = if uses_zypper {
         Source::Zypper
     } else {
@@ -28,7 +29,7 @@ pub(super) fn list(machine: &Machine, survey: &Survey) -> Installed {
             let mut packages = read_packages(&answer);
             let marks = read_marks(machine, source);
             for package in &mut packages.read {
-                package.marking = marks.find(&package.name);
+                package.marking = marks.find(leave_out_architecture(source, &package.name));
             }
             sort_packages(machine, &manager, packages, survey)
         }
@@ -42,9 +43,9 @@ pub(super) fn read_packages(answer: &str) -> Entries<Package> {
 }
 
 fn read_package(line: &str) -> Option<Package> {
-    let [name, version, size, vendor] = split_columns(line)?;
-    is_rpm_package(name).then(|| Package {
-        name: name.to_string(),
+    let [name, architecture, version, size, vendor] = split_columns(line)?;
+    Some(Package {
+        name: write_name(name, architecture)?,
         version: clean_field(version),
         publisher: clean_field(vendor),
         size: size.parse().map_or(Size::Unknown, Size::Estimated),
@@ -53,10 +54,20 @@ fn read_package(line: &str) -> Option<Package> {
     })
 }
 
+fn write_name(name: &str, architecture: &str) -> Option<String> {
+    let name = match architecture {
+        NO_ARCHITECTURE => name.to_string(),
+        _ => format!("{name}.{architecture}"),
+    };
+    is_rpm_package(&name).then_some(name)
+}
+
 pub(super) fn read_owners(answer: &str) -> Vec<Owner> {
     let rows = answer.lines().filter_map(split_columns);
-    let is_owned = |[name, file]: &[&str; 2]| is_rpm_package(name) && file.starts_with('/');
+    let is_owned = |[_, _, file]: &[&str; 3]| file.starts_with('/');
     rows.filter(is_owned)
-        .map(|[name, file]| (PathBuf::from(file), name.to_string()))
+        .filter_map(|[name, architecture, file]| {
+            Some((PathBuf::from(file), write_name(name, architecture)?))
+        })
         .collect()
 }

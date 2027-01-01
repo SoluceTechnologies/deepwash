@@ -1,3 +1,5 @@
+use super::Source;
+
 const LONGEST_NAME: usize = 255;
 const LENGTHS_IN_A_PRODUCT_CODE: [usize; 5] = [8, 4, 4, 4, 12];
 const LENGTH_OF_A_PUBLISHER_CODE: usize = 13;
@@ -10,7 +12,7 @@ pub(super) fn is_debian_package(name: &str) -> bool {
 }
 
 pub(super) fn is_rpm_package(name: &str) -> bool {
-    is_made_of(name, "+-._") || name.strip_prefix('_').is_some_and(is_rpm_package)
+    is_made_of(name, "+-._")
 }
 
 pub(super) fn is_pacman_package(name: &str) -> bool {
@@ -25,8 +27,8 @@ pub(super) fn is_snap(name: &str) -> bool {
 pub(super) fn is_flatpak(identifier: &str) -> bool {
     let mut parts = identifier.split('.');
     parts.clone().count() >= 3
-        && identifier.len() <= LONGEST_NAME
-        && parts.all(|part| !part.is_empty() && has_only(part, "-_"))
+        && is_made_of(identifier, ".-_")
+        && parts.all(|part| !part.is_empty())
 }
 
 pub(super) fn is_flatpak_reference(reference: &str) -> bool {
@@ -42,8 +44,8 @@ pub(super) fn is_cask(token: &str) -> bool {
 pub(super) fn is_bundle_identifier(identifier: &str) -> bool {
     let mut parts = identifier.split('.');
     parts.clone().count() >= 2
-        && identifier.len() <= LONGEST_NAME
-        && parts.all(|part| !part.is_empty() && has_only(part, "-_"))
+        && is_made_of(identifier, ".-_")
+        && parts.all(|part| !part.is_empty())
 }
 
 pub(super) fn is_product_code(name: &str) -> bool {
@@ -70,9 +72,18 @@ pub(super) fn is_store_package(full_name: &str) -> bool {
     is_made_of(full_name, "._-~")
 }
 
+pub(crate) fn leave_out_architecture(source: Source, package: &str) -> &str {
+    let parts = match source {
+        Source::Apt => package.split_once(':'),
+        Source::Dnf | Source::Zypper => package.rsplit_once('.'),
+        _ => None,
+    };
+    parts.map_or(package, |(name, _)| name)
+}
+
 fn is_made_of(name: &str, marks: &str) -> bool {
     name.len() <= LONGEST_NAME
-        && name.starts_with(|letter: char| letter.is_ascii_alphanumeric())
+        && name.starts_with(|letter: char| letter.is_ascii_alphanumeric() || letter == '_')
         && has_only(name, marks)
 }
 

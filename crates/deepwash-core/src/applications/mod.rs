@@ -12,7 +12,8 @@ mod windows;
 
 pub use application::{Application, Locked, Marking, Source};
 pub use identifier::{Identifier, PackageName, RegistryKey, RegistryView};
-pub use installed::{Installed, SourceProblem};
+pub use installed::{Installed, SourceProblem, TraceKind};
+pub(crate) use names::leave_out_architecture;
 pub use sources::list_installed;
 
 #[cfg(all(test, unix))]

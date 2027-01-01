@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use super::desktop_entries::{DesktopEntry, read_folder};
+use super::packages::Survey;
 use crate::applications::local_paths::{LocalPaths, NotLocal};
 use crate::applications::machine::Machine;
 use crate::applications::{Application, Installed, Locked, Source};
@@ -9,49 +10,102 @@ use crate::model::Size;
 use crate::platform::{Kind, metadata};
 use crate::sanitize::clean_text;
 
-const USUAL_FOLDERS: [&str; 2] = ["Applications", ".local/bin"];
+const OWN_COMMANDS: &str = ".local/bin";
+const USUAL_FOLDERS: [&str; 2] = ["Applications", OWN_COMMANDS];
 const ENTRIES: &str = ".local/share/applications";
 const START_OF_A_PROGRAM: &[u8] = b"\x7fELF";
 const PLACE_OF_THE_MARK: usize = 8;
 const MARKS: [&[u8]; 2] = [b"AI\x01", b"AI\x02"];
 const LENGTH_TO_READ: u64 = 11;
+const PROGRAM_THAT_STARTS_ANOTHER: &str = "env";
 
-pub(super) fn list(machine: &Machine) -> Installed {
-    let local = &machine.local;
-    let mut installed = Installed::default();
-    let entries = read_folder(local, &machine.home.join(ENTRIES));
-    for why in entries.problems {
-        installed.add_problem(Source::AppImage, why);
+pub(super) fn list(machine: &Machine, survey: &Survey) -> Installed {
+    let mut search = Search {
+        command_folders: [
+            machine.home.join(OWN_COMMANDS),
+            machine.root.join("usr/local/bin"),
+            machine.root.join("usr/bin"),
+        ],
+        local: &machine.local,
+        images: HashMap::new(),
+        installed: Installed::default(),
+    };
+    let own = read_folder(&machine.local, &machine.home.join(ENTRIES));
+    for why in own.problems {
+        search.installed.add_problem(Source::DesktopEntry, why);
     }
-    let mut candidates: Vec<(PathBuf, Option<&DesktopEntry>)> = Vec::new();
-    for entry in &entries.visible {
-        let programs = entry.programs.iter().cloned();
-        candidates.extend(programs.map(|program| (program, Some(entry))));
+    for entry in own.visible.iter().chain(survey.list_unowned_entries()) {
+        search.look_behind(entry);
     }
     for folder in USUAL_FOLDERS.map(|folder| machine.home.join(folder)) {
-        match local.list_folder(&folder) {
-            Ok(files) => candidates.extend(files.into_iter().map(|file| (file, None))),
-            Err(problem) => add_reason(&mut installed, &problem, &folder),
+        match machine.local.list_folder(&folder) {
+            Ok(files) => files.iter().for_each(|file| {
+                search.is_an_image(file, None);
+            }),
+            Err(problem) => search.add_reason(&problem, &folder),
         }
     }
-    let mut known = HashMap::new();
-    for (file, entry) in candidates {
-        match find_image(local, &file) {
-            Ok(Some(image)) => {
-                known.entry(image).or_insert(entry);
-            }
-            Ok(None) => {}
-            Err(problem) => add_reason(&mut installed, &problem, &file),
-        }
-    }
-    let images = known.into_iter();
-    installed.applications = images.map(|(file, entry)| describe(file, entry)).collect();
-    installed
+    let images = search.images.into_iter();
+    let images = images.map(|(file, name)| describe_image(file, name));
+    search.installed.applications.extend(images);
+    search.installed
 }
 
-fn add_reason(installed: &mut Installed, problem: &NotLocal, path: &Path) {
-    if let Some(why) = problem.explain(path) {
-        installed.add_problem(Source::AppImage, why);
+struct Search<'a> {
+    command_folders: [PathBuf; 3],
+    local: &'a LocalPaths,
+    images: HashMap<PathBuf, Option<String>>,
+    installed: Installed,
+}
+
+impl Search<'_> {
+    fn look_behind(&mut self, entry: &DesktopEntry) {
+        let mut programs = entry.programs.iter();
+        if programs.any(|program| self.is_an_image(program, entry.name.as_deref())) {
+            return;
+        }
+        let is_the_program = |program: &&PathBuf| !program.ends_with(PROGRAM_THAT_STARTS_ANOTHER);
+        let program = entry.programs.iter().find(is_the_program).cloned();
+        let program = program.or_else(|| self.find_command(entry.command.as_deref()?));
+        let name = entry.name.clone();
+        let name = name.unwrap_or_else(|| write_stem(&entry.file));
+        self.installed.others.push(Application {
+            place: program,
+            locked: Some(Locked::NoUninstaller),
+            ..Application::new(Source::DesktopEntry, name)
+        });
+    }
+
+    fn find_command(&self, command: &str) -> Option<PathBuf> {
+        let files = self
+            .command_folders
+            .iter()
+            .map(|folder| folder.join(command));
+        let mut real_files = files.filter_map(|file| self.local.resolve(&file).ok());
+        real_files.next()
+    }
+
+    fn is_an_image(&mut self, file: &Path, name: Option<&str>) -> bool {
+        match find_image(self.local, file) {
+            Ok(Some(image)) => {
+                let known_name = self.images.entry(image).or_default();
+                if known_name.is_none() {
+                    *known_name = name.map(str::to_string);
+                }
+                true
+            }
+            Ok(None) => false,
+            Err(problem) => {
+                self.add_reason(&problem, file);
+                false
+            }
+        }
+    }
+
+    fn add_reason(&mut self, problem: &NotLocal, path: &Path) {
+        if let Some(why) = problem.explain(path) {
+            self.installed.add_problem(Source::AppImage, why);
+        }
     }
 }
 
@@ -61,17 +115,13 @@ fn find_image(local: &LocalPaths, file: &Path) -> Result<Option<PathBuf>, NotLoc
         return Ok(None);
     }
     let start = local.read_start(&file, LENGTH_TO_READ)?;
-    Ok(is_an_appimage(&start).then_some(file))
-}
-
-pub(super) fn is_an_appimage(start: &[u8]) -> bool {
     let mark = start.get(PLACE_OF_THE_MARK..);
-    start.starts_with(START_OF_A_PROGRAM) && mark.is_some_and(|mark| MARKS.contains(&mark))
+    let is_marked = mark.is_some_and(|mark| MARKS.contains(&mark));
+    Ok((start.starts_with(START_OF_A_PROGRAM) && is_marked).then_some(file))
 }
 
-fn describe(file: PathBuf, entry: Option<&DesktopEntry>) -> Application {
-    let name = entry.and_then(|entry| entry.name.clone());
-    let name = name.unwrap_or_else(|| clean_text(file.file_stem().unwrap_or(file.as_os_str())));
+fn describe_image(file: PathBuf, name: Option<String>) -> Application {
+    let name = name.unwrap_or_else(|| write_stem(&file));
     let found = metadata(&file).ok();
     let bytes = found.as_ref().and_then(|found| found.allocated);
     let is_mine = found.is_some_and(|found| found.owner_is_me == Some(true));
@@ -81,4 +131,8 @@ fn describe(file: PathBuf, entry: Option<&DesktopEntry>) -> Application {
         locked: (!is_mine).then_some(Locked::OtherOwner),
         ..Application::new(Source::AppImage, name)
     }
+}
+
+fn write_stem(file: &Path) -> String {
+    clean_text(file.file_stem().unwrap_or(file.as_os_str()))
 }

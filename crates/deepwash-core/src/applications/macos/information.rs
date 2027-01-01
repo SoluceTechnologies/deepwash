@@ -3,35 +3,63 @@ use std::path::Path;
 
 use plist::Value;
 
+use super::binary_list::{TopDictionary, is_binary};
 use crate::applications::Identifier;
 use crate::applications::fields::clean_field;
-use crate::applications::local_paths::LocalPaths;
+use crate::applications::local_paths::{LocalPaths, NotLocal};
 use crate::applications::names::is_bundle_identifier;
 
-const INFORMATION_FILE: &str = "Contents/Info.plist";
+const PLACES: [&str; 3] = [
+    "Contents/Info.plist",
+    "WrappedBundle/Info.plist",
+    "Info.plist",
+];
+const KEYS: [&str; 3] = [
+    "CFBundleIdentifier",
+    "CFBundleShortVersionString",
+    "CFBundleVersion",
+];
 const LARGEST_FILE: u64 = 4_000_000;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct Information {
     pub identifier: Option<Identifier>,
     pub version: Option<String>,
+    pub problem: Option<String>,
 }
 
-pub(super) fn read_of_bundle(local: &LocalPaths, bundle: &Path) -> Result<Information, String> {
-    let file = bundle.join(INFORMATION_FILE);
-    let content = local.read_start(&file, LARGEST_FILE);
-    let content = content.map_err(|problem| format!("its file {INFORMATION_FILE} {problem}"))?;
-    read_information(&content).ok_or_else(|| format!("its file {INFORMATION_FILE} is damaged"))
+pub(super) fn read_of_bundle(
+    local: &LocalPaths,
+    bundle: &Path,
+) -> Result<Option<Information>, String> {
+    for place in PLACES {
+        match local.read_start(&bundle.join(place), LARGEST_FILE) {
+            Ok(content) => {
+                return match read_information(&content) {
+                    None => Err(format!("its file {place} is damaged")),
+                    information => Ok(information),
+                };
+            }
+            Err(NotLocal::Missing) => {}
+            Err(problem) => return Err(format!("its file {place} {problem}")),
+        }
+    }
+    Ok(None)
 }
 
-pub(super) fn read_information(content: &[u8]) -> Option<Information> {
-    let information = Value::from_reader(Cursor::new(content)).ok()?;
-    let information = information.as_dictionary()?;
-    let find = |key: &str| information.get(key)?.as_string();
-    let identifier = find("CFBundleIdentifier").filter(|found| is_bundle_identifier(found));
-    let version = find("CFBundleShortVersionString").or_else(|| find("CFBundleVersion"));
+fn read_information(content: &[u8]) -> Option<Information> {
+    let [identifier, version, build] = if is_binary(content) {
+        let list = TopDictionary::read(content)?;
+        KEYS.map(|key| list.find_text(key))
+    } else {
+        let list = Value::from_reader_xml(Cursor::new(content)).ok()?;
+        let list = list.as_dictionary()?;
+        KEYS.map(|key| list.get(key)?.as_string().map(str::to_string))
+    };
+    let is_usable = identifier.as_deref().is_none_or(is_bundle_identifier);
     Some(Information {
-        identifier: identifier.map(|found| Identifier::BundleId(found.to_string())),
-        version: version.and_then(clean_field),
+        problem: (!is_usable).then(|| "calls itself by an identifier that cannot be one".into()),
+        identifier: identifier.filter(|_| is_usable).map(Identifier::BundleId),
+        version: version.or(build).as_deref().and_then(clean_field),
     })
 }

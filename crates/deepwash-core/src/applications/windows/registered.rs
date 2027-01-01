@@ -1,3 +1,4 @@
+use std::io;
 use std::path::PathBuf;
 
 use super::shared::SharedProducts;
@@ -34,16 +35,27 @@ const SHARED: &str = "other programs say that they need it";
 const BYTES_IN_THE_UNIT_OF_SIZES: u64 = 1_024;
 const YES: u32 = 1;
 
+type Subkeys = io::Result<Vec<RegistrySubkey>>;
+
 pub(super) fn list() -> Installed {
+    list_with(
+        &|view| read_registry(view, UNINSTALL, &VALUES),
+        SharedProducts::read(),
+    )
+}
+
+pub(super) fn list_with(
+    read: &dyn Fn(RegistryView) -> Subkeys,
+    shared: io::Result<SharedProducts>,
+) -> Installed {
     let mut installed = Installed::default();
-    let shared = SharedProducts::read();
     if let Err(error) = &shared {
         let why = format!("The list of shared programs in the registry failed: {error}");
         installed.add_problem(Source::Registered, why);
     }
     let shared = shared.ok();
     for view in VIEWS {
-        match read_registry(view, UNINSTALL, &VALUES) {
+        match read(view) {
             Ok(subkeys) => installed.merge(describe_registered(view, subkeys, shared.as_ref())),
             Err(error) => {
                 let why = format!("The list of uninstallers in the registry failed: {error}");

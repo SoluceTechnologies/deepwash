@@ -1,6 +1,8 @@
+mod binary_lists;
 mod bundles;
 mod casks;
 mod last_use;
+mod nested;
 
 use crate::applications::tests::machine::TestMachine;
 

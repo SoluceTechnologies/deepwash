@@ -1,7 +1,9 @@
 use std::path::Path;
 
 use super::package_rows::{DEBIAN, HOLDS_DEEPWASH, PACMAN, PackageRow, RPM};
-use crate::applications::{Application, Identifier, Installed, Marking, PackageName, Source};
+use crate::applications::{
+    Application, Identifier, Installed, Marking, PackageName, Source, leave_out_architecture,
+};
 use crate::safety::comparable_path::ComparablePath;
 use crate::safety::system::System;
 
@@ -22,7 +24,7 @@ pub fn find_protection(system: System, application: &Application) -> Option<&'st
     identifiers
         .find_map(|identifier| match identifier {
             Identifier::Package(name) => find_row(application.source, name).map(|row| row.1),
-            Identifier::BundleId(name) => is_of_the_vendor(name).then_some(PART_OF_MACOS),
+            Identifier::BundleId(name) => is_of_macos(name).then_some(PART_OF_MACOS),
             _ => None,
         })
         .or_else(|| {
@@ -60,18 +62,20 @@ pub(crate) fn mark_what_holds_deepwash(
 }
 
 pub(in crate::safety) fn find_row(source: Source, name: &str) -> Option<&'static PackageRow> {
-    let (rows, name) = match source {
-        Source::Apt => (DEBIAN, name.split(':').next().unwrap_or(name)),
-        Source::Dnf | Source::Zypper => (RPM, name),
-        Source::Pacman => (PACMAN, name),
+    let rows = match source {
+        Source::Apt => DEBIAN,
+        Source::Dnf | Source::Zypper => RPM,
+        Source::Pacman => PACMAN,
         Source::Snap
         | Source::Flatpak { .. }
         | Source::AppImage
+        | Source::DesktopEntry
         | Source::Bundle
         | Source::Cask
         | Source::Registered
         | Source::Store => return None,
     };
+    let name = leave_out_architecture(source, name);
     rows.iter().find(|(row, _)| fits(row, name))
 }
 
@@ -82,7 +86,7 @@ pub(crate) fn fits(row: &str, name: &str) -> bool {
     }
 }
 
-fn is_of_the_vendor(identifier: &str) -> bool {
+pub(crate) fn is_of_macos(identifier: &str) -> bool {
     let start = identifier.get(..VENDOR_OF_MACOS.len());
     start.is_some_and(|start| start.eq_ignore_ascii_case(VENDOR_OF_MACOS))
 }

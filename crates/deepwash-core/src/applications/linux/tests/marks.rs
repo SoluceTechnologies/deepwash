@@ -112,7 +112,7 @@ fn without_the_owners_of_the_needed_files_everything_is_protected() {
         let installed = machine.list(list);
         assert_eq!(installed.others[0].marking, Marking::Unknown);
         assert!(is_locked(&installed.others[0]));
-        assert!(!installed.is_complete());
+        assert!(!installed.unreadable.is_empty());
     }
 }
 
@@ -123,9 +123,9 @@ fn list_rpm(files: &[(&str, &str)]) -> Installed {
     }
     machine.answer(
         &RPM_PACKAGES,
-        "acme-core\t1\t10\tAcme\nacme-draw\t1\t10\tAcme\n",
+        "acme-core\tnoarch\t1\t10\tAcme\nacme-draw\tnoarch\t1\t10\tAcme\n",
     );
-    machine.answer(&RPM_OWNERS, "rpm\t{root}/usr/bin/rpm\n");
+    machine.answer(&RPM_OWNERS, "rpm\tx86_64\t{root}/usr/bin/rpm\n");
     machine.list(list)
 }
 
@@ -139,8 +139,8 @@ fn what_dnf_and_zypper_mark_is_protected() {
     ];
     for files in [dnf.as_slice(), &zypper] {
         let installed = list_rpm(files);
-        assert!(is_locked(find(&installed.others, "acme-core")));
-        assert_eq!(find(&installed.others, "acme-draw").locked, None);
+        assert!(is_locked(find(&installed.others, "acme-core.noarch")));
+        assert_eq!(find(&installed.others, "acme-draw.noarch").locked, None);
     }
 }
 

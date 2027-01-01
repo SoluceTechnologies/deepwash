@@ -5,7 +5,7 @@ use plist::{Dictionary, Value};
 use super::add_bundle;
 use crate::applications::macos::list;
 use crate::applications::tests::machine::{TestMachine, find, list_names};
-use crate::applications::{Identifier, Source};
+use crate::applications::{Identifier, Source, TraceKind};
 use crate::model::{CancelToken, Size};
 use crate::platform::Mounts;
 use crate::scan::Walker;
@@ -32,6 +32,7 @@ fn bundles_of_both_folders_and_of_their_subfolders_are_listed() {
     machine.write("Applications/readme.txt", "");
     let installed = machine.list(list);
     assert_eq!(installed.unreadable, []);
+    assert!(installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
     assert_eq!(
         list_names(&installed.applications),
         ["Draw", "Draw", "Notes"]
@@ -73,16 +74,26 @@ fn a_damaged_information_file_names_its_bundle_and_keeps_the_others() {
         assert_eq!(list_names(&installed.applications), ["Draw"]);
         assert_eq!(installed.unreadable.len(), 1);
         assert!(installed.unreadable[0].why.contains("Broken.app"));
+        assert!(!installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
     }
 }
 
 #[test]
-fn an_identifier_that_could_be_a_path_is_not_one() {
-    for identifier in ["../../Documents", "com/acme", "com..acme", ".com.acme", ""] {
+fn an_identifier_that_could_be_a_path_is_not_one_and_is_told() {
+    for identifier in [
+        "../../Documents",
+        "com/acme",
+        "com..acme",
+        ".com.acme",
+        "-com.acme",
+        "",
+    ] {
         let machine = TestMachine::new();
         add_bundle(&machine, "Applications/Draw.app", identifier);
         let installed = machine.list(list);
         assert_eq!(installed.applications[0].identifiers, [], "{identifier}");
+        assert!(installed.unreadable[0].why.contains("Draw.app"));
+        assert!(!installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
     }
 }
 

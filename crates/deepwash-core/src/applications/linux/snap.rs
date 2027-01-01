@@ -1,17 +1,18 @@
 use std::collections::HashMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::desktop_entries::{DesktopEntry, choose_name, read_folder};
 use crate::applications::fields::{Entries, clean_field};
 use crate::applications::machine::Machine;
 use crate::applications::names::is_snap;
-use crate::applications::{Application, Identifier, Installed, Marking, Source};
+use crate::applications::{Application, Identifier, Installed, Marking, Source, TraceKind};
 use crate::exec::SNAPS;
 use crate::model::Size;
 use crate::platform::metadata;
+use crate::sanitize::clean_text;
 
 const ENTRIES: &str = "var/lib/snapd/desktop/applications";
+const DATA: &str = "snap";
 const FILES: &str = "var/lib/snapd/snaps";
 const COMMAND_FOLDERS: [&str; 2] = ["snap/bin", "var/lib/snapd/snap/bin"];
 const COLUMN_TITLES: &str = "Name";
@@ -30,7 +31,7 @@ pub(super) struct Snap {
 pub(super) fn list(machine: &Machine) -> Installed {
     let snaps = match machine.ask_about_everything(&SNAPS) {
         Ok(Some(answer)) => read_snaps(&answer),
-        Ok(None) => return Installed::default(),
+        Ok(None) => return judge_a_missing_program(machine),
         Err(why) => return Installed::failed(Source::Snap, why),
     };
     let mut installed = Installed::default();
@@ -40,12 +41,13 @@ pub(super) fn list(machine: &Machine) -> Installed {
         installed.add_problem(Source::Snap, why);
     }
     let commands = list_commands(machine);
-    let sizes = add_sizes_of_files(&machine.root.join(FILES));
+    let sizes = add_sizes_of_files(machine);
     for snap in snaps.read {
+        let start_of_entries = write_start_of_entries(&snap.name);
         let is_own = |entry: &&DesktopEntry| {
             let file = entry.file.file_name().and_then(|name| name.to_str());
-            let after = file.and_then(|file| file.strip_prefix(snap.name.as_str()));
-            after.is_some_and(|after| after.starts_with('_'))
+            let after = file.and_then(|file| file.strip_prefix(&start_of_entries));
+            after.is_some()
         };
         let own_entries: Vec<&DesktopEntry> = entries.visible.iter().filter(is_own).collect();
         let has_something_to_start = !own_entries.is_empty() || commands.contains(&snap.name);
@@ -69,7 +71,28 @@ pub(super) fn list(machine: &Machine) -> Installed {
             installed.others.push(application);
         }
     }
-    installed
+    installed.tell_when_whole(TraceKind::SnapData)
+}
+
+fn judge_a_missing_program(machine: &Machine) -> Installed {
+    let folders = [machine.home.join(DATA), machine.root.join(FILES)];
+    for folder in folders {
+        let shown = clean_text(folder.as_os_str());
+        let why = match machine.local.holds_something(&folder) {
+            Ok(false) => continue,
+            Ok(true) => format!("'{shown}' belongs to snaps, but snap was not found in PATH"),
+            Err(problem) => format!("'{shown}' {problem}"),
+        };
+        return Installed::failed(Source::Snap, why);
+    }
+    Installed::default().tell_when_whole(TraceKind::SnapData)
+}
+
+fn write_start_of_entries(snap: &str) -> String {
+    match snap.split_once('_') {
+        Some((name, key)) => format!("{name}+{key}_"),
+        None => format!("{snap}_"),
+    }
 }
 
 pub(super) fn read_snaps(answer: &str) -> Entries<Snap> {
@@ -105,14 +128,14 @@ fn list_if_local(machine: &Machine, folder: &Path) -> Vec<PathBuf> {
     listing.unwrap_or_default()
 }
 
-fn add_sizes_of_files(folder: &Path) -> HashMap<String, Size> {
+fn add_sizes_of_files(machine: &Machine) -> HashMap<String, Size> {
     let mut sizes = HashMap::new();
-    for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
-        let file = entry.file_name();
-        let Some((name, _revision)) = file.to_str().and_then(|name| name.rsplit_once('_')) else {
+    for file in list_if_local(machine, &machine.root.join(FILES)) {
+        let name = file.file_name().and_then(|name| name.to_str());
+        let Some((name, _revision)) = name.and_then(|name| name.rsplit_once('_')) else {
             continue;
         };
-        let found = metadata(&entry.path()).ok();
+        let found = metadata(&file).ok();
         let bytes = found.and_then(|found| found.allocated);
         let size = bytes.map_or(Size::Unknown, Size::Estimated);
         let total = sizes.entry(name.to_string()).or_insert(Size::Exact(0));

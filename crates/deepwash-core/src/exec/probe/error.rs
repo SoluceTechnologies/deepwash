@@ -13,6 +13,10 @@ pub enum ProbeError {
     )]
     NotInstalled { program: Program },
     #[error(
+        "{program} was not started, because '{place}' stands in the folder in which Deepwash runs or looks. Start Deepwash from another folder"
+    )]
+    InThisFolder { program: Program, place: String },
+    #[error(
         "{program} did not answer within {} s, so it was stopped. Try again when the computer is less busy",
         .limit.as_secs_f64()
     )]

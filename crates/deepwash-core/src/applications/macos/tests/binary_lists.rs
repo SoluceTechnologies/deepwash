@@ -1,0 +1,79 @@
+use plist::{Dictionary, Value};
+
+use crate::applications::macos::binary_list::TopDictionary;
+
+fn write(list: &Value) -> Vec<u8> {
+    let mut content = Vec::new();
+    list.to_writer_binary(&mut content).unwrap();
+    content
+}
+
+fn describe_draw() -> Vec<u8> {
+    let mut list = Dictionary::new();
+    list.insert("Other".into(), Value::Array(vec![1.into(), 2.into()]));
+    list.insert("CFBundleIdentifier".into(), "com.acme.draw".into());
+    list.insert("Name".into(), "Éditeur très long, plus de quinze".into());
+    write(&Value::Dictionary(list))
+}
+
+#[test]
+fn texts_of_the_top_dictionary_are_found() {
+    let content = describe_draw();
+    let list = TopDictionary::read(&content).unwrap();
+    let find = |name| list.find_text(name);
+    assert_eq!(find("CFBundleIdentifier").as_deref(), Some("com.acme.draw"));
+    assert_eq!(
+        find("Name").as_deref(),
+        Some("Éditeur très long, plus de quinze")
+    );
+    assert_eq!(find("Other"), None);
+    assert_eq!(find("Missing"), None);
+}
+
+#[test]
+fn a_damaged_list_is_refused_and_never_stops_the_program() {
+    let content = describe_draw();
+    for length in 0..content.len() {
+        if let Some(list) = TopDictionary::read(&content[..length]) {
+            list.find_text("Name");
+        }
+    }
+    for place in 0..content.len() {
+        for value in [0, 1, 0x1F, 0x6F, 0xDF, 0xFF] {
+            let mut damaged = content.clone();
+            damaged[place] = value;
+            if let Some(list) = TopDictionary::read(&damaged) {
+                list.find_text("Name");
+            }
+        }
+    }
+    assert!(TopDictionary::read(&write(&Value::Array(Vec::new()))).is_none());
+}
+
+#[test]
+fn a_list_that_repeats_itself_is_read_without_unfolding_it() {
+    let depth: u8 = 100;
+    let mut content = b"bplist00".to_vec();
+    let mut places = vec![content.len() as u8];
+    content.extend([0xD1, 1, 2]);
+    places.push(content.len() as u8);
+    content.extend([0x51, b'a']);
+    for object in 2..depth {
+        places.push(content.len() as u8);
+        content.extend([0xA2, object + 1, object + 1]);
+        if content.len() > 200 {
+            break;
+        }
+    }
+    places.push(content.len() as u8);
+    content.extend([0x51, b'b']);
+    let table = content.len() as u64;
+    let count = places.len() as u64;
+    content.extend(&places);
+    content.extend([0, 0, 0, 0, 0, 0, 1, 1]);
+    for number in [count, 0, table] {
+        content.extend(number.to_be_bytes());
+    }
+    let list = TopDictionary::read(&content).unwrap();
+    assert_eq!(list.find_text("a"), None);
+}

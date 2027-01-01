@@ -14,6 +14,7 @@ pub enum Source {
     Snap,
     Flatpak { user: bool },
     AppImage,
+    DesktopEntry,
     Bundle,
     Cask,
     Registered,

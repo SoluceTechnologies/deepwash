@@ -59,6 +59,7 @@ fn a_package_with_several_entries_keeps_its_own_name() {
         real_file: file.into(),
         name: Some(name.into()),
         programs: Vec::new(),
+        command: None,
     };
     let writer = describe("/acme-writer.desktop", "Writer");
     let tables = describe("/acme-tables.desktop", "Tables");

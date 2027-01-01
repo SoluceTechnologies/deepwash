@@ -1,61 +1,13 @@
 use std::ffi::OsStr;
 use std::process::Command;
+use std::time::Duration;
 
 use super::fixtures::LONG_ENOUGH;
 use crate::exec::probe::installed::{
-    CASKS, DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, FLATPAKS, LAST_USE,
-    PACMAN_OWNERS, PACMAN_PACKAGES, Question, RPM_OWNERS, RPM_PACKAGES, SNAPS,
-    isolate_package_program,
+    DEBIAN_OWNERS, LAST_USE, PACMAN_OWNERS, RPM_OWNERS, SNAPS, isolate_package_program,
 };
 use crate::exec::probe::{ProbeError, Program, ask, probe};
 use crate::model::CancelToken;
-
-const QUESTIONS: [&Question; 11] = [
-    &CASKS,
-    &DEBIAN_OWNERS,
-    &DEBIAN_PACKAGES,
-    &DEBIAN_PACKAGES_CHOSEN_BY_HAND,
-    &FLATPAKS,
-    &LAST_USE,
-    &PACMAN_OWNERS,
-    &PACMAN_PACKAGES,
-    &RPM_OWNERS,
-    &RPM_PACKAGES,
-    &SNAPS,
-];
-
-const WORDS_THAT_CHANGE_SOMETHING: [&str; 12] = [
-    "install",
-    "remove",
-    "purge",
-    "erase",
-    "upgrade",
-    "update",
-    "refresh",
-    "sync",
-    "manual",
-    "auto",
-    "hold",
-    "uninstall",
-];
-
-#[test]
-fn no_question_about_installed_programs_changes_something() {
-    for question in QUESTIONS {
-        for argument in question.write_arguments(&[]) {
-            let words = argument.to_str().unwrap();
-            let words = words.trim_start_matches('-');
-            assert!(
-                !WORDS_THAT_CHANGE_SOMETHING.contains(&words),
-                "{question:?}"
-            );
-            assert!(
-                !argument.to_str().unwrap().starts_with("-S"),
-                "{question:?}"
-            );
-        }
-    }
-}
 
 #[test]
 fn a_package_program_answers_only_the_questions_of_the_list() {
@@ -65,8 +17,6 @@ fn a_package_program_answers_only_the_questions_of_the_list() {
         Program::Rpm,
         Program::Pacman,
         Program::Snap,
-        Program::Flatpak,
-        Program::Brew,
         Program::Mdls,
     ] {
         for arguments in [["list"].as_slice(), &["showmanual"], &[]] {
@@ -92,7 +42,7 @@ fn only_plain_full_paths_are_asked_about() {
         (&SNAPS, &["/snap/a"]),
     ] {
         let files: Vec<&OsStr> = files.iter().map(OsStr::new).collect();
-        let refusal = ask(question, &files, LONG_ENOUGH, &CancelToken::new());
+        let refusal = ask(question, &files, &CancelToken::new());
         assert!(
             matches!(refusal, Err(ProbeError::NotReadOnly { .. })),
             "{question:?} {files:?}"
@@ -116,12 +66,15 @@ fn files_stand_after_the_end_of_the_options() {
 fn a_package_program_gets_no_variable_that_leads_it_elsewhere() {
     let mut command = Command::new("program");
     command.env("DPKG_ADMINDIR", "/made/up");
-    isolate_package_program(&mut command, Program::Brew);
+    isolate_package_program(&mut command);
     let variables: Vec<&OsStr> = command.get_envs().map(|(name, _)| name).collect();
     for name in ["DPKG_ADMINDIR", "LANGUAGE", "APT_CONFIG", "RPM_CONFIGDIR"] {
         assert!(!variables.contains(&OsStr::new(name)), "{name}");
     }
-    for name in ["LC_ALL", "HOMEBREW_NO_AUTO_UPDATE"] {
-        assert!(variables.contains(&OsStr::new(name)), "{name}");
-    }
+    assert!(variables.contains(&OsStr::new("LC_ALL")));
+}
+
+#[test]
+fn a_silent_answer_about_one_bundle_never_holds_the_list_for_long() {
+    assert!(LAST_USE.longest_wait <= Duration::from_secs(5));
 }

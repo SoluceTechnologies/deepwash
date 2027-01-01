@@ -1,9 +1,15 @@
-use crate::applications::Source;
 use crate::applications::linux::list;
 use crate::applications::tests::machine::{TestMachine, list_names};
+use crate::applications::{Installed, Source};
 
 const IMAGE: &[u8] = b"\x7fELF\x02\x01\x01\x00AI\x02\x00 and more";
 const PROGRAM: &[u8] = b"\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00 and more";
+
+fn list_problems(installed: &Installed) -> Vec<&str> {
+    let problems = installed.unreadable.iter();
+    let of_a_source = problems.filter(|problem| problem.source.is_some());
+    of_a_source.map(|problem| problem.why.as_str()).collect()
+}
 
 #[test]
 fn an_appimage_is_known_by_its_mark_and_not_by_its_name() {
@@ -13,7 +19,7 @@ fn an_appimage_is_known_by_its_mark_and_not_by_its_name() {
     machine.write("home/lena/Applications/Short.AppImage", "AI");
     machine.write("home/lena/.local/bin/notes", IMAGE);
     let installed = machine.list(list);
-    assert_eq!(installed.unreadable, []);
+    assert_eq!(list_problems(&installed), [""; 0]);
     assert_eq!(list_names(&installed.applications), ["Draw-2.1", "notes"]);
     let draw = &installed.applications[0];
     assert_eq!(draw.source, Source::AppImage);
@@ -33,7 +39,7 @@ fn an_appimage_of_a_desktop_entry_is_listed_once_with_its_name() {
     );
     machine.link("home/lena/.local/bin/draw", &image);
     let installed = machine.list(list);
-    assert_eq!(installed.unreadable, []);
+    assert_eq!(list_problems(&installed), [""; 0]);
     assert_eq!(list_names(&installed.applications), ["Draw"]);
     assert_eq!(installed.applications[0].place, Some(image));
 }
@@ -46,7 +52,7 @@ fn a_server_is_never_asked_about_an_appimage() {
     machine.link("home/lena/.local/bin/draw", &image);
     let installed = machine.list(list);
     assert_eq!(installed.applications, []);
-    assert!(installed.unreadable[0].why.contains("on a server"));
+    assert!(list_problems(&installed)[0].contains("on a server"));
 }
 
 #[test]
@@ -59,6 +65,7 @@ fn an_entry_that_leads_nowhere_is_no_problem() {
     );
     machine.link("home/lena/.local/bin/gone", "/opt/gone/app");
     let installed = machine.list(list);
-    assert!(installed.is_complete(), "{installed:?}");
+    assert_eq!(list_problems(&installed), [""; 0]);
     assert_eq!(installed.applications, []);
+    assert_eq!(list_names(&installed.others), ["Gone"]);
 }

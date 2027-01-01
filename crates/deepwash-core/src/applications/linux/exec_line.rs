@@ -30,6 +30,11 @@ pub(super) fn list_full_paths(command: &str) -> Vec<PathBuf> {
     full_paths.map(PathBuf::from).collect()
 }
 
+pub(super) fn find_command_name(command: &str) -> Option<String> {
+    let first = split_words(&unescape(command)).into_iter().next()?;
+    (!first.is_empty() && !first.contains('/')).then_some(first)
+}
+
 fn split_words(command: &str) -> Vec<String> {
     let mut words = vec![String::new()];
     let mut is_quoted = false;

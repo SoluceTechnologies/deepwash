@@ -1,6 +1,6 @@
 use crate::applications::fields::clean_field;
 use crate::applications::names::{is_store_family, is_store_package};
-use crate::applications::{Application, Identifier, Installed, Marking, Source};
+use crate::applications::{Application, Identifier, Installed, Marking, Source, TraceKind};
 use crate::platform::{StorePackage, read_store_packages};
 
 const PART_OF_WINDOWS: &str = "it is signed as a part of Windows";
@@ -8,7 +8,7 @@ const TEXT_THAT_WAS_NOT_FOUND: &str = "ms-resource:";
 
 pub(super) fn list() -> Installed {
     match read_store_packages() {
-        Ok(packages) => describe_packages(packages),
+        Ok(packages) => describe_packages(packages).tell_when_whole(TraceKind::StoreData),
         Err(error) => {
             let why = format!("The list of Store applications failed: {error}");
             Installed::failed(Source::Store, why)

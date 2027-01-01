@@ -1,7 +1,6 @@
 use std::env;
 use std::path::{Path, PathBuf};
 use std::thread;
-use std::time::Duration;
 
 use super::local_paths::LocalPaths;
 use super::machine::Machine;
@@ -11,7 +10,6 @@ use crate::model::CancelToken;
 use crate::platform::{Dirs, Mounts, resolve_path};
 use crate::safety::System;
 
-const LONGEST_QUESTION: Duration = Duration::from_secs(60);
 const ROOT: &str = "/";
 const SHELL: &str = "SHELL";
 
@@ -34,7 +32,8 @@ pub fn list_installed(dirs: &Dirs, cancel: &CancelToken) -> Installed {
         own_program: own_program.as_deref(),
         shell: shell.as_deref().filter(|shell| shell.is_absolute()),
         local: LocalPaths::new(mounts),
-        ask: &|question, files| ask(question, files, LONGEST_QUESTION, cancel),
+        ask: &|question, files| ask(question, files, cancel),
+        find_variable: &|name| env::var_os(name),
     };
     let mut installed = match System::CURRENT {
         System::Linux => linux::list(&machine),
@@ -42,7 +41,7 @@ pub fn list_installed(dirs: &Dirs, cancel: &CancelToken) -> Installed {
         System::Windows => windows::list(own_program.as_deref()),
     };
     if cancel.is_cancelled() {
-        installed.add_problem(None, "The search was cancelled");
+        installed.tell_nothing("The search was cancelled");
     }
     installed
 }

@@ -1,10 +1,11 @@
-use std::ffi::OsStr;
-use std::path::Path;
+use std::ffi::{OsStr, OsString};
+use std::path::{Path, PathBuf};
 
 use super::local_paths::LocalPaths;
 use crate::exec::{ProbeError, Question};
 
 pub(super) type Ask<'a> = &'a (dyn Fn(&Question, &[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync);
+pub(super) type FindVariable<'a> = &'a (dyn Fn(&str) -> Option<OsString> + Sync);
 
 pub(super) struct Machine<'a> {
     pub root: &'a Path,
@@ -13,6 +14,7 @@ pub(super) struct Machine<'a> {
     pub shell: Option<&'a Path>,
     pub local: LocalPaths,
     pub ask: Ask<'a>,
+    pub find_variable: FindVariable<'a>,
 }
 
 impl Machine<'_> {
@@ -22,5 +24,12 @@ impl Machine<'_> {
             Err(ProbeError::NotInstalled { .. }) => Ok(None),
             Err(error) => Err(error.to_string()),
         }
+    }
+
+    pub fn choose_folder(&self, variable: &str, usual: PathBuf) -> PathBuf {
+        let chosen = (self.find_variable)(variable).map(PathBuf::from);
+        chosen
+            .filter(|folder| folder.is_absolute())
+            .unwrap_or(usual)
     }
 }

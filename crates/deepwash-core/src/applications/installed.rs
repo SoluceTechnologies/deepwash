@@ -1,5 +1,7 @@
+use std::collections::HashSet;
 use std::path::Path;
 
+use super::names::leave_out_architecture;
 use super::{Application, Identifier, Locked, PackageName, Source};
 use crate::safety::{System, find_protection, mark_what_holds_deepwash};
 
@@ -8,6 +10,7 @@ pub struct Installed {
     pub applications: Vec<Application>,
     pub others: Vec<Application>,
     pub unreadable: Vec<SourceProblem>,
+    pub(crate) readable_traces: HashSet<TraceKind>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,9 +19,29 @@ pub struct SourceProblem {
     pub why: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TraceKind {
+    FlatpakData,
+    SnapData,
+    BundleIdentifier,
+    StoreData,
+}
+
 impl Installed {
-    pub fn is_complete(&self) -> bool {
-        self.unreadable.is_empty()
+    pub fn can_tell_what_is_gone(&self, kind: TraceKind) -> bool {
+        self.readable_traces.contains(&kind)
+    }
+
+    pub(super) fn tell_when_whole(mut self, kind: TraceKind) -> Self {
+        if self.unreadable.is_empty() {
+            self.readable_traces.insert(kind);
+        }
+        self
+    }
+
+    pub(super) fn tell_nothing(&mut self, why: &str) {
+        self.readable_traces.clear();
+        self.add_problem(None, why);
     }
 
     pub(super) fn failed(source: impl Into<Option<Source>>, why: impl Into<String>) -> Self {
@@ -40,6 +63,7 @@ impl Installed {
         self.applications.extend(other.applications);
         self.others.extend(other.others);
         self.unreadable.extend(other.unreadable);
+        self.readable_traces.extend(other.readable_traces);
     }
 
     pub fn find_packages(&self, package: &PackageName) -> Vec<&Application> {
@@ -48,7 +72,10 @@ impl Installed {
         let fitting = of_the_source.filter(|found| {
             let mut identifiers = found.identifiers.iter();
             identifiers.any(|identifier| match identifier {
-                Identifier::Package(name) => is_called(name, &package.name, package.source),
+                Identifier::Package(name) => {
+                    *name == package.name
+                        || leave_out_architecture(package.source, name) == package.name
+                }
                 Identifier::SnapName(name) => *name == package.name,
                 _ => false,
             })
@@ -69,9 +96,4 @@ impl Installed {
         self.applications.sort_by_cached_key(by_name);
         self
     }
-}
-
-fn is_called(name: &str, asked: &str, source: Source) -> bool {
-    let without_architecture = name.split(':').next();
-    name == asked || (source == Source::Apt && without_architecture == Some(asked))
 }

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
-use crate::exec::probe::find::{Surroundings, find_program};
+use crate::exec::probe::find::{NotFound, Surroundings, find_program};
 use crate::platform::resolve_path;
 
 const NAME: &str = "tool";
@@ -51,7 +51,7 @@ fn join(folders: &[&Path]) -> OsString {
 
 fn find(folders: &[&Path], examined: &Path, current: &Path) -> Option<PathBuf> {
     let surroundings = Surroundings::new(Some(examined), Some(current));
-    find_program(NAME, &join(folders), &surroundings)
+    find_program(NAME, &join(folders), &surroundings).ok()
 }
 
 #[test]
@@ -76,13 +76,14 @@ fn relative_folders_of_path_are_ignored() {
     let existing_file = "lib.rs";
     assert!(current.join(source_folder).join(existing_file).is_file());
     let surroundings = Surroundings::new(Some(&elsewhere), Some(&elsewhere));
+    let nowhere = Err(NotFound::Nowhere);
     for relative in [source_folder, Path::new("./src")] {
         let path = join(&[relative]);
-        assert_eq!(find_program(existing_file, &path, &surroundings), None);
+        assert_eq!(find_program(existing_file, &path, &surroundings), nowhere);
     }
     for here in [Path::new(""), Path::new(".")] {
         let path = join(&[here]);
-        assert_eq!(find_program("Cargo.toml", &path, &surroundings), None);
+        assert_eq!(find_program("Cargo.toml", &path, &surroundings), nowhere);
     }
 }
 
@@ -95,6 +96,15 @@ fn a_program_of_the_current_folder_is_ignored() {
         find(&[&current, &usual], &elsewhere, &current),
         Some(usual.join(NAME))
     );
+}
+
+#[test]
+fn a_program_that_is_only_in_the_current_folder_is_named() {
+    let folders = Folders::new();
+    let current = folders.add_program("here");
+    let surroundings = Surroundings::new(None, Some(&current));
+    let found = find_program(NAME, &join(&[&current]), &surroundings);
+    assert_eq!(found, Err(NotFound::OnlyAt(current.join(NAME))));
 }
 
 #[test]
@@ -161,7 +171,7 @@ fn without_a_folder_the_repository_around_the_current_folder_is_excluded() {
     let surroundings = Surroundings::new(None, Some(&current));
     assert_eq!(
         find_program(NAME, &join(&[&inside, &usual]), &surroundings),
-        Some(usual.join(NAME))
+        Ok(usual.join(NAME))
     );
 }
 
@@ -172,7 +182,7 @@ fn a_current_folder_outside_every_repository_excludes_only_itself() {
     let surroundings = Surroundings::new(None, Some(&folders.root));
     assert_eq!(
         find_program(NAME, &join(&[&usual]), &surroundings),
-        Some(usual.join(NAME))
+        Ok(usual.join(NAME))
     );
 }
 

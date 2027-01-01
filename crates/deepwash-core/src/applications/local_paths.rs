@@ -55,6 +55,21 @@ impl LocalPaths {
         Ok(real)
     }
 
+    pub fn is_folder(&self, path: &Path) -> Result<bool, NotLocal> {
+        Ok(fs::symlink_metadata(self.resolve(path)?)?.is_dir())
+    }
+
+    pub fn holds_something(&self, folder: &Path) -> Result<bool, NotLocal> {
+        match self.list_folder(folder) {
+            Err(NotLocal::Missing) => Ok(false),
+            listing => Ok(!listing?.is_empty()),
+        }
+    }
+
+    pub fn has_mount_below(&self, folder: &Path) -> bool {
+        self.mounts.has_mount_below(folder)
+    }
+
     pub fn read_start(&self, path: &Path, length: u64) -> Result<Vec<u8>, NotLocal> {
         let path = self.resolve(path)?;
         if !fs::symlink_metadata(&path)?.is_file() {

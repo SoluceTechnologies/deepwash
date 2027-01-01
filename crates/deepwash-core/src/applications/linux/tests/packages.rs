@@ -1,6 +1,6 @@
 use crate::applications::linux::list;
 use crate::applications::tests::machine::{TestMachine, find, list_names};
-use crate::applications::{Identifier, Source};
+use crate::applications::{Identifier, Locked, PackageName, Source};
 use crate::exec::{
     DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, PACMAN_OWNERS, PACMAN_PACKAGES,
     RPM_OWNERS, RPM_PACKAGES,
@@ -102,6 +102,9 @@ fn packages_of_rpm_are_read_from_their_recorded_answer() {
         assert_eq!(list_names(&installed.applications), ["Editor"]);
         let editor = &installed.applications[0];
         assert_eq!(editor.source, source);
+        assert_eq!(editor.identifiers, name_package("acme-editor.x86_64"));
+        let by_hand = find(&installed.others, "By hand");
+        assert_eq!(by_hand.source, Source::DesktopEntry);
         assert_eq!(editor.version.as_deref(), Some("4.2.0-1.fc44"));
         assert_eq!(editor.size, Size::Estimated(53_248_000));
         assert_eq!(editor.installed_by_hand, None);
@@ -143,4 +146,62 @@ fn the_package_behind_a_linked_entry_is_found() {
     );
     let installed = machine.list(list);
     assert_eq!(list_names(&installed.applications), ["Editor"]);
+}
+
+#[test]
+fn one_package_of_rpm_in_two_architectures_is_two_packages() {
+    let mut machine = start_with_an_editor();
+    machine.write("etc/dnf/protected.d/dnf.conf", "libacme\n");
+    machine.answer(&RPM_PACKAGES, RPM_ANSWER);
+    machine.answer(&RPM_OWNERS, RPM_OWNERS_ANSWER);
+    let installed = machine.list(list);
+    let find_all = |name: &str| {
+        let package = PackageName {
+            source: Source::Dnf,
+            name: name.into(),
+        };
+        let found = installed.find_packages(&package).into_iter();
+        assert!(found.clone().all(|found| found.locked.is_some()), "{name}");
+        found.count()
+    };
+    assert_eq!(find_all("libacme"), 2);
+    assert_eq!(find_all("libacme.i686"), 1);
+    assert_eq!(find_all("libacme.aarch64"), 0);
+}
+
+#[test]
+fn the_packages_of_a_system_made_from_an_image_are_locked() {
+    let mut machine = start_with_an_editor();
+    machine.write("run/ostree-booted", "");
+    machine.answer(&RPM_PACKAGES, RPM_ANSWER);
+    machine.write("etc/dnf/protected.d/dnf.conf", "dnf\n");
+    machine.answer(&RPM_OWNERS, RPM_OWNERS_ANSWER);
+    let installed = machine.list(list);
+    let editor = find(&installed.applications, "Editor");
+    assert!(matches!(editor.locked, Some(Locked::System(reason)) if reason.contains("image")));
+}
+
+#[test]
+fn entries_of_the_folder_for_own_programs_are_read_too() {
+    let mut machine = start_with_an_editor();
+    let program = machine.write("opt/acme/draw", "#!/bin/sh");
+    machine.add_entry(
+        "usr/local/share/applications/draw.desktop",
+        "Draw",
+        &format!("Exec=env A=b {} %U", program.display()),
+    );
+    machine.write("usr/bin/acme-notes", "#!/bin/sh");
+    machine.add_entry(
+        "usr/share/applications/notes.desktop",
+        "Notes",
+        "Exec=acme-notes %F",
+    );
+    machine.answer(&DEBIAN_PACKAGES, DPKG_PACKAGES);
+    machine.answer(&DEBIAN_OWNERS, DPKG_OWNERS);
+    machine.answer(&DEBIAN_PACKAGES_CHOSEN_BY_HAND, APT_MARK);
+    let installed = machine.list(list);
+    assert_eq!(list_names(&installed.applications), ["Editor"]);
+    assert_eq!(find(&installed.others, "Draw").place, Some(program));
+    let command = machine.root.join("usr/bin/acme-notes");
+    assert_eq!(find(&installed.others, "Notes").place, Some(command));
 }

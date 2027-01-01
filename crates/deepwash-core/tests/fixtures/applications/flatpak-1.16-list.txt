@@ -1,3 +1,0 @@
-org.acme.Draw	Acme Draw	2.1	flathub	system	598.8 MB	org.acme.Draw/x86_64/stable
-org.acme.Draw	Acme Draw	2.2	acme-beta	user	600.1 MB	org.acme.Draw/x86_64/beta
-org.acme.Notes	Notes		notes-origin	system (extra)	12 kB	org.acme.Notes/x86_64/master

@@ -4,8 +4,8 @@ use crate::applications::Source;
 use crate::applications::linux::list;
 use crate::applications::tests::machine::{TestMachine, list_names};
 use crate::exec::{
-    DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, FLATPAKS, PACMAN_PACKAGES,
-    Question, RPM_PACKAGES, SNAPS,
+    DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, PACMAN_PACKAGES, Question,
+    RPM_PACKAGES, SNAPS,
 };
 
 const ONE_PACKAGE: &str =
@@ -22,28 +22,34 @@ fn start_with_one_package(packages: &str) -> TestMachine {
 }
 
 #[test]
-fn a_program_that_fails_makes_the_list_incomplete() {
-    let failures: [(&'static Question, Source); 5] = [
+fn a_program_that_fails_is_a_problem_with_its_cause() {
+    let failures: [(&'static Question, Source); 4] = [
         (&DEBIAN_PACKAGES, Source::Apt),
         (&RPM_PACKAGES, Source::Dnf),
         (&PACMAN_PACKAGES, Source::Pacman),
         (&SNAPS, Source::Snap),
-        (&FLATPAKS, Source::Flatpak { user: false }),
     ];
     for (question, source) in failures {
         let mut machine = TestMachine::new();
         machine.fail(question);
         let installed = machine.list(list);
-        assert!(!installed.is_complete());
-        assert_eq!(installed.unreadable[0].source, Some(source));
-        assert!(installed.unreadable[0].why.contains("made-up failure"));
+        let mut problems = installed.unreadable.iter();
+        let problem = problems.find(|problem| problem.source == Some(source));
+        assert!(problem.unwrap().why.contains("made-up failure"));
     }
 }
 
 #[test]
-fn a_missing_program_does_not() {
-    let installed = TestMachine::new().list(list);
-    assert!(installed.is_complete(), "{installed:?}");
+fn without_any_known_package_manager_the_list_says_so() {
+    let mut empty = TestMachine::new();
+    empty.answer(&RPM_PACKAGES, "");
+    let mut with_a_snap = TestMachine::new();
+    with_a_snap.answer(&SNAPS, "acme-draw 2.1 97 latest/stable acme -\n");
+    for machine in [TestMachine::new(), empty, with_a_snap] {
+        let installed = machine.list(list);
+        assert_eq!(installed.unreadable.len(), 1, "{installed:?}");
+        assert!(installed.unreadable[0].why.contains("package manager"));
+    }
 }
 
 #[test]
@@ -58,7 +64,7 @@ fn a_damaged_entry_never_hides_the_others() {
         machine.answer(&DEBIAN_OWNERS, OWNER);
         let installed = machine.list(list);
         assert_eq!(list_names(&installed.applications), ["Editor"], "{damaged}");
-        assert!(!installed.is_complete(), "{damaged}");
+        assert!(!installed.unreadable.is_empty(), "{damaged}");
     }
 }
 
@@ -72,8 +78,8 @@ fn an_owner_that_is_not_told_makes_the_list_incomplete() {
     partly.answer(&DEBIAN_OWNERS, "apt: {root}/usr/bin/apt-get\n");
     for machine in [silent, failing, partly] {
         let installed = machine.list(list);
-        assert!(!installed.is_complete());
-        assert_eq!(list_names(&installed.others), ["acme-editor"]);
+        assert!(!installed.unreadable.is_empty());
+        assert_eq!(installed.others[0].name, "acme-editor");
     }
 }
 
@@ -100,5 +106,5 @@ fn a_lost_choice_by_hand_is_unknown_and_not_no() {
     machine.fail(&DEBIAN_PACKAGES_CHOSEN_BY_HAND);
     let installed = machine.list(list);
     assert_eq!(installed.others[0].installed_by_hand, None);
-    assert!(!installed.is_complete());
+    assert!(!installed.unreadable.is_empty());
 }

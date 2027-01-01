@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use super::registered::describe_registered;
+use super::registered::{describe_registered, list_with};
 use super::shared::{Provider, SharedProducts};
 use super::store::describe_packages;
 use crate::applications::{
@@ -112,7 +112,7 @@ fn a_registered_entry_that_is_an_update_or_a_system_component_is_left_out() {
         list_names(&installed.others),
         ["Update", "Component", "nameless"]
     );
-    assert!(installed.is_complete());
+    assert_eq!(installed.unreadable, []);
 }
 
 #[test]
@@ -197,7 +197,7 @@ fn a_store_package_that_does_not_tell_what_it_is_is_counted() {
     let packages = vec![StorePackage::default(), write_package("Acme.Draw", true)];
     let installed = describe_packages(packages);
     assert_eq!(installed.applications.len(), 1);
-    assert!(!installed.is_complete());
+    assert_eq!(installed.unreadable.len(), 1);
 }
 
 #[test]
@@ -246,4 +246,18 @@ fn a_store_package_signed_as_windows_or_without_an_answer_is_protected() {
         let locked = installed.applications[0].locked;
         assert_eq!(matches!(locked, Some(Locked::System(_))), is_protected);
     }
+}
+
+#[test]
+fn the_32_bit_and_the_user_view_are_read_too() {
+    let read = |view| match view {
+        RegistryView::Machine64 => Err(std::io::Error::other("made-up failure")),
+        _ => {
+            let name = format!("{view:?}");
+            Ok(vec![write_subkey(&name, &[("DisplayName", &name)], &[])])
+        }
+    };
+    let installed = list_with(&read, Ok(SharedProducts::find(&[])));
+    assert_eq!(list_names(&installed.applications), ["Machine32", "User"]);
+    assert_eq!(installed.unreadable.len(), 1);
 }
