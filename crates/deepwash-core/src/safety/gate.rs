@@ -87,7 +87,13 @@ impl Gate {
         item: &Item,
         location: Location,
     ) -> Result<Cleared, Refusal> {
-        let Target::Path { root, identity, .. } = &item.target else {
+        let Target::Path {
+            root,
+            identity,
+            method,
+            ..
+        } = &item.target
+        else {
             return Err(refuse_target(item));
         };
         self.check_sandbox(&location.path)?;
@@ -104,11 +110,12 @@ impl Gate {
         }
         self.check_mounts(&location.path, &real_root)?;
         check_owner(&location.path, &location.meta)?;
-        check_kind(&location)?;
+        check_kind(&location, *method)?;
         let real_target = Target::Path {
             path: location.path.clone(),
             root: real_root,
             identity: *identity,
+            method: *method,
         };
         self.check_path_guards(item, &real_target, &location.path)?;
         self.check_keep_list(&location)?;

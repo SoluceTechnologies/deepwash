@@ -1,7 +1,7 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{Item, Risk, Size, Target, Tool};
+use deepwash_core::model::{Item, Risk, Size, Target};
 use serde::Serialize;
 
 use super::engine::ObjectEntry;
@@ -84,11 +84,7 @@ impl Identity {
                 Target::Path { path, .. } => path.to_str().map(str::to_string),
                 Target::Docker { .. } => None,
             },
-            tool: match item.tool {
-                Tool::Docker => "docker",
-                Tool::Purge => "purge",
-                _ => "unknown",
-            },
+            tool: item.tool.name(),
             object: ObjectEntry::describe(item, engines),
             project: match &item.target {
                 Target::Path { .. } => Some(item.group.clone()),
@@ -153,6 +149,7 @@ pub fn name_outcome(outcome: Option<&Outcome>) -> (&'static str, Option<String>)
     match outcome {
         None => ("not_finished", None),
         Some(Outcome::Removed) => ("removed", None),
+        Some(Outcome::Trashed) => ("trashed", None),
         Some(Outcome::Skipped(reason)) => ("skipped", Some(reason.clone())),
         Some(Outcome::Failed(reason)) => ("failed", Some(reason.clone())),
     }

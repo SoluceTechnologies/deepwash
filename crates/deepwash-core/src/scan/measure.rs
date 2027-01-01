@@ -30,6 +30,14 @@ impl Measured {
             unreadable_folders: 0,
         }
     }
+
+    pub(crate) fn leave_out_the_folder(self, folder: &Meta) -> Self {
+        let own = folder.allocated.unwrap_or_default();
+        Self {
+            size: self.size.leave_out(own),
+            ..self
+        }
+    }
 }
 
 pub enum Sight<'a> {

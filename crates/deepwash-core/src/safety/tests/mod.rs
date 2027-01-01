@@ -20,6 +20,7 @@ mod keep;
 mod link_names;
 mod links;
 mod messages;
+mod methods;
 mod moved;
 mod random_paths;
 mod random_trees;

@@ -1,5 +1,7 @@
 use std::time::{Duration, SystemTime};
 
+use deepwash_core::model::Tool;
+
 use super::App;
 use crate::tui::text;
 
@@ -33,8 +35,9 @@ impl App {
         let has_stood_still = self.pace.notice_a_stop(self.now, now);
         self.now = self.now.max(now);
         let is_working = self.is_removing()
-            || self.docker.is_scanning()
-            || self.purge.is_scanning()
+            || Tool::OFFERED
+                .iter()
+                .any(|tool| self.list_of(*tool).is_scanning())
             || self.history.is_reading;
         self.needs_drawing |= has_stood_still || (is_working && has_passed_a_step);
     }

@@ -1,4 +1,4 @@
-use deepwash_core::model::{CancelToken, Tool};
+use deepwash_core::model::{CancelToken, Filters, Tool};
 use deepwash_core::providers::docker::Engine;
 
 use super::docker::open_engine_search;
@@ -6,6 +6,7 @@ use super::purge::open_project_search;
 use crate::cli::{DockerArgs, ItemChoice, PurgeArgs};
 use crate::exit::Failure;
 use crate::run::{Findings, Observer, Work, find_items};
+use crate::session::Session;
 
 #[derive(Default)]
 pub struct SearchArguments {
@@ -14,10 +15,11 @@ pub struct SearchArguments {
 }
 
 impl SearchArguments {
-    pub fn find_choice(&self, tool: Tool) -> &ItemChoice {
+    pub fn find_choice(&self, tool: Tool) -> Option<&ItemChoice> {
         match tool {
-            Tool::Docker => &self.docker.choice,
-            _ => &self.purge.choice,
+            Tool::Docker => Some(&self.docker.choice),
+            Tool::Purge => Some(&self.purge.choice),
+            Tool::Clean | Tool::Installer => None,
         }
     }
 
@@ -28,14 +30,32 @@ impl SearchArguments {
         observer: &mut dyn Observer,
         cancel: &CancelToken,
     ) -> Result<(Vec<Engine>, Findings), Failure> {
-        let filters = self.find_choice(tool).read_filters();
-        if tool == Tool::Docker {
-            let (session, search) = open_engine_search(&self.docker)?;
-            let work = Work::Engines(search);
-            return find_items(&work, &session, (choice, filters), observer, cancel);
+        let filters = self.find_choice(tool).map(ItemChoice::read_filters);
+        let filters: Filters = filters.unwrap_or_default();
+        self.open(tool, cancel, |session, work| {
+            find_items(work, session, (choice, filters), observer, cancel)
+        })?
+    }
+
+    pub fn open<Outcome>(
+        &self,
+        tool: Tool,
+        cancel: &CancelToken,
+        act: impl FnOnce(&Session, &Work) -> Outcome,
+    ) -> Result<Outcome, Failure> {
+        match tool {
+            Tool::Docker => {
+                let (session, search) = open_engine_search(&self.docker)?;
+                Ok(act(&session, &Work::Engines(search)))
+            }
+            Tool::Purge => {
+                let (session, search) = open_project_search(&self.purge, cancel)?;
+                Ok(act(&session, &search.describe_work()))
+            }
+            Tool::Clean | Tool::Installer => Err(Failure::refused(format!(
+                "this version of Deepwash has no '{}' yet. 'deepwash --help' lists what it can do",
+                tool.name()
+            ))),
         }
-        let (session, search) = open_project_search(&self.purge, cancel)?;
-        let work = search.describe_work();
-        find_items(&work, &session, (choice, filters), observer, cancel)
     }
 }

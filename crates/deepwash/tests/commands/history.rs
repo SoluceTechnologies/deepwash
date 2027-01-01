@@ -61,3 +61,26 @@ fn an_item_without_a_last_line_may_be_gone_and_history_says_why() {
     assert!(ran.results.contains("could not write"), "{}", ran.results);
     assert!(ran.results.contains("part or all of it may be gone"));
 }
+
+#[test]
+fn history_says_what_went_to_the_trash_and_frees_nothing_for_it() {
+    let home = MadeUpHome::new();
+    home.create_project("app");
+    home.run(&["purge", "--apply"]);
+    let journal = home.locate_dirs().state.join("journal.jsonl");
+    let lines = fs::read_to_string(&journal).unwrap();
+    let begin = lines.lines().next().unwrap();
+    let end = begin.replace("\"phase\":\"begin\"", "\"phase\":\"end\"");
+    let end = end.strip_suffix('}').unwrap();
+    let end = format!("{end},\"outcome\":\"trashed\",\"bytes\":0}}");
+    fs::write(&journal, format!("{begin}\n{end}\n")).unwrap();
+    let ran = home.run(&["history"]);
+    let expected = "purge: removed nothing, trashed 1";
+    assert!(ran.results.contains(expected), "{}", ran.results);
+    assert!(ran.results.contains("  in the Trash\n"), "{}", ran.results);
+    let (_, document) = home.run_json(&["history"]);
+    let item = &document["runs"][0]["items"][0];
+    assert_eq!(item["outcome"], "trashed");
+    assert_eq!(item["reason"], serde_json::Value::Null);
+    assert_eq!(item["bytes"], 0);
+}

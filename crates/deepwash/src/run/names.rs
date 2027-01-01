@@ -1,7 +1,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::path;
 
-use deepwash_core::model::{Item, Tool};
+use deepwash_core::model::Item;
 use deepwash_core::sanitize::clean_text;
 
 use crate::exit::Failure;
@@ -21,7 +21,7 @@ impl<'plan> ItemNames<'plan> {
             }
         }
         Self {
-            are_paths: !items.iter().any(|item| item.tool == Tool::Docker),
+            are_paths: items.iter().all(|item| item.find_path().is_some()),
             ids_by_name,
         }
     }

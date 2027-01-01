@@ -40,7 +40,7 @@ pub fn list_facts_and_age(app: &App, item: &Item, findings: &Findings) -> Vec<St
     let age = say_item_age(app, item, findings);
     let date = match item.tool {
         Tool::Docker => text::LAST_USE,
-        _ => text::LAST_CHANGE,
+        Tool::Clean | Tool::Purge | Tool::Installer => text::LAST_CHANGE,
     };
     let age = (!age.is_empty()).then(|| format!("{date}: {age}"));
     age.into_iter().chain(list_facts(item)).collect()
@@ -76,7 +76,7 @@ pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<L
         .chain(list_facts_and_age(app, item, findings));
     let facts: Vec<String> = facts.collect();
     let plain = Style::new();
-    let label = (names_it && item.tool == Tool::Docker).then(|| (item.label.clone(), plain));
+    let label = (names_it && item.find_path().is_none()).then(|| (item.label.clone(), plain));
     let sentences = label
         .into_iter()
         .chain(refusal)

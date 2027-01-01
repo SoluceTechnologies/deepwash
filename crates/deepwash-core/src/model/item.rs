@@ -4,20 +4,24 @@ use std::time::SystemTime;
 
 use super::{Size, Target, WhyNotTicked};
 
-#[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tool {
+    Clean,
     Docker,
     Purge,
+    Installer,
 }
 
 impl Tool {
-    pub const ALL: [Self; 2] = [Self::Docker, Self::Purge];
+    pub const ALL: [Self; 4] = [Self::Clean, Self::Docker, Self::Purge, Self::Installer];
+    pub const OFFERED: &'static [Self] = &[Self::Docker, Self::Purge];
 
     pub fn name(self) -> &'static str {
         match self {
+            Self::Clean => "clean",
             Self::Docker => "docker",
             Self::Purge => "purge",
+            Self::Installer => "installer",
         }
     }
 }

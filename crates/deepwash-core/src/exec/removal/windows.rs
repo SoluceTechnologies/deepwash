@@ -60,6 +60,10 @@ impl OpenItem {
         Ok(())
     }
 
+    pub fn check_may_be_emptied(&self) -> io::Result<()> {
+        Ok(())
+    }
+
     pub fn open_folders(&self) -> io::Result<OpenFolders> {
         Ok(OpenFolders {
             nested: vec![self.item.try_clone()?],

@@ -3,7 +3,7 @@ use std::path::Path;
 use super::candidate::Candidate;
 use super::doubt::Doubt;
 use super::objection::Objection;
-use crate::model::{Item, Risk, Size, State, Target, Tool, WhyNotTicked};
+use crate::model::{Item, Method, Risk, Size, State, Target, Tool, WhyNotTicked};
 use crate::sanitize::escape_text;
 
 const KIND: &str = "Kind";
@@ -24,6 +24,7 @@ pub fn describe(
             path: candidate.path.clone(),
             root: candidate.root.to_path_buf(),
             identity: candidate.meta.identity,
+            method: Method::Delete,
         },
         size: Size::Unknown,
         risk: judge_risk(candidate, known_doubts),

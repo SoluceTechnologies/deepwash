@@ -39,6 +39,20 @@ fn the_most_serious_outcome_of_a_removal_gives_the_code() {
 }
 
 #[test]
+fn an_item_moved_to_the_trash_was_accepted() {
+    let report = Report {
+        trashed: 1,
+        skipped: 5,
+        ..Report::default()
+    };
+    let findings = Findings {
+        report: Some(report),
+        ..Findings::default()
+    };
+    assert_eq!(judge(&findings, false), Exit::Success);
+}
+
+#[test]
 fn a_removal_that_the_history_misses_is_not_a_success() {
     let report = Report {
         removed: 1,

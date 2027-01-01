@@ -18,6 +18,7 @@ mod fake_engine;
 mod fake_objects;
 mod fixtures;
 mod journal;
+mod methods;
 mod order;
 mod overlaps;
 mod panics;

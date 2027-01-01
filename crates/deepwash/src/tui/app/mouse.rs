@@ -68,7 +68,7 @@ impl App {
         }
         if let Some(tool) = view::find_tool_at(self, column, line) {
             self.overview.pointed = tool;
-            return self.open_screen(Screen::of(tool));
+            return self.open_pointed_tool();
         }
         if let Some(run) = view::find_run_at(self, column, line) {
             self.focus = Focus::Panel;

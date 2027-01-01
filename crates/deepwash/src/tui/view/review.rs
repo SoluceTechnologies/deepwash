@@ -110,14 +110,14 @@ fn list_what_the_row_leaves_out(
     let width = usize::from(area.width);
     let label = clean_text(item.label.as_ref());
     let is_label_cut = !describe_row(item, findings).shows_whole_label(app, area, &label);
-    let facts = if item.tool == Tool::Docker {
-        list_facts_and_age(app, item, findings)
-    } else if shows_an_age(width) {
-        Vec::new()
-    } else {
-        let mut facts = list_facts_and_age(app, item, findings);
-        facts.truncate(1);
-        facts
+    let facts = match item.tool {
+        Tool::Docker => list_facts_and_age(app, item, findings),
+        Tool::Clean | Tool::Purge | Tool::Installer if shows_an_age(width) => Vec::new(),
+        Tool::Clean | Tool::Purge | Tool::Installer => {
+            let mut facts = list_facts_and_age(app, item, findings);
+            facts.truncate(1);
+            facts
+        }
     };
     let facts = (!facts.is_empty()).then(|| clean_text(facts.join("; ").as_ref()));
     let label = is_label_cut.then_some(label);

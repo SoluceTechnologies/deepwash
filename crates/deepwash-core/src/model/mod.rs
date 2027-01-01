@@ -24,5 +24,5 @@ pub use owner_command::OwnerCommand;
 pub use plan::{Plan, PlanRecorder};
 pub use provider::{Provider, ProviderError, ScanEvent};
 pub use size::Size;
-pub use target::{DockerKind, FileIdentity, Target};
+pub use target::{DockerKind, FileIdentity, Method, Target};
 pub use why_not_ticked::{Weight, WhyNotTicked};

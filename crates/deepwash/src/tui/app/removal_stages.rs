@@ -1,5 +1,4 @@
 use deepwash_core::exec::{ApplyEvent, Report};
-use deepwash_core::model::Tool;
 
 use super::App;
 use super::keys::Action;
@@ -134,11 +133,7 @@ impl App {
         removal.finish(result);
         self.overview.forget_total(removal.approved.tool);
         self.tally.note_removal(removal);
-        let list = if removal.approved.tool == Tool::Docker {
-            &mut self.docker
-        } else {
-            &mut self.purge
-        };
+        let list = self.lists.of_mut(removal.approved.tool);
         list.forget_removed(removal.iterate_removed_ids());
         self.go_to_stage(Stage::Result);
     }

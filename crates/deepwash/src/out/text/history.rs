@@ -73,6 +73,10 @@ pub fn list_results_of_run(run: &RunRecord, painter: Painter) -> Vec<String> {
     }];
     for (count, word) in [
         (
+            count(|item| matches!(item.outcome, Some(Outcome::Trashed))),
+            "trashed",
+        ),
+        (
             count(|item| matches!(item.outcome, Some(Outcome::Skipped(_)))),
             "skipped",
         ),

@@ -15,7 +15,7 @@ use crate::safety::{Gate, GateError, Guard};
 
 mod items;
 
-pub use items::{SHOWN_RUN, describe_engine_object, describe_folder};
+pub use items::{SHOWN_RUN, describe_engine_object, describe_folder, with_method};
 
 pub fn report_not_run(reason: &str) {
     let must_run = std::env::var_os("DEEPWASH_TEST_RUN_ALL").is_some();

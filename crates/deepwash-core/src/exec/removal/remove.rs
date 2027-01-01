@@ -5,17 +5,26 @@ use super::descent::{Obstacle, empty_folder};
 #[cfg(test)]
 use super::race::{Step, reach};
 use super::system::OpenItem;
-use crate::model::{FileIdentity, Target};
+use crate::model::{FileIdentity, Method, Target};
 use crate::platform::Kind;
 use crate::safety::{Cleared, Refusal};
 
 pub fn remove_path(cleared: Cleared) -> Result<(), RemovalError> {
     match cleared.target() {
         Target::Docker { id, .. } => Err(Refusal::WrongTarget { label: id.clone() }.into()),
-        Target::Path { path, identity, .. } => {
+        Target::Path {
+            path,
+            identity,
+            method,
+            ..
+        } => {
+            let remove = match method {
+                Method::Delete => remove_open_item,
+                Method::EmptyContents => empty_open_item,
+                Method::Trash => return Err(Refusal::NoTrash { path: path.clone() }.into()),
+            };
             let item = open_same_item(path, identity)?;
-            remove_open_item(item, &cleared)
-                .map_err(|obstacle| RemovalError::from_obstacle(path, obstacle))
+            remove(item, &cleared).map_err(|obstacle| RemovalError::from_obstacle(path, obstacle))
         }
     }
 }
@@ -37,16 +46,24 @@ fn remove_open_item(item: OpenItem, cleared: &Cleared) -> Result<(), Obstacle> {
     item.check_may_be_removed()
         .map_err(|source| Obstacle::at_the_item(source, false))?;
     let has_removed = match item.meta().kind {
-        Kind::Dir => {
-            let folders = item
-                .open_folders()
-                .map_err(|source| Obstacle::at_the_item(source, false))?;
-            empty_folder(folders, &|name| cleared.protects(name))?
-        }
+        Kind::Dir => remove_contents(&item, cleared)?,
         Kind::File | Kind::Symlink | Kind::Other => false,
     };
     #[cfg(test)]
     reach(Step::RemovingItem);
     item.remove()
         .map_err(|source| Obstacle::at_the_item(source, has_removed))
+}
+
+fn empty_open_item(item: OpenItem, cleared: &Cleared) -> Result<(), Obstacle> {
+    item.check_may_be_emptied()
+        .map_err(|source| Obstacle::at_the_item(source, false))?;
+    remove_contents(&item, cleared).map(|_| ())
+}
+
+fn remove_contents(item: &OpenItem, cleared: &Cleared) -> Result<bool, Obstacle> {
+    let folders = item
+        .open_folders()
+        .map_err(|source| Obstacle::at_the_item(source, false))?;
+    empty_folder(folders, &|name| cleared.protects(name))
 }

@@ -61,12 +61,7 @@ impl Person {
     }
 
     pub fn see(tool: Tool, items: Vec<Item>) -> Self {
-        let screen = if tool == Tool::Docker {
-            Screen::Docker
-        } else {
-            Screen::Purge
-        };
-        let mut person = Self::open(screen);
+        let mut person = Self::open(Screen::of(tool).unwrap());
         person.finish_scan(tool, items);
         person
     }

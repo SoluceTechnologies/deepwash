@@ -16,7 +16,7 @@ fn keep(folder: &Path) {
     add_keep(&Dirs::from_env().unwrap(), folder).unwrap();
 }
 
-fn write_settings(text: &str) {
+pub fn write_settings(text: &str) {
     let file = locate_config_file(&Dirs::from_env().unwrap());
     fs::create_dir_all(file.parent().unwrap()).unwrap();
     fs::write(file, text).unwrap();

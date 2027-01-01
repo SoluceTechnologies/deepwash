@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use deepwash_core::model::{
-    DockerKind, FileIdentity, InUse, Item, Risk, Size, State, Target, Tool,
+    DockerKind, FileIdentity, InUse, Item, Method, Risk, Size, State, Target, Tool,
 };
 use deepwash_core::providers::docker::EngineKind;
 
@@ -24,6 +24,7 @@ pub fn describe_item(id: &str) -> Item {
                 file: 1,
                 created: None,
             },
+            method: Method::Delete,
         },
         size: Size::Exact(10),
         risk: Risk::Safe,

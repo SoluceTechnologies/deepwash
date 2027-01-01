@@ -12,6 +12,7 @@ use super::news::{News, start_task};
 use super::panics::panic_when_a_test_asks;
 use super::reporter::Reporter;
 use super::tasks::{Tasks, keep, read_history};
+use crate::tool_map::ToolMap;
 use crate::tui::history::ReadHistory;
 use crate::tui::message::{Approved, Message, Screen};
 use crate::tui::opening::Opening;
@@ -29,8 +30,7 @@ pub struct Workshop {
     tasks: Arc<Tasks>,
     sender: Sender<News>,
     removal: CancelToken,
-    scanned_docker: Arc<AtomicBool>,
-    scanned_purge: Arc<AtomicBool>,
+    has_scanned: ToolMap<Arc<AtomicBool>>,
     keeping: Vec<JoinHandle<Kept>>,
 }
 
@@ -44,8 +44,7 @@ impl Workshop {
             }),
             sender,
             removal: CancelToken::new(),
-            scanned_docker: Arc::default(),
-            scanned_purge: Arc::default(),
+            has_scanned: ToolMap::build(|_| Arc::default()),
             keeping: Vec::new(),
         }
     }
@@ -58,10 +57,7 @@ impl Workshop {
     pub fn start_scan(&self, tool: Tool) -> io::Result<()> {
         let tasks = Arc::clone(&self.tasks);
         let mut reporter = self.open_reporter(tool);
-        let has_scanned = Arc::clone(match tool {
-            Tool::Docker => &self.scanned_docker,
-            _ => &self.scanned_purge,
-        });
+        let has_scanned = Arc::clone(self.has_scanned.of(tool));
         let scan = move || {
             panic_when_a_test_asks("scan");
             let is_first = !has_scanned.load(Ordering::SeqCst);

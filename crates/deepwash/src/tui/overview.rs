@@ -3,6 +3,8 @@ use std::time::SystemTime;
 use deepwash_core::model::{Size, Tool};
 use deepwash_core::scan::LastTotals;
 
+const FIRST_TOOL: Tool = Tool::OFFERED[0];
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DiskNews {
     pub free_space: Option<u64>,
@@ -26,7 +28,7 @@ pub struct Overview {
 impl Default for Overview {
     fn default() -> Self {
         Self {
-            pointed: Tool::Docker,
+            pointed: FIRST_TOOL,
             free_space: FreeSpace::NotAskedYet,
             last_totals: Vec::new(),
         }
@@ -35,11 +37,11 @@ impl Default for Overview {
 
 impl Overview {
     pub fn point_further(&mut self, distance: isize) {
-        let mut tools = Tool::ALL.into_iter();
-        let place = tools.position(|tool| tool == self.pointed);
+        let mut tools = Tool::OFFERED.iter();
+        let place = tools.position(|tool| *tool == self.pointed);
         let wanted = place.unwrap_or_default().saturating_add_signed(distance);
-        let wanted = wanted.min(Tool::ALL.len() - 1);
-        self.pointed = Tool::ALL.get(wanted).copied().unwrap_or(self.pointed);
+        let wanted = wanted.min(Tool::OFFERED.len() - 1);
+        self.pointed = Tool::OFFERED.get(wanted).copied().unwrap_or(self.pointed);
     }
 
     pub fn take_news(&mut self, news: DiskNews) {

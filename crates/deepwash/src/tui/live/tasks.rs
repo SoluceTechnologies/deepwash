@@ -13,7 +13,7 @@ use deepwash_core::scan::{LastTotals, load_totals, remember_total};
 
 use super::reporter::Reporter;
 use crate::cli::ItemChoice;
-use crate::commands::{SearchArguments, open_engine_search, open_project_search};
+use crate::commands::SearchArguments;
 use crate::exit::Failure;
 use crate::run::{Removal, Work, open_journal, remove, take_lock};
 use crate::session::Session;
@@ -36,7 +36,10 @@ impl Tasks {
     ) -> Result<Scanned, Failure> {
         let tool = reporter.tool;
         let choice = if is_first {
-            self.arguments.find_choice(tool).clone()
+            self.arguments
+                .find_choice(tool)
+                .cloned()
+                .unwrap_or_default()
         } else {
             ItemChoice::default()
         };
@@ -77,17 +80,15 @@ impl Tasks {
         reporter: &mut Reporter,
         cancel: &CancelToken,
     ) -> Result<Report, NotStarted> {
-        if approved.tool == Tool::Docker {
-            let (session, search) =
-                open_engine_search(&self.arguments.docker).map_err(NotStarted::Refused)?;
-            let engines = self.engines.lock().unwrap_or_else(PoisonError::into_inner);
-            let work = Work::Engines(search);
-            return remove_approved(&work, &session, &engines, approved, reporter, cancel);
-        }
-        let (session, search) =
-            open_project_search(&self.arguments.purge, cancel).map_err(NotStarted::Refused)?;
-        let work = search.describe_work();
-        remove_approved(&work, &session, &[], approved, reporter, cancel)
+        let remove = |session: &Session, work: &Work| match work {
+            Work::Engines(_) => {
+                let engines = self.engines.lock().unwrap_or_else(PoisonError::into_inner);
+                remove_approved(work, session, &engines, approved, reporter, cancel)
+            }
+            Work::Folders { .. } => remove_approved(work, session, &[], approved, reporter, cancel),
+        };
+        let opened = self.arguments.open(approved.tool, cancel, remove);
+        opened.map_err(NotStarted::Refused)?
     }
 }
 

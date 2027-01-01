@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 use crate::model::{
-    FileIdentity, Item, Plan, PlanRecorder, Risk, ScanEvent, Selection, Size, State, Target, Tool,
-    Weight, WhyNotTicked,
+    FileIdentity, Item, Method, Plan, PlanRecorder, Risk, ScanEvent, Selection, Size, State,
+    Target, Tool, Weight, WhyNotTicked,
 };
 
 fn announce(id: &str) -> Item {
@@ -22,6 +22,7 @@ fn announce(id: &str) -> Item {
                 file: 1,
                 created: None,
             },
+            method: Method::Delete,
         },
         size: Size::Unknown,
         risk: Risk::Safe,

@@ -11,7 +11,7 @@ use crate::scan::{Measured, Sight, Walker};
 
 const OWN_VOLUME: u64 = 7;
 
-fn inspect(gate: &Gate, cleared: &Cleared) -> Result<Measured, Refusal> {
+pub fn inspect(gate: &Gate, cleared: &Cleared) -> Result<Measured, Refusal> {
     let walker = Walker::new(Some(4), gate.load_mounts().unwrap()).unwrap();
     gate.check_contents(cleared, &walker)
 }

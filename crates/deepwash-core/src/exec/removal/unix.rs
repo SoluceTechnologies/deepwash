@@ -52,13 +52,11 @@ impl OpenItem {
     }
 
     pub fn check_may_be_removed(&self) -> io::Result<()> {
-        let needed = Access::WRITE_OK | Access::EXEC_OK;
-        Ok(accessat(
-            &self.holder,
-            THIS_FOLDER,
-            needed,
-            AtFlags::empty(),
-        )?)
+        check_may_be_changed(&self.holder)
+    }
+
+    pub fn check_may_be_emptied(&self) -> io::Result<()> {
+        check_may_be_changed(&self.item)
     }
 
     pub fn open_folders(&self) -> io::Result<OpenFolders> {
@@ -172,6 +170,11 @@ fn open_on_same_mount(folder: &File, name: &OsStr, flags: OFlags) -> Result<File
 #[cfg(target_os = "macos")]
 fn open_on_same_mount(folder: &File, name: &OsStr, flags: OFlags) -> Result<File, Errno> {
     openat(folder, name, flags, Mode::empty()).map(File::from)
+}
+
+fn check_may_be_changed(folder: &File) -> io::Result<()> {
+    let needed = Access::WRITE_OK | Access::EXEC_OK;
+    Ok(accessat(folder, THIS_FOLDER, needed, AtFlags::empty())?)
 }
 
 fn explain_refused_opening(path: &Path, error: Errno) -> Refusal {

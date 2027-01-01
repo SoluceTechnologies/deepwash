@@ -31,6 +31,7 @@ use super::tally::Tally;
 use super::theme::Theme;
 use super::view;
 use crate::exit::Exit;
+use crate::tool_map::ToolMap;
 use keys::Action;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,8 +62,7 @@ pub struct App {
     pub now: Duration,
     opened: SystemTime,
     start: Screen,
-    docker: ToolList,
-    purge: ToolList,
+    lists: ToolMap<ToolList>,
     pace: Pace,
     tally: Tally,
     needs_drawing: bool,
@@ -88,8 +88,7 @@ impl App {
             now: Duration::ZERO,
             opened,
             start,
-            docker: ToolList::new(Tool::Docker),
-            purge: ToolList::new(Tool::Purge),
+            lists: ToolMap::build(ToolList::new),
             pace: Pace::default(),
             tally: Tally::default(),
             needs_drawing: true,
@@ -101,8 +100,8 @@ impl App {
 
     pub fn set_home(&mut self, folder: &Path) {
         self.home = Home::new(folder);
-        for list in [&mut self.docker, &mut self.purge] {
-            list.view.home = self.home.clone();
+        for tool in Tool::ALL {
+            self.list_of_mut(tool).view.home = self.home.clone();
         }
     }
 
@@ -186,19 +185,11 @@ impl App {
     }
 
     pub fn list_of(&self, tool: Tool) -> &ToolList {
-        if tool == Tool::Docker {
-            &self.docker
-        } else {
-            &self.purge
-        }
+        self.lists.of(tool)
     }
 
     fn list_of_mut(&mut self, tool: Tool) -> &mut ToolList {
-        if tool == Tool::Docker {
-            &mut self.docker
-        } else {
-            &mut self.purge
-        }
+        self.lists.of_mut(tool)
     }
 
     pub fn find_list(&self) -> Option<&ToolList> {

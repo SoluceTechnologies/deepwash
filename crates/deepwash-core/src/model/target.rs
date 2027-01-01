@@ -32,12 +32,20 @@ impl DockerKind {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Method {
+    Delete,
+    EmptyContents,
+    Trash,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
     Path {
         path: PathBuf,
         root: PathBuf,
         identity: FileIdentity,
+        method: Method,
     },
     Docker {
         engine: String,

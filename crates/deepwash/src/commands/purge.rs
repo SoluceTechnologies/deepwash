@@ -1,9 +1,11 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use deepwash_core::config::Config;
 use deepwash_core::model::{CancelToken, Filters};
 use deepwash_core::platform::{Mounts, is_elevated_by_sudo, is_root_user};
 use deepwash_core::providers::{ProjectGuard, Projects, default_roots};
+use deepwash_core::safety::Guard;
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::scan::Walker;
 
@@ -11,7 +13,7 @@ use super::rights::{refuse_sudo, warn_about_administrator};
 use crate::cli::{Global, PurgeArgs};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
-use crate::run::{Agreement, Job, Work, run_headless};
+use crate::run::{Agreement, Job, MakeGuard, Work, run_headless};
 use crate::session::Session;
 
 pub struct ProjectSearch {
@@ -79,8 +81,17 @@ impl ProjectSearch {
     pub fn describe_work(&self) -> Work<'_> {
         Work::Folders {
             provider: &self.provider,
-            guard: &self.guard,
+            guards: &self.guard,
         }
+    }
+}
+
+impl MakeGuard for ProjectGuard {
+    fn make_guard(&self, config: &Config) -> Arc<dyn Guard> {
+        Arc::new(Self {
+            recent_days: config.recent_days,
+            ..self.clone()
+        })
     }
 }
 

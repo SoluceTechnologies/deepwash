@@ -9,6 +9,7 @@ use crate::out::words::say_count;
 use crate::run::ItemResult;
 
 const INDENT: &str = "         ";
+const IN_THE_TRASH: &str = "in the Trash";
 
 pub fn describe_result(
     id: &str,
@@ -18,14 +19,14 @@ pub fn describe_result(
 ) -> String {
     let (word, reason) = name_outcome(&result.outcome);
     let colour = match &result.outcome {
-        Outcome::Removed => Colour::Green,
+        Outcome::Removed | Outcome::Trashed => Colour::Green,
         Outcome::Skipped(_) => Colour::Yellow,
         Outcome::Failed(_) => Colour::Red,
     };
     let word = painter.paint(colour, &format!("{word:<7}"));
     let name = clean_text(label.unwrap_or(id).as_ref());
     let mut text = match reason {
-        None => format!("{word}  {name}  {}\n", painter.write_size(result.freed)),
+        None => format!("{word}  {name}  {}\n", say_what_it_freed(result, painter)),
         Some(_) => format!("{word}  {name}\n"),
     };
     let id = label.map(|_| id);
@@ -35,9 +36,19 @@ pub fn describe_result(
     text
 }
 
+pub fn say_what_it_freed(result: &ItemResult, painter: Painter) -> String {
+    match result.outcome {
+        Outcome::Trashed => IN_THE_TRASH.into(),
+        Outcome::Removed | Outcome::Skipped(_) | Outcome::Failed(_) => {
+            painter.write_size(result.freed)
+        }
+    }
+}
+
 pub fn name_outcome(outcome: &Outcome) -> (&'static str, Option<&str>) {
     match outcome {
         Outcome::Removed => ("removed", None),
+        Outcome::Trashed => ("trashed", None),
         Outcome::Skipped(reason) => ("skipped", Some(reason)),
         Outcome::Failed(reason) => ("failed", Some(reason)),
     }
@@ -52,6 +63,14 @@ pub fn describe_report(report: &Report, painter: Painter) -> String {
         report.skipped,
         report.failed
     );
+    if report.trashed > 0 {
+        let trashed = usize::try_from(report.trashed).unwrap_or(usize::MAX);
+        text.push_str(&format!(
+            "Moved to the Trash: {}, {}. That space is free when the Trash is emptied.\n",
+            say_count(trashed, "item"),
+            painter.write_size(report.in_trash)
+        ));
+    }
     if let Some(gain) = report.free_space_gain {
         let direction = if gain < 0 { "less" } else { "more" };
         let bytes = painter.write_size(Size::Exact(gain.unsigned_abs()));

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use super::Refusal;
 use super::location::Location;
-use crate::model::{Item, State};
+use crate::model::{Item, Method, State};
 use crate::platform::{Kind, Meta};
 
 pub(super) fn check_owner(path: &Path, meta: &Meta) -> Result<(), Refusal> {
@@ -44,10 +44,13 @@ pub(super) fn is_strictly_inside(path: &Path, folder: &Path) -> bool {
     path != folder && path.starts_with(folder)
 }
 
-pub(super) fn check_kind(location: &Location) -> Result<(), Refusal> {
+pub(super) fn check_kind(location: &Location, method: Method) -> Result<(), Refusal> {
     let path = location.path.clone();
     match location.meta.kind {
         Kind::Other => Err(Refusal::UnknownKind { path }),
+        Kind::File | Kind::Symlink if method == Method::EmptyContents => {
+            Err(Refusal::NotAFolder { path })
+        }
         Kind::File | Kind::Symlink | Kind::Dir => Ok(()),
     }
 }

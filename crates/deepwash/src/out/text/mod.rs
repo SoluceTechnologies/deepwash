@@ -20,5 +20,5 @@ pub use mark::Mark;
 pub use overview::{COULD_BE_FREED, FREE_SPACE, TICKED, describe_overview, say_problem};
 pub use painter::{ColourClues, Painter};
 pub use plan::{NOTHING_FOUND, count_what_goes_and_stays, describe_plan, explain_mark, say_hidden};
-pub use removal::{describe_report, describe_result, name_outcome};
+pub use removal::{describe_report, describe_result, name_outcome, say_what_it_freed};
 pub use stakes::describe_stakes;

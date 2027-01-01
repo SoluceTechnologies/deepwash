@@ -129,7 +129,7 @@ impl Removal {
     pub fn iterate_removed_ids(&self) -> impl Iterator<Item = &str> {
         let removed = self.done.iter().filter(|done| {
             let outcome = &done.result.outcome;
-            matches!(outcome, Outcome::Removed)
+            matches!(outcome, Outcome::Removed | Outcome::Trashed)
         });
         removed.map(|done| done.id.as_str())
     }
@@ -162,7 +162,7 @@ impl Removal {
         self.done.sort_by_key(|done| match done.result.outcome {
             Outcome::Failed(_) => 0,
             Outcome::Skipped(_) => 1,
-            Outcome::Removed => 2,
+            Outcome::Removed | Outcome::Trashed => 2,
         });
         self.outcome = Some(outcome);
     }

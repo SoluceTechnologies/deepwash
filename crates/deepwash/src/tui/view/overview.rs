@@ -69,7 +69,8 @@ pub fn find_tool_at(app: &App, area: Rect, line: u16) -> Option<Tool> {
 }
 
 fn place_blocks(app: &App, area: Rect) -> Vec<(usize, Block)> {
-    let blocks = Tool::ALL.map(|tool| write_block(app, tool, area));
+    let blocks = Tool::OFFERED.iter();
+    let blocks: Vec<Block> = blocks.map(|tool| write_block(app, *tool, area)).collect();
     let needed: usize = blocks.iter().map(|block| block.lines.len() + 1).sum();
     let space = usize::from(needed < area.height.into());
     let mut line = 1;
@@ -200,8 +201,8 @@ fn list_facts(app: &App, list: &ToolList) -> Vec<Fact> {
 }
 
 fn write_fact(app: &App, fact: &Fact) -> Line<'static> {
-    let lists = Tool::ALL.map(|tool| app.list_of(tool));
-    let facts = lists.into_iter().flat_map(|list| list_facts(app, list));
+    let lists = Tool::OFFERED.iter().map(|tool| app.list_of(*tool));
+    let facts = lists.flat_map(|list| list_facts(app, list));
     let write = |fact: &Fact| app.theme.symbols.write_size(fact.size);
     let width = find_width(facts.map(|fact| write(&fact)));
     let label = fact.label;

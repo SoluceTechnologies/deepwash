@@ -5,7 +5,6 @@ use deepwash_core::config::{Loaded, load};
 use deepwash_core::exec::{ApplyContext, EngineOps, Report, apply};
 use deepwash_core::journal::Journal;
 use deepwash_core::model::{CancelToken, Plan, Selection, Tool};
-use deepwash_core::providers::ProjectGuard;
 use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::Guard;
 use deepwash_core::scan::forget_total;
@@ -45,13 +44,9 @@ pub fn remove(
     let dirs = &removal.session.dirs;
     let _ = forget_total(dirs, tool);
     let done = match work {
-        Work::Folders { guard, .. } => {
+        Work::Folders { guards, .. } => {
             let loaded = load(dirs);
-            let guard = ProjectGuard {
-                recent_days: loaded.config.recent_days,
-                ..(*guard).clone()
-            };
-            let guards: Vec<(Tool, Arc<dyn Guard>)> = vec![(tool, Arc::new(guard))];
+            let guards = vec![(tool, guards.make_guard(&loaded.config))];
             removal.apply(&loaded, &findings.plan, &findings.selection, guards, None)
         }
         Work::Engines(_) => remove_from_engines(&mut removal, findings, engines),
