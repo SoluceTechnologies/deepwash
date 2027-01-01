@@ -2,8 +2,8 @@ use std::ffi::OsStr;
 use std::path::Path;
 use std::time::Duration;
 
-use crate::metrics::programs::{Program, ProgramReader, name_application};
-use crate::metrics::{Percent, ProgramUse};
+use crate::metrics::programs::{Program, ProgramReader, explain_hidden_programs, name_application};
+use crate::metrics::{Part, Percent, ProgramUse};
 
 const SECOND: Option<Duration> = Some(Duration::from_secs(1));
 const CORES: usize = 4;
@@ -70,6 +70,21 @@ fn a_program_that_tells_nothing_is_left_out() {
     let shown = ProgramReader::default().add_up(programs, CORES, None);
     let names: Vec<_> = shown.iter().map(|program| &program.name).collect();
     assert_eq!(names, ["shell"]);
+}
+
+#[test]
+fn programs_of_other_accounts_are_counted_where_they_can_hide() {
+    let programs = [
+        program(0, "system", 0, 0),
+        program(1, "hidden", 0, 0),
+        program(2, "hidden too", 0, 0),
+        program(3, "shell", 0, 5),
+    ];
+    let missing = explain_hidden_programs(&programs, true).unwrap();
+    assert_eq!(missing.what, Part::Programs);
+    assert!(missing.why.ends_with(": 2"), "{}", missing.why);
+    assert_eq!(explain_hidden_programs(&programs, false), None);
+    assert_eq!(explain_hidden_programs(&programs[3..], true), None);
 }
 
 #[test]

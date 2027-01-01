@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::time::Instant;
 
 use sysinfo::Networks;
 
@@ -20,10 +21,15 @@ pub fn read_network_counters() -> Result<Vec<NetworkCounter>, String> {
     Ok(counters.collect())
 }
 
-pub fn read_graphics(missing: &mut Vec<Missing>) -> Vec<Graphics> {
-    let why = "Deepwash cannot read the use of graphics cards on this system yet";
-    missing.push(Missing::new(Part::Graphics, why));
-    Vec::new()
+#[derive(Default)]
+pub struct GraphicsReader;
+
+impl GraphicsReader {
+    pub fn read(&mut self, _now: Instant, missing: &mut Vec<Missing>) -> Vec<Graphics> {
+        let why = "Deepwash cannot read the use of graphics cards on this system yet";
+        missing.push(Missing::new(Part::Graphics, why));
+        Vec::new()
+    }
 }
 
 pub fn explain_missing_fans(missing: &mut Vec<Missing>) {

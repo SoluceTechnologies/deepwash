@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use crate::metrics::{Missing, Part, Sensors};
 use crate::platform::without_kernel_files::explain_missing_fans;
 
@@ -5,7 +7,7 @@ use crate::platform::without_kernel_files::explain_missing_fans;
 pub struct SensorReader;
 
 impl SensorReader {
-    pub fn read(&mut self, missing: &mut Vec<Missing>) -> Sensors {
+    pub fn read(&mut self, _now: Instant, missing: &mut Vec<Missing>) -> Sensors {
         let why = "Windows gives temperatures to administrators only, through a slow service";
         missing.push(Missing::new(Part::Temperatures, why));
         explain_missing_fans(missing);

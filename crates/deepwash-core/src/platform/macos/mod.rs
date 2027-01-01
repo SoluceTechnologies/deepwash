@@ -17,4 +17,4 @@ pub use program_file::find_program_file;
 pub use sensors::SensorReader;
 
 pub use super::unix::{can_be_a_socket_address, read_load, resolve_path};
-pub use super::without_kernel_files::{read_disk_activity, read_graphics, read_network_counters};
+pub use super::without_kernel_files::{GraphicsReader, read_disk_activity, read_network_counters};

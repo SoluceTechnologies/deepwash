@@ -31,6 +31,8 @@ fn loopback_and_container_networks_are_left_out() {
         "virbr0",
         "podman1",
         "utun3",
+        "ipsec0",
+        "ppp0",
         "vEthernet (Default Switch)",
         "Loopback Pseudo-Interface 1",
         "eth0",

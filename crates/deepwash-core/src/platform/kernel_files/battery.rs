@@ -4,6 +4,8 @@ use super::files::{find_value, list_sorted, read_line};
 use crate::metrics::{Battery, BatteryState, Missing, Part, Percent};
 use crate::sanitize::clean_text;
 
+const OF_A_DEVICE: &str = "Device";
+
 struct Cell {
     capacity: Option<Percent>,
     state: Option<BatteryState>,
@@ -24,6 +26,9 @@ pub fn read_battery(folder: &Path, missing: &mut Vec<Missing>) -> Option<Battery
         if read_line(&supply.join("type")).is_none_or(|kind| kind != "Battery") {
             continue;
         }
+        if read_line(&supply.join("scope")).is_some_and(|scope| scope == OF_A_DEVICE) {
+            continue;
+        }
         let text = read_line(&supply.join("uevent")).unwrap_or_default();
         if !belongs_to_the_computer(&text) {
             continue;
@@ -42,7 +47,7 @@ pub fn read_battery(folder: &Path, missing: &mut Vec<Missing>) -> Option<Battery
 
 fn belongs_to_the_computer(text: &str) -> bool {
     let is = |name: &str, value: &str| find_value(text, name) == Some(value);
-    !is("POWER_SUPPLY_SCOPE", "Device") && !is("POWER_SUPPLY_PRESENT", "0")
+    !is("POWER_SUPPLY_SCOPE", OF_A_DEVICE) && !is("POWER_SUPPLY_PRESENT", "0")
 }
 
 impl Cell {

@@ -16,7 +16,7 @@ pub fn read_disks() -> io::Result<Vec<DiskMount>> {
     for volume in list_volumes()? {
         let name = String::from_utf16_lossy(&volume);
         let name = name.trim_end_matches('\0');
-        let places = list_mount_folders(&volume).unwrap_or_default();
+        let places = list_mount_folders(&volume)?;
         disks.extend(
             places
                 .into_iter()
@@ -24,7 +24,8 @@ pub fn read_disks() -> io::Result<Vec<DiskMount>> {
         );
     }
     for drive in list_drives()? {
-        if !disks.iter().any(|disk| disk.place == drive) {
+        let belongs_to_a_volume = disks.iter().any(|disk| disk.place == drive);
+        if !belongs_to_a_volume && may_lead_to_a_server(ask_drive_type(&drive)) {
             let name = drive.to_string_lossy().into_owned();
             disks.extend(describe_disk(drive, &name));
         }
@@ -50,6 +51,10 @@ fn judge_drive(kind: u32) -> Option<bool> {
         DRIVE_FIXED | DRIVE_REMOVABLE | DRIVE_RAMDISK => Some(false),
         _ => Some(true),
     }
+}
+
+fn may_lead_to_a_server(kind: u32) -> bool {
+    judge_drive(kind) == Some(true)
 }
 
 #[cfg(test)]

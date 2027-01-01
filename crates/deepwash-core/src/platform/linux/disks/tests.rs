@@ -91,6 +91,62 @@ fn a_disk_hidden_by_a_later_mount_is_left_out() {
 }
 
 #[test]
+fn a_disk_below_a_hidden_folder_is_left_out() {
+    let table = "\
+1 1 8:1 / / rw - ext4 /dev/sda1 rw
+2 1 8:2 / /data/old rw - ext4 /dev/sda2 rw
+3 2 8:3 / /data/old/deep rw - ext4 /dev/sda3 rw
+4 1 8:4 / /data rw - ext4 /dev/sda4 rw
+5 4 8:5 / /data/new rw - ext4 /dev/sda5 rw
+6 1 8:6 / /database rw - ext4 /dev/sda6 rw
+";
+    let expected = expect(&[
+        ("/", "sda1", false),
+        ("/data", "sda4", false),
+        ("/data/new", "sda5", false),
+        ("/database", "sda6", false),
+    ]);
+    assert_eq!(list(table), expected);
+}
+
+#[test]
+fn what_was_mounted_below_a_covered_disk_is_left_out() {
+    let table = "\
+1 1 8:1 / / rw - ext4 /dev/sda1 rw
+2 1 8:2 / /data rw - ext4 /dev/sda2 rw
+3 2 8:3 / /data/inside rw - ext4 /dev/sda3 rw
+4 2 8:4 / /data rw - ext4 /dev/sda4 rw
+5 4 8:5 / /data/new rw - ext4 /dev/sda5 rw
+";
+    let expected = expect(&[
+        ("/", "sda1", false),
+        ("/data", "sda4", false),
+        ("/data/new", "sda5", false),
+    ]);
+    assert_eq!(list(table), expected);
+}
+
+#[test]
+fn a_disk_over_a_server_is_asked() {
+    let table = "\
+1 0 8:1 / / rw - ext4 /dev/sda1 rw
+2 1 0:40 / /data rw - nfs4 server:/data rw
+3 2 8:2 / /data rw - ext4 /dev/sda2 rw
+";
+    let expected = expect(&[("/", "sda1", false), ("/data", "sda2", false)]);
+    assert_eq!(list(table), expected);
+}
+
+#[test]
+fn identifiers_that_turn_in_a_circle_end() {
+    let table = "\
+1 2 8:1 / / rw - ext4 /dev/sda1 rw
+2 1 8:2 / /data rw - ext4 /dev/sda2 rw
+";
+    assert_eq!(list(table).len(), 2);
+}
+
+#[test]
 fn a_broken_line_loses_one_disk_only() {
     let table = "\
 1 0 8:1 / / rw - ext4 /dev/sda1 rw

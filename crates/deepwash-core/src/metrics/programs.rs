@@ -23,6 +23,10 @@ pub(super) struct Program {
 }
 
 impl Program {
+    fn tells_nothing(&self) -> bool {
+        self.processor_milliseconds == 0 && self.memory == 0
+    }
+
     fn describe(process: &Process) -> Self {
         let application = if process.thread_kind() == Some(ThreadKind::Kernel) {
             KERNEL.into()
@@ -57,18 +61,17 @@ impl ProgramReader {
         gap: Option<Duration>,
         missing: &mut Vec<Missing>,
     ) -> Option<Vec<ProgramUse>> {
-        let details = ProcessRefreshKind::nothing()
-            .with_cpu()
-            .with_memory()
-            .with_exe(UpdateKind::OnlyIfNotSet)
-            .without_tasks();
-        if system.refresh_processes_specifics(ProcessesToUpdate::All, true, details) == 0 {
+        let programs = list_programs(system);
+        if programs.is_empty() {
             *self = Self::default();
             let why = "The list of running programs cannot be read";
             missing.push(Missing::new(Part::Programs, why));
             return None;
         }
-        let programs = system.processes().values().map(Program::describe).collect();
+        missing.extend(explain_hidden_programs(
+            &programs,
+            !cfg!(target_os = "linux"),
+        ));
         Some(self.add_up(programs, system.cpus().len(), gap))
     }
 
@@ -78,7 +81,7 @@ impl ProgramReader {
         core_count: usize,
         gap: Option<Duration>,
     ) -> Vec<ProgramUse> {
-        programs.retain(|program| program.processor_milliseconds > 0 || program.memory > 0);
+        programs.retain(|program| !program.tells_nothing());
         let identities = programs.iter().map(|program| &program.identity);
         self.processor_times.count_new_from_zero(identities);
         let times = programs
@@ -99,6 +102,24 @@ impl ProgramReader {
         }
         sort_by_use(applications, core_count)
     }
+}
+
+pub(super) fn list_programs(system: &mut System) -> Vec<Program> {
+    let details = ProcessRefreshKind::nothing()
+        .with_cpu()
+        .with_memory()
+        .with_exe(UpdateKind::Always)
+        .without_tasks();
+    system.refresh_processes_specifics(ProcessesToUpdate::All, true, details);
+    let processes = system.processes().values();
+    processes.map(Program::describe).collect()
+}
+
+pub(super) fn explain_hidden_programs(programs: &[Program], can_hide: bool) -> Option<Missing> {
+    let is_hidden = |program: &&Program| program.identity.0 != 0 && program.tells_nothing();
+    let count = programs.iter().filter(is_hidden).count();
+    let why = format!("Programs of other accounts that do not tell what they use: {count}");
+    (can_hide && count > 0).then(|| Missing::new(Part::Programs, why))
 }
 
 fn sort_by_use(applications: HashMap<String, Application>, core_count: usize) -> Vec<ProgramUse> {

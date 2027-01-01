@@ -1,6 +1,8 @@
 mod battery;
+mod btrfs;
 mod counters;
 mod graphics;
+mod rest;
 mod sensors;
 
 use std::fs;

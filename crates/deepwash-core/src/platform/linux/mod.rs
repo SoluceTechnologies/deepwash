@@ -1,6 +1,7 @@
 mod dirs;
 mod disks;
 mod listing;
+mod mount_tree;
 mod mounts;
 mod paths;
 mod program_mounts;
@@ -13,7 +14,7 @@ pub use mounts::read_mounts;
 pub use paths::normalize_for_comparison;
 pub use program_mounts::{DevicePlace, ProgramMounts};
 pub use state::{
-    SensorReader, read_battery, read_disk_activity, read_graphics, read_network_counters,
+    GraphicsReader, SensorReader, read_battery, read_disk_activity, read_network_counters,
 };
 
 pub use super::unix::{can_be_a_socket_address, read_load, resolve_path};

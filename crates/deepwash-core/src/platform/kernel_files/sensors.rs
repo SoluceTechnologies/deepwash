@@ -1,11 +1,16 @@
 use std::path::Path;
+use std::time::{Duration, Instant};
 
-use super::files::{is_asleep, list_sorted, read_line, read_number};
+use super::files::{list_sorted, read_line, read_number};
+use super::rest::Rest;
 use crate::metrics::{Fan, Missing, Part, Sensors, Temperature};
+use crate::platform::keeper::Keeper;
 use crate::platform::temperatures::{keep_plausible, keep_plausible_critical};
 use crate::sanitize::clean_text;
 
 const CURRENT_VALUE: &str = "_input";
+const KEEPS_A_HARD_DISK_AWAKE: &str = "drivetemp";
+const LIFETIME: Duration = Duration::from_secs(5);
 const MILLIDEGREES: f64 = 1_000.0;
 
 struct Chip<'folder> {
@@ -13,47 +18,66 @@ struct Chip<'folder> {
     name: String,
 }
 
-pub fn read_sensors(folder: &Path, missing: &mut Vec<Missing>) -> Sensors {
-    let mut sensors = Sensors::default();
-    for folder in list_sorted(folder).unwrap_or_default() {
-        let name = read_line(&folder.join("name"));
-        let name = name.unwrap_or_else(|| "unknown".into());
-        let chip = Chip {
-            folder: &folder,
-            name: clean_text(name.as_ref()),
-        };
-        chip.read(&mut sensors, missing);
+#[derive(Default)]
+pub struct SensorReader {
+    kept: Keeper<(Sensors, Vec<Missing>)>,
+}
+
+impl SensorReader {
+    pub fn read(&mut self, folder: &Path, now: Instant, missing: &mut Vec<Missing>) -> Sensors {
+        let mut all = Sensors::default();
+        for folder in list_sorted(folder).unwrap_or_default() {
+            let (sensors, reasons) = self.kept.read(&folder, now, || read_chip(&folder));
+            all.temperatures.extend(sensors.temperatures);
+            all.fans.extend(sensors.fans);
+            missing.extend(reasons);
+        }
+        all
     }
-    sensors
+}
+
+fn read_chip(folder: &Path) -> ((Sensors, Vec<Missing>), Duration) {
+    let name = read_line(&folder.join("name"));
+    let name = name.unwrap_or_else(|| "unknown".into());
+    let chip = Chip {
+        folder,
+        name: clean_text(name.as_ref()),
+    };
+    let rest = Rest::of(&folder.join("device"));
+    let mut sensors = Sensors::default();
+    let mut missing = Vec::new();
+    chip.read(rest, &mut sensors, &mut missing);
+    ((sensors, missing), rest.choose_lifetime(LIFETIME))
 }
 
 impl Chip<'_> {
-    fn read(&self, sensors: &mut Sensors, missing: &mut Vec<Missing>) {
+    fn read(&self, rest: Rest, sensors: &mut Sensors, missing: &mut Vec<Missing>) {
         let (temperatures, fans) = self.list_channels();
         if temperatures.is_empty() && fans.is_empty() {
             return;
         }
         let name = &self.name;
-        if is_asleep(&self.folder.join("device")) {
+        let mut explain = |part: Part, why: String| missing.push(Missing::new(part, why));
+        if rest == Rest::Asleep {
             let why = format!("'{name}' is asleep, and a question would wake it");
-            missing.push(Missing::new(Part::Temperatures, why));
-            return;
+            return explain(Part::Temperatures, why);
         }
-        let found = temperatures
-            .iter()
-            .filter_map(|channel| self.read_temperature(channel));
-        let known_before = sensors.temperatures.len();
+        if name == KEEPS_A_HARD_DISK_AWAKE {
+            let why = format!("'{name}' is not asked, because this can keep a hard disk awake");
+            return explain(Part::Temperatures, why);
+        }
+        let found = temperatures.iter();
+        let found = found.filter_map(|channel| self.read_temperature(channel));
         sensors.temperatures.extend(found);
-        if sensors.temperatures.len() - known_before < temperatures.len() {
+        if sensors.temperatures.len() < temperatures.len() {
             let why = format!("A sensor of '{name}' gives no usable temperature");
-            missing.push(Missing::new(Part::Temperatures, why));
+            explain(Part::Temperatures, why);
         }
         let found = fans.iter().filter_map(|channel| self.read_fan(channel));
-        let known_before = sensors.fans.len();
         sensors.fans.extend(found);
-        if sensors.fans.len() - known_before < fans.len() {
+        if sensors.fans.len() < fans.len() {
             let why = format!("A fan of '{name}' does not give its speed");
-            missing.push(Missing::new(Part::Fans, why));
+            explain(Part::Fans, why);
         }
     }
 

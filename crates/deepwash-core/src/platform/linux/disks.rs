@@ -1,19 +1,21 @@
-use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 
+use super::mount_tree::{MountPoint, MountTree};
 use super::mounts::{MOUNT_TABLE, is_remote_filesystem, restore_escaped_bytes};
 use crate::platform::disks::{DiskMount, mark_disks_behind_servers};
 
-const MOUNT_POINT_FIELD: usize = 4;
+const FIELDS_BEFORE_THE_PLACE: usize = 2;
 const END_OF_OPTIONAL_FIELDS: &[u8] = b"-";
 const MOUNTED_WHEN_NEEDED: &[u8] = b"autofs";
 const DEVICES: &str = "/dev";
 
 struct MountLine {
+    identifier: Vec<u8>,
+    parent: Vec<u8>,
     place: PathBuf,
     is_read_only: bool,
     filesystem: Vec<u8>,
@@ -27,30 +29,38 @@ pub fn read_disks() -> io::Result<Vec<DiskMount>> {
 
 fn list_disks(table: &[u8], follow: impl Fn(&Path) -> Option<PathBuf>) -> Vec<DiskMount> {
     let lines = table.split(|byte| *byte == b'\n');
-    let last_at_each_place: BTreeMap<PathBuf, MountLine> = lines
-        .filter_map(MountLine::parse)
-        .map(|line| (line.place.clone(), line))
-        .collect();
+    let lines: Vec<MountLine> = lines.filter_map(MountLine::parse).collect();
+    let tree = MountTree::new(lines.iter().map(MountLine::describe_point));
     let mut servers = Vec::new();
     let mut disks = Vec::new();
-    for (place, line) in last_at_each_place {
-        if line.is_remote() {
-            servers.push(place);
+    for line in &lines {
+        let disk = line.describe_disk(&follow);
+        let is_remote = line.is_remote();
+        if (disk.is_none() && !is_remote) || !tree.is_visible(&line.identifier) {
+            continue;
         }
-        disks.extend(line.describe_disk(&follow));
+        if is_remote {
+            servers.push(line.place.clone());
+        }
+        disks.extend(disk);
     }
     mark_disks_behind_servers(&mut disks, &servers);
+    disks.sort_by(|one, other| one.place.cmp(&other.place));
     disks
 }
 
 impl MountLine {
     fn parse(line: &[u8]) -> Option<Self> {
         let to_path = |field| PathBuf::from(OsString::from_vec(restore_escaped_bytes(field)));
-        let mut fields = line.split(|byte| *byte == b' ').skip(MOUNT_POINT_FIELD);
-        let place = to_path(fields.next()?);
+        let mut fields = line.split(|byte| *byte == b' ');
+        let identifier = fields.next()?.to_vec();
+        let parent = fields.next()?.to_vec();
+        let place = to_path(fields.nth(FIELDS_BEFORE_THE_PLACE)?);
         let mut options = fields.next()?.split(|byte| *byte == b',');
         fields.find(|field| *field == END_OF_OPTIONAL_FIELDS)?;
         Some(Self {
+            identifier,
+            parent,
             place,
             is_read_only: options.any(|option| option == b"ro"),
             filesystem: fields.next()?.to_vec(),
@@ -58,11 +68,19 @@ impl MountLine {
         })
     }
 
+    fn describe_point(&self) -> MountPoint<'_> {
+        MountPoint {
+            identifier: &self.identifier,
+            parent: &self.parent,
+            place: &self.place,
+        }
+    }
+
     fn is_remote(&self) -> bool {
         is_remote_filesystem(&self.filesystem) && self.filesystem != MOUNTED_WHEN_NEEDED
     }
 
-    fn describe_disk(self, follow: impl Fn(&Path) -> Option<PathBuf>) -> Option<DiskMount> {
+    fn describe_disk(&self, follow: impl Fn(&Path) -> Option<PathBuf>) -> Option<DiskMount> {
         let is_remote = self.is_remote();
         let disk = if is_remote {
             self.name_server()
@@ -71,7 +89,7 @@ impl MountLine {
         };
         Some(DiskMount {
             disk: disk?,
-            place: self.place,
+            place: self.place.clone(),
             is_remote,
         })
     }

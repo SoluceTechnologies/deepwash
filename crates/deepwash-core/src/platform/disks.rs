@@ -25,7 +25,7 @@ pub(crate) fn measure_space(place: &Path) -> io::Result<Space> {
     })
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, test))]
 pub(super) fn mark_disks_behind_servers(disks: &mut [DiskMount], servers: &[PathBuf]) {
     for disk in disks {
         let mut servers = servers.iter();

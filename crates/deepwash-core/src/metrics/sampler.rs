@@ -3,46 +3,48 @@ use std::time::{Duration, Instant};
 use sysinfo::System;
 
 use super::disks::DiskReader;
-use super::kept::Kept;
 use super::memory::read_memory;
 use super::network::NetworkReader;
 use super::processor::read_processor;
 use super::programs::ProgramReader;
 use super::rates::{Moment, Pace};
-use super::snapshot::{Battery, Missing, Part, Sensors, Snapshot};
+use super::snapshot::{Battery, Missing, Part, Snapshot};
 use crate::model::CancelToken;
-use crate::platform::{SensorReader, read_battery, read_graphics};
+use crate::platform::{GraphicsReader, SensorReader, read_battery};
 
-const SENSORS_LIFETIME: Duration = Duration::from_secs(5);
+type ReadPart = fn(&mut Sampler, &mut Snapshot, Turn);
 
-type ReadPart = fn(&mut Sampler, &mut Snapshot, Option<Duration>);
+#[derive(Clone, Copy)]
+struct Turn {
+    now: Instant,
+    gap: Option<Duration>,
+}
 
 const PARTS_WITH_COUNTERS_FIRST: [ReadPart; 6] = [
-    |sampler, snapshot, gap| {
-        snapshot.processor = read_processor(&mut sampler.system, gap, &mut snapshot.missing);
+    |sampler, snapshot, turn| {
+        snapshot.processor = read_processor(&mut sampler.system, turn.gap, &mut snapshot.missing);
     },
-    |sampler, snapshot, gap| {
-        snapshot.network = sampler.network.read(gap, &mut snapshot.missing);
+    |sampler, snapshot, turn| {
+        snapshot.network = sampler.network.read(turn.gap, &mut snapshot.missing);
     },
-    |sampler, snapshot, gap| {
-        snapshot.disks = sampler.disks.read(gap, &mut snapshot.missing);
+    |sampler, snapshot, turn| {
+        snapshot.disks = sampler.disks.read(turn.gap, &mut snapshot.missing);
     },
-    |sampler, snapshot, gap| {
+    |sampler, snapshot, turn| {
         let missing = &mut snapshot.missing;
-        snapshot.programs = sampler.programs.read(&mut sampler.system, gap, missing);
+        snapshot.programs = sampler
+            .programs
+            .read(&mut sampler.system, turn.gap, missing);
     },
     |sampler, snapshot, _| {
         snapshot.memory = read_memory(&mut sampler.system, &mut snapshot.missing);
         snapshot.uptime = read_uptime(&mut snapshot.missing);
     },
-    |sampler, snapshot, _| {
-        snapshot.graphics = read_graphics(&mut snapshot.missing);
+    |sampler, snapshot, turn| {
+        snapshot.graphics = sampler.graphics.read(turn.now, &mut snapshot.missing);
+        snapshot.sensors = sampler.sensors.read(turn.now, &mut snapshot.missing);
         snapshot.battery = read_battery(&mut snapshot.missing);
         explain_battery(snapshot.battery.as_ref(), &mut snapshot.missing);
-        let reader = &mut sampler.sensors;
-        let read = |missing: &mut Vec<Missing>| reader.read(missing);
-        let kept = &mut sampler.kept_sensors;
-        snapshot.sensors = kept.read(Instant::now(), &mut snapshot.missing, read);
     },
 ];
 
@@ -52,8 +54,8 @@ pub struct Sampler {
     network: NetworkReader,
     disks: DiskReader,
     programs: ProgramReader,
+    graphics: GraphicsReader,
     sensors: SensorReader,
-    kept_sensors: Kept<Sensors>,
 }
 
 impl Sampler {
@@ -64,8 +66,8 @@ impl Sampler {
             network: NetworkReader::default(),
             disks: DiskReader::default(),
             programs: ProgramReader::default(),
+            graphics: Default::default(),
             sensors: Default::default(),
-            kept_sensors: Kept::new(SENSORS_LIFETIME),
         }
     }
 
@@ -77,12 +79,16 @@ impl Sampler {
             let missing = Missing::new(Part::Rates, no_rate.explain());
             snapshot.missing.push(missing);
         }
+        let turn = Turn {
+            now: now.steady,
+            gap: gap.ok(),
+        };
         for read_part in PARTS_WITH_COUNTERS_FIRST {
             if cancel.is_cancelled() {
                 self.pace.forget();
                 break;
             }
-            read_part(self, &mut snapshot, gap.ok());
+            read_part(self, &mut snapshot, turn);
         }
         snapshot
     }

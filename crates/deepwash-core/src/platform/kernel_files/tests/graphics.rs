@@ -1,14 +1,17 @@
+use std::time::Instant;
+
 use tempfile::tempdir;
 
 use super::write_files;
 use crate::metrics::{Graphics, Missing, Part, Percent};
-use crate::platform::kernel_files::graphics::read_graphics;
+use crate::platform::kernel_files::graphics::GraphicsReader;
 
 fn read(files: &[(&str, &str)]) -> (Vec<Graphics>, Vec<Missing>) {
     let folder = tempdir().unwrap();
     write_files(folder.path(), files);
     let mut missing = Vec::new();
-    (read_graphics(folder.path(), &mut missing), missing)
+    let cards = GraphicsReader::default().read(folder.path(), Instant::now(), &mut missing);
+    (cards, missing)
 }
 
 #[test]

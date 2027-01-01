@@ -44,4 +44,4 @@ pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
 pub use sensors::{SensorReader, read_load};
 pub use space::{free_space, total_space};
 
-pub use super::without_kernel_files::{read_disk_activity, read_graphics, read_network_counters};
+pub use super::without_kernel_files::{GraphicsReader, read_disk_activity, read_network_counters};

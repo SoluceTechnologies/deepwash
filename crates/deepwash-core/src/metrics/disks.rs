@@ -41,7 +41,7 @@ impl DiskReader {
         for (disk, used) in &disks {
             if !used.is_remote && !activity.contains_key(disk) {
                 let place = clean_text(used.place.as_os_str());
-                let why = format!("The system does not count what '{place}' reads and writes");
+                let why = format!("No count covers everything that '{place}' reads and writes");
                 missing.push(Missing::new(Part::DiskActivity, why));
             }
         }

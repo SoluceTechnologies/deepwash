@@ -3,7 +3,7 @@ use windows::Win32::System::WindowsProgramming::{
     DRIVE_UNKNOWN,
 };
 
-use super::{judge_drive, read_disks};
+use super::{judge_drive, may_lead_to_a_server, read_disks};
 
 #[test]
 fn only_a_drive_known_as_local_may_be_asked() {
@@ -16,6 +16,14 @@ fn only_a_drive_known_as_local_may_be_asked() {
     for kind in [DRIVE_CDROM, DRIVE_NO_ROOT_DIR] {
         assert_eq!(judge_drive(kind), None, "{kind}");
     }
+}
+
+#[test]
+fn a_letter_without_a_volume_is_listed_only_for_a_server() {
+    assert!(may_lead_to_a_server(DRIVE_REMOTE));
+    assert!(may_lead_to_a_server(DRIVE_UNKNOWN));
+    assert!(!may_lead_to_a_server(DRIVE_FIXED));
+    assert!(!may_lead_to_a_server(DRIVE_CDROM));
 }
 
 #[test]

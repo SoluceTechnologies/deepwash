@@ -1,14 +1,17 @@
+use std::time::Instant;
+
 use tempfile::tempdir;
 
 use super::write_files;
 use crate::metrics::{Missing, Part, Sensors};
-use crate::platform::kernel_files::sensors::read_sensors;
+use crate::platform::kernel_files::sensors::SensorReader;
 
 fn read(files: &[(&str, &str)]) -> (Sensors, Vec<Missing>) {
     let folder = tempdir().unwrap();
     write_files(folder.path(), files);
     let mut missing = Vec::new();
-    (read_sensors(folder.path(), &mut missing), missing)
+    let sensors = SensorReader::default().read(folder.path(), Instant::now(), &mut missing);
+    (sensors, missing)
 }
 
 #[test]
@@ -78,6 +81,17 @@ fn a_sleeping_chip_is_not_woken() {
     ]);
     assert!(sensors.temperatures.is_empty());
     assert!(missing[0].why.contains("asleep"));
+}
+
+#[test]
+fn a_hard_disk_is_not_kept_from_resting() {
+    let (sensors, missing) = read(&[
+        ("hwmon0/name", "drivetemp\n"),
+        ("hwmon0/temp1_input", "30000\n"),
+    ]);
+    assert!(sensors.temperatures.is_empty());
+    assert_eq!(missing[0].what, Part::Temperatures);
+    assert!(missing[0].why.contains("drivetemp"));
 }
 
 #[test]

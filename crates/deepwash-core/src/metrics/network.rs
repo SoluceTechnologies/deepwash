@@ -6,7 +6,7 @@ use super::snapshot::{Missing, NetworkRates, Part, Rate};
 use crate::platform::{NetworkCounter, read_network_counters};
 
 const LOOPBACK: [&str; 2] = ["lo", "lo0"];
-const NETWORKS_MADE_BY_SOFTWARE: [&str; 24] = [
+const NETWORKS_MADE_BY_SOFTWARE: [&str; 26] = [
     "Loopback",
     "awdl",
     "bond",
@@ -18,10 +18,12 @@ const NETWORKS_MADE_BY_SOFTWARE: [&str; 24] = [
     "dummy",
     "flannel",
     "gif",
+    "ipsec",
     "llw",
     "lxc",
     "lxd",
     "podman",
+    "ppp",
     "stf",
     "tap",
     "tun",

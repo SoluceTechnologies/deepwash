@@ -22,7 +22,3 @@ pub fn find_value<'text>(text: &'text str, name: &str) -> Option<&'text str> {
     let mut lines = text.lines().filter_map(|line| line.split_once('='));
     lines.find_map(|(found, value)| (found == name).then_some(value.trim()))
 }
-
-pub fn is_asleep(device: &Path) -> bool {
-    read_line(&device.join("power/runtime_status")).is_some_and(|status| status == "suspended")
-}

@@ -63,6 +63,13 @@ fn the_battery_of_a_mouse_is_left_out() {
 }
 
 #[test]
+fn the_description_of_a_sleeping_mouse_is_never_opened() {
+    let (battery, missing) = read(&[("mouse/type", "Battery\n"), ("mouse/scope", "Device\n")]);
+    assert_eq!(battery, None);
+    assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
 fn a_battery_that_cannot_be_read_is_listed_as_missing() {
     let without_numbers = "POWER_SUPPLY_TYPE=Battery\nPOWER_SUPPLY_CAPACITY=unknown\n";
     for files in [

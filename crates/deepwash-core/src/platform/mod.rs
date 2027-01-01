@@ -5,9 +5,13 @@ mod bulk_listing;
 mod dirs;
 mod disks;
 mod error;
+#[cfg(any(unix, test))]
+mod keeper;
 #[cfg(any(target_os = "linux", test))]
 mod kernel_files;
 mod metadata;
+#[cfg(any(target_os = "macos", test))]
+mod mounted_volumes;
 mod mounts;
 mod network_counter;
 mod paths;
@@ -48,8 +52,8 @@ pub(crate) use raw_path::RawPath;
 pub(crate) use running_programs::RunningPrograms;
 pub use system::read_dir_meta;
 pub(crate) use system::{
-    SensorReader, can_be_a_socket_address, read_battery, read_disk_activity, read_disks,
-    read_graphics, read_load, read_network_counters, resolve_path,
+    GraphicsReader, SensorReader, can_be_a_socket_address, read_battery, read_disk_activity,
+    read_disks, read_load, read_network_counters, resolve_path,
 };
 
 #[cfg(test)]

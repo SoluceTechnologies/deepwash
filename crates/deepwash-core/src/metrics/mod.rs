@@ -1,6 +1,5 @@
 mod disks;
 mod health;
-mod kept;
 mod memory;
 mod network;
 mod processor;
@@ -17,4 +16,8 @@ pub use snapshot::{
 };
 
 #[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a test starts a program that only waits"
+)]
 mod tests;
