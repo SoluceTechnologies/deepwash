@@ -38,20 +38,29 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
 }
 
 fn check_texts(written: &WrittenRule) -> Result<(), RuleProblem> {
-    if !is_id(&written.id) {
-        return Err(RuleProblem::WrongId(written.id.clone()));
-    }
+    check_id(&written.id)?;
     if written.name.trim().is_empty() {
         return Err(RuleProblem::EmptyText("name"));
     }
-    match &written.caution {
+    check_caution(written.risk, written.caution.as_deref())
+}
+
+pub(super) fn check_id(id: &str) -> Result<(), RuleProblem> {
+    if is_id(id) {
+        return Ok(());
+    }
+    Err(RuleProblem::WrongId(id.to_string()))
+}
+
+pub(super) fn check_caution(risk: Risk, caution: Option<&str>) -> Result<(), RuleProblem> {
+    match caution {
         Some(caution) if caution.trim().is_empty() => Err(RuleProblem::EmptyText("caution")),
-        None if written.risk != Risk::Safe => Err(RuleProblem::NoCaution),
+        None if risk != Risk::Safe => Err(RuleProblem::NoCaution),
         _ => Ok(()),
     }
 }
 
-fn read_sources(written: &WrittenSources) -> Result<Vec<String>, RuleProblem> {
+pub(super) fn read_sources(written: &WrittenSources) -> Result<Vec<String>, RuleProblem> {
     let sources = match written {
         WrittenSources::One(source) => slice::from_ref(source),
         WrittenSources::Several(sources) => sources,
@@ -81,7 +90,11 @@ fn check_names(written: &WrittenRule) -> Result<(), RuleProblem> {
             return Err(RuleProblem::NotAName { key, name });
         }
     }
-    Ok(())
+    let mut programs = written.skip_if_running.iter();
+    match programs.find(|name| name.to_ascii_lowercase().ends_with(".exe")) {
+        Some(name) => Err(RuleProblem::ProgramWithExe(name.clone())),
+        None => Ok(()),
+    }
 }
 
 fn check_every_path_has_matches(key: &'static str, places: &[Place]) -> Result<(), RuleProblem> {

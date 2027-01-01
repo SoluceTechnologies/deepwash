@@ -38,6 +38,7 @@ pub struct GateOptions<'a> {
     pub reads_real_mounts: bool,
     pub sandbox: Option<&'a OsStr>,
     pub account_home: Option<PathBuf>,
+    pub variables: Vec<(&'static str, PathBuf)>,
 }
 
 pub struct TemporaryHome {
@@ -109,10 +110,15 @@ impl TemporaryHome {
             ..Loaded::default()
         };
         let mounts = create_mount_table(&options.mounted);
+        let find_variable = |wanted: &str| {
+            let mut variables = options.variables.iter();
+            let found = variables.find(|(name, _)| *name == wanted);
+            found.map(|(_, value)| value.into())
+        };
         let environment = Environment {
             sandbox: options.sandbox.map(OsStr::to_owned),
             find_account_home,
-            variables: &|_| None,
+            variables: &find_variable,
             load_mounts: if options.reads_real_mounts {
                 Box::new(|| Mounts::load().map(Arc::new))
             } else {

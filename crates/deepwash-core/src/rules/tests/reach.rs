@@ -109,6 +109,22 @@ fn a_shared_folder_is_never_taken_whole() {
 }
 
 #[test]
+fn a_shared_folder_is_named_before_the_ones_inside_it() {
+    for folder in [".config", ".local/share"] {
+        for path in [format!("~/{folder}/*"), format!("~/{folder}/*/Cache")] {
+            let expected = format!("reaches '{folder}', a folder that programs share");
+            refuse_path("linux", &path, &expected);
+        }
+    }
+    refuse_path(
+        "linux",
+        "~/.config/autostart",
+        "reaches '.config/autostart'",
+    );
+    refuse_path("linux", "~/.local/share", "reaches '.local/share'");
+}
+
+#[test]
 fn a_path_below_library_names_a_folder_of_a_closed_list() {
     for folder in [
         "Accounts",

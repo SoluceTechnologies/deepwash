@@ -67,7 +67,6 @@ linux   | protected    | /root                                                  
 linux   | protected    | /var                                                                 | /var/lib/docker/overlay2
 linux   | protected    | /var                                                                 | /var/home
 linux   | protected    | /nix                                                                 | /nix/store/abc
-linux   | protected    | ~/.config/google-chrome                                              | ~/.config/google-chrome/Default/Cache
 linux   | protected    | ~/.config/google-chrome-beta                                         | ~/.config/google-chrome-beta/Default
 linux   | protected    | ~/.config/chromium                                                   | ~/.config/chromium
 linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Browser/Default
@@ -109,7 +108,6 @@ macos   | protected    | ~/Library/CloudStorage                                 
 macos   | protected    | ~/Library/Mail                                                       | ~/Library/Mail/V10
 macos   | protected    | ~/Library/Messages                                                   | ~/Library/Messages/Attachments
 macos   | protected    | ~/Library/Safari                                                     | ~/Library/Safari/History.db
-macos   | protected    | ~/Library/Application Support/Google/Chrome                          | ~/Library/Application Support/Google/Chrome/Default/Cache
 macos   | protected    | ~/Library/Application Support/Firefox                                | ~/Library/Application Support/Firefox/Profiles
 macos   | protected    | above                                                                | ~/Library/Application Support
 macos   | protected    | above                                                                | ~/Library/Containers
@@ -135,7 +133,6 @@ windows | protected    | above                                                  
 windows | protected    | C:/System Volume Information                                         | C:\System Volume Information\x
 windows | protected    | above                                                                | ~\AppData\Local
 windows | protected    | above                                                                | ~\AppData\Roaming
-windows | protected    | ~/AppData/Local/Google/Chrome/User Data                              | ~\AppData\Local\Google\Chrome\User Data\Default\Cache
 windows | protected    | ~/AppData/Local/Google/Chrome/User Data                              | ~\appdata\local\google\chrome\user data
 windows | protected    | ~/AppData/Local/Microsoft/Edge/User Data                             | ~\AppData\Local\Microsoft\Edge\User Data
 windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware
@@ -419,3 +416,132 @@ linux   | protected    | /home/other/.mozilla                                   
 linux   | protected    | above                                                                | /home/other/.local
 macos   | protected    | /Users/other/Library/Keychains                                       | /Users/other/Library/Keychains/x
 windows | protected    | C:/Users/Other/AppData/Local/Microsoft/Vault                         | C:\Users\Other\AppData\Local\Microsoft\Vault\x
+linux   | protected    | ~/.config/chromium                                                   | ~/.config/chromium/{chromium-data}
+linux   | protected    | ~/.config/google-chrome                                              | ~/.config/google-chrome/{chromium-data}
+linux   | protected    | ~/.config/google-chrome-beta                                         | ~/.config/google-chrome-beta/{chromium-data}
+linux   | protected    | ~/.config/google-chrome-canary                                       | ~/.config/google-chrome-canary/{chromium-data}
+linux   | protected    | ~/.config/google-chrome-unstable                                     | ~/.config/google-chrome-unstable/{chromium-data}
+linux   | protected    | ~/.config/microsoft-edge                                             | ~/.config/microsoft-edge/{chromium-data}
+linux   | protected    | ~/.config/microsoft-edge-beta                                        | ~/.config/microsoft-edge-beta/{chromium-data}
+linux   | protected    | ~/.config/microsoft-edge-dev                                         | ~/.config/microsoft-edge-dev/{chromium-data}
+linux   | protected    | ~/.config/vivaldi                                                    | ~/.config/vivaldi/{chromium-data}
+linux   | protected    | ~/.config/vivaldi-snapshot                                           | ~/.config/vivaldi-snapshot/{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Browser/{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Origin-Nightly/{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/{chromium-caches}
+linux   | protected    | ~/.var/app/com.brave.Browser                                         | ~/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser/{chromium-data}
+linux   | protected    | ~/.var/app/com.brave.Browser                                         | ~/.var/app/com.brave.Browser/cache/BraveSoftware/Brave-Browser/{chromium-data}
+linux   | protected    | ~/.var/app/com.brave.Browser                                         | ~/.var/app/com.brave.Browser/{chromium-caches}
+linux   | protected    | ~/.var/app/com.brave.Browser                                         | ~/.var/app/com.brave.Browser/data/{chromium-caches}
+linux   | protected    | ~/.var/app/com.brave.Browser                                         | ~/.var/app/com.brave.Browser/cache/BraveSoftware/Brave-Browser/ShaderCache
+linux   | protected    | ~/.var/app/com.brave.Browser                                         | ~/.var/app/com.brave.Browser/cache/BraveSoftware/Brave-Browser/Default/GPUCache
+linux   | protected    | ~/.var/app/com.google.Chrome                                         | ~/.var/app/com.google.Chrome/config/google-chrome/{chromium-data}
+linux   | protected    | ~/.var/app/com.google.Chrome                                         | ~/.var/app/com.google.Chrome/cache/google-chrome/{chromium-data}
+linux   | protected    | ~/.var/app/com.google.Chrome                                         | ~/.var/app/com.google.Chrome/{chromium-caches}
+linux   | protected    | ~/.var/app/com.google.Chrome                                         | ~/.var/app/com.google.Chrome/data/{chromium-caches}
+linux   | protected    | ~/.var/app/com.google.Chrome                                         | ~/.var/app/com.google.Chrome/cache/google-chrome/ShaderCache
+linux   | protected    | ~/.var/app/com.google.Chrome                                         | ~/.var/app/com.google.Chrome/cache/google-chrome/Default/GPUCache
+linux   | protected    | ~/.var/app/com.microsoft.Edge                                        | ~/.var/app/com.microsoft.Edge/config/microsoft-edge/{chromium-data}
+linux   | protected    | ~/.var/app/com.microsoft.Edge                                        | ~/.var/app/com.microsoft.Edge/cache/microsoft-edge/{chromium-data}
+linux   | protected    | ~/.var/app/com.microsoft.Edge                                        | ~/.var/app/com.microsoft.Edge/{chromium-caches}
+linux   | protected    | ~/.var/app/com.microsoft.Edge                                        | ~/.var/app/com.microsoft.Edge/data/{chromium-caches}
+linux   | protected    | ~/.var/app/com.microsoft.Edge                                        | ~/.var/app/com.microsoft.Edge/cache/microsoft-edge/ShaderCache
+linux   | protected    | ~/.var/app/com.microsoft.Edge                                        | ~/.var/app/com.microsoft.Edge/cache/microsoft-edge/Default/GPUCache
+linux   | protected    | ~/.var/app/org.chromium.Chromium                                     | ~/.var/app/org.chromium.Chromium/config/chromium/{chromium-data}
+linux   | protected    | ~/.var/app/org.chromium.Chromium                                     | ~/.var/app/org.chromium.Chromium/cache/chromium/{chromium-data}
+linux   | protected    | ~/.var/app/org.chromium.Chromium                                     | ~/.var/app/org.chromium.Chromium/{chromium-caches}
+linux   | protected    | ~/.var/app/org.chromium.Chromium                                     | ~/.var/app/org.chromium.Chromium/data/{chromium-caches}
+linux   | protected    | ~/.var/app/org.chromium.Chromium                                     | ~/.var/app/org.chromium.Chromium/cache/chromium/ShaderCache
+linux   | protected    | ~/.var/app/org.chromium.Chromium                                     | ~/.var/app/org.chromium.Chromium/cache/chromium/Default/GPUCache
+linux   | protected    | ~/snap/chromium                                                      | ~/snap/chromium/common/chromium/{chromium-data}
+linux   | protected    | ~/snap/chromium                                                      | ~/snap/chromium/common/.cache/chromium/{chromium-caches}
+linux   | protected    | ~/snap/chromium                                                      | ~/snap/chromium/current/.config/chromium/{chromium-caches}
+linux   | protected    | ~/.config/opera                                                      | ~/.config/opera/{chromium-caches}
+linux   | protected    | ~/.config/opera-beta                                                 | ~/.config/opera-beta/{chromium-caches}
+linux   | protected    | ~/.config/opera-developer                                            | ~/.config/opera-developer/{chromium-caches}
+linux   | protected    | ~/snap/brave                                                         | ~/snap/brave/common/BraveSoftware/Brave-Browser/{chromium-caches}
+linux   | protected    | ~/snap/firefox                                                       | ~/snap/firefox/common/.cache/mozilla/firefox/{firefox-data}
+linux   | protected    | ~/snap/firefox                                                       | ~/snap/firefox/common/.mozilla/firefox/{firefox-caches}
+linux   | protected    | ~/.var/app/org.mozilla.firefox                                       | ~/.var/app/org.mozilla.firefox/cache/mozilla/firefox/{firefox-data}
+linux   | protected    | ~/.var/app/org.mozilla.firefox                                       | ~/.var/app/org.mozilla.firefox/.mozilla/firefox/{firefox-caches}
+linux   | protected    | ~/.var/app/org.mozilla.firefox                                       | ~/.var/app/org.mozilla.firefox/config/mozilla/firefox/{firefox-caches}
+linux   | protected    | ~/.mozilla                                                           | ~/.mozilla/firefox/{firefox-caches}
+linux   | protected    | ~/.config/mozilla                                                    | ~/.config/mozilla/firefox/{firefox-caches}
+linux   | protected    | ~/.zen                                                               | ~/.zen/{firefox-caches}
+linux   | protected    | ~/.config/zen                                                        | ~/.config/zen/{firefox-caches}
+linux   | protected    | ~/.librewolf                                                         | ~/.librewolf/{firefox-caches}
+linux   | protected    | ~/.thunderbird                                                       | ~/.thunderbird/{firefox-caches}
+linux   | protected    | ~/.var/app/io.gitlab.librewolf-community                             | ~/.var/app/io.gitlab.librewolf-community/cache/librewolf/{firefox-caches}
+linux   | protected    | ~/.var/app/app.zen_browser.zen                                       | ~/.var/app/app.zen_browser.zen/cache/zen/{firefox-caches}
+macos   | protected    | ~/Library/Application Support/Chromium                               | ~/Library/Application Support/Chromium/{chromium-data}
+macos   | protected    | ~/Library/Application Support/Google/Chrome                          | ~/Library/Application Support/Google/Chrome/{chromium-data}
+macos   | protected    | ~/Library/Application Support/Google/Chrome Beta                     | ~/Library/Application Support/Google/Chrome Beta/{chromium-data}
+macos   | protected    | ~/Library/Application Support/Google/Chrome Canary                   | ~/Library/Application Support/Google/Chrome Canary/{chromium-data}
+macos   | protected    | ~/Library/Application Support/Google/Chrome Dev                      | ~/Library/Application Support/Google/Chrome Dev/{chromium-data}
+macos   | protected    | ~/Library/Application Support/Microsoft Edge                         | ~/Library/Application Support/Microsoft Edge/{chromium-data}
+macos   | protected    | ~/Library/Application Support/Microsoft Edge Beta                    | ~/Library/Application Support/Microsoft Edge Beta/{chromium-data}
+macos   | protected    | ~/Library/Application Support/Microsoft Edge Canary                  | ~/Library/Application Support/Microsoft Edge Canary/{chromium-data}
+macos   | protected    | ~/Library/Application Support/Microsoft Edge Dev                     | ~/Library/Application Support/Microsoft Edge Dev/{chromium-data}
+macos   | protected    | ~/Library/Application Support/Vivaldi                                | ~/Library/Application Support/Vivaldi/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Browser/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Origin-Nightly/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/{chromium-caches}
+macos   | protected    | ~/Library/Application Support/Arc                                    | ~/Library/Application Support/Arc/User Data/{chromium-data}
+macos   | protected    | ~/Library/Application Support/Arc                                    | ~/Library/Application Support/Arc/User Data/{chromium-caches}
+macos   | protected    | ~/Library/Application Support/com.operasoftware.Opera                | ~/Library/Application Support/com.operasoftware.Opera/{chromium-caches}
+macos   | protected    | ~/Library/Application Support/com.operasoftware.OperaDeveloper       | ~/Library/Application Support/com.operasoftware.OperaDeveloper/{chromium-caches}
+macos   | protected    | ~/Library/Application Support/com.operasoftware.OperaGX              | ~/Library/Application Support/com.operasoftware.OperaGX/{chromium-caches}
+macos   | protected    | ~/Library/Application Support/com.operasoftware.OperaNext            | ~/Library/Application Support/com.operasoftware.OperaNext/{chromium-caches}
+macos   | protected    | ~/Library/Application Support/Firefox                                | ~/Library/Application Support/Firefox/Profiles/{firefox-caches}
+macos   | protected    | ~/Library/Application Support/LibreWolf                              | ~/Library/Application Support/LibreWolf/Profiles/{firefox-caches}
+macos   | protected    | ~/Library/Application Support/zen                                    | ~/Library/Application Support/zen/Profiles/{firefox-caches}
+macos   | protected    | ~/Library/Containers/com.apple.Safari                                | ~/Library/Containers/com.apple.Safari/Data/Library/Caches/{webkit-data}
+macos   | protected    | ~/Library/Containers/com.apple.Safari                                | ~/Library/Containers/com.apple.Safari/Data/Library/Caches/com.apple.Safari/{webkit-data}
+macos   | protected    | ~/Library/Containers/com.apple.Safari                                | ~/Library/Containers/com.apple.Safari/Data
+macos   | protected    | ~/Library/Containers/com.apple.Safari                                | ~/Library/Containers/com.apple.Safari/Data/Library
+macos   | protected    | ~/Library/Containers/com.apple.Safari                                | ~/Library/Containers/com.apple.Safari/Data/Library/WebKit/WebsiteData
+macos   | protected    | ~/Library/Containers/com.apple.Safari                                | ~/Library/Containers/com.apple.Safari/Data/Library/Cookies
+macos   | protected    | ~/Library/Containers/com.apple.Safari                                | ~/Library/Containers/com.apple.Safari/NetworkCache
+macos   | protected    | ~/Library/Containers/com.apple.Safari                                | ~/Library/Containers/com.apple.Safari/Data/Library/Caches/com.apple.Safari.Other/WebKit/NetworkCache
+windows | protected    | ~/AppData/Local/Chromium/User Data                                   | ~\AppData\Local\Chromium\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/Google/Chrome/User Data                              | ~\AppData\Local\Google\Chrome\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/Google/Chrome Beta/User Data                         | ~\AppData\Local\Google\Chrome Beta\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/Google/Chrome Dev/User Data                          | ~\AppData\Local\Google\Chrome Dev\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/Google/Chrome SxS/User Data                          | ~\AppData\Local\Google\Chrome SxS\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/Microsoft/Edge/User Data                             | ~\AppData\Local\Microsoft\Edge\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/Microsoft/Edge Beta/User Data                        | ~\AppData\Local\Microsoft\Edge Beta\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/Microsoft/Edge Dev/User Data                         | ~\AppData\Local\Microsoft\Edge Dev\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/Microsoft/Edge SxS/User Data                         | ~\AppData\Local\Microsoft\Edge SxS\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/Vivaldi/User Data                                    | ~\AppData\Local\Vivaldi\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Browser\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Origin-Nightly\User Data\{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Browser\{chromium-caches}
+windows | protected    | ~/AppData/Roaming/Opera Software                                     | ~\AppData\Roaming\Opera Software\Opera Stable\{chromium-caches}
+windows | protected    | ~/AppData/Local/Packages/Mozilla.Firefox_n80bbvh6b1yt2               | ~\AppData\Local\Packages\Mozilla.Firefox_n80bbvh6b1yt2\LocalCache\Local\Mozilla\Firefox\Profiles\{firefox-data}
+windows | protected    | ~/AppData/Local/Packages/Mozilla.Firefox_n80bbvh6b1yt2               | ~\AppData\Local\Packages\Mozilla.Firefox_n80bbvh6b1yt2\LocalCache\Roaming\Mozilla\Firefox\Profiles\{firefox-caches}
+windows | protected    | ~/AppData/Roaming/Mozilla                                            | ~\AppData\Roaming\Mozilla\Firefox\Profiles\{firefox-caches}
+windows | protected    | ~/AppData/Roaming/librewolf                                          | ~\AppData\Roaming\librewolf\Profiles\{firefox-caches}
+windows | protected    | ~/AppData/Roaming/zen                                                | ~\AppData\Roaming\zen\Profiles\{firefox-caches}
+linux   | traversal    | -                                                                    | ~/.config/google-chrome/Default/Cache/..
+linux   | traversal    | -                                                                    | ~/.config/google-chrome/Default/Cache/../Cookies
+macos   | traversal    | -                                                                    | ~/Library/Application Support/Google/Chrome/Default/Cache/..
+windows | traversal    | -                                                                    | ~\AppData\Local\Google\Chrome\User Data\Default\Cache\..
+linux   | protected    | ~/.config/google-chrome                                              | ~/.config/google-chrome/*/Cache
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Browser-Beta/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Browser-Beta/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Browser-Beta\User Data\{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Browser-Dev/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Browser-Dev/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Browser-Dev\User Data\{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Browser-Nightly/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Browser-Nightly\User Data\{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Origin/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Origin/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Origin\User Data\{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Origin-Beta/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Origin-Beta/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Origin-Beta\User Data\{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Origin-Dev/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Origin-Dev/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Origin-Dev\User Data\{chromium-data}

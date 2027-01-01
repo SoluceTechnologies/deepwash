@@ -1,61 +1,12 @@
-use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::fixtures::{Applied, Workshop};
+use super::namespace::{may_mount, mount};
 use crate::exec::removal::race::{Step, interfere};
 use crate::model::{Item, Size};
 use crate::safety::Guard;
-use crate::safety::tests::fixtures::report_not_run;
-
-const INSIDE_NAMESPACE: &str = "DEEPWASH_TEST_MAY_MOUNT";
-const START_IN_NAMESPACE: [&str; 3] = ["--user", "--map-root-user", "--mount"];
-
-fn may_mount(test_name: &str) -> bool {
-    if env::var_os(INSIDE_NAMESPACE).is_some() {
-        return true;
-    }
-    let start = |program: &Path, arguments: &[&str]| {
-        Command::new("unshare")
-            .args(START_IN_NAMESPACE)
-            .arg(program)
-            .args(arguments)
-            .env(INSIDE_NAMESPACE, "1")
-            .output()
-    };
-    let can_mount = start(Path::new("mount"), &["--bind", "/tmp", "/tmp"])
-        .is_ok_and(|output| output.status.success());
-    if !can_mount {
-        report_not_run("this system does not let a user namespace mount a folder");
-        return false;
-    }
-    let full_name = format!(
-        "{}::{test_name}",
-        module_path!().split_once("::").unwrap().1
-    );
-    let output = start(
-        &env::current_exe().unwrap(),
-        &["--exact", "--nocapture", &full_name],
-    )
-    .unwrap();
-    let text = String::from_utf8_lossy(&output.stdout);
-    assert!(
-        output.status.success() && text.contains("1 passed"),
-        "{text}{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    false
-}
-
-fn mount(source: &Path, place: &Path) {
-    let status = Command::new("mount")
-        .arg("--bind")
-        .args([source, place])
-        .status()
-        .unwrap();
-    assert!(status.success());
-}
 
 struct Scene {
     workshop: Workshop,
@@ -128,7 +79,10 @@ fn apply_with_interference(
 
 #[test]
 fn a_mount_that_appears_inside_during_the_removal_is_never_emptied() {
-    if !may_mount("a_mount_that_appears_inside_during_the_removal_is_never_emptied") {
+    if !may_mount(
+        module_path!(),
+        "a_mount_that_appears_inside_during_the_removal_is_never_emptied",
+    ) {
         return;
     }
     const MOUNTED: &str = "another filesystem is mounted there";
@@ -152,7 +106,10 @@ fn a_mount_that_appears_inside_during_the_removal_is_never_emptied() {
 
 #[test]
 fn a_mount_that_appears_over_the_item_is_never_emptied() {
-    if !may_mount("a_mount_that_appears_over_the_item_is_never_emptied") {
+    if !may_mount(
+        module_path!(),
+        "a_mount_that_appears_over_the_item_is_never_emptied",
+    ) {
         return;
     }
     let scene = Scene::new();
@@ -167,7 +124,10 @@ fn a_mount_that_appears_over_the_item_is_never_emptied() {
 
 #[test]
 fn a_file_mounted_over_a_file_of_the_item_stays() {
-    if !may_mount("a_file_mounted_over_a_file_of_the_item_stays") {
+    if !may_mount(
+        module_path!(),
+        "a_file_mounted_over_a_file_of_the_item_stays",
+    ) {
         return;
     }
     let scene = Scene::new();
@@ -192,7 +152,10 @@ impl Guard for MountingGuard {
 
 #[test]
 fn a_mount_that_appears_after_the_first_check_refuses_the_whole_item() {
-    if !may_mount("a_mount_that_appears_after_the_first_check_refuses_the_whole_item") {
+    if !may_mount(
+        module_path!(),
+        "a_mount_that_appears_after_the_first_check_refuses_the_whole_item",
+    ) {
         return;
     }
     let mut scene = Scene::new();

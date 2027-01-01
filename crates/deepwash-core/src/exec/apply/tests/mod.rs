@@ -1,6 +1,7 @@
 #[cfg(target_os = "linux")]
 mod bind_mounts;
 mod blockers;
+mod browser_profiles;
 mod cache;
 mod cancelling;
 mod choice;
@@ -20,6 +21,12 @@ mod fixtures;
 mod held_methods;
 mod journal;
 mod methods;
+#[cfg(target_os = "linux")]
+mod mounted_caches;
+#[cfg(target_os = "linux")]
+mod moving_user_data;
+#[cfg(target_os = "linux")]
+mod namespace;
 mod order;
 mod overlaps;
 mod panics;

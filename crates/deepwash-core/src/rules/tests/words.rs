@@ -1,3 +1,4 @@
+use super::templates::refuse_application;
 use super::{accept, refuse};
 
 #[test]
@@ -71,6 +72,20 @@ fn a_rule_may_name_several_sources() {
     ] {
         refuse(&[("source", &sources)], expected);
     }
+}
+
+#[test]
+fn a_program_is_named_without_exe() {
+    for name in ["tool.exe", "Tool.EXE", "Tool Helper.Exe"] {
+        let names = format!("['good', '{name}']");
+        refuse(&[("skip_if_running", &names)], "Write it without '.exe'");
+        refuse_application(&[("skip_if_running", &names)], "Write it without '.exe'");
+    }
+    accept(&[("skip_if_running", "['tool.executor', 'exe']")]);
+    accept(&[
+        ("paths.linux", "['~/.cache/tool/*']"),
+        ("keep", "['tool.exe']"),
+    ]);
 }
 
 #[test]

@@ -7,33 +7,34 @@ pub enum RuleError {
     #[error("{file} is not valid TOML. Correct it.\n{message}")]
     InvalidSyntax { file: String, message: String },
     #[error(
-        "{file}: '{key}' is not a list of rules. Write each rule below its own [[rule]], and nothing outside them"
+        "{file}: '{key}' is not a list of rules. Write each rule below its own [[rule]], a template below [[template]], an application below [[application]], and nothing outside them"
     )]
     NotARule { file: String, key: String },
-    #[error("{file} holds no rule. Write one below [[rule]], or remove the file")]
-    NoRule { file: String },
     #[error(
-        "{file}, rule '{id}': {first_file} already holds a rule with this id. Choose another one"
+        "{file} holds no rule. Write one below [[rule]] or [[application]], or a template below [[template]], or remove the file"
     )]
+    NoRule { file: String },
+    #[error("{file}, {entry}: {first_file} already holds the {first_entry}. Choose another id")]
     RepeatedId {
         file: String,
-        id: String,
+        entry: String,
+        first_entry: String,
         first_file: String,
     },
     #[error(
-        "{file}, rule '{id}': the path '{path}' is already in the rule '{first_id}' of {first_file}. Remove it from one of them"
+        "{file}, {entry}: the path '{path}' is already in the {first_entry} of {first_file}. Remove it from one of them"
     )]
     RepeatedPath {
         file: String,
-        id: String,
+        entry: String,
         path: String,
-        first_id: String,
+        first_entry: String,
         first_file: String,
     },
-    #[error("{file}, rule {rule}: {problem}")]
+    #[error("{file}, {entry}: {problem}")]
     Refused {
         file: String,
-        rule: String,
+        entry: String,
         problem: RuleProblem,
     },
 }
@@ -110,6 +111,51 @@ pub enum RuleProblem {
         "'{0}' in 'versions.current' is the link of a version, but the rule has no path for that system. Add the path, or remove this link"
     )]
     CurrentWithoutPath(String),
+    #[error("no file holds the template '{0}'. Write the 'id' of a [[template]]")]
+    UnknownTemplate(String),
+    #[error("a file already holds a template with this id. Choose another one")]
+    RepeatedTemplate,
+    #[error("'{0}' names no cache folder. Write one at least")]
+    NoCacheFolder(&'static str),
+    #[error("the cache folder '{0}' stands twice. Write it once")]
+    RepeatedCacheFolder(String),
+    #[error(
+        "'{0}' is not a cache folder that a template may name. Write a name of the list in rules/cache_names.rs, alone or after '*/'"
+    )]
+    NotACacheFolder(String),
+    #[error(
+        "'{path}' holds '{name}', which may hold sessions, settings or unsaved files. Name another folder"
+    )]
+    MayHoldData { path: String, name: &'static str },
+    #[error(
+        "'{0}' names no folder. Write one at least for each system that it lists, such as '{0}.linux'"
+    )]
+    NoFolder(&'static str),
+    #[error("the folder '{0}' ends with '*'. Name the folder of one application")]
+    FolderWithoutName(String),
+    #[error(
+        "'{key}' has no effect, because the template '{template}' names no folder below it. Remove it"
+    )]
+    NothingBelow { key: &'static str, template: String },
+    #[error(
+        "the folder '{folder}' holds '*', but the template '{template}' takes each folder inside it as a profile. Name the one folder that holds the profiles"
+    )]
+    SeveralFoldersOfProfiles { folder: String, template: String },
+    #[error(
+        "'cache_root.{key}' stands without 'user_data.{key}'. Write the folder that holds the profiles too",
+        key = name_key(*.0)
+    )]
+    NoUserData(System),
+    #[error(
+        "'user_data' and 'cache_root' both name the folder '{0}'. Remove it from 'cache_root': the caches in the profiles are already in 'user_data'"
+    )]
+    SameFolder(String),
+    #[error("'skip_if_running' names the program '{0}'. Write it without '.exe'")]
+    ProgramWithExe(String),
+    #[error(
+        "'skip_if_running' names no program. Write the name of the application, whose caches stay while it runs"
+    )]
+    NoProgram,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -141,6 +187,14 @@ pub enum PathProblem {
     SharedFolder(&'static str),
     #[error("leads to a folder that Windows names by a variable. Start it with '{0}'")]
     OtherSpelling(&'static str),
+}
+
+fn name_key(system: System) -> &'static str {
+    match system {
+        System::Linux => "linux",
+        System::MacOs => "macos",
+        System::Windows => "windows",
+    }
 }
 
 fn list_starts(system: System) -> &'static str {

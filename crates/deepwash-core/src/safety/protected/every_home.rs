@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use super::open_caches::split_exactly;
 use super::tables::Tables;
 use crate::safety::comparable_path::ComparablePath;
 use crate::safety::disk_place::DiskPlace;
@@ -44,18 +45,21 @@ impl EveryHome {
         &self,
         path: &Path,
         item: &ComparablePath,
+        open_home: Option<&[String]>,
     ) -> Option<(PathBuf, Overlap)> {
         let depth = self.folder_of_homes.count_names_below(item)?;
-        self.compare(path, item, depth)
+        self.compare(path, item, depth, open_home)
     }
 
     pub fn find_overlap_on_disk(
         &self,
         path: &Path,
         place: &DiskPlace,
+        open_home: Option<&[String]>,
     ) -> Option<(PathBuf, Overlap)> {
         let depth = self.folder_of_homes.count_names_below_on_disk(place)?;
-        self.compare(path, &ComparablePath::new(self.system, path), depth)
+        let item = ComparablePath::new(self.system, path);
+        self.compare(path, &item, depth, open_home)
     }
 
     fn compare(
@@ -63,6 +67,7 @@ impl EveryHome {
         path: &Path,
         item: &ComparablePath,
         depth: usize,
+        open_home: Option<&[String]>,
     ) -> Option<(PathBuf, Overlap)> {
         let names_below_home = item.last_names(depth.checked_sub(1)?);
         if names_below_home.is_empty() {
@@ -75,10 +80,20 @@ impl EveryHome {
             Some((folder, overlap))
         };
         let is_directly_inside = names_below_home.len() == 1;
+        let is_open = open_home
+            .is_some_and(|open_home| self.is_below_home(path, names_below_home.len(), open_home));
         self.rows
             .iter()
-            .find_map(find_overlap)
+            .filter_map(find_overlap)
+            .find(|(_, overlap)| !is_open || *overlap != Overlap::Inside)
             .or_else(|| is_directly_inside.then(|| (home.clone(), Overlap::DirectlyInside)))
+    }
+
+    fn is_below_home(&self, path: &Path, depth: usize, home: &[String]) -> bool {
+        split_exactly(self.system, path).is_some_and(|names| {
+            let names_of_home = names.len().checked_sub(depth);
+            names_of_home.is_some_and(|count| names[..count] == *home)
+        })
     }
 
     fn write_home(&self, path: &Path, names_after: usize) -> Option<PathBuf> {

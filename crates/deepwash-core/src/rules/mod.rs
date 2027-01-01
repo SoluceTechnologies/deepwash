@@ -1,4 +1,5 @@
 mod book;
+mod cache_names;
 mod elevated_places;
 mod error;
 mod family;
@@ -10,6 +11,8 @@ mod path_reach;
 mod place;
 mod read_rule;
 mod rule;
+mod rule_file;
+mod template;
 mod words;
 
 pub use book::RuleBook;

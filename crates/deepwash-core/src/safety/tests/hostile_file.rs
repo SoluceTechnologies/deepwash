@@ -1,5 +1,8 @@
 use std::path::{Path, PathBuf};
 
+use super::browser_names::{
+    CHROMIUM_CACHES, CHROMIUM_DATA, FIREFOX_CACHES, FIREFOX_DATA, WEBKIT_DATA,
+};
 use super::fixtures::choose_home;
 use crate::safety::Overlap;
 use crate::safety::comparable_path::ComparablePath;
@@ -20,12 +23,21 @@ const TOKENS: [(&str, &str); 7] = [
     ("{next-line}", "\u{85}"),
 ];
 
+const LISTS: [(&str, &[&str]); 5] = [
+    ("{chromium-data}", CHROMIUM_DATA),
+    ("{chromium-caches}", CHROMIUM_CACHES),
+    ("{firefox-data}", FIREFOX_DATA),
+    ("{firefox-caches}", FIREFOX_CACHES),
+    ("{webkit-data}", WEBKIT_DATA),
+];
+
 #[derive(Debug, Clone, Copy)]
 pub struct HostilePath {
     pub system: System,
     pub reason: &'static str,
     pub row: &'static str,
     path: &'static str,
+    below: &'static str,
 }
 
 impl HostilePath {
@@ -34,9 +46,17 @@ impl HostilePath {
     }
 
     pub fn build_path_below(&self, home: &str) -> PathBuf {
-        let path = expand_home(self.path, home);
+        let path = expand_home(self.path, home) + self.below;
         let fill_in = |path: String, (token, text): (&str, &str)| path.replace(token, text);
         TOKENS.into_iter().fold(path, fill_in).into()
+    }
+
+    pub fn is_listed_below(&self, folder: &str, name: &str) -> bool {
+        self.below == name && self.path.replace('\\', "/") == format!("~/{folder}/")
+    }
+
+    pub fn is_on_the_line_of(&self, other: &Self) -> bool {
+        self.system == other.system && std::ptr::eq(self.path, other.path)
     }
 
     pub fn is_inside_home(&self) -> bool {
@@ -90,13 +110,23 @@ fn read_line(line: &'static str) -> Vec<HostilePath> {
         unknown => panic!("unknown system {unknown}"),
     };
     let (reason, row, path) = (read_column(), read_column(), read_column());
+    let (path, names) = split_list(path);
+    let describe = |system: &System, below| HostilePath {
+        system: *system,
+        reason,
+        row,
+        path,
+        below,
+    };
     systems
         .iter()
-        .map(|system| HostilePath {
-            system: *system,
-            reason,
-            row,
-            path,
-        })
+        .flat_map(|system| names.iter().map(move |below| describe(system, below)))
         .collect()
+}
+
+fn split_list(path: &'static str) -> (&'static str, &'static [&'static str]) {
+    LISTS
+        .iter()
+        .find_map(|(token, names)| Some((path.strip_suffix(token)?, *names)))
+        .unwrap_or((path, &[""]))
 }

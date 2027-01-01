@@ -1,4 +1,22 @@
-pub(super) const FILES: &[(&str, &str)] = &[(
-    "rules/dev/javascript.toml",
-    include_str!("../../rules/dev/javascript.toml"),
-)];
+pub(super) const FILES: &[(&str, &str)] = &[
+    (
+        "rules/browsers/chromium.toml",
+        include_str!("../../rules/browsers/chromium.toml"),
+    ),
+    (
+        "rules/comms/electron.toml",
+        include_str!("../../rules/comms/electron.toml"),
+    ),
+    (
+        "rules/dev/electron.toml",
+        include_str!("../../rules/dev/electron.toml"),
+    ),
+    (
+        "rules/dev/javascript.toml",
+        include_str!("../../rules/dev/javascript.toml"),
+    ),
+    (
+        "rules/templates.toml",
+        include_str!("../../rules/templates.toml"),
+    ),
+];

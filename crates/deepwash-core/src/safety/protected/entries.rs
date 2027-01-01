@@ -13,7 +13,7 @@ pub(super) fn list_home_folders(locator: &EntryLocator) -> Vec<ForbiddenFolder> 
     let mut folders = Vec::new();
     for entry in Tables::of(locator.system).list_home_subtrees() {
         let places = locator.locate_in_homes(entry);
-        folders.extend(places.map(|path| forbid(path, Reach::Subtree)));
+        folders.extend(places.map(|path| forbid(path, Reach::Subtree).open_caches_of_row(entry)));
     }
     for variable in VARIABLES_NAMING_FILES {
         let files = locator.locate_named_files(variable);
