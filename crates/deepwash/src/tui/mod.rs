@@ -1,4 +1,5 @@
 mod app;
+mod explorer;
 mod history;
 mod home;
 mod list;

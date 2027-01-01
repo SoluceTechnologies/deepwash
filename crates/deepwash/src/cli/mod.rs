@@ -1,3 +1,4 @@
+mod analyze_arguments;
 mod arguments;
 mod conflicts;
 mod docker_arguments;
@@ -5,6 +6,7 @@ mod legacy;
 mod raw;
 mod values;
 
+pub use analyze_arguments::AnalyzeArgs;
 pub use arguments::{Cli, Command, Global, ItemChoice, PurgeArgs};
 pub use conflicts::find_conflict;
 pub use docker_arguments::DockerArgs;

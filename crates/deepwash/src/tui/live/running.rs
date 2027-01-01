@@ -14,6 +14,7 @@ use super::signals::{CODE_AFTER_A_CLOSED_TERMINAL, Signals};
 use super::workshop::Workshop;
 use crate::exit::Exit;
 use crate::tui::app::App;
+use crate::tui::explorer::ExplorerTask;
 use crate::tui::message::{Effect, Message};
 use crate::tui::text;
 
@@ -102,6 +103,7 @@ impl Running<'_> {
                 Effect::ReadDisk => self.workshop.read_disk()?,
                 Effect::ReadHistory => self.workshop.read_history()?,
                 Effect::Forget(history) => self.workshop.forget(history)?,
+                Effect::Explore(task) => self.explore(task)?,
                 Effect::Apply(approved) => self.workshop.start_removal(approved)?,
                 Effect::CancelApply => self.workshop.cancel_removal(),
                 Effect::Keep(path) => self.workshop.start_keeping(path)?,
@@ -112,6 +114,16 @@ impl Running<'_> {
             }
         }
         Ok(None)
+    }
+
+    fn explore(&mut self, task: ExplorerTask) -> io::Result<()> {
+        let exploring = &self.workshop.exploring;
+        match task {
+            ExplorerTask::Walk => exploring.walk(),
+            ExplorerTask::Open { request, folder } => exploring.open(request, folder),
+            ExplorerTask::Reveal(path) => exploring.reveal(path),
+            ExplorerTask::Copy(path) => self.screen.copy(&path),
+        }
     }
 
     fn leave(&mut self, farewell: &str, code: i32) -> ! {

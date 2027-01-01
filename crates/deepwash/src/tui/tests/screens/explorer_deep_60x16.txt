@@ -1,0 +1,16 @@
+ ≈  1 Overview   2 Docker   3 Purge  [4 Analyze]  5 History
+ Analyze › ~/Videos/2019/2019       1 item selected, 3.2 GB
+────────────────────────────────────────────────────────────
+ 212 GB in 212,000 files
+›[ ] ████████  71 %    150 GB  2019/
+ [ ] ███░░░░░  29 %     62 GB  from-the-old-…74 and 1991/
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────
+ Enter open  Esc back  Space select  ? help  q quit

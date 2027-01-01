@@ -13,6 +13,7 @@ use ratatui::crossterm::terminal::{
     enable_raw_mode, size,
 };
 
+use super::clipboard::write_for_the_clipboard;
 use crate::tui::app::App;
 
 pub struct LiveScreen {
@@ -39,6 +40,11 @@ impl LiveScreen {
 
     pub fn draw(&mut self, app: &App) -> io::Result<()> {
         self.terminal.draw(|frame| app.draw(frame)).map(|_| ())
+    }
+
+    pub fn copy(&mut self, text: &str) -> io::Result<()> {
+        stdout().write_all(write_for_the_clipboard(text).as_bytes())?;
+        stdout().flush()
     }
 
     pub fn measure(&self) -> io::Result<(u16, u16)> {

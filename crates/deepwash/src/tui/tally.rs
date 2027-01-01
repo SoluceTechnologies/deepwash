@@ -1,6 +1,5 @@
-use super::list::Phase;
 use super::removal::Removal;
-use crate::exit::Exit;
+use crate::exit::{Exit, Failure};
 use crate::out::text::{Painter, describe_report};
 use crate::run::{Findings, judge};
 
@@ -33,7 +32,7 @@ impl Tally {
         self.farewells.push(farewell.trim().into());
     }
 
-    pub fn conclude(&self, first_scan: Option<&Phase>) -> Exit {
+    pub fn conclude(&self, failure_of_the_first_page: Option<&Failure>) -> Exit {
         let rank = |exit: &Exit| match exit {
             Exit::Cancelled => 5,
             Exit::SomeFailed => 4,
@@ -48,9 +47,6 @@ impl Tally {
         if let Some(worst) = self.removals.iter().copied().max_by_key(rank) {
             return worst;
         }
-        match first_scan {
-            Some(Phase::Failed(failure)) => failure.exit,
-            _ => Exit::Success,
-        }
+        failure_of_the_first_page.map_or(Exit::Success, |failure| failure.exit)
     }
 }

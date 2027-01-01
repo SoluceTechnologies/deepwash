@@ -7,14 +7,14 @@ use super::banners::list_banners;
 use super::fitting::measure;
 use super::footer::write_footer;
 use super::page::Page;
-use crate::out::words::{describe_tool, say_count};
-use crate::tui::app::{App, Focus, OverlayKind};
+use super::title::draw_title;
+use crate::tui::app::{App, Focus};
+use crate::tui::explorer::Walk;
 use crate::tui::list::Phase;
 use crate::tui::message::{Screen, Stage};
 use crate::tui::text;
 
 const FIRST_LINE_OF_THE_SCREENS: usize = 2;
-const SPACE_BEFORE_THE_STATE: usize = 2;
 
 pub fn draw_around(app: &App, page: &mut Page, areas: &Areas) {
     if let Some(area) = areas.sidebar {
@@ -115,7 +115,10 @@ fn fit_status(status: String, room: usize) -> String {
 
 fn say_status(app: &App, screen: Screen) -> String {
     let Some(list) = screen.find_tool().map(|tool| app.list_of(tool)) else {
-        return String::new();
+        return match screen {
+            Screen::Analyze => say_status_of_the_explorer(&app.explorer.walk).into(),
+            _ => String::new(),
+        };
     };
     if let Some(status) = say_status_of_a_removal(app, list.tool) {
         return status.into();
@@ -125,6 +128,14 @@ fn say_status(app: &App, screen: Screen) -> String {
         Phase::Scanning { .. } => "scanning".into(),
         Phase::Failed(_) => "problem".into(),
         Phase::Ready => app.theme.symbols.write_short_size(list.total),
+    }
+}
+
+fn say_status_of_the_explorer(walk: &Walk) -> &'static str {
+    match walk {
+        Walk::NotStarted | Walk::Ended => "",
+        Walk::Walking => "reading",
+        Walk::Failed(_) => "problem",
     }
 }
 
@@ -165,73 +176,6 @@ fn draw_menu(app: &App, page: &mut Page, area: Rect) {
         spans.push(Span::styled(entry, style));
     }
     page.put(area, 0, &Line::from(spans));
-}
-
-fn draw_title(app: &App, page: &mut Page, area: Rect) {
-    let right = write_state_of_the_list(app);
-    let width_of_right = right.as_ref().map_or(0, |right| right.width() + 1);
-    let room = usize::from(area.width).saturating_sub(width_of_right + SPACE_BEFORE_THE_STATE);
-    let mut title = write_place(app);
-    let description = format!("  {}", describe_screen(app.screen));
-    let is_at_home = app.overlay.is_none() && app.stage == Stage::List;
-    if is_at_home && title.width() + measure(&description) <= room {
-        title.push_span(Span::styled(description, app.theme.palette.faint));
-    }
-    page.put(area, 0, &title);
-    if let Some(right) = right {
-        page.put_right(area, 0, &right);
-    }
-    page.put_rule(area, 1);
-}
-
-fn write_place(app: &App) -> Line<'static> {
-    let place = match (&app.overlay, app.stage) {
-        (Some(overlay), _) => Some(match overlay.kind {
-            OverlayKind::Help => "help",
-            OverlayKind::Details => "details",
-            OverlayKind::Messages => "messages",
-        }),
-        (None, Stage::List) => None,
-        (None, Stage::Review) => Some("review"),
-        (None, Stage::Confirm) => Some("confirm"),
-        (None, Stage::Progress) => Some("removing"),
-        (None, Stage::Result) => Some("result"),
-    };
-    let crumb = app.theme.symbols.crumb;
-    let place = place.map_or(String::new(), |place| format!(" {crumb} {place}"));
-    let name = app.screen.name();
-    Line::from(Span::styled(
-        format!(" {name}{place}"),
-        app.theme.palette.title,
-    ))
-}
-
-fn write_state_of_the_list(app: &App) -> Option<Line<'static>> {
-    let palette = &app.theme.palette;
-    let list = app.find_list()?;
-    if list.is_scanning() {
-        let found = say_count(list.findings.plan.items.len(), "item");
-        let spinner = app.choose_frame_of_spinner();
-        let scanning = format!("{spinner} {} {found}", text::LOOKING);
-        return Some(Line::styled(scanning, palette.accent));
-    }
-    let is_before_the_removal = matches!(app.stage, Stage::List | Stage::Review | Stage::Confirm);
-    if !list.is_ready() || !is_before_the_removal {
-        return None;
-    }
-    let count = say_count(list.ticks.count(), "item");
-    Some(Line::from(vec![
-        Span::raw(format!("{count} selected, ")),
-        Span::styled(app.theme.symbols.write_size(list.total), palette.size),
-    ]))
-}
-
-fn describe_screen(screen: Screen) -> &'static str {
-    match screen.find_tool() {
-        Some(tool) => describe_tool(tool),
-        None if screen == Screen::History => text::ABOUT_HISTORY,
-        None => text::ABOUT_THE_OVERVIEW,
-    }
 }
 
 pub fn find_screen_at(areas: &Areas, position: Position) -> Option<Screen> {

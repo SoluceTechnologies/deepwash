@@ -5,6 +5,7 @@ use deepwash_core::units::format_size;
 
 pub const AT_LEAST: &str = "≥";
 const SECONDS_IN_A_DAY: u64 = 24 * 60 * 60;
+const DIGITS_OF_A_GROUP: usize = 3;
 const DAYS_IN_TEN_YEARS: u64 = 3_650;
 
 pub fn name_tool(tool: Tool) -> &'static str {
@@ -53,6 +54,35 @@ pub fn say_count(count: usize, name: &str) -> String {
         format!("1 {name}")
     } else {
         format!("{count} {name}s")
+    }
+}
+
+pub fn write_count(count: u64, name: &str) -> String {
+    let digits = count.to_string();
+    let mut written = String::new();
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(DIGITS_OF_A_GROUP) {
+            written.push(',');
+        }
+        written.push(digit);
+    }
+    let end = if count == 1 { "" } else { "s" };
+    format!("{written} {name}{end}")
+}
+
+pub fn find_share(part: Size, whole: Size) -> Option<f64> {
+    let (part, whole) = (
+        part.tells_something().then(|| part.known_bytes())?,
+        whole.known_bytes(),
+    );
+    Some((part as f64 / whole.max(1) as f64).min(1.0))
+}
+
+pub fn say_share(part: Size, whole: Size) -> String {
+    match find_share(part, whole).map(|share| share * 100.0) {
+        None => String::new(),
+        Some(percentage) if percentage > 0.0 && percentage < 1.0 => "<1 %".into(),
+        Some(percentage) => format!("{percentage:.0} %"),
     }
 }
 

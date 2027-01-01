@@ -38,7 +38,7 @@ pub use results::Results;
 pub use stakes::{Stakes, find_kind, is_at};
 pub use summary::{Counted, Summary};
 pub use verdict::judge;
-pub use waiting::{PATIENCE, say_what_is_awaited};
+pub use waiting::{PATIENCE, say_what_is_awaited, tell_when_slow};
 
 #[cfg(test)]
 mod tests;

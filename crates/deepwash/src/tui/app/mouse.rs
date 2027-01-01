@@ -76,6 +76,9 @@ impl App {
             self.history.open_run_at_cursor();
             return Vec::new();
         }
+        if let Some((row, is_on_the_box)) = view::find_entry_at(self, column, line) {
+            return self.click_in_the_explorer(row, is_on_the_box);
+        }
         let Some(row) = view::find_row_at(self, column, line) else {
             return Vec::new();
         };

@@ -3,8 +3,8 @@
 › 1 Overview            │ Free space on the disk of your home folder: 118 GB
   2 Docker      problem │
   3 Purge      ≥ 2.2 GB │› Docker: not running
-  4 History             │   no container engine was found. Start Docker or Podman, or give its address with 'deepwash docker --host
-                        │   ADDRESS'. Deepwash never starts an engine: start Docker with 'sudo systemctl start docker', or Podman with
+  4 Analyze             │   no container engine was found. Start Docker or Podman, or give its address with 'deepwash docker --host
+  5 History             │   ADDRESS'. Deepwash never starts an engine: start Docker with 'sudo systemctl start docker', or Podman with
                         │   'systemctl --user start podman.socket'
                         │
                         │  Purge  build output of your projects

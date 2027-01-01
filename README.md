@@ -5,6 +5,8 @@ Deepwash frees disk space on a developer's computer. It finds two things that gr
 - the build output of your projects: `node_modules`, `target`, `.venv`, `build` and similar folders;
 - what Docker and Podman leave behind: stopped containers, unused images, old build cache.
 
+It also shows [where the space of a folder goes](#where-the-space-goes), whatever is in it.
+
 It shows what it found, how much space each item takes and how old it is, and removes only what you confirm. It works in an interactive terminal interface or from scripts, on Linux, macOS and Windows.
 
 ![The overview: Docker could free 6.7 GB, of which 4.7 GB is selected, and the projects 2.1 GB, of which 1.2 GB is selected](docs-public/pictures/overview.svg)
@@ -12,7 +14,7 @@ It shows what it found, how much space each item takes and how old it is, and re
 > [!IMPORTANT]
 > This page describes **2.0, which is in beta**. Homebrew, apt and crates.io still install 1.4, whose commands do something else: there, `deepwash docker` removes every container at once, running ones included, without a preview. Check with `deepwash --version`. If you come from 1.x, read the [migration guide](docs-public/migration-2.0.md).
 
-**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Projects](#projects) · [Containers](#containers) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
+**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Projects](#projects) · [Containers](#containers) · [Where the space goes](#where-the-space-goes) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
 
 ## What it never does
 
@@ -137,7 +139,7 @@ deepwash purge --no-tui
 | `s`, `g` | Change the order; group containers by Compose project |
 | `K` | Add a folder to the keep list, so that no run removes it |
 | `r`, `m` | Scan again; read the messages of the scan |
-| `Tab`, `1` to `4` | Go to another tool, or to the history |
+| `Tab`, `1` to `5` | Go to another page |
 | `?`, `q` | Help; quit |
 
 During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
@@ -236,6 +238,33 @@ deepwash docker --all           # shows everything that would go
 deepwash docker --all --apply   # asks for the name of the engine
 ```
 
+## Where the space goes
+
+```bash
+deepwash analyze
+deepwash analyze ~/Videos
+```
+
+Without a path, it reads your home folder. The largest folders and files come first, and the sizes grow while it reads. **It only looks: nothing is removed.**
+
+| Key | What it does |
+|---|---|
+| `Enter`, `→`, click | Open the folder |
+| `Esc`, `←` | Go back to the folder around |
+| `Space` | Select or unselect. The title adds up the sizes of what is selected |
+| `n` | Unselect everything, also in the other folders |
+| `t`, `o` | The 200 largest files of every folder; the largest ones that did not change for a year |
+| `/`, `s` | Show only the names that hold a text; sort by size, name or age |
+| `v` | Show it in the file manager. Not from a distant terminal, without a display, or as the administrator |
+| `c` | Give its path to the clipboard of the terminal. Some terminals refuse that, so the path is shown too |
+| `r` | Read every folder again |
+
+Good to know:
+
+- A size is the space taken on the disk. `≥` means that it is at least this much: a part is still being read, or cannot be read.
+- Another disk or a network folder inside the folder is named, and not counted. Give its path to look at it.
+- A file with several names counts once, in the first folder that was read. So these sizes say where the space is, not what a removal would free.
+
 ## Options
 
 | Command | What it does |
@@ -243,6 +272,7 @@ deepwash docker --all --apply   # asks for the name of the engine
 | `deepwash` | Overview of what each tool could free |
 | `deepwash purge [PATH]` | Build output of projects |
 | `deepwash docker` | Containers, images, networks, volumes and build cache |
+| `deepwash analyze [PATH]` | Where the space of a folder goes |
 | `deepwash history` | What the previous runs removed |
 | `deepwash config` | Settings in use, and what is wrong with them |
 | `deepwash completion SHELL` | Completion script of a shell |
@@ -267,6 +297,7 @@ The identifier of a folder is its full path. The one of a container object is th
 | `docker --stopped-older-than DAYS` | Select containers stopped for this long |
 | `docker --cache-older-than DAYS` | Select build cache unused for this long |
 | `docker --all` | Select everything that one engine holds |
+| `analyze --depth LEVELS` | Levels of folders to list as text or JSON, from 1 to 20. In a terminal, it prints text |
 | `docker --confirm NAME` | Name of the engine that `--all --apply` empties, for scripts |
 
 | Everywhere | What it does |
@@ -280,7 +311,7 @@ The identifier of a folder is its full path. The one of a container object is th
 ## Scripts
 
 > [!WARNING]
-> In a terminal, `deepwash`, `deepwash purge` and `deepwash docker` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
+> In a terminal, `deepwash`, `deepwash purge`, `deepwash docker` and `deepwash analyze` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
 
 > [!WARNING]
 > Only a terminal can be asked. **Where there is none, such as in a scheduled task, `--apply` removes without a question**, with or without `--yes`. Run the same command without `--apply` first.
@@ -298,6 +329,12 @@ deepwash docker --all --apply --confirm default
 ```
 
 `--json` prints one document on standard output, also after an error. It has a `schema_version`, the `items` with their `id`, `size`, `risk` and `ticked`, what was `skipped`, the `totals` and the `errors`. `incomplete` is `true` when something may be missing from the list, for example a folder that could not be read. `last_changed` is the date of the newest file of a folder, `last_used` the one that an engine gives for an object. `ticked` means selected, and `risk` is `safe`, `costly` or `data`, which the interface shows in words. Sizes are in bytes and say how certain they are: `exact`, `at_least`, `estimated` or `unknown`. Dates are seconds since 1970. Messages go to standard error.
+
+`deepwash analyze --json` has a `tree` instead of a list of items. Each folder has its `size`, its number of `files`, the date of its `newest` file and its `state`: `read`, `partly_read`, `unreadable`, `mounted`, `network`, or `not_read` when it was made after the walk. `folders` and `files_listed` hold what is directly inside, and are `null` below the last level, which `--depth` chooses. `largest` and `old` hold 200 files each at most. `complete` is `false` when a part could not be read.
+
+```bash
+deepwash analyze ~/Videos --depth 2 --json | jq '.tree.folders[] | {path, size: .size.bytes}'
+```
 
 | Exit code | Meaning |
 |---|---|

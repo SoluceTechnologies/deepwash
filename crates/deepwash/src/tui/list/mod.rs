@@ -73,6 +73,13 @@ impl ToolList {
         self.phase == Phase::Ready
     }
 
+    pub fn find_failure(&self) -> Option<&Failure> {
+        match &self.phase {
+            Phase::Failed(failure) => Some(failure),
+            Phase::NotStarted | Phase::Scanning { .. } | Phase::Ready => None,
+        }
+    }
+
     pub fn is_scanning(&self) -> bool {
         matches!(self.phase, Phase::Scanning { .. })
     }

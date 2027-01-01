@@ -88,7 +88,7 @@ pub(super) fn resolve(path: &Path) -> PathBuf {
     resolve_path(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
-pub(super) fn is_executable(file: &Path) -> bool {
+pub(in crate::exec) fn is_executable(file: &Path) -> bool {
     if !file.is_file() {
         return false;
     }

@@ -8,6 +8,7 @@ use std::thread::JoinHandle;
 use deepwash_core::model::{CancelToken, Tool};
 use deepwash_core::sanitize::clean_text;
 
+use super::exploring::Exploring;
 use super::news::{News, start_task};
 use super::panics::panic_when_a_test_asks;
 use super::reporter::Reporter;
@@ -29,6 +30,7 @@ type Kept = Option<(PathBuf, Result<(), String>)>;
 pub struct Workshop {
     tasks: Arc<Tasks>,
     sender: Sender<News>,
+    pub exploring: Exploring,
     removal: CancelToken,
     has_scanned: ToolMap<Arc<AtomicBool>>,
     keeping: Vec<JoinHandle<Kept>>,
@@ -42,6 +44,7 @@ impl Workshop {
                 engines: Mutex::default(),
                 keeps_totals: opening.start == Screen::Overview,
             }),
+            exploring: Exploring::new(opening.explored_folder, sender.clone()),
             sender,
             removal: CancelToken::new(),
             has_scanned: ToolMap::build(|_| Arc::default()),

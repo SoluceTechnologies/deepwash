@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use crate::cli::{Command, Global};
 use crate::commands::SearchArguments;
 use crate::terminal::TerminalClues;
@@ -6,6 +8,7 @@ use crate::tui::message::Screen;
 pub struct Opening {
     pub start: Screen,
     pub arguments: SearchArguments,
+    pub explored_folder: Option<PathBuf>,
     pub is_colour_refused: bool,
     pub writes_details: bool,
 }
@@ -26,6 +29,7 @@ impl Opening {
             return None;
         }
         let mut arguments = SearchArguments::default();
+        let mut explored_folder = None;
         let start = match command {
             None => Screen::Overview,
             Some(Command::Purge(purge)) => {
@@ -36,11 +40,16 @@ impl Opening {
                 arguments.docker = docker.clone();
                 Screen::Docker
             }
+            Some(Command::Analyze(analyze)) if analyze.depth.is_none() => {
+                explored_folder.clone_from(&analyze.path);
+                Screen::Analyze
+            }
             Some(_) => return None,
         };
         Some(Self {
             start,
             arguments,
+            explored_folder,
             is_colour_refused: global.no_color,
             writes_details: global.debug,
         })

@@ -5,6 +5,7 @@ use deepwash_core::sanitize::clean_text;
 use serde::Serialize;
 
 use super::ConfigEntry;
+use super::analyze::AnalysisEntry;
 use super::engine::EngineEntry;
 use super::entries::{FreedEntry, ItemEntry, SizeEntry, SkippedEntry};
 use super::history::RunEntry;
@@ -36,6 +37,8 @@ pub struct Document {
     pub config: Option<ConfigEntry>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub overview: Option<OverviewEntry>,
+    #[serde(flatten, skip_serializing_if = "Option::is_none")]
+    pub analysis: Option<AnalysisEntry>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -93,6 +96,7 @@ impl Document {
             runs: None,
             config: None,
             overview: None,
+            analysis: None,
         }
     }
 

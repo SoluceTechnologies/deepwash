@@ -3,7 +3,7 @@ use ratatui::layout::Rect;
 use super::banners::list_banners;
 use super::notice::wrap_notice;
 use crate::tui::app::App;
-use crate::tui::message::Stage;
+use crate::tui::message::{Screen, Stage};
 
 const LEAST_SIZE: (u16, u16) = (60, 16);
 const LEAST_WIDTH_FOR_A_SIDEBAR: u16 = 90;
@@ -13,6 +13,7 @@ const LEAST_LINES_OF_THE_BODY: u16 = 5;
 const LEAST_LINES_BESIDE_A_NOTICE: u16 = 2;
 const LEAST_BODY_WITH_DETAILS: u16 = 15;
 const LEAST_BODY_WITH_LONG_DETAILS: u16 = 22;
+const LINES_ABOUT_AN_ENTRY: u16 = 5;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Areas {
@@ -103,13 +104,16 @@ pub fn arrange(app: &App, whole: Rect) -> Areas {
     } else {
         panel.take_bottom(lines_of_notice)
     };
+    let is_exploring = app.screen == Screen::Analyze;
     let lines_of_details = match panel.left.height {
+        LEAST_BODY_WITH_DETAILS.. if is_exploring => LINES_ABOUT_AN_ENTRY,
         LEAST_BODY_WITH_LONG_DETAILS.. => 9,
         LEAST_BODY_WITH_DETAILS.. => 6,
         _ => 0,
     };
     let list = app.find_list().filter(|list| list.is_ready());
-    let has_item = list.is_some_and(|list| list.find_item_at_cursor().is_some());
+    let has_entry = is_exploring && app.explorer.find_at_cursor().is_some();
+    let has_item = has_entry || list.is_some_and(|list| list.find_item_at_cursor().is_some());
     let shows_details = app.stage == Stage::List && app.overlay.is_none() && has_item;
     let details =
         (shows_details && lines_of_details > 0).then(|| panel.take_bottom(lines_of_details));

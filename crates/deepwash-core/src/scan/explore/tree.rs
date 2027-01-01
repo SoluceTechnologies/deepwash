@@ -1,6 +1,6 @@
 use std::ffi::OsStr;
 use std::iter::successors;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -65,6 +65,25 @@ impl Tree {
         let mut names: Vec<&OsStr> = self.go_up(folder).map(|node| &*node.name).collect();
         names.reverse();
         names.into_iter().collect()
+    }
+
+    pub fn find_name(&self, folder: FolderId) -> Option<&OsStr> {
+        self.find(folder).map(|node| &*node.name)
+    }
+
+    pub fn find_nearest(&self, path: &Path) -> FolderId {
+        let inside = path.strip_prefix(self.find_path(ROOT));
+        let names = inside.unwrap_or(Path::new("")).components();
+        let mut nearest = ROOT;
+        for name in names {
+            let mut subfolders = self.list_subfolders(nearest).into_iter();
+            let wanted = Some(name.as_os_str());
+            match subfolders.find(|subfolder| self.find_name(*subfolder) == wanted) {
+                Some(subfolder) => nearest = subfolder,
+                None => break,
+            }
+        }
+        nearest
     }
 
     pub fn find_parent(&self, folder: FolderId) -> Option<FolderId> {

@@ -1,6 +1,7 @@
 mod active_projects;
 mod choosing_text;
 mod engines;
+mod explorer;
 mod folders;
 mod last_totals;
 mod leftovers;

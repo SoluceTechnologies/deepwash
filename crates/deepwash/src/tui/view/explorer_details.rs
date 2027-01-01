@@ -1,0 +1,69 @@
+use deepwash_core::sanitize::clean_text;
+use deepwash_core::scan::{EntryKind, FolderEntry};
+use ratatui::layout::Rect;
+use ratatui::style::Style;
+use ratatui::text::Line;
+
+use super::fitting::cut_middle;
+use super::page::{Page, wrap_styled};
+use crate::out::text::name_entry;
+use crate::out::words::{say_age, write_count};
+use crate::tui::app::App;
+use crate::tui::text;
+
+pub fn draw(app: &App, page: &mut Page, area: Rect) {
+    let Some((path, entry)) = app.explorer.find_at_cursor() else {
+        return;
+    };
+    page.put_titled_rule(area, 0, &name_entry(entry));
+    let inside = Rect {
+        y: area.y + 1,
+        height: area.height - 1,
+        ..area
+    };
+    let width = usize::from(area.width);
+    let path = clean_text(path.as_os_str());
+    let path = cut_middle(&path, width.saturating_sub(2), &app.theme.symbols);
+    let path = Line::styled(format!(" {path}"), app.theme.palette.faint);
+    let write = |sentences: Vec<String>, between: &str, style: Style| {
+        if sentences.is_empty() {
+            return Vec::new();
+        }
+        wrap_styled(&sentences.join(between), width, style)
+    };
+    let facts = write(list_facts(app, entry), "; ", Style::new());
+    let accent = app.theme.palette.accent;
+    let mut lines = write(list_reasons(app, entry), " ", accent);
+    let room = usize::from(inside.height).saturating_sub(facts.len() + 1);
+    lines.truncate(room);
+    page.put_all(inside, lines.into_iter().chain(facts).chain([path]));
+}
+
+fn list_reasons(app: &App, entry: &FolderEntry) -> Vec<String> {
+    let explorer = &app.explorer;
+    let path = explorer.page().listing.locate(entry);
+    let around = explorer.marks.find_around(&path);
+    let around = around.map(|folder| {
+        let folder = app.shorten_home(&clean_text(folder.as_os_str()));
+        text::say_inside_a_mark(&folder)
+    });
+    let is_being_read = explorer.is_walking() && entry.kind == EntryKind::FolderNotWalked;
+    let state = text::explain_state(entry).filter(|_| !is_being_read);
+    let state = state.map(str::to_string);
+    state.into_iter().chain(around).collect()
+}
+
+fn list_facts(app: &App, entry: &FolderEntry) -> Vec<String> {
+    let mut facts = Vec::new();
+    if entry.size.tells_something() {
+        facts.push(app.theme.symbols.write_size(entry.size));
+    }
+    if matches!(entry.kind, EntryKind::Folder(_)) && entry.size.tells_something() {
+        facts.push(write_count(entry.files, "file"));
+    }
+    if entry.newest.is_some() {
+        let age = say_age(entry.newest, app.tell_time());
+        facts.push(format!("{}: {age}", text::LAST_CHANGE));
+    }
+    facts
+}

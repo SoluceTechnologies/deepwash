@@ -1,0 +1,16 @@
+ ≈  1 Overview   2 Docker   3 Purge  [4 Analyze]  5 History
+ Analyze › largest files
+────────────────────────────────────────────────────────────
+ The 5 files that take the most space, in every folder
+ [ ] ████████   3 %     12 GB  old-laptop.img
+›[ ] ██████░░   2 %    9.4 GB  Videos/2019/m…/wedding.mkv
+ [ ] █████░░░   2 %    7.1 GB  Videos/2024/t…-the-sea.mkv
+ [ ] ██░░░░░░  <1 %    2.9 GB  Projects/maps…a/europe.pbf
+ [ ] █░░░░░░░  <1 %    800 MB  Music/live/concert.flac
+
+
+
+
+
+────────────────────────────────────────────────────────────
+ Enter open  Esc back  Space select  ? help  q quit

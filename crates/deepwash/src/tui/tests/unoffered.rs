@@ -73,7 +73,10 @@ fn news_of_a_tool_that_is_not_offered_change_no_page_and_no_other_list() {
         assert!(!page.contains("777"), "{page}");
         for tool in NOT_OFFERED {
             assert!(!page.contains(describe_tool(tool)), "{page}");
-            assert!(!page.contains(name_tool(tool)), "{page}");
+            let pages = Screen::ALL.into_iter().map(Screen::name);
+            let own_pages = pages.filter(|name| *name == name_tool(tool)).count();
+            let named = page.matches(name_tool(tool)).count();
+            assert_eq!(named, own_pages, "{page}");
         }
     }
 }
@@ -82,6 +85,10 @@ fn news_of_a_tool_that_is_not_offered_change_no_page_and_no_other_list() {
 fn a_tool_without_a_page_opens_none() {
     let with_a_page = Screen::ALL.into_iter().filter_map(Screen::find_tool);
     assert_eq!(with_a_page.collect::<Vec<_>>(), Tool::OFFERED);
+    let without_a_tool = Screen::ALL.into_iter();
+    let without_a_tool = without_a_tool.filter(|screen| screen.find_tool().is_none());
+    let expected = [Screen::Overview, Screen::Analyze, Screen::History];
+    assert_eq!(without_a_tool.collect::<Vec<_>>(), expected);
     for tool in Tool::ALL {
         let is_offered = Tool::OFFERED.contains(&tool);
         assert_eq!(Screen::of(tool).is_some(), is_offered);

@@ -1,4 +1,6 @@
 mod acting;
+mod exploring;
+mod filter;
 mod history;
 mod keys;
 mod list_stage;
@@ -21,6 +23,7 @@ use mouse::Click;
 pub use overlay::{Overlay, OverlayKind};
 use pace::Pace;
 
+use super::explorer::{Explorer, Walk};
 use super::history::HistoryPage;
 use super::home::Home;
 use super::list::ToolList;
@@ -58,6 +61,7 @@ pub struct App {
     pub notice: Option<Notice>,
     pub overview: Overview,
     pub history: HistoryPage,
+    pub explorer: Explorer,
     pub size: (u16, u16),
     pub now: Duration,
     opened: SystemTime,
@@ -84,6 +88,7 @@ impl App {
             notice: None,
             overview: Overview::default(),
             history: HistoryPage::default(),
+            explorer: Explorer::default(),
             size: (0, 0),
             now: Duration::ZERO,
             opened,
@@ -159,6 +164,7 @@ impl App {
                 let earlier = self.history.take_history(outcome);
                 earlier.map(Effect::Forget).into_iter().collect()
             }
+            Message::Explorer(news) => self.take_news_of_the_explorer(news),
             Message::Kept(path, result) => {
                 self.report_kept(&path, result);
                 Vec::new()
@@ -205,8 +211,14 @@ impl App {
     }
 
     pub fn conclude(&self) -> Exit {
-        let scan = self.start.find_tool().map(|tool| &self.list_of(tool).phase);
-        self.tally.conclude(scan)
+        let failure = match (self.start, &self.explorer.walk) {
+            (Screen::Analyze, Walk::Failed(failure)) => Some(failure),
+            _ => {
+                let tool = self.start.find_tool();
+                tool.and_then(|tool| self.list_of(tool).find_failure())
+            }
+        };
+        self.tally.conclude(failure)
     }
 
     pub fn list_farewells(&self) -> &[String] {

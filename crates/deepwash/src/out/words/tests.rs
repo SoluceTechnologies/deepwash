@@ -3,7 +3,7 @@ use std::time::{Duration, SystemTime};
 
 use deepwash_core::model::{Size, Tool};
 
-use super::{describe_tool, name_tool, say_age, say_count, say_size};
+use super::{describe_tool, name_tool, say_age, say_count, say_share, say_size, write_count};
 
 #[test]
 fn every_tool_has_its_own_words() {
@@ -44,4 +44,39 @@ fn ages_are_whole_days_and_a_date_to_come_gives_none() {
 fn only_one_is_singular() {
     let counts = [0, 1, 2].map(|count| say_count(count, "item"));
     assert_eq!(counts, ["0 items", "1 item", "2 items"]);
+}
+
+#[test]
+fn a_percentage_never_passes_100_during_the_walk() {
+    let whole = Size::AtLeast(1_000);
+    for (part, expected) in [
+        (Size::AtLeast(1_500), "100 %"),
+        (Size::AtLeast(1_000), "100 %"),
+        (Size::Exact(994), "99 %"),
+        (Size::Exact(15), "2 %"),
+        (Size::Exact(9), "<1 %"),
+        (Size::Exact(0), "0 %"),
+        (Size::Unknown, ""),
+        (Size::AtLeast(0), ""),
+    ] {
+        assert_eq!(say_share(part, whole), expected, "{part:?}");
+    }
+    assert_eq!(say_share(Size::Exact(5), Size::Exact(0)), "100 %");
+    assert_eq!(say_share(Size::Exact(0), Size::Exact(0)), "0 %");
+    let almost = say_share(Size::Exact(999_999), Size::Exact(1_000_000));
+    assert_eq!(almost, "100 %");
+}
+
+#[test]
+fn a_long_count_has_groups_of_three_digits() {
+    let counts = [0, 1, 999, 1_000, 52_817, 1_234_567].map(|count| write_count(count, "file"));
+    let expected = [
+        "0 files",
+        "1 file",
+        "999 files",
+        "1,000 files",
+        "52,817 files",
+        "1,234,567 files",
+    ];
+    assert_eq!(counts, expected);
 }

@@ -1,3 +1,4 @@
+mod analyze;
 mod config;
 mod engines;
 mod facts;
@@ -9,6 +10,7 @@ mod plan;
 mod removal;
 mod stakes;
 
+pub use analyze::{describe_analysis, name_entry, say_state};
 pub use config::describe_config;
 pub use engines::{NOTHING_PASSES, has_a_size, name_engine, name_section};
 pub use facts::{COMPOSE_PROJECT, find_compose_project, find_short_fact, list_facts};

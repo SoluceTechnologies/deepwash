@@ -1,0 +1,24 @@
+ ≈  1 Overview   2 Docker   3 Purge  [4 Analyze]  5 History
+ Analyze › ~/Videos/2019/2019                 1 item selected, 3.2 GB
+──────────────────────────────────────────────────────────────────────
+ 212 GB in 212,000 files
+›[ ] ████████  71 %    150 GB  2019/
+ [ ] ███░░░░░  29 %     62 GB  from-the-old-camer…en 1974 and 1991/
+
+
+
+
+
+
+
+
+
+
+
+─ 2019/ ──────────────────────────────────────────────────────────────
+ 150 GB; 150,000 files; Last change: 2000 days ago
+ /home/zoe/Videos/2019/2019/2019
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter open  Esc back  Space select  / filter  ? help  q quit

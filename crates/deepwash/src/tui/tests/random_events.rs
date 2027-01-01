@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Item, ScanEvent, Size, Target, Tool, Weight, WhyNotTicked};
@@ -6,11 +8,13 @@ use ratatui::crossterm::event::{
     KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 
+use super::explorations::{ROOT, build_listing, list_home, list_largest};
 use super::journals::build_history;
 use super::objects::{build_engine, list_objects};
 use super::person::Person;
 use super::plans::{finish, list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
+use crate::tui::explorer::{ExplorerNews, Walked};
 use crate::tui::history::ReadHistory;
 use crate::tui::message::{Message, NotStarted};
 use crate::tui::overview::DiskNews;
@@ -64,7 +68,7 @@ fn choose_key(random: &mut RandomNumbers) -> KeyEvent {
     } else if random.draw_below(2) == 0 {
         random.choose(&[KeyCode::Enter, KeyCode::Char('y'), KeyCode::Char(' ')])
     } else {
-        let letters: Vec<char> = "anKkjhl/srgm?1234Éz".chars().collect();
+        let letters: Vec<char> = "anKkjhl/srgmtovc?12345Éz".chars().collect();
         KeyCode::Char(random.choose(&letters))
     };
     let modifiers = random.choose(&[KeyModifiers::NONE; 9])
@@ -98,9 +102,32 @@ fn choose_apply_event(random: &mut RandomNumbers, id: String) -> ApplyEvent {
     ApplyEvent::Finished { id, outcome, freed }
 }
 
+fn choose_explorer_news(random: &mut RandomNumbers) -> ExplorerNews {
+    let folder = random.choose(&[ROOT, "/home/zoe/Videos", "/home/zoe/Projects"]);
+    match random.draw_below(6) {
+        0 => ExplorerNews::Started(ROOT.into()),
+        1 => ExplorerNews::Ended(Err(Failure::refused("no"))),
+        2 => ExplorerNews::Ended(Ok(Walked {
+            largest: list_largest(Path::new(ROOT)),
+            ..Walked::default()
+        })),
+        3 => ExplorerNews::Revealed(Err("no".into())),
+        _ => {
+            let mut entries = list_home(random.choose(&[0, 3, 90]));
+            entries.truncate(random.draw_below(8));
+            let size = random.choose(&[Size::AtLeast(0), Size::Exact(u64::MAX)]);
+            ExplorerNews::Opened {
+                request: u64::try_from(random.draw_below(9)).unwrap(),
+                listing: build_listing(Path::new(folder), size, entries),
+            }
+        }
+    }
+}
+
 pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
     let tool = random.choose(&[Tool::Docker, Tool::Purge]);
-    match random.draw_below(22) {
+    match random.draw_below(25) {
+        22..=24 => Message::Explorer(choose_explorer_news(random)),
         20 => Message::DiskRead(DiskNews {
             free_space: random.choose(&[None, Some(0), Some(118_000_000_000)]),
             last_totals: vec![LastTotals {

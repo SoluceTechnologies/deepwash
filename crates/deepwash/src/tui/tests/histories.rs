@@ -12,7 +12,7 @@ use crate::tui::message::{Effect, Message, Screen};
 #[test]
 fn the_history_is_read_when_its_page_opens_and_not_twice_at_once() {
     let mut person = Person::see_folders();
-    assert!(matches!(person.type_key('4')[..], [Effect::ReadHistory]));
+    assert!(matches!(person.type_key('5')[..], [Effect::ReadHistory]));
     assert!(person.look().contains("Reading the journal"));
     assert!(person.type_key('r').is_empty());
     let read = ReadHistory::from(History::default());

@@ -1,11 +1,12 @@
 use super::{COSTLY, HOW_TO_EMPTY_AN_ENGINE, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE};
+use crate::tui::message::Screen;
 use crate::tui::theme::Symbols;
 
 const NOT_EXACT: &str = "~";
 
 type HelpSection = (&'static str, Vec<(String, String)>);
 
-pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
+pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
     let write = |entries: &[(&str, &str)]| {
         let entries = entries.iter();
         entries
@@ -57,8 +58,36 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
                 ("m", "read the messages of the scan"),
                 (
                     "Tab",
-                    "go to the list of tools and back. 1 to 4 open a tool",
+                    &format!(
+                        "go to the list of tools and back. 1 to {} open a page",
+                        Screen::ALL.len()
+                    ),
                 ),
+            ]),
+        ),
+        (
+            "In the explorer",
+            write(&[
+                (
+                    "Enter",
+                    "open the folder, also with l, the right arrow or a click. From the largest or the old files: open the folder that holds the file",
+                ),
+                (
+                    "Esc",
+                    "go back to the folder around, also with h or the left arrow",
+                ),
+                (
+                    "Space",
+                    "select or unselect it, also with a click on its box. The title adds up the sizes",
+                ),
+                ("n", "unselect everything, also in the other folders"),
+                ("t", "the largest files of every folder, and back"),
+                ("o", "the largest files not changed for a year, and back"),
+                ("/", "show only the names that hold a text"),
+                ("s", "sort by size, name or age"),
+                ("v", "show it in the file manager"),
+                ("c", "give its path to the clipboard"),
+                ("r", "read every folder again"),
             ]),
         ),
         (
@@ -118,8 +147,11 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
             ]),
         ),
     ];
-    if is_in_a_list {
-        sections.swap(0, 1);
-    }
+    let shown_first = match screen {
+        Screen::Overview | Screen::History => 0,
+        Screen::Docker | Screen::Purge => 1,
+        Screen::Analyze => 2,
+    };
+    sections[..=shown_first].rotate_right(1);
     sections
 }

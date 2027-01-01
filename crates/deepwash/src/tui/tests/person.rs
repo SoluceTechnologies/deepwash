@@ -196,5 +196,9 @@ pub fn write_down(buffer: &Buffer) -> String {
         text.push_str(line.trim_end());
         text.push('\n');
     }
-    text
+    if cfg!(windows) {
+        text.replace('\\', "/")
+    } else {
+        text
+    }
 }

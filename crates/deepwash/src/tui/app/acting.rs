@@ -8,13 +8,6 @@ use crate::tui::message::{Effect, Stage};
 use crate::tui::{text, view};
 
 impl App {
-    pub(super) fn is_typing(&self) -> bool {
-        let list = self.find_list();
-        self.stage == Stage::List
-            && self.overlay.is_none()
-            && list.is_some_and(|list| list.view.is_typing_filter)
-    }
-
     pub(super) fn react_to_key(&mut self, key: KeyEvent, read_at: Duration) -> Vec<Effect> {
         let Some(action) = read_key(key, self.is_typing()) else {
             return Vec::new();

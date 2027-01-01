@@ -3,11 +3,14 @@ use std::time::{Duration, Instant};
 
 use deepwash_core::journal::{History, Outcome};
 use deepwash_core::model::{ScanEvent, Size, Tool};
+use deepwash_core::scan::EntryKind;
 use ratatui::crossterm::event::KeyCode;
 
+use super::explorations::{ROOT, build_entry, build_listing, read_request, tell};
 use super::journals::{build_record, build_run};
 use super::person::Person;
 use super::plans::{build_folder, finish};
+use crate::tui::explorer::ExplorerNews;
 use crate::tui::history::ReadHistory;
 use crate::tui::message::{Message, Screen, Stage};
 
@@ -149,4 +152,59 @@ fn a_long_history_stays_quick() {
         time(name, ONE_FRAME, || drop(person.press_now(code)));
         time("  draw", ONE_FRAME, || drop(person.draw()));
     }
+}
+
+#[test]
+fn a_folder_of_a_hundred_thousand_entries_stays_quick() {
+    let count = if is_measured() { 100_000 } else { 2_000 };
+    let build = |grown: u64| {
+        let entries = (0..count).map(|index: u64| {
+            let bytes = index * 7_919 % 1_000_003 + index * grown;
+            let name = format!("Holiday picture number {index}.jpeg");
+            let days = u32::try_from(index % 900).unwrap();
+            build_entry(&name, EntryKind::File, Size::Exact(bytes), days)
+        });
+        entries.collect::<Vec<_>>()
+    };
+    let size = Size::Exact(1_000_000_000_000);
+    let mut person = Person::open(Screen::Analyze);
+    let effects = tell(&mut person, ExplorerNews::Started(ROOT.into()));
+    for (name, grown) in [("first listing", 0), ("grown listing", 1), ("once more", 2)] {
+        let (request, folder) = read_request(&effects);
+        let entries = build(grown);
+        let listing = time_to_sort(|| build_listing(&folder, size, entries));
+        time(name, ONE_FRAME, || {
+            tell(&mut person, ExplorerNews::Opened { request, listing });
+        });
+        time("  draw", ONE_FRAME, || drop(person.draw()));
+        person.press_now(KeyCode::Down);
+    }
+    for (name, code) in [
+        ("select", KeyCode::Char(' ')),
+        ("down", KeyCode::Down),
+        ("end", KeyCode::End),
+        ("page up", KeyCode::PageUp),
+        ("sort by name", KeyCode::Char('s')),
+        ("sort by age", KeyCode::Char('s')),
+        ("sort by size", KeyCode::Char('s')),
+        ("open the filter", KeyCode::Char('/')),
+        ("filter a letter", KeyCode::Char('P')),
+        ("filter two letters", KeyCode::Char('i')),
+        ("filter away", KeyCode::Char('x')),
+        ("erase", KeyCode::Backspace),
+        ("clear the filter", KeyCode::Esc),
+        ("copy", KeyCode::Char('c')),
+        ("unselect", KeyCode::Char('n')),
+    ] {
+        time(name, ONE_FRAME, || drop(person.press_now(code)));
+        time("  draw", ONE_FRAME, || drop(person.draw()));
+    }
+}
+
+fn time_to_sort<Answer>(work: impl FnOnce() -> Answer) -> Answer {
+    let mut answer = None;
+    time("made by the thread", ONE_FRAME * 40, || {
+        answer = Some(work())
+    });
+    answer.unwrap()
 }

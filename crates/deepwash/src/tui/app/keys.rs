@@ -25,6 +25,10 @@ pub enum Action {
     Keep,
     ScanAgain,
     Messages,
+    ShowLargest,
+    ShowOldest,
+    Reveal,
+    CopyPath,
     Help,
     Back,
     Quit,
@@ -112,10 +116,15 @@ fn read_letter(letter: char, modifiers: KeyModifiers, is_typing: bool) -> Option
         'm' => Action::Messages,
         '?' => Action::Help,
         'q' => Action::Quit,
-        '1' => Action::Open(Screen::Overview),
-        '2' => Action::Open(Screen::Docker),
-        '3' => Action::Open(Screen::Purge),
-        '4' => Action::Open(Screen::History),
-        _ => return None,
+        't' => Action::ShowLargest,
+        'o' => Action::ShowOldest,
+        'v' => Action::Reveal,
+        'c' => Action::CopyPath,
+        _ => return find_screen(letter).map(Action::Open),
     })
+}
+
+fn find_screen(letter: char) -> Option<Screen> {
+    let number = usize::try_from(letter.to_digit(10)?).ok()?;
+    Screen::ALL.get(number.checked_sub(1)?).copied()
 }

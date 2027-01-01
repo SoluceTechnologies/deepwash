@@ -52,7 +52,10 @@ impl SearchArguments {
                 let (session, search) = open_project_search(&self.purge, cancel)?;
                 Ok(act(&session, &search.describe_work()))
             }
-            Tool::Clean | Tool::Installer | Tool::Analyze => Err(Failure::refused(format!(
+            Tool::Analyze => Err(Failure::refused(
+                "'analyze' finds nothing to remove by itself. Run 'deepwash analyze' to see where the space of a folder goes",
+            )),
+            Tool::Clean | Tool::Installer => Err(Failure::refused(format!(
                 "this version of Deepwash has no '{}' yet. 'deepwash --help' lists what it can do",
                 tool.name()
             ))),

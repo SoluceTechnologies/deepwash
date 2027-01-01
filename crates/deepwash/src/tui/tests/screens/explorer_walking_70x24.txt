@@ -1,0 +1,24 @@
+ ≈  1 Overview   2 Docker   3 Purge  [4 Analyze]  5 History
+ Analyze › ~
+──────────────────────────────────────────────────────────────────────
+ ≥ 140 GB in 140,000 files   ⠋ still reading, the sizes grow
+›[ ] ████████  56 % ≥ 78.4 GB  Videos/
+ [ ] ████░░░░  25 % ≥ 35.5 GB  Projects/
+ [ ] ██░░░░░░  11 % ≥ 15.2 GB  Pictures/
+ [ ] █░░░░░░░   9 %     12 GB  old-laptop.img
+ [ ] █░░░░░░░   5 %  ≥ 6.7 GB  Music/
+ [ ] ░░░░░░░░  <1 %  ≥ 1.2 GB  Documents/
+ [ ] ░░░░░░░░  <1 %    4.1 KB  notes.txt
+
+
+
+
+
+
+─ Videos/ ────────────────────────────────────────────────────────────
+ It is still being read, so its size grows.
+ ≥ 78.4 GB; 78,440 files; Last change: 3 days ago
+ /home/zoe/Videos
+
+──────────────────────────────────────────────────────────────────────
+ Enter open  Space select  / filter  t largest  o old  ? help  q quit

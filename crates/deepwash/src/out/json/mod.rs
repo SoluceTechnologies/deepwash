@@ -1,3 +1,4 @@
+mod analyze;
 mod config;
 mod document;
 mod engine;
@@ -6,6 +7,7 @@ mod history;
 mod overview;
 mod run;
 
+pub use analyze::describe_analysis_as_document;
 pub use config::ConfigEntry;
 pub use document::Document;
 pub use history::list_runs;

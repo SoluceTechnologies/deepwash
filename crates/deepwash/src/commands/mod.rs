@@ -1,3 +1,4 @@
+mod analyze;
 mod completion;
 mod config;
 mod docker;
@@ -9,6 +10,7 @@ mod rights;
 mod search;
 mod start;
 
+pub use analyze::{AnalysedEntry, AnalysedFolder, Analysis, start_exploration};
 pub use config::ConfigReport;
 pub use overview::{OverviewReport, ToolReport};
 pub use search::SearchArguments;

@@ -15,13 +15,20 @@ impl App {
         match screen.find_tool() {
             Some(tool) if self.is_new(tool) => self.start_scan_of(tool),
             Some(_) => Vec::new(),
-            None if screen == Screen::History => self.read_history(),
-            None => self.look_at_every_tool(),
+            None => match screen {
+                Screen::History => self.read_history(),
+                Screen::Analyze => self.start_exploring(),
+                Screen::Overview | Screen::Docker | Screen::Purge => self.look_at_every_tool(),
+            },
         }
     }
 
+    pub fn can_go_home(&self) -> bool {
+        self.start == Screen::Overview
+    }
+
     pub(super) fn go_home(&mut self) -> Vec<Effect> {
-        if self.start == Screen::Overview {
+        if self.can_go_home() {
             return self.open_screen(Screen::Overview);
         }
         Vec::new()
@@ -57,6 +64,7 @@ impl App {
             _ if self.focus == Focus::Sidebar => return self.act_on_sidebar(action),
             _ if self.screen == Screen::Overview => return self.act_on_overview(action),
             _ if self.screen == Screen::History => return self.act_on_history(action),
+            _ if self.screen == Screen::Analyze => return self.act_on_explorer(action),
             Action::Left => self.switch_focus(),
             Action::ScanAgain => return self.start_scan(),
             Action::Back if !self.has_filter() => return self.go_home(),
@@ -71,11 +79,7 @@ impl App {
                     self.open_overlay(OverlayKind::Details);
                 }
             }
-            Action::Filter => {
-                if let Some(list) = self.find_list_mut() {
-                    list.view.is_typing_filter = true;
-                }
-            }
+            Action::Filter => self.type_filter(true),
             Action::Sort => self.sort(),
             Action::Tick | Action::TickAll | Action::TickNone | Action::Keep | Action::Enter => {
                 return self.act_on_ready_list(action);
@@ -173,54 +177,12 @@ impl App {
     }
 
     pub(super) fn move_cursor(&mut self, action: Action) {
+        if self.screen == Screen::Analyze {
+            return self.move_in_the_explorer(action);
+        }
         let page = view::count_lines_of_a_page(self);
         if let Some((distance, list)) = action.find_distance(page).zip(self.find_list_mut()) {
             list.view.move_by(distance);
-        }
-    }
-
-    fn has_filter(&self) -> bool {
-        self.find_list()
-            .is_some_and(|list| !list.view.filter.is_empty())
-    }
-
-    fn clear_filter(&mut self) {
-        if let Some(list) = self
-            .find_list_mut()
-            .filter(|list| !list.view.filter.is_empty())
-        {
-            list.view.filter.clear();
-            list.view.change_order(&list.findings.plan);
-        }
-    }
-
-    fn edit_filter(&mut self, action: Action) {
-        match action {
-            Action::Back => self.clear_filter(),
-            Action::Enter => {}
-            Action::Type(letter) => return self.paste(&letter.to_string()),
-            Action::Erase => {
-                if let Some(list) = self.find_list_mut() {
-                    list.view.filter.pop();
-                    list.view.change_order(&list.findings.plan);
-                }
-                return;
-            }
-            _ => return self.move_cursor(action),
-        }
-        if let Some(list) = self.find_list_mut() {
-            list.view.is_typing_filter = false;
-        }
-    }
-
-    pub(super) fn paste(&mut self, text: &str) {
-        if !self.is_typing() || self.is_too_small() {
-            return;
-        }
-        if let Some(list) = self.find_list_mut() {
-            let typed = text.chars().filter(|letter| !letter.is_control());
-            list.view.filter.extend(typed);
-            list.view.change_order(&list.findings.plan);
         }
     }
 }

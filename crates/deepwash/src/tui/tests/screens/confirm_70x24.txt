@@ -1,4 +1,4 @@
- ≈  1 Overview  [2 Docker]  3 Purge   4 History
+ ≈  1 Overview  [2 Docker]  3 Purge   4 Analyze   5 History
  Docker › confirm                           4 items selected, ~2.3 GB
 ──────────────────────────────────────────────────────────────────────
  Docker engine 'default' at unix:///var/run/made-up.sock

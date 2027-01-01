@@ -1,5 +1,7 @@
+mod explorer;
 mod help;
 
+pub use explorer::*;
 pub use help::list_help;
 
 use super::list::{ChangedTicks, Sort, TickedMany};

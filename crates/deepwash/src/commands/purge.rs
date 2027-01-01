@@ -118,7 +118,7 @@ fn choose_roots(arguments: &PurgeArgs, session: &mut Session) -> Result<Vec<Path
     Ok(roots)
 }
 
-fn start_walker(threads: Option<usize>) -> Result<Arc<Walker>, Failure> {
+pub fn start_walker(threads: Option<usize>) -> Result<Arc<Walker>, Failure> {
     let fail = |message: String| Failure::new(Exit::SomeFailed, message);
     let mounts = Mounts::load().map_err(|error| {
         fail(format!(

@@ -38,7 +38,8 @@ impl App {
             || Tool::OFFERED
                 .iter()
                 .any(|tool| self.list_of(*tool).is_scanning())
-            || self.history.is_reading;
+            || self.history.is_reading
+            || self.explorer.is_working();
         self.needs_drawing |= has_stood_still || (is_working && has_passed_a_step);
     }
 }

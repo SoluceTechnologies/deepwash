@@ -3,8 +3,8 @@
   1 Overview            │ REMOTE Docker engine 'production' at tcp://build.example.net:2376
 › 2 Docker      ~1.8 GB │ ! 1 message, m to read: one engine is left out: it does not answer
   3 Purge               │ Containers (default)
-  4 History             │›[-]     3 MB                 shop-api-1                          running                            not available
-                        │ [x]   2.1 MB                 shop-web-1                          stopped                          loses its files
+  4 Analyze             │›[-]     3 MB                 shop-api-1                          running                            not available
+  5 History             │ [x]   2.1 MB                 shop-web-1                          stopped                          loses its files
                         │ Images (default)
                         │ [x]  ~640 MB                 image without a name, 0ld0ld0ld0ld
                         │ [ ]   ~90 MB                 shop/web:1                                                             may be unique

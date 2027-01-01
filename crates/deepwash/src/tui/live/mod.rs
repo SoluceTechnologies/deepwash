@@ -1,4 +1,6 @@
+mod clipboard;
 mod debug_log;
+mod exploring;
 mod news;
 mod panics;
 mod reporter;
@@ -13,6 +15,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::mpsc;
 use std::time::{Instant, SystemTime};
 
+use deepwash_core::exec::can_reveal;
 use deepwash_core::platform::forget_typed_input;
 
 use debug_log::DebugLog;
@@ -36,6 +39,7 @@ pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
     let theme = theme.choose_theme(&session.loaded.config);
     let mut app = App::new(opening.start, theme, SystemTime::now());
     app.set_home(&session.dirs.home);
+    app.explorer.can_reveal = can_reveal();
     let (sender, news) = mpsc::channel();
     let signals = Signals::listen(&sender).map_err(explain)?;
     let panics = record_panics();

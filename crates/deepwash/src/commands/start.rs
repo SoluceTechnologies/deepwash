@@ -6,6 +6,7 @@ use std::time::Instant;
 use clap::ColorChoice;
 use deepwash_core::platform::forget_typed_input;
 
+use super::analyze::analyze;
 use super::completion::print_completion;
 use super::config::show_config;
 use super::docker::docker;
@@ -24,7 +25,8 @@ use crate::out::text::{ColourClues, Painter};
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const COMMANDS: [&str; 6] = [
+const COMMANDS: [&str; 7] = [
+    "analyze",
     "clean",
     "completion",
     "config",
@@ -107,6 +109,10 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
         Command::Docker(arguments) => {
             interrupt.listen();
             docker(arguments, global, &interrupt.cancel, console)
+        }
+        Command::Analyze(arguments) => {
+            interrupt.listen();
+            analyze(arguments, &interrupt.cancel, console)
         }
         Command::History => show_history(console),
         Command::Completion { shell } => Ok(print_completion(*shell, console)),

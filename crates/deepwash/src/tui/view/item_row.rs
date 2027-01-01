@@ -4,6 +4,7 @@ use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
 use super::fitting::{cut_end, cut_middle, measure};
+use super::line_writer::LineWriter;
 use crate::out::text::{Mark, find_short_fact, has_a_size, name_section};
 use crate::out::words::say_age;
 use crate::run::{Age, Findings, find_kind};
@@ -165,25 +166,6 @@ fn say_what_it_costs(item: &Item) -> &'static str {
         Some(DockerKind::Container) => text::LOSES_FILES,
         Some(DockerKind::Network) => text::LOSES_SETTINGS,
         _ => text::COSTLY,
-    }
-}
-
-struct LineWriter {
-    room: usize,
-    spans: Vec<Span<'static>>,
-}
-
-impl LineWriter {
-    fn new(room: usize) -> Self {
-        Self {
-            room,
-            spans: Vec::new(),
-        }
-    }
-
-    fn push(&mut self, span: Span<'static>) {
-        self.room = self.room.saturating_sub(span.width());
-        self.spans.push(span);
     }
 }
 

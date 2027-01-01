@@ -1,4 +1,5 @@
 mod active_projects;
+mod analyze;
 #[cfg(target_os = "linux")]
 mod answering;
 mod choices;

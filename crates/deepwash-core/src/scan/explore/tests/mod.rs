@@ -1,6 +1,12 @@
 mod fixtures;
 mod lists;
 mod live;
+#[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "tests move a folder inside their own temporary folder"
+)]
+mod opened;
 mod places;
 mod totals;
 mod tree;

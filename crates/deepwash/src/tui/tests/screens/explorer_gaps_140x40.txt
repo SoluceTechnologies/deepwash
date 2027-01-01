@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Analyze › ~
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ≥ 105 GB in 105,000 files   a part could not be read
+  2 Docker              │ [ ] ████████████████████  58 %   ≥ 61 GB  containers/                                                   1 day ago
+  3 Purge               │ [ ] ██████████████░░░░░░  42 %     44 GB  photos/                                                     90 days ago
+› 4 Analyze             │ [ ] ░░░░░░░░░░░░░░░░░░░░  <1 % ≥ 16.4 KB  lost+found/                                              cannot be read
+  5 History             │ [ ] ░░░░░░░░░░░░░░░░░░░░   0 %       0 B  agent.sock                                                 special file
+                        │ [ ] ░░░░░░░░░░░░░░░░░░░░   0 %       0 B  latest                                                             link
+                        │ [-]                                       backup/                                                    another disk
+                        │ [ ]                                       new folder/                                                not read yet
+                        │›[-]                                       office/                                                  network folder
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ office/ ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ A network folder is mounted here, so it is not part of this total. It was not asked for anything.
+                        │ /home/zoe/office
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter open  Space select  / filter  t largest  o old  s sort  c copy path  r read again  ? help  q quit

@@ -1,3 +1,4 @@
+mod analyses;
 mod changes;
 mod engine_journals;
 mod engines;

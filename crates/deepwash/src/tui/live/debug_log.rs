@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 use deepwash_core::model::Tool;
 use deepwash_core::sanitize::clean_text;
 
+use crate::tui::explorer::ExplorerNews;
 use crate::tui::message::Message;
 
 pub struct DebugLog {
@@ -44,6 +45,11 @@ impl DebugLog {
             }
             Message::DiskRead(news) if !news.last_totals.is_empty() => {
                 self.note("totals of the last time read");
+            }
+            Message::Explorer(ExplorerNews::Started(_)) => self.note("analyze: walk started"),
+            Message::Explorer(ExplorerNews::Ended(outcome)) => {
+                let how = if outcome.is_ok() { "ended" } else { "failed" };
+                self.note(&format!("analyze: walk {how}"));
             }
             Message::HistoryRead(_) => self.note("journal read"),
             _ => {}

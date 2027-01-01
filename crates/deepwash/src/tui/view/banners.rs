@@ -3,8 +3,8 @@ use deepwash_core::sanitize::clean_text;
 use ratatui::text::{Line, Span};
 
 use super::fitting::{cut_end, cut_middle, wrap};
-use super::history;
 use super::page::keep_first_lines;
+use super::{explorer, history};
 use crate::out::text::say_hidden;
 use crate::out::words::say_count;
 use crate::run::EngineSummary;
@@ -21,6 +21,10 @@ pub fn list_banners(app: &App, width: usize, most: usize) -> Vec<Line<'static>> 
     }
     if app.screen == Screen::Overview {
         return name_remote_engines(app, app.list_of(Tool::Docker), width, most);
+    }
+    if app.screen == Screen::Analyze && app.overlay.is_none() {
+        let end = Line::raw(format!(" {}", app.theme.symbols.ellipsis));
+        return keep_first_lines(explorer::list_banners(app, width), most, end);
     }
     let Some(list) = app.find_list() else {
         return Vec::new();
@@ -124,23 +128,42 @@ fn describe_filter(app: &App, list: &ToolList, width: usize) -> Option<Line<'sta
     if view.filter.is_empty() && !view.is_typing_filter {
         return None;
     }
-    let shown = view.iterate_positions().count();
-    let all = list.findings.plan.items.len();
-    let hidden = list.count_ticked_out_of_sight();
-    let hidden = if hidden > 0 {
-        format!(", {} hidden and still selected", say_count(hidden, "item"))
-    } else {
-        String::new()
+    let filter = Filter {
+        text: &view.filter,
+        is_typing: view.is_typing_filter,
+        shown: view.iterate_positions().count(),
+        all: list.findings.plan.items.len(),
+        ticked_and_hidden: list.count_ticked_out_of_sight(),
     };
-    let end = format!("   {shown} of {all} shown{hidden}");
-    let typed = if view.is_typing_filter { "_" } else { "" };
-    let room = width.saturating_sub(end.len() + 5);
-    let filter = cut_middle(&view.filter, room, &app.theme.symbols);
-    Some(Line::from(vec![
-        Span::styled(" / ", app.theme.palette.title),
-        Span::raw(format!("{filter}{typed}")),
-        Span::styled(end, app.theme.palette.accent),
-    ]))
+    Some(filter.write(app, width))
+}
+
+pub struct Filter<'page> {
+    pub text: &'page str,
+    pub is_typing: bool,
+    pub shown: usize,
+    pub all: usize,
+    pub ticked_and_hidden: usize,
+}
+
+impl Filter<'_> {
+    pub fn write(&self, app: &App, width: usize) -> Line<'static> {
+        let (shown, all, hidden) = (self.shown, self.all, self.ticked_and_hidden);
+        let hidden = if hidden > 0 {
+            format!(", {} hidden and still selected", say_count(hidden, "item"))
+        } else {
+            String::new()
+        };
+        let end = format!("   {shown} of {all} shown{hidden}");
+        let typed = if self.is_typing { "_" } else { "" };
+        let room = width.saturating_sub(end.len() + 5);
+        let filter = cut_middle(self.text, room, &app.theme.symbols);
+        Line::from(vec![
+            Span::styled(" / ", app.theme.palette.title),
+            Span::raw(format!("{filter}{typed}")),
+            Span::styled(end, app.theme.palette.accent),
+        ])
+    }
 }
 
 pub fn name_remote_engines(

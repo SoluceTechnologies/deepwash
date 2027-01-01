@@ -6,6 +6,7 @@ use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::model::{ScanEvent, Ticks, Tool};
 use ratatui::crossterm::event::{KeyEvent, MouseEvent};
 
+use super::explorer::{ExplorerNews, ExplorerTask};
 use super::history::ReadHistory;
 use super::overview::DiskNews;
 use crate::exit::Failure;
@@ -16,6 +17,7 @@ pub enum Screen {
     Overview,
     Docker,
     Purge,
+    Analyze,
     History,
 }
 
@@ -45,6 +47,7 @@ pub enum Message {
     DiskRead(DiskNews),
     HistoryRead(Result<ReadHistory, String>),
     Kept(PathBuf, Result<PathBuf, String>),
+    Explorer(ExplorerNews),
     Apply(ApplyEvent),
     Applied(Result<Report, NotStarted>),
     Tick(Duration),
@@ -57,6 +60,7 @@ pub enum Effect {
     ReadDisk,
     ReadHistory,
     Forget(ReadHistory),
+    Explore(ExplorerTask),
     Apply(Approved),
     CancelApply,
     LeaveAtOnce,
@@ -96,13 +100,20 @@ pub enum NotStarted {
 }
 
 impl Screen {
-    pub const ALL: [Self; 4] = [Self::Overview, Self::Docker, Self::Purge, Self::History];
+    pub const ALL: [Self; 5] = [
+        Self::Overview,
+        Self::Docker,
+        Self::Purge,
+        Self::Analyze,
+        Self::History,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Overview => "Overview",
             Self::Docker => "Docker",
             Self::Purge => "Purge",
+            Self::Analyze => "Analyze",
             Self::History => "History",
         }
     }
@@ -119,7 +130,7 @@ impl Screen {
         match self {
             Self::Docker => Some(Tool::Docker),
             Self::Purge => Some(Tool::Purge),
-            Self::Overview | Self::History => None,
+            Self::Overview | Self::Analyze | Self::History => None,
         }
     }
 }

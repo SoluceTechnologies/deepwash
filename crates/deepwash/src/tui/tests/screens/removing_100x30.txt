@@ -3,8 +3,8 @@
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
 › 2 Docker     removing │ ████████████████░░░░░░░░ 2 of 3 done, ~642 MB freed, 12 s
   3 Purge               │ ⠴ Removing records unused for 7 days or more
-  4 History             │ Waiting for the engine: still removing records unused for 7 days or
-                        │ more. An engine can take up to 5 minutes for one object, and up to 30
+  4 Analyze             │ Waiting for the engine: still removing records unused for 7 days or
+  5 History             │ more. An engine can take up to 5 minutes for one object, and up to 30
                         │ minutes for its build cache.
                         │
                         │ removed image without a name, 0ld0ld0ld0ld  ~640 MB  Images
