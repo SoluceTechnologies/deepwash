@@ -46,7 +46,7 @@ fn write_run(app: &App, run: &RunLine, is_at_cursor: bool, width: usize) -> Line
         cut_end(&run.tool, 6, symbols)
     );
     let room = width.saturating_sub(start.chars().count() + 1);
-    let results = cut_end(&run.results.replace('≥', symbols.at_least), room, symbols);
+    let results = cut_end(&symbols.replace_signs(&run.results), room, symbols);
     let line = Line::from(vec![
         Span::styled(start, palette.title),
         Span::raw(format!("{results:<room$} ")),
@@ -61,7 +61,7 @@ fn write_run(app: &App, run: &RunLine, is_at_cursor: bool, width: usize) -> Line
 pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
     let palette = &app.theme.palette;
     if let Some((run, _, _)) = app.history.find_opened() {
-        let title = run.title.replace('≥', app.theme.symbols.at_least);
+        let title = app.theme.symbols.replace_signs(&run.title);
         return wrap_styled(&title, width, palette.accent);
     }
     let history = app.history.find_history();

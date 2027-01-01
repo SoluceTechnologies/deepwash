@@ -5,7 +5,7 @@ use deepwash_core::model::CacheLimit;
 use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
-use crate::tui::message::{Approved, Effect, Msg, Stage};
+use crate::tui::message::{Approved, Effect, Message, Stage};
 
 pub fn confirm(person: &mut Person) -> Vec<Effect> {
     person.press(KeyCode::Enter);
@@ -184,7 +184,7 @@ fn the_total_of_a_tool_is_not_shown_beside_its_result() {
     confirm(&mut person);
     assert!(list_sidebar(&person).contains("removing"));
     assert!(!list_sidebar(&person).contains("2.2 GB"));
-    person.app.update(Msg::Applied(Ok(Report::default())));
+    person.app.update(Message::Applied(Ok(Report::default())));
     assert_eq!(person.app.stage, Stage::Result);
     assert!(
         !list_sidebar(&person).contains("2.2 GB"),

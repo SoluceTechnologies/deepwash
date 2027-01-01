@@ -1,6 +1,8 @@
 use deepwash_core::model::Size;
+use deepwash_core::units::format_size;
 
 use crate::out::text::Painter;
+use crate::out::words::{AT_LEAST, replace_signs};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Symbols {
@@ -30,6 +32,14 @@ impl Symbols {
         self.choose_painter().write_size(size)
     }
 
+    pub fn write_short_size(&self, size: Size) -> String {
+        self.replace_signs(&format_size(size))
+    }
+
+    pub fn replace_signs(&self, text: &str) -> String {
+        replace_signs(text, self.at_least)
+    }
+
     pub fn unicode() -> Self {
         Self {
             is_ascii: false,
@@ -43,7 +53,7 @@ impl Symbols {
             crumb: "›",
             full: "█",
             empty: "░",
-            at_least: "≥",
+            at_least: AT_LEAST,
             up_and_down: "↑↓",
             right: "→",
             spinner: &["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"],

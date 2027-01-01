@@ -52,7 +52,7 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
 
 fn explain_ticks(app: &App, width: usize, room: usize) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
-    for sentence in [text::WHAT_TICKED_MEANS, text::WHERE_TO_CHANGE_TICKS] {
+    for sentence in [text::NOTHING_GOES_UNCONFIRMED, text::WHERE_TO_CHANGE_TICKS] {
         let wrapped = wrap_styled(sentence, width, app.theme.palette.faint);
         if lines.len() + wrapped.len() <= room {
             lines.extend(wrapped);

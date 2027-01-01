@@ -10,7 +10,7 @@
                         │   n                unselect everything shown
                         │   →                all details of the item, also with l
                         │   /                show only the names that hold a text. Hidden items
-                        │                    stay selected
+                        │                    stay as they were, selected or not
                         │   s                sort by group, size, age or name
                         │   g                group containers by Compose project, or by kind again
                         │   K                keep: add the folder to the keep list, so that no run
@@ -47,12 +47,12 @@
                         │   slow to rebuild  can be made again, but with a large download or maybe
                         │                    not the same
                         │   loses its files  a container: what was written inside it is lost
-                        │   loses settings   a network: it can be made again, but not with the
-                        │                    same settings
+                        │   loses settings   a network: its settings may be saved nowhere else
                         │   may be unique    may exist nowhere else
                         │
                         │ Good to know
                         │   --no-tui         prints the same list as text
                         │   docker --all     To empty a whole engine, running containers included,
-                        ├──────────────────────────────────────────────────────────── 4 more below ─
+                        │                    quit and run 'deepwash docker --all'.
+                        ├──────────────────────────────────────────────────────────── 3 more below ─
                         │ Esc close  ↑↓ scroll  q quit

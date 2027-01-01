@@ -5,7 +5,7 @@ use ratatui::crossterm::event::{KeyCode, KeyModifiers, MouseEvent, MouseEventKin
 
 use super::person::Person;
 use super::plans::build_folder;
-use crate::tui::message::{Effect, Msg, Screen, Stage};
+use crate::tui::message::{Effect, Message, Screen, Stage};
 
 fn find_line(person: &Person, wanted: &str) -> u16 {
     let screen = person.look();
@@ -56,7 +56,7 @@ fn the_wheel_moves_through_the_list() {
     let mut person = Person::see_folders();
     let first = person.name_item_at_cursor().to_string();
     let mut turn = |kind| {
-        person.app.update(Msg::Mouse(MouseEvent {
+        person.app.update(Message::Mouse(MouseEvent {
             kind,
             column: 40,
             row: 5,
@@ -128,7 +128,7 @@ fn the_wheel_clears_a_message_like_a_key() {
     for kind in [MouseEventKind::ScrollDown, MouseEventKind::ScrollUp] {
         person.type_key('a');
         assert!(!person.read_notice().is_empty());
-        person.app.update(Msg::Mouse(MouseEvent {
+        person.app.update(Message::Mouse(MouseEvent {
             kind,
             column: 40,
             row: 5,

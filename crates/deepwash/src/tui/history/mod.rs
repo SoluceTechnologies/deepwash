@@ -8,6 +8,7 @@ pub use place::{Heights, Place};
 use crate::out::text::{
     Painter, list_results_of_run, name_run, name_tool_of_run, say_unreadable_lines,
 };
+use crate::out::words::AT_LEAST;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunLine {
@@ -19,7 +20,7 @@ pub struct RunLine {
 
 impl RunLine {
     fn describe(run: &RunRecord) -> Self {
-        let mut results = list_results_of_run(run, Painter::with_signs("≥"));
+        let mut results = list_results_of_run(run, Painter::with_signs(AT_LEAST));
         let title = format!("{}: {}", name_run(run), results.join(", "));
         let what_did_not_go = results.split_off(1);
         let results = what_did_not_go.into_iter().chain(results);

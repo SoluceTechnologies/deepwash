@@ -6,7 +6,7 @@ use super::person::Person;
 use super::plans::{finish, list_folders};
 use super::recorded::compare;
 use crate::run::EngineSummary;
-use crate::tui::message::{Msg, Scanned, Screen};
+use crate::tui::message::{Message, Scanned, Screen};
 
 const NARROW_SIZES: [(u16, u16); 5] = [(60, 16), (60, 18), (89, 16), (90, 16), (100, 20)];
 const LONG_PROBLEM: &str = "a problem that needs many words to be told, because it names a place, what stands there, who owns it, what was tried, why it did not work, what stays as it was and what a person can do about it before they try again, with a few more words so that it surely needs more than six lines on a narrow screen, whatever its width may be on this day";
@@ -40,7 +40,9 @@ fn see_everything_above_the_list(engine_count: usize) -> Person {
     }
     findings.plan.hidden = hidden;
     let mut person = Person::open(Screen::Docker);
-    person.app.update(Msg::ScanDone(Tool::Docker, Ok(scanned)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Docker, Ok(scanned)));
     person.type_key('/');
     person.type_key('e');
     person.press(KeyCode::Enter);
@@ -93,7 +95,7 @@ fn a_long_message_leaves_rows_of_the_list_in_sight() {
             person.press(KeyCode::Home);
             person
                 .app
-                .update(Msg::Kept("/x".into(), Err(LONG_PROBLEM.into())));
+                .update(Message::Kept("/x".into(), Err(LONG_PROBLEM.into())));
             let screen = person.look();
             assert!(!is_covered(&person), "{width}x{height}\n{screen}");
             assert!(screen.contains('…'), "{screen}");
@@ -114,7 +116,7 @@ fn space_never_ticks_a_row_that_a_message_covers() {
             }
             person
                 .app
-                .update(Msg::Kept("/x".into(), Err(LONG_PROBLEM.into())));
+                .update(Message::Kept("/x".into(), Err(LONG_PROBLEM.into())));
             let before = person.list().findings.selection.clone();
             let was_covered = is_covered(&person);
             person.type_key(key);
@@ -135,6 +137,6 @@ fn a_narrow_page_with_everything_above_the_list() {
     compare(&mut person, "crowded", (60, 16));
     person
         .app
-        .update(Msg::Kept("/x".into(), Err(LONG_PROBLEM.into())));
+        .update(Message::Kept("/x".into(), Err(LONG_PROBLEM.into())));
     compare(&mut person, "crowded_message", (60, 16));
 }

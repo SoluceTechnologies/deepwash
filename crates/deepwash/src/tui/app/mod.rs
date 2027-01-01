@@ -24,7 +24,7 @@ use pace::Pace;
 use super::history::HistoryPage;
 use super::home::Home;
 use super::list::ToolList;
-use super::message::{Effect, Msg, Screen, Stage};
+use super::message::{Effect, Message, Screen, Stage};
 use super::overview::Overview;
 use super::removal::Removal;
 use super::tally::Tally;
@@ -114,61 +114,61 @@ impl App {
         self.open_screen(self.start)
     }
 
-    pub fn update(&mut self, msg: Msg) -> Vec<Effect> {
-        if !matches!(msg, Msg::Tick(_) | Msg::Drawn(_)) {
+    pub fn update(&mut self, message: Message) -> Vec<Effect> {
+        if !matches!(message, Message::Tick(_) | Message::Drawn(_)) {
             self.needs_drawing = true;
         }
-        let effects = match msg {
-            Msg::Tick(now) => {
+        let effects = match message {
+            Message::Tick(now) => {
                 self.advance_time(now);
                 return Vec::new();
             }
-            Msg::Drawn(now) => {
+            Message::Drawn(now) => {
                 self.pace.note_drawing(now);
                 return Vec::new();
             }
-            Msg::Key(key, read_at) => self.react_to_key(key, read_at),
-            Msg::Interrupt => self.act(Action::Interrupt),
-            Msg::Mouse(_) | Msg::Paste(_) if self.pace.is_deaf(self.now) => Vec::new(),
-            Msg::Mouse(mouse) => self.react_to_mouse(mouse),
-            Msg::Paste(text) => {
+            Message::Key(key, read_at) => self.react_to_key(key, read_at),
+            Message::Interrupt => self.act(Action::Interrupt),
+            Message::Mouse(_) | Message::Paste(_) if self.pace.is_deaf(self.now) => Vec::new(),
+            Message::Mouse(mouse) => self.react_to_mouse(mouse),
+            Message::Paste(text) => {
                 self.paste(&text);
                 Vec::new()
             }
-            Msg::Resize(width, height) => {
+            Message::Resize(width, height) => {
                 self.size = (width, height);
                 self.pace.note_new_page();
                 Vec::new()
             }
-            Msg::Scan(tool, event) => {
+            Message::Scan(tool, event) => {
                 self.list_of_mut(tool).record(event);
                 Vec::new()
             }
-            Msg::ScanWaits(tool, awaited) => {
+            Message::ScanWaits(tool, awaited) => {
                 self.list_of_mut(tool).wait_for(awaited);
                 Vec::new()
             }
-            Msg::ScanDone(tool, result) => {
+            Message::ScanDone(tool, result) => {
                 self.finish_scan(tool, result);
                 Vec::new()
             }
-            Msg::DiskRead(news) => {
+            Message::DiskRead(news) => {
                 self.overview.take_news(news);
                 Vec::new()
             }
-            Msg::HistoryRead(outcome) => {
+            Message::HistoryRead(outcome) => {
                 let earlier = self.history.take_history(outcome);
                 earlier.map(Effect::Forget).into_iter().collect()
             }
-            Msg::Kept(path, result) => {
+            Message::Kept(path, result) => {
                 self.report_kept(&path, result);
                 Vec::new()
             }
-            Msg::Apply(event) => {
+            Message::Apply(event) => {
                 self.follow_removal(event);
                 Vec::new()
             }
-            Msg::Applied(result) => {
+            Message::Applied(result) => {
                 self.finish_removal(result);
                 Vec::new()
             }

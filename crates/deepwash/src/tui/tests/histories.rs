@@ -7,7 +7,7 @@ use ratatui::crossterm::event::KeyCode;
 use super::journals::{build_history, build_record, build_run, see_history};
 use super::person::Person;
 use crate::tui::history::ReadHistory;
-use crate::tui::message::{Effect, Msg, Screen};
+use crate::tui::message::{Effect, Message, Screen};
 
 #[test]
 fn the_history_is_read_when_its_page_opens_and_not_twice_at_once() {
@@ -16,7 +16,7 @@ fn the_history_is_read_when_its_page_opens_and_not_twice_at_once() {
     assert!(person.look().contains("Reading the journal"));
     assert!(person.type_key('r').is_empty());
     let read = ReadHistory::from(History::default());
-    person.app.update(Msg::HistoryRead(Ok(read)));
+    person.app.update(Message::HistoryRead(Ok(read)));
     assert!(person.look().contains("No removal was recorded yet."));
     assert!(matches!(person.type_key('r')[..], [Effect::ReadHistory]));
 }
@@ -55,7 +55,7 @@ fn a_run_tells_what_went_what_stayed_and_why() {
 fn a_journal_that_cannot_be_read_says_why() {
     let mut person = Person::open(Screen::History);
     let problem = Err("'journal.jsonl' cannot be read".into());
-    person.app.update(Msg::HistoryRead(problem));
+    person.app.update(Message::HistoryRead(problem));
     assert!(person.look().contains("'journal.jsonl' cannot be read"));
     person.press(KeyCode::Enter);
     person.press(KeyCode::End);
@@ -70,12 +70,12 @@ fn the_place_in_the_history_stays_when_it_is_read_again() {
     let mut newer = build_history();
     newer.runs.insert(0, build_run(1, Vec::new()));
     let read = ReadHistory::from(newer);
-    person.app.update(Msg::HistoryRead(Ok(read)));
+    person.app.update(Message::HistoryRead(Ok(read)));
     assert!(person.look().contains("shop-web-1"));
     person.press(KeyCode::Esc);
     assert_eq!(person.app.history.cursor, 2);
     let read = ReadHistory::from(History::default());
-    person.app.update(Msg::HistoryRead(Ok(read)));
+    person.app.update(Message::HistoryRead(Ok(read)));
     assert_eq!(person.app.history.cursor, 0);
 }
 

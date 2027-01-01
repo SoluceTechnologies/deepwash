@@ -13,7 +13,7 @@ use super::objects::{build_engine, list_objects};
 use super::plans::{finish, list_folders, tell_opening};
 use crate::tui::app::App;
 use crate::tui::list::ToolList;
-use crate::tui::message::{Effect, Msg, Screen};
+use crate::tui::message::{Effect, Message, Screen};
 use crate::tui::theme::{Theme, ThemeClues};
 
 pub const PATIENT: Duration = Duration::from_secs(3);
@@ -45,7 +45,7 @@ impl Person {
         let mut app = App::new(screen, theme, tell_opening());
         app.set_home(Path::new(HOME));
         app.open();
-        app.update(Msg::Resize(100, 30));
+        app.update(Message::Resize(100, 30));
         Self {
             app,
             now: Duration::ZERO,
@@ -78,11 +78,11 @@ impl Person {
             Vec::new()
         };
         self.app
-            .update(Msg::ScanDone(tool, Ok(finish(items, engines))));
+            .update(Message::ScanDone(tool, Ok(finish(items, engines))));
     }
 
     pub fn resize(&mut self, width: u16, height: u16) {
-        self.app.update(Msg::Resize(width, height));
+        self.app.update(Message::Resize(width, height));
     }
 
     pub fn wait(&mut self, time: Duration) {
@@ -90,7 +90,7 @@ impl Person {
         self.show();
         while self.now < end {
             self.now = end.min(self.now + USUAL_TICK);
-            self.app.update(Msg::Tick(self.now));
+            self.app.update(Message::Tick(self.now));
             self.show();
         }
     }
@@ -101,13 +101,13 @@ impl Person {
 
     pub fn show(&mut self) {
         if self.app.take_need_for_drawing() {
-            self.app.update(Msg::Drawn(self.now));
+            self.app.update(Message::Drawn(self.now));
         }
     }
 
     pub fn send_key(&mut self, key: KeyEvent) -> Vec<Effect> {
-        self.app.update(Msg::Tick(self.now));
-        self.app.update(Msg::Key(key, self.now))
+        self.app.update(Message::Tick(self.now));
+        self.app.update(Message::Key(key, self.now))
     }
 
     pub fn press_now(&mut self, code: KeyCode) -> Vec<Effect> {
@@ -134,7 +134,7 @@ impl Person {
     }
 
     pub fn click_now(&mut self, column: u16, row: u16) -> Vec<Effect> {
-        self.app.update(Msg::Mouse(MouseEvent {
+        self.app.update(Message::Mouse(MouseEvent {
             kind: MouseEventKind::Down(MouseButton::Left),
             column,
             row,

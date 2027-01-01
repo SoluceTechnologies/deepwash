@@ -11,8 +11,13 @@ pub struct Home {
 
 impl Home {
     pub fn new(folder: &Path) -> Self {
+        let is_root = folder.parent().is_none();
         Self {
-            folder: escape_text(folder.as_os_str()),
+            folder: if is_root {
+                String::new()
+            } else {
+                escape_text(folder.as_os_str())
+            },
         }
     }
 
@@ -37,3 +42,6 @@ fn replace_start(place: &str, start: &str, replacement: &str) -> String {
         _ => place.into(),
     }
 }
+
+#[cfg(test)]
+mod tests;

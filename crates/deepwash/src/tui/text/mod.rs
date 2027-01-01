@@ -22,7 +22,7 @@ pub const SCANNING: &str = "Looking for what can be removed";
 pub const ABOUT_THE_OVERVIEW: &str = "what each tool could free";
 pub const ABOUT_HISTORY: &str = "what the previous runs did, in UTC";
 pub const OPEN_A_TOOL_TO_TICK: &str = "Enter opens the tool. Its list is where items are selected.";
-pub const WHAT_TICKED_MEANS: &str = "Nothing is removed before you review and confirm it.";
+pub const NOTHING_GOES_UNCONFIRMED: &str = "Nothing is removed before you review and confirm it.";
 pub const WHERE_TO_CHANGE_TICKS: &str =
     "Enter opens the list of a tool, where you change what is selected.";
 pub const LAST_TIME: &str = "last time";
@@ -91,8 +91,9 @@ pub fn say_ticked_many(many: TickedMany) -> String {
     };
     if many.despite_a_reason > 0 {
         text.push_str(&format!(
-            " {} of them were not selected by default, and the review says why.",
-            many.despite_a_reason
+            " {} of them {} not selected by default, and the review says why.",
+            many.despite_a_reason,
+            say_was_or_were(many.despite_a_reason)
         ));
     }
     if many.left_as_data > 0 {
@@ -115,8 +116,12 @@ pub fn say_despite(reason: &str, left_out: usize) -> String {
 }
 
 pub fn say_left_by_the_scan(count: usize) -> String {
-    let were = if count == 1 { "was" } else { "were" };
-    format!("{count} of these items {were} not selected by default.")
+    let was_or_were = say_was_or_were(count);
+    format!("{count} of these items {was_or_were} not selected by default.")
+}
+
+fn say_was_or_were(count: usize) -> &'static str {
+    if count == 1 { "was" } else { "were" }
 }
 
 pub fn say_unticked_many(count: usize) -> String {

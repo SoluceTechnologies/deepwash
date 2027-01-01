@@ -4,7 +4,7 @@ use ratatui::crossterm::event::KeyCode;
 use super::objects::{build_engine, build_object, list_objects};
 use super::person::Person;
 use super::plans::finish;
-use crate::tui::message::{Msg, Screen};
+use crate::tui::message::{Message, Screen};
 
 fn build_container(name: &str, project: Option<&str>) -> Item {
     let mut item = build_object(DockerKind::Container, name, Size::Exact(5));
@@ -101,7 +101,9 @@ fn a_project_of_the_same_name_in_two_engines_makes_two_groups() {
     let items = vec![build_container("shop-web-1", Some("shop")), other];
     let mut person = Person::open(Screen::Docker);
     let scanned = finish(items, vec![build_engine(true), engine]);
-    person.app.update(Msg::ScanDone(Tool::Docker, Ok(scanned)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Docker, Ok(scanned)));
     person.type_key('g');
     let mut titles = list_titles(&person);
     titles.sort();

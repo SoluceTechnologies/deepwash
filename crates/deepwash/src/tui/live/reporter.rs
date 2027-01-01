@@ -5,7 +5,7 @@ use deepwash_core::model::{CancelToken, Plan, ScanEvent, Tool};
 
 use super::news::News;
 use crate::run::{ItemResult, Observer, Results};
-use crate::tui::message::Msg;
+use crate::tui::message::Message;
 use crate::tui::text;
 
 pub struct Reporter {
@@ -14,25 +14,25 @@ pub struct Reporter {
 }
 
 impl Reporter {
-    pub fn send(&self, msg: Msg) {
-        let _ = self.sender.send(News::Msg(msg));
+    pub fn send(&self, message: Message) {
+        let _ = self.sender.send(News::Message(message));
     }
 }
 
 impl Observer for Reporter {
     fn note_detail(&mut self, detail: &str) {
-        self.send(Msg::ScanWaits(
+        self.send(Message::ScanWaits(
             self.tool,
             text::say_what_the_scan_does(detail),
         ));
     }
 
     fn note_waiting(&mut self, awaited: &str) {
-        self.send(Msg::ScanWaits(self.tool, awaited.into()));
+        self.send(Message::ScanWaits(self.tool, awaited.into()));
     }
 
     fn note_found(&mut self, event: &ScanEvent) {
-        self.send(Msg::Scan(self.tool, event.clone()));
+        self.send(Message::Scan(self.tool, event.clone()));
     }
 
     fn follow_removal(
@@ -50,7 +50,7 @@ impl Observer for Reporter {
                 };
                 results.insert(id.clone(), result);
             }
-            self.send(Msg::Apply(event));
+            self.send(Message::Apply(event));
         }
         results
     }

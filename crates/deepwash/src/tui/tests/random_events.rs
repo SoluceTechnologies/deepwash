@@ -12,7 +12,7 @@ use super::person::Person;
 use super::plans::{finish, list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
 use crate::tui::history::ReadHistory;
-use crate::tui::message::{Msg, NotStarted};
+use crate::tui::message::{Message, NotStarted};
 use crate::tui::overview::DiskNews;
 
 pub struct RandomNumbers(pub u64);
@@ -98,10 +98,10 @@ fn choose_apply_event(random: &mut RandomNumbers, id: String) -> ApplyEvent {
     ApplyEvent::Finished { id, outcome, freed }
 }
 
-pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
+pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
     let tool = random.choose(&[Tool::Docker, Tool::Purge]);
     match random.draw_below(22) {
-        20 => Msg::DiskRead(DiskNews {
+        20 => Message::DiskRead(DiskNews {
             free_space: random.choose(&[None, Some(0), Some(118_000_000_000)]),
             last_totals: vec![LastTotals {
                 tool,
@@ -114,7 +114,7 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
             history.runs.truncate(random.draw_below(4));
             let read = Ok(ReadHistory::from(history));
             let problem = Err("the journal cannot be read".into());
-            Msg::HistoryRead(if random.draw_below(5) == 0 {
+            Message::HistoryRead(if random.draw_below(5) == 0 {
                 problem
             } else {
                 read
@@ -122,17 +122,17 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
         }
         0 => {
             let width = random.choose(&[1, 20, 59, 60, 75, 89, 90, 100, 200]);
-            Msg::Resize(width, random.choose(&[1, 5, 15, 16, 17, 24, 30, 60]))
+            Message::Resize(width, random.choose(&[1, 5, 15, 16, 17, 24, 30, 60]))
         }
         1 => {
             let items = choose_items(random, tool);
             let position = random.draw_below(items.len().max(1));
             let item = items.into_iter().nth(position);
-            item.map_or(Msg::Paste("x".into()), |item| {
-                Msg::Scan(tool, ScanEvent::Item(item))
+            item.map_or(Message::Paste("x".into()), |item| {
+                Message::Scan(tool, ScanEvent::Item(item))
             })
         }
-        2 => Msg::Scan(
+        2 => Message::Scan(
             tool,
             ScanEvent::Sized {
                 id: random
@@ -152,7 +152,7 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
             },
         ),
         3 if random.draw_below(4) == 0 => {
-            Msg::ScanDone(tool, Err(Failure::new(Exit::Unavailable, "stopped")))
+            Message::ScanDone(tool, Err(Failure::new(Exit::Unavailable, "stopped")))
         }
         3..=5 => {
             let engines = vec![build_engine(random.draw_below(2) == 0)];
@@ -162,7 +162,7 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
                 Vec::new()
             };
             let items = choose_items(random, tool);
-            Msg::ScanDone(tool, Ok(finish(items, engines)))
+            Message::ScanDone(tool, Ok(finish(items, engines)))
         }
         6 => {
             let ids = person.app.find_list().map_or(Vec::new(), |list| {
@@ -175,14 +175,14 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
             });
             let position = random.draw_below(ids.len().max(1));
             let id = ids.into_iter().nth(position).unwrap_or("unknown".into());
-            Msg::Apply(choose_apply_event(random, id))
+            Message::Apply(choose_apply_event(random, id))
         }
         7 => match random.draw_below(4) {
-            0 => Msg::Applied(Err(NotStarted::WouldNotBeWrittenDown("full".into()))),
-            1 => Msg::Applied(Err(NotStarted::Refused(Failure::refused("no")))),
-            _ => Msg::Applied(Ok(Report::default())),
+            0 => Message::Applied(Err(NotStarted::WouldNotBeWrittenDown("full".into()))),
+            1 => Message::Applied(Err(NotStarted::Refused(Failure::refused("no")))),
+            _ => Message::Applied(Ok(Report::default())),
         },
-        8 => Msg::Mouse(MouseEvent {
+        8 => Message::Mouse(MouseEvent {
             kind: random.choose(&[
                 MouseEventKind::Down(MouseButton::Left),
                 MouseEventKind::ScrollDown,
@@ -192,7 +192,7 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Msg {
             row: u16::try_from(random.draw_below(62)).unwrap(),
             modifiers: KeyModifiers::NONE,
         }),
-        9 => Msg::Paste("shop\ny".into()),
-        _ => Msg::Key(choose_key(random), person.now),
+        9 => Message::Paste("shop\ny".into()),
+        _ => Message::Key(choose_key(random), person.now),
     }
 }

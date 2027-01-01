@@ -4,7 +4,7 @@ use ratatui::crossterm::event::KeyCode;
 use super::person::Person;
 use super::plans::list_folders;
 use crate::run::Findings;
-use crate::tui::message::{Msg, Scanned, Screen};
+use crate::tui::message::{Message, Scanned, Screen};
 
 const UNREADABLE: &str = "2 folders could not be read completely";
 const LEFT_OUT: &str = "one engine is left out: Podman does not run";
@@ -15,7 +15,9 @@ fn see(change: impl FnOnce(&mut Findings)) -> Person {
     change(&mut findings);
     let mut person = Person::open(Screen::Overview);
     let scanned = Scanned::from(findings);
-    person.app.update(Msg::ScanDone(Tool::Purge, Ok(scanned)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Purge, Ok(scanned)));
     person.press(KeyCode::Down);
     person
 }

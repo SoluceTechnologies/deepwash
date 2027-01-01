@@ -115,12 +115,27 @@ fn filter_and_sort_are_in_the_footer_of_an_ordinary_terminal() {
 }
 
 #[test]
-fn a_narrow_footer_keeps_the_way_to_the_details() {
+fn the_footer_names_the_details_first_when_they_are_not_on_the_page() {
     let mut person = Person::see_folders();
-    for width in [60, 70] {
-        person.resize(width, 16);
+    for (width, height) in [(60, 16), (70, 16), (80, 19), (100, 18), (140, 18)] {
+        person.resize(width, height);
+        assert!(!person.look().contains("─ node_modules ─"), "{width}");
         assert!(read_last_line(&person).contains("→ details"), "{width}");
     }
+    person.resize(70, 24);
+    assert!(person.look().contains("─ node_modules ─"));
+    assert!(read_last_line(&person).contains("s sort"));
+}
+
+#[test]
+fn one_more_item_is_told_in_the_singular() {
+    let mut folder = build_folder("app", ".venv", "x", Size::Exact(9), 41);
+    folder = leave_unticked(folder, Risk::Costly, "a reason");
+    let mut person = Person::see(Tool::Purge, vec![folder]);
+    person.type_key('a');
+    let notice = person.read_notice();
+    assert!(notice.contains("Selected 1 more item."), "{notice}");
+    assert!(notice.contains("1 of them was not selected"), "{notice}");
 }
 
 #[test]

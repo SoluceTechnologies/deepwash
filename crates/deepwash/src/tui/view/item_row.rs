@@ -1,16 +1,14 @@
 use deepwash_core::model::{DockerKind, Item, Risk, Weight};
 use deepwash_core::sanitize::clean_text;
-use deepwash_core::units::format_size;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
 use super::fitting::{cut_end, cut_middle, measure};
-use crate::out::text::{Mark, find_short_fact, name_section, say_size_of};
+use crate::out::text::{Mark, find_short_fact, has_a_size, name_section};
 use crate::out::words::say_age;
 use crate::run::{Age, Findings, find_kind};
 use crate::tui::app::App;
 use crate::tui::text;
-use crate::tui::theme::Theme;
 
 const WIDTH_OF_A_SIZE: usize = 8;
 const WIDTH_OF_AN_AGE: usize = 13;
@@ -43,7 +41,11 @@ impl ItemRow<'_> {
         };
         line.push(Span::styled(pointer, palette.title));
         line.push(self.write_mark(app));
-        let size = write_short_size(self.item, &app.theme);
+        let size = if has_a_size(self.item) {
+            app.theme.symbols.write_short_size(self.item.size)
+        } else {
+            String::new()
+        };
         line.push(Span::styled(
             format!(" {size:>WIDTH_OF_A_SIZE$}  "),
             palette.size,
@@ -183,13 +185,6 @@ impl LineWriter {
         self.room = self.room.saturating_sub(span.width());
         self.spans.push(span);
     }
-}
-
-pub fn write_short_size(item: &Item, theme: &Theme) -> String {
-    if say_size_of(item).is_empty() {
-        return String::new();
-    }
-    format_size(item.size).replace('≥', theme.symbols.at_least)
 }
 
 pub fn say_item_age(app: &App, item: &Item, findings: &Findings) -> String {

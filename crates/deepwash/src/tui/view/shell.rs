@@ -1,5 +1,4 @@
 use deepwash_core::model::Tool;
-use deepwash_core::units::format_size;
 use ratatui::layout::{Position, Rect};
 use ratatui::text::{Line, Span};
 
@@ -31,7 +30,11 @@ pub fn draw_around(app: &App, page: &mut Page, areas: &Areas) {
         list_banners(app, width, areas.banners.height.into()),
     );
     page.put_rule(areas.footer, 0);
-    page.put(areas.footer, 1, &write_footer(app, width));
+    page.put(
+        areas.footer,
+        1,
+        &write_footer(app, width, areas.details.is_some()),
+    );
     if let Some(area) = areas.sidebar {
         join_rules(page, area, areas);
     }
@@ -103,10 +106,10 @@ fn join_rules(page: &mut Page, sidebar: Rect, areas: &Areas) {
 }
 
 fn fit_status(status: String, room: usize) -> String {
-    match measure(&status) {
-        width if width < room => format!("{status} "),
-        width if width > room => status.replacen("= ", "=", 1),
-        _ => status,
+    if measure(&status) < room {
+        format!("{status} ")
+    } else {
+        status
     }
 }
 
@@ -121,7 +124,7 @@ fn say_status(app: &App, screen: Screen) -> String {
         Phase::NotStarted => String::new(),
         Phase::Scanning { .. } => "scanning".into(),
         Phase::Failed(_) => "problem".into(),
-        Phase::Ready => format_size(list.total).replace('≥', app.theme.symbols.at_least),
+        Phase::Ready => app.theme.symbols.write_short_size(list.total),
     }
 }
 

@@ -8,14 +8,14 @@ use ratatui::crossterm::event::KeyCode;
 use super::person::Person;
 use super::removing::{confirm, read_approved};
 use crate::exit::{Exit, Failure};
-use crate::tui::message::{Effect, Msg, NotStarted, Stage};
+use crate::tui::message::{Effect, Message, NotStarted, Stage};
 
 fn end(person: &mut Person, id: &str, outcome: Outcome) {
     let id = id.to_string();
     person
         .app
-        .update(Msg::Apply(ApplyEvent::Started(id.clone())));
-    person.app.update(Msg::Apply(ApplyEvent::Finished {
+        .update(Message::Apply(ApplyEvent::Started(id.clone())));
+    person.app.update(Message::Apply(ApplyEvent::Finished {
         id,
         outcome,
         freed: Size::Exact(7),
@@ -72,7 +72,7 @@ fn the_result_says_what_went_what_stayed_and_why() {
         freed: Size::Exact(7),
         ..Report::default()
     };
-    person.app.update(Msg::Applied(Ok(report)));
+    person.app.update(Message::Applied(Ok(report)));
     assert_eq!(person.app.stage, Stage::Result);
     let screen = person.look();
     for expected in [
@@ -94,7 +94,7 @@ fn a_journal_that_cannot_be_written_asks_again() {
     let mut person = Person::see_folders();
     confirm(&mut person);
     let problem = NotStarted::WouldNotBeWrittenDown("the disk is full".into());
-    assert!(person.app.update(Msg::Applied(Err(problem))).is_empty());
+    assert!(person.app.update(Message::Applied(Err(problem))).is_empty());
     assert_eq!(person.app.stage, Stage::Confirm);
     let screen = person.look();
     assert!(screen.contains("will not be written down"), "{screen}");
@@ -108,7 +108,7 @@ fn going_back_from_the_question_about_the_journal_takes_its_answer_back() {
     let mut person = Person::see_folders();
     confirm(&mut person);
     let problem = NotStarted::WouldNotBeWrittenDown("the disk is full".into());
-    person.app.update(Msg::Applied(Err(problem)));
+    person.app.update(Message::Applied(Err(problem)));
     person.press(KeyCode::Esc);
     person.press(KeyCode::Enter);
     assert!(!person.look().contains("will not be written down"));
@@ -123,7 +123,7 @@ fn a_refused_removal_says_that_nothing_went() {
     let failure = Failure::refused("another run is at work");
     person
         .app
-        .update(Msg::Applied(Err(NotStarted::Refused(failure))));
+        .update(Message::Applied(Err(NotStarted::Refused(failure))));
     let screen = person.look();
     assert!(screen.contains("another run is at work"), "{screen}");
     assert!(screen.contains("Nothing was removed."), "{screen}");
@@ -141,7 +141,7 @@ fn a_slow_engine_is_named_as_what_is_awaited() {
         "{screen}"
     );
     let id = person.list_ticked()[0].to_string();
-    person.app.update(Msg::Apply(ApplyEvent::Started(id)));
+    person.app.update(Message::Apply(ApplyEvent::Started(id)));
     assert!(!person.look().contains("Waiting for the engine"));
     person.wait(Duration::from_secs(5));
     let screen = person.look();

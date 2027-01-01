@@ -4,7 +4,7 @@ use ratatui::crossterm::event::KeyCode;
 use super::objects::{build_engine, list_objects};
 use super::person::Person;
 use super::plans::{finish, list_folders};
-use crate::tui::message::{Msg, Scanned, Screen};
+use crate::tui::message::{Message, Scanned, Screen};
 
 fn filter(person: &mut Person, text: &str) {
     person.type_key('/');
@@ -64,10 +64,15 @@ fn letters_typed_in_the_filter_are_not_commands() {
 #[test]
 fn pasted_text_only_goes_into_the_filter() {
     let mut person = Person::see_folders();
-    assert!(person.app.update(Msg::Paste("n\ny\n".into())).is_empty());
+    assert!(
+        person
+            .app
+            .update(Message::Paste("n\ny\n".into()))
+            .is_empty()
+    );
     assert_eq!(person.list_ticked().len(), 3);
     person.type_key('/');
-    person.app.update(Msg::Paste("shop\n".into()));
+    person.app.update(Message::Paste("shop\n".into()));
     assert_eq!(person.list().view.filter, "shop");
 }
 
@@ -89,7 +94,9 @@ fn items_left_out_by_the_filters_of_the_command_are_counted_on_the_page() {
         } = &mut scanned;
         findings.selection = Selection::preselected(&findings.plan);
         *ticks = Ticks::read(&findings.plan, &findings.selection);
-        person.app.update(Msg::ScanDone(Tool::Purge, Ok(scanned)));
+        person
+            .app
+            .update(Message::ScanDone(Tool::Purge, Ok(scanned)));
         assert!(person.look().contains(expected), "{}", person.look());
         person.type_key('r');
     }
@@ -103,7 +110,9 @@ fn what_the_filters_hide_is_said_once_and_in_full() {
     scanned.findings.plan.hide_items(|_| true);
     scanned.findings.selection = Selection::default();
     scanned.ticks = Ticks::read(&scanned.findings.plan, &scanned.findings.selection);
-    person.app.update(Msg::ScanDone(Tool::Docker, Ok(scanned)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Docker, Ok(scanned)));
     for width in [60, 70, 100, 140] {
         person.resize(width, 24);
         let screen = person.look();

@@ -9,10 +9,9 @@ type Hint = (&'static str, &'static str);
 const HELP: Hint = ("?", "help");
 const QUIT: Hint = ("q", "quit");
 const SPACE_BETWEEN_HINTS: usize = 2;
-const LEAST_WIDTH_WITH_EVERY_MAIN_HINT: usize = 75;
 
-pub fn write_footer(app: &App, width: usize) -> Line<'static> {
-    let (first, always) = list_hints(app, width);
+pub fn write_footer(app: &App, width: usize, shows_details: bool) -> Line<'static> {
+    let (first, always) = list_hints(app, shows_details);
     let measure = |(key, label): &Hint| key.chars().count() + label.len() + 1 + SPACE_BETWEEN_HINTS;
     let mut room =
         (width + SPACE_BETWEEN_HINTS).saturating_sub(1 + always.iter().map(measure).sum::<usize>());
@@ -36,7 +35,7 @@ pub fn write_footer(app: &App, width: usize) -> Line<'static> {
     Line::from(spans)
 }
 
-fn list_hints(app: &App, width: usize) -> (Vec<Hint>, Vec<Hint>) {
+fn list_hints(app: &App, shows_details: bool) -> (Vec<Hint>, Vec<Hint>) {
     let symbols = &app.theme.symbols;
     let scroll = (symbols.up_and_down, "scroll");
     let shows_help = app
@@ -51,7 +50,7 @@ fn list_hints(app: &App, width: usize) -> (Vec<Hint>, Vec<Hint>) {
         return (vec![("Esc", "close"), scroll], always);
     }
     match app.stage {
-        Stage::List => (list_hints_of_the_list(app, width), vec![HELP, QUIT]),
+        Stage::List => (list_hints_of_the_list(app, shows_details), vec![HELP, QUIT]),
         Stage::Review => (
             vec![("Enter", "go on"), ("Esc", "back"), scroll],
             vec![HELP, QUIT],
@@ -80,7 +79,7 @@ fn list_hints(app: &App, width: usize) -> (Vec<Hint>, Vec<Hint>) {
     }
 }
 
-fn list_hints_of_the_list(app: &App, width: usize) -> Vec<Hint> {
+fn list_hints_of_the_list(app: &App, shows_details: bool) -> Vec<Hint> {
     if app.focus == Focus::Sidebar {
         return vec![
             ("Enter", "open"),
@@ -118,12 +117,12 @@ fn list_hints_of_the_list(app: &App, width: usize) -> Vec<Hint> {
     let details = (app.theme.symbols.right, "details");
     let find_and_sort = [("/", "filter"), ("s", "sort"), ("a/n", "all/none")];
     let mut hints = vec![("Space", "select"), ("Enter", "review")];
-    if width < LEAST_WIDTH_WITH_EVERY_MAIN_HINT {
-        hints.push(details);
+    if shows_details {
         hints.extend(find_and_sort);
+        hints.push(details);
     } else {
-        hints.extend(find_and_sort);
         hints.push(details);
+        hints.extend(find_and_sort);
     }
     hints.extend([("K", "keep"), ("r", "scan again")]);
     hints

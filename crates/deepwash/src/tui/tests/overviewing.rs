@@ -9,7 +9,7 @@ use super::objects::{build_engine, list_objects};
 use super::person::{Person, choose_theme};
 use super::plans::{ONE_DAY, finish, list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
-use crate::tui::message::{Effect, Msg, Screen, Stage};
+use crate::tui::message::{Effect, Message, Screen, Stage};
 use crate::tui::overview::DiskNews;
 
 pub fn tell_last_time(person: &mut Person) {
@@ -18,7 +18,7 @@ pub fn tell_last_time(person: &mut Person) {
         size,
         at: tell_opening() - ONE_DAY * days,
     };
-    person.app.update(Msg::DiskRead(DiskNews {
+    person.app.update(Message::DiskRead(DiskNews {
         free_space: Some(118_000_000_000),
         last_totals: vec![
             total(Tool::Docker, Size::Estimated(7_100_000_000), 3),
@@ -33,7 +33,9 @@ pub fn stop_docker(person: &mut Person) {
         "no container engine was found. Start Docker or Podman, or give its address with 'deepwash docker --host ADDRESS'. Deepwash never starts an engine: start Docker with 'sudo systemctl start docker', or Podman with 'systemctl --user start podman.socket'",
     );
     let failure = failure.say_in_short("not running");
-    person.app.update(Msg::ScanDone(Tool::Docker, Err(failure)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Docker, Err(failure)));
 }
 
 fn find_line(person: &Person, wanted: &str) -> String {
@@ -89,7 +91,7 @@ fn overview_shows_last_known_then_replaces_it() {
             at: tell_opening(),
         }],
     };
-    person.app.update(Msg::DiskRead(old_news));
+    person.app.update(Message::DiskRead(old_news));
     person.type_key('r');
     let last = find_line(&person, "last time");
     assert!(last.contains("today") && !last.contains(" 1 B"), "{last}");
@@ -180,7 +182,9 @@ fn a_click_opens_the_tool_that_was_drawn_there() {
 fn a_remote_engine_is_red_on_the_overview() {
     let mut person = Person::open(Screen::Docker);
     let scanned = finish(list_objects(), vec![build_engine(false)]);
-    person.app.update(Msg::ScanDone(Tool::Docker, Ok(scanned)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Docker, Ok(scanned)));
     person.type_key('1');
     let screen = person.look();
     assert!(
@@ -200,7 +204,7 @@ fn what_a_scan_has_found_so_far_is_counted_while_it_runs() {
     for item in list_folders() {
         person
             .app
-            .update(Msg::Scan(Tool::Purge, ScanEvent::Item(item)));
+            .update(Message::Scan(Tool::Purge, ScanEvent::Item(item)));
     }
     person.wait(Duration::from_millis(200));
     assert!(find_line(&person, "7 items").contains("looking"));
@@ -212,7 +216,9 @@ fn a_warning_of_a_tool_is_not_lost_on_the_overview() {
     let mut person = Person::open(Screen::Overview);
     let mut scanned = finish(list_folders(), Vec::new());
     scanned.findings.warnings = vec!["nothing can be removed for now: the config is broken".into()];
-    person.app.update(Msg::ScanDone(Tool::Purge, Ok(scanned)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Purge, Ok(scanned)));
     find_line(&person, "! 1 message, m to read: nothing can be removed");
 }
 
@@ -263,7 +269,9 @@ fn a_total_that_is_not_known_is_never_shown_as_last_time() {
     let mut person = Person::open(Screen::Overview);
     let mut scanned = finish(Vec::new(), Vec::new());
     scanned.could_be_freed.size = Size::AtLeast(0);
-    person.app.update(Msg::ScanDone(Tool::Purge, Ok(scanned)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Purge, Ok(scanned)));
     assert!(find_line(&person, "could be freed  ").contains("unknown size"));
     person.type_key('r');
     assert!(!person.look().contains("last time"), "{}", person.look());

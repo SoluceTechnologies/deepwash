@@ -8,7 +8,7 @@ use super::objects::{build_engine, list_objects};
 use super::person::{Person, choose_theme};
 use super::plans::{finish, list_folders};
 use super::recorded::compare;
-use crate::tui::message::{Msg, Screen};
+use crate::tui::message::{Message, Screen};
 
 const SIZES: [(u16, u16); 4] = [(140, 40), (100, 30), (70, 24), (50, 14)];
 fn compare_every_size(mut person: Person, name: &str) {
@@ -25,9 +25,9 @@ fn a_list_while_scanning() {
         unsized_item.size = Size::Unknown;
         unsized_item.last_used = None;
         let event = ScanEvent::Item(unsized_item);
-        person.app.update(Msg::Scan(Tool::Purge, event));
+        person.app.update(Message::Scan(Tool::Purge, event));
         if item.label == "node_modules" {
-            person.app.update(Msg::Scan(
+            person.app.update(Message::Scan(
                 Tool::Purge,
                 ScanEvent::Sized {
                     id: item.id,
@@ -87,16 +87,16 @@ fn start_removal() -> Person {
     for (id, freed) in ids.into_iter().zip(sizes) {
         person
             .app
-            .update(Msg::Apply(ApplyEvent::Started(id.into())));
+            .update(Message::Apply(ApplyEvent::Started(id.into())));
         let outcome = Outcome::Removed;
         let id = id.into();
         let event = ApplyEvent::Finished { id, outcome, freed };
-        person.app.update(Msg::Apply(event));
+        person.app.update(Message::Apply(event));
     }
     let cache = "build_cache:records unused for 7 days or more@default";
     person
         .app
-        .update(Msg::Apply(ApplyEvent::Started(cache.into())));
+        .update(Message::Apply(ApplyEvent::Started(cache.into())));
     person
 }
 
@@ -117,7 +117,7 @@ fn a_removal_being_stopped() {
 #[test]
 fn a_result_with_skipped_items() {
     let mut person = start_removal();
-    person.app.update(Msg::Apply(ApplyEvent::Finished {
+    person.app.update(Message::Apply(ApplyEvent::Finished {
         id: "build_cache:records unused for 7 days or more@default".into(),
         outcome: Outcome::Skipped(
             "another engine answers at this address now, so nothing is removed from it. Scan again to see what it holds".into(),
@@ -131,7 +131,7 @@ fn a_result_with_skipped_items() {
         free_space_gain: Some(638_000_000),
         ..Report::default()
     };
-    person.app.update(Msg::Applied(Ok(report)));
+    person.app.update(Message::Applied(Ok(report)));
     compare_every_size(person, "result");
 }
 
@@ -139,7 +139,9 @@ fn see_remote_engine() -> Person {
     let mut person = Person::open(Screen::Docker);
     let mut scanned = finish(list_objects(), vec![build_engine(false)]);
     scanned.findings.warnings = vec!["one engine is left out: it does not answer".into()];
-    person.app.update(Msg::ScanDone(Tool::Docker, Ok(scanned)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Docker, Ok(scanned)));
     person
 }
 

@@ -8,7 +8,7 @@ use std::time::Instant;
 use ratatui::crossterm::event::{Event, KeyEvent, read};
 
 use super::panics::panic_when_a_test_asks;
-use crate::tui::message::Msg;
+use crate::tui::message::Message;
 
 const INPUT_THREAD: &str = "deepwash-input";
 
@@ -17,7 +17,7 @@ const INPUT_THREAD: &str = "deepwash-input";
     reason = "news are moved once through a channel, boxing them would buy nothing"
 )]
 pub enum News {
-    Msg(Msg),
+    Message(Message),
     Key(KeyEvent, Instant),
     InputLost(io::Error),
     Panicked(Box<dyn Any + Send>),
@@ -30,9 +30,9 @@ pub fn read_input(sender: Sender<News>) -> io::Result<()> {
         loop {
             let news = match read() {
                 Ok(Event::Key(key)) => News::Key(key, Instant::now()),
-                Ok(Event::Mouse(mouse)) => News::Msg(Msg::Mouse(mouse)),
-                Ok(Event::Paste(text)) => News::Msg(Msg::Paste(text)),
-                Ok(Event::Resize(width, height)) => News::Msg(Msg::Resize(width, height)),
+                Ok(Event::Mouse(mouse)) => News::Message(Message::Mouse(mouse)),
+                Ok(Event::Paste(text)) => News::Message(Message::Paste(text)),
+                Ok(Event::Resize(width, height)) => News::Message(Message::Resize(width, height)),
                 Ok(Event::FocusGained | Event::FocusLost) => continue,
                 Err(error) => News::InputLost(error),
             };

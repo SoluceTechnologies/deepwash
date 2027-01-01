@@ -99,11 +99,15 @@ impl Table<'_> {
     }
 }
 
-pub fn say_size_of(item: &Item) -> String {
+pub fn has_a_size(item: &Item) -> bool {
     let is_network = find_kind(item) == Some(DockerKind::Network);
-    if is_network && item.size == Size::Exact(0) {
-        String::new()
-    } else {
+    !is_network || item.size != Size::Exact(0)
+}
+
+fn say_size_of(item: &Item) -> String {
+    if has_a_size(item) {
         say_size(item.size)
+    } else {
+        String::new()
     }
 }

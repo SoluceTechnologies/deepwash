@@ -9,7 +9,7 @@ use super::journals::{build_record, build_run};
 use super::person::Person;
 use super::plans::{build_folder, finish};
 use crate::tui::history::ReadHistory;
-use crate::tui::message::{Msg, Screen, Stage};
+use crate::tui::message::{Message, Screen, Stage};
 
 const MEASURE: &str = "DEEPWASH_TEST_SPEED";
 const ONE_FRAME: Duration = Duration::from_millis(16);
@@ -50,7 +50,7 @@ fn a_hundred_thousand_items_stay_quick() {
         let started = Instant::now();
         person
             .app
-            .update(Msg::Scan(Tool::Purge, ScanEvent::Item(item)));
+            .update(Message::Scan(Tool::Purge, ScanEvent::Item(item)));
         slowest = slowest.max(started.elapsed());
     }
     eprintln!("slowest item: {:.2} ms", slowest.as_secs_f64() * 1_000.0);
@@ -64,13 +64,15 @@ fn a_hundred_thousand_items_stay_quick() {
     let sizes: Vec<ScanEvent> = sizes.collect();
     time("every size", ONE_FRAME * 20, || {
         for size in sizes {
-            person.app.update(Msg::Scan(Tool::Purge, size));
+            person.app.update(Message::Scan(Tool::Purge, size));
         }
     });
     let scanned = finish(items, Vec::new());
     let generous = ONE_FRAME * 40;
     time("end of the scan", generous, || {
-        person.app.update(Msg::ScanDone(Tool::Purge, Ok(scanned)));
+        person
+            .app
+            .update(Message::ScanDone(Tool::Purge, Ok(scanned)));
     });
     time("draw the list", ONE_FRAME, || drop(person.draw()));
     let steps = [
@@ -131,7 +133,7 @@ fn a_long_history_stays_quick() {
         let read = Ok(build());
         let mut effects = Vec::new();
         time(name, ONE_FRAME, || {
-            effects = person.app.update(Msg::HistoryRead(read));
+            effects = person.app.update(Message::HistoryRead(read));
         });
         assert_eq!(effects.len(), usize::from(name != "first journal"));
     }

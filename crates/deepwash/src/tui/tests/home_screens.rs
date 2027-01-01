@@ -8,7 +8,7 @@ use super::overviewing::{stop_docker, tell_last_time};
 use super::person::{Person, choose_theme};
 use super::plans::list_folders;
 use super::recorded::compare;
-use crate::tui::message::{Msg, Screen};
+use crate::tui::message::{Message, Screen};
 
 const SIZES: [(u16, u16); 4] = [(140, 40), (100, 30), (70, 24), (60, 16)];
 
@@ -33,11 +33,11 @@ fn the_overview_while_scanning() {
     let awaited = "Waiting for the Docker engine 'default' at unix:///var/run/made-up.sock to list what it holds. Measuring its volumes can take minutes.";
     person
         .app
-        .update(Msg::ScanWaits(Tool::Docker, awaited.into()));
+        .update(Message::ScanWaits(Tool::Docker, awaited.into()));
     for item in list_folders() {
         person
             .app
-            .update(Msg::Scan(Tool::Purge, ScanEvent::Item(item)));
+            .update(Message::Scan(Tool::Purge, ScanEvent::Item(item)));
     }
     compare_every_size(person, "overview_scanning");
 }

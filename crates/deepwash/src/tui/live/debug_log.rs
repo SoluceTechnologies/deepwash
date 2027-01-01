@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use deepwash_core::model::Tool;
 use deepwash_core::sanitize::clean_text;
 
-use crate::tui::message::Msg;
+use crate::tui::message::Message;
 
 pub struct DebugLog {
     is_wanted: bool,
@@ -32,20 +32,20 @@ impl DebugLog {
         }
     }
 
-    pub fn note_msg(&mut self, msg: &Msg) {
-        match msg {
-            Msg::ScanWaits(tool, awaited) => {
+    pub fn note_msg(&mut self, message: &Message) {
+        match message {
+            Message::ScanWaits(tool, awaited) => {
                 self.note(&format!("{}: '{awaited}'", tool.name()));
             }
-            Msg::Scan(tool, _) => self.note_first_news(*tool),
-            Msg::ScanDone(tool, result) => {
+            Message::Scan(tool, _) => self.note_first_news(*tool),
+            Message::ScanDone(tool, result) => {
                 let how = if result.is_ok() { "ended" } else { "failed" };
                 self.note(&format!("{}: scan {how}", tool.name()));
             }
-            Msg::DiskRead(news) if !news.last_totals.is_empty() => {
+            Message::DiskRead(news) if !news.last_totals.is_empty() => {
                 self.note("totals of the last time read");
             }
-            Msg::HistoryRead(_) => self.note("journal read"),
+            Message::HistoryRead(_) => self.note("journal read"),
             _ => {}
         }
     }

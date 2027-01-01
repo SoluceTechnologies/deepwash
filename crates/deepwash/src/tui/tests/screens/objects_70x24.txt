@@ -21,4 +21,4 @@
 
 
 ──────────────────────────────────────────────────────────────────────
- Space select  Enter review  → details  / filter  ? help  q quit
+ Space select  Enter review  / filter  s sort  ? help  q quit

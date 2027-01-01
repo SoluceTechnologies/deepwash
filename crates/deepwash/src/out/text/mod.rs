@@ -10,7 +10,7 @@ mod removal;
 mod stakes;
 
 pub use config::describe_config;
-pub use engines::{NOTHING_PASSES, name_engine, name_section, say_size_of};
+pub use engines::{NOTHING_PASSES, has_a_size, name_engine, name_section};
 pub use facts::{COMPOSE_PROJECT, find_compose_project, find_short_fact, list_facts};
 pub use history::{
     NO_REMOVAL_YET, describe_history, describe_record, list_results_of_run, name_run,

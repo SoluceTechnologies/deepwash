@@ -5,7 +5,7 @@ use super::person::Person;
 use super::plans::list_folders;
 use crate::exit::{Exit, Failure};
 use crate::tui::list::ChangedTicks;
-use crate::tui::message::Msg;
+use crate::tui::message::Message;
 use crate::tui::text::say_changed_ticks;
 
 fn list_folders_without(name: &str) -> Vec<Item> {
@@ -52,7 +52,9 @@ fn a_choice_survives_a_scan_that_fails_and_an_item_that_a_filter_hides() {
     person.type_key(' ');
     person.type_key('r');
     let failure = Failure::new(Exit::Unavailable, "no answer");
-    person.app.update(Msg::ScanDone(Tool::Purge, Err(failure)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Purge, Err(failure)));
     scan_again(&mut person, list_folders_without(".next"));
     scan_again(&mut person, list_folders());
     assert!(!is_ticked(&person, ".next"));
@@ -94,9 +96,9 @@ fn what_was_removed_is_neither_missed_nor_remembered() {
         let freed = Size::Exact(1);
         person
             .app
-            .update(Msg::Apply(ApplyEvent::Finished { id, outcome, freed }));
+            .update(Message::Apply(ApplyEvent::Finished { id, outcome, freed }));
     }
-    person.app.update(Msg::Applied(Ok(Report::default())));
+    person.app.update(Message::Applied(Ok(Report::default())));
     person.press(KeyCode::Enter);
     let mut left = list_folders();
     left.retain(|item| !item.preselected && item.label != ".venv");

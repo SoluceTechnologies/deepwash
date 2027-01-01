@@ -5,7 +5,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use super::person::Person;
 use super::plans::{build_folder, leave_unticked, list_folders};
-use crate::tui::message::{Effect, Msg, Stage};
+use crate::tui::message::{Effect, Message, Stage};
 
 #[test]
 fn space_ticks_and_unticks_the_item_at_the_cursor() {
@@ -75,7 +75,7 @@ fn keeping_an_inner_folder_says_that_the_outer_one_is_unticked() {
     );
     let path = PathBuf::from(&inner.id);
     let config = PathBuf::from("/home/zoe/config.toml");
-    person.app.update(Msg::Kept(path, Ok(config)));
+    person.app.update(Message::Kept(path, Ok(config)));
     let notice = person.read_notice();
     assert!(
         notice.contains("config.toml") && notice.contains("1 other item"),
@@ -88,11 +88,11 @@ fn a_kept_folder_says_where_it_was_written_or_why_not() {
     let mut person = Person::see_folders();
     let path = PathBuf::from("/home/zoe/x");
     let config = PathBuf::from("/home/zoe/config.toml");
-    person.app.update(Msg::Kept(path.clone(), Ok(config)));
+    person.app.update(Message::Kept(path.clone(), Ok(config)));
     assert!(person.read_notice().contains("/home/zoe/config.toml"));
     person
         .app
-        .update(Msg::Kept(path, Err("the disk is full".into())));
+        .update(Message::Kept(path, Err("the disk is full".into())));
     let notice = person.read_notice();
     assert!(notice.contains("the disk is full") && notice.contains("not in the keep list"));
 }

@@ -3,7 +3,9 @@ use std::time::SystemTime;
 use deepwash_core::model::{Size, Tool};
 use deepwash_core::units::format_size;
 
+pub const AT_LEAST: &str = "≥";
 const SECONDS_IN_A_DAY: u64 = 24 * 60 * 60;
+const DAYS_IN_TEN_YEARS: u64 = 3_650;
 
 pub fn name_tool(tool: Tool) -> &'static str {
     match tool {
@@ -32,8 +34,12 @@ pub fn say_size(size: Size) -> String {
 pub fn write_size(size: Size, at_least: &str) -> String {
     match size {
         Size::Unknown | Size::AtLeast(0) => say_size(size),
-        _ => format_size(size).replace('≥', at_least),
+        _ => replace_signs(&format_size(size), at_least),
     }
+}
+
+pub fn replace_signs(text: &str, at_least: &str) -> String {
+    text.replace(AT_LEAST, at_least)
 }
 
 pub fn say_count(count: usize, name: &str) -> String {
@@ -50,6 +56,7 @@ pub fn say_age(changed: Option<SystemTime>, now: SystemTime) -> String {
         None => "unknown age".into(),
         Some(0) => "today".into(),
         Some(1) => "1 day ago".into(),
+        Some(days) if days > DAYS_IN_TEN_YEARS => "10+ years ago".into(),
         Some(days) => format!("{days} days ago"),
     }
 }

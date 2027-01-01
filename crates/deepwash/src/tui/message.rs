@@ -33,7 +33,7 @@ pub enum Stage {
     clippy::large_enum_variant,
     reason = "a message is moved once through a channel, boxing it would buy nothing"
 )]
-pub enum Msg {
+pub enum Message {
     Key(KeyEvent, Duration),
     Mouse(MouseEvent),
     Paste(String),

@@ -7,13 +7,13 @@ use super::objects::{build_older_cache, list_objects};
 use super::person::Person;
 use super::plans::{list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
-use crate::tui::message::{Effect, Msg, Screen, Stage};
+use crate::tui::message::{Effect, Message, Screen, Stage};
 
 fn announce(person: &mut Person, count: usize) {
     for item in list_folders().into_iter().take(count) {
         person
             .app
-            .update(Msg::Scan(Tool::Purge, ScanEvent::Item(item)));
+            .update(Message::Scan(Tool::Purge, ScanEvent::Item(item)));
     }
 }
 
@@ -43,7 +43,7 @@ fn sizes_arriving_do_not_move_the_cursor() {
     }
     let wanted = person.name_item_at_cursor().to_string();
     for item in list_folders().into_iter().take(6) {
-        person.app.update(Msg::Scan(
+        person.app.update(Message::Scan(
             Tool::Purge,
             ScanEvent::Sized {
                 id: item.id,
@@ -186,7 +186,9 @@ fn a_kept_folder_stays_out_after_a_new_scan() {
 fn a_failed_scan_gives_its_reason_and_its_code() {
     let mut person = Person::open(Screen::Docker);
     let failure = Failure::new(Exit::Unavailable, "no engine answers\nstart one");
-    person.app.update(Msg::ScanDone(Tool::Docker, Err(failure)));
+    person
+        .app
+        .update(Message::ScanDone(Tool::Docker, Err(failure)));
     let screen = person.look();
     assert!(screen.contains("no engine answers") && screen.contains("start one"));
     assert_eq!(person.app.conclude(), Exit::Unavailable);

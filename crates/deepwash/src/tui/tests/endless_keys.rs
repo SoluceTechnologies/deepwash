@@ -5,7 +5,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
 use super::person::Person;
 use super::random_events::{RandomNumbers, choose_msg};
-use crate::tui::message::{Effect, Msg, Screen, Stage};
+use crate::tui::message::{Effect, Message, Screen, Stage};
 
 const WALKS: u64 = 8;
 const STEPS_OF_A_WALK: usize = 12_500;
@@ -79,12 +79,12 @@ fn walk(seed: u64) -> usize {
     for _ in 0..STEPS_OF_A_WALK {
         let pause = random.choose(&[0, 20, 400, 1_500, 3_000]);
         person.wait(Duration::from_millis(pause));
-        let msg = choose_msg(&mut random, &person);
-        let key = match &msg {
-            Msg::Key(key, _) => Some(*key),
+        let message = choose_msg(&mut random, &person);
+        let key = match &message {
+            Message::Key(key, _) => Some(*key),
             _ => None,
         };
-        let effects = person.app.update(msg);
+        let effects = person.app.update(message);
         removals += usize::from(witness.check(&effects, key));
         witness.look(&person);
         person.draw();

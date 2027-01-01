@@ -13,7 +13,7 @@ use super::panics::panic_when_a_test_asks;
 use super::reporter::Reporter;
 use super::tasks::{Tasks, keep, read_history};
 use crate::tui::history::ReadHistory;
-use crate::tui::message::{Approved, Msg, Screen};
+use crate::tui::message::{Approved, Message, Screen};
 use crate::tui::opening::Opening;
 use crate::tui::text;
 
@@ -70,7 +70,7 @@ impl Workshop {
             let found = result.as_ref().ok();
             let found = found.filter(|scanned| !scanned.findings.is_nothing_removable);
             let found = found.map(|scanned| scanned.could_be_freed);
-            reporter.send(Msg::ScanDone(tool, result));
+            reporter.send(Message::ScanDone(tool, result));
             if let Some(found) = found {
                 tasks.save_total(tool, found.size);
             }
@@ -83,7 +83,7 @@ impl Workshop {
         let sender = self.sender.clone();
         let read = move || {
             let news = tasks.read_disk();
-            let _ = sender.send(News::Msg(Msg::DiskRead(news)));
+            let _ = sender.send(News::Message(Message::DiskRead(news)));
         };
         start_task(DISK_THREAD, self.sender.clone(), read).map(|_| ())
     }
@@ -91,7 +91,7 @@ impl Workshop {
     pub fn read_history(&self) -> io::Result<()> {
         let sender = self.sender.clone();
         let read = move || {
-            let _ = sender.send(News::Msg(Msg::HistoryRead(read_history())));
+            let _ = sender.send(News::Message(Message::HistoryRead(read_history())));
         };
         start_task(HISTORY_THREAD, self.sender.clone(), read).map(|_| ())
     }
@@ -108,7 +108,7 @@ impl Workshop {
         let remove = move || {
             let result = tasks.remove(&approved, &mut reporter, &cancel);
             drop(approved);
-            reporter.send(Msg::Applied(result));
+            reporter.send(Message::Applied(result));
         };
         start_task(REMOVAL_THREAD, self.sender.clone(), remove).map(|_| ())
     }
@@ -122,7 +122,7 @@ impl Workshop {
         let write = move || {
             let result = keep(&path);
             let outcome = result.as_ref().map(|_| ()).map_err(Clone::clone);
-            let _ = sender.send(News::Msg(Msg::Kept(path.clone(), result)));
+            let _ = sender.send(News::Message(Message::Kept(path.clone(), result)));
             (path, outcome)
         };
         let task = start_task(KEEP_THREAD, self.sender.clone(), write)?;

@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 
 use super::news::News;
-use crate::tui::message::Msg;
+use crate::tui::message::Message;
 
 pub const CODE_AFTER_A_CLOSED_TERMINAL: i32 = 129;
 
@@ -16,7 +16,7 @@ impl Signals {
     pub fn listen(sender: &Sender<News>) -> io::Result<Self> {
         let sender = sender.clone();
         let _ = ctrlc::set_handler(move || {
-            let _ = sender.send(News::Msg(Msg::Interrupt));
+            let _ = sender.send(News::Message(Message::Interrupt));
         });
         let code = Arc::default();
         listen_to_the_end(&code)?;

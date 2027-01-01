@@ -14,7 +14,7 @@ use super::signals::{CODE_AFTER_A_CLOSED_TERMINAL, Signals};
 use super::workshop::Workshop;
 use crate::exit::Exit;
 use crate::tui::app::App;
-use crate::tui::message::{Effect, Msg};
+use crate::tui::message::{Effect, Message};
 use crate::tui::text;
 
 const TIME_BETWEEN_FRAMES: Duration = Duration::from_micros(16_667);
@@ -38,7 +38,7 @@ impl Running<'_> {
     pub fn run(mut self) -> io::Result<Ending> {
         let started = Instant::now();
         let (width, height) = self.screen.measure()?;
-        self.app.update(Msg::Resize(width, height));
+        self.app.update(Message::Resize(width, height));
         let first_effects = self.app.open();
         self.perform(first_effects)?;
         let mut last_drawn: Option<Instant> = None;
@@ -52,7 +52,7 @@ impl Running<'_> {
                 self.log.note_frame(last_drawn.is_none());
                 last_drawn = Some(Instant::now());
                 must_draw = false;
-                self.app.update(Msg::Drawn(started.elapsed()));
+                self.app.update(Message::Drawn(started.elapsed()));
                 panic_when_a_test_asks("screen");
             }
             let wait = if must_draw {
@@ -75,23 +75,23 @@ impl Running<'_> {
             if let Some(code) = code {
                 self.leave(text::ENDED_FROM_OUTSIDE, code);
             }
-            self.app.update(Msg::Tick(started.elapsed()));
+            self.app.update(Message::Tick(started.elapsed()));
         }
     }
 
     fn take(&mut self, news: News, started: Instant) -> io::Result<Option<Ending>> {
-        let msg = match news {
-            News::Msg(msg) => msg,
+        let message = match news {
+            News::Message(message) => message,
             News::Key(key, read_at) => {
                 self.log.note_key(read_at);
-                Msg::Key(key, read_at.duration_since(started))
+                Message::Key(key, read_at.duration_since(started))
             }
             News::InputLost(error) => return Err(error),
             News::Panicked(panic) => return Ok(Some(Ending::Panicked(panic))),
         };
-        self.log.note_msg(&msg);
-        self.app.update(Msg::Tick(started.elapsed()));
-        let effects = self.app.update(msg);
+        self.log.note_msg(&message);
+        self.app.update(Message::Tick(started.elapsed()));
+        let effects = self.app.update(message);
         self.perform(effects)
     }
 

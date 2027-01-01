@@ -3,7 +3,7 @@ use std::time::Duration;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::person::Person;
-use crate::tui::message::{Effect, Msg, Stage};
+use crate::tui::message::{Effect, Message, Stage};
 
 const A_STOP: Duration = Duration::from_secs(20);
 
@@ -56,7 +56,7 @@ fn a_page_that_was_not_drawn_accepts_no_step() {
     let mut wait_without_seeing = |time: Duration| {
         for _ in 0..time.as_millis() / 50 {
             person.now += Duration::from_millis(50);
-            person.app.update(Msg::Tick(person.now));
+            person.app.update(Message::Tick(person.now));
         }
         person.press_now(KeyCode::Char('y')).is_empty()
     };
@@ -71,7 +71,7 @@ fn a_key_counts_from_the_moment_it_was_read() {
     let read_at = person.now + Duration::from_millis(400);
     person.wait(Duration::from_secs(4));
     let key = KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE);
-    assert!(person.app.update(Msg::Key(key, read_at)).is_empty());
+    assert!(person.app.update(Message::Key(key, read_at)).is_empty());
     assert_eq!(person.app.stage, Stage::Confirm);
 }
 
@@ -115,7 +115,7 @@ fn a_problem_that_was_not_read_stays_after_a_stop() {
     let mut person = Person::see_folders();
     person
         .app
-        .update(Msg::Kept("/x".into(), Err("the disk is full".into())));
+        .update(Message::Kept("/x".into(), Err("the disk is full".into())));
     person.stand_still(A_STOP);
     for _ in 0..2 {
         assert!(person.press_now(KeyCode::Down).is_empty());

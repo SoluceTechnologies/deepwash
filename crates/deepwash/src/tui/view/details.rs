@@ -7,7 +7,7 @@ use ratatui::text::Line;
 use super::fitting::measure;
 use super::item_row::say_item_age;
 use super::page::{Page, wrap_styled};
-use crate::out::text::{explain_mark, list_facts, say_size_of};
+use crate::out::text::{explain_mark, has_a_size, list_facts};
 use crate::run::Findings;
 use crate::tui::app::App;
 use crate::tui::text;
@@ -70,8 +70,7 @@ pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<L
     } else {
         refusal.map(|refusal| (refusal.to_string(), palette.danger))
     };
-    let has_a_size = !say_size_of(item).is_empty();
-    let size = has_a_size.then(|| app.theme.symbols.write_size(item.size));
+    let size = has_a_size(item).then(|| app.theme.symbols.write_size(item.size));
     let facts = size
         .into_iter()
         .chain(list_facts_and_age(app, item, findings));

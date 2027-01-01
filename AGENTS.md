@@ -186,7 +186,7 @@ What shapes the code, and why, by subject.
 | Titles, rows and results shorten the home folder to `~` (`tui/home.rs`), and the filter understands it. The details, the history, the identifiers and JSON keep the whole path | The start of every path is the same. What a person copies to `--select` must be whole |
 | The details give the reason first, then the facts, and the identifier last | A person asks why, and only a script needs the identifier |
 | The amount beside a tool in the sidebar stands alone, without `[x]` | It looked like a box to tick |
-| The footer shows filter and sort before the details from a panel of 75 columns on, and the details first below | The details are already below the list in a large terminal. In a small one nothing else shows the reason |
+| The footer names the details first when they are not below the list, and after filter and sort when they are | In a low window nothing else shows the reason of an item |
 | The review writes in full what a row cuts: every name of an image, the path of a folder, the facts of a container | What goes is what was read |
 
 ### Build and dependencies

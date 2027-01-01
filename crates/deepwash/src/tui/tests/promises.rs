@@ -4,7 +4,7 @@ use deepwash_core::model::{Target, Tool};
 use super::person::Person;
 use super::plans::list_folders;
 use super::removing::confirm;
-use crate::tui::message::Msg;
+use crate::tui::message::Message;
 
 #[test]
 fn a_folder_that_is_kept_no_longer_counts_in_what_could_be_freed() {
@@ -43,6 +43,6 @@ fn a_total_from_before_a_removal_is_not_shown_after_it() {
     let mut person = Person::see_folders();
     assert!(person.app.overview.find_last_total(Tool::Purge).is_some());
     confirm(&mut person);
-    person.app.update(Msg::Applied(Ok(Report::default())));
+    person.app.update(Message::Applied(Ok(Report::default())));
     assert!(person.app.overview.find_last_total(Tool::Purge).is_none());
 }

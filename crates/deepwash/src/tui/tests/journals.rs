@@ -4,7 +4,7 @@ use deepwash_core::model::Size;
 use super::person::Person;
 use super::plans::{ONE_DAY, tell_opening};
 use crate::tui::history::ReadHistory;
-use crate::tui::message::{Msg, Screen};
+use crate::tui::message::{Message, Screen};
 
 pub fn build_record(tool: &str, name: &str, outcome: Option<Outcome>, freed: Size) -> ItemRecord {
     let id = if tool == "docker" {
@@ -89,6 +89,6 @@ pub fn build_history() -> History {
 pub fn see_history(history: History) -> Person {
     let mut person = Person::open(Screen::History);
     let read = ReadHistory::from(history);
-    person.app.update(Msg::HistoryRead(Ok(read)));
+    person.app.update(Message::HistoryRead(Ok(read)));
     person
 }

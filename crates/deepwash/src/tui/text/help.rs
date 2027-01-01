@@ -42,7 +42,7 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
                 (right, "all details of the item, also with l"),
                 (
                     "/",
-                    "show only the names that hold a text. Hidden items stay selected",
+                    "show only the names that hold a text. Hidden items stay as they were, selected or not",
                 ),
                 ("s", "sort by group, size, age or name"),
                 ("g", "group containers by Compose project, or by kind again"),
@@ -101,7 +101,7 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
                 ),
                 (
                     LOSES_SETTINGS,
-                    "a network: it can be made again, but not with the same settings",
+                    "a network: its settings may be saved nowhere else",
                 ),
                 (MAY_BE_UNIQUE, "may exist nowhere else"),
             ]),
