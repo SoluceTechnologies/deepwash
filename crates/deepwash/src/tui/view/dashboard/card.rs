@@ -2,8 +2,7 @@ use deepwash_core::metrics::{Part, Percent};
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 
-use crate::out::measures::{Measure, Reading, say_points};
-use crate::out::words::find_width;
+use crate::out::measures::{Measure, Reading, is_heavy, say_points};
 use crate::tui::app::App;
 use crate::tui::view::fitting::{cut_end, cut_middle, measure};
 use crate::tui::view::meter::draw_meter;
@@ -11,7 +10,6 @@ use crate::tui::view::meter::draw_meter;
 const WIDTH_OF_A_BAR: usize = 12;
 const WIDTH_OF_A_SHARE: usize = 5;
 const WIDEST_LABEL: usize = 17;
-const POINTS_THAT_ARE_MANY: u8 = 25;
 
 pub struct Card<'draw> {
     pub app: &'draw App,
@@ -33,7 +31,8 @@ impl Card<'_> {
     fn write(&self, title: &str, measures: &[Measure]) -> Vec<Line<'static>> {
         let mut lines = vec![write_rule(self.app, title, self.width)];
         let labels = measures.iter().map(|measured| self.write_label(measured));
-        let width_of_the_labels = find_width(labels).min(WIDEST_LABEL);
+        let widest = labels.map(|label| measure(&label)).max();
+        let width_of_the_labels = widest.unwrap_or_default().min(WIDEST_LABEL);
         for measured in measures {
             if self.is_narrow {
                 lines.push(self.write_measure(measured, width_of_the_labels, &[]));
@@ -72,7 +71,7 @@ impl Card<'_> {
         let width_of_the_end: usize = end.iter().map(Span::width).sum();
         let room = self.width.saturating_sub(width_of_the_end + 2);
         let room_for_the_label = if facts.is_empty() {
-            room
+            room.saturating_sub(1)
         } else {
             width_of_the_labels.min(room)
         };
@@ -146,7 +145,7 @@ pub fn write_rule(app: &App, title: &str, width: usize) -> Line<'static> {
 }
 
 pub fn choose_style(app: &App, points: u8) -> Style {
-    if points >= POINTS_THAT_ARE_MANY {
+    if is_heavy(points) {
         app.theme.palette.danger
     } else {
         app.theme.palette.size

@@ -13,15 +13,15 @@
                         │ Graphics: 12 %; made-up card; 1.2 GB used of 8 GB
                         │ Memory: 88 %; 4 GB available of 32 GB
                         │ Swap: 15 %; 1.2 GB used of 8 GB
-                        │ /: 92 %; 40 GB free of 500 GB; read 1.2 MB/s, written 54.4 MB/s
-                        │ /home/zoe/Videos: 100 %; 700 MB free of 2 TB; read 1.2 MB/s, written
-                        │ 54.4 MB/s
+                        │ /: 92 %; 40 GB free of 500 GB; read 1.2 MB/s; written 54.4 MB/s
+                        │ /home/zoe/Videos: 99 %; 700 MB free of 2 TB; read 1.2 MB/s; written 54.4
+                        │ MB/s
                         │ /srv/office: on a server, not asked
                         │ Received: 1.2 MB/s
                         │ Sent: 90 KB/s
                         │ Hottest: 104 degrees; processor; its limit is 100 degrees
                         │ Fans: 2,400 turns a minute; the fastest of 2
-                        │ Battery: 81 %; discharging; holds 92 % of its first capacity
+                        │ Battery: 81 %; discharging; 92 % of its first capacity
                         │
                         │ Temperatures and fans
                         │ processor: 104 degrees; its limit is 100 degrees

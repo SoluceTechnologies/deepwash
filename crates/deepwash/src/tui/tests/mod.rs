@@ -39,4 +39,6 @@ mod state_screens;
 mod strange_names;
 mod unoffered;
 mod watching;
+mod watching_sensors;
+mod watching_words;
 mod wording;

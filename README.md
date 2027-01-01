@@ -288,7 +288,8 @@ The score starts at 100, and every point that it loses has its reason beside it:
 
 What could not be checked costs nothing, and is named beside the score. Good to know:
 
-- macOS and Windows do not tell everything here: Windows gives no temperatures, fans, load average or swap use, and the activity of the disks is read on Linux only. Few graphics cards tell their use.
+- macOS and Windows do not tell everything here. Windows gives no temperatures, fans, load average or swap use, and macOS no fans. Graphics cards and the activity of the disks are read on Linux only, and few cards tell their use.
+- The sensors of Linux have names in plain words where the documentation of their drivers allows it. `→` shows their own names too. The "cooling value" of an AMD processor steers its fans, and is no real temperature.
 - A disk on a server is named, and never asked: it may not answer.
 - The share of a program is the one of the whole processor, all cores together.
 

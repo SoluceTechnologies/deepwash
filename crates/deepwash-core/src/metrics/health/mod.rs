@@ -3,6 +3,7 @@ mod parts;
 mod rules;
 
 pub use load::RecentLoad;
+pub use parts::{write_apart, write_share};
 
 use super::snapshot::{Part, Snapshot};
 use parts::{judge_battery, judge_disks, judge_memory, judge_processor, judge_sensors, judge_swap};

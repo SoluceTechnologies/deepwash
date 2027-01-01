@@ -29,7 +29,7 @@ fn judge_share(
     }))
 }
 
-fn write_share(share: f64) -> String {
+pub fn write_share(share: f64) -> String {
     if share > 0.0 && share < 1.0 {
         return "less than 1 %".into();
     }
@@ -162,7 +162,7 @@ pub fn judge_sensors(snapshot: &Snapshot) -> Verdict {
     }
 }
 
-fn write_apart(one: f64, other: f64) -> (String, String) {
+pub fn write_apart(one: f64, other: f64) -> (String, String) {
     const MOST_DECIMALS: usize = 2;
     let write = |decimals: usize| (format!("{one:.decimals$}"), format!("{other:.decimals$}"));
     let fewer = (0..MOST_DECIMALS).map(write);

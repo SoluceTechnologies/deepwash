@@ -23,17 +23,33 @@ pub struct Sample {
 pub struct Watcher {
     sampler: Sampler,
     recent: RecentLoad,
+    interval: Duration,
+    next_gap: Duration,
+    next: Instant,
 }
 
 impl Watcher {
-    pub fn new(interval: Duration) -> Self {
+    pub fn new(interval: Duration, first_interval: Duration) -> Self {
         Self {
             sampler: Sampler::new(interval),
             recent: RecentLoad::default(),
+            interval,
+            next_gap: first_interval,
+            next: Instant::now(),
         }
     }
 
+    pub fn with_early_rates(interval: Duration) -> Self {
+        Self::new(interval, interval.min(LONGEST_FIRST_INTERVAL))
+    }
+
+    pub fn find_next_moment(&self) -> Instant {
+        self.next
+    }
+
     pub fn look(&mut self, cancel: &CancelToken) -> Option<Sample> {
+        self.next = Instant::now() + self.next_gap;
+        self.next_gap = self.interval;
         let snapshot = self.sampler.sample(cancel);
         if !snapshot.is_complete {
             return None;
@@ -52,24 +68,21 @@ pub fn show_status(
     console: &mut Console,
 ) -> Result<Exit, Failure> {
     let interval = arguments.choose_interval();
-    let first_interval = if arguments.watch {
-        interval.min(LONGEST_FIRST_INTERVAL)
+    let mut watcher = if arguments.watch {
+        Watcher::with_early_rates(interval)
     } else {
-        interval
+        Watcher::new(interval, interval)
     };
-    let mut watcher = Watcher::new(interval);
-    let mut next = Instant::now() + first_interval;
     watcher.look(cancel);
     let mut is_first = true;
     loop {
-        let sample = wait_until(next, cancel).then(|| watcher.look(cancel));
-        let Some(sample) = sample.flatten() else {
+        let has_waited = wait_until(watcher.find_next_moment(), cancel);
+        let Some(sample) = has_waited.then(|| watcher.look(cancel)).flatten() else {
             if arguments.watch {
                 return Ok(Exit::Cancelled);
             }
             return Err(Failure::new(Exit::Cancelled, "cancelled"));
         };
-        next = (next + interval).max(Instant::now());
         let text = write_sample(&sample, arguments.watch, is_first, console)?;
         if !arguments.watch {
             return Ok(console.deliver(&text, Exit::Success));

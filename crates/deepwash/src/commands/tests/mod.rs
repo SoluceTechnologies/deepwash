@@ -6,6 +6,7 @@ mod fixtures;
 mod gaps;
 mod incomplete_engines;
 mod late_settings;
+mod looks;
 mod outputs;
 mod question;
 mod replaced_engines;

@@ -29,7 +29,6 @@ impl From<&Sample> for StatusEntry {
         let programs = snapshot.programs.as_ref();
         Self {
             at: count_seconds(snapshot.at),
-            complete: snapshot.is_complete,
             health: describe_health(health),
             uptime: snapshot.uptime.map(|uptime| uptime.as_secs()),
             processor: describe_processor(snapshot),

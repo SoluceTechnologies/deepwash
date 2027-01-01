@@ -1,13 +1,19 @@
+use std::time::Duration;
+
+use deepwash_core::metrics::{Part, Penalty};
 use ratatui::text::{Line, Span};
 
 use super::card::choose_style;
+use crate::commands::Sample;
+use crate::out::sensor_names::{replace_subject, write_reason};
 use crate::out::words::{list_parts, say_count, say_uptime};
 use crate::tui::app::App;
 use crate::tui::message::Screen;
 use crate::tui::text;
 use crate::tui::view::fitting::{cut_end, measure};
 
-const LEAST_SPACE_BEFORE_THE_UPTIME: usize = 3;
+const LEAST_SPACE: usize = 3;
+const ONE_MINUTE: Duration = Duration::from_secs(60);
 
 pub fn write_title(app: &App, width: usize) -> Option<Line<'static>> {
     let sample = app.dashboard.latest.as_ref()?;
@@ -15,24 +21,48 @@ pub fn write_title(app: &App, width: usize) -> Option<Line<'static>> {
     let heaviest = sample.health.reasons.first();
     let style = heaviest.map(|reason| choose_style(app, reason.points));
     let score = text::say_score(sample.health.score);
-    let reason = heaviest.map_or(text::NOTHING_COSTS_POINTS, |reason| &reason.text);
+    let reason = heaviest.map_or(text::NOTHING_COSTS_POINTS.into(), |reason| {
+        write_reason_in_short(app, reason, sample)
+    });
+    let age = app.dashboard.find_age(app.now);
+    let age = age.map(|age| text::say_read(&say_age_of_a_sample(age)));
+    let width_of_the_age = age.as_ref().map_or(0, |age| measure(age) + LEAST_SPACE);
     let name = format!(" {}  ", Screen::Status.name());
-    let room = width.saturating_sub(measure(&name) + measure(&score) + 3);
-    let reason = cut_end(reason, room, &app.theme.symbols);
+    let taken = measure(&name) + measure(&score) + LEAST_SPACE + width_of_the_age;
+    let reason = cut_end(&reason, width.saturating_sub(taken), &app.theme.symbols);
     let mut title = Line::from(vec![
         Span::styled(name, palette.title),
         Span::styled(score, style.unwrap_or(palette.title)),
         Span::styled(format!("  {reason}"), style.unwrap_or(palette.faint)),
     ]);
     let uptime = sample.snapshot.uptime.map(say_uptime);
-    if let Some(uptime) = uptime.map(|uptime| text::say_started(&uptime)) {
-        let gap = width.saturating_sub(title.width() + measure(&uptime) + 1);
-        if gap >= LEAST_SPACE_BEFORE_THE_UPTIME {
+    let uptime = uptime.map(|uptime| text::say_started(&uptime));
+    let end = age.map(|age| (age, palette.accent));
+    if let Some((end, style)) = end.or(uptime.map(|uptime| (uptime, palette.faint))) {
+        let gap = width.saturating_sub(title.width() + measure(&end) + 1);
+        if gap >= LEAST_SPACE - 1 {
             title.push_span(" ".repeat(gap));
-            title.push_span(Span::styled(uptime, palette.faint));
+            title.push_span(Span::styled(end, style));
         }
     }
     Some(title)
+}
+
+fn write_reason_in_short(app: &App, reason: &Penalty, sample: &Sample) -> String {
+    match &reason.subject {
+        Some(place) if reason.part == Part::Disks => {
+            replace_subject(reason, &app.shorten_home(place))
+        }
+        _ => write_reason(reason, &sample.snapshot.sensors.temperatures),
+    }
+}
+
+fn say_age_of_a_sample(age: Duration) -> String {
+    if age < ONE_MINUTE {
+        format!("{} s", age.as_secs())
+    } else {
+        say_uptime(age)
+    }
 }
 
 pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {

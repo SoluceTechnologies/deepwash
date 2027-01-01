@@ -7,13 +7,13 @@ use super::Painter;
 use super::painter::Colour;
 use crate::commands::Sample;
 use crate::out::gaps::find_gaps;
-use crate::out::measures::{Measure, list_measures, say_percent, say_points};
+use crate::out::measures::{Measure, is_heavy, list_measures, say_percent, say_points};
+use crate::out::sensor_names::write_reason;
 use crate::out::words::{find_width, list_parts, name_part, say_uptime};
 
 const PROGRAMS_SHOWN: usize = 10;
 const WIDTH_OF_A_SHARE: usize = 5;
 const WIDTH_OF_A_SIZE: usize = 8;
-const POINTS_THAT_ARE_MANY: u8 = 25;
 
 pub fn describe_status(sample: &Sample, painter: Painter) -> String {
     let snapshot = &sample.snapshot;
@@ -50,7 +50,7 @@ pub fn describe_status(sample: &Sample, painter: Painter) -> String {
 }
 
 fn choose_colour(points: u8) -> Colour {
-    if points >= POINTS_THAT_ARE_MANY {
+    if is_heavy(points) {
         Colour::Red
     } else {
         Colour::Yellow
@@ -72,7 +72,8 @@ fn describe_health(sample: &Sample, painter: Painter) -> String {
     for reason in &health.reasons {
         let points = format!("-{}", reason.points);
         let points = painter.paint(choose_colour(reason.points), &format!("{points:>5}"));
-        text.push_str(&format!("{points}  {}\n", reason.text));
+        let reason = write_reason(reason, &sample.snapshot.sensors.temperatures);
+        text.push_str(&format!("{points}  {reason}\n"));
     }
     if !health.not_checked.is_empty() {
         let parts = list_parts(&health.not_checked);

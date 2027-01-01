@@ -36,14 +36,13 @@ impl Watching {
         let cancel = CancelToken::new();
         let (interval, sender, own_cancel) = (self.interval, self.sender.clone(), cancel.clone());
         let watch = move || {
-            let mut watcher = Watcher::new(interval);
-            let mut next = Instant::now();
+            let mut watcher = Watcher::with_early_rates(interval);
             loop {
                 let Some(sample) = watcher.look(&own_cancel) else {
                     return;
                 };
                 let _ = sender.send(News::Message(Message::Sampled(sample)));
-                next = (next + interval).max(Instant::now());
+                let next = watcher.find_next_moment();
                 let left = next.saturating_duration_since(Instant::now());
                 if ended.recv_timeout(left) != Err(RecvTimeoutError::Timeout) {
                     return;

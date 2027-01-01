@@ -1,5 +1,5 @@
  ≈  1 Overview  2 Docker  3 Purge  4 Analyze [5 Status] 6 History
- Status  25 of 100  the disk '/home/zoe/Videos' has only 700 MB free
+ Status  25 of 100  the disk '~/Videos' has only 700 MB free
 ──────────────────────────────────────────────────────────────────────
  2 more reasons, → tells all
 ─ Processor ──────────────────────────────────────────────────────────
@@ -10,8 +10,8 @@
    ! costs 10 points
  Swap    1.2 GB used of 8 GB                       ██░░░░░░░░░░  15 %
 ─ Disks ──────────────────────────────────────────────────────────────
- /            40 GB free of 500 GB                 ███████████░  92 %
- ~/Videos     700 MB free of 2 TB                  ████████████ 100 %
+ /            40 GB free of 500 GB; read 1.2 MB/s  ███████████░  92 %
+ ~/Videos     700 MB free of 2 TB; read 1.2 MB/s   ████████████  99 %
    ! costs 40 points
  /srv/office                                   on a server, not asked
 ─ Network ────────────────────────────────────────────────────────────

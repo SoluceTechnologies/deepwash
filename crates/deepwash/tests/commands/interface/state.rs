@@ -4,7 +4,7 @@ use crate::support::{MadeUpHome, is_there};
 #[test]
 fn the_state_is_renewed_until_the_page_is_left_and_nothing_is_written() {
     let home = MadeUpHome::new();
-    let command = "\"$DEEPWASH\" status --watch --interval 1";
+    let command = "\"$DEEPWASH\" status --watch --interval 3600";
     let Some(mut terminal) = LiveTerminal::open(&home, command) else {
         return;
     };

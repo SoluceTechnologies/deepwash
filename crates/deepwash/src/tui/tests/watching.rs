@@ -129,16 +129,6 @@ fn only_what_costs_points_has_a_colour_and_a_word() {
 }
 
 #[test]
-fn a_cancelled_sample_never_takes_the_place_of_a_whole_one() {
-    let mut person = see_state(describe_full_computer());
-    let before = person.look();
-    let mut cancelled = describe_laptop();
-    cancelled.is_complete = false;
-    person.app.update(Message::Sampled(judge(cancelled)));
-    assert_eq!(person.look(), before);
-}
-
-#[test]
 fn no_key_of_this_page_changes_anything() {
     let mut person = see_state(describe_laptop());
     person.resize(70, 24);

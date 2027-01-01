@@ -126,7 +126,13 @@ fn describe_engines(app: &App) -> Option<Measure> {
     if !list.is_ready() || items.is_empty() {
         return None;
     }
-    let size = app.theme.symbols.write_size(add_sizes(&items));
+    let size = add_sizes(&items);
+    let size = if list.findings.plan.is_incomplete {
+        size.as_lower_bound()
+    } else {
+        size
+    };
+    let size = app.theme.symbols.write_size(size);
     let count = say_count(items.len(), "item");
     Some(Measure {
         part: Part::Disks,

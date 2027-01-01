@@ -3,7 +3,6 @@ use serde::Serialize;
 #[derive(Debug, Serialize)]
 pub struct StatusEntry {
     pub at: i64,
-    pub complete: bool,
     pub health: HealthEntry,
     pub uptime: Option<u64>,
     pub processor: ProcessorEntry,

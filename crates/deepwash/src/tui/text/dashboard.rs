@@ -18,6 +18,10 @@ pub fn say_score(score: u8) -> String {
     format!("{score} of 100")
 }
 
+pub fn say_read(age: &str) -> String {
+    format!("read {age} ago")
+}
+
 pub fn say_started(uptime: &str) -> String {
     format!("started {uptime} ago")
 }

@@ -6,9 +6,8 @@ use serde_json::Value;
 
 use crate::support::{MadeUpHome, is_there};
 
-const FIELDS: [&str; 14] = [
+const FIELDS: [&str; 13] = [
     "at",
-    "complete",
     "health",
     "uptime",
     "processor",
@@ -46,7 +45,9 @@ fn assert_is_whole(document: &Value) {
     for field in FIELDS {
         assert!(document.get(field).is_some(), "{field} in {document}");
     }
-    assert!(document.get("dry_run").is_none());
+    for absent in ["dry_run", "complete"] {
+        assert!(document.get(absent).is_none(), "{absent}");
+    }
     assert!(document["health"]["score"].as_u64().unwrap() <= 100);
     for field in ["reasons", "not_checked"] {
         assert!(document["health"][field].is_array());
@@ -65,7 +66,6 @@ fn one_answer_takes_two_samples_so_it_holds_rates() {
     assert_eq!(code, 0);
     assert!(started.elapsed() >= Duration::from_secs(1));
     assert_is_whole(&document);
-    assert_eq!(document["complete"], true);
     assert!(document["processor"]["percent"].is_number(), "{document}");
     let missing = document["missing"].as_array().unwrap();
     assert!(missing.iter().all(|missing| missing["part"] != "rates"));

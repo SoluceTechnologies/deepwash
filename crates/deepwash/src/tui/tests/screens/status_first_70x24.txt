@@ -12,11 +12,11 @@
  /         150 GB free of 500 GB                   ████████░░░░  70 %
  ~/Videos  900 GB free of 2 TB                     ███████░░░░░  55 %
 ─ Network ────────────────────────────────────────────────────────────
- Received and sent                               with the next sample
+ Traffic                                         with the next sample
 ─ Sensors and battery ────────────────────────────────────────────────
  Hottest  processor; its limit is 100 degrees              62 degrees
  Fans     the fastest of 2                       2,400 turns a minute
- Battery  discharging                              ██████████░░  81 %
+ Battery  discharging; 92 % of its first capacity  ██████████░░  81 %
 ─ Programs ───────────────────────────────────────────────────────────
  browser (12)                                                  4.1 GB
  editor (11)                                                     2 GB

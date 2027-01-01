@@ -7,6 +7,7 @@ use super::card::choose_style;
 use crate::commands::Sample;
 use crate::out::gaps::find_gaps;
 use crate::out::measures::{list_measures, say_degrees, say_points};
+use crate::out::sensor_names::name_sensors;
 use crate::out::text::{list_facts_of_the_computer, name_measure};
 use crate::out::words::{list_parts, name_part, write_count};
 use crate::tui::app::App;
@@ -92,11 +93,17 @@ fn list_everything(sample: &Sample) -> Vec<Sentence> {
 
 fn list_sensors(snapshot: &Snapshot) -> Vec<Sentence> {
     let sensors = &snapshot.sensors;
-    let temperatures = sensors.temperatures.iter().map(|sensor| {
-        let name = clean_text(sensor.name.as_ref());
-        let limit = sensor.critical.map(say_degrees);
-        let limit = limit.map_or(String::new(), |limit| format!("; its limit is {limit}"));
-        format!("{name}: {}{limit}", say_degrees(sensor.celsius))
+    let names = name_sensors(&sensors.temperatures).into_iter();
+    let temperatures = sensors.temperatures.iter().zip(names);
+    let temperatures = temperatures.map(|(sensor, name)| {
+        let raw_name = clean_text(sensor.name.as_ref());
+        let name = if name == raw_name {
+            name
+        } else {
+            format!("{name} ({raw_name})")
+        };
+        let (degrees, limit) = say_degrees(sensor);
+        format!("{name}: {degrees}; {limit}")
     });
     let fans = sensors.fans.iter().map(|fan| {
         let name = clean_text(fan.name.as_ref());

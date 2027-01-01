@@ -8,7 +8,7 @@ mod rates;
 mod sampler;
 mod snapshot;
 
-pub use health::{Health, Penalty, RecentLoad, judge_health};
+pub use health::{Health, Penalty, RecentLoad, judge_health, write_apart, write_share};
 pub use sampler::Sampler;
 pub use snapshot::{
     Battery, BatteryState, DiskUse, Fan, Graphics, Memory, Missing, NetworkRates, Part, Percent,

@@ -1,5 +1,5 @@
  ≈  1  2  3  4 [5 Status] 6
- Status  25 of 100  the disk '/home/zoe/Videos' has only 7…
+ Status  25 of 100  the disk '~/Videos' has only 700 MB fr…
 ────────────────────────────────────────────────────────────
  2 more reasons, → tells all
 ─ Processor ────────────────────────────────────────────────
@@ -11,6 +11,6 @@
  Swap    1.2 GB used of 8 GB             ██░░░░░░░░░░  15 %
 ─ Disks ────────────────────────────────────────────────────
  /            40 GB free of 500 GB       ███████████░  92 %
- ~/Videos     700 MB free of 2 TB        ████████████ 100 %
+ ~/Videos     700 MB free of 2 TB        ████████████  99 %
 ──────────────────────────────────────────── 16 more below ─
  → details  ↑↓ scroll  ? help  q quit

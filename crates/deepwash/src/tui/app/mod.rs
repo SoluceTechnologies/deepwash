@@ -173,7 +173,7 @@ impl App {
             }
             Message::Explorer(news) => self.take_news_of_the_explorer(news),
             Message::Sampled(sample) => {
-                self.dashboard.take(sample);
+                self.dashboard.take(sample, self.now);
                 Vec::new()
             }
             Message::Kept(path, result) => {
