@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use super::staying::StaysInside;
 use crate::model::{Item, Plan, Target};
 
 type TickedTargets = HashMap<String, Target>;
@@ -45,15 +46,17 @@ impl<'plan> Containment<'plan> {
         self.holders_and_held.iter().copied()
     }
 
-    pub(super) fn list_holders_of_unticked(
+    pub(super) fn list_holders_of_what_stays(
         &self,
         ticked_targets: &TickedTargets,
-    ) -> impl Iterator<Item = (&'plan Item, &'plan Item)> {
+    ) -> impl Iterator<Item = (&'plan Item, StaysInside<'plan>)> {
         let pairs = self.holders_and_held.iter();
-        let items = pairs.filter_map(|(holder, held)| {
-            Some((self.plan.items.get(*holder)?, held.find_in(self.plan)?))
-        });
-        items.filter(|(_, held)| ticked_targets.get(&held.id) != Some(&held.target))
+        pairs.filter_map(|(holder, held)| {
+            let holder = self.plan.items.get(*holder)?;
+            let held = held.find_in(self.plan)?;
+            let is_ticked = ticked_targets.get(&held.id) == Some(&held.target);
+            Some((holder, StaysInside::find(holder, held, is_ticked)?))
+        })
     }
 }
 

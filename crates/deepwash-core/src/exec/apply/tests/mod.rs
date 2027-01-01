@@ -17,6 +17,7 @@ mod engine_changes;
 mod fake_engine;
 mod fake_objects;
 mod fixtures;
+mod held_methods;
 mod journal;
 mod methods;
 mod order;

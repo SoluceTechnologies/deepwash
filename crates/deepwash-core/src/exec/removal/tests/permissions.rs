@@ -18,7 +18,7 @@ fn read_mode(path: &Path) -> u32 {
     fs::metadata(path).unwrap().permissions().mode() & 0o777
 }
 
-fn permissions_do_not_apply_to_me() -> bool {
+pub fn permissions_do_not_apply_to_me() -> bool {
     geteuid().is_root()
 }
 

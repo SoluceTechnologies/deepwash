@@ -1,5 +1,7 @@
 use super::fixtures::*;
-use crate::model::{Item, Plan, Risk, Selection, SelectionError, Size, State, Ticks};
+use crate::model::{
+    Item, Method, Plan, Risk, Selection, SelectionError, Size, State, Target, Ticks,
+};
 
 struct RandomNumbers(u64);
 
@@ -23,6 +25,16 @@ fn build_random_item(random: &mut RandomNumbers) -> Item {
         .collect();
     let bytes = u64::try_from(random.draw_below(100)).unwrap();
     let mut item = build_folder(&names, bytes);
+    if let Target::Path { method, .. } = &mut item.target {
+        let others = [
+            (Method::EmptyContents, "-emptied"),
+            (Method::Trash, "-trashed"),
+        ];
+        if let Some((other, end)) = others.get(random.draw_below(5)) {
+            *method = *other;
+            item.id.push_str(end);
+        }
+    }
     if random.is_one_in(3) {
         item = build_item(&format!("object-{}", random.draw_below(12)));
         item.size = Size::Estimated(bytes);
@@ -50,6 +62,27 @@ fn build_random_plan(random: &mut RandomNumbers) -> Plan {
         plan.hidden.push(hidden);
     }
     plan
+}
+
+fn assert_nothing_goes_in_another_way(plan: &Plan, selection: &Selection) {
+    let ticked = plan.items.iter().filter(|item| selection.holds(item));
+    let folders: Vec<_> = ticked
+        .filter_map(|item| match &item.target {
+            Target::Path { path, method, .. } => Some((path, *method)),
+            Target::Docker { .. } => None,
+        })
+        .collect();
+    for (holder, holder_method) in &folders {
+        let held = folders.iter().filter(|(path, _)| path.starts_with(holder));
+        for (path, method) in held {
+            let is_allowed = match method {
+                _ if path == holder => method == holder_method,
+                Method::Delete => true,
+                Method::EmptyContents | Method::Trash => *holder_method == Method::Trash,
+            };
+            assert!(is_allowed, "{plan:#?}");
+        }
+    }
 }
 
 struct Pair {
@@ -114,6 +147,7 @@ impl Pair {
             slow,
         } = self;
         assert_eq!(quick, slow, "{plan:#?}");
+        assert_nothing_goes_in_another_way(plan, slow);
         assert_eq!(ticks.total(plan), slow.total(plan), "{plan:#?}");
         let items = plan.items.iter().enumerate();
         let ticked = items.filter(|(_, item)| slow.holds(item));

@@ -86,7 +86,7 @@ impl Line {
         line
     }
 
-    pub(super) fn record_outcome(&mut self, outcome: &Outcome, freed: Size) {
+    pub(super) fn record_outcome(&mut self, outcome: &Outcome, size: Size) {
         let (name, reason) = match outcome {
             Outcome::Removed => (OutcomeName::Removed, None),
             Outcome::Trashed => (OutcomeName::Trashed, None),
@@ -95,7 +95,7 @@ impl Line {
         };
         self.outcome = Some(name);
         self.reason = reason;
-        (self.bytes, self.certainty) = match freed {
+        (self.bytes, self.certainty) = match outcome.count_as_freed(size) {
             Size::Exact(bytes) => (Some(bytes), None),
             Size::AtLeast(bytes) => (Some(bytes), Some(CertaintyName::AtLeast)),
             Size::Estimated(bytes) => (Some(bytes), Some(CertaintyName::Estimated)),

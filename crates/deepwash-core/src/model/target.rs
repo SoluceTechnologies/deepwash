@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::{CacheLimit, ContainerConsent, InUse};
+use super::{CacheLimit, ContainerConsent, InUse, Method};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FileIdentity {
@@ -30,13 +30,6 @@ impl DockerKind {
             Self::BuildCache => "build_cache",
         }
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Method {
-    Delete,
-    EmptyContents,
-    Trash,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

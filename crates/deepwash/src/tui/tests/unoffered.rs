@@ -80,6 +80,8 @@ fn news_of_a_tool_that_is_not_offered_change_no_page_and_no_other_list() {
 
 #[test]
 fn a_tool_without_a_page_opens_none() {
+    let with_a_page = Screen::ALL.into_iter().filter_map(Screen::find_tool);
+    assert_eq!(with_a_page.collect::<Vec<_>>(), Tool::OFFERED);
     for tool in Tool::ALL {
         let is_offered = Tool::OFFERED.contains(&tool);
         assert_eq!(Screen::of(tool).is_some(), is_offered);

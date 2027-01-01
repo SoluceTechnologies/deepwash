@@ -4,19 +4,20 @@ use super::SelectionError;
 use super::containment::Containment;
 use super::exclusion::Exclusions;
 use super::lookup::ItemIndex;
+use super::staying::StaysInside;
 use crate::model::{Item, Plan, State, Target};
 use crate::sanitize::clean_text;
 
 pub(super) struct Refusals<'run> {
     index: ItemIndex<'run>,
-    unticked_inside: HashMap<&'run str, &'run Item>,
+    what_stays_inside: HashMap<&'run str, StaysInside<'run>>,
     ticked_targets: &'run HashMap<String, Target>,
     exclusions: &'run Exclusions<'run>,
 }
 
 pub(super) struct Obstacles<'run> {
     pub(super) exclusions: &'run Exclusions<'run>,
-    pub(super) unticked_inside: Option<&'run Item>,
+    pub(super) what_stays_inside: Option<StaysInside<'run>>,
     pub(super) unticked_blockers: Vec<&'run str>,
 }
 
@@ -27,13 +28,14 @@ impl<'run> Refusals<'run> {
         exclusions: &'run Exclusions<'run>,
     ) -> Self {
         let containment = Containment::read(plan);
-        let mut unticked_inside = HashMap::new();
-        for (holder, held) in containment.list_holders_of_unticked(ticked_targets) {
-            unticked_inside.entry(holder.id.as_str()).or_insert(held);
+        let mut what_stays_inside = HashMap::new();
+        for (holder, staying) in containment.list_holders_of_what_stays(ticked_targets) {
+            let first = what_stays_inside.entry(holder.id.as_str());
+            first.or_insert(staying);
         }
         Self {
             index: ItemIndex::read(&plan.items),
-            unticked_inside,
+            what_stays_inside,
             ticked_targets,
             exclusions,
         }
@@ -57,7 +59,7 @@ impl<'run> Refusals<'run> {
         };
         let obstacles = Obstacles {
             exclusions: self.exclusions,
-            unticked_inside: self.unticked_inside.get(item.id.as_str()).copied(),
+            what_stays_inside: self.what_stays_inside.get(item.id.as_str()).copied(),
             unticked_blockers: unticked.map(name).collect(),
         };
         obstacles.explain(item)
@@ -82,9 +84,8 @@ impl Obstacles<'_> {
             let inner = clean_text(inner.as_ref());
             return SelectionError::HoldsExcluded { label, inner };
         }
-        if let Some(held) = self.unticked_inside {
-            let inner = clean_text(held.id.as_ref());
-            return SelectionError::HoldsUnticked { label, inner };
+        if let Some(staying) = self.what_stays_inside {
+            return staying.refuse(label);
         }
         let blockers = self.unticked_blockers.into_iter();
         let blockers = blockers.map(|name| clean_text(name.as_ref())).collect();

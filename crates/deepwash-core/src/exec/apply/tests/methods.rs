@@ -1,8 +1,13 @@
+use std::sync::mpsc;
+
 use super::fixtures::Workshop;
-use crate::exec::Report;
-use crate::journal::Outcome;
+use crate::exec::apply::recorder::Recorder;
+use crate::exec::apply::unfinished::Unfinished;
+use crate::exec::{ApplyEvent, Report};
+use crate::journal::{Journal, Outcome, history};
 use crate::model::{Method, Size, Target};
 use crate::platform::metadata;
+use crate::run_lock::lock;
 
 fn plan_with(chosen: Method) -> Workshop {
     let mut workshop = Workshop::with_projects(&["app"]);
@@ -57,4 +62,31 @@ fn what_is_moved_to_the_trash_frees_nothing() {
         ..Report::default()
     };
     assert_eq!(report, expected);
+}
+
+#[test]
+fn only_the_report_keeps_what_waits_in_the_trash() {
+    let workshop = Workshop::with_projects(&["app"]);
+    let dirs = &workshop.home.dirs;
+    let run_lock = lock(dirs).unwrap();
+    let mut journal = Journal::open(dirs, &run_lock).unwrap();
+    let (sender, events) = mpsc::channel();
+    let cancel = &workshop.cancel;
+    let recorder = Recorder::new(&workshop.plan, &mut journal, false, cancel, sender);
+    recorder.process(&workshop.plan.items[0], || {
+        Err(Unfinished {
+            outcome: Outcome::Trashed,
+            freed: Size::Exact(70),
+        })
+    });
+    let report = recorder.conclude(None);
+    assert_eq!((report.trashed, report.in_trash), (1, Size::Exact(70)));
+    assert_eq!(report.freed, Size::Exact(0));
+    let freed = events.iter().find_map(|event| match event {
+        ApplyEvent::Finished { freed, .. } => Some(freed),
+        ApplyEvent::Started(_) => None,
+    });
+    assert_eq!(freed, Some(Size::Exact(0)));
+    let history = history(dirs).unwrap();
+    assert_eq!(history.runs[0].items[0].freed, Size::Exact(0));
 }

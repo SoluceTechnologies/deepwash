@@ -3,10 +3,14 @@ use std::path::Path;
 
 use super::fixtures::{Project, exists};
 use super::interference::replace_by_link;
+#[cfg(unix)]
+use super::permissions::permissions_do_not_apply_to_me;
 use crate::exec::removal::race::{Step, interfere};
 use crate::exec::removal::{RemovalError, remove_path};
 use crate::model::Method;
 use crate::platform::metadata;
+#[cfg(unix)]
+use crate::safety::tests::fixtures::report_not_run;
 use crate::safety::tests::fixtures::with_method;
 use crate::safety::{Cleared, Refusal};
 
@@ -70,8 +74,8 @@ fn a_folder_replaced_by_a_link_is_not_emptied() {
 fn a_folder_without_write_permission_is_left_whole_and_keeps_its_mode() {
     use std::os::unix::fs::PermissionsExt;
 
-    if rustix::process::geteuid().is_root() {
-        return;
+    if permissions_do_not_apply_to_me() {
+        return report_not_run("the permissions of a folder do not stop root");
     }
     let project = Project::new();
     let cleared = clear_for_emptying(&project, &project.target);
@@ -95,6 +99,9 @@ fn a_folder_without_write_permission_is_left_whole_and_keeps_its_mode() {
 fn a_folder_is_emptied_when_the_one_that_holds_it_cannot_be_changed() {
     use std::os::unix::fs::PermissionsExt;
 
+    if permissions_do_not_apply_to_me() {
+        return report_not_run("the permissions of a folder do not stop root");
+    }
     let project = Project::new();
     let cleared = clear_for_emptying(&project, &project.target);
     let parent = project.home.path("projects/app");

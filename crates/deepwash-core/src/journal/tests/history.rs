@@ -190,8 +190,9 @@ fn an_outcome_of_a_later_version_is_an_unreadable_line_and_the_item_is_not_finis
     journal.begin(&item).unwrap();
     let begin = sandbox.read_journal();
     journal
-        .end(&item, &Outcome::Trashed, Size::Exact(0))
+        .end(&item, &Outcome::Trashed, Size::Estimated(7))
         .unwrap();
+    assert_eq!(sandbox.history().runs[0].items[0].freed, Size::Exact(0));
     let end = sandbox.read_journal().replacen(&begin, "", 1);
     assert!(end.contains("\"outcome\":\"trashed\""), "{end}");
     let other = Sandbox::new();

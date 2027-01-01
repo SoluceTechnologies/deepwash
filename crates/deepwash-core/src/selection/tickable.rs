@@ -20,7 +20,7 @@ pub(super) fn select_tickable(
     loop {
         let ticked_targets = select_unblocked(plan, &allowed_ids);
         let count_before_pass = allowed_ids.len();
-        for (holder, _) in containment.list_holders_of_unticked(&ticked_targets) {
+        for (holder, _) in containment.list_holders_of_what_stays(&ticked_targets) {
             allowed_ids.remove(holder.id.as_str());
         }
         if allowed_ids.len() == count_before_pass {
