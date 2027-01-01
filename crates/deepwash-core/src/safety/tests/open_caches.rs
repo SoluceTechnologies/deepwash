@@ -59,14 +59,15 @@ const NAMES_NEVER_OPENED: [&str; 45] = [
     "storage",
 ];
 
+pub fn list_protected_rows(system: System) -> Vec<&'static str> {
+    Tables::of(system).list_home_subtrees()
+}
+
 pub fn list_openings(system: System) -> impl Iterator<Item = (&'static ProfileCaches, String)> {
-    list_profile_caches(system).iter().flat_map(|caches| {
-        let write = move |cache: &&str| match caches.folder {
-            "" => format!("{}/{cache}", caches.profiles),
-            folder => format!("{}/{folder}/{cache}", caches.profiles),
-        };
-        let openings = caches.caches.iter();
-        openings.map(move |cache| (caches, write(cache)))
+    let rows = list_profile_caches(system).iter();
+    rows.flat_map(|caches| {
+        let openings = caches.write_openings();
+        openings.map(move |opening| (caches, opening))
     })
 }
 
@@ -210,7 +211,7 @@ fn build_path_in_a_row(numbers: &mut RandomNumbers, system: System) -> String {
     }
     let mut path = caches.profiles.to_string();
     if !caches.folder.is_empty() && numbers.draw_below(4) > 0 {
-        path = format!("{path}/{}", caches.folder);
+        path = caches.write_folder();
     }
     for _ in 0..numbers.draw_below(5) {
         path = format!("{path}/{}", numbers.pick(&names));

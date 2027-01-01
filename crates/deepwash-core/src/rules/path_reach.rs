@@ -2,11 +2,13 @@ use super::{Component, PathPattern, PathProblem, Start};
 use crate::safety::System;
 
 const FEWEST_COMPONENTS_BELOW_HOME: usize = 2;
-const FOLDERS_THAT_PROGRAMS_SHARE: [&str; 25] = [
+const FOLDERS_THAT_PROGRAMS_SHARE: [&str; 27] = [
     ".cache",
+    ".config",
     ".config/autostart",
     ".local/bin",
     ".local/lib",
+    ".local/share",
     ".local/share/applications",
     ".local/share/fonts",
     ".local/state",

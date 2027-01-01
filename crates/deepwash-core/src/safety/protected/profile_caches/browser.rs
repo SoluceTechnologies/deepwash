@@ -78,6 +78,21 @@ pub(super) const fn safari(profiles: &'static str, folder: &'static str) -> Prof
 }
 
 impl ProfileCaches {
+    #[cfg(test)]
+    pub fn write_folder(&self) -> String {
+        match self.folder {
+            "" => self.profiles.to_string(),
+            folder => format!("{}/{folder}", self.profiles),
+        }
+    }
+
+    #[cfg(test)]
+    pub fn write_openings(&self) -> impl Iterator<Item = String> {
+        let folder = self.write_folder();
+        let caches = self.caches.iter();
+        caches.map(move |cache| format!("{folder}/{cache}"))
+    }
+
     pub fn covers(&self, names_below_profiles: &[String]) -> bool {
         self.caches
             .iter()

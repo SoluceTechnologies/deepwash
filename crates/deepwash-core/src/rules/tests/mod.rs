@@ -1,9 +1,13 @@
+mod applications;
 mod embedded;
 mod moves;
 mod overlaps;
 mod paths;
 mod reach;
 mod shape;
+mod template_application;
+mod template_names;
+mod templates;
 mod words;
 
 use super::{PathPattern, Rule, RuleBook};
@@ -21,14 +25,18 @@ const LEFT_OUT: &str = "";
 const SYSTEMS: [&str; 3] = ["linux", "macos", "windows"];
 
 fn write_rule(changes: &[(&str, &str)]) -> String {
+    write_table("rule", &COMPLETE_RULE, changes)
+}
+
+fn write_table(kind: &str, complete: &[(&str, &str)], changes: &[(&str, &str)]) -> String {
     let is_changed = |key: &str| changes.iter().any(|(changed, _)| *changed == key);
-    let unchanged = COMPLETE_RULE.iter().filter(|(key, _)| !is_changed(key));
+    let unchanged = complete.iter().filter(|(key, _)| !is_changed(key));
     let lines = unchanged.chain(changes);
     let lines = lines.filter(|(_, value)| *value != LEFT_OUT);
     let lines: Vec<String> = lines
         .map(|(key, value)| format!("{key} = {value}\n"))
         .collect();
-    format!("[[rule]]\n{}", lines.concat())
+    format!("[[{kind}]]\n{}", lines.concat())
 }
 
 fn accept(changes: &[(&str, &str)]) -> Rule {

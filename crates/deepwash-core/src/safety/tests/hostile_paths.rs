@@ -116,15 +116,14 @@ fn every_folder_with_openings_has_a_hostile_path() {
     let hostile_paths = read_hostile_paths();
     for system in [System::Linux, System::MacOs, System::Windows] {
         for caches in list_profile_caches(system) {
-            let folder = format!("{}/{}", caches.profiles, caches.folder);
-            let folder = folder.trim_end_matches('/');
+            let folder = caches.write_folder();
             let row = format!("~/{}", caches.profiles);
             let data = name_data_beside(caches);
             let mut own_paths = hostile_paths.iter();
             let is_tested = own_paths.any(|hostile| {
                 hostile.system == system
                     && hostile.row == row
-                    && hostile.is_listed_below(folder, data)
+                    && hostile.is_listed_below(&folder, data)
             });
             assert!(is_tested, "{system:?} {folder}");
         }

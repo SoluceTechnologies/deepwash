@@ -33,6 +33,33 @@ pub(super) struct WrittenRule {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct WrittenTemplate {
+    pub id: String,
+    #[serde(deserialize_with = "WrittenRisk::deserialize")]
+    pub risk: Risk,
+    pub caution: Option<String>,
+    pub source: WrittenSources,
+    pub user_data: Vec<String>,
+    #[serde(default)]
+    pub cache_root: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct WrittenApplication {
+    pub template: String,
+    pub id: String,
+    pub name: String,
+    pub family: Family,
+    pub source: WrittenSources,
+    pub skip_if_running: Vec<String>,
+    pub user_data: BySystem<Vec<String>>,
+    #[serde(default)]
+    pub cache_root: BySystem<Vec<String>>,
+}
+
+#[derive(Deserialize)]
 #[serde(untagged, expecting = "'source' must be one text or a list of texts")]
 pub(super) enum WrittenSources {
     One(String),
@@ -77,5 +104,16 @@ impl<T> BySystem<T> {
         ];
         let values = values.into_iter();
         values.filter_map(|(system, value)| Some((system, value.as_ref()?)))
+    }
+}
+
+impl BySystem<Vec<String>> {
+    pub fn extend(&mut self, system: System, values: impl Iterator<Item = String>) {
+        let list = match system {
+            System::Linux => &mut self.linux,
+            System::MacOs => &mut self.macos,
+            System::Windows => &mut self.windows,
+        };
+        list.get_or_insert_default().extend(values);
     }
 }
