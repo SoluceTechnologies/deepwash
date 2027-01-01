@@ -1,4 +1,6 @@
-use super::format::{WrittenRule, WrittenVersions};
+use std::slice;
+
+use super::format::{WrittenRule, WrittenSources, WrittenVersions};
 use super::place::{read_places, read_single_places};
 use super::words::{is_id, is_plain_name, is_source};
 use super::{Place, Rule, RuleProblem, Versions};
@@ -11,8 +13,10 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
         return Err(RuleProblem::OwnerCommand);
     }
     let places = read_places(&written)?;
+    let sources = read_sources(&written.source)?;
     if !written.keep.is_empty() {
         check_every_path_has_matches("keep", &places)?;
+        check_every_path_has_one_wildcard(&places)?;
     }
     let versions = written.versions.as_ref();
     let versions = versions.map(|versions| read_versions(versions, &places, written.elevated));
@@ -24,7 +28,7 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
         family: written.family,
         risk: written.risk,
         caution: written.caution,
-        source: written.source,
+        sources,
         owner: None,
         skip_if_running: written.skip_if_running,
         min_age_days: written.min_age_days,
@@ -37,9 +41,6 @@ fn check_texts(written: &WrittenRule) -> Result<(), RuleProblem> {
     if !is_id(&written.id) {
         return Err(RuleProblem::WrongId(written.id.clone()));
     }
-    if !is_source(&written.source) {
-        return Err(RuleProblem::WrongSource(written.source.clone()));
-    }
     if written.name.trim().is_empty() {
         return Err(RuleProblem::EmptyText("name"));
     }
@@ -48,6 +49,25 @@ fn check_texts(written: &WrittenRule) -> Result<(), RuleProblem> {
         None if written.risk != Risk::Safe => Err(RuleProblem::NoCaution),
         _ => Ok(()),
     }
+}
+
+fn read_sources(written: &WrittenSources) -> Result<Vec<String>, RuleProblem> {
+    let sources = match written {
+        WrittenSources::One(source) => slice::from_ref(source),
+        WrittenSources::Several(sources) => sources,
+    };
+    if sources.is_empty() {
+        return Err(RuleProblem::NoSource);
+    }
+    for (index, source) in sources.iter().enumerate() {
+        if !is_source(source) {
+            return Err(RuleProblem::WrongSource(source.clone()));
+        }
+        if sources[..index].contains(source) {
+            return Err(RuleProblem::RepeatedSource(source.clone()));
+        }
+    }
+    Ok(sources.to_vec())
 }
 
 fn check_names(written: &WrittenRule) -> Result<(), RuleProblem> {
@@ -70,6 +90,16 @@ fn check_every_path_has_matches(key: &'static str, places: &[Place]) -> Result<(
         return Ok(());
     }
     Err(RuleProblem::NoMatchToKeep(key))
+}
+
+fn check_every_path_has_one_wildcard(places: &[Place]) -> Result<(), RuleProblem> {
+    for Place { pattern, .. } in places {
+        let after_the_first_wildcard = pattern.list_fixed_components().len() + 1;
+        if pattern.components().len() > after_the_first_wildcard {
+            return Err(RuleProblem::SeveralWildcards(pattern.to_string()));
+        }
+    }
+    Ok(())
 }
 
 fn read_versions(

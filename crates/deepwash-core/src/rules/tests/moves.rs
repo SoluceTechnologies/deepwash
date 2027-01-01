@@ -1,4 +1,4 @@
-use super::{accept, refuse};
+use super::{LEFT_OUT, accept, refuse};
 use crate::rules::Start;
 use crate::safety::System;
 
@@ -21,18 +21,29 @@ fn a_moved_place_knows_its_variable_and_what_it_replaces() {
 
 #[test]
 fn a_variable_that_moves_the_whole_path_needs_a_proof() {
-    for path in ["~/.cache/tool", "~/.cache/tool/*", "~/.cache/tool/*/*"] {
-        let paths = format!("['~/.cache/tool/data', '{path}']");
+    for path in [
+        "~/.cache/tool",
+        "~/.cache/tool/*",
+        "~/.cache/tool/*/*",
+        "~/.cache/tool/*/cache",
+        "~/.cache/tool/*/*/build",
+    ] {
+        let paths = format!("['{path}']");
         let changes = [("paths.linux", paths.as_str()), ("moved_by", MOVED)];
         refuse(&changes, "needs 'proof'");
         let [path, moved] = changes;
         let rule = accept(&[path, moved, ("proof", "['.tool']")]);
-        assert_eq!(rule.places[1].proof, [".tool"]);
+        assert_eq!(rule.places[0].proof, [".tool"]);
     }
     accept(&[
         ("paths.linux", "['~/.cache/tool/data']"),
         ("moved_by", MOVED),
     ]);
+}
+
+#[test]
+fn a_proof_without_a_variable_is_refused() {
+    refuse(&[("proof", "['.tool']")], "'proof' has no effect");
 }
 
 #[test]
@@ -69,10 +80,11 @@ fn a_variable_is_written_by_its_bare_name() {
 
 #[test]
 fn no_variable_moves_an_elevated_place() {
-    let moved = "{ variable = 'A', replaces = { linux = '/var/cache/tool' } }";
+    let moved = "{ variable = 'A', replaces = { macos = '/Library/Caches/tool' } }";
     let changes = [
         ("elevated", "true"),
-        ("paths.linux", "['/var/cache/tool/data']"),
+        ("paths.linux", LEFT_OUT),
+        ("paths.macos", "['/Library/Caches/tool/data']"),
         ("moved_by", moved),
     ];
     refuse(&changes, "elevated rule cannot be moved");
@@ -99,7 +111,9 @@ fn a_wrong_link_to_the_current_version_is_refused() {
         ("{ linux = '~/.local/bin/*' }", "must name one place"),
         ("{ linux = '~/../bin/tool' }", "is not a plain name"),
         ("{ linux = '/usr/bin/tool' }", "starts at no known place"),
-        ("{ macos = '~/bin/tool' }", "no path for that system"),
+        ("{ macos = '~/.local/bin/tool' }", "no path for that system"),
+        ("{ linux = '~/bin/tool' }", "may belong to the person"),
+        ("{ linux = '~/Projects/tool' }", "may belong to the person"),
     ] {
         let versions = format!("{{ current = {current} }}");
         refuse(&[star, ("versions", &versions)], expected);

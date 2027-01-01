@@ -1,7 +1,8 @@
 use std::fmt;
 
 use super::PathProblem;
-use super::path_reach::check_reach;
+use super::elevated_places::is_inside_an_elevated_place;
+use super::path_reach::{check_first_name, check_reach};
 use super::words::is_plain_name;
 use crate::safety::System;
 
@@ -36,23 +37,25 @@ impl PathPattern {
         is_elevated: bool,
     ) -> Result<Self, PathProblem> {
         let pattern = Self::read(system, text, is_elevated)?;
-        check_reach(system, &pattern)?;
+        check_reach(&pattern)?;
         Ok(pattern)
     }
 
     pub(super) fn read(system: System, text: &str, is_elevated: bool) -> Result<Self, PathProblem> {
-        let (start, below) =
-            split_start(system, text, is_elevated).ok_or(PathProblem::UnknownStart {
-                system,
-                is_elevated,
-            })?;
+        if is_elevated && !is_inside_an_elevated_place(system, text) {
+            return Err(PathProblem::OutsideElevatedPlaces(system));
+        }
+        let split = split_start(system, text, is_elevated);
+        let (start, below) = split.ok_or(PathProblem::UnknownStart(system))?;
         let components = below.split('/').map(Component::read);
         let components = components.collect::<Result<_, _>>()?;
-        Ok(Self {
+        let pattern = Self {
             text: text.to_string(),
             start,
             components,
-        })
+        };
+        check_first_name(system, &pattern)?;
+        Ok(pattern)
     }
 
     pub fn start(&self) -> Start {

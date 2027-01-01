@@ -1,3 +1,4 @@
+use super::elevated_places::describe_elevated_places;
 use crate::safety::System;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -16,6 +17,16 @@ pub enum RuleError {
     RepeatedId {
         file: String,
         id: String,
+        first_file: String,
+    },
+    #[error(
+        "{file}, rule '{id}': the path '{path}' is already in the rule '{first_id}' of {first_file}. Remove it from one of them"
+    )]
+    RepeatedPath {
+        file: String,
+        id: String,
+        path: String,
+        first_id: String,
         first_file: String,
     },
     #[error("{file}, rule {rule}: {problem}")]
@@ -38,6 +49,10 @@ pub enum RuleProblem {
         "'{0}' is not a source. Write 'https://' and the page of the documentation, or 'observed: PROGRAM VERSION, SYSTEM, DATE', such as 'observed: Slack 4.41, Linux, 2027-01-10'"
     )]
     WrongSource(String),
+    #[error("'source' names no source. Write one text at least")]
+    NoSource,
+    #[error("the source '{0}' stands twice. Write it once")]
+    RepeatedSource(String),
     #[error("'{0}' is empty. Write the text that a person will read")]
     EmptyText(&'static str),
     #[error(
@@ -76,6 +91,18 @@ pub enum RuleProblem {
         "its variable can move the whole path '{0}' to any folder, so the rule needs 'proof'. Write there the names of files that only this tool writes in that folder"
     )]
     NoProof(String),
+    #[error(
+        "'proof' has no effect, because no variable moves the place. Remove it, or write 'moved_by'"
+    )]
+    ProofWithoutMove,
+    #[error(
+        "the paths '{path}' and '{other}' can reach the same folder, so one could take what the other leaves. Write one of them, or two paths that never meet"
+    )]
+    PathsThatMeet { path: String, other: String },
+    #[error(
+        "the path '{0}' holds more than one '*', and the rule has 'keep'. Write one '*', at its end"
+    )]
+    SeveralWildcards(String),
     #[error("the place of an elevated rule cannot be moved by a variable. Remove 'moved_by'")]
     ElevatedMove,
     #[error(
@@ -86,27 +113,33 @@ pub enum RuleProblem {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PathProblem {
-    #[error("starts at no known place. Start it with {}", list_starts(*.system, *.is_elevated))]
-    UnknownStart { system: System, is_elevated: bool },
+    #[error("starts at no known place. Start it with {}", list_starts(*.0))]
+    UnknownStart(System),
+    #[error("{}", describe_elevated_places(*.0))]
+    OutsideElevatedPlaces(System),
     #[error(
-        "holds '{0}', which is not a plain name. Write every folder in full, with one '/' between them, and '*' only instead of a whole name"
+        "holds '{0}', which is not a plain name. Write every folder in full, in printable ASCII, with one '/' between them, and '*' only instead of a whole name"
     )]
     NotAName(String),
     #[error("has a '*' before the first name. Name the folder of the program first")]
     WildcardFirst,
-    #[error("names too few folders. Name two at least before what it takes, such as '{0}'")]
-    TooFewNames(&'static str),
-    #[error("takes '{0}', a folder that programs share. Name the folder of one program below it")]
+    #[error(
+        "starts with '{0}', which may belong to the person. Below '~/', start with a hidden folder, 'go', 'snap', 'Library' on macOS or 'AppData' on Windows"
+    )]
+    FolderOfThePerson(String),
+    #[error("names too few folders. Name two at least below '~/', such as '~/.tool/cache'")]
+    TooFewNames,
+    #[error(
+        "reaches '{0}', a folder that programs share. Name the folder of one program below it, before any '*'"
+    )]
     SharedFolder(&'static str),
     #[error("leads to a folder that Windows names by a variable. Start it with '{0}'")]
     OtherSpelling(&'static str),
 }
 
-fn list_starts(system: System, is_elevated: bool) -> &'static str {
-    match (system, is_elevated) {
-        (System::Windows, false) => "'%LOCALAPPDATA%/', '%APPDATA%/' or '~/'",
-        (System::Windows, true) => "'%SystemRoot%/', because the rule is elevated",
-        (_, false) => "'~/'",
-        (_, true) => "'/', because the rule is elevated",
+fn list_starts(system: System) -> &'static str {
+    match system {
+        System::Windows => "'%LOCALAPPDATA%/', '%APPDATA%/' or '~/'",
+        System::Linux | System::MacOs => "'~/'",
     }
 }

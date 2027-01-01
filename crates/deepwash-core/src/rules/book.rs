@@ -4,7 +4,7 @@ use toml_edit::{DocumentMut, Table, de};
 
 use super::files::FILES;
 use super::read_rule::read_rule;
-use super::{Rule, RuleError, RuleProblem};
+use super::{Place, Rule, RuleError, RuleProblem};
 use crate::safety::System;
 
 static EMBEDDED: LazyLock<Result<RuleBook, RuleError>> = LazyLock::new(|| RuleBook::read(FILES));
@@ -23,12 +23,8 @@ impl RuleBook {
         let mut read: Vec<(&str, Rule)> = Vec::new();
         for (file, text) in files {
             for rule in read_file(file, text)? {
-                if let Some((first_file, _)) = read.iter().find(|(_, other)| other.id == rule.id) {
-                    return Err(RuleError::RepeatedId {
-                        file: file.to_string(),
-                        first_file: first_file.to_string(),
-                        id: rule.id,
-                    });
+                for (first_file, first) in &read {
+                    check_against(file, &rule, first_file, first)?;
                 }
                 read.push((file, rule));
             }
@@ -48,6 +44,35 @@ impl RuleBook {
 
     pub fn find(&self, id: &str) -> Option<&Rule> {
         self.iterate().find(|rule| rule.id == id)
+    }
+}
+
+fn check_against(file: &str, rule: &Rule, first_file: &str, first: &Rule) -> Result<(), RuleError> {
+    let (file, id) = (file.to_string(), rule.id.clone());
+    let first_file = first_file.to_string();
+    if first.id == id {
+        return Err(RuleError::RepeatedId {
+            file,
+            id,
+            first_file,
+        });
+    }
+    let is_held = |place: &&Place| {
+        let mut others = first.places.iter();
+        others.any(|other| {
+            other.system == place.system
+                && (other.pattern).is_same_path(&place.pattern, place.system)
+        })
+    };
+    match rule.places.iter().find(is_held) {
+        Some(place) => Err(RuleError::RepeatedPath {
+            file,
+            id,
+            path: place.pattern.to_string(),
+            first_id: first.id.clone(),
+            first_file,
+        }),
+        None => Ok(()),
     }
 }
 

@@ -1,8 +1,10 @@
 mod book;
+mod elevated_places;
 mod error;
 mod family;
 mod files;
 mod format;
+mod path_overlap;
 mod path_pattern;
 mod path_reach;
 mod place;

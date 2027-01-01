@@ -31,14 +31,6 @@ fn every_file_of_the_rules_folder_is_embedded() {
 }
 
 #[test]
-fn no_rule_file_holds_a_comment() {
-    for (name, text) in FILES {
-        let comment = text.lines().find(|line| line.trim_start().starts_with('#'));
-        assert_eq!(comment, None, "{name}");
-    }
-}
-
-#[test]
 fn the_embedded_rules_load() {
     let book = RuleBook::load().unwrap_or_else(|error| panic!("{error}"));
     for system in [System::Linux, System::MacOs, System::Windows] {

@@ -1,11 +1,16 @@
+use std::ops::RangeInclusive;
+
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 const SYSTEM_NAMES: [&str; 3] = ["Linux", "macOS", "Windows"];
-const LETTERS_OUTSIDE_NAMES: [char; 5] = ['/', '\\', '*', ':', '%'];
+const LETTERS_OUTSIDE_NAMES: [char; 10] = ['/', '\\', '*', ':', '%', '?', '<', '>', '|', '"'];
+const PRINTABLE_ASCII: RangeInclusive<char> = ' '..='~';
 
 pub(super) fn is_plain_name(text: &str) -> bool {
-    let is_outside = |letter: char| LETTERS_OUTSIDE_NAMES.contains(&letter) || letter.is_control();
+    let is_outside = |letter: char| {
+        LETTERS_OUTSIDE_NAMES.contains(&letter) || !PRINTABLE_ASCII.contains(&letter)
+    };
     !text.is_empty() && text.trim() == text && !text.ends_with('.') && !text.contains(is_outside)
 }
 

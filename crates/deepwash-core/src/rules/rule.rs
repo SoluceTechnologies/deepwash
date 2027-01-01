@@ -9,7 +9,7 @@ pub struct Rule {
     pub family: Family,
     pub risk: Risk,
     pub caution: Option<String>,
-    pub source: String,
+    pub sources: Vec<String>,
     pub places: Vec<Place>,
     pub owner: Option<OwnerCommand>,
     pub skip_if_running: Vec<String>,

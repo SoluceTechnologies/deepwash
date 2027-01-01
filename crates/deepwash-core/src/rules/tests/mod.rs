@@ -1,9 +1,12 @@
 mod embedded;
 mod moves;
+mod overlaps;
 mod paths;
+mod reach;
 mod shape;
+mod words;
 
-use super::{Rule, RuleBook};
+use super::{PathPattern, Rule, RuleBook};
 
 const FILE: &str = "rules/made-up.toml";
 const COMPLETE_RULE: [(&str, &str); 6] = [
@@ -15,6 +18,7 @@ const COMPLETE_RULE: [(&str, &str); 6] = [
     ("paths.linux", "['~/.cache/tool']"),
 ];
 const LEFT_OUT: &str = "";
+const SYSTEMS: [&str; 3] = ["linux", "macos", "windows"];
 
 fn write_rule(changes: &[(&str, &str)]) -> String {
     let is_changed = |key: &str| changes.iter().any(|(changed, _)| *changed == key);
@@ -41,4 +45,17 @@ fn refuse(changes: &[(&str, &str)], expected: &str) {
     assert!(refusal.contains(FILE), "{changes:?}: {refusal}");
     assert!(refusal.contains("rule "), "{changes:?}: {refusal}");
     assert!(refusal.contains(expected), "{changes:?}: {refusal}");
+}
+
+fn refuse_path(system: &str, path: &str, expected: &str) {
+    let key = format!("paths.{system}");
+    let paths = format!("['~/.good/place', '{path}']");
+    refuse(&[("paths.linux", LEFT_OUT), (&key, &paths)], expected);
+}
+
+fn accept_path(system: &str, path: &str) -> PathPattern {
+    let key = format!("paths.{system}");
+    let paths = format!("['{path}']");
+    let rule = accept(&[("paths.linux", LEFT_OUT), (&key, &paths)]);
+    rule.places[0].pattern.clone()
 }

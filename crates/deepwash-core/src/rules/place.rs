@@ -36,9 +36,11 @@ pub(super) fn read_places(written: &WrittenRule) -> Result<Vec<Place>, RuleProbl
     if places.is_empty() {
         return Err(RuleProblem::NoPath);
     }
+    check_that_no_paths_meet(&places)?;
     match &written.moved_by {
         Some(_) if written.elevated => return Err(RuleProblem::ElevatedMove),
         Some(moved_by) => add_moves(&mut places, moved_by)?,
+        None if !written.proof.is_empty() => return Err(RuleProblem::ProofWithoutMove),
         None => {}
     }
     Ok(places)
@@ -87,8 +89,8 @@ impl Place {
         let Some(below) = self.pattern.list_components_below(replaces) else {
             return Ok(false);
         };
-        let keeps_no_name = below.iter().all(Component::is_wildcard);
-        if keeps_no_name && self.proof.is_empty() {
+        let is_led_by_a_name = matches!(below.first(), Some(Component::Name(_)));
+        if !is_led_by_a_name && self.proof.is_empty() {
             return Err(RuleProblem::NoProof(self.pattern.to_string()));
         }
         self.moved_by = Some(MovedBy {
@@ -97,6 +99,23 @@ impl Place {
         });
         Ok(true)
     }
+}
+
+fn check_that_no_paths_meet(places: &[Place]) -> Result<(), RuleProblem> {
+    for (index, place) in places.iter().enumerate() {
+        let mut earlier = places[..index].iter();
+        let other = earlier.find(|other| {
+            other.system == place.system
+                && (place.pattern).can_reach_the_same_folder(&other.pattern, place.system)
+        });
+        if let Some(other) = other {
+            return Err(RuleProblem::PathsThatMeet {
+                path: place.pattern.to_string(),
+                other: other.pattern.to_string(),
+            });
+        }
+    }
+    Ok(())
 }
 
 fn refuse_path(path: &str, problem: PathProblem) -> RuleProblem {

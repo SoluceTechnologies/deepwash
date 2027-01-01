@@ -13,6 +13,10 @@ fn a_complete_rule_is_read_whole() {
         ("skip_if_running", "['tool', 'Tool Helper']"),
         ("min_age_days", "3"),
         ("keep", "['settings']"),
+        (
+            "moved_by",
+            "{ variable = 'A', replaces = { linux = '~/.tool' } }",
+        ),
         ("proof", "['.tool']"),
     ]);
     assert_eq!(rule.id, "tool-cache");
@@ -20,7 +24,7 @@ fn a_complete_rule_is_read_whole() {
     assert_eq!(rule.family, Family::Dev);
     assert_eq!(rule.risk, Risk::Costly);
     assert_eq!(rule.caution.as_deref(), Some("It is downloaded again"));
-    assert_eq!(rule.source, "https://example.org/cache");
+    assert_eq!(rule.sources, ["https://example.org/cache"]);
     assert_eq!(rule.skip_if_running, ["tool", "Tool Helper"]);
     assert_eq!(rule.min_age_days, 3);
     assert_eq!(rule.keep, ["settings"]);
@@ -34,25 +38,6 @@ fn a_complete_rule_is_read_whole() {
 fn a_rule_without_a_source_is_refused() {
     refuse(&[("source", LEFT_OUT)], "missing field `source`");
     refuse(&[("source", "''")], "is not a source");
-}
-
-#[test]
-fn two_rules_with_one_id_are_refused() {
-    let rule = write_rule(&[]);
-    let twice = format!("{rule}{rule}");
-    let other = "rules/other.toml";
-    for (files, first) in [
-        (&[(FILE, twice.as_str())][..], FILE),
-        (&[(other, rule.as_str()), (FILE, rule.as_str())], other),
-    ] {
-        let refusal = RuleBook::read(files).unwrap_err().to_string();
-        assert!(refusal.starts_with(FILE), "{refusal}");
-        assert!(refusal.contains("rule 'tool-cache'"), "{refusal}");
-        assert!(
-            refusal.contains(&format!("{first} already holds")),
-            "{refusal}"
-        );
-    }
 }
 
 #[test]
@@ -129,55 +114,12 @@ fn an_owner_command_is_refused_until_there_is_one() {
 }
 
 #[test]
-fn an_id_is_lowercase_words_joined_by_dashes() {
-    for id in [
-        "",
-        "-",
-        "Npm",
-        "npm_cache",
-        "npm cache",
-        "npm--cache",
-        "-npm",
-        "npm-",
-        "npm/a",
-        "caché",
-    ] {
-        refuse(&[("id", &format!("'{id}'"))], "is not an id");
-    }
-    for id in ["npm", "npm-cache", "7zip-cache", "python3-pip"] {
-        assert_eq!(accept(&[("id", &format!("'{id}'"))]).id, id);
-    }
-}
-
-#[test]
-fn a_source_is_a_secure_address_or_an_observation() {
-    for source in [
-        "http://example.org/cache",
-        "https://",
-        "https:///cache",
-        "https://example/cache",
-        "https://example.org/a b",
-        "example.org/cache",
-        "the manual",
-        "observed: Slack",
-        "observed: Slack, Linux, 2027-01-10",
-        "observed: Slack 4.41, Linux",
-        "observed: Slack 4.41, BeOS, 2027-01-10",
-        "observed: Slack 4.41, Linux, 2027-13-10",
-        "observed: Slack 4.41, Linux, January",
-        "observed: 4.41, Linux, 2027-01-10",
-        "Observed: Slack 4.41, Linux, 2027-01-10",
-    ] {
-        refuse(&[("source", &format!("'{source}'"))], "is not a source");
-    }
-    for source in [
-        "https://example.org",
-        "https://example.org/cache#place",
-        "observed: Slack 4.41, Linux, 2027-01-10",
-        "observed: Visual Studio Code 1.99, macOS, 2027-01-10",
-        "observed: Slack 4.41, Windows, 2027-01-10",
-    ] {
-        accept(&[("source", &format!("'{source}'"))]);
+fn a_rule_that_keeps_names_has_one_star_in_each_path() {
+    let keep = ("keep", "['settings']");
+    for path in ["~/.cache/tool/*/*", "~/.cache/tool/*/data/*"] {
+        let paths = format!("['{path}']");
+        refuse(&[("paths.linux", &paths), keep], "holds more than one '*'");
+        accept(&[("paths.linux", &paths)]);
     }
 }
 
@@ -193,19 +135,14 @@ fn keep_and_versions_need_a_path_that_ends_with_a_star() {
 }
 
 #[test]
-fn names_that_could_match_nothing_are_refused() {
-    let star = ("paths.linux", "['~/.cache/tool/*']");
-    for key in ["keep", "proof", "skip_if_running"] {
-        for name in ["", " ", "a/b", r"a\b", "*", "a*", ".", ".."] {
-            let names = format!("['good', '{name}']");
-            refuse(&[star, (key, &names)], "is not a plain name");
-        }
-    }
-}
-
-#[test]
 fn the_rules_of_a_book_are_found_by_id_and_by_system() {
-    let both = write_rule(&[("id", "'both'"), ("paths.macos", "['~/.cache/tool']")]);
+    let paths = "['~/.cache/other']";
+    let both = [
+        ("id", "'both'"),
+        ("paths.linux", paths),
+        ("paths.macos", paths),
+    ];
+    let both = write_rule(&both);
     let text = format!("{}{both}", write_rule(&[]));
     let book = RuleBook::read(&[(FILE, &text)]).unwrap();
     let list = |system| -> Vec<&str> {

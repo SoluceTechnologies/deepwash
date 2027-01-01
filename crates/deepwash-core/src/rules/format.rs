@@ -14,7 +14,7 @@ pub(super) struct WrittenRule {
     #[serde(deserialize_with = "WrittenRisk::deserialize")]
     pub risk: Risk,
     pub caution: Option<String>,
-    pub source: String,
+    pub source: WrittenSources,
     #[serde(default)]
     pub paths: BySystem<Vec<String>>,
     pub moved_by: Option<WrittenMove>,
@@ -30,6 +30,13 @@ pub(super) struct WrittenRule {
     pub versions: Option<WrittenVersions>,
     #[serde(default)]
     pub elevated: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged, expecting = "'source' must be one text or a list of texts")]
+pub(super) enum WrittenSources {
+    One(String),
+    Several(Vec<String>),
 }
 
 #[derive(Deserialize)]
