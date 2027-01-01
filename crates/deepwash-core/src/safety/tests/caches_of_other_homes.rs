@@ -88,3 +88,36 @@ fn a_profile_on_a_windows_drive_seen_from_linux_stays_closed() {
         assert!(protection.check_path(Path::new(&path)).is_err(), "{home}");
     }
 }
+
+#[test]
+fn an_account_whose_home_holds_the_homes_of_people_opens_none_of_them() {
+    for (system, other_home, cache) in OTHER_PEOPLE {
+        let (folder_of_homes, top, separator) = match system {
+            System::Linux => ("/home", "/", "/"),
+            System::MacOs => ("/Users", "/", "/"),
+            System::Windows => (r"C:\Users", r"C:\", r"\"),
+        };
+        let path = PathBuf::from(format!("{other_home}/{cache}"));
+        for own_home in [
+            folder_of_homes,
+            top,
+            &format!("{folder_of_homes}{separator}"),
+        ] {
+            let dirs = locate_usual_dirs(system, own_home);
+            for account_home in [Some(Path::new(own_home)), None] {
+                for variable in ["CHROME_USER_DATA_DIR", "XDG_CONFIG_HOME", "LOCALAPPDATA"] {
+                    let value = match variable {
+                        "CHROME_USER_DATA_DIR" => "/home/other/.config/google-chrome".to_string(),
+                        "XDG_CONFIG_HOME" => "/home/other/.config".to_string(),
+                        _ => format!(r"{other_home}\AppData\Local"),
+                    };
+                    let protection = ProtectedPaths::plan(system, &dirs, account_home, &|name| {
+                        (name == variable).then(|| value.clone().into())
+                    });
+                    let outcome = protection.check_path(&path);
+                    assert!(outcome.is_err(), "{own_home} {variable}");
+                }
+            }
+        }
+    }
+}

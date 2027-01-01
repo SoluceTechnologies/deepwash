@@ -11,23 +11,27 @@ use crate::safety::system::System;
 const SYSTEMS: [System; 3] = [System::Linux, System::MacOs, System::Windows];
 const ROUNDS: usize = 20_000;
 
-const NAMES_NEVER_OPENED: [&str; 40] = [
+const NAMES_NEVER_OPENED: [&str; 45] = [
+    "Accounts",
     "BackgroundFetch",
     "Bookmarks",
     "CacheStorage",
     "Cookies",
     "Crash Reports",
     "Crashpad",
+    "Extension State",
     "Extensions",
     "Favicons",
     "File System",
     "FileSystem",
     "History",
     "IndexedDB",
+    "Local Extension Settings",
     "Local State",
     "Local Storage",
     "Login Data",
     "Login Data For Account",
+    "Managed Extension Settings",
     "Network",
     "Partitions",
     "Preferences",
@@ -40,6 +44,7 @@ const NAMES_NEVER_OPENED: [&str; 40] = [
     "Snapshots",
     "Storage",
     "Sync Data",
+    "Sync Extension Settings",
     "Top Sites",
     "Web Applications",
     "Web Data",

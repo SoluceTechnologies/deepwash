@@ -58,6 +58,12 @@ pub const CHROMIUM_DATA: &[&str] = &[
     "Default/Sync Data",
     "Default/Extensions",
     "Default/Extensions/Cache",
+    "Default/Accounts",
+    "Default/Extension State",
+    "Default/Local Extension Settings",
+    "Default/Managed Extension Settings",
+    "Default/Sync Extension Settings",
+    "Default/Top Sites",
     "Default/Web Applications",
     "Default/CacheX",
     "Default/Cache X",
@@ -181,6 +187,12 @@ pub const FILES_OF_A_CHROMIUM_PROFILE: &[&str] = &[
     "Web Data",
     "WebStorage/1/CacheStorage/entry",
     "Code Cache 2/entry",
+    "Accounts/Avatar Images/picture",
+    "Extension State/000003.log",
+    "Local Extension Settings/abcdef/000003.log",
+    "Managed Extension Settings/abcdef/000003.log",
+    "Sync Extension Settings/abcdef/000003.log",
+    "Top Sites",
 ];
 
 pub const FILES_OF_A_FIREFOX_PROFILE: &[&str] = &[

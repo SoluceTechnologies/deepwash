@@ -51,6 +51,10 @@ impl HostilePath {
         TOKENS.into_iter().fold(path, fill_in).into()
     }
 
+    pub fn is_listed_below(&self, folder: &str, name: &str) -> bool {
+        self.below == name && self.path.replace('\\', "/") == format!("~/{folder}/")
+    }
+
     pub fn is_on_the_line_of(&self, other: &Self) -> bool {
         self.system == other.system && std::ptr::eq(self.path, other.path)
     }

@@ -21,6 +21,10 @@ mod fixtures;
 mod held_methods;
 mod journal;
 mod methods;
+#[cfg(target_os = "linux")]
+mod mounted_caches;
+#[cfg(target_os = "linux")]
+mod namespace;
 mod order;
 mod overlaps;
 mod panics;

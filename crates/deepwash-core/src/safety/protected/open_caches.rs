@@ -12,12 +12,8 @@ impl ExactSpellings {
         Self(names.collect::<Option<_>>().unwrap_or_default())
     }
 
-    pub fn are_all(&self, accept: impl Fn(&[String]) -> bool) -> bool {
+    fn are_all(&self, accept: impl Fn(&[String]) -> bool) -> bool {
         !self.0.is_empty() && self.0.iter().all(|names| accept(names))
-    }
-
-    pub fn are_all_below(&self, folder: &[String]) -> bool {
-        self.are_all(|names| names.len() > folder.len() && names.starts_with(folder))
     }
 }
 

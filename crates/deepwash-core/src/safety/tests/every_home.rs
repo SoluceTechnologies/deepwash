@@ -106,13 +106,33 @@ fn homes_behind_a_link_or_another_name_are_protected() {
     every_home.learn_from_disk();
 
     let find = |path: &Path| {
-        every_home.find_overlap_by_path(path, &ComparablePath::new(System::CURRENT, path))
+        every_home.find_overlap_by_path(path, &ComparablePath::new(System::CURRENT, path), None)
     };
     assert!(find(&store).is_some());
     assert!(find(&project).is_none());
 
     let observe = |path: &Path| DiskPlace::observe(path, &metadata(path).unwrap()).unwrap();
-    let find_on_disk = |path: &Path| every_home.find_overlap_on_disk(path, &observe(path));
+    let find_on_disk = |path: &Path| every_home.find_overlap_on_disk(path, &observe(path), None);
     assert!(find_on_disk(&store).is_some());
     assert!(find_on_disk(&project).is_none());
+}
+
+#[test]
+fn only_what_is_inside_a_row_of_the_open_home_is_lifted() {
+    let open_home = ["home", "me"].map(String::from);
+    let every_home = EveryHome::new(System::Linux, "/home".into());
+    let find = |path: &str| {
+        let path = Path::new(path);
+        let item = ComparablePath::new(System::Linux, path);
+        let found = every_home.find_overlap_by_path(path, &item, Some(&open_home));
+        found.map(|(_, overlap)| overlap)
+    };
+    assert_eq!(find("/home/me/.config/chromium/Default/Cache"), None);
+    assert_eq!(find("/home/me/.config/chromium"), Some(Overlap::Same));
+    assert_eq!(find("/home/me/.config"), Some(Overlap::Holds));
+    assert_eq!(find("/home/me/Cache"), Some(Overlap::DirectlyInside));
+    for other in ["other", "ME", "me2"] {
+        let path = format!("/home/{other}/.config/chromium/Default/Cache");
+        assert_eq!(find(&path), Some(Overlap::Inside), "{other}");
+    }
 }

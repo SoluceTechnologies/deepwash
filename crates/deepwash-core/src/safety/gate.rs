@@ -97,7 +97,7 @@ impl Gate {
             return Err(refuse_target(item));
         };
         self.check_sandbox(&location.path)?;
-        self.protected.check(&location)?;
+        let opened_row = self.protected.check(&location)?;
         let (real_root, root_spellings) = locate_root(root)?;
         for spelling in &root_spellings {
             self.protected.check_names(spelling)?;
@@ -109,6 +109,9 @@ impl Gate {
             });
         }
         self.check_mounts(&location.path, &real_root)?;
+        if let Some(opened_row) = opened_row {
+            self.check_mounts(&location.path, opened_row)?;
+        }
         check_owner(&location.path, &location.meta)?;
         check_kind(&location, *method)?;
         let real_target = Target::Path {
@@ -141,7 +144,7 @@ impl Gate {
         }
     }
 
-    fn check_mounts(&self, path: &Path, root: &Path) -> Result<(), Refusal> {
+    fn check_mounts(&self, path: &Path, folder_above: &Path) -> Result<(), Refusal> {
         let mounts = self
             .load_mounts()
             .map_err(|source| Refusal::UnknownMounts {
@@ -151,7 +154,7 @@ impl Gate {
         let mount_around = path
             .ancestors()
             .skip(1)
-            .take_while(|folder| *folder != root)
+            .take_while(|folder| *folder != folder_above)
             .find(|folder| mounts.is_mount_point(folder));
         match mounts.at_or_below(path).or(mount_around) {
             Some(mount) => Err(Refusal::MountInside {

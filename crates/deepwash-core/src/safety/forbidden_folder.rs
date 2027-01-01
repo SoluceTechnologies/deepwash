@@ -134,10 +134,11 @@ impl ForbiddenFolder {
         open_caches.is_some_and(|caches| caches.cover(item))
     }
 
-    pub fn is_met_once_above(&self, found: &DiskPlace) -> bool {
-        let folders_above = found.folders_above.iter();
-        let own_names = folders_above.filter(|folder| self.identities.contains(folder));
-        own_names.count() == 1
+    pub fn find_only_place_above<'a>(&self, item: &'a Path, found: &DiskPlace) -> Option<&'a Path> {
+        let folders_above = item.ancestors().skip(1).zip(&found.folders_above);
+        let mut own_places = folders_above.filter(|(_, folder)| self.identities.contains(folder));
+        let (place, _) = own_places.next()?;
+        own_places.next().is_none().then_some(place)
     }
 
     pub fn count_names_below(&self, item: &ComparablePath) -> Option<usize> {

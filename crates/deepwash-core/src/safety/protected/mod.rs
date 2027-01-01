@@ -92,17 +92,17 @@ impl ProtectedPaths {
         }
     }
 
-    pub fn check(&self, location: &Location) -> Result<(), Refusal> {
+    pub fn check<'a>(&self, location: &'a Location) -> Result<Option<&'a Path>, Refusal> {
         let item = ExactSpellings::read(self.system, &location.spellings);
         for spelling in &location.spellings {
             self.check_spelling(spelling, &location.path, &item)?;
         }
         self.check_on_disk(location, &item)?;
-        if location.meta.kind != Kind::Dir {
-            return Ok(());
+        if location.meta.kind == Kind::Dir {
+            self.check_children(&location.path)
+                .map_err(|source| explain_read_error(&location.path, source))??;
         }
-        self.check_children(&location.path)
-            .map_err(|source| explain_read_error(&location.path, source))?
+        self.find_opened_row(location, &item)
     }
 
     pub fn check_path(&self, path: &Path) -> Result<(), Refusal> {
@@ -150,8 +150,10 @@ impl ProtectedPaths {
                 return Err(protect(path, folder.path(), overlap));
             }
         }
-        for folder in self.list_homes_closed_for(exact_item) {
-            if let Some((place, overlap)) = folder.find_overlap_by_path(path, &spelling) {
+        let open_home = self.find_open_home(exact_item);
+        for folder in &self.folders_of_homes {
+            let found = folder.find_overlap_by_path(path, &spelling, open_home);
+            if let Some((place, overlap)) = found {
                 return Err(protect(path, &place, overlap));
             }
         }
@@ -162,15 +164,30 @@ impl ProtectedPaths {
         self.account_home.as_ref()?.network_share()
     }
 
-    fn list_homes_closed_for(&self, item: &ExactSpellings) -> &[EveryHome] {
-        let own_home = self.own_home.as_ref();
-        let is_in_own_home = own_home.is_some_and(|home| item.are_all_below(home));
+    fn find_open_home(&self, item: &ExactSpellings) -> Option<&[String]> {
         let mut folders = self.folders.iter();
-        if is_in_own_home && folders.any(|folder| folder.opens_a_cache_for(item)) {
-            &[]
-        } else {
-            &self.folders_of_homes
-        }
+        let is_open = folders.any(|folder| folder.opens_a_cache_for(item));
+        self.own_home.as_deref().filter(|_| is_open)
+    }
+
+    fn find_opened_row<'a>(
+        &self,
+        location: &'a Location,
+        item: &ExactSpellings,
+    ) -> Result<Option<&'a Path>, Refusal> {
+        let path = &location.path;
+        let opening_rows = self
+            .folders
+            .iter()
+            .filter(|folder| folder.opens_a_cache_for(item));
+        let places = opening_rows.map(|row| {
+            row.find_only_place_above(path, &location.place)
+                .ok_or_else(|| protect(path, row.path(), Overlap::Inside))
+        });
+        let places = places.collect::<Result<Vec<_>, _>>()?;
+        Ok(places
+            .into_iter()
+            .min_by_key(|place| place.components().count()))
     }
 
     fn check_on_disk(
@@ -181,14 +198,13 @@ impl ProtectedPaths {
         let item = ComparablePath::new(self.system, &location.path);
         for folder in &self.folders {
             let overlap = folder.find_overlap_on_disk(&item, &location.place);
-            let is_only_name = folder.is_met_once_above(&location.place);
-            let is_lifted = |found| is_only_name && is_lifted(folder, found, exact_item);
-            if let Some(overlap) = overlap.filter(|found| !is_lifted(*found)) {
+            if let Some(overlap) = overlap.filter(|found| !is_lifted(folder, *found, exact_item)) {
                 return Err(protect(&location.path, folder.path(), overlap));
             }
         }
-        for folder in self.list_homes_closed_for(exact_item) {
-            let found = folder.find_overlap_on_disk(&location.path, &location.place);
+        let open_home = self.find_open_home(exact_item);
+        for folder in &self.folders_of_homes {
+            let found = folder.find_overlap_on_disk(&location.path, &location.place, open_home);
             if let Some((place, overlap)) = found {
                 return Err(protect(&location.path, &place, overlap));
             }

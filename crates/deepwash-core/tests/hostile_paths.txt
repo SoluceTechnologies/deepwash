@@ -527,3 +527,21 @@ linux   | traversal    | -                                                      
 macos   | traversal    | -                                                                    | ~/Library/Application Support/Google/Chrome/Default/Cache/..
 windows | traversal    | -                                                                    | ~\AppData\Local\Google\Chrome\User Data\Default\Cache\..
 linux   | protected    | ~/.config/google-chrome                                              | ~/.config/google-chrome/*/Cache
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Browser-Beta/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Browser-Beta/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Browser-Beta\User Data\{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Browser-Dev/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Browser-Dev/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Browser-Dev\User Data\{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Browser-Nightly/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Browser-Nightly\User Data\{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Origin/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Origin/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Origin\User Data\{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Origin-Beta/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Origin-Beta/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Origin-Beta\User Data\{chromium-data}
+linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Origin-Dev/{chromium-data}
+macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Origin-Dev/{chromium-data}
+windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Origin-Dev\User Data\{chromium-data}

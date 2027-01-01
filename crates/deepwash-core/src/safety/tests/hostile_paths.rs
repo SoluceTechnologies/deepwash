@@ -6,6 +6,7 @@ use super::hostile_file::{HostilePath, expand_home, read_hostile_paths};
 use crate::safety::Refusal;
 use crate::safety::comparable_path::ComparablePath;
 use crate::safety::protected::ProtectedPaths;
+use crate::safety::protected::profile_caches::{ProfileCaches, list_profile_caches};
 use crate::safety::protected::tables::Tables;
 use crate::safety::spelling::check_spelling;
 use crate::safety::system::System;
@@ -100,6 +101,36 @@ fn every_row_has_a_hostile_path() {
     }
 }
 
+fn name_data_beside(caches: &ProfileCaches) -> &'static str {
+    if caches.caches.contains(&"*/cache2") {
+        "a1b2c3d4.default/cookies.sqlite"
+    } else if caches.caches.contains(&"*/Cache") {
+        "Default/Cookies"
+    } else {
+        "WebKit/CacheStorage"
+    }
+}
+
+#[test]
+fn every_folder_with_openings_has_a_hostile_path() {
+    let hostile_paths = read_hostile_paths();
+    for system in [System::Linux, System::MacOs, System::Windows] {
+        for caches in list_profile_caches(system) {
+            let folder = format!("{}/{}", caches.profiles, caches.folder);
+            let folder = folder.trim_end_matches('/');
+            let row = format!("~/{}", caches.profiles);
+            let data = name_data_beside(caches);
+            let mut own_paths = hostile_paths.iter();
+            let is_tested = own_paths.any(|hostile| {
+                hostile.system == system
+                    && hostile.row == row
+                    && hostile.is_listed_below(folder, data)
+            });
+            assert!(is_tested, "{system:?} {folder}");
+        }
+    }
+}
+
 fn create_if_possible(path: &Path) -> bool {
     let without_a_last_separator: PathBuf = path.components().collect();
     fs::create_dir_all(without_a_last_separator).is_ok()
@@ -107,7 +138,7 @@ fn create_if_possible(path: &Path) -> bool {
 
 #[test]
 fn hostile_paths_that_exist_in_the_home_are_refused_by_the_gate() {
-    let mut checked_paths = 0;
+    let mut checked_lines = 0;
     for line in read_hostile_paths().chunk_by(HostilePath::is_on_the_line_of) {
         let hostile = &line[0];
         let is_for_here = hostile.system == System::CURRENT && hostile.reason == "protected";
@@ -124,7 +155,7 @@ fn hostile_paths_that_exist_in_the_home_are_refused_by_the_gate() {
             let refusal = gate.check(&home.describe(path)).unwrap_err();
             assert_eq!(name_reason(&refusal), "protected", "{path:?}: {refusal}");
         }
-        checked_paths += paths.len();
+        checked_lines += usize::from(!paths.is_empty());
     }
-    assert!(checked_paths > 20);
+    assert!(checked_lines > 90, "{checked_lines}");
 }

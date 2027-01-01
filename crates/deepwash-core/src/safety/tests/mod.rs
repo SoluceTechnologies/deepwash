@@ -1,4 +1,5 @@
 mod aliases;
+mod allowed_openings;
 mod attacks;
 pub(crate) mod browser_caches;
 pub(crate) mod browser_names;
