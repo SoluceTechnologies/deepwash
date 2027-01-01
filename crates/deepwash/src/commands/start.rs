@@ -6,6 +6,7 @@ use std::time::Instant;
 use clap::ColorChoice;
 use deepwash_core::platform::forget_typed_input;
 
+use super::clean::clean;
 use super::completion::print_completion;
 use super::config::show_config;
 use super::docker::docker;
@@ -13,6 +14,7 @@ use super::history::show_history;
 use super::overview::show_overview;
 use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
+use super::rules::show_rules;
 use crate::cli::{
     Cli, Command, explain_misplaced_option, find_command, find_conflict, has_option, legacy_hint,
 };
@@ -24,13 +26,14 @@ use crate::out::text::{ColourClues, Painter};
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const COMMANDS: [&str; 6] = [
+const COMMANDS: [&str; 7] = [
     "clean",
     "completion",
     "config",
     "docker",
     "history",
     "purge",
+    "rules",
 ];
 
 pub fn start(arguments: &[OsString]) -> Exit {
@@ -100,6 +103,10 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
             .unwrap_or_else(|failure| fail(console, name, true, &failure));
     };
     let outcome = match command {
+        Command::Clean(arguments) => {
+            interrupt.listen();
+            clean(arguments, global, &interrupt.cancel, console)
+        }
         Command::Purge(arguments) => {
             interrupt.listen();
             purge(arguments, global, &interrupt.cancel, console)
@@ -108,6 +115,7 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
             interrupt.listen();
             docker(arguments, global, &interrupt.cancel, console)
         }
+        Command::Rules { action } => show_rules(action.as_ref(), console),
         Command::History => show_history(console),
         Command::Completion { shell } => Ok(print_completion(*shell, console)),
         Command::Config => show_config(console),

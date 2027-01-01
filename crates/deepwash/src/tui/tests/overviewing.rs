@@ -21,6 +21,7 @@ pub fn tell_last_time(person: &mut Person) {
     person.app.update(Message::DiskRead(DiskNews {
         free_space: Some(118_000_000_000),
         last_totals: vec![
+            total(Tool::Clean, Size::Exact(3_300_000_000), 1),
             total(Tool::Docker, Size::Estimated(7_100_000_000), 3),
             total(Tool::Purge, Size::AtLeast(5_100_000_000), 0),
         ],
@@ -51,7 +52,11 @@ fn the_overview_scans_every_tool_at_once_and_only_once() {
     let effects = person.type_key('1');
     assert!(matches!(
         effects[..],
-        [Effect::StartScan(Tool::Docker), Effect::ReadDisk]
+        [
+            Effect::StartScan(Tool::Clean),
+            Effect::StartScan(Tool::Docker),
+            Effect::ReadDisk
+        ]
     ));
     assert!(matches!(person.type_key('r')[..], [Effect::ReadDisk]));
     person.finish_scan(Tool::Purge, list_folders());
@@ -59,8 +64,7 @@ fn the_overview_scans_every_tool_at_once_and_only_once() {
         person.type_key('r')[..],
         [Effect::StartScan(Tool::Purge), Effect::ReadDisk]
     ));
-    person.finish_scan(Tool::Docker, list_objects());
-    person.finish_scan(Tool::Purge, list_folders());
+    person.finish_every_scan();
     assert!(person.type_key('2').is_empty());
     assert!(matches!(person.type_key('1')[..], [Effect::ReadDisk]));
 }
@@ -79,7 +83,7 @@ fn overview_shows_last_known_then_replaces_it() {
     person.finish_scan(Tool::Docker, list_objects());
     let screen = person.look();
     assert!(!screen.contains("7.1 GB"), "{screen}");
-    assert_eq!(screen.matches("last time").count(), 1, "{screen}");
+    assert_eq!(screen.matches("last time").count(), 2, "{screen}");
     let list = person.app.list_of(Tool::Docker);
     assert_eq!(list.could_be_freed.items, 5);
     assert!(find_line(&person, "could be freed  ").contains("5 items"));
@@ -93,15 +97,18 @@ fn overview_shows_last_known_then_replaces_it() {
     };
     person.app.update(Message::DiskRead(old_news));
     person.type_key('r');
-    let last = find_line(&person, "last time");
-    assert!(last.contains("today") && !last.contains(" 1 B"), "{last}");
+    let last = find_line(&person, "~2.4 GB");
+    assert!(
+        last.contains("last time") && last.contains("today") && !last.contains(" 1 B"),
+        "{last}"
+    );
 }
 
 #[test]
 fn cached_totals_never_create_items() {
     let mut person = Person::open(Screen::Overview);
     tell_last_time(&mut person);
-    for key in ['2', '3'] {
+    for key in ['2', '3', '4'] {
         person.type_key(key);
         assert!(person.list().findings.plan.items.is_empty());
         assert_eq!(person.list().ticks.count(), 0);
@@ -124,8 +131,7 @@ fn docker_down_does_not_hide_purge() {
 #[test]
 fn enter_opens_the_tool_at_the_cursor_and_nothing_else() {
     let mut person = Person::open(Screen::Overview);
-    person.finish_scan(Tool::Docker, list_objects());
-    person.finish_scan(Tool::Purge, list_folders());
+    person.finish_every_scan();
     for key in [' ', 'a', 'K', 'y'] {
         let docker = person.app.list_of(Tool::Docker).ticks.count();
         assert!(person.type_key(key).is_empty());
@@ -157,13 +163,13 @@ fn esc_goes_home_only_when_the_overview_was_opened_first() {
 fn a_click_opens_the_tool_that_was_drawn_there() {
     for (width, height) in [(140, 40), (100, 30), (70, 24), (60, 16)] {
         for (name, screen) in [
-            ("could be freed", Screen::Docker),
+            ("could be freed", Screen::Clean),
+            ("Clean", Screen::Clean),
             ("Docker", Screen::Docker),
             ("Purge", Screen::Purge),
         ] {
             let mut person = Person::open(Screen::Overview);
-            person.finish_scan(Tool::Docker, list_objects());
-            person.finish_scan(Tool::Purge, list_folders());
+            person.finish_every_scan();
             person.resize(width, height);
             let drawn = person.look();
             let panel = if width >= 90 { 25 } else { 0 };
@@ -225,8 +231,7 @@ fn a_warning_of_a_tool_is_not_lost_on_the_overview() {
 #[test]
 fn a_new_person_reads_what_protects_them_and_the_sidebar_gives_amounts() {
     let mut person = Person::open(Screen::Overview);
-    person.finish_scan(Tool::Docker, list_objects());
-    person.finish_scan(Tool::Purge, list_folders());
+    person.finish_every_scan();
     for (width, height) in [(140, 40), (100, 30), (70, 24), (60, 16)] {
         person.resize(width, height);
         find_line(
@@ -235,8 +240,8 @@ fn a_new_person_reads_what_protects_them_and_the_sidebar_gives_amounts() {
         );
     }
     person.resize(100, 30);
-    find_line(&person, "2 Docker      ~1.8 GB │");
-    find_line(&person, "3 Purge      ≥ 2.2 GB │");
+    find_line(&person, "3 Docker      ~1.8 GB │");
+    find_line(&person, "4 Purge      ≥ 2.2 GB │");
 }
 
 #[test]
@@ -256,9 +261,9 @@ fn a_long_total_never_touches_the_name_in_the_sidebar() {
             items[1].size = Size::AtLeast(bytes);
             person.finish_scan(Tool::Docker, items);
             let screen = person.look();
-            let line = screen.lines().find(|line| line.contains("2 Docker"));
+            let line = screen.lines().find(|line| line.contains("3 Docker"));
             let side: String = line.unwrap().chars().take(24).collect();
-            assert!(side.contains("2 Docker ") && !side.contains('['), "{side}");
+            assert!(side.contains("3 Docker ") && !side.contains('['), "{side}");
             assert!(side.trim_end().ends_with(written), "{side}");
         }
     }

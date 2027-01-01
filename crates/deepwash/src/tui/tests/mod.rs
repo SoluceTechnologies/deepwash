@@ -1,3 +1,4 @@
+mod caches;
 mod choosing;
 mod clicking;
 mod ending;

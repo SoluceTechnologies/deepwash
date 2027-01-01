@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Clean › review                                  6 items selected, ~4.5 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ! 1 of these items was not selected by default.
+› 2 Clean       ~4.5 GB │ Selected: 6 items, ~4.5 GB
+  3 Docker              │ Not available: 1 item
+  4 Purge               │
+  5 History             │ Will be removed permanently
+                        │ npm cache
+                        │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
+                        │ Playwright browsers
+                        │ [x]   1.1 GB    60 days ago  ~/.cache/ms-playwright       slow to rebuild
+                        │      although these browsers run the tests of your projects, and 'npx
+                        │      playwright install' downloads several hundred megabytes to get them
+                        │      back
+                        │ pnpm cache
+                        │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
+                        │ Google Chrome
+                        │ [x]   620 MB          today  ~/.cache/google-chrome/Default/Cache
+                        │ [x]    88 MB          today  ~/.cache/google-chrome/Profile 1/Code Cache
+                        │ [x]     4 MB          today  ~/.var/app/com.google…e 1/DawnGraphiteCache
+                        │      ~/.var/app/com.google.Chrome/config/google-chrome/Profile
+                        │      1/DawnGraphiteCache
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

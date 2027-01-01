@@ -95,6 +95,8 @@ fn an_error_is_a_document_too() {
         (&["purge", "missing"], 2, Some("purge")),
         (&["purge", "-e"], 2, Some("purge")),
         (&["clean", "-e"], 2, Some("clean")),
+        (&["clean", "--apply"], 3, Some("clean")),
+        (&["rules", "--apply"], 2, Some("rules")),
         (&["docker"], 3, Some("docker")),
         (&["docker", "--full"], 2, Some("docker")),
         (&["completion", "bash"], 2, Some("completion")),

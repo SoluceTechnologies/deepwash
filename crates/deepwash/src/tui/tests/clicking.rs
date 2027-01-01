@@ -32,7 +32,7 @@ fn a_click_on_a_title_or_outside_the_list_changes_nothing() {
         assert!(person.click(40, line).is_empty());
         assert_eq!(person.list_ticked().len(), 3, "{line}");
     }
-    let effects = person.click(3, find_line(&person, "2 Docker"));
+    let effects = person.click(3, find_line(&person, "3 Docker"));
     assert!(matches!(effects[..], [Effect::StartScan(_)]));
     assert_eq!(person.app.screen, Screen::Docker);
 }

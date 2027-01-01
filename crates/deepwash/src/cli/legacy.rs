@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 
-use super::raw::{find_command, has_option, is_option, list_options};
+use super::raw::{find_command, has_argument_after, has_option, is_option, list_options};
 
 struct OldOption {
     letter: char,
@@ -56,7 +56,8 @@ const OF_DOCKER: [OldOption; 5] = [FULL, IMAGES, VOLUMES, EXECUTE, MIN_SIZE];
 
 pub fn legacy_hint(arguments: &[OsString]) -> Option<String> {
     match find_command(arguments).as_deref() {
-        Some("clean" | "c") => Some(explain_clean(arguments)),
+        Some("c") => Some(explain_clean(arguments, "c")),
+        Some("clean") => is_old_form_of_clean(arguments).then(|| explain_clean(arguments, "clean")),
         Some("docker") => {
             let mut given = OF_DOCKER.iter().filter(|old| old.is_in(arguments));
             given.next().map(OldOption::explain)
@@ -69,26 +70,40 @@ pub fn legacy_hint(arguments: &[OsString]) -> Option<String> {
     }
 }
 
-fn explain_clean(arguments: &[OsString]) -> String {
-    let later = "'deepwash clean' now cleans the whole system, and arrives in a later beta";
-    let removes = EXECUTE.is_in(arguments);
-    if SYSTEM.is_in(arguments) {
-        let apply = if removes { " --apply" } else { "" };
-        return format!(
-            "{later}. -s and --system no longer exist: the new form will be 'deepwash clean{apply}'"
-        );
+fn is_old_form_of_clean(arguments: &[OsString]) -> bool {
+    let mut old_options = OF_CLEAN.iter();
+    has_argument_after(arguments, "clean")
+        || has_option(arguments, "--name")
+        || old_options.any(|old| old.is_in(arguments))
+}
+
+fn explain_clean(arguments: &[OsString], command: &str) -> String {
+    let has_name = NAME.is_in(arguments) || has_option(arguments, "--name");
+    let has_size = MIN_SIZE.is_in(arguments) || has_option(arguments, "--min-size");
+    let is_about_projects = has_name || has_argument_after(arguments, command);
+    let is_about_caches = SYSTEM.is_in(arguments);
+    let mut options = String::new();
+    if has_size {
+        options.push_str(" --min-size SIZE");
     }
-    let mut new_form = String::from("deepwash purge PATH");
-    if NAME.is_in(arguments) || has_option(arguments, "--name") {
-        new_form.push_str(" --name NAME");
+    if EXECUTE.is_in(arguments) {
+        options.push_str(" --apply");
     }
-    if MIN_SIZE.is_in(arguments) || has_option(arguments, "--min-size") {
-        new_form.push_str(" --min-size SIZE");
+    let mut sentences = vec![String::from(
+        "'deepwash clean' now cleans the caches of the system and of applications, not projects, and takes no path",
+    )];
+    if is_about_caches || !is_about_projects {
+        sentences.push(format!(
+            "For these caches, the new form is 'deepwash clean{options}'"
+        ));
     }
-    if removes {
-        new_form.push_str(" --apply");
+    if is_about_projects || !is_about_caches {
+        let name = if has_name { " --name NAME" } else { "" };
+        sentences.push(format!(
+            "For the build output of projects, the new form is 'deepwash purge PATH{name}{options}'"
+        ));
     }
-    format!("{later}. For the build output of projects, the new form is '{new_form}'")
+    sentences.join(". ")
 }
 
 impl OldOption {

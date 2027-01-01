@@ -1,9 +1,12 @@
 use std::time::SystemTime;
 
 use deepwash_core::model::{Size, Tool};
+use deepwash_core::rules::Family;
+use deepwash_core::safety::System;
 use deepwash_core::units::format_size;
 
 pub const AT_LEAST: &str = "≥";
+const OBSERVED: &str = "observed: ";
 const SECONDS_IN_A_DAY: u64 = 24 * 60 * 60;
 const DAYS_IN_TEN_YEARS: u64 = 3_650;
 
@@ -22,6 +25,36 @@ pub fn describe_tool(tool: Tool) -> &'static str {
         Tool::Docker => "containers, images and caches",
         Tool::Purge => "build output of your projects",
         Tool::Installer => "old installers in your downloads",
+    }
+}
+
+pub fn name_system(system: System) -> &'static str {
+    match system {
+        System::Linux => "Linux",
+        System::MacOs => "macOS",
+        System::Windows => "Windows",
+    }
+}
+
+pub fn name_family(family: Family) -> &'static str {
+    match family {
+        Family::System => "System",
+        Family::Apps => "Applications",
+        Family::Browsers => "Browsers",
+        Family::Dev => "Developer tools",
+        Family::Ai => "AI tools",
+        Family::Games => "Games",
+        Family::Comms => "Communication",
+        Family::Media => "Media",
+        Family::Leftovers => "Leftovers of removed applications",
+        Family::Trash => "Trash",
+    }
+}
+
+pub fn say_source(source: &str) -> String {
+    match source.strip_prefix(OBSERVED) {
+        Some(program) => format!("Source: observed with {program}"),
+        None => format!("Source: {source}"),
     }
 }
 

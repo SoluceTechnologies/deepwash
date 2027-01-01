@@ -7,6 +7,7 @@ mod overview;
 mod painter;
 mod plan;
 mod removal;
+mod rules;
 mod stakes;
 
 pub use config::describe_config;
@@ -21,4 +22,5 @@ pub use overview::{COULD_BE_FREED, FREE_SPACE, TICKED, describe_overview, say_pr
 pub use painter::{ColourClues, Painter};
 pub use plan::{NOTHING_FOUND, count_what_goes_and_stays, describe_plan, explain_mark, say_hidden};
 pub use removal::{describe_report, describe_result, name_outcome, say_what_it_freed};
+pub use rules::{count_rules, describe_rules, explain_rule};
 pub use stakes::describe_stakes;

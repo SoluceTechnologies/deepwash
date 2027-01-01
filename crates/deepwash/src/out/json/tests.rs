@@ -44,10 +44,12 @@ fn an_exact_removal_reads_as_it_always_did() {
         removed: 1,
         skipped: 2,
         failed: 3,
+        trashed: 6,
         freed: Size::Exact(4).into(),
         free_space_gain: Some(5),
     };
-    let expected = r#"{"removed":1,"skipped":2,"failed":3,"bytes":4,"free_space_gain":5}"#;
+    let expected =
+        r#"{"removed":1,"skipped":2,"failed":3,"trashed":6,"bytes":4,"free_space_gain":5}"#;
     assert_eq!(serde_json::to_string(&totals).unwrap(), expected);
 }
 

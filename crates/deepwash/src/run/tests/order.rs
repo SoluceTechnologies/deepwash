@@ -1,8 +1,8 @@
 use deepwash_core::model::DockerKind::{BuildCache, Container, Image, Volume};
-use deepwash_core::model::{Item, Size};
+use deepwash_core::model::{Item, Size, Tool};
 
 use super::fixtures::{describe_item, describe_object};
-use crate::run::order::{put_biggest_projects_first, put_kinds_in_order};
+use crate::run::order::{put_biggest_groups_first, put_kinds_in_order};
 
 #[test]
 fn projects_stay_together_and_the_biggest_ones_come_first() {
@@ -17,9 +17,31 @@ fn projects_stay_together_and_the_biggest_ones_come_first() {
         describe("small", "double", Size::Exact(20)),
         describe("large", "double", Size::AtLeast(40)),
     ];
-    put_biggest_projects_first(&mut items);
+    put_biggest_groups_first(&mut items);
     let ids = items.each_ref().map(|item| item.id.as_str());
     assert_eq!(ids, ["large", "small", "middle", "unknown"]);
+}
+
+#[test]
+fn caches_are_ordered_by_family_then_by_rule_and_the_biggest_ones_come_first() {
+    let describe = |rule: &str, name: &str, bytes: u64| Item {
+        tool: Tool::Clean,
+        group: format!("name of {rule}"),
+        details: vec![("Rule".into(), rule.into())],
+        size: Size::Exact(bytes),
+        ..describe_item(name)
+    };
+    let mut items = [
+        describe("slack-cache", "slack", 30),
+        describe("npm-cache", "npm", 35),
+        describe("chrome-cache", "small profile", 1),
+        describe("pnpm-cache", "pnpm", 20),
+        describe("chrome-cache", "large profile", 39),
+    ];
+    put_biggest_groups_first(&mut items);
+    let ids = items.each_ref().map(|item| item.id.as_str());
+    let expected = ["npm", "pnpm", "large profile", "small profile", "slack"];
+    assert_eq!(ids, expected);
 }
 
 #[test]

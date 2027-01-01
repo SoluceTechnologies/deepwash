@@ -1,0 +1,16 @@
+ ≈  1 Overview  [2 Clean]  3 Docker   4 Purge   5 History
+ Clean › details                  5 items selected, ~3.4 GB
+────────────────────────────────────────────────────────────
+ not selected: these browsers run the tests of your
+ projects, and 'npx playwright install' downloads several
+ hundred megabytes to get them back
+ 1.1 GB; Last change: 60 days ago; Rule:
+ playwright-browsers; Family: Developer tools
+ /home/zoe/.cache/ms-playwright
+ Source: https://playwright.dev/docs/browsers
+ Source: observed with Playwright 1.66.0, Linux, 2027-01-01
+
+
+
+────────────────────────────────────────────────────────────
+ Esc close  ↑↓ scroll  ? help  q quit

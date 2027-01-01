@@ -28,7 +28,7 @@ fn run_on_a_full_disk(home: &MadeUpHome, program: &[&str]) -> Option<Output> {
 fn a_full_disk_can_still_be_cleaned_without_a_journal() {
     let home = MadeUpHome::new();
     let target = home.create_project("app");
-    std::fs::create_dir_all(home.locate(&["own", "state"])).unwrap();
+    std::fs::create_dir_all(home.locate(&[".own", "state"])).unwrap();
     let can_run = run_on_a_full_disk(&home, &["true"]).is_some_and(|ran| ran.status.success());
     if !can_run {
         report_not_run("this system does not let a user namespace mount a folder");

@@ -99,7 +99,7 @@ fn choose_apply_event(random: &mut RandomNumbers, id: String) -> ApplyEvent {
 }
 
 pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
-    let tool = random.choose(&[Tool::Docker, Tool::Purge]);
+    let tool = random.choose(Tool::OFFERED);
     match random.draw_below(22) {
         20 => Message::DiskRead(DiskNews {
             free_space: random.choose(&[None, Some(0), Some(118_000_000_000)]),

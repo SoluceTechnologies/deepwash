@@ -70,7 +70,7 @@ fn full_flow_in_pseudo_terminal() {
         return;
     };
     terminal.wait_for("2 items");
-    terminal.type_text("j\r");
+    terminal.type_text("jj\r");
     terminal.wait_for("1 item selected");
     terminal.type_text(" ");
     terminal.wait_for("0 items selected");
@@ -83,7 +83,7 @@ fn full_flow_in_pseudo_terminal() {
     assert!(is_there(&target) && !is_there(&recent));
     terminal.read_then_type("Removed 1 item", "\r");
     terminal.wait_for("selected, ");
-    terminal.type_text("4");
+    terminal.type_text("5");
     terminal.wait_for("removed 1 item, ");
     terminal.type_text("\r");
     terminal.wait_for("removed  ");
@@ -102,7 +102,7 @@ fn ctrl_c_once_stops_after_current_item() {
         return;
     };
     terminal.wait_for("7 items");
-    terminal.type_text("\r");
+    terminal.type_text("j\r");
     terminal.read_then_type("3 items selected", "\r");
     terminal.read_then_type("Will be removed permanently", "\r");
     terminal.read_then_type("Press Enter or y to remove", "\r");
@@ -116,7 +116,7 @@ fn ctrl_c_once_stops_after_current_item() {
 }
 
 #[test]
-fn leaving_while_both_tools_are_scanned_ends_at_once() {
+fn leaving_while_the_tools_are_scanned_ends_at_once() {
     for (key, code) in [("q", 0), ("\u{3}", 130)] {
         let (home, engine) = (MadeUpHome::new(), hang());
         let Some(mut terminal) = open(&home, &engine.host, DEEPWASH) else {
@@ -140,7 +140,7 @@ fn details_are_written_only_after_the_screen_was_left() {
         return;
     };
     terminal.wait_for("7 items");
-    terminal.type_text("j");
+    terminal.type_text("jj");
     assert!(!terminal.wait_for("› Purge").contains("debug: "));
     let ended = quit(terminal);
     let details = ended.read_what_follows_the_screen();

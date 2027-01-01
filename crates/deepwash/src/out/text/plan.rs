@@ -2,6 +2,7 @@ use std::cmp::Reverse;
 use std::time::SystemTime;
 
 use deepwash_core::model::{Item, Size, State, add_sizes};
+use deepwash_core::providers::read_rule_id;
 use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
@@ -10,8 +11,8 @@ use super::facts::KIND;
 use super::mark::Mark;
 use super::painter::Colour;
 use super::stakes::describe_stakes;
-use crate::out::words::{find_width, say_age, say_count, say_size};
-use crate::run::{Age, Findings};
+use crate::out::words::{find_width, name_family, say_age, say_count, say_size};
+use crate::run::{Age, Findings, find_rule};
 
 const INDENT_OF_REASONS: &str = "        ";
 pub(super) const LEGEND: &str = "[x] selected   [ ] not selected   [-] not available\n";
@@ -34,14 +35,35 @@ pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
         now: SystemTime::now(),
         size_width: find_width(items.iter().map(|item| say_size(item.size))),
     };
-    for project in items.chunk_by(|item, next| item.group == next.group) {
-        text.push_str(&table.describe_project(project));
+    for family in items.chunk_by(|item, next| find_family(item) == find_family(next)) {
+        let groups = family.chunk_by(is_in_the_same_group);
+        let groups: String = groups.map(|group| table.describe_group(group)).collect();
+        match family.first().and_then(find_family) {
+            Some(name) => {
+                text.push_str(&format!("\n{}\n", painter.paint(Colour::Bold, name)));
+                text.push_str(&indent(&groups));
+            }
+            None => text.push_str(&groups),
+        }
     }
     text.push('\n');
     text.push_str(&describe_totals(findings, painter));
     text.push_str(advise_to_choose(findings));
     text.push_str(&describe_notes(findings));
     text
+}
+
+fn find_family(item: &Item) -> Option<&'static str> {
+    find_rule(item).map(|rule| name_family(rule.family))
+}
+
+fn indent(text: &str) -> String {
+    let lines = text.lines().filter(|line| !line.is_empty());
+    lines.map(|line| format!("  {line}\n")).collect()
+}
+
+fn is_in_the_same_group(item: &Item, next: &Item) -> bool {
+    item.group == next.group && read_rule_id(item) == read_rule_id(next)
 }
 
 pub(super) fn describe_notes(findings: &Findings) -> String {
@@ -59,9 +81,14 @@ struct Table<'a> {
 }
 
 impl Table<'_> {
-    fn describe_project(&self, items: &[Item]) -> String {
-        let name = items.first().map_or("", |item| &item.group);
+    fn describe_group(&self, items: &[Item]) -> String {
+        let first = items.first();
+        let name = first.map_or("", |item| &item.group);
         let name = self.painter.paint(Colour::Bold, &clean_text(name.as_ref()));
+        let name = match first.and_then(read_rule_id) {
+            Some(rule) => format!("{name}  {}", clean_text(rule.as_ref())),
+            None => name,
+        };
         let rows: String = items.iter().map(|item| self.describe_item(item)).collect();
         format!("\n{name}\n{rows}")
     }

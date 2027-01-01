@@ -15,6 +15,7 @@ mod survey;
 mod versions;
 
 pub use guard::CacheGuard;
+pub use item::read_rule_id;
 pub use provider::Caches;
 
 #[cfg(test)]

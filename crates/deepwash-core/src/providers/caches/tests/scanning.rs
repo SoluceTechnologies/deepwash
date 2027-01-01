@@ -15,7 +15,7 @@ fn a_cache_is_listed_then_sized() {
     assert_eq!(item.id, path.to_str().unwrap());
     assert_eq!(item.tool, Tool::Clean);
     assert_eq!(item.group, "Cache of tool");
-    assert_eq!(item.label, "tool");
+    assert_eq!(item.label, item.id);
     assert_eq!(item.risk, Risk::Safe);
     assert_eq!(item.state, State::Available);
     assert!(item.preselected);
@@ -152,12 +152,12 @@ fn a_folder_is_listed_once_for_all_the_patterns_that_need_it() {
 }
 
 #[test]
-fn the_label_is_the_path_below_the_fixed_part() {
+fn the_label_is_the_whole_path_and_the_root_the_fixed_part() {
     let workshop = Workshop::new(&[("browser", "paths.linux = ['~/.config/web/*/Code Cache']")]);
     workshop.write(".config/web/Profile 1/Code Cache/entry");
     let item = workshop.find_only();
-    let label = item.label.replace('\\', "/");
-    assert_eq!(label, "Profile 1/Code Cache");
+    let path = workshop.path(".config/web/Profile 1/Code Cache");
+    assert_eq!(item.label, path.to_str().unwrap());
     let Target::Path { root, .. } = &item.target else {
         panic!("{item:?}");
     };

@@ -32,20 +32,29 @@ fn run_as_administrator(
 }
 
 #[test]
-fn sudo_is_refused_for_purge_and_not_for_reading_the_history() {
+fn sudo_is_refused_for_folders_and_not_for_reading_the_history() {
     let home = MadeUpHome::new();
-    let target = home.create_project("app");
+    let (target, cache) = (home.create_project("app"), home.create_cache());
     if run_with_sudo(&home, "true", &[]).0 != 0 {
         report_not_run("this system does not let a user namespace start");
         return;
     }
     let program = env!("CARGO_BIN_EXE_deepwash");
-    for arguments in [&["purge"][..], &["purge", "--apply"]] {
+    for (arguments, expected) in [
+        (&["purge"][..], "the projects of your own account"),
+        (&["purge", "--apply"], "without sudo"),
+        (&["clean"], "'clean' does not run with sudo"),
+        (
+            &["clean", "--apply", "--yes"],
+            "the caches of your own account",
+        ),
+    ] {
         let (code, messages) = run_with_sudo(&home, program, arguments);
         assert_eq!(code, 3, "{messages}");
-        assert!(messages.contains("without sudo"), "{messages}");
+        assert!(messages.contains(expected), "{messages}");
     }
-    assert!(is_there(&target));
+    assert!(is_there(&target) && is_there(&cache));
+    assert_eq!(run_with_sudo(&home, program, &["rules"]).0, 0);
     assert_eq!(run_with_sudo(&home, program, &["history"]).0, 0);
 }
 
@@ -64,6 +73,7 @@ fn a_root_login_is_warned_and_docker_with_sudo_is_not() {
         (&docker[..], None, true),
         (&docker, Some("1000"), false),
         (&["purge"], None, true),
+        (&["clean"], None, true),
     ] {
         let (code, messages) = run_as_administrator(&home, program, arguments, sudo_user);
         assert_eq!(code, 0, "{messages}");
@@ -72,7 +82,7 @@ fn a_root_login_is_warned_and_docker_with_sudo_is_not() {
 }
 
 #[test]
-fn the_overview_with_sudo_leaves_the_projects_out_and_writes_nothing() {
+fn the_overview_with_sudo_leaves_the_folders_out_and_writes_nothing() {
     let home = MadeUpHome::new();
     home.create_project("app");
     if run_with_sudo(&home, "true", &[]).0 != 0 {
@@ -81,6 +91,7 @@ fn the_overview_with_sudo_leaves_the_projects_out_and_writes_nothing() {
     }
     let (code, messages) = run_with_sudo(&home, env!("CARGO_BIN_EXE_deepwash"), &["--json"]);
     assert_eq!(code, 3, "{messages}");
+    assert!(messages.contains("'clean' does not run with sudo"));
     assert!(messages.contains("'purge' does not run with sudo"));
     assert!(!is_there(&home.locate_dirs().cache));
 }

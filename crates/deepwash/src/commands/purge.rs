@@ -3,13 +3,13 @@ use std::sync::Arc;
 
 use deepwash_core::config::Config;
 use deepwash_core::model::{CancelToken, Filters};
-use deepwash_core::platform::{Mounts, is_elevated_by_sudo, is_root_user};
+use deepwash_core::platform::{is_elevated_by_sudo, is_root_user};
 use deepwash_core::providers::{ProjectGuard, Projects, default_roots};
 use deepwash_core::safety::Guard;
 use deepwash_core::sanitize::clean_text;
-use deepwash_core::scan::Walker;
 
 use super::rights::{refuse_sudo, warn_about_administrator};
+use super::walker::start_walker;
 use crate::cli::{Global, PurgeArgs};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -48,7 +48,7 @@ pub fn open_project_search(
     arguments: &PurgeArgs,
     cancel: &CancelToken,
 ) -> Result<(Session, ProjectSearch), Failure> {
-    refuse_sudo(is_elevated_by_sudo())?;
+    refuse_sudo("purge", "projects", is_elevated_by_sudo())?;
     let mut session = Session::open()?;
     let warning = warn_about_administrator(is_root_user());
     session.warnings.extend(warning.map(str::to_string));
@@ -116,15 +116,4 @@ fn choose_roots(arguments: &PurgeArgs, session: &mut Session) -> Result<Vec<Path
         );
     }
     Ok(roots)
-}
-
-fn start_walker(threads: Option<usize>) -> Result<Arc<Walker>, Failure> {
-    let fail = |message: String| Failure::new(Exit::SomeFailed, message);
-    let mounts = Mounts::load().map_err(|error| {
-        fail(format!(
-            "the mounted filesystems cannot be listed: {error}. Try again"
-        ))
-    })?;
-    let walker = Walker::new(threads, Arc::new(mounts)).map_err(|error| fail(error.to_string()))?;
-    Ok(Arc::new(walker))
 }

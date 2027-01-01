@@ -112,10 +112,12 @@ fn read_letter(letter: char, modifiers: KeyModifiers, is_typing: bool) -> Option
         'm' => Action::Messages,
         '?' => Action::Help,
         'q' => Action::Quit,
-        '1' => Action::Open(Screen::Overview),
-        '2' => Action::Open(Screen::Docker),
-        '3' => Action::Open(Screen::Purge),
-        '4' => Action::Open(Screen::History),
+        '1'..='9' => Action::Open(find_screen_of(letter)?),
         _ => return None,
     })
+}
+
+fn find_screen_of(digit: char) -> Option<Screen> {
+    let place = usize::try_from(digit.to_digit(10)?).ok()?.checked_sub(1)?;
+    Screen::ALL.get(place).copied()
 }

@@ -14,7 +14,7 @@ pub enum Tool {
 
 impl Tool {
     pub const ALL: [Self; 4] = [Self::Clean, Self::Docker, Self::Purge, Self::Installer];
-    pub const OFFERED: &'static [Self] = &[Self::Docker, Self::Purge];
+    pub const OFFERED: &'static [Self] = &[Self::Clean, Self::Docker, Self::Purge];
 
     pub fn name(self) -> &'static str {
         match self {

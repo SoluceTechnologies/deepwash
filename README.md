@@ -1,7 +1,8 @@
 # Deepwash
 
-Deepwash frees disk space on a developer's computer. It finds two things that grow without anybody noticing:
+Deepwash frees disk space on a developer's computer. It finds three things that grow without anybody noticing:
 
+- the caches of browsers, package managers and other applications;
 - the build output of your projects: `node_modules`, `target`, `.venv`, `build` and similar folders;
 - what Docker and Podman leave behind: stopped containers, unused images, old build cache.
 
@@ -12,7 +13,7 @@ It shows what it found, how much space each item takes and how old it is, and re
 > [!IMPORTANT]
 > This page describes **2.0, which is in beta**. Homebrew, apt and crates.io still install 1.4, whose commands do something else: there, `deepwash docker` removes every container at once, running ones included, without a preview. Check with `deepwash --version`. If you come from 1.x, read the [migration guide](docs-public/migration-2.0.md).
 
-**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Projects](#projects) · [Containers](#containers) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
+**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Caches](#caches) · [Projects](#projects) · [Containers](#containers) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
 
 ## What it never does
 
@@ -22,6 +23,7 @@ Deepwash deletes files, and **what it removes is gone for good: it does not use 
 - A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused.
 - Build output is selected only in a project that you have not changed for 7 days: see [What is selected](#what-is-selected). What may be the only copy of your work is never selected for you. While a program works in a project, its build output is left alone.
 - System folders, SSH, GPG and AWS keys, password stores, the profiles of the usual browsers, except the folders in them that hold only a cache, and the storage of container engines are refused, whatever you ask.
+- A cache is offered only when a rule inside Deepwash names its folder, with the page or the observation that the rule comes from. While the program of a cache runs, its cache is left alone.
 - Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder. It names the mounted folders that it left out: give one to `deepwash purge` to search it.
 - Running containers, named images and volumes are never selected for you. The one command that takes them all asks you to type the name of the engine.
 - Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. **A folder that you selected yourself goes with what it holds at that moment**, also files written after you saw the list. There is one exception: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
@@ -108,9 +110,9 @@ deepwash completion fish > ~/.config/fish/completions/deepwash.fish
 
 ## First use
 
-Type `deepwash`. It looks at your projects and at the container engines of this computer, and shows what each could free. Nothing goes from this page.
+Type `deepwash`. It looks at the caches of your account, at your projects and at the container engines of this computer, and shows what each could free. Nothing goes from this page.
 
-1. Choose Docker or Purge with the arrows, then press `Enter`.
+1. Choose Clean, Docker or Purge with the arrows, then press `Enter`.
 2. Look through the list. `[x]` goes, `[ ]` stays, `[-]` cannot be removed. The lower part of the page says why.
 3. Select or unselect with `Space`, then press `Enter` to see the review: exactly what goes, and nothing else. When you selected something that Deepwash had left unselected, the review repeats why.
 4. Press `Enter` again for the last question, and answer it.
@@ -137,12 +139,35 @@ deepwash purge --no-tui
 | `s`, `g` | Change the order; group containers by Compose project |
 | `K` | Add a folder to the keep list, so that no run removes it |
 | `r`, `m` | Scan again; read the messages of the scan |
-| `Tab`, `1` to `4` | Go to another tool, or to the history |
+| `Tab`, `1` to `5` | Go to another tool, or to the history |
 | `?`, `q` | Help; quit |
 
 During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
 
 An item marked `slow to rebuild` can be downloaded or built again, but it is large or may come back in another version. A container marked `loses its files` goes with the files written inside it, and the settings of a network marked `loses settings` may be saved nowhere else. An item marked `may be unique` may exist nowhere else, or not come back the same, and the mark is red when it may be the only copy, such as a volume, or a folder with a Git repository deep inside: `a` never selects it, and removing it asks for the key `y`.
+
+## Caches
+
+```bash
+deepwash clean
+deepwash clean --min-size 100M
+```
+
+`clean` lists the folders that programs fill with copies of what they can download or make again, one line for each folder, by application. It looks only at places that it knows, and never searches for folders that look like a cache.
+
+- **Selected**: a cache that its program makes again by itself, in the same version, such as the one of a browser or of npm.
+- **Only listed**: what needs a large download, such as the browsers of a test tool, or what may hold something of yours. The list says why. So is a cache in a folder outside your home, where one of your variables, such as `XDG_CACHE_HOME`, leads.
+- **Not available**: the cache of a program that runs. Close the program, then scan again. When the running programs cannot be listed, nothing is selected.
+- **Never touched**: cookies, passwords, sessions, history, bookmarks, extensions and settings, also when they stand beside a cache. Your documents and downloads. A link in the place of a cache, and what it leads to.
+
+Good to know:
+
+- **A file that you put into a cache folder yourself goes with it.** Nothing tells it from the rest, so look at the path in the list, and give a folder that you use to the [keep list](#settings).
+- **The next start of a program can be slower**, and it may need the network: what was in its cache comes back little by little.
+- **On macOS**, the folders of some applications can only be read when your terminal has Full Disk Access. Deepwash does not ask for it: it lists what it could not look at and says where to allow it.
+- `sudo deepwash clean` is refused, because the caches are those of your own account.
+
+`deepwash rules` lists the caches that Deepwash knows on your system, and `deepwash rules explain ID` says for one of them which folders it looks at on each system, what keeps it from being selected, which program must be closed, and where this knowledge comes from. Neither looks at your files.
 
 ## Projects
 
@@ -241,13 +266,15 @@ deepwash docker --all --apply   # asks for the name of the engine
 | Command | What it does |
 |---|---|
 | `deepwash` | Overview of what each tool could free |
+| `deepwash clean` | Caches of the system and of applications |
 | `deepwash purge [PATH]` | Build output of projects |
 | `deepwash docker` | Containers, images, networks, volumes and build cache |
+| `deepwash rules`, `deepwash rules explain ID` | The caches that `clean` knows, and why |
 | `deepwash history` | What the previous runs removed |
 | `deepwash config` | Settings in use, and what is wrong with them |
 | `deepwash completion SHELL` | Completion script of a shell |
 
-| For `purge` and `docker` | What it does |
+| For `clean`, `purge` and `docker` | What it does |
 |---|---|
 | `--apply` | Remove the selected items. In a terminal, it asks first |
 | `--yes`, `-y` | Do not ask. Only with `--apply` |
@@ -280,12 +307,13 @@ The identifier of a folder is its full path. The one of a container object is th
 ## Scripts
 
 > [!WARNING]
-> In a terminal, `deepwash`, `deepwash purge` and `deepwash docker` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
+> In a terminal, `deepwash`, `deepwash clean`, `deepwash purge` and `deepwash docker` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
 
 > [!WARNING]
 > Only a terminal can be asked. **Where there is none, such as in a scheduled task, `--apply` removes without a question**, with or without `--yes`. Run the same command without `--apply` first.
 
 ```bash
+deepwash clean --apply --yes
 deepwash purge ~/Projects --older-than 30 --apply --yes
 deepwash docker --apply --yes
 deepwash purge --json | jq '.totals.ticked_size.bytes'
@@ -297,7 +325,7 @@ Emptying an engine from a script needs its name, as the list shows it:
 deepwash docker --all --apply --confirm default
 ```
 
-`--json` prints one document on standard output, also after an error. It has a `schema_version`, the `items` with their `id`, `size`, `risk` and `ticked`, what was `skipped`, the `totals` and the `errors`. `incomplete` is `true` when something may be missing from the list, for example a folder that could not be read. `last_changed` is the date of the newest file of a folder, `last_used` the one that an engine gives for an object. `ticked` means selected, and `risk` is `safe`, `costly` or `data`, which the interface shows in words. Sizes are in bytes and say how certain they are: `exact`, `at_least`, `estimated` or `unknown`. Dates are seconds since 1970. Messages go to standard error.
+`--json` prints one document on standard output, also after an error. It has a `schema_version`, the `items` with their `id`, `size`, `risk` and `ticked`, what was `skipped`, the `totals` and the `errors`. `incomplete` is `true` when something may be missing from the list, for example a folder that could not be read. `last_changed` is the date of the newest file of a folder, `last_used` the one that an engine gives for an object. `ticked` means selected, and `risk` is `safe`, `costly` or `data`, which the interface shows in words. An item of `clean` also has its `rule`, its `family` and the `method` of its removal, which `deepwash rules --json` explains. Sizes are in bytes and say how certain they are: `exact`, `at_least`, `estimated` or `unknown`. Dates are seconds since 1970. Messages go to standard error.
 
 | Exit code | Meaning |
 |---|---|
@@ -356,7 +384,8 @@ To remove Deepwash, delete the program, these three folders, and the completion 
 2.0 is a new program, not a newer 1.4. Beta means that the safety rules and the tests are in place, that the options and the JSON document may still change before 2.0.0, and that more people have to use it on more computers.
 
 - Tested by machines on Linux, macOS and Windows, and on Linux with Docker 23 and 29 and Podman 4 and 5. Not used yet by people on macOS and Windows, nor tried with Docker Desktop or Podman machines.
-- Not in it yet: cleaning the caches of the system and of applications (`deepwash clean` answers that it is not available), old installers, and the Trash.
+- `deepwash clean` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta. `clean` knows few applications yet.
+- Not in it yet: old installers, and the Trash.
 
 The [release notes](docs-public/release-notes/2.0.0-beta.1.md) list the known limits and say how to go back to 1.4.
 

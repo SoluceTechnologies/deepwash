@@ -42,11 +42,13 @@ fn no_arguments_without_terminal_prints_text_summary() {
         let ran = run(&home, &engine.host, arguments);
         assert_eq!(ran.code, 0, "{ran:?}");
         for expected in [
+            "Clean  caches of the system and of applications\n",
             "Docker  containers, images and caches\n",
             "Purge  build output of your projects\n",
             "Free space on the disk of your home folder: ",
             "Nothing was removed. ",
             "The selected items are what --apply would remove",
+            "'deepwash clean'",
             "'deepwash docker'",
             "'deepwash purge'",
         ] {
@@ -64,6 +66,8 @@ fn the_summary_holds_the_numbers_of_the_commands() {
     let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
     home.create_project("app");
     home.create_project_of("fresh", 0, 100);
+    home.create_cache();
+    home.create_costly_cache();
     let summary = run_json(&home, &engine.host, &["--json"]);
     assert_eq!(summary["schema_version"], 1);
     assert_eq!(summary["command"], Value::Null);
@@ -72,7 +76,7 @@ fn the_summary_holds_the_numbers_of_the_commands() {
     assert!(summary["overview"]["free_space"].as_u64().unwrap() > 0);
     let tools = summary["overview"]["tools"].as_array().unwrap();
     let mut ticked = 0;
-    for (tool, name) in tools.iter().zip(["docker", "purge"]) {
+    for (tool, name) in tools.iter().zip(["clean", "docker", "purge"]) {
         let list = run_json(&home, &engine.host, &[name, "--json"]);
         let totals = &list["totals"];
         assert_eq!(tool["tool"], name);
@@ -83,7 +87,7 @@ fn the_summary_holds_the_numbers_of_the_commands() {
         assert_eq!(tool["ticked"]["size"], totals["ticked_size"]);
         ticked += totals["ticked"].as_u64().unwrap();
     }
-    assert_eq!(tools.len(), 2);
+    assert_eq!(tools.len(), 3);
     assert_eq!(summary["totals"]["ticked"], ticked);
     assert_eq!(summary["engines"][0]["name"], "default");
 }
@@ -103,10 +107,10 @@ fn docker_down_does_not_hide_purge() {
         assert!(purge.contains("1 item"), "{purge}");
         let document = run_json(&home, engine, &["--json"]);
         let tools = &document["overview"]["tools"];
-        let problem = tools[0]["problem"].as_str().unwrap();
+        let problem = tools[1]["problem"].as_str().unwrap();
         assert!(problem.contains("Deepwash never starts an engine"));
-        assert_eq!(tools[0]["could_be_freed"], Value::Null);
-        assert_eq!(tools[1]["ticked"]["items"], 1);
+        assert_eq!(tools[1]["could_be_freed"], Value::Null);
+        assert_eq!(tools[2]["ticked"]["items"], 1);
     }
 }
 
@@ -212,13 +216,11 @@ fn a_folder_that_cannot_be_read_makes_the_total_a_lower_bound() {
         ran.results.contains("1 folder could not be read"),
         "{ran:?}"
     );
-    let line = ran
-        .results
-        .lines()
-        .find(|line| line.contains("could be freed"));
+    let (_, purge) = ran.results.split_once("Purge  ").unwrap();
+    let line = purge.lines().find(|line| line.contains("could be freed"));
     assert!(line.unwrap().contains("at least"), "{ran:?}");
     assert_eq!(document["incomplete"], true);
-    let purge = &document["overview"]["tools"][1];
+    let purge = &document["overview"]["tools"][2];
     assert_eq!(purge["could_be_freed"]["size"]["certainty"], "at_least");
     assert_eq!(purge["ticked"]["size"]["certainty"], "exact");
     let notes = document["notes"].to_string();
@@ -229,6 +231,7 @@ fn a_folder_that_cannot_be_read_makes_the_total_a_lower_bound() {
 fn nothing_is_ticked_or_promised_while_the_settings_cannot_be_used() {
     let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
     home.create_project("app");
+    home.create_cache();
     home.write_config("keep = [");
     let ran = run(&home, &engine.host, &[]);
     let start = "warning: the settings cannot be used, so nothing can be removed: ";

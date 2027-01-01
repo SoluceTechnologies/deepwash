@@ -2,8 +2,10 @@ use super::{Cli, Command, Global};
 
 pub fn find_conflict(cli: &Cli) -> Option<String> {
     let global = &cli.global;
-    if !matches!(cli.command, Some(Command::Purge(_) | Command::Docker(_)))
-        && let Some(option) = find_removal_option(global)
+    if !matches!(
+        cli.command,
+        Some(Command::Clean(_) | Command::Docker(_) | Command::Purge(_))
+    ) && let Some(option) = find_removal_option(global)
     {
         return Some(match &cli.command {
             Some(command) => {

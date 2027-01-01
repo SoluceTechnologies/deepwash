@@ -15,6 +15,8 @@ const OPTIONS_WITH_A_VALUE: [&str; 10] = [
     "--cache-older-than",
 ];
 
+const OLD_LETTERS_WITH_A_VALUE: [char; 2] = ['m', 'n'];
+
 pub fn list_options(arguments: &[OsString]) -> impl Iterator<Item = Cow<'_, str>> {
     let texts = arguments.iter().map(|argument| argument.to_string_lossy());
     texts.take_while(|text| text != END_OF_OPTIONS)
@@ -36,13 +38,39 @@ pub fn find_command(arguments: &[OsString]) -> Option<String> {
     None
 }
 
+pub fn has_argument_after(arguments: &[OsString], command: &str) -> bool {
+    let mut are_options_over = false;
+    let mut has_met_the_command = false;
+    let mut texts = arguments.iter().map(|argument| argument.to_string_lossy());
+    while let Some(text) = texts.next() {
+        if are_options_over || !text.starts_with('-') {
+            if has_met_the_command {
+                return true;
+            }
+            has_met_the_command = text == command;
+        } else if text == END_OF_OPTIONS {
+            are_options_over = true;
+        } else if OPTIONS_WITH_A_VALUE.contains(&text.as_ref()) || ends_with_an_old_letter(&text) {
+            texts.next();
+        }
+    }
+    false
+}
+
+fn ends_with_an_old_letter(text: &str) -> bool {
+    let letters = text.trim_start_matches('-');
+    let first = letters.find(OLD_LETTERS_WITH_A_VALUE);
+    !text.starts_with("--") && first.is_some_and(|place| place + 1 == letters.len())
+}
+
 pub fn explain_misplaced_option(arguments: &[OsString]) -> Option<String> {
     let mut before_the_command = list_options(arguments).take_while(|text| text.starts_with('-'));
     let option = before_the_command.find_map(|text| {
         let mut options = OPTIONS_WITH_A_VALUE.into_iter();
         options.find(|option| is_option(&text, option))
     })?;
-    let command = find_command(arguments).filter(|name| name == "docker");
+    let command = find_command(arguments);
+    let command = command.filter(|name| ["clean", "docker"].contains(&name.as_str()));
     let command = command.as_deref().unwrap_or("purge");
     Some(format!(
         "{option} goes after the command, such as 'deepwash {command} {option} ...'"

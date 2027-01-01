@@ -34,6 +34,7 @@ pub const GROUPED_BY_PROJECT: &str =
     "Containers are grouped by Compose project. g groups them by kind again.";
 pub const GROUPED_BY_KIND: &str = "Grouped by kind.";
 pub const GROUPED_BY_PROJECT_ALREADY: &str = "Folders are grouped by project already.";
+pub const GROUPED_BY_APPLICATION_ALREADY: &str = "Caches are grouped by application already.";
 pub const NOTHING_MATCHES: &str = "Nothing matches the filter. Esc clears it.";
 pub const GOES: &str = "Will be removed permanently";
 pub const REMOVING: &str = "Removing";

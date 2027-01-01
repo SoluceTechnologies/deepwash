@@ -28,6 +28,10 @@ impl Opening {
         let mut arguments = SearchArguments::default();
         let start = match command {
             None => Screen::Overview,
+            Some(Command::Clean(clean)) => {
+                arguments.clean = clean.clone();
+                Screen::Clean
+            }
             Some(Command::Purge(purge)) => {
                 arguments.purge = purge.clone();
                 Screen::Purge

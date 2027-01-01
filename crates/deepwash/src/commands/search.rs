@@ -1,15 +1,17 @@
 use deepwash_core::model::{CancelToken, Filters, Tool};
 use deepwash_core::providers::docker::Engine;
 
+use super::clean::open_cache_search;
 use super::docker::open_engine_search;
 use super::purge::open_project_search;
-use crate::cli::{DockerArgs, ItemChoice, PurgeArgs};
+use crate::cli::{CleanArgs, DockerArgs, ItemChoice, PurgeArgs};
 use crate::exit::Failure;
 use crate::run::{Findings, Observer, Work, find_items};
 use crate::session::Session;
 
 #[derive(Default)]
 pub struct SearchArguments {
+    pub clean: CleanArgs,
     pub docker: DockerArgs,
     pub purge: PurgeArgs,
 }
@@ -17,9 +19,10 @@ pub struct SearchArguments {
 impl SearchArguments {
     pub fn find_choice(&self, tool: Tool) -> Option<&ItemChoice> {
         match tool {
+            Tool::Clean => Some(&self.clean.choice),
             Tool::Docker => Some(&self.docker.choice),
             Tool::Purge => Some(&self.purge.choice),
-            Tool::Clean | Tool::Installer => None,
+            Tool::Installer => None,
         }
     }
 
@@ -44,6 +47,10 @@ impl SearchArguments {
         act: impl FnOnce(&Session, &Work) -> Outcome,
     ) -> Result<Outcome, Failure> {
         match tool {
+            Tool::Clean => {
+                let (session, search) = open_cache_search(&self.clean, cancel)?;
+                Ok(act(&session, &search.describe_work()))
+            }
             Tool::Docker => {
                 let (session, search) = open_engine_search(&self.docker)?;
                 Ok(act(&session, &Work::Engines(search)))
@@ -52,7 +59,7 @@ impl SearchArguments {
                 let (session, search) = open_project_search(&self.purge, cancel)?;
                 Ok(act(&session, &search.describe_work()))
             }
-            Tool::Clean | Tool::Installer => Err(Failure::refused(format!(
+            Tool::Installer => Err(Failure::refused(format!(
                 "this version of Deepwash has no '{}' yet. 'deepwash --help' lists what it can do",
                 tool.name()
             ))),

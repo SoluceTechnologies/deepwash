@@ -8,7 +8,8 @@ use super::fitting::measure;
 use super::item_row::say_item_age;
 use super::page::{Page, wrap_styled};
 use crate::out::text::{explain_mark, has_a_size, list_facts};
-use crate::run::Findings;
+use crate::out::words::say_source;
+use crate::run::{Findings, find_rule};
 use crate::tui::app::App;
 use crate::tui::text;
 
@@ -17,7 +18,7 @@ const WIDTH_AROUND_THE_TITLE: usize = 4;
 pub fn draw(app: &App, page: &mut Page, area: Rect) {
     let list = app.find_list();
     let item = list.and_then(|list| list.find_item_at_cursor());
-    let label = item.map_or(String::new(), |(_, item)| clean_text(item.label.as_ref()));
+    let label = item.map_or(String::new(), |(_, item)| app.write_label(&item.label));
     page.put_titled_rule(area, 0, &label);
     let inside = Rect {
         y: area.y + 1,
@@ -34,6 +35,11 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
         let more = format!(" {} {right} ", text::MORE_WITH);
         page.put_right(area, 0, &Line::styled(more, app.theme.palette.accent));
     }
+}
+
+fn list_sources(item: &Item) -> impl Iterator<Item = String> {
+    let sources = find_rule(item).into_iter().flat_map(|rule| &rule.sources);
+    sources.map(|source| say_source(source))
 }
 
 pub fn list_facts_and_age(app: &App, item: &Item, findings: &Findings) -> Vec<String> {
@@ -85,7 +91,8 @@ pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<L
                 .into_iter()
                 .map(|reason| (reason, plain)),
         )
-        .chain([(facts.join("; "), plain), (item.id.clone(), palette.faint)]);
+        .chain([(facts.join("; "), plain), (item.id.clone(), palette.faint)])
+        .chain(list_sources(item).map(|source| (source, palette.faint)));
     sentences
         .flat_map(|(sentence, style)| wrap_styled(&clean_text(sentence.as_ref()), width, style))
         .collect()

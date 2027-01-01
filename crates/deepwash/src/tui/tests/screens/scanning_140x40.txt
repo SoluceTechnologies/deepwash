@@ -1,10 +1,10 @@
  ≈ deepwash VERSION     │ Purge  build output of your projects                                                           ⠋ looking, 4 items
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │›      1.2 GB    41 days ago  node_modules                        ~/Projects/shop-front
-  2 Docker              │      unknown    unknown age  .next                               ~/Projects/shop-front
-› 3 Purge      scanning │      unknown    unknown age  target                              ~/Projects/shop-api
-  4 History             │      unknown    unknown age  target                              ~/Projects/old-game
-                        │
+  2 Clean               │      unknown    unknown age  .next                               ~/Projects/shop-front
+  3 Docker              │      unknown    unknown age  target                              ~/Projects/shop-api
+› 4 Purge      scanning │      unknown    unknown age  target                              ~/Projects/old-game
+  5 History             │
                         │
                         │
                         │

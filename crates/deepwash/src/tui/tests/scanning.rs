@@ -27,10 +27,10 @@ fn opening_a_tool_scans_it_once() {
     let mut person = Person::open(Screen::Purge);
     assert!(person.type_key('r').is_empty());
     assert!(matches!(
-        person.type_key('2')[..],
+        person.type_key('3')[..],
         [Effect::StartScan(Tool::Docker)]
     ));
-    assert!(person.type_key('3').is_empty());
+    assert!(person.type_key('4').is_empty());
     assert_eq!(person.app.screen, Screen::Purge);
 }
 
@@ -156,13 +156,13 @@ fn a_dropped_tick_is_said_on_the_page_of_its_tool_only() {
     person.type_key(' ');
     person.type_key(' ');
     scan_again(&mut person);
-    person.type_key('3');
+    person.type_key('4');
     let mut later = list_objects();
     later.pop();
     later.push(build_older_cache(tell_opening() + Duration::from_secs(60)));
     person.finish_scan(Tool::Docker, later);
     assert!(person.read_notice().is_empty());
-    person.type_key('2');
+    person.type_key('3');
     let screen = person.look();
     assert!(
         screen.contains("1 message, m to read: Your selection"),

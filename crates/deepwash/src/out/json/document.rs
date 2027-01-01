@@ -9,6 +9,7 @@ use super::engine::EngineEntry;
 use super::entries::{FreedEntry, ItemEntry, SizeEntry, SkippedEntry};
 use super::history::RunEntry;
 use super::overview::OverviewEntry;
+use super::rules::RuleEntry;
 use crate::exit::{Exit, Failure};
 
 const SCHEMA_VERSION: u32 = 1;
@@ -36,6 +37,8 @@ pub struct Document {
     pub config: Option<ConfigEntry>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub overview: Option<OverviewEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rules: Option<Vec<RuleEntry>>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -53,6 +56,7 @@ pub struct RemovalTotals {
     pub removed: u32,
     pub skipped: u32,
     pub failed: u32,
+    pub trashed: u32,
     #[serde(flatten)]
     pub freed: FreedEntry,
     pub free_space_gain: Option<i64>,
@@ -93,6 +97,7 @@ impl Document {
             runs: None,
             config: None,
             overview: None,
+            rules: None,
         }
     }
 

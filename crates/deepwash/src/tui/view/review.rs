@@ -108,7 +108,7 @@ fn list_what_the_row_leaves_out(
     area: Rect,
 ) -> Vec<String> {
     let width = usize::from(area.width);
-    let label = clean_text(item.label.as_ref());
+    let label = app.write_label(&item.label);
     let is_label_cut = !describe_row(item, findings).shows_whole_label(app, area, &label);
     let facts = match item.tool {
         Tool::Docker => list_facts_and_age(app, item, findings),

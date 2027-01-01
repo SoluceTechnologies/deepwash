@@ -27,6 +27,7 @@ pub struct ItemRecord {
     pub kind: String,
     pub target: String,
     pub path: Option<PathBuf>,
+    pub rule: Option<String>,
     pub time: SystemTime,
     pub outcome: Option<Outcome>,
     pub freed: Size,

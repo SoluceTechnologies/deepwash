@@ -2,8 +2,9 @@ use std::collections::HashSet;
 use std::time::{Duration, SystemTime};
 
 use deepwash_core::model::{Size, Tool};
+use deepwash_core::rules::{Family, RuleBook};
 
-use super::{describe_tool, name_tool, say_age, say_count, say_size};
+use super::{describe_tool, name_family, name_tool, say_age, say_count, say_size};
 
 #[test]
 fn every_tool_has_its_own_words() {
@@ -14,6 +15,16 @@ fn every_tool_has_its_own_words() {
     let names = Tool::ALL.map(name_tool);
     assert_eq!(names, ["Clean", "Docker", "Purge", "Installer"]);
     assert_eq!(names.map(str::to_lowercase), Tool::ALL.map(Tool::name));
+}
+
+#[test]
+fn every_family_of_the_rules_has_words_of_its_own() {
+    let rules = RuleBook::load().unwrap();
+    for rule in rules.iterate() {
+        let words = name_family(rule.family);
+        assert!(words.starts_with(char::is_uppercase), "{words}");
+    }
+    assert_ne!(name_family(Family::Dev), name_family(Family::Apps));
 }
 
 #[test]

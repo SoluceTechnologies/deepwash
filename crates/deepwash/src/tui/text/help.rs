@@ -57,7 +57,7 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
                 ("m", "read the messages of the scan"),
                 (
                     "Tab",
-                    "go to the list of tools and back. 1 to 4 open a tool",
+                    "go to the list of tools and back. 1 to 5 open a page",
                 ),
             ]),
         ),

@@ -22,7 +22,7 @@ pub fn describe_overview(report: &OverviewReport, painter: Painter) -> String {
         text.push_str(&format!("{FREE_SPACE} {free}\n"));
     }
     text.push_str(
-        "The selected items are what --apply would remove, with 'deepwash docker' or 'deepwash purge'.\nNothing was removed. Without --apply, these two commands only list the items and say why each is selected or not.\n",
+        "The selected items are what --apply would remove, with 'deepwash clean', 'deepwash docker' or 'deepwash purge'.\nNothing was removed. Without --apply, these commands only list the items and say why each is selected or not.\n",
     );
     text
 }

@@ -1,4 +1,4 @@
- ≈  1 Overview   2 Docker   3 Purge  [4 History]
+ ≈  1 Overview   2 Clean   3 Docker   4 Purge  [5 History]
  History  what the previous runs did, in UTC
 ────────────────────────────────────────────────────────────
  ! 2 lines of the journal could not be read, so this
