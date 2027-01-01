@@ -1,3 +1,5 @@
+use crate::sanitize::clean_text;
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum SelectionError {
     #[error("no item with id {id}")]
@@ -34,9 +36,11 @@ pub enum SelectionError {
 const REFUSED: &str = " cannot be selected";
 
 impl SelectionError {
-    pub fn explain(&self) -> String {
+    pub fn explain(&self, id_beside_it: &str) -> String {
         let text = self.to_string();
-        let after = self.find_label().and_then(|label| text.strip_prefix(label));
+        let label = self.find_label();
+        let label = label.filter(|label| *label == clean_text(id_beside_it.as_ref()));
+        let after = label.and_then(|label| text.strip_prefix(label));
         match after.and_then(|after| after.strip_prefix(REFUSED)) {
             Some(after) => match after.strip_prefix(": ") {
                 Some(reason) => reason.to_string(),

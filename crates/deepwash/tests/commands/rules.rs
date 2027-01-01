@@ -117,11 +117,14 @@ fn name_own_system() -> &'static str {
 #[test]
 fn the_name_of_a_rule_alone_leads_to_its_explanation() {
     let home = MadeUpHome::new();
-    for (word, form) in [
-        ("npm-cache", "'deepwash rules explain npm-cache'"),
-        ("x y\u{1b}[2J", "'deepwash rules explain ID'"),
+    for (words, form) in [
+        (&["npm-cache"][..], "'deepwash rules explain npm-cache'"),
+        (&["x y\u{1b}[2J"], "'deepwash rules explain ID'"),
+        (&[""], "'deepwash rules explain ID'"),
+        (&["explian", "npm-cache"], "'deepwash rules explain ID'"),
+        (&["show", "npm-cache"], "'deepwash rules explain ID'"),
     ] {
-        let ran = home.run(&["rules", word]);
+        let ran = home.run(&[&["rules"], words].concat());
         assert_eq!(ran.code, 2);
         assert!(ran.messages.contains(form), "{}", ran.messages);
     }
