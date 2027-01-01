@@ -163,11 +163,12 @@ fn list_closed_places(book: &RuleBook) -> Vec<String> {
         let rows = list_protected_rows(system);
         for rule in book.iterate_for(system) {
             let places = list_places_below_home(rule, system).into_iter();
-            closed.extend(places.filter(|place| {
+            let places = places.filter(|place| {
                 let needs_an_opening =
                     is_of_a_browser(place) || rows.iter().any(|row| is_inside(place, row));
                 needs_an_opening && !openings.contains(place)
-            }));
+            });
+            closed.extend(places.map(|place| format!("{system:?} {}: {place}", rule.id)));
         }
     }
     closed

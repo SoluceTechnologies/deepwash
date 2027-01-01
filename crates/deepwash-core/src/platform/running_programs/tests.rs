@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 use std::env;
+use std::ffi::OsStr;
 use std::fs;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -7,10 +8,12 @@ use std::process::{Child, ChildStdout, Command, Stdio};
 
 use tempfile::TempDir;
 
+use super::names::ProgramNames;
 use super::{ProgramMounts, RunningProgram, RunningPrograms};
 use crate::platform::resolve_path;
 use crate::safety::tests::fixtures::report_not_run;
 
+pub(crate) mod named;
 #[cfg(target_os = "linux")]
 mod other_namespace;
 
@@ -143,6 +146,9 @@ fn deepwash_and_the_programs_that_wait_for_it_do_not_count() {
         let own_folder = env::current_dir().unwrap();
         let programs = RunningPrograms::read().unwrap();
         assert_eq!(programs.find_inside(&own_folder), None);
+        let mut waiting = programs.programs_that_wait_for_us.iter();
+        let shell = ["sh".to_string()];
+        assert!(cfg!(windows) || waiting.any(|names| names.find_one_of(&shell).is_some()));
         return;
     }
     let sandbox = TempDir::new().unwrap();
@@ -176,7 +182,7 @@ fn describe_program(id: u32, parent_id: u32, start_time: u64) -> RunningProgram 
         id,
         parent_id: Some(parent_id),
         start_time,
-        name: id.to_string(),
+        names: ProgramNames::read(OsStr::new(&id.to_string()), None),
         normalized_places: Vec::new(),
         places_on_devices: Vec::new(),
     }
@@ -187,6 +193,7 @@ fn list_others(programs: Vec<RunningProgram>) -> Vec<u32> {
         own_id: DEEPWASH,
         own_start_time: START_OF_DEEPWASH,
         programs,
+        programs_that_wait_for_us: Vec::new(),
         mounts: ProgramMounts::read(),
     };
     running.leave_out_children(&HashSet::from([PROBE, ENDED_PROBE]));

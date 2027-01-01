@@ -52,14 +52,13 @@ pub(crate) use network_counter::NetworkCounter;
 pub(crate) use paths::read_path_from_output;
 pub(crate) use raw_path::RawPath;
 pub(crate) use running_programs::RunningPrograms;
+#[cfg(test)]
+pub(crate) use running_programs::tests::named::MadeUpProgram;
 pub use system::read_dir_meta;
 pub(crate) use system::{
-    GraphicsReader, SensorReader, can_be_a_socket_address, read_battery, read_disk_activity,
-    read_disks, read_load, read_network_counters, resolve_path,
+    GraphicsReader, SensorReader, can_be_a_socket_address, normalize_for_comparison, read_battery,
+    read_disk_activity, read_disks, read_load, read_network_counters, resolve_path,
 };
-
-#[cfg(test)]
-pub(crate) use system::normalize_for_comparison;
 
 #[cfg(unix)]
 pub use self::unix::{

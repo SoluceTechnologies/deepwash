@@ -7,9 +7,11 @@ use std::path::{Component, Path, PathBuf};
 
 const LONGEST_CHAIN: usize = 64;
 
+type TargetReader<'a> = &'a dyn Fn(&Path) -> io::Result<Option<PathBuf>>;
+
 pub(super) fn list_spellings(folder: &Path) -> io::Result<Vec<PathBuf>> {
     let mut spellings = vec![folder.to_path_buf()];
-    let mut walk = LinkWalk::start(folder);
+    let mut walk = LinkWalk::start(folder, &read_target_on_disk);
     while let Some(link) = walk.follow_next_link()? {
         if spellings.len() > LONGEST_CHAIN {
             return Err(io::Error::other("too many links lead to it"));
@@ -21,11 +23,29 @@ pub(super) fn list_spellings(folder: &Path) -> io::Result<Vec<PathBuf>> {
 }
 
 pub(super) fn list_links_to(path: &Path) -> Vec<PathBuf> {
-    let mut walk = LinkWalk::start(path);
+    let mut walk = LinkWalk::start(path, &read_target_on_disk);
     iter::from_fn(|| walk.follow_next_link().ok().flatten())
         .take(LONGEST_CHAIN)
         .map(|link| link.path)
         .collect()
+}
+
+pub(crate) fn walk_through_links(path: &Path, read_target: TargetReader) -> io::Result<()> {
+    let mut walk = LinkWalk::start(path, read_target);
+    for _ in 0..=LONGEST_CHAIN {
+        if walk.follow_next_link()?.is_none() {
+            return Ok(());
+        }
+    }
+    Err(io::Error::other("too many links lead to it"))
+}
+
+fn read_target_on_disk(path: &Path) -> io::Result<Option<PathBuf>> {
+    if fs::symlink_metadata(path)?.is_symlink() {
+        fs::read_link(path).map(Some)
+    } else {
+        Ok(None)
+    }
 }
 
 struct FollowedLink {
@@ -39,14 +59,16 @@ enum Step {
     Enter(OsString),
 }
 
-struct LinkWalk {
+struct LinkWalk<'a> {
+    read_target: TargetReader<'a>,
     real_folder: PathBuf,
     remaining_steps: VecDeque<Step>,
 }
 
-impl LinkWalk {
-    fn start(folder: &Path) -> Self {
+impl<'a> LinkWalk<'a> {
+    fn start(folder: &Path, read_target: TargetReader<'a>) -> Self {
         Self {
+            read_target,
             real_folder: PathBuf::new(),
             remaining_steps: list_steps(folder).into(),
         }
@@ -59,12 +81,12 @@ impl LinkWalk {
                 continue;
             };
             let entered = self.real_folder.join(&name);
-            if !fs::symlink_metadata(&entered)?.is_symlink() {
+            let Some(target) = (self.read_target)(&entered)? else {
                 self.real_folder = entered;
                 continue;
-            }
+            };
             let spelling = self.spell_below(&entered);
-            for step in list_steps(&fs::read_link(&entered)?).into_iter().rev() {
+            for step in list_steps(&target).into_iter().rev() {
                 self.remaining_steps.push_front(step);
             }
             return Ok(Some(FollowedLink {

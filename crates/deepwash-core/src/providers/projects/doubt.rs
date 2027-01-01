@@ -7,8 +7,11 @@ use super::contents::{Contents, Installation};
 use super::git::GitAnswer;
 use super::open_project::Activity;
 use super::version_control::WorkingCopy;
-use crate::model::{Risk, Size, Weight};
+use crate::model::{Risk, Weight};
 use crate::platform::RunningPrograms;
+use crate::providers::folder_reasons::{
+    DoubtAboutContents, Reason, find_doubt_about_age, find_unreadable_part,
+};
 use crate::sanitize::escape_text;
 use crate::units::has_reached_age;
 
@@ -67,8 +70,18 @@ pub enum Doubt {
     SetAsideByPnpm(OsString),
 }
 
-impl Doubt {
-    pub fn weigh(&self) -> Weight {
+impl From<DoubtAboutContents> for Doubt {
+    fn from(doubt: DoubtAboutContents) -> Self {
+        match doubt {
+            DoubtAboutContents::PartlyUnreadable => Self::PartlyUnreadable,
+            DoubtAboutContents::AgeUnknown => Self::AgeUnknown,
+            DoubtAboutContents::Recent(days) => Self::Recent(days),
+        }
+    }
+}
+
+impl Reason for Doubt {
+    fn weigh(&self) -> Weight {
         match self {
             Self::NoRepository
             | Self::NotIgnored
@@ -92,7 +105,9 @@ impl Doubt {
             | Self::ProjectPartlyUnread => Weight::Passing,
         }
     }
+}
 
+impl Doubt {
     pub fn is_about_unsaved_work(&self) -> bool {
         self.weigh() == Weight::OnlyCopy
     }
@@ -170,14 +185,9 @@ pub fn list_doubts_from_contents(
     now: SystemTime,
     recent_days: u32,
 ) -> Vec<Doubt> {
-    let is_partial = matches!(contents.measured.size, Size::AtLeast(_) | Size::Unknown);
-    let from_age = match contents.measured.newest {
-        None => Some(Doubt::AgeUnknown),
-        Some(newest) if !has_reached_age(newest, now, recent_days) => {
-            Some(Doubt::Recent(recent_days))
-        }
-        Some(_) => None,
-    };
+    let measured = &contents.measured;
+    let from_reading = find_unreadable_part(measured).map(Doubt::from);
+    let from_age = find_doubt_about_age(measured, now, recent_days).map(Doubt::from);
     let from_installation = match contents.installation {
         Installation::NoRecord => Some(Doubt::NoInstallRecord),
         Installation::ChangedSince => Some(Doubt::ChangedSinceInstall),
@@ -192,8 +202,7 @@ pub fn list_doubts_from_contents(
         .not_made_by_its_tools
         .clone()
         .map(Doubt::NotMadeByItsTools);
-    is_partial
-        .then_some(Doubt::PartlyUnreadable)
+    from_reading
         .into_iter()
         .chain(from_age)
         .chain(contents.repository_inside.map(Doubt::RepositoryInside))

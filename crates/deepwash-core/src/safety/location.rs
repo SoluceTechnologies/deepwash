@@ -44,7 +44,7 @@ pub(super) fn locate_root(root: &Path) -> Result<(PathBuf, Vec<PathBuf>), Refusa
     Ok((real_root, spellings))
 }
 
-pub(super) fn resolve_existing_part(path: &Path) -> PathBuf {
+pub(crate) fn resolve_existing_part(path: &Path) -> PathBuf {
     path.ancestors()
         .find_map(|existing| {
             let missing = path.strip_prefix(existing).ok()?;

@@ -76,7 +76,7 @@ impl PathPattern {
         self.components.last().is_some_and(Component::is_wildcard)
     }
 
-    pub(super) fn list_components_below(&self, folder: &Self) -> Option<&[Component]> {
+    pub(crate) fn list_components_below(&self, folder: &Self) -> Option<&[Component]> {
         if self.start != folder.start {
             return None;
         }
