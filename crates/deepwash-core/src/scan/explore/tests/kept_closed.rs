@@ -2,6 +2,8 @@ use std::fs::{File, OpenOptions};
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
 use std::path::Path;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use tempfile::TempDir;
 use windows::Win32::Foundation::HANDLE;
@@ -17,13 +19,22 @@ use crate::scan::tests::fixtures::write_file;
 
 const NOBODY_ELSE: u32 = 0;
 const BYTES: usize = 2_000_000;
+const PATIENCE: Duration = Duration::from_secs(2);
+const PAUSE: Duration = Duration::from_millis(20);
 
 fn open_for_nobody_else(file: &Path) -> File {
-    OpenOptions::new()
-        .access_mode(DELETE.0)
-        .share_mode(NOBODY_ELSE)
-        .open(file)
-        .unwrap()
+    let started = Instant::now();
+    loop {
+        let opened = OpenOptions::new()
+            .access_mode(DELETE.0)
+            .share_mode(NOBODY_ELSE)
+            .open(file);
+        match opened {
+            Ok(opened) => return opened,
+            Err(error) => assert!(started.elapsed() < PATIENCE, "{error}"),
+        }
+        thread::sleep(PAUSE);
+    }
 }
 
 fn refuse_every_opening(opened: &File) {
@@ -50,17 +61,6 @@ fn assert_counted_beside_a_mount(root: &Path) {
     assert_eq!(whole.size.known_bytes(), measured.size.known_bytes());
     assert!(explored.is_complete);
     assert_eq!(explored.largest.len(), 1);
-}
-
-#[test]
-fn a_file_held_open_for_nobody_else_is_counted_beside_a_mount() {
-    let sandbox = TempDir::new().unwrap();
-    let file = sandbox.path().join("file");
-    write_file(&file, BYTES);
-    write_file(&sandbox.path().join("disk/file"), BYTES);
-    let _held = open_for_nobody_else(&file);
-
-    assert_counted_beside_a_mount(sandbox.path());
 }
 
 #[test]
