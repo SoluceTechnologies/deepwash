@@ -215,3 +215,24 @@ fn the_real_guard_refuses_an_item_of_another_home() {
     guard.dirs.home = workshop.outside("");
     assert!(guard.still_ok(&item).unwrap_err().contains("cleanup rule"));
 }
+
+#[test]
+fn a_folder_that_many_rules_share_is_resolved_once_for_an_item() {
+    let lines = (0..40).map(|number| {
+        let path = format!("paths.linux = ['~/.cache/tool-{number}']");
+        (format!("tool-{number}"), path)
+    });
+    let lines: Vec<(String, String)> = lines.collect();
+    let rules: Vec<(&str, &str)> = lines.iter().map(|(id, line)| (&**id, &**line)).collect();
+    let workshop = Workshop::new(&rules);
+    workshop.write(".cache/tool-7/entry");
+    let item = workshop.find_only();
+    let shared = workshop.path(".cache");
+    let count = || {
+        let looked_at = workshop.disk.looked_at.lock().unwrap();
+        looked_at.iter().filter(|path| **path == shared).count()
+    };
+    let before = count();
+    workshop.ask_guard(&item).unwrap();
+    assert!(count() - before <= 3, "{}", count() - before);
+}

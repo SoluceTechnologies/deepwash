@@ -79,24 +79,32 @@ pub fn read_folder_variables(
             folder,
         })
     });
+    let moved: Vec<MovedFolder> = moved.collect();
     FolderVariables {
-        moved: moved.collect(),
-        shared: list_shared_folders(&given),
+        shared: list_shared_folders(&given, &moved),
+        moved,
     }
 }
 
-fn list_shared_folders(given: &[Given]) -> Vec<SharedFolder> {
+fn list_shared_folders(given: &[Given], moved: &[MovedFolder]) -> Vec<SharedFolder> {
+    let usual = given
+        .iter()
+        .map(|own| (own.variable, &own.usual_place, false));
+    let searched = moved.iter().filter(|moved| moved.trust != Trust::Strange);
+    let searched = searched.map(|moved| (moved.variable, &moved.folder, true));
     let mut shared = Vec::new();
-    for own in given {
-        let others = given.iter().filter(|other| other.variable != own.variable);
-        let leads_here = |other: &&Given| {
+    for (owner, folder, is_moved) in usual.chain(searched) {
+        for other in given.iter().filter(|other| other.variable != owner) {
             let moved_to = other.moved_to.as_ref();
-            moved_to.is_some_and(|folder| is_at_or_below(folder, &own.usual_place))
-        };
-        shared.extend(others.filter(leads_here).map(|other| SharedFolder {
-            variable: other.variable,
-            folder: own.usual_place.clone(),
-        }));
+            let leads_here = moved_to.is_some_and(|place| is_at_or_below(place, folder));
+            let holds_usual_place = is_moved && is_at_or_below(&other.usual_place, folder);
+            if leads_here || holds_usual_place {
+                shared.push(SharedFolder {
+                    variable: if leads_here { other.variable } else { owner },
+                    folder: folder.clone(),
+                });
+            }
+        }
     }
     shared
 }

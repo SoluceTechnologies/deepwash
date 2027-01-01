@@ -32,7 +32,7 @@ impl Survey<'_> {
         let strange = starts.list_strange_folders(&place.pattern);
         places.remarks.extend(strange);
         for spot in starts.list_spots(&place.pattern, place.moved_by.as_ref()) {
-            let root = match self.resolve(&spot.folder) {
+            let root = match self.resolve_folder(&spot.folder) {
                 Ok(root) => root,
                 Err(problem) => {
                     places.note_unreachable_spot(&spot, problem);

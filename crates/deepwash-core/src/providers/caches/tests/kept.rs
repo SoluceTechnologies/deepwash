@@ -194,3 +194,30 @@ fn a_version_that_stays_is_not_offered_by_the_rule_that_names_it_either() {
     plant(&workshop, ".tool", &["1", "2", "3"]);
     assert_eq!(workshop.list_found(), [".tool/1"]);
 }
+
+#[test]
+fn a_name_of_keep_among_versions_is_offered_by_the_rule_that_names_it() {
+    let keeping = "paths.linux = ['~/.tool/*']\nkeep = ['cache']\nversions = {}";
+    let unreadable = "paths.linux = ['~/.tool/*']\nkeep = ['cache']
+versions = { current = { linux = '~/.local/bin/tool' } }";
+    let naming = "paths.linux = ['~/.tool/cache']";
+    for (keeping, expected) in [
+        (keeping, vec![".tool/1", ".tool/cache"]),
+        (
+            unreadable,
+            vec![".tool/1", ".tool/2", ".tool/3", ".tool/cache"],
+        ),
+    ] {
+        let alone = Workshop::new(&[("keeping", keeping)]);
+        let both = Workshop::new(&[("keeping", keeping), ("naming", naming)]);
+        for workshop in [&alone, &both] {
+            plant(workshop, ".tool", &["1", "2", "3", "cache", "stable"]);
+            workshop.write(".local/bin/tool");
+        }
+        assert_eq!(alone.list_found(), expected[..expected.len() - 1]);
+        assert_eq!(both.list_found(), expected);
+        let cache = both.find(&both.scan(), ".tool/cache");
+        assert!(cache.preselected);
+        both.ask_guard(&cache).unwrap();
+    }
+}

@@ -10,6 +10,8 @@ use crate::providers::caches::tests::removal::Removal;
 use crate::rules::RuleBook;
 use crate::safety::System;
 
+const RULES_IN_ONE_HOME: usize = 50;
+
 fn read_files(folder: &Path, files: &mut BTreeMap<PathBuf, Vec<u8>>) {
     for entry in fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
@@ -22,7 +24,14 @@ fn read_files(folder: &Path, files: &mut BTreeMap<PathBuf, Vec<u8>>) {
     }
 }
 
-pub fn find_what_goes_wrong_in_a_removal(book: &'static RuleBook) -> Vec<String> {
+pub fn find_what_goes_wrong_in_a_removal(book: &RuleBook) -> Vec<String> {
+    let parts = book.split(RULES_IN_ONE_HOME).into_iter();
+    parts
+        .flat_map(|part| remove_everything(Box::leak(Box::new(part))))
+        .collect()
+}
+
+fn remove_everything(book: &'static RuleBook) -> Vec<String> {
     let mut removal = Removal::prepare(book, System::CURRENT);
     let home = removal.workshop.home.clone();
     let planted = plant_book(&home, book);

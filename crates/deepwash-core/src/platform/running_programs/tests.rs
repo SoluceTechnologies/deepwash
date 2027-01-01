@@ -20,6 +20,8 @@ mod other_namespace;
 const STARTED_INSIDE: &str = "DEEPWASH_TEST_STARTED_INSIDE";
 const NAME_OF_TEST_STARTED_INSIDE: &str =
     "platform::running_programs::tests::deepwash_and_the_programs_that_wait_for_it_do_not_count";
+const NOTHING_MORE_TO_START: &str = "nothing";
+const NAME_OF_THE_COPY: &str = "waiting";
 const WAITS_FOR_INPUT: &str = "DEEPWASH_TEST_WAITS_FOR_INPUT";
 const NAME_OF_TEST_THAT_WAITS: &str =
     "platform::running_programs::tests::a_copy_of_the_tests_waits_for_its_input_to_end";
@@ -82,7 +84,7 @@ fn create_copy_of_the_tests(sandbox: &TempDir) -> (PathBuf, PathBuf, String) {
     let elsewhere = resolve_path(sandbox.path()).unwrap().join("elsewhere");
     fs::create_dir(&real).unwrap();
     fs::create_dir(&elsewhere).unwrap();
-    let file_name = format!("waiting{}", env::consts::EXE_SUFFIX);
+    let file_name = format!("{NAME_OF_THE_COPY}{}", env::consts::EXE_SUFFIX);
     fs::copy(env::current_exe().unwrap(), real.join(&file_name)).unwrap();
     (real, elsewhere, file_name)
 }
@@ -102,15 +104,19 @@ fn start_copy_that_waits(file: &Path, working_folder: &Path) -> (Child, BufReade
         .env(WAITS_FOR_INPUT, "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped());
-    let mut program = loop {
-        match command.spawn() {
-            Err(error) if error.kind() == io::ErrorKind::ExecutableFileBusy => {}
-            started => break started.unwrap(),
-        }
-    };
+    let mut program = start_when_written(&mut command);
     let mut output = BufReader::new(program.stdout.take().unwrap());
     assert!(output.read_line(&mut String::new()).unwrap() > 0);
     (program, output)
+}
+
+fn start_when_written(command: &mut Command) -> Child {
+    loop {
+        match command.spawn() {
+            Err(error) if error.kind() == io::ErrorKind::ExecutableFileBusy => {}
+            started => return started.unwrap(),
+        }
+    }
 }
 
 fn try_to_link_folder(target: &Path, link: &Path) -> bool {
@@ -142,32 +148,41 @@ fn a_program_is_found_by_its_working_folder() {
 
 #[test]
 fn deepwash_and_the_programs_that_wait_for_it_do_not_count() {
-    if env::var_os(STARTED_INSIDE).is_some() {
-        let own_folder = env::current_dir().unwrap();
-        let programs = RunningPrograms::read().unwrap();
-        assert_eq!(programs.find_inside(&own_folder), None);
-        let mut waiting = programs.programs_that_wait_for_us.iter();
-        let shell = ["sh".to_string()];
-        assert!(cfg!(windows) || waiting.any(|names| names.find_one_of(&shell).is_some()));
-        return;
+    match env::var_os(STARTED_INSIDE) {
+        Some(program) if program == NOTHING_MORE_TO_START => {
+            return look_for_the_program_that_waits();
+        }
+        Some(program) => return wait_for_the_tests(Path::new(&program), NOTHING_MORE_TO_START),
+        None => {}
     }
     let sandbox = TempDir::new().unwrap();
-    let own_program = env::current_exe().unwrap();
-    let mut command = if cfg!(windows) {
-        Command::new(own_program)
-    } else {
-        let mut waiting_shell = Command::new("sh");
-        waiting_shell
-            .args(["-c", "\"$0\" \"$@\"; exit $?"])
-            .arg(own_program);
-        waiting_shell
-    };
-    let output = command
-        .args(["--exact", NAME_OF_TEST_STARTED_INSIDE])
-        .current_dir(sandbox.path())
-        .env(STARTED_INSIDE, "1")
-        .output()
-        .unwrap();
+    let (real, _, file_name) = create_copy_of_the_tests(&sandbox);
+    wait_for_the_tests(&real.join(file_name), env::current_exe().unwrap());
+}
+
+fn look_for_the_program_that_waits() {
+    let own_folder = env::current_dir().unwrap();
+    let programs = RunningPrograms::read().unwrap();
+    assert_eq!(programs.find_inside(&own_folder), None);
+    let waiting = &programs.programs_that_wait_for_us;
+    let wanted = [NAME_OF_THE_COPY.to_string()];
+    let is_found = waiting
+        .iter()
+        .any(|names| names.find_one_of(&wanted).is_some());
+    assert!(is_found, "{NAME_OF_THE_COPY} is not among {waiting:?}");
+}
+
+fn wait_for_the_tests(program: &Path, next: impl AsRef<OsStr>) {
+    let mut command = Command::new(program);
+    command
+        .args(["--exact", NAME_OF_TEST_STARTED_INSIDE, "--nocapture"])
+        .env(STARTED_INSIDE, next)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    if env::var_os(STARTED_INSIDE).is_none() {
+        command.current_dir(program.parent().unwrap());
+    }
+    let output = start_when_written(&mut command).wait_with_output().unwrap();
     assert!(output.status.success(), "{output:?}");
 }
 

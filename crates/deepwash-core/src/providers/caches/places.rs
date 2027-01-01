@@ -21,6 +21,12 @@ pub struct Located {
     pub moved_outside_by: Option<&'static str>,
 }
 
+impl Located {
+    pub fn keep_what_is_no_version(&mut self) {
+        self.stays.get_or_insert(Stays::ForEveryRule);
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash, thiserror::Error)]
 pub enum Remark {
     #[error(
