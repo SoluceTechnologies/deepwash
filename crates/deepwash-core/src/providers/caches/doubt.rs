@@ -13,6 +13,8 @@ pub enum Doubt {
     Caution { text: String, risk: Risk },
     #[error("{0} leads outside your home folder, so this may be more than a cache")]
     MovedOutside(&'static str),
+    #[error("{0} leads into the folder around it, so settings or data may be there")]
+    SharedWith(&'static str),
     #[error("the running programs could not be listed, so a program may be using it")]
     ProgramsUnknown,
     #[error("a part of it could not be read, so it may hold more than a cache")]
@@ -40,7 +42,7 @@ impl Reason for Doubt {
             | Self::Caution {
                 risk: Risk::Data, ..
             } => Weight::OnlyCopy,
-            Self::Caution { .. } | Self::MovedOutside(_) => Weight::Lasting,
+            Self::Caution { .. } | Self::MovedOutside(_) | Self::SharedWith(_) => Weight::Lasting,
             Self::ProgramsUnknown | Self::AgeUnknown | Self::Recent(_) => Weight::Passing,
         }
     }

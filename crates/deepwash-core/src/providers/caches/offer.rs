@@ -1,9 +1,10 @@
 use std::collections::HashMap;
+use std::iter::repeat;
 use std::path::{Path, PathBuf};
 
 use super::doubt::{Doubt, find_caution};
 use super::objection::Objection;
-use super::places::{Located, Places, Remark};
+use super::places::{Located, Places, Remark, Stays};
 use super::survey::Survey;
 use super::versions::is_version;
 use crate::model::FileIdentity;
@@ -23,11 +24,14 @@ pub struct Reached<'rules> {
     pub root: PathBuf,
     pub identity: FileIdentity,
     pub moved_outside_by: Option<&'static str>,
+    pub stays: Option<Stays>,
+    pub is_named_by_its_own_path: bool,
     pub objection: Option<Objection>,
 }
 
 pub struct Found<'rules> {
     pub reached: Vec<Reached<'rules>>,
+    pub in_use: Vec<PathBuf>,
     pub unreadable: Vec<(PathBuf, String)>,
     pub remarks: Vec<Remark>,
 }
@@ -52,12 +56,18 @@ impl Survey<'_> {
             remarks,
         } = self.locate(rule);
         let mut refusal = None;
-        if let Some(versions) = rule.versions.as_ref().filter(|_| !located.is_empty()) {
+        let mut targets = Vec::new();
+        if let Some(versions) = &rule.versions {
             match self.find_places_in_use(rule, versions) {
-                Ok(in_use) => self.mark_versions_that_stay(&mut located, &in_use),
+                Ok(in_use) => {
+                    self.mark_versions_that_stay(&mut located, &in_use);
+                    targets = in_use.targets;
+                }
                 Err(reason) => {
                     for place in &mut located {
-                        place.stays |= !is_version(&place.path);
+                        if !is_version(&place.path) {
+                            place.stays = Some(Stays::ForEveryRule);
+                        }
                     }
                     refusal = Some(Objection::CurrentUnknown(reason));
                 }
@@ -72,12 +82,18 @@ impl Survey<'_> {
             .map(|place| Reached::describe(rule, place, refusal.clone()));
         Found {
             reached: located.chain(hidden).collect(),
+            in_use: targets,
             unreadable,
             remarks,
         }
     }
 
-    pub fn join<'rules>(&self, reached: Vec<Reached<'rules>>) -> Vec<Offer<'rules>> {
+    pub fn join<'rules>(
+        &self,
+        reached: Vec<Reached<'rules>>,
+        in_use: &[PathBuf],
+    ) -> Vec<Offer<'rules>> {
+        let around = find_folders_around_what_stays(&reached, in_use);
         let mut positions: HashMap<PathBuf, usize> = HashMap::new();
         let mut folders: Vec<Vec<Reached>> = Vec::new();
         for place in reached {
@@ -89,7 +105,14 @@ impl Survey<'_> {
             }
         }
         let folders = folders.into_iter();
-        folders.filter_map(|folder| self.decide(folder)).collect()
+        let offers = folders.filter_map(|folder| self.decide(leave_out_who_keeps_it(folder)));
+        let offers = offers.map(|mut offer| {
+            let held = around.get(&normalize_for_comparison(&offer.path));
+            let held = held.map(|held| Objection::HoldsWhatStays(held.clone()));
+            offer.objection = offer.objection.or(held);
+            offer
+        });
+        offers.collect()
     }
 
     fn decide<'rules>(&self, reached: Vec<Reached<'rules>>) -> Option<Offer<'rules>> {
@@ -103,13 +126,17 @@ impl Survey<'_> {
             }
         }
         let min_age_days = reached.iter().map(|place| place.rule.min_age_days).max()?;
-        let must_stay = |place: &&Reached| place.objection == Some(Objection::MustStay);
-        let decisive = reached.iter().find(must_stay);
-        let decisive = decisive.or_else(|| reached.iter().find(|place| place.objection.is_some()));
-        let objection = decisive.and_then(|place| place.objection.clone());
+        let must_stay = reached.iter().any(|place| place.stays.is_some());
+        let objection = if must_stay {
+            Some(Objection::MustStay)
+        } else {
+            reached.iter().find_map(|place| place.objection.clone())
+        };
         let main = reached.into_iter().rev();
         let main = main.max_by_key(|place| place.rule.risk)?;
         let objection = objection.or_else(|| self.find_program_inside(&main.path));
+        let shared_with = self.find_variable_that_leads_around(&main.path);
+        doubts.extend(shared_with.map(Doubt::SharedWith));
         if objection.is_none() && self.find_programs().is_none() {
             doubts.push(Doubt::ProgramsUnknown);
         }
@@ -149,11 +176,9 @@ impl<'rules> Reached<'rules> {
             root: place.root,
             identity: place.meta.identity,
             moved_outside_by: place.moved_outside_by,
-            objection: if place.stays {
-                Some(Objection::MustStay)
-            } else {
-                refusal
-            },
+            stays: place.stays,
+            is_named_by_its_own_path: place.is_named_by_its_own_path,
+            objection: refusal,
         }
     }
 
@@ -164,7 +189,35 @@ impl<'rules> Reached<'rules> {
             path,
             identity: NEVER_LOOKED_AT,
             moved_outside_by: None,
+            stays: None,
+            is_named_by_its_own_path: false,
             objection: Some(Objection::NeedsPermission),
         }
     }
+}
+
+fn find_folders_around_what_stays(
+    reached: &[Reached],
+    in_use: &[PathBuf],
+) -> HashMap<PathBuf, PathBuf> {
+    let may_be_in_use =
+        |place: &Reached| matches!(place.objection, Some(Objection::CurrentUnknown(_)));
+    let staying = reached.iter();
+    let staying = staying.filter(|place| place.stays.is_some() || may_be_in_use(place));
+    let around = staying.flat_map(|place| place.path.ancestors().skip(1).zip(repeat(&place.path)));
+    let at_or_around = in_use.iter();
+    let at_or_around = at_or_around.flat_map(|target| target.ancestors().zip(repeat(target)));
+    around
+        .chain(at_or_around)
+        .map(|(folder, held)| (normalize_for_comparison(folder), held.clone()))
+        .collect()
+}
+
+fn leave_out_who_keeps_it(mut reached: Vec<Reached>) -> Vec<Reached> {
+    let keeps_it = |place: &Reached| place.stays == Some(Stays::ForItsOwnRule);
+    let names_it = |place: &Reached| !keeps_it(place) && place.is_named_by_its_own_path;
+    if reached.iter().any(names_it) {
+        reached.retain(|place| !keeps_it(place));
+    }
+    reached
 }

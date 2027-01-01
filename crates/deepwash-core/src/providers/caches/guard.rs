@@ -39,6 +39,7 @@ impl CacheGuard {
         };
         let survey = Survey::new(&self.dirs, surroundings, &self.cancel).looking_only_for(path);
         let mut reached = Vec::new();
+        let mut in_use = Vec::new();
         let mut cause = Objection::NotOffered;
         for rule in self.rules.iterate_for(surroundings.system) {
             let found = survey.search(rule);
@@ -46,8 +47,9 @@ impl CacheGuard {
                 cause = explain_absence(&found, path);
             }
             reached.extend(found.reached);
+            in_use.extend(found.in_use);
         }
-        let mut offers = survey.join(reached).into_iter();
+        let mut offers = survey.join(reached, &in_use).into_iter();
         let offer = offers.find(|offer| is_same(item, offer));
         if self.cancel.is_cancelled() {
             return Err(Objection::Stopped);

@@ -1,3 +1,4 @@
+use super::fake_home::find_places_that_differ;
 use super::places::{Part, list_places, split_below_home};
 use super::{SYSTEMS, load_book, read_wrong_rule, write_for_every_system};
 use crate::providers::caches::tests::fixtures::{read_book, write_rule};
@@ -12,8 +13,7 @@ struct Reach<'a> {
 
 impl Reach<'_> {
     fn matches(&self, name: &str) -> bool {
-        let is_kept = self.rule.keep.iter().any(|kept| kept == name);
-        !is_kept && !may_hold_data(name)
+        !self.rule.keeps(name) && !may_hold_data(name)
     }
 
     fn meets(&self, other: &Self, system: System) -> bool {
@@ -94,7 +94,9 @@ fn two_rules_that_meet_are_found() {
         write_rule("one", &write_for_every_system(first)),
         write_rule("two", &keeping),
     ];
-    assert_eq!(find_overlaps(read_book(&rules)), Vec::<String>::new());
+    let book = read_book(&rules);
+    assert_eq!(find_overlaps(book), Vec::<String>::new());
+    assert_eq!(find_places_that_differ(book), Vec::<String>::new());
 }
 
 #[test]

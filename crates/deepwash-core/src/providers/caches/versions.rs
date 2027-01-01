@@ -2,8 +2,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use super::listing::Problem;
-use super::places::Located;
-use super::spots::Spot;
+use super::places::{Located, Stays};
 use super::survey::Survey;
 use crate::platform::{Kind, normalize_for_comparison};
 use crate::rules::{Rule, Versions};
@@ -44,31 +43,33 @@ impl Number {
     }
 }
 
+#[derive(Debug, Default)]
+pub struct InUse {
+    pub targets: Vec<PathBuf>,
+    on_the_way: Vec<PathBuf>,
+}
+
 impl Survey<'_> {
-    pub fn find_places_in_use(
-        &self,
-        rule: &Rule,
-        versions: &Versions,
-    ) -> Result<Vec<PathBuf>, String> {
+    pub fn find_places_in_use(&self, rule: &Rule, versions: &Versions) -> Result<InUse, String> {
         let patterns = versions.current.iter();
         let patterns = patterns.filter(|(system, _)| *system == self.system());
-        let mut targets = Vec::new();
+        let mut in_use = InUse::default();
         for (_, pattern) in patterns {
             let places = rule.places.iter();
             for place in places.filter(|place| place.system == self.system()) {
-                for spot in self.starts().list_spots(pattern, place.moved_by.as_ref()) {
-                    targets.extend(self.follow_link(&spot)?);
+                let moved_by = place.moved_by.as_ref();
+                for link in self.starts().list_places_of_a_link(pattern, moved_by)? {
+                    self.follow_link(&link, &mut in_use)?;
                 }
             }
         }
-        Ok(targets)
+        Ok(in_use)
     }
 
-    fn follow_link(&self, spot: &Spot) -> Result<Vec<PathBuf>, String> {
-        let link = spot.write_first_place();
-        let found = self.describe(&link).map(|found| found.kind);
+    fn follow_link(&self, link: &Path, in_use: &mut InUse) -> Result<(), String> {
+        let found = self.describe(link).map(|found| found.kind);
         if found == Err(Problem::Missing) {
-            return Ok(Vec::new());
+            return Ok(());
         }
         let refuse = |problem| match problem {
             Problem::Unreadable(reason) => reason,
@@ -78,26 +79,30 @@ impl Survey<'_> {
         if found.map_err(refuse)? != Kind::Symlink {
             return Err("it is not a link".to_string());
         }
-        let target = self.read_link(&link).map_err(refuse)?;
-        let target = spot.folder.join(target);
-        let mut places = Vec::new();
+        let target = self.read_link(link).map_err(refuse)?;
+        let target = link.parent().unwrap_or(link).join(target);
         for holder in target.ancestors() {
             match self.resolve(holder) {
-                Ok(place) => places.push(normalize_for_comparison(&place)),
+                Ok(place) => {
+                    if holder == target {
+                        in_use.targets.push(place.clone());
+                    }
+                    in_use.on_the_way.push(normalize_for_comparison(&place));
+                }
                 Err(Problem::Missing) => {}
                 Err(problem) => return Err(refuse(problem)),
             }
         }
-        Ok(places)
+        Ok(())
     }
 
-    pub fn mark_versions_that_stay(&self, located: &mut [Located], places_in_use: &[PathBuf]) {
+    pub fn mark_versions_that_stay(&self, located: &mut [Located], in_use: &InUse) {
         let mut versions: HashMap<PathBuf, Vec<(Version, bool)>> = HashMap::new();
         for place in located.iter() {
             if let Some(version) = Version::read(&place.path) {
-                let is_in_use = self.is_in_use(&place.path, places_in_use);
+                let is_used = self.is_in_use(&place.path, in_use);
                 let beside = versions.entry(find_folder(place)).or_default();
-                beside.push((version, is_in_use));
+                beside.push((version, is_used));
             }
         }
         let kept: HashMap<PathBuf, BTreeSet<Version>> = versions
@@ -107,16 +112,18 @@ impl Survey<'_> {
         for place in located {
             let kept = kept.get(&find_folder(place));
             let version = Version::read(&place.path);
-            place.stays |=
-                version.is_none_or(|version| kept.is_some_and(|kept| kept.contains(&version)));
+            if version.is_none_or(|version| kept.is_some_and(|kept| kept.contains(&version))) {
+                place.stays = Some(Stays::ForEveryRule);
+            }
         }
     }
 
-    fn is_in_use(&self, version: &Path, places_in_use: &[PathBuf]) -> bool {
+    fn is_in_use(&self, version: &Path, in_use: &InUse) -> bool {
         let programs = self.find_programs();
         let runs = programs.is_some_and(|programs| programs.find_inside(version).is_some());
         let version = normalize_for_comparison(version);
-        runs || places_in_use
+        runs || in_use
+            .on_the_way
             .iter()
             .any(|place| place.starts_with(&version))
     }

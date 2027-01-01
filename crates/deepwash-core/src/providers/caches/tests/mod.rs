@@ -4,6 +4,7 @@ mod doubles;
 mod fixtures;
 mod guard;
 mod guard_by_hand;
+mod kept;
 mod links;
 mod made_up_disk;
 mod moved;

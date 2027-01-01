@@ -29,6 +29,16 @@ pub struct MovedFolder {
     pub trust: Trust,
 }
 
+pub struct SharedFolder {
+    pub variable: &'static str,
+    pub folder: PathBuf,
+}
+
+pub struct FolderVariables {
+    pub moved: Vec<MovedFolder>,
+    pub shared: Vec<SharedFolder>,
+}
+
 struct Given {
     variable: &'static str,
     usual: &'static str,
@@ -36,11 +46,11 @@ struct Given {
     moved_to: Option<PathBuf>,
 }
 
-pub fn read_moved_folders(
+pub fn read_folder_variables(
     system: System,
     home: &Path,
     variables: VariableLookup,
-) -> Vec<MovedFolder> {
+) -> FolderVariables {
     let table: &[(&str, &str)] = match system {
         System::Linux => &ON_LINUX,
         System::Windows => &ON_WINDOWS,
@@ -66,7 +76,26 @@ pub fn read_moved_folders(
             folder,
         })
     });
-    moved.collect()
+    FolderVariables {
+        moved: moved.collect(),
+        shared: list_shared_folders(&given),
+    }
+}
+
+fn list_shared_folders(given: &[Given]) -> Vec<SharedFolder> {
+    let mut shared = Vec::new();
+    for own in given {
+        let others = given.iter().filter(|other| other.variable != own.variable);
+        let leads_here = |other: &&Given| {
+            let moved_to = other.moved_to.as_ref();
+            moved_to.is_some_and(|folder| is_at_or_below(folder, &own.usual_place))
+        };
+        shared.extend(others.filter(leads_here).map(|other| SharedFolder {
+            variable: other.variable,
+            folder: own.usual_place.clone(),
+        }));
+    }
+    shared
 }
 
 fn read_place(value: OsString) -> PathBuf {
@@ -99,6 +128,6 @@ fn is_below_a_hidden_folder(folder: &Path, home: &Path) -> bool {
     first_name.is_some_and(|name| name.as_encoded_bytes().starts_with(b"."))
 }
 
-fn is_at_or_below(path: &Path, folder: &Path) -> bool {
+pub fn is_at_or_below(path: &Path, folder: &Path) -> bool {
     normalize_for_comparison(path).starts_with(normalize_for_comparison(folder))
 }

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use super::listing::Problem;
-use super::places::{Located, Places, Remark};
+use super::places::{Located, Places, Remark, Stays};
 use super::spots::{Spot, Step};
 use super::survey::Survey;
 use crate::platform::{Kind, Meta};
@@ -12,6 +12,7 @@ struct Search<'a> {
     rule: &'a Rule,
     root: &'a Path,
     moved_outside_by: Option<&'static str>,
+    has_no_link_before_it: bool,
     places: &'a mut Places,
 }
 
@@ -38,7 +39,7 @@ impl Survey<'_> {
                     continue;
                 }
             };
-            if !self.may_lead_to_what_is_wanted(&root) {
+            if !self.concerns_what_is_wanted(&root, rule) {
                 continue;
             }
             let steps = spot.steps.clone();
@@ -52,6 +53,7 @@ impl Survey<'_> {
                         rule,
                         root: &root,
                         moved_outside_by: spot.moved_outside_by,
+                        has_no_link_before_it: spot.is_usual && root == spot.folder,
                         places: &mut *places,
                     };
                     search.follow(&root, &steps);
@@ -119,7 +121,7 @@ impl Search<'_> {
     }
 
     fn follow_name(&mut self, path: &Path, next: &[Step]) {
-        if !self.survey.may_lead_to_what_is_wanted(path) {
+        if !self.survey.concerns_what_is_wanted(path, self.rule) {
             return;
         }
         match self.survey.describe(path) {
@@ -132,9 +134,8 @@ impl Search<'_> {
     }
 
     fn is_kept(&self, path: &Path) -> bool {
-        let mut kept = self.rule.keep.iter();
-        path.file_name()
-            .is_some_and(|name| kept.any(|kept| name.eq_ignore_ascii_case(kept)))
+        let name = path.file_name();
+        name.is_some_and(|name| self.rule.keeps(&name.to_string_lossy()))
     }
 
     fn accept(&mut self, path: &Path, found: &Meta, next: &[Step]) {
@@ -151,7 +152,8 @@ impl Search<'_> {
                 self.places.remarks.push(Remark::AroundWhatMustStay(path));
             }
             Ok(path) if path.starts_with(self.root) => self.places.located.push(Located {
-                stays: self.is_kept(&path),
+                stays: self.is_kept(&path).then_some(Stays::ForItsOwnRule),
+                is_named_by_its_own_path: self.has_no_link_before_it,
                 moved_outside_by: self.moved_outside_by,
                 path,
                 root: self.root.to_path_buf(),

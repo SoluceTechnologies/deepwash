@@ -1,5 +1,8 @@
+use std::path::PathBuf;
+
 use super::doubt::Doubt;
 use super::places::Remark;
+use crate::sanitize::escape_text;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Objection {
@@ -21,6 +24,11 @@ pub enum Objection {
         "it must stay: it is the version in use, one of the newest, or a name that a cleanup rule keeps. Scan again"
     )]
     MustStay,
+    #[error(
+        "it is or holds '{}', which must stay: a cleanup rule keeps it, or it is the version in use",
+        escape_text(.0.as_os_str())
+    )]
+    HoldsWhatStays(PathBuf),
     #[error("it could not be read: {0}")]
     Unreadable(String),
     #[error("{0}")]

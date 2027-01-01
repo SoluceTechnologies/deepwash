@@ -5,11 +5,12 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use super::listing::{Listing, Problem};
-use super::moved_folders::{MovedFolder, read_moved_folders};
+use super::moved_folders::{FolderVariables, is_at_or_below, read_folder_variables};
 use super::spots::Starts;
 use super::surroundings::Surroundings;
 use crate::model::CancelToken;
 use crate::platform::{DirEntryMeta, Dirs, Kind, Meta, RunningPrograms, normalize_for_comparison};
+use crate::rules::Rule;
 use crate::safety::{System, resolve_existing_part, walk_through_links};
 
 const NOT_PERMITTED: i32 = 1;
@@ -20,7 +21,7 @@ pub struct Survey<'a> {
     surroundings: &'a Surroundings<'a>,
     home: PathBuf,
     own_folders: Vec<PathBuf>,
-    moved_folders: Vec<MovedFolder>,
+    folder_variables: FolderVariables,
     cancel: &'a CancelToken,
     wanted: Option<PathBuf>,
     listings: RefCell<HashMap<PathBuf, Result<Rc<Listing>, Problem>>>,
@@ -34,7 +35,11 @@ impl<'a> Survey<'a> {
         let home = resolve_existing_part(&dirs.home);
         Self {
             surroundings,
-            moved_folders: read_moved_folders(surroundings.system, &home, surroundings.variables),
+            folder_variables: read_folder_variables(
+                surroundings.system,
+                &home,
+                surroundings.variables,
+            ),
             home,
             cancel,
             wanted: None,
@@ -62,7 +67,7 @@ impl<'a> Survey<'a> {
     pub fn starts(&self) -> Starts<'_> {
         Starts {
             home: &self.home,
-            moved_folders: &self.moved_folders,
+            moved_folders: &self.folder_variables.moved,
             variables: self.surroundings.variables,
         }
     }
@@ -71,10 +76,16 @@ impl<'a> Survey<'a> {
         self.cancel.is_cancelled()
     }
 
-    pub fn may_lead_to_what_is_wanted(&self, path: &Path) -> bool {
-        let path = normalize_for_comparison(path);
-        let wanted = self.wanted.as_deref().map(normalize_for_comparison);
-        wanted.is_none_or(|wanted| wanted.starts_with(path))
+    pub fn concerns_what_is_wanted(&self, path: &Path, rule: &Rule) -> bool {
+        self.wanted.as_ref().is_none_or(|wanted| {
+            is_at_or_below(wanted, path) || rule.keeps_something() && is_at_or_below(path, wanted)
+        })
+    }
+
+    pub fn find_variable_that_leads_around(&self, path: &Path) -> Option<&'static str> {
+        let mut shared = self.folder_variables.shared.iter();
+        let found = shared.find(|shared| is_at_or_below(path, &shared.folder))?;
+        Some(found.variable)
     }
 
     pub fn find_programs(&self) -> Option<&RunningPrograms> {
@@ -112,19 +123,18 @@ impl<'a> Survey<'a> {
     }
 
     pub fn list_matches(&self, folder: &Path) -> Result<Rc<Listing>, Problem> {
-        let Some(wanted) = &self.wanted else {
+        let wanted = self.wanted.as_ref();
+        let Some(name) = wanted.and_then(|wanted| wanted.iter().nth(folder.iter().count())) else {
             return self.list(folder);
         };
         let mut listing = Listing::default();
-        if let Some(name) = wanted.iter().nth(folder.iter().count()) {
-            match self.describe(&folder.join(name)) {
-                Ok(meta) => listing.add(Ok(DirEntryMeta {
-                    name: name.to_os_string(),
-                    meta,
-                })),
-                Err(Problem::Missing) => {}
-                Err(problem) => return Err(problem),
-            }
+        match self.describe(&folder.join(name)) {
+            Ok(meta) => listing.add(Ok(DirEntryMeta {
+                name: name.to_os_string(),
+                meta,
+            })),
+            Err(Problem::Missing) => {}
+            Err(problem) => return Err(problem),
         }
         Ok(Rc::new(listing))
     }

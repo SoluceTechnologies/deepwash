@@ -5,12 +5,19 @@ use super::spots::Spot;
 use crate::platform::Meta;
 use crate::sanitize::escape_text;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stays {
+    ForEveryRule,
+    ForItsOwnRule,
+}
+
 #[derive(Debug)]
 pub struct Located {
     pub path: PathBuf,
     pub root: PathBuf,
     pub meta: Meta,
-    pub stays: bool,
+    pub stays: Option<Stays>,
+    pub is_named_by_its_own_path: bool,
     pub moved_outside_by: Option<&'static str>,
 }
 

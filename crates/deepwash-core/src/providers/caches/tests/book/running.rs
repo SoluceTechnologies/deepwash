@@ -5,6 +5,7 @@ use super::{load_book, read_wrong_rule, write_for_every_system};
 use crate::model::CancelToken;
 use crate::platform::MadeUpProgram;
 use crate::providers::caches::objection::Objection;
+use crate::providers::caches::offer::Reached;
 use crate::providers::caches::survey::Survey;
 use crate::providers::caches::tests::fixtures::Workshop;
 use crate::rules::RuleBook;
@@ -29,12 +30,11 @@ pub fn find_rules_that_ignore_their_program(book: &'static RuleBook) -> Vec<Stri
             let cancel = CancelToken::new();
             let survey = Survey::new(&workshop.dirs(), surroundings, &cancel);
             let offers = survey.search(rule).reached;
-            let is_left_alone = |objection: &Option<Objection>| {
-                matches!(objection, Some(Objection::Running(_) | Objection::MustStay))
+            let is_offered = |place: &&Reached| {
+                let is_running = matches!(place.objection, Some(Objection::Running(_)));
+                place.stays.is_none() && !is_running
             };
-            let offered = offers
-                .iter()
-                .filter(|offer| !is_left_alone(&offer.objection));
+            let offered = offers.iter().filter(is_offered);
             (offers.len(), offered.count())
         });
         if count == 0 || offered > 0 {

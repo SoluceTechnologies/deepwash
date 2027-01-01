@@ -69,11 +69,14 @@ pub(super) fn is_cache_folder(folder: &str) -> bool {
     CACHE_NAMES.contains(&name)
 }
 
+pub(super) fn find_database_beside(lowercase_name: &str) -> Option<&str> {
+    let mut endings = ENDINGS_BESIDE_A_DATABASE.into_iter();
+    endings.find_map(|ending| lowercase_name.strip_suffix(ending))
+}
+
 pub(crate) fn may_hold_data(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
-    let mut endings = ENDINGS_BESIDE_A_DATABASE.into_iter();
-    let database = endings.find_map(|ending| name.strip_suffix(ending));
-    let name = database.unwrap_or(&name);
+    let name = find_database_beside(&name).unwrap_or(&name);
     let mut names = NAMES_THAT_MAY_HOLD_DATA.into_iter();
     name == REPOSITORY || names.any(|known| known.eq_ignore_ascii_case(name))
 }

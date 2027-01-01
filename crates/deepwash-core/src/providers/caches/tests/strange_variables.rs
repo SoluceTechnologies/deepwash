@@ -30,6 +30,7 @@ fn assert_ignored(removal: &mut Removal, variable: &'static str, value: &str, ow
     assert!(plan.items.is_empty(), "{variable}={value}: {plan:?}");
     assert_eq!(plan.notes.len(), 1, "{variable}={value}: {:?}", plan.notes);
     assert!(plan.notes[0].starts_with(variable), "{:?}", plan.notes);
+    assert!(plan.is_incomplete);
 }
 
 #[test]
@@ -143,5 +144,29 @@ fn a_variable_that_names_the_real_place_of_the_usual_folder_changes_nothing() {
         let plan = workshop.scan();
         assert!(plan.notes.is_empty(), "{:?}", plan.notes);
         assert!(plan.items[0].preselected);
+    }
+}
+
+#[test]
+fn nothing_is_ticked_in_a_usual_folder_where_another_variable_leads() {
+    for (variable, value, place) in [
+        ("XDG_CONFIG_HOME", ".cache", ".cache/pnpm"),
+        ("XDG_DATA_HOME", ".cache/pnpm/store", ".cache/pnpm"),
+        ("XDG_CACHE_HOME", ".config", ".config/Code/Cache"),
+    ] {
+        let mut workshop = prepare().workshop;
+        workshop.home = workshop.outside("home");
+        workshop.shown_home.clone_from(&workshop.home);
+        workshop.write(&format!("{place}/entry"));
+        let mut item = workshop.find_only();
+        assert!(item.preselected);
+        workshop.set_variable(variable, workshop.path(value));
+        workshop.refuse(&item, variable);
+        item = workshop.find_only();
+        assert!(!item.preselected);
+        assert_eq!(item.reasons_not_ticked.len(), 1);
+        assert!(item.reasons_not_ticked[0].text.contains(variable));
+        assert_eq!(item.reasons_not_ticked[0].weight, Weight::Lasting);
+        workshop.ask_guard(&item).unwrap();
     }
 }

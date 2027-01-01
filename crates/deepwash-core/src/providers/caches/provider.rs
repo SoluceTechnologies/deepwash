@@ -52,17 +52,19 @@ impl Caches {
     ) -> Result<(), ProviderError> {
         let survey = Survey::new(&self.dirs, surroundings, cancel);
         let mut reached = Vec::new();
+        let mut in_use = Vec::new();
         let mut unreadable = HashSet::new();
         let mut remarks = Vec::new();
         for rule in self.rules.iterate_for(surroundings.system) {
             stop_if_cancelled(cancel)?;
             let found = survey.search(rule);
             reached.extend(found.reached);
+            in_use.extend(found.in_use);
             unreadable.extend(found.unreadable.into_iter().map(|(path, _)| path));
             remarks.extend(found.remarks);
         }
         stop_if_cancelled(cancel)?;
-        let mut offers = survey.join(reached);
+        let mut offers = survey.join(reached, &in_use);
         offers.retain(|offer| offer.objection != Some(Objection::MustStay));
         for offer in &offers {
             let _ = events.send(ScanEvent::Item(describe(offer)));
@@ -102,6 +104,16 @@ impl Caches {
     }
 }
 
+fn tell(remark: &Remark) -> ScanEvent {
+    let text = remark.to_string();
+    match remark {
+        Remark::StrangeVariable { .. } => ScanEvent::Missed(text),
+        Remark::NoProof { .. } | Remark::Link(_) | Remark::AroundWhatMustStay(_) => {
+            ScanEvent::Note(text)
+        }
+    }
+}
+
 fn send_notes(
     survey: &Survey,
     unreadable: &HashSet<PathBuf>,
@@ -115,7 +127,7 @@ fn send_notes(
     let mut told = HashSet::new();
     for remark in remarks {
         if !told.contains(&remark) {
-            let _ = events.send(ScanEvent::Note(remark.to_string()));
+            let _ = events.send(tell(&remark));
             told.insert(remark);
         }
     }
