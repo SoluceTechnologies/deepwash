@@ -2,12 +2,12 @@ use std::io;
 use std::time::Instant;
 
 use deepwash_core::model::{CancelToken, Filters, Provider};
-use deepwash_core::providers::ProjectGuard;
 use deepwash_core::providers::docker::Engine;
 
 use super::engines::EngineSearch;
 use super::journal::open_journal;
 use super::lock::take_lock;
+use super::make_guard::MakeGuard;
 use super::preparation::{prepare, scan};
 use super::question::write_question;
 use super::removal::{Removal, remove};
@@ -38,7 +38,7 @@ pub struct Job<'a> {
 pub enum Work<'a> {
     Folders {
         provider: &'a dyn Provider,
-        guard: &'a ProjectGuard,
+        guards: &'a dyn MakeGuard,
     },
     Engines(EngineSearch),
 }

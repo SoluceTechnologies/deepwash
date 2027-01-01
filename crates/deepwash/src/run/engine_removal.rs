@@ -79,9 +79,11 @@ impl Done {
     fn add(&mut self, next: Self) {
         let Report {
             removed,
+            trashed,
             skipped,
             failed,
             freed,
+            in_trash,
             free_space_gain: _,
             cancelled,
             journal_failure,
@@ -89,9 +91,11 @@ impl Done {
         } = next.report;
         let report = &mut self.report;
         report.removed += removed;
+        report.trashed += trashed;
         report.skipped += skipped;
         report.failed += failed;
         report.freed = report.freed + freed;
+        report.in_trash = report.in_trash + in_trash;
         report.cancelled |= cancelled;
         report.journal_failure = report.journal_failure.take().or(journal_failure);
         report.journal_turned_off = report.journal_turned_off.take().or(journal_turned_off);

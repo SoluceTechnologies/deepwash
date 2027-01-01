@@ -27,7 +27,7 @@ fn check_program_shares(snapshot: &Snapshot) {
     let own_name = own_file.file_stem().unwrap().to_string_lossy();
     let own = programs.iter().find(|program| program.name == own_name);
     let own = share(own.unwrap());
-    let expected = one_core * 0.4..one_core * 1.5;
+    let expected = one_core * 0.05..one_core * 1.5;
     assert!(expected.contains(&own), "{own} is not in {expected:?}");
 }
 

@@ -32,6 +32,7 @@ pub use gate::Gate;
 pub use guard::Guard;
 pub(crate) use location::explain_read_error;
 pub use refusal::Refusal;
+pub use system::System;
 
 #[cfg(test)]
 #[allow(

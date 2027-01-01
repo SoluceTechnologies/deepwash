@@ -4,6 +4,7 @@ mod exclusion;
 mod fixtures;
 mod flags;
 mod messages;
+mod methods;
 mod nesting;
 mod promises;
 mod targets;

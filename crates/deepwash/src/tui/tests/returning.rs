@@ -91,8 +91,8 @@ fn what_was_removed_is_neither_missed_nor_remembered() {
         .iter()
         .map(|id| id.to_string())
         .collect();
-    for id in ids {
-        let outcome = Outcome::Removed;
+    let outcomes = [Outcome::Removed, Outcome::Trashed];
+    for (id, outcome) in ids.into_iter().zip(outcomes.into_iter().cycle()) {
         let freed = Size::Exact(1);
         person
             .app

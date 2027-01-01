@@ -40,7 +40,7 @@ fn totals_come_back_with_their_certainty_and_their_date() {
     let (_sandbox, dirs, _) = open();
     assert_eq!(load_totals(&dirs), []);
     for size in [Size::Exact(7), Size::AtLeast(u64::MAX), Size::Estimated(0)] {
-        let totals = [describe(Tool::Docker, size), describe(Tool::Purge, size)];
+        let totals = Tool::ALL.map(|tool| describe(tool, size));
         save_totals(&dirs, &totals).unwrap();
         assert_eq!(load_totals(&dirs), totals);
     }
@@ -87,6 +87,26 @@ fn corrupt_cache_is_ignored() {
         );
         save_totals(&dirs, &totals).unwrap();
         assert_eq!(load_totals(&dirs), totals);
+    }
+}
+
+#[test]
+fn an_old_cache_file_with_two_tools_is_still_read() {
+    let (_sandbox, dirs, file) = open();
+    let known = [
+        describe(Tool::Docker, Size::Estimated(7)),
+        describe(Tool::Purge, Size::AtLeast(9)),
+    ];
+    let docker = r#"{"tool":"docker","size":{"estimated":7},"at":1700000000123}"#;
+    let purge = r#"{"tool":"purge","size":{"at_least":9},"at":1700000000123}"#;
+    let later = r#"{"tool":"washing","size":{"exact":5},"at":1700000000123}"#;
+    for totals in [
+        format!("{docker},{purge}"),
+        format!("{docker},{later},{purge}"),
+    ] {
+        let contents = format!(r#"{{"version":1,"totals":[{totals}]}}"#);
+        write(&file, contents.as_bytes());
+        assert_eq!(load_totals(&dirs), known);
     }
 }
 

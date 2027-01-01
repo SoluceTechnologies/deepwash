@@ -10,9 +10,7 @@ mod search;
 mod start;
 
 pub use config::ConfigReport;
-pub use docker::open_engine_search;
 pub use overview::{OverviewReport, ToolReport};
-pub use purge::open_project_search;
 pub use search::SearchArguments;
 pub use start::start;
 

@@ -71,7 +71,7 @@ const HOME_BULK_FOLDERS: &[BulkFolder] = &[
     },
 ];
 
-const FILES_PER_FOLDER: u64 = 32;
+pub const FILES_PER_FOLDER: u64 = 32;
 const FOLDERS_PER_GROUP: u64 = 64;
 
 const ONE_LARGE_FILE_IN: u64 = 200;
@@ -113,7 +113,7 @@ pub fn write_bulk_files(root: &Path, count: u64, set_count: u64, seed: u64) -> i
     Ok(())
 }
 
-fn build_numbered_folder_path(base_folder: &Path, file_number: u64) -> PathBuf {
+pub fn build_numbered_folder_path(base_folder: &Path, file_number: u64) -> PathBuf {
     let folder_number = file_number / FILES_PER_FOLDER;
     base_folder.join(format!(
         "m{:04x}/{:02x}",

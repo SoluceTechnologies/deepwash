@@ -12,7 +12,7 @@ impl App {
 
     fn scan_every_tool(&mut self, is_wanted: impl Fn(&Self, Tool) -> bool) -> Vec<Effect> {
         let mut effects = Vec::new();
-        for tool in Tool::ALL {
+        for &tool in Tool::OFFERED {
             if is_wanted(self, tool) {
                 effects.extend(self.start_scan_of(tool));
             }
@@ -21,10 +21,15 @@ impl App {
         effects
     }
 
+    pub(super) fn open_pointed_tool(&mut self) -> Vec<Effect> {
+        let screen = Screen::of(self.overview.pointed);
+        screen.map_or(Vec::new(), |screen| self.open_screen(screen))
+    }
+
     pub(super) fn act_on_overview(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::Enter | Action::Right => {
-                return self.open_screen(Screen::of(self.overview.pointed));
+                return self.open_pointed_tool();
             }
             Action::ScanAgain => return self.scan_every_tool(|_, _| true),
             Action::Left => self.switch_focus(),
@@ -33,7 +38,7 @@ impl App {
                 self.tell(text::OPEN_A_TOOL_TO_TICK.into());
             }
             _ => {
-                if let Some(distance) = action.find_distance(Tool::ALL.len()) {
+                if let Some(distance) = action.find_distance(Tool::OFFERED.len()) {
                     self.overview.point_further(distance);
                 }
             }

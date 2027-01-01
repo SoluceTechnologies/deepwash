@@ -44,6 +44,7 @@ fn every_outcome_is_read_back() {
     let run_lock = sandbox.lock();
     let outcomes = [
         Outcome::Removed,
+        Outcome::Trashed,
         Outcome::Skipped("in use".to_string()),
         Outcome::Failed("denied\nby the system".to_string()),
     ];
@@ -178,4 +179,25 @@ fn a_line_with_a_field_of_another_version_is_read() {
     sandbox.append_raw(&older);
     assert_eq!(sandbox.read_journal().matches("method").count(), 1);
     assert_eq!(sandbox.history().unreadable_lines, 0);
+}
+
+#[test]
+fn an_outcome_of_a_later_version_is_an_unreadable_line_and_the_item_is_not_finished() {
+    let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
+    let item = make_folder_item("a", &sandbox.path("a"));
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
+    journal.begin(&item).unwrap();
+    let begin = sandbox.read_journal();
+    journal
+        .end(&item, &Outcome::Trashed, Size::Estimated(7))
+        .unwrap();
+    assert_eq!(sandbox.history().runs[0].items[0].freed, Size::Exact(0));
+    let end = sandbox.read_journal().replacen(&begin, "", 1);
+    assert!(end.contains("\"outcome\":\"trashed\""), "{end}");
+    let other = Sandbox::new();
+    other.append_raw(&format!("{begin}{}", end.replace("trashed", "archived")));
+    let history = other.history();
+    assert_eq!(history.unreadable_lines, 1);
+    assert!(history.runs[0].items[0].is_interrupted());
 }

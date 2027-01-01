@@ -2,7 +2,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum System {
+pub enum System {
     Linux,
     MacOs,
     Windows,
@@ -17,14 +17,14 @@ impl System {
         Self::Linux
     };
 
-    pub fn write_path(self, path: &str) -> PathBuf {
+    pub(crate) fn write_path(self, path: &str) -> PathBuf {
         match self {
             Self::Windows => path.replace('/', r"\").into(),
             Self::Linux | Self::MacOs => path.into(),
         }
     }
 
-    pub fn join(self, folder: &OsStr, below: &OsStr) -> PathBuf {
+    pub(crate) fn join(self, folder: &OsStr, below: &OsStr) -> PathBuf {
         let mut path = folder.to_owned();
         if !self.ends_with_separator(folder) {
             path.push(if self == Self::Windows { r"\" } else { "/" });
@@ -33,7 +33,7 @@ impl System {
         path.into()
     }
 
-    pub fn split_names(self, path: &Path) -> Vec<String> {
+    pub(crate) fn split_names(self, path: &Path) -> Vec<String> {
         path.to_string_lossy()
             .split(|character| self.is_separator(character))
             .filter(|name| !name.is_empty() && *name != ".")

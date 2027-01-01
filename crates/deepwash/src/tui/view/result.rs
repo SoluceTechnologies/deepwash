@@ -6,7 +6,7 @@ use ratatui::text::{Line, Span};
 
 use super::fitting::{cut_middle, measure};
 use super::page::{Page, wrap_styled, wrap_with_mark};
-use crate::out::text::{describe_report, name_outcome, name_section};
+use crate::out::text::{describe_report, name_outcome, name_section, say_what_it_freed};
 use crate::run::say_history_is_incomplete;
 use crate::tui::app::App;
 use crate::tui::removal::{DoneItem, INDENT, Removal, ResultRow};
@@ -67,7 +67,7 @@ pub fn write_done(app: &App, removal: &Removal, done: &DoneItem, width: usize) -
     let palette = &app.theme.palette;
     let (word, reason) = name_outcome(&done.result.outcome);
     let style = match done.result.outcome {
-        Outcome::Removed => palette.success,
+        Outcome::Removed | Outcome::Trashed => palette.success,
         Outcome::Skipped(_) => palette.size,
         Outcome::Failed(_) => palette.danger,
     };
@@ -81,7 +81,7 @@ pub fn write_done(app: &App, removal: &Removal, done: &DoneItem, width: usize) -
     let group = engine.map_or(group, |engine| name_section(group, engine));
     let group = clean_text(app.shorten_home(group).as_ref());
     let freed = match reason {
-        None => app.theme.symbols.write_size(done.result.freed),
+        None => say_what_it_freed(&done.result, app.theme.symbols.choose_painter()),
         Some(_) => String::new(),
     };
     let symbols = &app.theme.symbols;

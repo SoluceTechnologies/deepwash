@@ -6,6 +6,7 @@ use super::containment::Containment;
 use super::exclusion::Exclusions;
 use super::lookup::ItemIndex;
 use super::refusal::Refusals;
+use super::staying::StaysInside;
 use super::tickable::select_tickable;
 use crate::model::{Item, Plan, Risk, Size, Target, add_sizes};
 use crate::sanitize::clean_text;
@@ -110,13 +111,10 @@ impl Selection {
     pub fn explain_what_stays(&self, plan: &Plan) -> HashMap<String, String> {
         let exclusions = Exclusions::read(&self.excluded_targets);
         let containment = Containment::read(plan);
-        let held_back = containment.list_holders_of_unticked(&self.ticked_targets);
+        let held_back = containment.list_holders_of_what_stays(&self.ticked_targets);
         let held_back = held_back.filter(|(holder, _)| !exclusions.cover(holder));
-        let explain = |(holder, held): (&Item, &Item)| {
-            let held = clean_text(held.id.as_ref());
-            let reason = format!("removing it would also remove '{held}', which is not selected");
-            (holder.id.clone(), reason)
-        };
+        let explain =
+            |(holder, staying): (&Item, StaysInside)| (holder.id.clone(), staying.explain());
         let explain_exclusion = |item: &Item| {
             let reason = if let Some(outer) = exclusions.find_folder_around(item) {
                 let outer = clean_text(outer.as_ref());

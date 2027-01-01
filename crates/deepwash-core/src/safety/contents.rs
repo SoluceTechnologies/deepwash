@@ -6,14 +6,19 @@ use std::sync::OnceLock;
 use super::location::explain_read_error;
 use super::volume_links::leads_to_a_volume;
 use super::{Cleared, Gate, Overlap, Refusal};
-use crate::model::{CancelToken, Size, Target};
+use crate::model::{CancelToken, Method, Size, Target};
 use crate::platform::{DirEntryMeta, Kind, make_path_literal, metadata};
 use crate::scan::{Measured, Sight, Walker};
 
 impl Gate {
     pub fn check_contents(&self, cleared: &Cleared, walker: &Walker) -> Result<Measured, Refusal> {
-        let (path, identity) = match cleared.target() {
-            Target::Path { path, identity, .. } => (path, identity),
+        let (path, identity, method) = match cleared.target() {
+            Target::Path {
+                path,
+                identity,
+                method,
+                ..
+            } => (path, identity, method),
             Target::Docker { id, .. } => return Err(Refusal::WrongTarget { label: id.clone() }),
         };
         let explain = |source| explain_read_error(path, source);
@@ -39,7 +44,10 @@ impl Gate {
         match inspection.conclude() {
             Some(refusal) => Err(refusal),
             None if measured.size == Size::Unknown => Err(Refusal::Gone { path: path.clone() }),
-            None => Ok(measured),
+            None => Ok(match method {
+                Method::EmptyContents => measured.leave_out_the_folder(&found),
+                Method::Delete | Method::Trash => measured,
+            }),
         }
     }
 }

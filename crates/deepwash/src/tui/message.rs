@@ -107,10 +107,11 @@ impl Screen {
         }
     }
 
-    pub fn of(tool: Tool) -> Self {
+    pub fn of(tool: Tool) -> Option<Self> {
         match tool {
-            Tool::Docker => Self::Docker,
-            _ => Self::Purge,
+            Tool::Docker => Some(Self::Docker),
+            Tool::Purge => Some(Self::Purge),
+            Tool::Clean | Tool::Installer => None,
         }
     }
 

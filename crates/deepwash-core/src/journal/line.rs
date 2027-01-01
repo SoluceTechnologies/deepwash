@@ -20,6 +20,7 @@ pub(super) enum Phase {
 #[serde(rename_all = "lowercase")]
 pub(super) enum OutcomeName {
     Removed,
+    Trashed,
     Skipped,
     Failed,
 }
@@ -85,15 +86,16 @@ impl Line {
         line
     }
 
-    pub(super) fn record_outcome(&mut self, outcome: &Outcome, freed: Size) {
+    pub(super) fn record_outcome(&mut self, outcome: &Outcome, size: Size) {
         let (name, reason) = match outcome {
             Outcome::Removed => (OutcomeName::Removed, None),
+            Outcome::Trashed => (OutcomeName::Trashed, None),
             Outcome::Skipped(reason) => (OutcomeName::Skipped, Some(reason.clone())),
             Outcome::Failed(reason) => (OutcomeName::Failed, Some(reason.clone())),
         };
         self.outcome = Some(name);
         self.reason = reason;
-        (self.bytes, self.certainty) = match freed {
+        (self.bytes, self.certainty) = match outcome.count_as_freed(size) {
             Size::Exact(bytes) => (Some(bytes), None),
             Size::AtLeast(bytes) => (Some(bytes), Some(CertaintyName::AtLeast)),
             Size::Estimated(bytes) => (Some(bytes), Some(CertaintyName::Estimated)),
@@ -118,6 +120,7 @@ impl Line {
         let reason = || self.reason.clone().unwrap_or_default();
         self.outcome.map(|name| match name {
             OutcomeName::Removed => Outcome::Removed,
+            OutcomeName::Trashed => Outcome::Trashed,
             OutcomeName::Skipped => Outcome::Skipped(reason()),
             OutcomeName::Failed => Outcome::Failed(reason()),
         })

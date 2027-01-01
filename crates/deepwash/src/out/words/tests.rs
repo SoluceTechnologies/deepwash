@@ -1,8 +1,20 @@
+use std::collections::HashSet;
 use std::time::{Duration, SystemTime};
 
-use deepwash_core::model::Size;
+use deepwash_core::model::{Size, Tool};
 
-use super::{say_age, say_count, say_size};
+use super::{describe_tool, name_tool, say_age, say_count, say_size};
+
+#[test]
+fn every_tool_has_its_own_words() {
+    for words in [name_tool, describe_tool] {
+        let different: HashSet<&str> = Tool::ALL.into_iter().map(words).collect();
+        assert_eq!(different.len(), Tool::ALL.len(), "{different:?}");
+    }
+    let names = Tool::ALL.map(name_tool);
+    assert_eq!(names, ["Clean", "Docker", "Purge", "Installer"]);
+    assert_eq!(names.map(str::to_lowercase), Tool::ALL.map(Tool::name));
+}
 
 #[test]
 fn a_size_that_is_not_exact_says_so() {

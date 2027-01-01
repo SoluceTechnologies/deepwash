@@ -21,6 +21,16 @@ impl Size {
     }
 
     #[must_use]
+    pub(crate) fn leave_out(self, part: u64) -> Self {
+        match self {
+            Self::Exact(bytes) => Self::Exact(bytes.saturating_sub(part)),
+            Self::AtLeast(bytes) => Self::AtLeast(bytes.saturating_sub(part)),
+            Self::Estimated(bytes) => Self::Estimated(bytes.saturating_sub(part)),
+            Self::Unknown => Self::Unknown,
+        }
+    }
+
+    #[must_use]
     pub fn as_estimate(self) -> Self {
         match self {
             Self::Exact(bytes) => Self::Estimated(bytes),

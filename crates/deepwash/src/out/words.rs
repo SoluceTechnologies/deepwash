@@ -9,15 +9,19 @@ const DAYS_IN_TEN_YEARS: u64 = 3_650;
 
 pub fn name_tool(tool: Tool) -> &'static str {
     match tool {
+        Tool::Clean => "Clean",
         Tool::Docker => "Docker",
-        _ => "Purge",
+        Tool::Purge => "Purge",
+        Tool::Installer => "Installer",
     }
 }
 
 pub fn describe_tool(tool: Tool) -> &'static str {
     match tool {
+        Tool::Clean => "caches of the system and of applications",
         Tool::Docker => "containers, images and caches",
-        _ => "build output of your projects",
+        Tool::Purge => "build output of your projects",
+        Tool::Installer => "old installers in your downloads",
     }
 }
 

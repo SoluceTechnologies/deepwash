@@ -118,8 +118,9 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         }
     }
 
-    fn finish(&self, id: &str, outcome: Outcome, freed: Size) {
-        lock(&self.report).count(&outcome, freed);
+    fn finish(&self, id: &str, outcome: Outcome, size: Size) {
+        lock(&self.report).count(&outcome, size);
+        let freed = outcome.count_as_freed(size);
         self.send(ApplyEvent::Finished {
             id: id.to_string(),
             outcome,

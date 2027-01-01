@@ -1,9 +1,10 @@
 use super::Ticks;
-use crate::model::{Plan, Selection, SelectionError, State};
+use crate::model::{Item, Plan, Selection, SelectionError, State};
 use crate::sanitize::clean_text;
 use crate::selection::containment::Held;
 use crate::selection::exclusion::Exclusions;
 use crate::selection::refusal::Obstacles;
+use crate::selection::staying::StaysInside;
 
 impl Ticks {
     pub fn explain_refusal(
@@ -28,10 +29,10 @@ impl Ticks {
             let blocker = blocker.and_then(|blocker| plan.items.get(blocker));
             blocker.map_or(id.as_str(), |blocker| &blocker.label)
         });
-        let unticked_inside = links.held.iter().find(|held| !self.holds_folder(**held));
+        let mut held = links.held.iter();
         let obstacles = Obstacles {
             exclusions: &exclusions,
-            unticked_inside: unticked_inside.and_then(|held| held.find_in(plan)),
+            what_stays_inside: held.find_map(|held| self.find_what_stays(plan, item, *held)),
             unticked_blockers: names.collect(),
         };
         Some(obstacles.explain(item))
@@ -45,7 +46,10 @@ impl Ticks {
         item.state == State::Available
             && !links.shares_its_id
             && links.blockers.iter().all(|link| self.holds_blocker(*link))
-            && links.held.iter().all(|held| self.holds_folder(*held))
+            && !links
+                .held
+                .iter()
+                .any(|held| self.find_what_stays(plan, item, *held).is_some())
             && !exclusions.keep(item)
     }
 
@@ -53,10 +57,16 @@ impl Ticks {
         position.is_some_and(|position| self.holds(position))
     }
 
-    fn holds_folder(&self, held: Held) -> bool {
-        match held {
+    fn find_what_stays<'plan>(
+        &self,
+        plan: &'plan Plan,
+        holder: &Item,
+        held: Held,
+    ) -> Option<StaysInside<'plan>> {
+        let is_ticked = match held {
             Held::Shown(position) => self.holds(position),
             Held::Hidden(_) => false,
-        }
+        };
+        StaysInside::find(holder, held.find_in(plan)?, is_ticked)
     }
 }

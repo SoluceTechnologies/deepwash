@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::{CacheLimit, ContainerConsent, InUse};
+use super::{CacheLimit, ContainerConsent, InUse, Method};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FileIdentity {
@@ -38,6 +38,7 @@ pub enum Target {
         path: PathBuf,
         root: PathBuf,
         identity: FileIdentity,
+        method: Method,
     },
     Docker {
         engine: String,

@@ -11,6 +11,7 @@ Goals, in order: never remove something the user did not agree to, find more rec
 | Path | Role |
 |---|---|
 | `crates/deepwash-core` | Scanning, plan, safety checks, removal, journal, state of the computer. Never prints, reads arguments or touches the terminal |
+| `crates/deepwash-core/rules` | Cleanup rules: TOML files that say which folders a program fills and may lose. They are data, embedded in the program |
 | `crates/deepwash` | Command line, text and JSON output, terminal interface |
 | `crates/deepwash-bench` | Unpublished. Generates test data and measures speed |
 | `crates/deepwash-fake-engine` | Unpublished. A container engine with made-up answers, for the tests of the two crates |
@@ -27,6 +28,8 @@ provider -> Plan -> Selection -> safety gate -> exec -> journal
 - The **safety gate** checks each item again right before its removal: path, identity, mounts, owner, keep list, guards.
 - The gate then walks the whole item (`check_contents`): fresh size, and refusal of a protected name, another filesystem, a Btrfs subvolume, a mount, a folder of another user or anything unreadable at any depth. The removal lists each folder again and stops at a protected name that appeared meanwhile. Only folders are compared by device, because a layered filesystem gives its files other device numbers.
 - **exec** removes only what the gate has cleared, and writes to the journal before and after.
+- The target of a path item holds its **method**: `Delete` removes the item, `EmptyContents` removes what a folder holds and leaves the folder itself, with its identity and its permissions, and `Trash` moves the item to the Trash. The method opens nothing: the gate checks every item in the same way, and refuses `EmptyContents` for anything that is not a folder. The size of an emptied folder leaves out the folder. `purge` always uses `Delete`. There is no Trash yet, so `remove_path` refuses `Trash` and the item stays. A method never falls back to another one. So an item never goes in the way of the one that holds it: an item with `Delete` or `EmptyContents` that holds one with `EmptyContents` or `Trash` counts as holding something that stays, ticked or not. It cannot be ticked, and `apply` refuses it again after looking at the real places. What is inside an item that goes to the Trash may go with it, because it can come back. At one place, two methods keep each other, and nothing there goes. `Method::explain_why_it_may_not_take` holds this rule for the selection and for `apply`.
+- An item that went to the Trash has the outcome `Trashed`, in the journal too. It frees nothing: `Report::freed` stays as it was, and `Report::in_trash` says how much waits there. The journal and the events say 0 bytes for it, and the report alone keeps that number.
 - `apply` is the only way to remove an item. It opens the gate itself, takes the items from the plan through the selection, and skips an item located inside another selected one. An item whose blocker was not removed in the same run is skipped. Path items go first and wait for each other when one blocks another, so none of them can wait for an engine object. A path item also waits for the selected items located below its parent folder, whatever becomes of them: the `node_modules` at the top of a workspace holds the only install record, and the guard of each package needs it. What blocks an item comes before this order. Engine objects follow: containers, images, networks, volumes, build cache, whatever the order of the plan. Each one names the address of its engine, and is refused before any question when `EngineOps` gives another one. A panic inside one item becomes a failure of that item. Items that are never started (nested in another one, blocked, cancelled, refused choice) are reported but get no journal line, because nothing was touched. When the journal cannot be written before a removal, the item stays; when it cannot be written after one, nothing more is started. A run that was told to go on without its journal (`goes_on_without_journal`, set by `--no-journal`) turns it off at the first line that fails, before or after a removal, writes no later line and says so in the report.
 
 ## Decisions
@@ -41,6 +44,7 @@ What shapes the code, and why, by subject.
 | `clippy.toml` bans the calls that delete, move, cut or start something, and `tests/source_rules/` keeps it whole: the list of rows that must be there, no manifest, nested `clippy.toml`, compiler flag, workflow or build script that could lift or go round a lint, and no `include!`. `fs::write`, `fs::copy`, `File::create` and the options that empty a file are looked for in the text of the shipped sources instead | Nobody lifts the rule by accident. Fifty test files write in their own folders, and a Clippy row would make each of them lift the whole ban. The journal is only added to, and a lock file is never cut |
 | Folders are identified by device, file number and creation time | A path can be replaced between preview and removal, and file numbers are reused |
 | The journal writes each line at once but never forces it to disk | It survives a crash of the program, not a power cut, and removals stay fast |
+| A folder that must stay is emptied only when this account may already write in it. The check comes before the first removal | The removal gives a folder its write permission back when it needs it, and that one is not ours to change |
 | Objects are removed one by one, by identifier | What was previewed is exactly what goes |
 | The gate compares loosely to refuse (letter case, links, identity on disk) and exactly to accept (root, sandbox) | Another spelling of a path can only cost a refusal |
 | No gate opens without a readable keep list, and a path whose tool has no guard is refused | A forgotten connection fails closed |
@@ -137,6 +141,15 @@ What shapes the code, and why, by subject.
 | Who uses the images, networks and volumes is asked again after the containers of the run are gone and before the first of these objects goes, and once more before each image with several names. An object in use stays, even when that was shown, and so does one whose use became uncertain. When this question fails, none of them goes | An engine protects a volume, and an image when its last name goes. It protects neither a network from a stopped container, nor the other names of an image: those go one by one without a look at the containers. Asking before each object would inspect every container each time, so an object that finds a user during the removals counts on the engine alone. An image that finds one while its names go loses all of them but the last |
 | Each name of an image, all its names and digests together, and the creation date of a volume, are asked again right before the removal. A digest that was not shown keeps the image, unless it is the identifier of the image under the repository of a shown tag | A name can point to something newer than the preview, and an image pulled again by its digest has no new tag. Docker with its image store of containerd lists one digest only and tells the others, which it makes from the tags, when the image is inspected. An engine offers no removal that checks this itself, so a very short moment remains |
 
+### Tools
+
+| Decision | Reason |
+|---|---|
+| `Tool` has four values and is not `non_exhaustive`. A `match` on it names all four, without `_`, and nothing is decided by "not this one, so the other one". What belongs to one tool is asked as such (`tool == Tool::Docker` only adds something for containers), and what follows from the target is read in the target | With two tools, "not Docker" meant `purge` in ten places. A third one would have been searched, shown and removed as build output, with the guard of projects. The compiler now names every place that a new tool has to answer |
+| `Tool::OFFERED` holds the tools that a person can use, and everything that is scanned or shown for all tools goes through it. `Tool::ALL` is for what each tool must have, such as its list in `ToolMap` | A tool enters the program in several steps, and is visible only when its command exists |
+| A tool without a page has `None` as `Screen`, and one without a search gives a failure that names it (`SearchArguments::open`). That function is the only place that opens the search of a tool, for a scan and for a removal | Neither a panic nor the search of another tool is an answer |
+| `Work::Folders` holds a `MakeGuard`, which makes the guard of its tool from the settings read again right before the removal | Each tool has other conditions, and a guard made before the question would know the settings of that moment only |
+
 ### Command line
 
 | Decision | Reason |
@@ -219,6 +232,26 @@ What shapes the code, and why, by subject.
 | Only local disks of 10 GB or more count in the score | A start partition is small and full by design |
 | Known limits: a disk mounted on demand stays mounted while `status` is open, and an NTFS disk served by a program that hangs can stop the view | Nothing tells these disks from ordinary ones without asking them |
 | Windows gives no temperatures here | `sysinfo` asks a service that answers administrators only, without a time limit, and changes the security settings of the whole process |
+
+### Cleanup rules
+
+| Decision | Reason |
+|---|---|
+| A rule is data, in a TOML file below `crates/deepwash-core/rules`. `rules/files.rs` embeds each file, and a test compares it with the folder. Nothing else is embedded in the shipped sources | A cache is added without new code, and no file on the computer of the user can add or change a rule |
+| `RuleBook::load` reads all files once, and one wrong rule refuses the whole book. The message is for the person who writes the rule: the file, the rule by its `id` or its position, what is wrong and what to write | A rule that is left out without a word would look like a cache that is not there. A test loads the embedded files, so a wrong rule never leaves the machine of its author |
+| The loader checks the form of a rule, never the disk. The gate and the guard decide at the removal | A rule can only propose |
+| Everything that could widen what goes, or that would have no effect, is refused: an unknown key, a variable that replaces no path, a `proof` without a variable, a name that could match nothing. A name is whole, in printable ASCII, without a separator and without `*`, `?`, `:`, `%`, `<`, `>`, `\|` or `"` | A misspelled `keep` or `skip_if_running` would protect nothing, and a letter that nobody sees is such a mistake |
+| A path starts with `~/`, and on Windows also with `%LOCALAPPDATA%/` or `%APPDATA%/`, and is written with `/`. The two folders that have such a variable are not written with `~/` | One folder has one spelling, and Windows can move these two |
+| `*` stands for one whole name and never comes first. Below `~/`, a path has two components at least, and its first name is hidden or one of `go`, `snap`, `Library` (macOS) and `AppData` (Windows, where only `LocalLow` is left). Below `~/Library`, the second name comes from a closed list as well, in `rules/path_reach.rs`. The link of `versions` follows these two lists too | `~/Projects`, `~/Documents` and every other visible folder may belong to the person, and `~/Library` also holds calendars, accounts and settings. A closed list forgets none |
+| What stands before the first `*` of a path, or the whole path without one, is never a folder that programs share, nor above one. The list is in `rules/path_reach.rs`. Letter case does not count | `~/.cache/*` would take the folder of every program, and `~/Library/Containers/*/Data` the data of programs that nobody looked at |
+| `keep` and `versions` need paths that all end with `/*`, and `keep` allows no other `*` in them. Each match is an item of its own | What stays is never inside what goes |
+| Two paths of one rule never reach the same folder, and two rules of one system never hold the same path. One pair is accepted: a path without `*`, such as `~/.config/browser/ShaderCache`, beside a longer one with `*` opposite one of its names, such as `~/.config/browser/*/Cache` | `~/.a/settings/*` would take what `keep = ["settings"]` leaves of `~/.a/*`. A path without `*` goes whole, so nothing that the rule keeps can be inside it, and browsers have this layout. Letter case counts on Linux only |
+| `versions = {}` or `versions = { current = { linux = "~/.local/bin/tool" } }`: `current` is the link that leads to the version in use, for each system | The place of this link differs between systems |
+| `moved_by` names a variable and the beginning of the path that it replaces. When what follows that beginning is nothing, or starts with `*`, the rule needs `proof`: names that only this tool writes, all needed in the folder | `UV_CACHE_DIR=~/Projects` must not offer the projects, nor each `~/Projects/*/build`. A name that follows at once, such as `_cacache`, already limits what is found |
+| `elevated = true` is for places outside the homes. Its paths are strictly inside one of the five places of `rules/elevated_places.rs`, on macOS and Windows. There is no elevated rule on Linux, and none has `moved_by` | Administrator rights reach no home and no folder of the system, and never meet a variable of the user |
+| A rule that is not `safe` needs a `caution` | It is the reason shown beside an item that is not ticked |
+| `source` is the `https://` page of the documentation, or `observed: PROGRAM VERSION, SYSTEM, DATE`, or a list of these. Write only what you opened or saw | A guessed folder is worse than a missing one, and a rule is often observed on one system and documented for the others |
+| `owner` is refused, and every rule needs a path, until the table of owner commands exists | A rule will name a row of that table, never a program |
 
 ### Build and dependencies
 
@@ -378,6 +411,13 @@ Scripts depend on these, so changing one is a breaking change:
 3. Choose the risk level, and explain every skipped item.
 4. Add a guard that checks the same conditions again at removal time.
 5. Connect it to the command line, then to the terminal interface.
+
+## Adding a cleanup rule
+
+1. Find the page of the documentation that names the folder, or watch the program in a temporary folder.
+2. Write the rule below `crates/deepwash-core/rules`, without a comment. Add a new file to `rules/files.rs`.
+3. Choose the risk level. What a lock file or a checksum gives back in the same version is `safe`.
+4. Run `cargo test -p deepwash-core rules`.
 
 ## Commits and branches
 

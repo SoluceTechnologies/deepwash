@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 
 use assert_cmd::{Command, cargo::cargo_bin_cmd};
 use predicates::prelude::PredicateBooleanExt;
@@ -53,7 +54,7 @@ fn listing_prints_each_portable_figure_with_its_unit() {
         .env("TMPDIR", temporary_folder.path())
         .env("TMP", temporary_folder.path())
         .env("TEMP", temporary_folder.path())
-        .args(["listing", "--files", "100"])
+        .args(["listing", "--files", "200"])
         .assert()
         .success();
     let output = String::from_utf8_lossy(&assert.get_output().stdout).into_owned();
@@ -82,3 +83,35 @@ fn listing_prints_each_portable_figure_with_its_unit() {
         "{output}"
     );
 }
+
+#[test]
+fn generate_writes_the_caches_and_small_files_in_the_truth() {
+    let sandbox = TempDir::new().unwrap();
+    bench()
+        .args(["generate", "--files", "200", "--seed", "1"])
+        .args(["--small-files", "3"])
+        .arg(sandbox.path().join("home"))
+        .assert()
+        .success();
+    let truth = fs::read_to_string(sandbox.path().join("truth.json")).unwrap();
+    assert!(
+        truth.contains(".cache/mesa_shader_cache") && truth.contains("cache_traps"),
+        "{truth}"
+    );
+    assert!(
+        sandbox
+            .path()
+            .join("home/.cache/mesa_shader_cache")
+            .is_dir()
+    );
+    unlock_for_removal(&sandbox.path().join("home/Documents/private"));
+}
+
+#[cfg(unix)]
+fn unlock_for_removal(folder: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(folder, fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+#[cfg(not(unix))]
+fn unlock_for_removal(_folder: &Path) {}

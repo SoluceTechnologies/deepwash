@@ -100,14 +100,14 @@ fn list_errors(findings: &Findings, failure: Option<Failure>) -> Vec<ErrorEntry>
 fn list_kept_items(findings: &Findings) -> Vec<ErrorEntry> {
     let find_result = |item: &Item| Some(&findings.results.get(&item.id)?.outcome);
     let items = findings.plan.items.iter();
-    let removed_paths: HashSet<&Path> = items
+    let gone_paths: HashSet<&Path> = items
         .clone()
-        .filter(|item| matches!(find_result(item), Some(Outcome::Removed)))
+        .filter(|item| matches!(find_result(item), Some(Outcome::Removed | Outcome::Trashed)))
         .filter_map(Item::find_path)
         .collect();
     let went_with_another = |item: &Item| {
         let mut folders = item.find_path().into_iter().flat_map(Path::ancestors);
-        folders.any(|folder| removed_paths.contains(folder))
+        folders.any(|folder| gone_paths.contains(folder))
     };
     let kept = items.filter_map(|item| match find_result(item)? {
         Outcome::Skipped(_) if went_with_another(item) => None,
@@ -115,7 +115,7 @@ fn list_kept_items(findings: &Findings) -> Vec<ErrorEntry> {
             id: Some(item.id.clone()),
             message: reason.clone(),
         }),
-        Outcome::Removed => None,
+        Outcome::Removed | Outcome::Trashed => None,
     });
     kept.collect()
 }

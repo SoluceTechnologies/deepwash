@@ -27,6 +27,12 @@ enum Command {
         files: u64,
         #[arg(long)]
         seed: u64,
+        #[arg(
+            long,
+            default_value_t = 0,
+            help = "Files of 1 to 4 kB added to one more cache folder, on top of --files"
+        )]
+        small_files: u64,
         #[arg(value_name = "DIR", help = "Missing or empty folder")]
         folder: PathBuf,
     },
@@ -90,8 +96,16 @@ fn run(command: Command) -> io::Result<()> {
         Command::Generate {
             files,
             seed,
+            small_files,
             folder,
-        } => write_tree_and_truth(&folder, &TreeSpec { files, seed }),
+        } => {
+            let spec = TreeSpec {
+                files,
+                seed,
+                small_files,
+            };
+            write_tree_and_truth(&folder, &spec)
+        }
         Command::Measure {
             path,
             threads,

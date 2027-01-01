@@ -4,5 +4,6 @@ mod fixtures;
 mod lock;
 mod order;
 mod question;
+mod trashed;
 mod verdict;
 mod waiting;

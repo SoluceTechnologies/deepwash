@@ -7,6 +7,7 @@ mod out;
 mod run;
 mod session;
 mod terminal;
+mod tool_map;
 mod tui;
 
 use std::env;

@@ -5,7 +5,9 @@ use std::sync::{Arc, mpsc};
 use deepwash_core::config::load;
 use deepwash_core::exec::{ApplyContext, ApplyEvent, Report, apply};
 use deepwash_core::journal::{Journal, Outcome};
-use deepwash_core::model::{CancelToken, Item, Plan, Risk, Selection, Size, State, Target, Tool};
+use deepwash_core::model::{
+    CancelToken, Item, Method, Plan, Risk, Selection, Size, State, Target, Tool,
+};
 use deepwash_core::platform::{Dirs, metadata};
 use deepwash_core::run_lock::lock;
 use deepwash_core::safety::Guard;
@@ -46,6 +48,7 @@ fn describe(id: &str, path: &Path, root: &Path) -> Item {
             path: path.to_path_buf(),
             root: root.to_path_buf(),
             identity: metadata(path).unwrap().identity,
+            method: Method::Delete,
         },
         size: Size::Unknown,
         risk: Risk::Safe,

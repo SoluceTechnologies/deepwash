@@ -3,6 +3,7 @@ mod error;
 mod exclusion;
 mod lookup;
 mod refusal;
+mod staying;
 mod tickable;
 mod ticked_items;
 mod ticks;

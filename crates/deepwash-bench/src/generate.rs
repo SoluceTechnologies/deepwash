@@ -3,6 +3,7 @@ use std::io::{self, ErrorKind};
 use std::path::Path;
 
 use crate::bulk::write_bulk_files;
+use crate::caches::{list_cache_traps, list_caches, write_small_files};
 use crate::dates::pick_modification_time;
 use crate::layout::{HARD_LINKED_NAME, UNREADABLE_FOLDER};
 use crate::platform::{add_link_outside_tree, make_unreadable, set_modification_time};
@@ -22,6 +23,7 @@ pub fn generate(root: &Path, spec: &TreeSpec) -> io::Result<Truth> {
     write_project_sets(root, set_count)?;
     add_links(root)?;
     write_remaining_files(root, spec, set_count)?;
+    write_small_files(root, spec.small_files, spec.seed)?;
     lock_private_folder(root, spec.seed)?;
 
     let measure = set_modification_times_and_measure(root, root, spec.seed)?;
@@ -31,6 +33,8 @@ pub fn generate(root: &Path, spec: &TreeSpec) -> io::Result<Truth> {
         allocated_bytes: measure.sizes.total_bytes(),
         artifacts: list_artifacts(set_count),
         traps: list_traps(set_count),
+        caches: list_caches(spec.small_files),
+        cache_traps: list_cache_traps(),
     })
 }
 
