@@ -196,6 +196,8 @@ What shapes the code, and why, by subject.
 | Dates are read with `time` | The other usual library has an open advisory without a fix |
 | `sysinfo` stays at 0.38 | Later versions need a newer Rust than our minimum |
 | A static Linux program finds an account in `/etc/passwd` or through `nscd` only. The one of a directory (LDAP, SSSD, systemd-homed) looks missing there, so its home adds no protection and opens no system folder: the home of the environment and the rows for every folder below `/home` remain. This is in the known limits | `getpwuid_r` of musl reads nothing else. An ordinary build knows these accounts |
+| The debug symbols are removed by the compiler (`strip` in the release profile) | `cargo deb` would start the `strip` of the computer, which cannot read a program for another processor |
+| The Debian package names its need of `libc6` by hand | The program that finds it cannot run in a build for another processor |
 | The Linux archives are static programs built with musl, and the Windows ones hold the C runtime | They start on any distribution and on a fresh Windows |
 | Programs built with musl, and only these, take their memory from `mimalloc` | The allocator of musl has one lock for all threads. The walk of 200,000 files with 16 threads took 83 ms with it, and 34 ms with `mimalloc`, against 33 ms in the ordinary program. It costs about 40 to 80 MB of memory, whatever the size of the tree |
 | `mimalloc` stays at 0.1.52 with the feature `v2` | It holds version 2.3.2 of the C library, which its author calls stable. Version 3 of the library had several defects of memory repaired in 2026, and the crate changed hands with 3.7.3. A program that deletes files takes the older one |
@@ -277,7 +279,7 @@ Windows code can be checked from Linux, without running it: `cargo clippy -p dee
 
 ## Code style
 
-- No comments in the code: no `//`, `/* */`, `///` or `//!`. If a line needs explaining, rename something or extract a well-named function. When a lint has to be lifted, give the reason in the attribute: `#[allow(..., reason = "...")]`. A decision worth remembering goes in this file.
+- No comments in the code: no `//`, `/* */`, `///` or `//!`, and none in the manifests and scripts. The version beside an action pinned by commit is the only exception. If a line needs explaining, rename something or extract a well-named function. When a lint has to be lifted, give the reason in the attribute: `#[allow(..., reason = "...")]`. A decision worth remembering goes in this file.
 - Names are full words that say what a thing is or does: `unreadable_folders`, not `unrd` or `n`. Functions start with a verb, booleans read as a yes or no question. No single-letter names, except `T` for a generic type.
 - One responsibility per file. Group related files in a folder with a short `mod.rs` that only declares and re-exports. Split a file before it passes about 250 lines.
 - Short functions, early returns, no deep nesting. No `unwrap` or `expect` outside tests.
@@ -356,6 +358,7 @@ Scripts depend on these, so changing one is a breaking change:
 - `release.yml` releases only the commit that was tested, and pushes the branch and the tag together or not at all.
 - crates.io comes before apt, and Homebrew after the published release, because nothing can be taken back there and its files must exist. The builds of a release use no cache.
 - When crates.io took `deepwash-core` and refused `deepwash`, do not start the job again: it would stop at the first one. Correct the cause, run `cargo publish -p deepwash --locked` by hand from the tag, then start the jobs that follow. The token must be allowed to make the crate `deepwash-core`, which does not exist before 2.0.0.
+- `packaging/readme-with-full-addresses.sh TAG` prints the README for a reader without the repository: its pictures and links lead to the tag. `packaging/apt/verify-install.sh [ADDRESS]` installs the published package in a new Debian container.
 - `packaging/notices/make.sh TARGET FOLDER` writes the licence notices of a program, with `cargo-about`. It fails when a library has no text of its own: name its file and checksum in `about.toml`. `cargo deb` takes them, and the README, from `target/documents`.
 - Actions that are not from GitHub are pinned by commit, with their version beside it. `beta.yml` pins every action, and uses only those of GitHub in its own jobs.
 - Never push, tag, publish or open a pull request unless the owner asked for it.

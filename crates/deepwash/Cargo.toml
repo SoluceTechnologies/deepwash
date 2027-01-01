@@ -40,7 +40,6 @@ copyright = "2026, Charles Gauthereau / Soluce Technologies"
 license-file = ["../../LICENSE", "0"]
 section = "utils"
 priority = "optional"
-# Cross builds cannot run dpkg-shlibdeps, so pin the glibc dependency explicitly.
 depends = "libc6 (>= 2.30)"
 assets = [
     ["target/release/deepwash", "usr/bin/", "755"],

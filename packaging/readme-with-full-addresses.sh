@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Prints README.md for a reader who does not have the repository: its pictures and links lead to TAG.
-# Usage: packaging/readme-with-full-addresses.sh TAG
 set -euo pipefail
-TAG="$1"
+TAG="${1:?usage: packaging/readme-with-full-addresses.sh TAG}"
 PICTURES="https://raw.githubusercontent.com/SoluceTechnologies/deepwash/$TAG"
 PAGES="https://github.com/SoluceTechnologies/deepwash/blob/$TAG"
 

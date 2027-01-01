@@ -45,8 +45,6 @@ tempfile = "3"
 proptest = "1"
 portable-pty = "0.9"
 
-# Strip debug symbols at build time. Done by rustc (cross-safe) so cargo-deb
-# does not invoke host `strip` on a foreign-arch binary (breaks cross arm64).
 [profile.release]
 strip = true
 lto = "thin"

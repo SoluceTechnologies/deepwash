@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Writes the licence notices of everything that the program for TARGET contains.
-# Usage: packaging/notices/make.sh TARGET FOLDER
-# Needs cargo-about 0.9.3 and the network.
 set -euo pipefail
-TARGET="$1"
-FOLDER="$2"
+USAGE="usage: packaging/notices/make.sh TARGET FOLDER, with cargo-about 0.9.3 and the network"
+TARGET="${1:?$USAGE}"
+FOLDER="${2:?$USAGE}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 NOTICES="$FOLDER/THIRD-PARTY-LICENCES.txt"
 
