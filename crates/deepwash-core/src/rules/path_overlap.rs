@@ -9,6 +9,16 @@ impl PathPattern {
                 (Component::Name(name), Component::Name(other)) => is_same(system, name, other),
                 _ => true,
             })
+            && !self.is_a_fixed_folder_beside_a_wildcard_of(other)
+            && !other.is_a_fixed_folder_beside_a_wildcard_of(self)
+    }
+
+    fn is_a_fixed_folder_beside_a_wildcard_of(&self, longer: &Self) -> bool {
+        let names_before_a_wildcard = longer.list_fixed_components().len();
+        let length = self.components().len();
+        self.list_fixed_components().len() == length
+            && names_before_a_wildcard < length
+            && length < longer.components().len()
     }
 
     pub(super) fn is_same_path(&self, other: &Self, system: System) -> bool {

@@ -1,4 +1,5 @@
 use super::elevated_places::describe_elevated_places;
+use super::path_reach::describe_folders_accepted_below_library;
 use crate::safety::System;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -127,6 +128,11 @@ pub enum PathProblem {
         "starts with '{0}', which may belong to the person. Below '~/', start with a hidden folder, 'go', 'snap', 'Library' on macOS or 'AppData' on Windows"
     )]
     FolderOfThePerson(String),
+    #[error(
+        "names 'Library/{0}', which may hold more than what a program can make again. Accepted are {folders}",
+        folders = describe_folders_accepted_below_library()
+    )]
+    ClosedFolderOfLibrary(String),
     #[error("names too few folders. Name two at least below '~/', such as '~/.tool/cache'")]
     TooFewNames,
     #[error(

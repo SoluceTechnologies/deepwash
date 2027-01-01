@@ -114,6 +114,7 @@ fn a_wrong_link_to_the_current_version_is_refused() {
         ("{ macos = '~/.local/bin/tool' }", "no path for that system"),
         ("{ linux = '~/bin/tool' }", "may belong to the person"),
         ("{ linux = '~/Projects/tool' }", "may belong to the person"),
+        ("{ macos = '~/Library/Fonts/tool' }", "'Library/Caches'"),
     ] {
         let versions = format!("{{ current = {current} }}");
         refuse(&[star, ("versions", &versions)], expected);

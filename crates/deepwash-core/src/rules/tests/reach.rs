@@ -66,9 +66,12 @@ fn refuse_shared_folder(system: &str, folder: &str) {
 #[test]
 fn a_shared_folder_is_never_taken_whole() {
     for folder in [
+        ".config/autostart",
         ".local/bin",
         ".local/lib",
         ".local/share",
+        ".local/share/applications",
+        ".local/share/fonts",
         ".local/state",
         ".var/app",
         "go/bin",
@@ -79,20 +82,14 @@ fn a_shared_folder_is_never_taken_whole() {
         }
     }
     for folder in [
-        "Application Scripts",
         "Application Support",
         "Caches",
         "Containers",
         "Developer",
-        "Fonts",
         "Group Containers",
         "HTTPStorages",
-        "LaunchAgents",
         "Logs",
-        "Preferences",
-        "Saved Application State",
         "WebKit",
-        "caches",
     ] {
         refuse_shared_folder("macos", &format!("~/Library/{folder}"));
     }
@@ -109,6 +106,42 @@ fn a_shared_folder_is_never_taken_whole() {
     ] {
         refuse_shared_folder("windows", folder);
     }
+}
+
+#[test]
+fn a_path_below_library_names_a_folder_of_a_closed_list() {
+    for folder in [
+        "Accounts",
+        "Application Scripts",
+        "Calendars",
+        "Fonts",
+        "Internet Plug-Ins",
+        "LaunchAgents",
+        "Preferences",
+        "PreferencePanes",
+        "QuickLook",
+        "Saved Application State",
+        "Services",
+        "caches",
+    ] {
+        for end in ["", "/*", "/tool", "/tool/*"] {
+            let path = format!("~/Library/{folder}{end}");
+            refuse_path("macos", &path, "'Library/Caches', 'Library/Logs'");
+        }
+    }
+    for path in [
+        "~/Library/Application Support/tool/Cache",
+        "~/Library/Logs/tool",
+        "~/Library/WebKit/org.example.tool",
+        "~/Library/HTTPStorages/org.example.tool",
+        "~/Library/Group Containers/org.example.tool/Library/Caches",
+        "~/Library/pnpm",
+        "~/Library/pnpm/*",
+        "~/Library/Android/sdk",
+    ] {
+        accept_path("macos", path);
+    }
+    accept_path("windows", "%LOCALAPPDATA%/Library/tool");
 }
 
 #[test]

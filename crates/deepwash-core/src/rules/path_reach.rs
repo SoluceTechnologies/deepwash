@@ -2,12 +2,13 @@ use super::{Component, PathPattern, PathProblem, Start};
 use crate::safety::System;
 
 const FEWEST_COMPONENTS_BELOW_HOME: usize = 2;
-const FOLDERS_THAT_PROGRAMS_SHARE: [&str; 29] = [
+const FOLDERS_THAT_PROGRAMS_SHARE: [&str; 25] = [
     ".cache",
-    ".config",
+    ".config/autostart",
     ".local/bin",
     ".local/lib",
-    ".local/share",
+    ".local/share/applications",
+    ".local/share/fonts",
     ".local/state",
     ".var/app",
     "AppData/Local/Microsoft",
@@ -16,29 +17,36 @@ const FOLDERS_THAT_PROGRAMS_SHARE: [&str; 29] = [
     "AppData/Local/Temp",
     "AppData/LocalLow",
     "AppData/Roaming/Microsoft",
-    "Library/Application Scripts",
     "Library/Application Support",
     "Library/Caches",
     "Library/Containers",
     "Library/Developer",
-    "Library/Fonts",
     "Library/Group Containers",
     "Library/HTTPStorages",
-    "Library/LaunchAgents",
     "Library/Logs",
-    "Library/Preferences",
-    "Library/Saved Application State",
     "Library/WebKit",
     "go/bin",
     "go/src",
     "snap",
+];
+const FOLDERS_ACCEPTED_BELOW_LIBRARY: [&str; 10] = [
+    "Caches",
+    "Logs",
+    "Application Support",
+    "Containers",
+    "Group Containers",
+    "Developer",
+    "HTTPStorages",
+    "WebKit",
+    "pnpm",
+    "Android",
 ];
 const FOLDERS_NAMED_BY_A_VARIABLE: [(&str, &str); 2] = [
     ("AppData/Local", "%LOCALAPPDATA%/"),
     ("AppData/Roaming", "%APPDATA%/"),
 ];
 
-pub(super) fn check_first_name(system: System, pattern: &PathPattern) -> Result<(), PathProblem> {
+pub(super) fn check_first_names(system: System, pattern: &PathPattern) -> Result<(), PathProblem> {
     let Some(Component::Name(name)) = pattern.components().first() else {
         return Err(PathProblem::WildcardFirst);
     };
@@ -52,7 +60,20 @@ pub(super) fn check_first_name(system: System, pattern: &PathPattern) -> Result<
     if may_be_of_the_person {
         return Err(PathProblem::FolderOfThePerson(name.clone()));
     }
-    Ok(())
+    let is_library = pattern.start() == Start::Home && name == "Library";
+    match pattern.components().get(1) {
+        Some(Component::Name(below))
+            if is_library && !FOLDERS_ACCEPTED_BELOW_LIBRARY.contains(&below.as_str()) =>
+        {
+            Err(PathProblem::ClosedFolderOfLibrary(below.clone()))
+        }
+        _ => Ok(()),
+    }
+}
+
+pub(super) fn describe_folders_accepted_below_library() -> String {
+    let folders = FOLDERS_ACCEPTED_BELOW_LIBRARY.map(|folder| format!("'Library/{folder}'"));
+    folders.join(", ")
 }
 
 pub(super) fn check_reach(pattern: &PathPattern) -> Result<(), PathProblem> {

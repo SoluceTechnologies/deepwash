@@ -30,6 +30,9 @@ fn two_paths_of_one_rule_never_reach_the_same_folder() {
         ("~/.tool/cache", "~/.tool/cache"),
         ("~/.tool/cache", "~/.tool/cache/data"),
         ("~/.tool/*/cache", "~/.tool/one/*"),
+        ("~/.tool/*/cache", "~/.tool/one/cache"),
+        ("~/.tool/*", "~/.tool/one/cache"),
+        ("~/.tool/*/*", "~/.tool/one/*/cache"),
     ] {
         let paths = format!("['{first}', '{second}']");
         refuse(&[("paths.linux", &paths)], "can reach the same folder");
@@ -41,6 +44,14 @@ fn two_paths_of_one_rule_never_reach_the_same_folder() {
         "can reach the same folder",
     );
     accept(&[("paths.linux", other_case)]);
+    let browser = [
+        "'~/.config/google-chrome/*/Cache'",
+        "'~/.config/google-chrome/*/Code Cache'",
+        "'~/.config/google-chrome/ShaderCache'",
+    ];
+    accept(&[("paths.linux", &format!("[{}]", browser.join(", ")))]);
+    let [profile, _, shared] = browser;
+    accept(&[("paths.linux", &format!("[{shared}, {profile}]"))]);
     accept(&[
         ("paths.linux", "['~/.tool/*/cache', '~/.tool/*/logs']"),
         ("paths.macos", "['~/.tool/*/cache']"),

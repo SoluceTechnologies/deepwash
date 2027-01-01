@@ -2,7 +2,7 @@ use std::fmt;
 
 use super::PathProblem;
 use super::elevated_places::is_inside_an_elevated_place;
-use super::path_reach::{check_first_name, check_reach};
+use super::path_reach::{check_first_names, check_reach};
 use super::words::is_plain_name;
 use crate::safety::System;
 
@@ -54,7 +54,7 @@ impl PathPattern {
             start,
             components,
         };
-        check_first_name(system, &pattern)?;
+        check_first_names(system, &pattern)?;
         Ok(pattern)
     }
 
