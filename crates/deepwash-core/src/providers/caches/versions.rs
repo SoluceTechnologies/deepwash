@@ -111,9 +111,12 @@ impl Survey<'_> {
             .collect();
         for place in located {
             let kept = kept.get(&find_folder(place));
-            let version = Version::read(&place.path);
-            if version.is_none_or(|version| kept.is_some_and(|kept| kept.contains(&version))) {
-                place.stays = Some(Stays::ForEveryRule);
+            match Version::read(&place.path) {
+                None => place.keep_what_is_no_version(),
+                Some(version) if kept.is_some_and(|kept| kept.contains(&version)) => {
+                    place.stays = Some(Stays::ForEveryRule);
+                }
+                Some(_) => {}
             }
         }
     }

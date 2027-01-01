@@ -66,7 +66,7 @@ impl Survey<'_> {
                 Err(reason) => {
                     for place in &mut located {
                         if !is_version(&place.path) {
-                            place.stays = Some(Stays::ForEveryRule);
+                            place.keep_what_is_no_version();
                         }
                     }
                     refusal = Some(Objection::CurrentUnknown(reason));

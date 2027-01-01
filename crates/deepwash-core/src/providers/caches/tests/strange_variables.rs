@@ -170,3 +170,35 @@ fn nothing_is_ticked_in_a_usual_folder_where_another_variable_leads() {
         workshop.ask_guard(&item).unwrap();
     }
 }
+
+#[test]
+fn nothing_is_ticked_in_a_moved_folder_where_another_variable_leads() {
+    for (cache, config, place) in [
+        (".own", ".own/pnpm", ".own/pnpm"),
+        (".own", ".own/other", ".own/pnpm"),
+        (".own/caches", ".own/caches/x", ".own/caches/pnpm"),
+        (".local", ".settings", ".local/pnpm"),
+    ] {
+        let mut removal = prepare();
+        let file = removal.workshop.write(&format!("{place}/settings"));
+        let workshop = &mut removal.workshop;
+        workshop.set_variable("XDG_CACHE_HOME", workshop.path(cache));
+        workshop.set_variable("XDG_CONFIG_HOME", workshop.path(config));
+        removal.remove(Selection::preselected);
+        assert!(file.exists(), "{cache} {config}");
+        let plan = &removal.cleaner.plan;
+        let item = removal.workshop.find(plan, place);
+        assert!(!item.preselected, "{cache} {config}");
+        let reason = &item.reasons_not_ticked[0];
+        assert!(reason.text.contains("leads into the folder around it"));
+        assert_eq!(reason.weight, Weight::Lasting);
+    }
+}
+
+#[test]
+fn an_ignored_variable_that_leads_around_everything_unticks_nothing() {
+    let mut workshop = prepare().workshop;
+    workshop.write(".cache/pnpm/entry");
+    workshop.set_variable("XDG_CONFIG_HOME", workshop.home.clone());
+    assert!(workshop.find_only().preselected);
+}
