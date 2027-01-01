@@ -160,9 +160,15 @@ impl Node {
 }
 
 fn add_without_overflow(total: &AtomicU64, bytes: u64) {
-    let _ = total.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |total| {
-        Some(total.saturating_add(bytes))
-    });
+    let mut known = total.load(Ordering::Relaxed);
+    while let Err(latest) = total.compare_exchange_weak(
+        known,
+        known.saturating_add(bytes),
+        Ordering::Relaxed,
+        Ordering::Relaxed,
+    ) {
+        known = latest;
+    }
 }
 
 fn read_state(notes: u8) -> FolderState {

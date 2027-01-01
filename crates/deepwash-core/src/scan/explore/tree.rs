@@ -155,12 +155,20 @@ impl Tree {
     }
 
     fn take_number(&self) -> Option<u32> {
-        let has_room = |number: u32| self.find_block(number).is_some();
-        self.used_numbers
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |number| {
-                has_room(number).then_some(number + 1)
-            })
-            .ok()
+        let mut number = self.used_numbers.load(Ordering::Relaxed);
+        while self.find_block(number).is_some() {
+            let taken = self.used_numbers.compare_exchange_weak(
+                number,
+                number + 1,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            );
+            match taken {
+                Ok(_) => return Some(number),
+                Err(latest) => number = latest,
+            }
+        }
+        None
     }
 
     fn find_block(&self, number: u32) -> Option<&OnceLock<Block>> {
