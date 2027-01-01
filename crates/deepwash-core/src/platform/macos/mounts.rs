@@ -9,11 +9,15 @@ const SPARE_ENTRIES: usize = 8;
 const LOCAL_FILESYSTEM_FLAG: u32 = libc::MNT_LOCAL as u32;
 
 pub fn read_mounts() -> io::Result<Vec<Mount>> {
+    Ok(list_all_filesystems()?.iter().map(describe_mount).collect())
+}
+
+pub(super) fn list_all_filesystems() -> io::Result<Vec<libc::statfs>> {
     let mut capacity = count_filesystems()? + SPARE_ENTRIES;
     loop {
         let filesystems = list_filesystems(capacity)?;
         if filesystems.len() < capacity {
-            return Ok(filesystems.iter().map(describe_mount).collect());
+            return Ok(filesystems);
         }
         capacity *= 2;
     }
@@ -35,7 +39,7 @@ fn list_filesystems(capacity: usize) -> io::Result<Vec<libc::statfs>> {
     Ok(filesystems)
 }
 
-fn describe_mount(filesystem: &libc::statfs) -> Mount {
+pub(super) fn describe_mount(filesystem: &libc::statfs) -> Mount {
     let is_local = filesystem.f_flags & LOCAL_FILESYSTEM_FLAG != 0;
     Mount {
         path: OsString::from_vec(read_text(&filesystem.f_mntonname)).into(),

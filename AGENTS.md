@@ -10,7 +10,7 @@ Goals, in order: never remove something the user did not agree to, find more rec
 
 | Path | Role |
 |---|---|
-| `crates/deepwash-core` | Scanning, plan, safety checks, removal, journal. Never prints, reads arguments or touches the terminal |
+| `crates/deepwash-core` | Scanning, plan, safety checks, removal, journal, state of the computer. Never prints, reads arguments or touches the terminal |
 | `crates/deepwash` | Command line, text and JSON output, terminal interface |
 | `crates/deepwash-bench` | Unpublished. Generates test data and measures speed |
 | `crates/deepwash-fake-engine` | Unpublished. A container engine with made-up answers, for the tests of the two crates |
@@ -193,6 +193,22 @@ What shapes the code, and why, by subject.
 | The amount beside a tool in the sidebar stands alone, without `[x]` | It looked like a box to tick |
 | The footer names the details first when they are not below the list, and after filter and sort when they are | In a low window nothing else shows the reason of an item |
 | The review writes in full what a row cuts: every name of an image, the path of a folder, the facts of a container | What goes is what was read |
+
+### State of the computer
+
+| Decision | Reason |
+|---|---|
+| `metrics/` only reads. `Sampler::sample` gives one `Snapshot`, and what a system does not tell is `None` or an empty list, with its reason in `Snapshot::missing`. A computer without a battery, a graphics card or a sensor is the exception: nothing is missing there | A zero or a silent gap would be believed |
+| Nothing is ever asked of a mount known as remote, nor of a local disk mounted at or below one. On Windows the system is asked for the type of a drive first, and an unknown type counts as remote | A question to a server that is gone never returns, and the way to such a local disk goes through the server |
+| The list of disks is read from the mount table by `read_disks`, apart from `Mounts`. Of several mounts at one place the last one counts, because it hides the others. One place is shown for each disk, the one nearest to the root. A read-only disk is left out, except the root of macOS | `sysinfo` asks every mount. A read-only image is always full, and nobody can free it |
+| A rate needs two samples. A counter that went back, a cancelled sample between the two, and a gap above ten intervals give none. The gap is also measured with the clock, because on Linux and macOS the steady time stops while the computer sleeps | A wrong rate looks like a real one |
+| The use of the processor by a program is its share of all cores together, computed here from its processor time. A program that started since the last sample counts from zero | `sysinfo` says 0 for a program that it sees for the first time, and its value is the share of one core |
+| The memory of an application is the sum of the resident memory of its programs, so shared pages count several times | Reading the exact share of each program costs far more than the budget |
+| Temperatures and fans are read again after 5 s at the earliest, and the last values stand until then. On one laptop two fans took 52 ms, 12 ms of it on the processor | The live view may use 2 % of one core |
+| On Linux a card or a chip that is asleep is not asked | The question would wake it, and empty a battery |
+| On Linux only network cards with hardware count, and elsewhere a list of names leaves out loopback, containers and tunnels | The traffic of a tunnel also goes through the card |
+| On Linux the counters, sensors, graphics and batteries are read from `/proc` and `/sys` by `platform/kernel_files`, which every system compiles for its tests | `sysinfo` reads about ten files for each network, has no fans, and turns what it cannot read into 0 |
+| Windows gives no temperatures here | `sysinfo` asks a service that answers administrators only, without a time limit, and changes the security settings of the whole process |
 
 ### Build and dependencies
 

@@ -1,6 +1,7 @@
 pub mod config;
 pub mod exec;
 pub mod journal;
+pub mod metrics;
 pub mod model;
 pub mod platform;
 pub mod providers;

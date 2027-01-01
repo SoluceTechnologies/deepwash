@@ -86,7 +86,7 @@ fn decode_octal_escape(text: &[u8]) -> Option<u8> {
     u8::from_str_radix(std::str::from_utf8(digits).ok()?, 8).ok()
 }
 
-fn is_remote_filesystem(filesystem: &[u8]) -> bool {
+pub(super) fn is_remote_filesystem(filesystem: &[u8]) -> bool {
     NETWORK_FILESYSTEMS.contains(&filesystem)
         || filesystem == b"autofs"
         || filesystem == b"fuse"

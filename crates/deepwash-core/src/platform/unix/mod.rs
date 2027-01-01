@@ -2,6 +2,7 @@ mod account;
 mod elevation;
 mod handles;
 mod keyboard;
+mod load;
 mod long_path;
 mod metadata;
 mod one_by_one;
@@ -16,6 +17,7 @@ pub(crate) use account::read_account_home;
 pub use elevation::{is_elevated_by_sudo, is_root_user};
 pub(crate) use handles::{ANY_ENTRY, FOLDER};
 pub use keyboard::{forget_typed_input, is_terminal_gone};
+pub use load::read_load;
 pub use long_path::{is_too_long_for_one_call, list_folder_in_steps};
 #[cfg(target_os = "linux")]
 pub use metadata::describe;
@@ -28,6 +30,6 @@ pub use one_by_one::{describe_inside, list_one_by_one};
 pub use paths::{can_be_a_socket_address, make_path_literal, resolve_path};
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
-pub use space::free_space;
+pub use space::{free_space, total_space};
 #[cfg(target_os = "macos")]
 pub use status::to_system_time;

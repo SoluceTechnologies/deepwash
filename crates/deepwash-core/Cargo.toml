@@ -28,17 +28,24 @@ bollard = { workspace = true, features = ["ssh"] }
 libc.workspace = true
 rustix = { workspace = true, features = ["event", "fs", "process", "termios"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+sysinfo = { workspace = true, features = ["component", "network"] }
+
 [target.'cfg(windows)'.dependencies]
+sysinfo = { workspace = true, features = ["network"] }
 windows = { workspace = true, features = [
     "Wdk_Foundation",
     "Wdk_Storage_FileSystem",
     "Win32_Security_Authorization",
     "Win32_Storage_FileSystem",
     "Win32_System_Console",
+    "Win32_System_Diagnostics_Debug",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_IO",
     "Win32_System_JobObjects",
+    "Win32_System_Power",
     "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
     "Win32_UI_Shell",
 ] }
 

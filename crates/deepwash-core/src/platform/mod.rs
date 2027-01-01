@@ -1,12 +1,22 @@
+#[cfg(any(not(target_os = "linux"), test))]
+mod battery_values;
 #[cfg(any(target_os = "macos", test))]
 mod bulk_listing;
 mod dirs;
+mod disks;
 mod error;
+#[cfg(any(target_os = "linux", test))]
+mod kernel_files;
 mod metadata;
 mod mounts;
+mod network_counter;
 mod paths;
 mod raw_path;
 mod running_programs;
+#[cfg(any(unix, test))]
+mod temperatures;
+#[cfg(not(target_os = "linux"))]
+mod without_kernel_files;
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -26,16 +36,21 @@ use self::windows as system;
 
 pub use dirs::Dirs;
 pub(crate) use dirs::VariableLookup;
+pub(crate) use disks::{DiskMount, Space, measure_space};
 pub use error::PlatformError;
 pub use metadata::{DirEntryMeta, Kind, Meta};
 #[cfg(test)]
 pub(crate) use mounts::Mount;
 pub use mounts::Mounts;
+pub(crate) use network_counter::NetworkCounter;
 pub(crate) use paths::read_path_from_output;
 pub(crate) use raw_path::RawPath;
 pub(crate) use running_programs::RunningPrograms;
 pub use system::read_dir_meta;
-pub(crate) use system::{can_be_a_socket_address, resolve_path};
+pub(crate) use system::{
+    SensorReader, can_be_a_socket_address, read_battery, read_disk_activity, read_disks,
+    read_graphics, read_load, read_network_counters, resolve_path,
+};
 
 #[cfg(test)]
 pub(crate) use system::normalize_for_comparison;
@@ -43,10 +58,12 @@ pub(crate) use system::normalize_for_comparison;
 #[cfg(unix)]
 pub use self::unix::{
     forget_typed_input, free_space, is_elevated_by_sudo, is_root_user, is_terminal_gone, metadata,
+    total_space,
 };
 #[cfg(windows)]
 pub use self::windows::{
     forget_typed_input, free_space, is_elevated_by_sudo, is_root_user, is_terminal_gone, metadata,
+    total_space,
 };
 
 #[cfg(unix)]

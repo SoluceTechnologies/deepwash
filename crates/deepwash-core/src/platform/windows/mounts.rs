@@ -18,7 +18,7 @@ pub fn read_mounts() -> io::Result<Vec<Mount>> {
     Ok(mounts.collect())
 }
 
-fn list_drives() -> io::Result<Vec<PathBuf>> {
+pub(super) fn list_drives() -> io::Result<Vec<PathBuf>> {
     let present_letters = unsafe { GetLogicalDrives() };
     if present_letters == 0 {
         return Err(io::Error::last_os_error());
