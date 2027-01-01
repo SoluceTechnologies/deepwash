@@ -1,9 +1,11 @@
 use std::time::SystemTime;
 
-use crate::model::{Risk, Size, Weight, WhyNotTicked};
+use crate::model::{Risk, Weight};
+use crate::providers::folder_reasons::{
+    DoubtAboutContents, Reason, find_doubt_about_age, find_unreadable_part,
+};
 use crate::rules::Rule;
 use crate::scan::Measured;
-use crate::units::has_reached_age;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Doubt {
@@ -19,8 +21,18 @@ pub enum Doubt {
     Recent(u32),
 }
 
-impl Doubt {
-    pub fn weigh(&self) -> Weight {
+impl From<DoubtAboutContents> for Doubt {
+    fn from(doubt: DoubtAboutContents) -> Self {
+        match doubt {
+            DoubtAboutContents::PartlyUnreadable => Self::PartlyUnreadable,
+            DoubtAboutContents::AgeUnknown => Self::AgeUnknown,
+            DoubtAboutContents::Recent(days) => Self::Recent(days),
+        }
+    }
+}
+
+impl Reason for Doubt {
+    fn weigh(&self) -> Weight {
         match self {
             Self::PartlyUnreadable
             | Self::Caution {
@@ -30,13 +42,6 @@ impl Doubt {
             Self::ProgramsUnknown | Self::AgeUnknown | Self::Recent(_) => Weight::Passing,
         }
     }
-}
-
-pub fn describe_doubts(doubts: &[Doubt]) -> Vec<WhyNotTicked> {
-    let doubts = doubts.iter();
-    doubts
-        .map(|doubt| WhyNotTicked::new(doubt.to_string(), doubt.weigh()))
-        .collect()
 }
 
 pub fn find_caution(rule: &Rule) -> Option<Doubt> {
@@ -54,15 +59,9 @@ pub fn list_doubts_from_contents(
     now: SystemTime,
     min_age_days: u32,
 ) -> Vec<Doubt> {
-    let is_partial = matches!(measured.size, Size::AtLeast(_) | Size::Unknown);
-    let from_age = match measured.newest {
-        _ if min_age_days == 0 => None,
-        None => Some(Doubt::AgeUnknown),
-        Some(newest) if !has_reached_age(newest, now, min_age_days) => {
-            Some(Doubt::Recent(min_age_days))
-        }
-        Some(_) => None,
-    };
-    let from_reading = is_partial.then_some(Doubt::PartlyUnreadable);
-    from_reading.into_iter().chain(from_age).collect()
+    let from_age = (min_age_days > 0)
+        .then(|| find_doubt_about_age(measured, now, min_age_days))
+        .flatten();
+    let found = find_unreadable_part(measured).into_iter().chain(from_age);
+    found.map(Doubt::from).collect()
 }

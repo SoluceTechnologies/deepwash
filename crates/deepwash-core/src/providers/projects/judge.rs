@@ -6,12 +6,13 @@ use super::candidate::Candidate;
 use super::contents::read_contents;
 use super::doubt::{Doubt, list_doubts_from_contents, list_doubts_from_use, list_known_doubts};
 use super::git::ask_git;
-use super::item::{describe, identify};
+use super::item::describe;
 use super::objection::{find_objection, find_objection_on_disk};
 use super::pending_item::PendingItem;
 use super::place::Batch;
 use crate::model::{CancelToken, ScanEvent};
 use crate::platform::RunningPrograms;
+use crate::providers::folder_reasons::identify;
 use crate::scan::Walker;
 use crate::scan::locking::lock;
 

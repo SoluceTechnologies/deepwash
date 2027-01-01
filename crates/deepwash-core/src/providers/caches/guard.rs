@@ -10,6 +10,7 @@ use super::surroundings::Surroundings;
 use super::survey::Survey;
 use crate::model::{CancelToken, Filters, Item, Target};
 use crate::platform::Dirs;
+use crate::providers::folder_reasons::Reason;
 use crate::rules::{Rule, RuleBook};
 use crate::safety::Guard;
 use crate::scan::Walker;

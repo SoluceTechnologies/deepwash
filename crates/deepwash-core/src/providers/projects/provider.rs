@@ -10,6 +10,7 @@ use crate::config::Config;
 use crate::exec::read_other_programs;
 use crate::model::{CancelToken, Provider, ProviderError, ScanEvent, Tool};
 use crate::platform::resolve_path;
+use crate::providers::folder_reasons::{explain_unreadable_folders, stop_if_cancelled};
 use crate::sanitize::escape_text;
 use crate::scan::Walker;
 
@@ -90,7 +91,10 @@ impl Projects {
         });
         stop_if_cancelled(cancel)?;
         if discovery.unreadable_folders > 0 {
-            note_missed(explain_unreadable_folders(discovery.unreadable_folders));
+            note_missed(explain_unreadable_folders(
+                discovery.unreadable_folders,
+                "Build output",
+            ));
         }
         for mount in &discovery.mounts_left_out {
             note_missed(explain_mount_left_out(mount));
@@ -102,25 +106,10 @@ impl Projects {
     }
 }
 
-fn stop_if_cancelled(cancel: &CancelToken) -> Result<(), ProviderError> {
-    if cancel.is_cancelled() {
-        return Err(ProviderError::Cancelled);
-    }
-    Ok(())
-}
-
 fn explain_mount_left_out(mount: &Path) -> String {
     format!(
         "'{}' is another disk or a mounted folder, so it was not searched. \
          Give its path to 'deepwash purge' to search it.",
         escape_text(mount.as_os_str())
-    )
-}
-
-fn explain_unreadable_folders(count: u64) -> String {
-    let folders = if count == 1 { "folder" } else { "folders" };
-    format!(
-        "{count} {folders} could not be read completely, because access is denied or because \
-         something disappeared during the scan. Build output may be missing from this list."
     )
 }

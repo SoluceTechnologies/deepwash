@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::SystemTime;
 
-use super::doubt::{describe_doubts, list_doubts_from_contents};
-use super::item::{describe, identify};
+use super::doubt::list_doubts_from_contents;
+use super::item::describe;
 use super::objection::Objection;
 use super::offer::{Offer, keep_the_most_careful};
 use super::places::Remark;
@@ -14,6 +14,9 @@ use super::survey::Survey;
 use crate::model::{CancelToken, Provider, ProviderError, ScanEvent, Tool};
 use crate::parallel::share_between_threads;
 use crate::platform::Dirs;
+use crate::providers::folder_reasons::{
+    describe_reasons, explain_unreadable_folders, identify, stop_if_cancelled,
+};
 use crate::rules::RuleBook;
 use crate::scan::Walker;
 
@@ -92,16 +95,9 @@ impl Caches {
             size: measured.size,
             last_used: measured.newest,
             preselected: offer.doubts.is_empty() && doubts.is_empty(),
-            added_reasons: describe_doubts(&doubts),
+            added_reasons: describe_reasons(&doubts),
         });
     }
-}
-
-fn stop_if_cancelled(cancel: &CancelToken) -> Result<(), ProviderError> {
-    if cancel.is_cancelled() {
-        return Err(ProviderError::Cancelled);
-    }
-    Ok(())
 }
 
 fn send_notes(
@@ -111,7 +107,7 @@ fn send_notes(
     events: &Sender<ScanEvent>,
 ) {
     if !unreadable.is_empty() {
-        let note = explain_unreadable_folders(unreadable.len());
+        let note = explain_unreadable_folders(unreadable.len() as u64, "Caches");
         let _ = events.send(ScanEvent::Missed(note));
     }
     let mut told = HashSet::new();
@@ -124,12 +120,4 @@ fn send_notes(
     if survey.has_failed_to_list_programs() {
         let _ = events.send(ScanEvent::Note(NO_PROGRAMS.into()));
     }
-}
-
-fn explain_unreadable_folders(count: usize) -> String {
-    let folders = if count == 1 { "folder" } else { "folders" };
-    format!(
-        "{count} {folders} could not be read, because access is denied or because something \
-         disappeared during the scan. Caches may be missing from this list."
-    )
 }

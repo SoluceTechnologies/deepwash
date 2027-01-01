@@ -1,8 +1,6 @@
-use std::path::Path;
-
-use super::doubt::describe_doubts;
 use super::offer::Offer;
 use crate::model::{Item, Method, Size, State, Target, Tool};
+use crate::providers::folder_reasons::{describe_reasons, identify};
 use crate::sanitize::escape_text;
 
 const RULE: &str = "Rule";
@@ -22,7 +20,7 @@ pub fn describe(offer: &Offer) -> Item {
         details: details
             .map(|(key, value)| (key.to_string(), value.to_string()))
             .into(),
-        reasons_not_ticked: describe_doubts(&offer.doubts),
+        reasons_not_ticked: describe_reasons(&offer.doubts),
         target: Target::Path {
             path: offer.path.clone(),
             root: offer.root.clone(),
@@ -39,10 +37,6 @@ pub fn describe(offer: &Offer) -> Item {
         last_used: None,
         blocked_by: Vec::new(),
     }
-}
-
-pub fn identify(path: &Path) -> String {
-    escape_text(path.as_os_str())
 }
 
 pub fn read_rule_id(item: &Item) -> Option<&str> {

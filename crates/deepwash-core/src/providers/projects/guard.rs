@@ -18,6 +18,7 @@ use super::rule_table::TAGGED_CACHE;
 use crate::exec::read_other_programs;
 use crate::model::{CancelToken, Filters, Item, Risk, Target};
 use crate::platform::{DirEntryMeta, Kind, metadata};
+use crate::providers::folder_reasons::Reason;
 use crate::safety::Guard;
 use crate::scan::Walker;
 
