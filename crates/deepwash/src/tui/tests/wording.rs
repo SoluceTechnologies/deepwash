@@ -1,5 +1,6 @@
-use deepwash_core::model::{DockerKind, Item, Risk, Size, Tool};
+use deepwash_core::model::{DockerKind, Item, Risk, Size, Tool, Weight, WhyNotTicked};
 use ratatui::crossterm::event::KeyCode;
+use ratatui::style::Color;
 
 use super::objects::build_object;
 use super::person::{Person, choose_theme};
@@ -36,6 +37,41 @@ fn a_row_says_in_plain_words_what_stands_against_its_item() {
         "{environment}"
     );
     assert!(find_row(&person, ".terragrunt-cache").ends_with("may be unique"));
+}
+
+fn find_colour_of_the_hint(person: &mut Person, hint: &str) -> Color {
+    let buffer = person.draw();
+    let area = buffer.area;
+    let mut lines = (0..area.height).map(|line| {
+        let cells = (0..area.width).map(move |column| (column, line));
+        cells.collect::<Vec<_>>()
+    });
+    let read = |cells: &Vec<(u16, u16)>| -> String {
+        cells.iter().map(|cell| buffer[*cell].symbol()).collect()
+    };
+    let line = lines.find(|cells| read(cells).trim_end().ends_with(hint));
+    let line = line.unwrap();
+    let last = line
+        .iter()
+        .rev()
+        .find(|cell| buffer[**cell].symbol() != " ");
+    buffer[*last.unwrap()].fg
+}
+
+#[test]
+fn red_is_kept_for_what_may_exist_nowhere_else() {
+    let colours = [Weight::OnlyCopy, Weight::Lasting].map(|weight| {
+        let mut image = build_object(DockerKind::Image, "app:1", Size::Exact(9));
+        image.risk = Risk::Data;
+        image.preselected = false;
+        image.reasons_not_ticked = vec![WhyNotTicked::new("a reason", weight)];
+        let first = build_object(DockerKind::Image, "first", Size::Exact(9));
+        let mut person = Person::see(Tool::Docker, vec![first, image]);
+        find_colour_of_the_hint(&mut person, "may be unique")
+    });
+    let palette = choose_theme(|_| {}).palette;
+    assert_eq!(Some(colours[0]), palette.danger.fg);
+    assert_eq!(Some(colours[1]), palette.size.fg);
 }
 
 #[test]

@@ -132,7 +132,7 @@
 <text x="348" y="133.5" fill="#9aa5a8" xml:space="preserve" textLength="126">   2 days ago  </text>
 <text x="474" y="133.5" fill="#d7dee0" xml:space="preserve" textLength="168">blog-web-1          </text>
 <text x="642" y="133.5" fill="#9aa5a8" xml:space="preserve" textLength="58.8">stopped</text>
-<text x="734.4" y="133.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
+<text x="734.4" y="133.5" fill="#f2c14e" xml:space="preserve" textLength="109.2">may be unique</text>
 <path d="M217.8 147L217.8 138M217.8 147L217.8 156" stroke="#4fd1c5"/>
 <text x="230.4" y="151.5" fill="#9aa5a8" xml:space="preserve" textLength="25.2">[-]</text>
 <text x="255.6" y="151.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">   100 KB  </text>
@@ -145,7 +145,7 @@
 <text x="230.4" y="187.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="187.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~1.1 GB  </text>
 <text x="474" y="187.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">node:24                        </text>
-<text x="734.4" y="187.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
+<text x="734.4" y="187.5" fill="#f2c14e" xml:space="preserve" textLength="109.2">may be unique</text>
 <path d="M217.8 201L217.8 192M217.8 201L217.8 210" stroke="#4fd1c5"/>
 <text x="230.4" y="205.5" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="205.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~655 MB  </text>
@@ -163,12 +163,12 @@
 <text x="230.4" y="259.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="259.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~312 MB  </text>
 <text x="474" y="259.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">shop/web:1.8                   </text>
-<text x="734.4" y="259.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
+<text x="734.4" y="259.5" fill="#f2c14e" xml:space="preserve" textLength="109.2">may be unique</text>
 <path d="M217.8 273L217.8 264M217.8 273L217.8 282" stroke="#4fd1c5"/>
 <text x="230.4" y="277.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="277.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~187 MB  </text>
 <text x="474" y="277.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">blog/web:3                     </text>
-<text x="734.4" y="277.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
+<text x="734.4" y="277.5" fill="#f2c14e" xml:space="preserve" textLength="109.2">may be unique</text>
 <path d="M217.8 291L217.8 282M217.8 291L217.8 300" stroke="#4fd1c5"/>
 <text x="222" y="295.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="75.6"> Networks</text>
 <path d="M217.8 309L217.8 300M217.8 309L217.8 318" stroke="#4fd1c5"/>
@@ -264,7 +264,7 @@
 <path d="M217.8 453L217.8 444M217.8 453L217.8 462" stroke="#4fd1c5"/>
 <text x="222" y="457.5" fill="#d7dee0" xml:space="preserve" textLength="630"> 18 MB; Last use: 12 days ago; State: stopped; Image: shop/web:1.8;        </text>
 <path d="M217.8 471L217.8 462M217.8 471L217.8 480" stroke="#4fd1c5"/>
-<text x="222" y="475.5" fill="#d7dee0" xml:space="preserve" textLength="630"> Stopped: 2026-12-20 17:51 UTC; Own files: 18 MB; Compose project: shop    </text>
+<text x="222" y="475.5" fill="#d7dee0" xml:space="preserve" textLength="630"> Stopped: 2026-12-20 18:01 UTC; Own files: 18 MB; Compose project: shop    </text>
 <path d="M217.8 489L217.8 480M217.8 489L217.8 498" stroke="#4fd1c5"/>
 <text x="222" y="493.5" fill="#9aa5a8" xml:space="preserve" textLength="621.6"> container:f8e93563eb9c2b5465330c1d33899a4e57511a3e83a31667834930962984b34</text>
 <path d="M217.8 507L217.8 498M217.8 507L217.8 516" stroke="#4fd1c5"/>

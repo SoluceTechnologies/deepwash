@@ -1,4 +1,4 @@
-use deepwash_core::model::{DockerKind, Item, Risk};
+use deepwash_core::model::{DockerKind, Item, Risk, Weight};
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::units::format_size;
 use ratatui::layout::Rect;
@@ -99,7 +99,10 @@ impl ItemRow<'_> {
             return Span::styled(text::STAYS, palette.accent);
         }
         match self.item.risk {
-            Risk::Data => Span::styled(text::MAY_BE_UNIQUE, palette.danger),
+            Risk::Data if may_be_the_only_copy(self.item) => {
+                Span::styled(text::MAY_BE_UNIQUE, palette.danger)
+            }
+            Risk::Data => Span::styled(text::MAY_BE_UNIQUE, palette.size),
             Risk::Costly => Span::styled(say_what_it_costs(self.item), palette.size),
             Risk::Safe => Span::raw(""),
         }
@@ -148,6 +151,11 @@ impl ItemRow<'_> {
         line.push(Span::raw(format!("{label}{}  ", " ".repeat(gap))));
         line.push(Span::styled(beside, app.theme.palette.faint));
     }
+}
+
+fn may_be_the_only_copy(item: &Item) -> bool {
+    let mut reasons = item.reasons_not_ticked.iter();
+    reasons.any(|reason| reason.weight == Weight::OnlyCopy)
 }
 
 fn say_what_it_costs(item: &Item) -> &'static str {

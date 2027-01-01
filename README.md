@@ -142,7 +142,7 @@ deepwash purge --no-tui
 
 During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
 
-An item marked `slow to rebuild` can be downloaded or built again, but it is large or may come back in another version. A container marked `loses its files` goes with the files written inside it, and a network marked `loses settings` is not made again with the same settings. An item marked `may be unique` may exist nowhere else, such as a volume, or a folder with a Git repository deep inside: `a` never selects it, and removing it asks for the key `y`.
+An item marked `slow to rebuild` can be downloaded or built again, but it is large or may come back in another version. A container marked `loses its files` goes with the files written inside it, and a network marked `loses settings` is not made again with the same settings. An item marked `may be unique` may exist nowhere else, or not come back the same, and the mark is red when it may be the only copy, such as a volume, or a folder with a Git repository deep inside: `a` never selects it, and removing it asks for the key `y`.
 
 ## Projects
 
