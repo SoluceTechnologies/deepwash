@@ -1,8 +1,9 @@
 use crate::applications::fields::clean_field;
 use crate::applications::names::{is_store_family, is_store_package};
-use crate::applications::{Application, Identifier, Installed, Source};
+use crate::applications::{Application, Identifier, Installed, Marking, Source};
 use crate::platform::{StorePackage, read_store_packages};
 
+const PART_OF_WINDOWS: &str = "it is signed as a part of Windows";
 const TEXT_THAT_WAS_NOT_FOUND: &str = "ms-resource:";
 
 pub(super) fn list() -> Installed {
@@ -43,7 +44,13 @@ fn describe(package: StorePackage) -> Application {
     let shown_name = shown_name.filter(|name| !name.starts_with(TEXT_THAT_WAS_NOT_FOUND));
     let name = shown_name.and_then(clean_field);
     let family_name = package.family.split('_').next().unwrap_or_default();
+    let marking = match package.is_signed_as_a_part_of_windows {
+        None => Marking::Unknown,
+        Some(true) => Marking::Needed(PART_OF_WINDOWS),
+        Some(false) => Marking::Ordinary,
+    };
     Application {
+        marking,
         version: package.version.as_deref().and_then(clean_field),
         publisher: package.publisher.as_deref().and_then(clean_field),
         place: package.place,

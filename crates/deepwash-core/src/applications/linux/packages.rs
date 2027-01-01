@@ -1,11 +1,12 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use super::desktop_entries::{DesktopEntries, DesktopEntry, choose_name, read_folder};
+use super::needed_files::{NeededFile, list_needed_files};
 use crate::applications::fields::Entries;
 use crate::applications::machine::Machine;
-use crate::applications::{Application, Identifier, Installed, Source};
+use crate::applications::{Application, Identifier, Installed, Marking, Source};
 use crate::exec::Question;
 use crate::model::Size;
 use crate::sanitize::clean_text;
@@ -20,6 +21,7 @@ pub(super) struct Package {
     pub publisher: Option<String>,
     pub size: Size,
     pub installed_by_hand: Option<bool>,
+    pub marking: Marking,
 }
 
 pub(super) type Owner = (PathBuf, String);
@@ -30,25 +32,37 @@ pub(super) struct PackageManager {
     pub read_owners: fn(&str) -> Vec<Owner>,
 }
 
-pub(super) fn list_entries(machine: &Machine) -> DesktopEntries {
-    read_folder(&machine.local, &machine.root.join(ENTRIES))
+pub(super) struct Survey {
+    entries: DesktopEntries,
+    needed: Result<Vec<NeededFile>, String>,
+}
+
+impl Survey {
+    pub fn read(machine: &Machine) -> Self {
+        Self {
+            entries: read_folder(&machine.local, &machine.root.join(ENTRIES)),
+            needed: list_needed_files(machine),
+        }
+    }
 }
 
 pub(super) fn sort_packages(
     machine: &Machine,
     manager: &PackageManager,
     packages: Entries<Package>,
-    entries: &DesktopEntries,
+    survey: &Survey,
 ) -> Installed {
     let mut installed = Installed::default();
     let source = manager.source;
     if let Some(why) = packages.explain_damage() {
         installed.add_problem(source, why);
     }
-    if packages.read.is_empty() {
+    let mut packages = packages.read;
+    if packages.is_empty() {
         return installed;
     }
-    for problem in &entries.problems {
+    let entries = &survey.entries;
+    for problem in entries.problems.iter().chain(survey.needed.as_ref().err()) {
         installed.add_problem(source, problem);
     }
     let places = entries.visible.iter().flat_map(list_places);
@@ -57,12 +71,19 @@ pub(super) fn sort_packages(
         let why = format!("Nobody can be asked which package owns '{shown}'");
         installed.add_problem(source, why);
     }
-    let owners = find_owners(machine, manager, &entries.visible).unwrap_or_else(|why| {
+    let owners = find_owners(machine, manager, survey).unwrap_or_else(|why| {
         installed.add_problem(source, why);
         Vec::new()
     });
+    mark_needed(&mut packages, &owners, survey);
     let mut owned = match_entries(&owners, &entries.visible);
-    for package in packages.read {
+    if owned.is_empty() && !entries.visible.is_empty() && !owners.is_empty() {
+        installed.add_problem(
+            source,
+            "No package owns a desktop entry, which cannot be right",
+        );
+    }
+    for package in packages {
         let entries = owned.remove(package.name.as_str());
         let shown_name = choose_name(&package.name, entries.as_deref().unwrap_or_default());
         let application = package.describe(source, shown_name);
@@ -78,20 +99,41 @@ pub(super) fn sort_packages(
 fn find_owners(
     machine: &Machine,
     manager: &PackageManager,
-    entries: &[DesktopEntry],
+    survey: &Survey,
 ) -> Result<Vec<Owner>, String> {
-    let files = entries.iter().flat_map(list_places);
-    let plain: Vec<&Path> = files.filter(|file| is_plain(file)).collect();
-    if plain.is_empty() {
+    let needed = survey.needed.iter().flatten();
+    let needed = needed.map(|(file, _)| file.as_path());
+    let files = survey.entries.visible.iter().flat_map(list_places);
+    let files: BTreeSet<&Path> = files.chain(needed).filter(|file| is_plain(file)).collect();
+    if files.is_empty() {
         return Ok(Vec::new());
     }
-    let files: Vec<&OsStr> = plain.iter().map(|file| file.as_os_str()).collect();
+    let files: Vec<&OsStr> = files.iter().map(|file| file.as_os_str()).collect();
     let answer = (machine.ask)(manager.owners, &files).map_err(|error| error.to_string())?;
     let owners = (manager.read_owners)(&String::from_utf8_lossy(&answer));
     if owners.is_empty() {
-        return Err("No package owns a desktop entry, which cannot be right".into());
+        return Err("No package owns a file of the system, which cannot be right".into());
     }
     Ok(owners)
+}
+
+fn mark_needed(packages: &mut [Package], owners: &[Owner], survey: &Survey) {
+    let needed = survey.needed.as_deref().unwrap_or_default();
+    let reasons: HashMap<&Path, &'static str> = needed
+        .iter()
+        .map(|(file, reason)| (file.as_path(), *reason))
+        .collect();
+    let owners = owners.iter();
+    let needed: HashMap<&str, &'static str> = owners
+        .filter_map(|(file, package)| Some((package.as_str(), *reasons.get(file.as_path())?)))
+        .collect();
+    for package in packages {
+        if let Some(reason) = needed.get(package.name.as_str()) {
+            package.marking = Marking::Needed(reason);
+        } else if needed.is_empty() && package.marking == Marking::Ordinary {
+            package.marking = Marking::Unknown;
+        }
+    }
 }
 
 fn list_places(entry: &DesktopEntry) -> impl Iterator<Item = &Path> {
@@ -133,6 +175,7 @@ impl Package {
             publisher: self.publisher,
             size: self.size,
             installed_by_hand: self.installed_by_hand,
+            marking: self.marking,
             identifiers: vec![Identifier::Package(self.name)],
             ..Application::new(source, name)
         }

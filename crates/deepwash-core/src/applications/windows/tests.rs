@@ -1,10 +1,14 @@
 use std::path::PathBuf;
 
 use super::registered::describe_registered;
+use super::shared::{Provider, SharedProducts};
 use super::store::describe_packages;
-use crate::applications::{Application, Identifier, Locked, RegistryKey, RegistryView, Source};
+use crate::applications::{
+    Application, Identifier, Locked, Marking, RegistryKey, RegistryView, Source,
+};
 use crate::model::Size;
 use crate::platform::{RegistrySubkey, StorePackage};
+use crate::safety::System;
 
 const PRODUCT_CODE: &str = "{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}";
 
@@ -34,7 +38,11 @@ fn a_registered_application_is_described() {
         ("UninstallString", r#""C:\Program Files\Acme Draw\u.exe""#),
     ];
     let subkey = write_subkey("Acme Draw_is1", &texts, &[("EstimatedSize", 2_000)]);
-    let installed = describe_registered(RegistryView::Machine32, vec![subkey]);
+    let installed = describe_registered(
+        RegistryView::Machine32,
+        vec![subkey],
+        Some(&SharedProducts::find(&[])),
+    );
     let [draw] = &installed.applications[..] else {
         panic!("{installed:?}");
     };
@@ -64,7 +72,11 @@ fn only_a_product_of_windows_installer_has_a_product_code() {
         ("Draw", 1, false),
     ] {
         let subkey = write_subkey(name, &texts, &[("WindowsInstaller", installer)]);
-        let installed = describe_registered(RegistryView::User, vec![subkey]);
+        let installed = describe_registered(
+            RegistryView::User,
+            vec![subkey],
+            Some(&SharedProducts::find(&[])),
+        );
         let draw = &installed.applications[0];
         let code = Identifier::ProductCode(name.into());
         assert_eq!(draw.identifiers.contains(&code), has_code, "{name}");
@@ -90,7 +102,11 @@ fn a_registered_entry_that_is_an_update_or_a_system_component_is_left_out() {
             &[("SystemComponent", 0)],
         ),
     ];
-    let installed = describe_registered(RegistryView::Machine64, subkeys);
+    let installed = describe_registered(
+        RegistryView::Machine64,
+        subkeys,
+        Some(&SharedProducts::find(&[])),
+    );
     assert_eq!(list_names(&installed.applications), ["Draw"]);
     assert_eq!(
         list_names(&installed.others),
@@ -106,7 +122,11 @@ fn a_registry_key_that_cannot_be_read_never_hides_the_others() {
         ..write_subkey("closed", &[], &[])
     };
     let draw = write_subkey("draw", &[("DisplayName", "Draw")], &[]);
-    let installed = describe_registered(RegistryView::User, vec![damaged, draw]);
+    let installed = describe_registered(
+        RegistryView::User,
+        vec![damaged, draw],
+        Some(&SharedProducts::find(&[])),
+    );
     assert_eq!(list_names(&installed.applications), ["Draw"]);
     assert!(installed.unreadable[0].why.contains("'closed'"));
 }
@@ -122,7 +142,11 @@ fn a_place_that_is_not_on_a_lettered_disk_is_not_kept() {
     ] {
         let texts = [("DisplayName", "Draw"), ("InstallLocation", place)];
         let subkey = write_subkey("draw", &texts, &[]);
-        let installed = describe_registered(RegistryView::User, vec![subkey]);
+        let installed = describe_registered(
+            RegistryView::User,
+            vec![subkey],
+            Some(&SharedProducts::find(&[])),
+        );
         assert_eq!(installed.applications[0].place, None, "{place}");
     }
 }
@@ -133,6 +157,7 @@ fn write_package(name: &str, is_an_application: bool) -> StorePackage {
         full_name: format!("{name}_2.1.0.0_x64__0a1b2c3d4e5f6"),
         display_name: Some(format!("{name} shown")),
         is_an_application,
+        is_signed_as_a_part_of_windows: Some(false),
         ..StorePackage::default()
     }
 }
@@ -173,4 +198,52 @@ fn a_store_package_that_does_not_tell_what_it_is_is_counted() {
     let installed = describe_packages(packages);
     assert_eq!(installed.applications.len(), 1);
     assert!(!installed.is_complete());
+}
+
+#[test]
+fn what_windows_or_its_maker_marks_is_needed() {
+    let describe = |numbers: &[(&str, u32)], shared: Option<&SharedProducts>| {
+        let subkey = write_subkey(PRODUCT_CODE, &[("DisplayName", "Draw")], numbers);
+        let mut installed = describe_registered(RegistryView::User, vec![subkey], shared);
+        installed.applications.append(&mut installed.others);
+        installed.applications[0].marking
+    };
+    let nothing = SharedProducts::find(&[]);
+    assert_eq!(describe(&[], Some(&nothing)), Marking::Ordinary);
+    assert_eq!(
+        describe(&[("NoRemove", 0)], Some(&nothing)),
+        Marking::Ordinary
+    );
+    for name in ["NoRemove", "SystemComponent"] {
+        let marking = describe(&[(name, 1)], Some(&nothing));
+        assert!(matches!(marking, Marking::Needed(_)), "{name}");
+    }
+    assert_eq!(describe(&[], None), Marking::Unknown);
+    let provider = |dependents: &[&str]| Provider {
+        name: "Acme.Runtime,v2".into(),
+        product: PRODUCT_CODE.to_lowercase(),
+        dependents: dependents.iter().map(ToString::to_string).collect(),
+    };
+    for (dependents, is_needed) in [
+        ([PRODUCT_CODE].as_slice(), false),
+        (&[], false),
+        (&[PRODUCT_CODE, "{another product}"], true),
+    ] {
+        let shared = SharedProducts::find(&[provider(dependents)]);
+        let marking = describe(&[], Some(&shared));
+        assert_eq!(matches!(marking, Marking::Needed(_)), is_needed);
+    }
+}
+
+#[test]
+fn a_store_package_signed_as_windows_or_without_an_answer_is_protected() {
+    for (answer, is_protected) in [(Some(true), true), (None, true), (Some(false), false)] {
+        let package = StorePackage {
+            is_signed_as_a_part_of_windows: answer,
+            ..write_package("Acme.Draw", true)
+        };
+        let installed = describe_packages(vec![package]).finish(System::Windows, None);
+        let locked = installed.applications[0].locked;
+        assert_eq!(matches!(locked, Some(Locked::System(_))), is_protected);
+    }
 }

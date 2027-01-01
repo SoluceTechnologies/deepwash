@@ -17,6 +17,7 @@ pub(crate) struct StorePackage {
     pub version: Option<String>,
     pub place: Option<PathBuf>,
     pub is_an_application: bool,
+    pub is_signed_as_a_part_of_windows: Option<bool>,
 }
 
 impl RegistrySubkey {

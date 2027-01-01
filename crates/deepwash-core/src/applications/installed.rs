@@ -1,4 +1,7 @@
-use super::{Application, Source};
+use std::path::Path;
+
+use super::{Application, Identifier, Locked, PackageName, Source};
+use crate::safety::{System, find_protection, mark_what_holds_deepwash};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Installed {
@@ -39,8 +42,36 @@ impl Installed {
         self.unreadable.extend(other.unreadable);
     }
 
-    pub(super) fn sort(&mut self) {
+    pub fn find_packages(&self, package: &PackageName) -> Vec<&Application> {
+        let all = self.applications.iter().chain(&self.others);
+        let of_the_source = all.filter(|found| found.source == package.source);
+        let fitting = of_the_source.filter(|found| {
+            let mut identifiers = found.identifiers.iter();
+            identifiers.any(|identifier| match identifier {
+                Identifier::Package(name) => is_called(name, &package.name, package.source),
+                Identifier::SnapName(name) => *name == package.name,
+                _ => false,
+            })
+        });
+        fitting.collect()
+    }
+
+    pub(crate) fn finish(mut self, system: System, own_program: Option<&Path>) -> Self {
+        for application in self.applications.iter_mut().chain(&mut self.others) {
+            if let Some(own_program) = own_program {
+                mark_what_holds_deepwash(system, application, own_program);
+            }
+            if let Some(reason) = find_protection(system, application) {
+                application.locked = Some(Locked::System(reason));
+            }
+        }
         let by_name = |application: &Application| application.name.to_lowercase();
         self.applications.sort_by_cached_key(by_name);
+        self
     }
+}
+
+fn is_called(name: &str, asked: &str, source: Source) -> bool {
+    let without_architecture = name.split(':').next();
+    name == asked || (source == Source::Apt && without_architecture == Some(asked))
 }

@@ -1,20 +1,22 @@
 use std::path::PathBuf;
 
+use super::shared::SharedProducts;
 use crate::applications::fields::clean_field;
 use crate::applications::names::is_product_code;
 use crate::applications::{
-    Application, Identifier, Installed, Locked, RegistryKey, RegistryView, Source,
+    Application, Identifier, Installed, Locked, Marking, RegistryKey, RegistryView, Source,
 };
 use crate::model::Size;
 use crate::platform::{RegistrySubkey, read_registry};
 use crate::sanitize::clean_text;
 
 const UNINSTALL: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
-const VALUES: [&str; 9] = [
+const VALUES: [&str; 10] = [
     "DisplayName",
     "DisplayVersion",
     "EstimatedSize",
     "InstallLocation",
+    "NoRemove",
     "ParentKeyName",
     "Publisher",
     "SystemComponent",
@@ -26,14 +28,23 @@ const VIEWS: [RegistryView; 3] = [
     RegistryView::Machine32,
     RegistryView::User,
 ];
+const SYSTEM_COMPONENT: &str = "its maker calls it a part of the system";
+const NOT_REMOVABLE: &str = "its maker does not let a person remove it";
+const SHARED: &str = "other programs say that they need it";
 const BYTES_IN_THE_UNIT_OF_SIZES: u64 = 1_024;
 const YES: u32 = 1;
 
 pub(super) fn list() -> Installed {
     let mut installed = Installed::default();
+    let shared = SharedProducts::read();
+    if let Err(error) = &shared {
+        let why = format!("The list of shared programs in the registry failed: {error}");
+        installed.add_problem(Source::Registered, why);
+    }
+    let shared = shared.ok();
     for view in VIEWS {
         match read_registry(view, UNINSTALL, &VALUES) {
-            Ok(subkeys) => installed.merge(describe_registered(view, subkeys)),
+            Ok(subkeys) => installed.merge(describe_registered(view, subkeys, shared.as_ref())),
             Err(error) => {
                 let why = format!("The list of uninstallers in the registry failed: {error}");
                 installed.add_problem(Source::Registered, why);
@@ -43,7 +54,11 @@ pub(super) fn list() -> Installed {
     installed
 }
 
-pub(super) fn describe_registered(view: RegistryView, subkeys: Vec<RegistrySubkey>) -> Installed {
+pub(super) fn describe_registered(
+    view: RegistryView,
+    subkeys: Vec<RegistrySubkey>,
+    shared: Option<&SharedProducts>,
+) -> Installed {
     let mut installed = Installed::default();
     for subkey in subkeys {
         if let Some(problem) = &subkey.problem {
@@ -58,7 +73,10 @@ pub(super) fn describe_registered(view: RegistryView, subkeys: Vec<RegistrySubke
             .find_text("DisplayName")
             .and_then(clean_field)
             .is_some();
-        let application = describe(view, &subkey);
+        let application = Application {
+            marking: read_marking(&subkey, shared),
+            ..describe(view, &subkey)
+        };
         if has_name && !is_hidden && !is_part_of_another {
             installed.applications.push(application);
         } else {
@@ -93,6 +111,21 @@ fn describe(view: RegistryView, subkey: &RegistrySubkey) -> Application {
         size: bytes.map_or(Size::Unknown, Size::Estimated),
         locked: (!has_uninstaller && !has_product_code).then_some(Locked::NoUninstaller),
         ..Application::new(Source::Registered, name)
+    }
+}
+
+fn read_marking(subkey: &RegistrySubkey, shared: Option<&SharedProducts>) -> Marking {
+    let is_marked = |name| subkey.find_number(name) == Some(YES);
+    if is_marked("SystemComponent") {
+        return Marking::Needed(SYSTEM_COMPONENT);
+    }
+    if is_marked("NoRemove") {
+        return Marking::Needed(NOT_REMOVABLE);
+    }
+    match shared {
+        None => Marking::Unknown,
+        Some(shared) if shared.contain(&subkey.name) => Marking::Needed(SHARED),
+        Some(_) => Marking::Ordinary,
     }
 }
 

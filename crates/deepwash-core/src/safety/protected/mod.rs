@@ -5,6 +5,8 @@ mod locator;
 mod macos;
 mod names;
 pub(super) mod open_caches;
+pub(super) mod package_rows;
+pub(super) mod packages;
 pub(super) mod profile_caches;
 pub(super) mod tables;
 mod windows;

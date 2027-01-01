@@ -21,7 +21,15 @@ pub enum Source {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Marking {
+    Ordinary,
+    Needed(&'static str),
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Locked {
+    System(&'static str),
     OtherOwner,
     NoUninstaller,
 }
@@ -37,11 +45,12 @@ pub struct Application {
     pub size: Size,
     pub last_used: Option<SystemTime>,
     pub installed_by_hand: Option<bool>,
+    pub marking: Marking,
     pub locked: Option<Locked>,
 }
 
 impl Application {
-    pub(super) fn new(source: Source, name: String) -> Self {
+    pub(crate) fn new(source: Source, name: String) -> Self {
         Self {
             source,
             name,
@@ -52,6 +61,7 @@ impl Application {
             size: Size::Unknown,
             last_used: None,
             installed_by_hand: None,
+            marking: Marking::Ordinary,
             locked: None,
         }
     }

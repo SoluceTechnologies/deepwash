@@ -64,6 +64,7 @@ fn packages_of_debian_are_read_from_their_recorded_answer() {
     assert_eq!(editor.size, Size::Estimated(52_000 * 1_024));
     assert_eq!(editor.installed_by_hand, Some(true));
     assert_eq!(editor.last_used, None);
+    assert_eq!(editor.locked, None);
     let office = find(&installed.applications, "acme-office");
     assert_eq!(office.size, Size::Unknown);
     assert_eq!(office.installed_by_hand, Some(false));
@@ -92,6 +93,8 @@ fn packages_of_rpm_are_read_from_their_recorded_answer() {
         if let Some(program) = program {
             machine.write(&format!("usr/bin/{program}"), "");
         }
+        machine.write("etc/dnf/protected.d/dnf.conf", "dnf\n");
+        machine.write("etc/zypp/systemCheck", "requires:glibc\n");
         machine.answer(&RPM_PACKAGES, RPM_ANSWER);
         machine.answer(&RPM_OWNERS, RPM_OWNERS_ANSWER);
         let installed = machine.list(list);
@@ -102,6 +105,7 @@ fn packages_of_rpm_are_read_from_their_recorded_answer() {
         assert_eq!(editor.version.as_deref(), Some("4.2.0-1.fc44"));
         assert_eq!(editor.size, Size::Estimated(53_248_000));
         assert_eq!(editor.installed_by_hand, None);
+        assert_eq!(editor.locked, None);
         let key = find(&installed.others, "gpg-pubkey");
         assert_eq!(key.publisher, None);
     }
@@ -120,6 +124,7 @@ fn packages_of_pacman_are_read_from_their_recorded_answer() {
     assert_eq!(editor.publisher.as_deref(), Some("Acme Packager"));
     assert_eq!(editor.size, Size::Estimated(52_953_088));
     assert_eq!(editor.installed_by_hand, Some(true));
+    assert_eq!(editor.locked, None);
     let libraries = find(&installed.others, "acme-libs");
     assert_eq!(libraries.installed_by_hand, Some(false));
     assert_eq!(libraries.size, Size::Estimated(122_880));

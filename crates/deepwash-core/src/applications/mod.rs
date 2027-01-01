@@ -10,8 +10,8 @@ mod names;
 mod sources;
 mod windows;
 
-pub use application::{Application, Locked, Source};
-pub use identifier::{Identifier, RegistryKey, RegistryView};
+pub use application::{Application, Locked, Marking, Source};
+pub use identifier::{Identifier, PackageName, RegistryKey, RegistryView};
 pub use installed::{Installed, SourceProblem};
 pub use sources::list_installed;
 

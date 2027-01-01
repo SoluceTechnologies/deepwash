@@ -6,7 +6,7 @@ use super::desktop_entries::{DesktopEntry, choose_name, read_folder};
 use crate::applications::fields::{Entries, clean_field};
 use crate::applications::machine::Machine;
 use crate::applications::names::is_snap;
-use crate::applications::{Application, Identifier, Installed, Source};
+use crate::applications::{Application, Identifier, Installed, Marking, Source};
 use crate::exec::SNAPS;
 use crate::model::Size;
 use crate::platform::metadata;
@@ -16,6 +16,7 @@ const FILES: &str = "var/lib/snapd/snaps";
 const COMMAND_FOLDERS: [&str; 2] = ["snap/bin", "var/lib/snapd/snap/bin"];
 const COLUMN_TITLES: &str = "Name";
 const SYSTEM_KINDS: [&str; 6] = ["base", "core", "gadget", "kernel", "os", "snapd"];
+const NEEDED_BY_SNAPS: &str = "the other snaps need it";
 const MARKS_OF_A_KNOWN_PUBLISHER: [char; 2] = ['*', '✓'];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,7 +50,13 @@ pub(super) fn list(machine: &Machine) -> Installed {
         let own_entries: Vec<&DesktopEntry> = entries.visible.iter().filter(is_own).collect();
         let has_something_to_start = !own_entries.is_empty() || commands.contains(&snap.name);
         let is_an_application = has_something_to_start && !snap.is_part_of_the_system;
+        let marking = if snap.is_part_of_the_system {
+            Marking::Needed(NEEDED_BY_SNAPS)
+        } else {
+            Marking::Ordinary
+        };
         let application = Application {
+            marking,
             version: snap.version,
             publisher: snap.publisher,
             size: sizes.get(&snap.name).copied().unwrap_or(Size::Unknown),

@@ -1,17 +1,17 @@
 use std::path::PathBuf;
 
-use super::desktop_entries::DesktopEntries;
-use super::packages::{Owner, Package, PackageManager, sort_packages};
+use super::packages::{Owner, Package, PackageManager, Survey, sort_packages};
+use super::rpm_marks::read_marks;
 use crate::applications::fields::{Entries, clean_field, split_columns};
 use crate::applications::machine::Machine;
 use crate::applications::names::is_rpm_package;
-use crate::applications::{Installed, Source};
+use crate::applications::{Installed, Marking, Source};
 use crate::exec::{RPM_OWNERS, RPM_PACKAGES};
 use crate::model::Size;
 
 const ZYPPER: &str = "usr/bin/zypper";
 
-pub(super) fn list(machine: &Machine, entries: &DesktopEntries) -> Installed {
+pub(super) fn list(machine: &Machine, survey: &Survey) -> Installed {
     let uses_zypper = machine.root.join(ZYPPER).exists();
     let source = if uses_zypper {
         Source::Zypper
@@ -24,7 +24,14 @@ pub(super) fn list(machine: &Machine, entries: &DesktopEntries) -> Installed {
         read_owners,
     };
     match machine.ask_about_everything(&RPM_PACKAGES) {
-        Ok(Some(answer)) => sort_packages(machine, &manager, read_packages(&answer), entries),
+        Ok(Some(answer)) => {
+            let mut packages = read_packages(&answer);
+            let marks = read_marks(machine, source);
+            for package in &mut packages.read {
+                package.marking = marks.find(&package.name);
+            }
+            sort_packages(machine, &manager, packages, survey)
+        }
         Ok(None) => Installed::default(),
         Err(why) => Installed::failed(source, why),
     }
@@ -42,6 +49,7 @@ fn read_package(line: &str) -> Option<Package> {
         publisher: clean_field(vendor),
         size: size.parse().map_or(Size::Unknown, Size::Estimated),
         installed_by_hand: None,
+        marking: Marking::Unknown,
     })
 }
 

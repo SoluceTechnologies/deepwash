@@ -1,16 +1,18 @@
+use std::collections::HashSet;
 use std::path::PathBuf;
 
-use super::desktop_entries::DesktopEntries;
-use super::packages::{Owner, Package, PackageManager, sort_packages};
+use super::packages::{Owner, Package, PackageManager, Survey, sort_packages};
 use crate::applications::fields::{Entries, clean_field};
 use crate::applications::machine::Machine;
 use crate::applications::names::is_pacman_package;
-use crate::applications::{Installed, Source};
+use crate::applications::{Installed, Marking, Source};
 use crate::exec::{PACMAN_OWNERS, PACMAN_PACKAGES};
 use crate::model::Size;
 use crate::units::read_human_size;
 
 const BETWEEN_FILE_AND_OWNER: &str = " is owned by ";
+const BASE: &str = "base";
+const PART_OF_BASE: &str = "it is a part of the base system";
 const CHOSEN_BY_HAND: &str = "Explicitly installed";
 
 const PACMAN: PackageManager = PackageManager {
@@ -19,9 +21,9 @@ const PACMAN: PackageManager = PackageManager {
     read_owners,
 };
 
-pub(super) fn list(machine: &Machine, entries: &DesktopEntries) -> Installed {
+pub(super) fn list(machine: &Machine, survey: &Survey) -> Installed {
     match machine.ask_about_everything(&PACMAN_PACKAGES) {
-        Ok(Some(answer)) => sort_packages(machine, &PACMAN, read_packages(&answer), entries),
+        Ok(Some(answer)) => sort_packages(machine, &PACMAN, read_packages(&answer), survey),
         Ok(None) => Installed::default(),
         Err(why) => Installed::failed(Source::Pacman, why),
     }
@@ -30,15 +32,40 @@ pub(super) fn list(machine: &Machine, entries: &DesktopEntries) -> Installed {
 pub(super) fn read_packages(answer: &str) -> Entries<Package> {
     let answer = answer.replace('\r', "");
     let blocks = answer.split("\n\n").map(str::trim);
-    Entries::read_all(blocks.filter(|block| !block.is_empty()), read_package)
+    let blocks = blocks.filter(|block| !block.is_empty());
+    let base = list_base(blocks.clone());
+    Entries::read_all(blocks, |block| read_package(block, &base))
 }
 
-fn read_package(block: &str) -> Option<Package> {
-    let find = |key: &str| {
-        let mut rows = block.lines().filter_map(|line| line.split_once(" : "));
-        let (_, value) = rows.find(|(name, _)| name.trim_end() == key)?;
-        Some(value.trim())
-    };
+fn find_row<'a>(block: &'a str, title: &str) -> Option<&'a str> {
+    let mut rows = block.lines().filter_map(|line| line.split_once(" : "));
+    let (_, value) = rows.find(|(name, _)| name.trim_end() == title)?;
+    Some(value.trim())
+}
+
+fn list_base<'a>(blocks: impl Iterator<Item = &'a str>) -> HashSet<&'a str> {
+    let mut base = HashSet::new();
+    for block in blocks {
+        let Some(name) = find_row(block, "Name") else {
+            continue;
+        };
+        let mut groups = find_row(block, "Groups")
+            .into_iter()
+            .flat_map(str::split_whitespace);
+        if name == BASE {
+            let needed = find_row(block, "Depends On").unwrap_or_default();
+            let needed = needed.split_whitespace();
+            base.extend(needed.filter_map(|one| one.split(['<', '>', '=']).next()));
+        }
+        if name == BASE || groups.any(|group| group == BASE) {
+            base.insert(name);
+        }
+    }
+    base
+}
+
+fn read_package(block: &str, base: &HashSet<&str>) -> Option<Package> {
+    let find = |title: &str| find_row(block, title);
     let name = find("Name").filter(|name| is_pacman_package(name))?;
     let packager = find("Packager").unwrap_or_default();
     let without_spaces = |written: &str| written.split_whitespace().collect::<String>();
@@ -50,6 +77,11 @@ fn read_package(block: &str) -> Option<Package> {
             read_human_size(&without_spaces(written))
         }),
         installed_by_hand: find("Install Reason").map(|reason| reason == CHOSEN_BY_HAND),
+        marking: match base {
+            base if base.is_empty() => Marking::Unknown,
+            base if base.contains(name) => Marking::Needed(PART_OF_BASE),
+            _ => Marking::Ordinary,
+        },
     })
 }
 

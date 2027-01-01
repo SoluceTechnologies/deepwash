@@ -12,10 +12,14 @@ use crate::platform::{Mount, Mounts, resolve_path};
 
 type Answer = Box<dyn Fn(&[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync>;
 
+const KERNEL_NAME: &str = "proc/sys/kernel/osrelease";
+
 pub struct TestMachine {
     _sandbox: TempDir,
     pub root: PathBuf,
     pub home: PathBuf,
+    pub own_program: Option<PathBuf>,
+    pub shell: Option<PathBuf>,
     answers: Vec<(&'static Question, Answer)>,
     mounts: Vec<Mount>,
 }
@@ -26,13 +30,17 @@ impl TestMachine {
         let root = resolve_path(sandbox.path()).unwrap();
         let home = root.join("home/lena");
         fs::create_dir_all(&home).unwrap();
-        Self {
+        let machine = Self {
+            own_program: None,
+            shell: None,
             _sandbox: sandbox,
             home,
             root,
             answers: Vec::new(),
             mounts: vec![Mount::on_a_local_disk("/")],
-        }
+        };
+        machine.write(KERNEL_NAME, "7.0.0-made-up\n");
+        machine
     }
 
     pub fn write(&self, place: &str, content: impl AsRef<[u8]>) -> PathBuf {
@@ -98,12 +106,12 @@ impl TestMachine {
         let machine = Machine {
             root: &self.root,
             home: &self.home,
+            own_program: self.own_program.as_deref(),
+            shell: self.shell.as_deref(),
             local: LocalPaths::new(Mounts::from_entries(self.mounts.clone()).unwrap()),
             ask: &ask,
         };
-        let mut installed = list(&machine);
-        installed.sort();
-        installed
+        list(&machine)
     }
 }
 

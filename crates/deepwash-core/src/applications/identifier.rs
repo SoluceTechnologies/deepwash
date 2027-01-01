@@ -1,3 +1,5 @@
+use super::Source;
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Identifier {
     Package(String),
@@ -7,6 +9,12 @@ pub enum Identifier {
     ProductCode(String),
     StoreFamily(String),
     RegistryKey(RegistryKey),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PackageName {
+    pub source: Source,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

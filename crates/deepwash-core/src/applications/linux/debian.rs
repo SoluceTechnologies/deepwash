@@ -1,16 +1,19 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-use super::desktop_entries::DesktopEntries;
-use super::packages::{Owner, Package, PackageManager, sort_packages};
+use super::packages::{Owner, Package, PackageManager, Survey, sort_packages};
 use crate::applications::fields::{Entries, clean_field, split_columns};
 use crate::applications::machine::Machine;
 use crate::applications::names::is_debian_package;
-use crate::applications::{Installed, Source};
+use crate::applications::{Installed, Marking, Source};
 use crate::exec::{DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND};
 use crate::model::Size;
 
 const STATUS_OF_GONE_PACKAGES: [&str; 2] = ["not-installed", "config-files"];
+const YES: &str = "yes";
+const NO: &str = "no";
+const REQUIRED: &str = "required";
+const MARKED: &str = "its package says that the system needs it";
 const BYTES_IN_THE_UNIT_OF_SIZES: u64 = 1_024;
 
 const DPKG: PackageManager = PackageManager {
@@ -19,7 +22,7 @@ const DPKG: PackageManager = PackageManager {
     read_owners,
 };
 
-pub(super) fn list(machine: &Machine, entries: &DesktopEntries) -> Installed {
+pub(super) fn list(machine: &Machine, survey: &Survey) -> Installed {
     let failed = |why| Installed::failed(Source::Apt, why);
     let answer = match machine.ask_about_everything(&DEBIAN_PACKAGES) {
         Ok(Some(answer)) => answer,
@@ -35,7 +38,7 @@ pub(super) fn list(machine: &Machine, entries: &DesktopEntries) -> Installed {
     if let Ok(Some(chosen)) = &chosen {
         mark_chosen_by_hand(&mut packages.read, chosen);
     }
-    let mut installed = sort_packages(machine, &DPKG, packages, entries);
+    let mut installed = sort_packages(machine, &DPKG, packages, survey);
     installed.merge(chosen.err().map(failed).unwrap_or_default());
     installed
 }
@@ -54,9 +57,9 @@ fn read_package(line: &str) -> Option<Package> {
         version,
         size,
         _status,
-        _essential,
-        _protected,
-        _priority,
+        essential,
+        protected,
+        priority,
         maintainer,
     ] = split_columns(line)?;
     let size = match size {
@@ -72,7 +75,17 @@ fn read_package(line: &str) -> Option<Package> {
         publisher: clean_field(maintainer.split('<').next().unwrap_or_default()),
         size,
         installed_by_hand: None,
+        marking: read_marking(essential, protected, priority),
     })
+}
+
+fn read_marking(essential: &str, protected: &str, priority: &str) -> Marking {
+    match (essential, protected) {
+        (YES, _) | (_, YES) => Marking::Needed(MARKED),
+        (NO, NO | "") if priority == REQUIRED => Marking::Needed(MARKED),
+        (NO, NO | "") => Marking::Ordinary,
+        _ => Marking::Unknown,
+    }
 }
 
 fn mark_chosen_by_hand(packages: &mut [Package], chosen: &str) {

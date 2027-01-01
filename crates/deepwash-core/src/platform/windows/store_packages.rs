@@ -1,6 +1,6 @@
 use std::io;
 
-use windows::ApplicationModel::{Package, PackageVersion};
+use windows::ApplicationModel::{Package, PackageSignatureKind, PackageVersion};
 use windows::Management::Deployment::PackageManager;
 use windows::core::HSTRING;
 
@@ -38,6 +38,10 @@ fn describe(package: &Package) -> StorePackage {
             .and_then(|identity| identity.Version().ok())
             .map(write_version),
         place: place.map(Into::into),
+        is_signed_as_a_part_of_windows: package
+            .SignatureKind()
+            .ok()
+            .map(|kind| kind == PackageSignatureKind::System),
         is_an_application: is_something_else
             .iter()
             .all(|answer| matches!(answer, Ok(false))),

@@ -1,0 +1,93 @@
+use std::path::Path;
+
+use super::package_rows::{DEBIAN, HOLDS_DEEPWASH, PACMAN, PackageRow, RPM};
+use crate::applications::{Application, Identifier, Installed, Marking, PackageName, Source};
+use crate::safety::comparable_path::ComparablePath;
+use crate::safety::system::System;
+
+const PART_OF_MACOS: &str = "it is a part of macOS";
+const NOT_TOLD: &str = "nobody can tell whether the system needs it";
+const NOT_INSTALLED: &str = "it is not in the list of installed packages";
+
+const SYSTEM_FOLDER_OF_MACOS: &str = "/System";
+const VENDOR_OF_MACOS: &str = "com.apple.";
+
+pub fn find_protection(system: System, application: &Application) -> Option<&'static str> {
+    match application.marking {
+        Marking::Needed(reason) => return Some(reason),
+        Marking::Unknown => return Some(NOT_TOLD),
+        Marking::Ordinary => {}
+    }
+    let mut identifiers = application.identifiers.iter();
+    identifiers
+        .find_map(|identifier| match identifier {
+            Identifier::Package(name) => find_row(application.source, name).map(|row| row.1),
+            Identifier::BundleId(name) => is_of_the_vendor(name).then_some(PART_OF_MACOS),
+            _ => None,
+        })
+        .or_else(|| {
+            let place = application.place.as_deref();
+            let folder = Path::new(SYSTEM_FOLDER_OF_MACOS);
+            let is_inside = place.is_some_and(|place| holds(system, folder, place));
+            (system == System::MacOs && is_inside).then_some(PART_OF_MACOS)
+        })
+}
+
+pub fn find_protected_package<'a>(
+    system: System,
+    names: &'a [PackageName],
+    installed: &Installed,
+) -> Option<(&'a PackageName, &'static str)> {
+    names.iter().find_map(|name| {
+        let found = installed.find_packages(name);
+        if found.is_empty() {
+            return Some((name, NOT_INSTALLED));
+        }
+        let mut reasons = found.iter().filter_map(|one| find_protection(system, one));
+        reasons.next().map(|reason| (name, reason))
+    })
+}
+
+pub(crate) fn mark_what_holds_deepwash(
+    system: System,
+    application: &mut Application,
+    own_program: &Path,
+) {
+    let place = application.place.as_deref();
+    if place.is_some_and(|place| holds(system, place, own_program)) {
+        application.marking = Marking::Needed(HOLDS_DEEPWASH);
+    }
+}
+
+pub(in crate::safety) fn find_row(source: Source, name: &str) -> Option<&'static PackageRow> {
+    let (rows, name) = match source {
+        Source::Apt => (DEBIAN, name.split(':').next().unwrap_or(name)),
+        Source::Dnf | Source::Zypper => (RPM, name),
+        Source::Pacman => (PACMAN, name),
+        Source::Snap
+        | Source::Flatpak { .. }
+        | Source::AppImage
+        | Source::Bundle
+        | Source::Cask
+        | Source::Registered
+        | Source::Store => return None,
+    };
+    rows.iter().find(|(row, _)| fits(row, name))
+}
+
+pub(crate) fn fits(row: &str, name: &str) -> bool {
+    match row.strip_suffix('*') {
+        Some(start) => name.starts_with(start),
+        None => name == row,
+    }
+}
+
+fn is_of_the_vendor(identifier: &str) -> bool {
+    let start = identifier.get(..VENDOR_OF_MACOS.len());
+    start.is_some_and(|start| start.eq_ignore_ascii_case(VENDOR_OF_MACOS))
+}
+
+fn holds(system: System, folder: &Path, place: &Path) -> bool {
+    let folder = ComparablePath::new(system, folder);
+    folder.is_same_or_above(&ComparablePath::new(system, place))
+}

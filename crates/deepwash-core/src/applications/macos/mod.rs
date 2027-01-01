@@ -5,12 +5,13 @@ mod last_use;
 
 use super::Installed;
 use super::machine::Machine;
+use crate::safety::System;
 
 pub(super) fn list(machine: &Machine) -> Installed {
     let mut installed = bundles::list(machine);
     casks::name_casks(machine, &mut installed);
     last_use::add_last_uses(machine, &mut installed.applications);
-    installed
+    installed.finish(System::MacOs, machine.own_program)
 }
 
 #[cfg(all(test, unix))]

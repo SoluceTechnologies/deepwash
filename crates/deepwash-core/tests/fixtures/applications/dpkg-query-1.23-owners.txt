@@ -2,3 +2,4 @@ acme-editor: {root}/usr/share/applications/acme-editor.desktop
 acme-office, acme-office-common:amd64: {root}/usr/share/applications/office/acme-writer.desktop
 diversion by acme-theme from: {root}/usr/share/applications/acme-hidden.desktop
 acme-office: {root}/usr/share/applications/office/acme-tables.desktop
+apt: {root}/usr/bin/apt-get

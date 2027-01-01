@@ -30,3 +30,19 @@ Packager        : Unknown Packager
 Install Reason  : Installed as a dependency for another package
 Install Script  : No
 
+Name            : base
+Version         : 3-2
+Description     : Minimal package set to define a basic Arch Linux installation
+Groups          : None
+Depends On      : filesystem  glibc>=2.40  pacman
+Installed Size  : 0.00 B
+Install Reason  : Explicitly installed
+
+Name            : pacman
+Version         : 7.1.0-1
+Description     : The package manager
+Groups          : None
+Depends On      : bash  glibc
+Installed Size  : 5.00 MiB
+Install Reason  : Installed as a dependency for another package
+

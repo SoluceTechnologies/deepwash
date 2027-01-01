@@ -1,3 +1,5 @@
+use std::ffi::OsStr;
+
 use crate::applications::Source;
 use crate::applications::linux::list;
 use crate::applications::tests::machine::{TestMachine, list_names};
@@ -8,7 +10,8 @@ use crate::exec::{
 
 const ONE_PACKAGE: &str =
     "acme-editor\t1\t10\tinstalled\tno\tno\toptional\tAcme <packages@acme.example>\n";
-const OWNER: &str = "acme-editor: {root}/usr/share/applications/acme-editor.desktop\n";
+const OWNER: &str = "acme-editor: {root}/usr/share/applications/acme-editor.desktop\n\
+                     apt: {root}/usr/bin/apt-get\n";
 
 fn start_with_one_package(packages: &str) -> TestMachine {
     let mut machine = TestMachine::new();
@@ -65,7 +68,9 @@ fn an_owner_that_is_not_told_makes_the_list_incomplete() {
     silent.answer(&DEBIAN_OWNERS, "");
     let mut failing = start_with_one_package(ONE_PACKAGE);
     failing.fail(&DEBIAN_OWNERS);
-    for machine in [silent, failing] {
+    let mut partly = start_with_one_package(ONE_PACKAGE);
+    partly.answer(&DEBIAN_OWNERS, "apt: {root}/usr/bin/apt-get\n");
+    for machine in [silent, failing, partly] {
         let installed = machine.list(list);
         assert!(!installed.is_complete());
         assert_eq!(list_names(&installed.others), ["acme-editor"]);
@@ -78,7 +83,8 @@ fn a_file_name_that_is_a_pattern_is_never_asked_about() {
     machine.add_entry("usr/share/applications/a*.desktop", "Star", "");
     let owner = OWNER.replace("{root}", machine.root.to_str().unwrap());
     machine.answer_with(&DEBIAN_OWNERS, move |files| {
-        assert_eq!(files.len(), 1);
+        let is_a_pattern = |file: &&OsStr| file.to_str().unwrap().contains('*');
+        assert!(!files.iter().any(is_a_pattern));
         Ok(owner.clone().into_bytes())
     });
     let installed = machine.list(list);

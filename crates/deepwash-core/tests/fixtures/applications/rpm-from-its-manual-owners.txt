@@ -1,3 +1,4 @@
 acme-editor	{root}/usr/bin/acme-editor
 acme-editor	{root}/usr/share/applications/acme-editor.desktop
 file {root}/usr/share/applications/by-hand.desktop is not owned by any package
+rpm	{root}/usr/bin/rpm

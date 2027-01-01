@@ -9,6 +9,8 @@ pub(super) type Ask<'a> = &'a (dyn Fn(&Question, &[&OsStr]) -> Result<Vec<u8>, P
 pub(super) struct Machine<'a> {
     pub root: &'a Path,
     pub home: &'a Path,
+    pub own_program: Option<&'a Path>,
+    pub shell: Option<&'a Path>,
     pub local: LocalPaths,
     pub ask: Ask<'a>,
 }
