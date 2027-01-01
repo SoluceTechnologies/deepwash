@@ -4,13 +4,18 @@ use std::path::PathBuf;
 use windows::Win32::Storage::FileSystem::GetLogicalDrives;
 
 use super::volumes::{list_mount_folders, list_volumes};
+use crate::platform::mounts::Mount;
 
-pub fn read_mounts() -> io::Result<Vec<PathBuf>> {
+pub fn read_mounts() -> io::Result<Vec<Mount>> {
     let mut mounts = list_drives()?;
     for volume in list_volumes()? {
         mounts.extend(list_mount_folders(&volume)?);
     }
-    Ok(mounts)
+    let mounts = mounts.into_iter().map(|path| Mount {
+        path,
+        is_known_as_remote: false,
+    });
+    Ok(mounts.collect())
 }
 
 fn list_drives() -> io::Result<Vec<PathBuf>> {

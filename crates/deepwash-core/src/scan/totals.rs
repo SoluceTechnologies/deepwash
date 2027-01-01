@@ -64,7 +64,7 @@ impl FolderTotals {
     }
 }
 
-fn may_have_other_names(kind: Kind, link_count: Option<u64>) -> bool {
+pub fn may_have_other_names(kind: Kind, link_count: Option<u64>) -> bool {
     match link_count {
         Some(link_count) => kind != Kind::Dir && link_count > 1,
         None => kind == Kind::File,

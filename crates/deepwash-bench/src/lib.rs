@@ -1,5 +1,6 @@
 mod bulk;
 mod dates;
+mod explore;
 mod generate;
 #[allow(
     clippy::disallowed_methods,
@@ -21,6 +22,7 @@ mod threads;
 mod timing;
 mod totals;
 
+pub use explore::explore_folder;
 pub use generate::generate;
 pub use listing::measure_listing;
 pub use measure::measure_folder;

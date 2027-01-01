@@ -8,7 +8,7 @@ use deepwash_core::platform::Mounts;
 use deepwash_core::scan::{Measured, Walker};
 use deepwash_core::units::format_size;
 
-use crate::memory::read_peak_bytes;
+use crate::memory::describe_peak_memory;
 use crate::threads::count_available_threads;
 use crate::timing::{Timings, time};
 
@@ -32,26 +32,21 @@ pub fn start_walker(threads: usize) -> io::Result<Walker> {
 }
 
 fn describe(measured: &Measured, timings: &Timings, threads: usize, run_count: usize) -> String {
-    let peak_memory = read_peak_bytes().map_or_else(
-        || "not available on this system".to_string(),
-        |bytes| format_size(Size::Exact(bytes)),
-    );
     format!(
         "size: {} ({:?})\n\
          shared: {} ({} bytes)\n\
          entries: {}\n\
          unreadable folders: {}\n\
          threads: {threads}\n\
-         median of {run_count} runs: {:.3} s\n\
-         slowest run: {:.3} s\n\
-         peak memory: {peak_memory}",
+         {}\n\
+         peak memory: {}",
         format_size(measured.size),
         measured.size,
         format_size(Size::Exact(measured.shared_bytes)),
         measured.shared_bytes,
         measured.entries,
         measured.unreadable_folders,
-        timings.median.as_secs_f64(),
-        timings.slowest.as_secs_f64(),
+        timings.describe(run_count),
+        describe_peak_memory(),
     )
 }

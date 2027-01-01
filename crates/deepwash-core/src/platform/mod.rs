@@ -28,6 +28,8 @@ pub use dirs::Dirs;
 pub(crate) use dirs::VariableLookup;
 pub use error::PlatformError;
 pub use metadata::{DirEntryMeta, Kind, Meta};
+#[cfg(test)]
+pub(crate) use mounts::Mount;
 pub use mounts::Mounts;
 pub(crate) use paths::read_path_from_output;
 pub(crate) use raw_path::RawPath;

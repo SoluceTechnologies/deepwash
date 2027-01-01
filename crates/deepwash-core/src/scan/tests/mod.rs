@@ -1,11 +1,11 @@
 mod callers;
 mod cancel;
 mod discover;
-mod fixtures;
+pub(super) mod fixtures;
 mod hard_links;
 mod made_up_entries;
 mod mounts;
 mod sizes;
 
 #[cfg(unix)]
-mod unreadable;
+pub(super) mod unreadable;

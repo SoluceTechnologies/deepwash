@@ -8,14 +8,14 @@ use tempfile::TempDir;
 use super::fixtures::{discover_everything, measure, start_walker, sum_allocated, write_file};
 use crate::model::Size;
 
-const NO_ACCESS: u32 = 0o000;
-const NAMES_ONLY: u32 = 0o444;
+pub const NO_ACCESS: u32 = 0o000;
+pub const NAMES_ONLY: u32 = 0o444;
 const FULL_ACCESS: u32 = 0o755;
 
-struct FolderWithLimitedAccess(PathBuf);
+pub struct FolderWithLimitedAccess(PathBuf);
 
 impl FolderWithLimitedAccess {
-    fn create(path: PathBuf, mode: u32) -> Self {
+    pub fn create(path: PathBuf, mode: u32) -> Self {
         write_file(&path.join("hidden"), 10_000);
         set_mode(&path, mode);
         Self(path)
@@ -32,7 +32,7 @@ fn set_mode(path: &Path, mode: u32) {
     fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
 }
 
-fn permissions_do_not_apply_to_me() -> bool {
+pub fn permissions_do_not_apply_to_me() -> bool {
     geteuid().is_root()
 }
 

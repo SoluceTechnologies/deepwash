@@ -5,6 +5,7 @@ use rayon::{ThreadPool, ThreadPoolBuilder};
 
 use super::discover::{Discovery, FolderChooser, FolderContext, discover};
 use super::error::WalkerError;
+use super::explore::{Explored, Tree, explore};
 use super::measure::{Measured, Sight, measure};
 use crate::model::CancelToken;
 use crate::platform::Mounts;
@@ -31,6 +32,10 @@ impl Walker {
 
     pub fn measure(&self, path: &Path, cancel: &CancelToken) -> Measured {
         measure(&self.pool, &self.mounts, path, cancel, &|_, _| {})
+    }
+
+    pub fn explore(&self, tree: &Tree, cancel: &CancelToken) -> Explored {
+        explore(&self.pool, &self.mounts, tree, cancel)
     }
 
     pub(crate) fn inspect(

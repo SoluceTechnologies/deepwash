@@ -14,6 +14,14 @@ impl Timings {
             slowest: *runs.last()?,
         })
     }
+
+    pub fn describe(&self, run_count: usize) -> String {
+        format!(
+            "median of {run_count} runs: {:.3} s\nslowest run: {:.3} s",
+            self.median.as_secs_f64(),
+            self.slowest.as_secs_f64(),
+        )
+    }
 }
 
 pub fn time<T>(work: impl FnOnce() -> T) -> (T, Duration) {

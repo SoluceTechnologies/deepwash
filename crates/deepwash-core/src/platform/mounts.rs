@@ -6,8 +6,24 @@ use std::path::{Path, PathBuf};
 use super::system::{normalize_for_comparison, read_mounts};
 
 #[derive(Debug, Clone)]
+pub(crate) struct Mount {
+    pub path: PathBuf,
+    pub is_known_as_remote: bool,
+}
+
+#[cfg(test)]
+impl Mount {
+    pub fn on_a_local_disk(path: impl Into<PathBuf>) -> Self {
+        Self {
+            path: path.into(),
+            is_known_as_remote: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct Mounts {
-    by_normalized_path: BTreeMap<PathBuf, PathBuf>,
+    by_normalized_path: BTreeMap<PathBuf, Mount>,
 }
 
 impl Mounts {
@@ -15,7 +31,7 @@ impl Mounts {
         Self::from_entries(read_mounts()?)
     }
 
-    pub(crate) fn from_entries(entries: Vec<PathBuf>) -> io::Result<Self> {
+    pub(crate) fn from_entries(entries: Vec<Mount>) -> io::Result<Self> {
         if entries.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -24,7 +40,7 @@ impl Mounts {
         }
         let by_normalized_path = entries
             .into_iter()
-            .map(|mount| (normalize_for_comparison(&mount), mount))
+            .map(|mount| (normalize_for_comparison(&mount.path), mount))
             .collect();
         Ok(Self { by_normalized_path })
     }
@@ -36,12 +52,18 @@ impl Mounts {
             .by_normalized_path
             .range::<Path, _>(from_path_onwards)
             .next()?;
-        candidate.starts_with(&path).then_some(mount.as_path())
+        candidate.starts_with(&path).then_some(mount.path.as_path())
     }
 
     pub(crate) fn is_mount_point(&self, path: &Path) -> bool {
         self.by_normalized_path
             .contains_key(&normalize_for_comparison(path))
+    }
+
+    pub(crate) fn is_known_as_remote(&self, mount_point: &Path) -> bool {
+        self.by_normalized_path
+            .get(&normalize_for_comparison(mount_point))
+            .is_some_and(|mount| mount.is_known_as_remote)
     }
 
     pub(crate) fn has_mount_below(&self, folder: &Path) -> bool {

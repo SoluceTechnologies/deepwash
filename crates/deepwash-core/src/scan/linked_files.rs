@@ -75,13 +75,14 @@ impl LinkedFiles {
         }
     }
 
-    pub fn record(&self, file: LinkedFile) {
+    pub fn record(&self, file: LinkedFile) -> bool {
         let table_index = file.key.file as usize % TABLE_COUNT;
         let mut table = lock(&self.small_tables[table_index]);
         let seen = table.entry(file.key).or_default();
         seen.allocated = seen.allocated.max(file.allocated);
         seen.link_count = seen.link_count.max(file.link_count);
         seen.names_seen += 1;
+        seen.names_seen == 1
     }
 
     pub fn sum_bytes(&self) -> LinkedBytes {

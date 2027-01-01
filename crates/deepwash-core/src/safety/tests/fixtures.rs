@@ -7,7 +7,7 @@ use tempfile::TempDir;
 
 use crate::config::{Config, Loaded};
 use crate::model::{Item, Target, Tool};
-use crate::platform::{Dirs, Mounts, resolve_path};
+use crate::platform::{Dirs, Mount, Mounts, resolve_path};
 use crate::safety::environment::{AccountHomeLookup, Environment};
 use crate::safety::protected::ProtectedPaths;
 use crate::safety::system::System;
@@ -135,8 +135,8 @@ impl TemporaryHome {
 
 pub fn create_mount_table(mount_points: &[PathBuf]) -> Arc<Mounts> {
     let root = PathBuf::from(if cfg!(windows) { r"C:\" } else { "/" });
-    let entries = [root].iter().chain(mount_points).cloned().collect();
-    Arc::new(Mounts::from_entries(entries).unwrap())
+    let entries = [root].into_iter().chain(mount_points.iter().cloned());
+    Arc::new(Mounts::from_entries(entries.map(Mount::on_a_local_disk).collect()).unwrap())
 }
 
 pub fn read_cleared_path(gate: &Gate, item: &Item) -> PathBuf {

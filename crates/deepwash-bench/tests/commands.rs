@@ -10,19 +10,21 @@ fn bench() -> Command {
 }
 
 #[test]
-fn measure_prints_totals_and_no_name_found_inside() {
+fn measure_and_explore_print_totals_and_no_name_found_inside() {
     let sandbox = TempDir::new().unwrap();
     let folder = sandbox.path().join("private-folder");
     fs::create_dir(&folder).unwrap();
     fs::write(folder.join("private-file"), "private").unwrap();
-    bench()
-        .args(["measure", "--threads", "2", "--runs", "3"])
-        .arg(sandbox.path())
-        .assert()
-        .success()
-        .stdout(contains("entries: 2").and(contains("threads: 2")))
-        .stdout(contains("median of 3 runs").and(contains("peak memory")))
-        .stdout(contains("private").not());
+    for command in ["measure", "explore"] {
+        bench()
+            .args([command, "--threads", "2", "--runs", "3"])
+            .arg(sandbox.path())
+            .assert()
+            .success()
+            .stdout(contains("entries: 2").and(contains("threads: 2")))
+            .stdout(contains("median of 3 runs").and(contains("peak memory")))
+            .stdout(contains("private").not());
+    }
 }
 
 #[test]

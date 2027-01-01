@@ -4,7 +4,7 @@ use std::{fs, io};
 
 use clap::{Parser, Subcommand};
 use deepwash_bench::{
-    TreeSpec, compare_with_one_thread, generate, measure_folder, measure_listing,
+    TreeSpec, compare_with_one_thread, explore_folder, generate, measure_folder, measure_listing,
     measure_project_scan,
 };
 
@@ -32,6 +32,17 @@ enum Command {
     },
     #[command(about = "Measure PATH without changing it, and print totals, times and memory")]
     Measure {
+        #[arg(value_name = "PATH")]
+        path: PathBuf,
+        #[arg(long, value_parser = parse_positive, help = "One per core by default")]
+        threads: Option<usize>,
+        #[arg(long, value_parser = parse_positive, default_value = "5")]
+        runs: usize,
+    },
+    #[command(
+        about = "Keep the size of every folder of PATH without changing it, and print totals, times and memory"
+    )]
+    Explore {
         #[arg(value_name = "PATH")]
         path: PathBuf,
         #[arg(long, value_parser = parse_positive, help = "One per core by default")]
@@ -87,6 +98,14 @@ fn run(command: Command) -> io::Result<()> {
             runs,
         } => {
             println!("{}", measure_folder(&path, threads, runs)?);
+            Ok(())
+        }
+        Command::Explore {
+            path,
+            threads,
+            runs,
+        } => {
+            println!("{}", explore_folder(&path, threads, runs)?);
             Ok(())
         }
         Command::Projects {

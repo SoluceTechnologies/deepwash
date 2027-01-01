@@ -1,9 +1,10 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use super::Mounts;
+use super::{Mount, Mounts};
 
 fn mounts(entries: &[&str]) -> Mounts {
-    Mounts::from_entries(entries.iter().map(PathBuf::from).collect()).unwrap()
+    let mounts = entries.iter().map(Mount::on_a_local_disk);
+    Mounts::from_entries(mounts.collect()).unwrap()
 }
 
 #[test]
@@ -63,6 +64,30 @@ fn only_the_exact_path_of_a_mount_is_a_mount_point() {
     assert!(mounts.is_mount_point(Path::new("/work/data")));
     assert!(!mounts.is_mount_point(Path::new("/work")));
     assert!(!mounts.is_mount_point(Path::new("/work/data/file")));
+}
+
+#[test]
+fn only_a_mount_point_that_is_remote_counts_as_remote() {
+    let server = Mount {
+        path: "/work/server".into(),
+        is_known_as_remote: true,
+    };
+    let local = ["/", "/work/disk"].map(Mount::on_a_local_disk);
+    let mounts = Mounts::from_entries(local.into_iter().chain([server]).collect()).unwrap();
+    assert!(mounts.is_known_as_remote(Path::new("/work/server")));
+    assert!(!mounts.is_known_as_remote(Path::new("/work/disk")));
+    assert!(!mounts.is_known_as_remote(Path::new("/work")));
+}
+
+#[test]
+fn last_mount_wins_when_several_share_a_folder() {
+    let automount = Mount {
+        path: "/work".into(),
+        is_known_as_remote: true,
+    };
+    let disk = Mount::on_a_local_disk("/work");
+    let mounts = Mounts::from_entries(vec![automount, disk]).unwrap();
+    assert!(!mounts.is_known_as_remote(Path::new("/work")));
 }
 
 #[test]

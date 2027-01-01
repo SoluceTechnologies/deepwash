@@ -16,6 +16,10 @@ impl Folder {
         }
     }
 
+    pub fn has_mount_below(&self) -> bool {
+        self.has_mount_below
+    }
+
     pub fn is_mount_point(&self, name: &OsStr, mounts: &Mounts) -> bool {
         self.has_mount_below && mounts.is_mount_point(&self.path.join(name))
     }

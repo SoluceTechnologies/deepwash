@@ -2,7 +2,7 @@ use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
-use super::parse_mount_table;
+use super::{is_remote_filesystem, parse_mount_table};
 use crate::platform::mounts::Mounts;
 
 const TABLE_WITH_BIND_MOUNT: &[u8] = b"\
@@ -22,7 +22,7 @@ fn parse_paths(mount_point: &[u8]) -> Vec<Vec<u8>> {
     parse_mount_table(&line)
         .unwrap()
         .into_iter()
-        .map(|mount| mount.as_os_str().as_bytes().to_vec())
+        .map(|mount| mount.path.as_os_str().as_bytes().to_vec())
         .collect()
 }
 
@@ -36,6 +36,8 @@ fn bind_mount_is_found() {
     );
     assert_eq!(mounts.at_or_below(bind_mount), Some(bind_mount));
     assert_eq!(mounts.at_or_below(Path::new("/home/user/other")), None);
+    assert!(!mounts.is_known_as_remote(bind_mount));
+    assert!(mounts.is_known_as_remote(Path::new("/home/user/server")));
 }
 
 #[test]
@@ -70,5 +72,18 @@ fn incomplete_line_refuses_the_whole_table() {
     ] {
         let table = [TABLE_WITH_BIND_MOUNT, damaged_line.as_bytes()].concat();
         assert!(parse_mount_table(&table).is_err(), "{damaged_line}");
+    }
+}
+
+#[test]
+fn network_automount_and_fuse_filesystems_are_remote() {
+    for name in ["nfs", "nfs4", "cifs", "smb3", "9p", "ceph", "autofs"] {
+        assert!(is_remote_filesystem(name.as_bytes()), "{name}");
+    }
+    for name in ["fuse", "fuse.sshfs", "fuse.rclone"] {
+        assert!(is_remote_filesystem(name.as_bytes()), "{name}");
+    }
+    for name in ["ext4", "btrfs", "tmpfs", "overlay", "fuseblk", "fusectl"] {
+        assert!(!is_remote_filesystem(name.as_bytes()), "{name}");
     }
 }
