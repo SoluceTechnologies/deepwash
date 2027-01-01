@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use super::overlap::{locate_item, locate_path};
 use crate::model::{Item, Method, Plan, Selection, Target};
+use crate::platform::Mounts;
 use crate::sanitize::clean_text;
 
 pub struct SortedItems<'plan> {
@@ -14,8 +15,9 @@ pub fn refuse_holders_of_what_stays<'plan>(
     items: Vec<&'plan Item>,
     plan: &Plan,
     selection: &Selection,
+    mounts: &Mounts,
 ) -> SortedItems<'plan> {
-    let places: Vec<PathBuf> = items.iter().map(|item| locate_item(item)).collect();
+    let places: Vec<PathBuf> = items.iter().map(|item| locate_item(item, mounts)).collect();
     let mut items_at: HashMap<&Path, Vec<&Item>> = HashMap::new();
     for (item, place) in items.iter().zip(&places) {
         items_at.entry(place).or_default().push(item);
@@ -31,7 +33,7 @@ pub fn refuse_holders_of_what_stays<'plan>(
         .map(|(id, path)| (id, path, "excluded"));
     let mut reasons = refuse_holders_of_another_method(&items, &places, &items_at);
     for (id, path, state) in excluded.chain(unticked) {
-        let place = locate_path(path);
+        let place = locate_path(path, mounts);
         let holders = place.ancestors().filter_map(|folder| items_at.get(folder));
         for holder in holders.flatten() {
             let reason = || explain(id, &format!("which is {state}"));

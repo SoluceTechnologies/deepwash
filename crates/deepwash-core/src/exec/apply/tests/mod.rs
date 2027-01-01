@@ -23,6 +23,7 @@ mod journal;
 mod methods;
 #[cfg(target_os = "linux")]
 mod mounted_caches;
+mod mounted_items;
 #[cfg(target_os = "linux")]
 mod moving_user_data;
 #[cfg(target_os = "linux")]

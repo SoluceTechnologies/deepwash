@@ -15,7 +15,7 @@ const THREAD_NAME: &str = "deepwash-remove";
 pub fn remove_path_items(items: &[&Item], gate: &Gate, walker: &Walker, recorder: &Recorder) {
     let waves = split_into_waves(items);
     let ordered = waves.concat();
-    let places = SelectedPlaces::locate(&ordered);
+    let places = SelectedPlaces::locate(&ordered, walker.mounts());
     let remove_at = |index: usize, item: &Item| match places.explain_overlap(index) {
         Some(reason) => recorder.skip(&item.id, &reason),
         None => recorder.process(item, || remove_path_item(item, gate, walker)),

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::model::Item;
-use crate::platform::{Kind, metadata, resolve_path};
+use crate::platform::{Kind, Mounts, metadata, resolve_path};
 use crate::sanitize::clean_text;
 
 pub struct SelectedPlaces<'plan> {
@@ -12,8 +12,8 @@ pub struct SelectedPlaces<'plan> {
 }
 
 impl<'plan> SelectedPlaces<'plan> {
-    pub fn locate(items: &'plan [&'plan Item]) -> Self {
-        let places: Vec<PathBuf> = items.iter().map(|item| locate_item(item)).collect();
+    pub fn locate(items: &'plan [&'plan Item], mounts: &Mounts) -> Self {
+        let places: Vec<PathBuf> = items.iter().map(|item| locate_item(item, mounts)).collect();
         let mut first_item_at = HashMap::new();
         for (index, place) in places.iter().enumerate() {
             first_item_at.entry(place.clone()).or_insert(index);
@@ -44,16 +44,18 @@ impl<'plan> SelectedPlaces<'plan> {
     }
 }
 
-pub fn locate_item(item: &Item) -> PathBuf {
-    item.find_path().map(locate_path).unwrap_or_default()
+pub fn locate_item(item: &Item, mounts: &Mounts) -> PathBuf {
+    let path = item.find_path();
+    path.map(|path| locate_path(path, mounts))
+        .unwrap_or_default()
 }
 
-pub fn locate_path(path: &Path) -> PathBuf {
-    find_real_place(path).unwrap_or_else(|| path.to_path_buf())
+pub fn locate_path(path: &Path, mounts: &Mounts) -> PathBuf {
+    find_real_place(path, mounts).unwrap_or_else(|| path.to_path_buf())
 }
 
-fn find_real_place(path: &Path) -> Option<PathBuf> {
-    if metadata(path).ok()?.kind == Kind::Symlink {
+fn find_real_place(path: &Path, mounts: &Mounts) -> Option<PathBuf> {
+    if mounts.is_mount_point(path) || metadata(path).ok()?.kind == Kind::Symlink {
         return Some(resolve_path(path.parent()?).ok()?.join(path.file_name()?));
     }
     resolve_path(path).ok()

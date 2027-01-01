@@ -37,8 +37,9 @@ pub(super) fn apply_through(
         .accepted
         .into_iter()
         .partition(|item| matches!(item.target, Target::Path { .. }));
-    let not_excluded = refuse_what_is_excluded(path_items, selection);
-    let path_items = refuse_holders_of_what_stays(not_excluded.accepted, plan, selection);
+    let not_excluded = refuse_what_is_excluded(path_items, selection, walker.mounts());
+    let path_items =
+        refuse_holders_of_what_stays(not_excluded.accepted, plan, selection, walker.mounts());
     let volumes = TouchedVolumes::observe(&path_items.accepted);
     let recorder = Recorder::new(
         plan,
