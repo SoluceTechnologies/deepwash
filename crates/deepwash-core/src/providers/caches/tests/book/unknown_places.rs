@@ -2,10 +2,34 @@ use super::places::{Part, list_places, split_below_home};
 use super::{SYSTEMS, load_book, read_wrong_rule};
 use crate::rules::RuleBook;
 
-const PLACES_CHECKED_BY_HAND: [(&str, &str); 3] = [
+const PLACES_CHECKED_BY_HAND: [(&str, &str); 9] = [
     (
         "%LOCALAPPDATA%/ms-playwright",
         "the browsers that Playwright downloads, one folder for each, and its list of links to them",
+    ),
+    (
+        "~/.yarn/berry/metadata/npm",
+        "the lists of versions that Yarn reads from the registry of npm",
+    ),
+    (
+        "%LOCALAPPDATA%/Yarn/Berry/metadata/npm",
+        "the lists of versions that Yarn reads from the registry of npm",
+    ),
+    (
+        "%LOCALAPPDATA%/Yarn/Cache/v6",
+        "the packages that Yarn 1 downloads, beside no program: 'yarn global' installs into 'Data'",
+    ),
+    (
+        "%LOCALAPPDATA%/node/corepack/*",
+        "the versions of pnpm and Yarn that Corepack downloads. The chosen versions are in lastKnownGood.json, which the rule keeps",
+    ),
+    (
+        "~/.nvm/.cache/bin/*",
+        "the archives of Node.js that nvm downloads. The installed versions are in ~/.nvm/versions",
+    ),
+    (
+        "~/.nvm/.cache/src/*",
+        "the sources of Node.js that nvm downloads. The installed versions are in ~/.nvm/versions",
     ),
     (
         "~/.local/share/Trash",

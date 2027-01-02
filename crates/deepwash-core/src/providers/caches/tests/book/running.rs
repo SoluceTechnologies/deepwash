@@ -11,11 +11,48 @@ use crate::providers::caches::tests::fixtures::Workshop;
 use crate::rules::RuleBook;
 use crate::safety::System;
 
-const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 8] = [
+const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 17] = [
+    (
+        "yarn-cache",
+        "Yarn runs as node, and it downloads a package that is missing. The rule is not ticked",
+    ),
+    (
+        "yarn-berry-cache",
+        "Yarn runs as node, and it downloads a package that is missing. The rule is not ticked",
+    ),
+    (
+        "corepack-cache",
+        "Corepack runs as node, and it downloads a version that is missing",
+    ),
+    (
+        "node-gyp-cache",
+        "node-gyp runs as node, and a build that loses the headers fails and passes the next time",
+    ),
+    (
+        "nvm-cache",
+        "nvm is a function of the shell, and an installation that loses its archive is started again",
+    ),
+    (
+        "electron-downloads",
+        "the installation runs as node, and it downloads an archive that is missing",
+    ),
+    (
+        "prisma-engines",
+        "Prisma runs as node, from the copy of the engine in the project",
+    ),
     (
         "playwright-browsers",
         "any program of a project may start these browsers, and they run from the cache itself, so \
          a running one is found there",
+    ),
+    (
+        "puppeteer-browsers",
+        "any script may start these browsers, and they run from the cache itself, so a running one \
+         is found there",
+    ),
+    (
+        "cypress-browsers",
+        "Cypress runs from the cache itself, so a running one is found there",
     ),
     (
         "journal-vacuum",

@@ -2,6 +2,7 @@ mod book;
 mod careful;
 #[cfg(target_os = "linux")]
 mod commands;
+mod dev;
 mod doubles;
 mod fixtures;
 mod guard;
