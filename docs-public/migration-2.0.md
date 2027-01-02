@@ -20,7 +20,7 @@
 | `deepwash docker -f`, `--full` | `deepwash docker --all --apply` | Asks for the name of the engine. In a script, add `--confirm NAME`. It empties one engine, volumes included |
 | `deepwash docker -i`, `--images` | `deepwash docker --select ID --apply` | Name each image. `deepwash docker --no-tui` prints the identifiers. What is selected by default goes too: to keep something, give it to `--exclude` |
 | `deepwash docker -v`, `--volumes` | `deepwash docker --select ID --apply` | Name each volume. The same holds: what is selected by default goes too. A volume is never selected for you, except with `--all` |
-| `deepwash clean` | `deepwash purge .` | 1.x listed the build output below the current folder. `deepwash clean` still works, but means something else: it lists the [caches](../README.md#caches) of your applications and developer tools. `purge` without a path searches the project folders of your home. One that is on a network, or given by another program, is only named: give its path, or add it to `purge_paths` |
+| `deepwash clean` | `deepwash purge .` | 1.x listed the build output below the current folder. `deepwash clean` still works, but means something else: it lists the [caches](clean.md) of your applications and developer tools. `purge` without a path searches the project folders of your home. One that is on a network, or given by another program, is only named: give its path, or add it to `purge_paths` |
 | `deepwash clean PATH`, `deepwash c PATH` | `deepwash purge PATH` | `clean` takes no path any more, and `c` is refused, also alone |
 | `deepwash clean PATH -e`, `--execute` | `deepwash purge PATH --apply` | Only selected items go. See below. `clean -e` without a path is refused as well: `deepwash clean --apply` removes caches, `deepwash purge PATH --apply` build output |
 | `deepwash clean PATH -n NAME`, `--name NAME` | `deepwash purge PATH --name NAME` | In a repository, only when Git ignores the folder. Without one it is listed, not selected, and marked `may be unique` |
@@ -37,13 +37,13 @@ The letters `-e`, `-f`, `-i`, `-v`, `-n`, `-m` and `-s` have no meaning any more
 | Containers | All of them, also running | Stopped for 7 days or more |
 | Images, volumes | None without `-i` or `-v` | Unused images without a name. Volumes never |
 | Build cache | With `--full` | Unused for 7 days or more |
-| Project folders | Every folder with a known name | Only when a project file shows what it is, in a [project](../README.md#what-is-selected) that you have not changed for 7 days |
+| Project folders | Every folder with a known name | Only when a project file shows what it is, in a [project](purge.md#what-is-selected) that you have not changed for 7 days |
 | Folders with files tracked by Git | Removed | Refused |
 | `.cache` inside a project | Removed | Not offered. Use `--name .cache` |
-| `~/.cache`, with `-s` | Everything in it | Only what a [rule](../README.md#caches) names, and not while its program runs |
+| `~/.cache`, with `-s` | Everything in it | Only what a [rule](clean.md) names, and not while its program runs |
 | Engine on another computer | Used, when Docker pointed to it | Refused, unless you name it with `--host` or `--context` |
 
-2.0 also knows more kinds of folders. The [README](../README.md#projects) lists them.
+2.0 also knows more kinds of folders. The [README](purge.md) lists them.
 
 To remove an item that is not selected, give its full path to `--select`. What is selected by default goes as well: to remove a few items only, choose them in the interface, or keep the others with `--exclude`. What is refused for safety stays refused.
 

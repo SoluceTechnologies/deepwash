@@ -70,6 +70,8 @@ fn draw_run(picture: &mut String, cells: &[Cell], (left, top): (f64, f64)) {
         return;
     }
     let text: String = cells.iter().map(Cell::symbol).collect();
+    let version = env!("CARGO_PKG_VERSION");
+    let text = text.replace(version, &" ".repeat(version.len()));
     if text.trim().is_empty() {
         return;
     }
@@ -137,44 +139,44 @@ fn write_the_pictures_of_the_readme() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs-public/pictures");
     let pages = [
         (
-            "overview",
+            ("overview", 18),
             "Overview: what each tool could free",
             see_overview(),
         ),
         (
-            "review",
+            ("review", 16),
             "Review of the folders that go once they are confirmed",
             see_review(),
         ),
         (
-            "containers",
+            ("containers", 24),
             "List of containers, images, networks, volumes and build cache",
             Person::see_objects(),
         ),
         (
-            "uninstall",
+            ("uninstall", 24),
             "List of applications, with what one of them leaves behind below it",
             Person::see(Tool::Uninstall, list_applications()),
         ),
         (
-            "analyze",
+            ("analyze", 20),
             "What fills the home folder, with one folder selected for the Trash",
             see_explorer(),
         ),
         (
-            "status",
+            ("status", 30),
             "State of a laptop: health, processor, memory, disks and programs",
             see_state(describe_laptop()),
         ),
         (
-            "optimize",
+            ("optimize", 30),
             "What this computer needs: one task that is useful now, and the reports",
             see_the_tasks(),
         ),
     ];
-    for (name, title, mut person) in pages {
+    for ((name, height), title, mut person) in pages {
         person.app.theme = choose_theme(|clues| clues.foreground_and_background = "15;0".into());
-        person.resize(100, 30);
+        person.resize(100, height);
         fs::write(
             folder.join(name).with_extension("svg"),
             draw_picture(&person.draw(), title),

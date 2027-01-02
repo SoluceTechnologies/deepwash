@@ -58,7 +58,7 @@ fn a_new_version_is_told_with_its_page_and_nothing_is_changed() {
 )]
 fn an_older_version_is_never_offered() {
     for (name, told) in [
-        ("1.4.0", "Yours is newer than that."),
+        ("0.9.0", "Yours is newer than that."),
         (env!("CARGO_PKG_VERSION"), "This is the newest version."),
     ] {
         let system = make_system(&[name]);

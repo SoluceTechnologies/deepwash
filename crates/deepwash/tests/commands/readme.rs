@@ -5,21 +5,15 @@ use std::path::PathBuf;
 use crate::support::MadeUpHome;
 
 const COMMAND_THAT_NEEDS_NO_WORD: &str = "help";
-const OPTIONS_OF_OTHER_PROGRAMS: [&str; 7] = [
+const OPTIONS_OF_OTHER_PROGRAMS: [&str; 5] = [
     "--check",
-    "--git",
     "--ignore-missing",
     "--locked",
     "--only-upgrade",
     "--repo",
-    "--tag",
 ];
-const PAGES: [&str; 4] = [
-    "README.md",
-    "DISTRIBUTION.md",
-    "docs-public/migration-2.0.md",
-    "docs-public/release-notes/2.0.0-beta.1.md",
-];
+const LONGEST_README: usize = 700;
+const PAGES_ABOUT_OTHER_VERSIONS: [&str; 1] = ["migration-2.0.md"];
 
 fn locate(page: &str) -> PathBuf {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
@@ -28,6 +22,25 @@ fn locate(page: &str) -> PathBuf {
 
 fn read(page: &str) -> String {
     fs::read_to_string(locate(page)).unwrap().replace('\r', "")
+}
+
+fn list_pages() -> Vec<String> {
+    let folder = fs::read_dir(locate("docs-public")).unwrap();
+    let names = folder.map(|entry| entry.unwrap().file_name().into_string().unwrap());
+    let pages = names.filter(|name| name.ends_with(".md"));
+    let mut pages: Vec<String> = pages.map(|name| format!("docs-public/{name}")).collect();
+    pages.push("README.md".into());
+    pages.sort();
+    pages
+}
+
+fn read_documentation() -> String {
+    let pages = list_pages().into_iter();
+    let current = pages.filter(|page| {
+        let is_about = |name: &&str| page.ends_with(*name);
+        !PAGES_ABOUT_OTHER_VERSIONS.iter().any(is_about)
+    });
+    current.map(|page| read(&page)).collect()
 }
 
 fn list_options(text: &str) -> BTreeSet<&str> {
@@ -68,27 +81,27 @@ fn write_anchor(heading: &str) -> String {
 }
 
 #[test]
-fn the_readme_names_every_option_and_no_other() {
+fn the_documentation_names_every_option_and_no_other() {
     let home = MadeUpHome::new();
     let mut help = home.run(&["--help"]).results;
     for command in list_commands(&help.clone()) {
         help.push_str(&home.run(&[command, "--help"]).results);
     }
-    let readme = read("README.md");
-    let mut named = list_options(&readme);
+    let pages = read_documentation();
+    let mut named = list_options(&pages);
     for option in OPTIONS_OF_OTHER_PROGRAMS {
-        assert!(named.remove(option), "{option} is not in the README");
+        assert!(named.remove(option), "{option} is not in the documentation");
     }
     assert_eq!(named, list_options(&help));
 }
 
 #[test]
-fn the_readme_names_every_command_and_no_other() {
+fn the_documentation_names_every_command_and_no_other() {
     let help = MadeUpHome::new().run(&["--help"]).results;
-    let readme = read("README.md");
+    let pages = read_documentation();
     let mut named = BTreeSet::new();
     for before in ["`deepwash ", "\ndeepwash ", "sudo deepwash "] {
-        for after in readme.split(before).skip(1) {
+        for after in pages.split(before).skip(1) {
             let word = after.split(|letter: char| !letter.is_ascii_lowercase());
             named.extend(word.take(1).filter(|word| !word.is_empty()));
         }
@@ -99,8 +112,8 @@ fn the_readme_names_every_command_and_no_other() {
 #[test]
 fn every_link_between_the_public_pages_leads_to_a_file_and_a_heading() {
     let mut checked = 0;
-    for page in PAGES {
-        let text = read(page);
+    for page in list_pages() {
+        let text = read(&page);
         for target in text.split("](").skip(1) {
             let target = target.split(')').next().unwrap();
             if target.contains("://") {
@@ -108,9 +121,9 @@ fn every_link_between_the_public_pages_leads_to_a_file_and_a_heading() {
             }
             let (file, anchor) = target.split_once('#').unwrap_or((target, ""));
             let file = if file.is_empty() {
-                locate(page)
+                locate(&page)
             } else {
-                locate(page).with_file_name("").join(file)
+                locate(&page).with_file_name("").join(file)
             };
             assert!(file.is_file(), "{target} in {page}");
             if !anchor.is_empty() {
@@ -121,5 +134,18 @@ fn every_link_between_the_public_pages_leads_to_a_file_and_a_heading() {
             checked += 1;
         }
     }
-    assert!(checked > 20, "{checked}");
+    assert!(checked > 50, "{checked}");
+}
+
+#[test]
+fn the_readme_stays_short_and_leads_to_every_page() {
+    let readme = read("README.md");
+    let words = readme.split_whitespace().count();
+    assert!(words < LONGEST_README, "{words}");
+    let index = read("docs-public/README.md");
+    for page in list_pages() {
+        let name = page.trim_start_matches("docs-public/");
+        let is_named = index.contains(&format!("]({name})"));
+        assert!(is_named || name == "README.md", "{page}");
+    }
 }
