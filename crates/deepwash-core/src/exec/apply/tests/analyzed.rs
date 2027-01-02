@@ -85,6 +85,20 @@ fn what_is_written_at_the_very_last_moment_goes_whole_and_is_told() {
     }
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn two_names_of_one_file_that_were_marked_together_both_go() {
+    let (mut workshop, [film, _]) = see_films();
+    fs::hard_link(&film, workshop.home.path("videos/2020/same.mkv")).unwrap();
+    let places = ["videos/2019/a.mkv", "videos/2020/same.mkv"];
+    choose(&mut workshop, &places);
+    workshop.plan.items[1].blocked_by = vec![places[0].into()];
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    let report = send(&workshop).report;
+    assert_eq!((report.trashed, report.skipped), (2, 0));
+    assert!(report.changed_on_the_way.is_empty() && report.not_looked_at_again.is_empty());
+}
+
 #[test]
 fn what_changed_after_the_last_question_stays() {
     let (mut workshop, [film, sibling]) = see_films();

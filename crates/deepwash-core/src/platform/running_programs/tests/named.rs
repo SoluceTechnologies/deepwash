@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use super::{DEEPWASH, START_OF_DEEPWASH, describe_program};
 use crate::platform::RunningPrograms;
 use crate::platform::running_programs::names::ProgramNames;
+use crate::platform::running_programs::places::Places;
 use crate::platform::running_programs::{ProgramMounts, RunningProgram};
 use crate::platform::system::normalize_for_comparison;
 
@@ -23,12 +24,17 @@ impl MadeUpProgram {
     }
 
     fn describe(&self, id: u32) -> RunningProgram {
-        let places = [&self.file, &self.working_folder].into_iter().flatten();
-        RunningProgram {
-            names: self.read_names(),
-            normalized_places: places
+        let locate = |place: &Option<PathBuf>| Places {
+            normalized: place
+                .iter()
                 .map(|place| normalize_for_comparison(place))
                 .collect(),
+            on_device: None,
+        };
+        RunningProgram {
+            names: self.read_names(),
+            working_folder: locate(&self.working_folder),
+            file: locate(&self.file),
             ..describe_program(id, 1, START_OF_DEEPWASH)
         }
     }

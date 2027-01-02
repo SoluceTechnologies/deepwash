@@ -21,12 +21,12 @@ pub enum UnsavedWork {
     )]
     UsedByOthers(PathBuf),
     #[error(
-        "a change of '{file}' may not be committed in '{}'. Commit it, or run 'git status' there when nothing changed, then select it again. Otherwise, use your file manager for it",
+        "a change of '{file}' may not be committed in '{}'. Commit it, or run 'git status' there when nothing changed, then press r and select it again. Otherwise, use your file manager for it",
         show(.repository)
     )]
     NotCommitted { repository: PathBuf, file: String },
     #[error(
-        "'{file}' was never added to Git in '{}', so it is saved nowhere else. Commit it first, then select it again. Otherwise, use your file manager for it",
+        "'{file}' was never added to Git in '{}', so it is saved nowhere else. Commit it first, then press r and select it again. Otherwise, use your file manager for it",
         show(.repository)
     )]
     NeverAdded { repository: PathBuf, file: String },
@@ -39,7 +39,7 @@ pub enum UnsavedWork {
         system: &'static str,
     },
     #[error(
-        "nothing was committed yet in '{}'. Commit its files first, then select it again. Otherwise, use your file manager for it",
+        "nothing was committed yet in '{}'. Commit its files first, then press r and select it again. Otherwise, use your file manager for it",
         show(.0)
     )]
     NothingCommitted(PathBuf),

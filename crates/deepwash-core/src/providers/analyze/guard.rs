@@ -1,3 +1,4 @@
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -5,9 +6,9 @@ use std::sync::Arc;
 use super::Marked;
 use crate::exec::read_other_programs;
 use crate::model::{CancelToken, Item, Method, Target};
-use crate::platform::{RunningPrograms, metadata};
+use crate::platform::{Kind, RunningPrograms, WaitingProgram, metadata};
 use crate::providers::projects::refuse_unsaved_work;
-use crate::safety::Guard;
+use crate::safety::{Guard, SecondLook};
 use crate::scan::Walker;
 
 const NOT_SELECTED: &str = "it is not what you selected. Select it again";
@@ -29,13 +30,15 @@ impl Guard for AnalyzeGuard {
         self.find_repositories(item).map(|_| ())
     }
 
-    fn has_changed_on_the_way(&self, item: &Item, place: &Path) -> bool {
-        let Some(mark) = self.find_mark(item) else {
-            return false;
-        };
-        let arrived = self.walker.look_at(place, &CancelToken::new()).ok();
+    fn look_where_it_arrived(&self, item: &Item, place: &Path) -> SecondLook {
+        let arrived = self.walker.look_at(place, &self.cancel).ok();
         let arrived = arrived.and_then(|found| Marked::describe(place, &found).ok());
-        arrived.is_some_and(|arrived| !mark.has_arrived_unchanged(&arrived))
+        match self.find_mark(item).zip(arrived) {
+            Some((mark, arrived)) if mark.has_arrived_unchanged(&arrived) => SecondLook::AsBefore,
+            Some(_) => SecondLook::Changed,
+            None if is_hidden_by_macos(place) => SecondLook::AsBefore,
+            None => SecondLook::NotPossible,
+        }
     }
 }
 
@@ -58,10 +61,8 @@ impl AnalyzeGuard {
         if let Some(program) = programs.find_inside(&mark.path) {
             return Err(say_who_runs_in_it(program));
         }
-        if let Some(program) = programs.find_inside_with_those_that_wait_for_us(&mark.path) {
-            return Err(format!(
-                "{program} works in it, and Deepwash runs from there. Go to another folder first, and start Deepwash again"
-            ));
+        if let Some(waiting) = programs.find_waiting_inside(&mark.path) {
+            return Err(say_who_waits_in_it(&waiting));
         }
         let found = self.walker.look_at(&mark.path, &self.cancel);
         self.refuse_when_stopped()?;
@@ -100,6 +101,27 @@ impl AnalyzeGuard {
 
 fn say_not_found_again(error: io::Error) -> String {
     format!("it could not be looked at again: {error}")
+}
+
+fn is_hidden_by_macos(place: &Path) -> bool {
+    let is_denied = |error: io::Error| error.kind() == io::ErrorKind::PermissionDenied;
+    cfg!(target_os = "macos")
+        && match metadata(place) {
+            Ok(found) => found.kind == Kind::Dir && fs::read_dir(place).is_err_and(is_denied),
+            Err(error) => is_denied(error),
+        }
+}
+
+fn say_who_waits_in_it(waiting: &WaitingProgram) -> String {
+    let name = waiting.name;
+    if waiting.works_there {
+        return format!(
+            "{name} works in it, and Deepwash runs from there. Go to another folder first, and start Deepwash again"
+        );
+    }
+    format!(
+        "{name} was started from a file in it, and runs until Deepwash ends. Use your file manager for it"
+    )
 }
 
 fn say_who_runs_in_it(program: &str) -> String {

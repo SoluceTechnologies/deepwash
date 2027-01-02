@@ -43,6 +43,11 @@ impl Meta {
         }
     }
 
+    pub(crate) fn find_own_status_change(&self) -> Option<SystemTime> {
+        let has_one_name = self.links.is_none_or(|names| names <= 1);
+        self.status_changed.filter(|_| has_one_name)
+    }
+
     pub(crate) fn was_asked(&self) -> bool {
         self.identity != FileIdentity::NEVER_ASKED
     }

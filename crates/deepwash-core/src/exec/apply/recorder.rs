@@ -11,6 +11,7 @@ use super::unfinished::Unfinished;
 use super::{ApplyEvent, Report};
 use crate::journal::{Journal, Outcome};
 use crate::model::{CancelToken, Item, Plan, Size};
+use crate::safety::SecondLook;
 use crate::scan::locking::lock;
 
 const GO_ON_WITHOUT_JOURNAL: &str =
@@ -69,16 +70,23 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         let (outcome, size) = match turn_panic_into_failure(remove) {
             Ok(gone) => {
                 self.blockers.note_removed(&item.id);
-                if gone.has_changed_on_the_way() {
-                    let mut report = lock(&self.report);
-                    report.changed_on_the_way.push(item.label.clone());
-                }
                 gone.describe()
             }
             Err(unfinished) => (unfinished.outcome, unfinished.freed),
         };
         self.write_end(item, &outcome, size);
         self.finish(&item.id, outcome, size);
+    }
+
+    pub fn look_again(&self, item: &Item, look: impl FnOnce() -> SecondLook) {
+        let seen = turn_panic_into_failure(|| Ok(look()));
+        let mut report = lock(&self.report);
+        let labels = match seen.unwrap_or(SecondLook::NotPossible) {
+            SecondLook::AsBefore => return,
+            SecondLook::Changed => &mut report.changed_on_the_way,
+            SecondLook::NotPossible => &mut report.not_looked_at_again,
+        };
+        labels.push(item.label.clone());
     }
 
     fn write_begin(&self, item: &Item) -> Result<(), String> {

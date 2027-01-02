@@ -44,10 +44,13 @@ fn what_changed_while_it_was_moved_is_named() {
     let report = Report {
         trashed: 2,
         changed_on_the_way: vec!["videos/\u{1b}2019".into()],
+        not_looked_at_again: vec!["music".into()],
         ..Report::default()
     };
     let text = describe_report(&report, true, Painter::plain());
     let expected = "Something in 'videos/\u{fffd}2019' changed while it was moved.";
+    assert!(text.contains(expected), "{text}");
+    let expected = "'music' could not be looked at again in the Trash";
     assert!(text.contains(expected), "{text}");
 }
 

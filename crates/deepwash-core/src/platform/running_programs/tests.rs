@@ -9,6 +9,7 @@ use std::process::{Child, ChildStdout, Command, Stdio};
 use tempfile::TempDir;
 
 use super::names::ProgramNames;
+use super::places::Places;
 use super::{ProgramMounts, RunningProgram, RunningPrograms};
 use crate::platform::resolve_path;
 use crate::safety::tests::fixtures::report_not_run;
@@ -173,8 +174,11 @@ fn look_for_the_program_that_waits() {
         is_found,
         "{NAME_OF_THE_COPY} does not wait for this program"
     );
-    let found = programs.find_inside_with_those_that_wait_for_us(&own_folder);
-    assert!(found.is_some());
+    let found = programs.find_waiting_inside(&own_folder).unwrap();
+    assert!(found.works_there);
+    let own_file = env::current_exe().unwrap();
+    let found = programs.find_waiting_inside(&own_file).unwrap();
+    assert!(!found.works_there);
 }
 
 fn wait_for_the_tests(program: &Path, next: impl AsRef<OsStr>) {
@@ -203,8 +207,8 @@ fn describe_program(id: u32, parent_id: u32, start_time: u64) -> RunningProgram 
         parent_id: Some(parent_id),
         start_time,
         names: ProgramNames::read(OsStr::new(&id.to_string()), None),
-        normalized_places: Vec::new(),
-        places_on_devices: Vec::new(),
+        working_folder: Places::default(),
+        file: Places::default(),
     }
 }
 

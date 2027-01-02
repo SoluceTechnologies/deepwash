@@ -57,9 +57,9 @@ pub(crate) use network_counter::NetworkCounter;
 pub(crate) use ordinary_file::open_ordinary_file;
 pub(crate) use paths::read_path_from_output;
 pub(crate) use raw_path::RawPath;
-pub(crate) use running_programs::RunningPrograms;
 #[cfg(test)]
 pub(crate) use running_programs::tests::named::MadeUpProgram;
+pub(crate) use running_programs::{RunningPrograms, WaitingProgram};
 pub(crate) use served_mount::ServedMount;
 #[cfg(not(target_os = "linux"))]
 pub(crate) use served_mount::read_served_mounts;

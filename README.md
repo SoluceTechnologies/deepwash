@@ -303,6 +303,8 @@ Good to know:
 
 - Nothing can be selected while the folders are read. `[+]` stands inside a folder that is selected. What changes is no longer selected, and is named.
 - What is selected is read once more right before it goes to the Trash. It stays when anything in it changed since you saw it, when a program runs in it, or when it holds a Git repository with files that Git neither tracks nor ignores, or with changes that are not committed. So do the folders directly in your home, such as `~/Documents`, and what you keep.
+- Opening a file with some programs changes its details, and that counts as a change: press `r`, and select it again.
+- A folder that holds a bare Git repository cannot be selected, because nobody can say what still uses it. The stores of some package managers hold such repositories: empty them with the program that owns them.
 - With a Git repository go its commits that were never pushed, its stashes and the files that Git ignores, such as `.env`. A program counts as running in a folder only when it stands in it or was started from it: one that only has a file open there is not seen.
 - Until you empty the Trash, your file manager can put back what went there.
 - Nothing can be selected on Windows, because the Recycle Bin may destroy a large file, nor with `sudo`. The page says so at its top. On Linux and macOS, what is on another disk than your Trash stays too: use the file manager for it.

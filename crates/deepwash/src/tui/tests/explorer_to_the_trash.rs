@@ -122,6 +122,22 @@ fn a_gate_that_waits_says_for_what() {
 }
 
 #[test]
+fn the_sentence_about_waiting_goes_away_with_the_answer() {
+    for is_the_gate in [true, false] {
+        let mut person = see_home();
+        let mark = read_question(&person.type_key(' '));
+        if is_the_gate {
+            tell(&mut person, ExplorerNews::GateWaits);
+        } else {
+            person.type_key('d');
+        }
+        assert!(!person.read_notice().is_empty());
+        judge(&mut person, mark, None);
+        assert_eq!(person.read_notice(), "");
+    }
+}
+
+#[test]
 fn the_review_says_what_goes_along_with_a_repository() {
     for holds_a_repository in [true, false] {
         let mut person = see_home();

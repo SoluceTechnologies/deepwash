@@ -49,7 +49,7 @@ impl Marked {
                 mark.files,
                 mark.newest,
                 mark.imprint,
-                (!is_folder).then_some((mark.shown.len, mark.shown.status_changed)),
+                (!is_folder).then(|| (mark.shown.len, mark.shown.find_own_status_change())),
                 (!may_count_elsewhere).then_some(mark.size),
             )
         };

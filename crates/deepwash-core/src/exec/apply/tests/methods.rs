@@ -75,10 +75,7 @@ fn only_the_report_keeps_what_waits_in_the_trash() {
     let cancel = &workshop.cancel;
     let recorder = Recorder::new(&workshop.plan, &mut journal, false, cancel, sender);
     recorder.process(&workshop.plan.items[0], || {
-        Ok(Gone::ToTheTrash {
-            size: Size::Exact(70),
-            has_changed_on_the_way: false,
-        })
+        Ok(Gone::ToTheTrash(Size::Exact(70)))
     });
     let report = recorder.conclude(None, None);
     assert_eq!((report.trashed, report.in_trash), (1, Size::Exact(70)));

@@ -1,13 +1,18 @@
-use std::fs::{self, File};
+use std::fs::{self, File, Permissions};
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::thread;
+use std::time::Duration;
 
 use super::fixtures::{Scene, check_with};
 use crate::exec::read_other_programs;
 use crate::model::{Method, Size};
-use crate::platform::{MadeUpProgram, RunningPrograms, metadata};
-use crate::safety::Guard;
-use crate::safety::tests::fixtures::{link_to_folder, with_method};
+use crate::platform::{MadeUpProgram, RunningPrograms, is_root_user, metadata};
+use crate::safety::tests::fixtures::{link_to_folder, report_not_run, with_method};
+use crate::safety::{Guard, SecondLook};
+
+const LONGER_THAN_A_TICK_OF_THE_DISK: Duration = Duration::from_millis(20);
 
 fn see_old_films() -> Scene {
     let scene = Scene::new();
@@ -209,13 +214,19 @@ fn what_changed_on_the_way_is_known_after_the_move() {
         let item = scene.describe(&mark);
         let arrived = scene.home.create_folder("trash").join("arrived");
         fs::rename(&mark.path, &arrived).unwrap();
-        assert!(!guard.has_changed_on_the_way(&item, &arrived), "{place}");
+        assert_eq!(
+            guard.look_where_it_arrived(&item, &arrived),
+            SecondLook::AsBefore
+        );
         if arrived.is_dir() {
             fs::write(arrived.join("deep/late.txt"), "").unwrap();
         } else {
             fs::write(&arrived, "edited").unwrap();
         }
-        assert!(guard.has_changed_on_the_way(&item, &arrived), "{place}");
+        assert_eq!(
+            guard.look_where_it_arrived(&item, &arrived),
+            SecondLook::Changed
+        );
         fs::rename(
             &arrived,
             scene
@@ -225,6 +236,74 @@ fn what_changed_on_the_way_is_known_after_the_move() {
         )
         .unwrap();
     }
+}
+
+#[test]
+fn a_second_look_that_was_not_possible_is_never_taken_for_unchanged() {
+    if is_root_user() {
+        return report_not_run("root reads every folder");
+    }
+    let scene = see_old_films();
+    let mark = scene.mark("videos/2019");
+    let guard = scene.guard(std::slice::from_ref(&mark));
+    let item = scene.describe(&mark);
+    let look = || guard.look_where_it_arrived(&item, &mark.path);
+    let closed = scene.home.path("videos/2019/deep");
+    fs::set_permissions(&closed, Permissions::from_mode(0o000)).unwrap();
+    let seen = look();
+    fs::set_permissions(&closed, Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(seen, SecondLook::NotPossible);
+    assert_eq!(look(), SecondLook::AsBefore);
+    let gone = scene.home.path("videos/gone");
+    assert_eq!(
+        guard.look_where_it_arrived(&item, &gone),
+        SecondLook::NotPossible
+    );
+    scene.cancel.cancel();
+    assert_eq!(look(), SecondLook::NotPossible);
+}
+
+#[test]
+fn two_names_of_one_file_do_not_stand_in_the_way_of_each_other() {
+    let scene = see_old_films();
+    let (one, other) = (
+        scene.home.path("videos/2019/a.mkv"),
+        scene.home.path("videos/2020/z.mkv"),
+    );
+    fs::hard_link(&one, &other).unwrap();
+    for place in ["videos/2020/z.mkv", "videos/2020"] {
+        let mark = scene.mark(place);
+        thread::sleep(LONGER_THAN_A_TICK_OF_THE_DISK);
+        fs::rename(&one, one.with_extension("moved")).unwrap();
+        assert_eq!(scene.ask(&mark), Ok(()), "{place}");
+        let guard = scene.guard(std::slice::from_ref(&mark));
+        let item = scene.describe(&mark);
+        assert_eq!(
+            guard.look_where_it_arrived(&item, &mark.path),
+            SecondLook::AsBefore
+        );
+        fs::rename(one.with_extension("moved"), &one).unwrap();
+        fs::write(&one, "another length").unwrap();
+        scene.assert_refused(&mark, "changed since you saw it");
+    }
+}
+
+#[test]
+fn a_program_that_waits_and_was_only_started_from_there_is_told_as_such() {
+    let scene = see_old_films();
+    let waiting = MadeUpProgram {
+        file: Some(scene.home.path("videos/2019/tool")),
+        ..MadeUpProgram::named("tool")
+    };
+    let programs = || {
+        Some(RunningPrograms::make_up(
+            &[],
+            std::slice::from_ref(&waiting),
+        ))
+    };
+    let reason = check_with(&scene, &scene.mark("videos/2019"), &programs).unwrap_err();
+    assert!(reason.contains("started from a file in it"), "{reason}");
+    assert!(!reason.contains("another folder"), "{reason}");
 }
 
 #[test]

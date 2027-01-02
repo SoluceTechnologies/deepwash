@@ -2,11 +2,14 @@ use deepwash_core::providers::analyze::Marked;
 use deepwash_core::sanitize::clean_text;
 
 use super::keys::Action;
-use super::{App, Focus};
+use super::{App, Focus, Notice};
 use crate::commands::Allowed;
+use crate::run::PROTECTED_FOLDERS_AWAITED;
 use crate::tui::explorer::{Walk, name_folder};
 use crate::tui::message::Effect;
 use crate::tui::{text, view};
+
+const WHAT_IS_AWAITED: [&str; 2] = [text::WAIT_FOR_THE_CHECK, PROTECTED_FOLDERS_AWAITED];
 
 impl App {
     pub(super) fn note_drawn_rows(&mut self) {
@@ -56,6 +59,16 @@ impl App {
             let name = name_folder(&mark.path);
             self.tell_in_the_explorer(text::say_not_selected(&name, &refusal), true);
         }
+        if !self.explorer.marks.is_waiting() {
+            self.forget_what_was_awaited();
+        }
+    }
+
+    fn forget_what_was_awaited(&mut self) {
+        let is_about_waiting =
+            |notice: &mut Notice| WHAT_IS_AWAITED.contains(&notice.text.as_str());
+        self.notice.take_if(is_about_waiting);
+        self.notice_for_the_explorer.take_if(is_about_waiting);
     }
 
     pub(super) fn click_in_the_explorer(&mut self, row: usize, is_on_the_box: bool) -> Vec<Effect> {

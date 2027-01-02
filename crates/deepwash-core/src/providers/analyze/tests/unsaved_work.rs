@@ -97,7 +97,10 @@ fn a_change_so_quick_that_the_dates_cannot_tell_it_counts_as_unsaved() {
     let file = fs::File::options().write(true).open(&index).unwrap();
     let date = metadata(&scene.home.path("code/app/src/main.rs")).unwrap();
     file.set_modified(date.modified).unwrap();
-    scene.assert_refused(&scene.mark("code/app/src"), "run 'git status'");
+    scene.assert_refused(
+        &scene.mark("code/app/src"),
+        "run 'git status' there when nothing changed, then press r and select",
+    );
 }
 
 #[test]

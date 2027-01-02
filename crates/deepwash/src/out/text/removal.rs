@@ -95,6 +95,12 @@ pub fn describe_report(report: &Report, is_only_to_the_trash: bool, painter: Pai
             "Something in '{label}' changed while it was moved. It is whole in the Trash: look at it there before you empty the Trash.\n"
         ));
     }
+    for label in &report.not_looked_at_again {
+        let label = clean_text(label.as_ref());
+        text.push_str(&format!(
+            "'{label}' could not be looked at again in the Trash, so nobody knows whether something in it changed while it was moved. Look at it there before you empty the Trash.\n"
+        ));
+    }
     if let Some(gain) = report.free_space_gain.filter(|_| names_the_removal) {
         let direction = if gain < 0 { "less" } else { "more" };
         let bytes = painter.write_size(Size::Exact(gain.unsigned_abs()));

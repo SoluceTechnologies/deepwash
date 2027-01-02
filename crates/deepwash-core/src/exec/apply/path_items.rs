@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use super::gone::Gone;
 use super::order::split_into_waves;
 use super::overlap::SelectedPlaces;
@@ -25,7 +27,15 @@ pub fn remove_path_items(
     let places = SelectedPlaces::locate(&ordered, walker.mounts());
     let remove_at = |index: usize, item: &Item| match places.explain_overlap(index) {
         Some(reason) => recorder.skip(&item.id, &reason),
-        None => recorder.process(item, || remove_path_item(item, gate, walker, trash)),
+        None => {
+            let mut arrived = None;
+            recorder.process(item, || {
+                remove_path_item(item, gate, walker, trash, &mut arrived)
+            });
+            if let Some(place) = arrived {
+                recorder.look_again(item, || gate.look_where_it_arrived(item, &place));
+            }
+        }
     };
     let mut first_index = 0;
     for wave in &waves {
@@ -41,16 +51,14 @@ fn remove_path_item(
     gate: &Gate,
     walker: &Walker,
     trash: &Trash,
+    arrived: &mut Option<PathBuf>,
 ) -> Result<Gone, Unfinished> {
     let skip = |refusal: Refusal| Unfinished::left_whole(Outcome::Skipped(refusal.to_string()));
     let cleared = gate.check(item).map_err(skip)?;
     let measured = gate.check_contents(&cleared, walker).map_err(skip)?;
     if goes_to_the_trash(item) {
-        let place = trash.take(&cleared).map_err(explain_trash)?;
-        return Ok(Gone::ToTheTrash {
-            size: measured.size,
-            has_changed_on_the_way: gate.has_changed_on_the_way(item, &place),
-        });
+        *arrived = Some(trash.take(&cleared).map_err(explain_trash)?);
+        return Ok(Gone::ToTheTrash(measured.size));
     }
     remove_path(cleared).map_err(explain)?;
     Ok(Gone::ForGood(measured.size))

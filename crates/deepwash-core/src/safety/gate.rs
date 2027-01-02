@@ -16,7 +16,7 @@ use super::protected::ProtectedPaths;
 use super::sandbox::locate_sandbox;
 use super::system::System;
 use super::unasked_mount::ServedMounts;
-use super::{Cleared, GateError, Guard, Refusal};
+use super::{Cleared, GateError, Guard, Refusal, SecondLook};
 use crate::config::Loaded;
 use crate::model::{Item, Method, Target, Tool};
 use crate::platform::{Dirs, Mounts};
@@ -217,9 +217,11 @@ impl Gate {
         Ok(())
     }
 
-    pub fn has_changed_on_the_way(&self, item: &Item, place: &Path) -> bool {
-        let mut guards = self.guards.iter().filter(|(tool, _)| *tool == item.tool);
-        guards.any(|(_, guard)| guard.has_changed_on_the_way(item, place))
+    pub fn look_where_it_arrived(&self, item: &Item, place: &Path) -> SecondLook {
+        let guards = self.guards.iter().filter(|(tool, _)| *tool == item.tool);
+        let mut looks = guards.map(|(_, guard)| guard.look_where_it_arrived(item, place));
+        let unlike_before = looks.find(|look| *look != SecondLook::AsBefore);
+        unlike_before.unwrap_or(SecondLook::AsBefore)
     }
 
     pub(super) fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
