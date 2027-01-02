@@ -12,6 +12,7 @@ use super::explorations::{go_to, see_home, select};
 use super::overviewing::tell_last_time;
 use super::person::{Person, choose_theme};
 use super::samples::{describe_laptop, see_state};
+use super::task_items::see_the_tasks;
 use crate::tui::message::Screen;
 use crate::tui::view::measure;
 
@@ -164,6 +165,11 @@ fn write_the_pictures_of_the_readme() {
             "status",
             "State of a laptop: health, processor, memory, disks and programs",
             see_state(describe_laptop()),
+        ),
+        (
+            "optimize",
+            "What this computer needs: one task that is useful now, and the reports",
+            see_the_tasks(),
         ),
     ];
     for (name, title, mut person) in pages {

@@ -8,7 +8,7 @@
 2. Replace each form with the table below, first **without** `--apply`, and read the list that it prints.
 3. Add `--apply --yes` when the list is right.
 
-**In a terminal, `deepwash`, `deepwash clean`, `deepwash docker`, `deepwash purge`, `deepwash installer` and `deepwash uninstall` open the interface**, also with a path or a filter, and wait for a key. A script that somebody may start by hand needs `--json`, `--no-tui` or `--apply --yes`.
+**In a terminal, `deepwash`, `deepwash clean`, `deepwash docker`, `deepwash purge`, `deepwash installer`, `deepwash uninstall`, `deepwash analyze`, `deepwash status` and `deepwash optimize` open the interface**, also with a path or a filter, and wait for a key. A script that somebody may start by hand needs `--json`, `--no-tui` or `--apply --yes`.
 
 **Where no terminal can ask, `--apply` alone removes without a question.**
 

@@ -1,6 +1,6 @@
 [package]
 name = "deepwash"
-description = "Frees disk space: build output of projects, unused containers, images and build cache"
+description = "Frees disk space, uninstalls applications, and shows how the computer is doing"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -47,4 +47,4 @@ assets = [
     ["../../target/documents/THIRD-PARTY-LICENCES.txt", "usr/share/doc/deepwash/", "644"],
     ["../../target/documents/RUST-LICENCES.html", "usr/share/doc/deepwash/", "644"],
 ]
-extended-description = "Lists what can be rebuilt or downloaded again and removes it after a preview and a confirmation. It works in a terminal interface or from scripts."
+extended-description = "Removes caches, unused containers, build output and old installers, uninstalls applications with what they leave behind, shows where the space goes, and checks what the computer needs. Nothing goes without a preview and a confirmation. It works in a terminal interface or from scripts."

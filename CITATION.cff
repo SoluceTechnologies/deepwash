@@ -4,8 +4,10 @@ title: Deepwash
 version: 2.0.0-beta.1
 type: software
 abstract: >-
-  Frees disk space by removing the build output of projects and unused
-  containers, images and build cache, after a preview and a confirmation.
+  Frees disk space by removing caches, unused containers, the build output of
+  projects and old installers, after a preview and a confirmation. Uninstalls
+  applications with what they leave behind, shows where the space goes and how
+  the computer is doing, and checks what it needs.
 authors:
   - family-names: Gauthereau
     given-names: Charles

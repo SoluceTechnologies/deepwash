@@ -8,6 +8,8 @@ use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
 
+const PAGE_OF_THE_FILE_TYPES: &str =
+    "https://manpages.debian.org/unstable/shared-mime-info/update-mime-database.1.en.html";
 const TYPES: &str = "/home/zoe/.local/share/mime";
 
 struct Told {
@@ -20,7 +22,11 @@ struct Told {
 
 fn describe(told: &Told, more: &[(&str, &str)], group: &str, target: Target) -> Item {
     let shared = [("Need", told.need), (ANSWER, told.answer), (WHY, told.why)];
-    let source = (SOURCE, "https://docs.example/page");
+    let page = match told.id {
+        "file-types" => PAGE_OF_THE_FILE_TYPES,
+        _ => "https://docs.example/page",
+    };
+    let source = (SOURCE, page);
     let command = target
         .find_command_line()
         .map(|words| (COMMAND, words.join(" ")));
@@ -70,7 +76,7 @@ pub fn list_tasks() -> Vec<Item> {
         name: "Renew the list of file types",
         need: "needed",
         answer: "File types were added after the list was written",
-        why: "A file type was added. Programs do not know it before this list is written again",
+        why: "When a file type is added, programs do not know it before this list is written again",
     };
     let line = format!("/usr/bin/update-mime-database {TYPES}");
     let changes = "Writes the files of ~/.local/share/mime again, from the types that you or your programs added there";

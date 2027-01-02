@@ -16,7 +16,7 @@
 
 ─ Renew the list of file types ───────────────────────── more with → ─
  File types were added after the list was written
- Why: A file type was added. Programs do not know it before this
+ Why: When a file type is added, programs do not know it before this
  list is written again
  What it does: Writes the files of ~/.local/share/mime again, from
  the types that you or your programs added there

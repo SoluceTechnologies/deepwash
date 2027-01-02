@@ -29,11 +29,11 @@
                         │
                         │─ Renew the list of file types ────────────────────────────────────────────────────────────────────────────────────
                         │ File types were added after the list was written
-                        │ Why: A file type was added. Programs do not know it before this list is written again
+                        │ Why: When a file type is added, programs do not know it before this list is written again
                         │ What it does: Writes the files of ~/.local/share/mime again, from the types that you or your programs added there
                         │ Runs: /usr/bin/update-mime-database /home/zoe/.local/share/mime
                         │ file-types
-                        │ https://docs.example/page
+                        │ https://manpages.debian.org/unstable/shared-mime-info/update-mime-database.1.en.html
                         │
                         │
                         ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -14,7 +14,7 @@ use super::{
 #[command(
     name = "deepwash",
     version,
-    about = "Free disk space by removing what can be rebuilt",
+    about = "Free disk space, uninstall applications, and see how the computer is doing",
     after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'installer', 'uninstall', 'analyze', 'status' and 'optimize' do. The interface does only what was reviewed and confirmed there. As text, nothing is ever removed or changed without --apply. Ctrl-C stops after what is at work, and a second one leaves at once, without the JSON document."
 )]
 pub struct Cli {
