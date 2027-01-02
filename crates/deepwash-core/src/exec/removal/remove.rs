@@ -16,6 +16,10 @@ pub fn remove_path(cleared: Cleared) -> Result<(), RemovalError> {
             label: command.name().into(),
         }
         .into()),
+        Target::Report { .. } => Err(Refusal::WrongTarget {
+            label: "a report".into(),
+        }
+        .into()),
         Target::Path {
             path,
             identity,

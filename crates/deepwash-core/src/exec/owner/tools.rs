@@ -1,12 +1,14 @@
 use std::env;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
 use super::row::OwnerRow;
 use super::system_program::SystemPrograms;
-use super::table::TABLE;
-use crate::exec::probe::{ProgramSurroundings, find_program, is_executable};
-use crate::model::PassedOn;
+use super::table::list_rows;
+use crate::exec::probe::{
+    ProbeError, ProgramSurroundings, Question, ask_in, find_program, is_executable,
+};
+use crate::model::{CancelToken, PassedOn};
 use crate::platform::is_elevated;
 use crate::safety::System;
 
@@ -63,6 +65,30 @@ impl OwnerTools {
 
     pub(crate) fn root(&self) -> &Path {
         &self.system_programs.root
+    }
+
+    pub(crate) fn find_made_up_root(&self) -> Option<&Path> {
+        self.is_made_up.then(|| self.root())
+    }
+
+    pub(crate) fn may_look_at_this_computer(&self) -> bool {
+        !self.is_closed && !self.is_made_up
+    }
+
+    pub(crate) fn ask_about_upkeep(
+        &self,
+        question: &Question,
+        files: &[&OsStr],
+        cancel: &CancelToken,
+    ) -> Result<Vec<u8>, ProbeError> {
+        let search_path = if self.is_closed {
+            OsString::new()
+        } else if self.is_made_up {
+            self.system_programs.write_search_path()
+        } else {
+            self.search_path.clone()
+        };
+        ask_in(&search_path, question, files, cancel)
     }
 
     pub(crate) fn is_on_a_mac(&self) -> bool {
@@ -143,8 +169,7 @@ fn find_made_up_system() -> Option<PathBuf> {
 }
 
 fn read_kept_variables() -> Vec<PassedOn> {
-    let mut names: Vec<&str> = TABLE
-        .iter()
+    let mut names: Vec<&str> = list_rows()
         .flat_map(|row| row.kept_variables)
         .copied()
         .collect();

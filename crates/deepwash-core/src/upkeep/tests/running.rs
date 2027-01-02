@@ -45,7 +45,7 @@ fn a_check_that_panics_is_unknown_and_stops_no_other() {
     let broken = find(&findings, rows[0].task.id);
     assert!(matches!(broken, Need::Unknown(why) if why.contains("defect")));
     let other = find(&findings, rows[1].task.id);
-    assert!(matches!(other, Need::NotNeeded(_)));
+    assert!(matches!(other, Need::DoesNotApply(_)));
 }
 
 #[test]
@@ -65,6 +65,9 @@ fn a_cancel_in_the_middle_of_a_check_is_not_called_fine() {
         cancel.cancel();
         Ok(Vec::new())
     });
-    let findings = computer.check_all(&list_rows(System::Linux)[..1]);
+    let rows = list_rows(System::Linux);
+    let position = rows.iter().position(|row| row.task.id == "failed-services");
+    let position = position.unwrap();
+    let findings = computer.check_all(&rows[position..=position]);
     assert!(matches!(findings[0].need, Need::Unknown(_)));
 }

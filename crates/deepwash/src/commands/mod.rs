@@ -5,6 +5,7 @@ mod config;
 mod docker;
 mod history;
 mod nearest;
+mod optimize;
 mod overview;
 mod parsing;
 mod purge;

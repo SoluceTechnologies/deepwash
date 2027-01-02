@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Optimize › details                                                                                1 task selected
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Background services that failed
+  2 Clean               │ 2 services have failed: acme-print.service, acme-sync.service
+  3 Docker              │ Why: A background service works for the whole computer, such as the one for printing. One that failed does not
+  4 Purge               │ do its work
+› 5 Optimize   2 to see │ To see more, run: systemctl list-units --failed
+  6 Analyze             │ https://docs.example/page
+  7 Status              │
+  8 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Esc close  ↑↓ scroll  ? help  q quit

@@ -28,6 +28,8 @@ mod legacy;
 mod made_up_system;
 mod names;
 mod nested;
+#[cfg(target_os = "linux")]
+mod optimize;
 mod overview;
 #[cfg(target_os = "linux")]
 mod owner;

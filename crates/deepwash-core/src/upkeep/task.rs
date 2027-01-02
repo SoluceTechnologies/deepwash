@@ -1,5 +1,6 @@
 use super::answer::Answer;
 use super::computer::Computer;
+use crate::model::OwnerCommand;
 use crate::safety::System;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -10,13 +11,12 @@ pub struct UpkeepTask {
     pub changes: &'static str,
     pub why: &'static str,
     pub source: &'static str,
-    pub needs_administrator: bool,
     pub action: UpkeepAction,
-    pub later: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpkeepAction {
+    Command(OwnerCommand),
     Report { shows_more: &'static str },
 }
 

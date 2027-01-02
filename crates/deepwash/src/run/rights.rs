@@ -10,6 +10,7 @@ use deepwash_core::sanitize::clean_text;
 use super::Findings;
 use super::end_requests::EndRequests;
 use crate::console::Console;
+use crate::out::text::write_command;
 
 const TIME_FOR_THE_SIGNAL: Duration = Duration::from_millis(200);
 const ENDING: &str = "sudo asks for your password now, and Deepwash never sees it. \
@@ -21,8 +22,9 @@ pub fn needs_a_password(findings: &Findings) -> bool {
 }
 
 pub fn say_why_a_password_is_asked(findings: &Findings) -> String {
-    let labels = iterate_who_needs_it(findings).map(|item| item.label.as_str());
-    say_why_commands_need_it(labels)
+    let commands = iterate_who_needs_it(findings).filter_map(write_command);
+    let commands: Vec<String> = commands.collect();
+    say_why_commands_need_it(commands.iter().map(String::as_str))
 }
 
 pub fn say_why_commands_need_it<'a>(commands: impl Iterator<Item = &'a str>) -> String {

@@ -124,7 +124,7 @@ impl App {
             Action::Tick => self.toggle_mark_at_cursor(),
             Action::TickNone => {
                 let count = self.explorer.marks.clear();
-                self.tell(text::say_unticked_many(count));
+                self.tell(text::say_unticked_many(count, self.choose_wording()));
             }
             Action::ShowLargest => self.show_files(Place::Largest),
             Action::ShowOldest => self.show_files(Place::Oldest),

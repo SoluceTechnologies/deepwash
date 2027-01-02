@@ -4,10 +4,10 @@
   2 Clean               │ ! 1 of these items was not selected by default.
 › 3 Docker      ~2.3 GB │ Selected: 4 items, ~2.3 GB
   4 Purge               │ Not selected: 1 item, ~90 MB
-  5 Analyze             │ Not available: 1 item
-  6 Status              │ ! 1 item may hold something that exists nowhere else.
-  7 History             │ ! Volumes, which hold data that may exist nowhere else: 1
-                        │ ! Own files of the selected containers, lost for good: 2.1 MB
+  5 Optimize            │ Not available: 1 item
+  6 Analyze             │ ! 1 item may hold something that exists nowhere else.
+  7 Status              │ ! Volumes, which hold data that may exist nowhere else: 1
+  8 History             │ ! Own files of the selected containers, lost for good: 2.1 MB
                         │
                         │ Will be removed permanently
                         │ Containers

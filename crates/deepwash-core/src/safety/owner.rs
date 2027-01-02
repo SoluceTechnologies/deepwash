@@ -1,12 +1,12 @@
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use super::checks::{check_is_available, refuse_target};
+use super::checks::{check_is_available, check_owner, refuse_target};
 use super::location::explain_read_error;
-use super::{Cleared, Gate, Refusal};
-use crate::exec::opens_system_folder;
+use super::{Cleared, Gate, Refusal, System};
+use crate::exec::{Emptied, find_owner_row, opens_system_folder};
 use crate::model::{Item, Target};
-use crate::platform::{MountedThere, resolve_path};
+use crate::platform::{Kind, MountedThere, metadata, resolve_path};
 
 impl Gate {
     pub(crate) fn check_owner(&self, item: &Item) -> Result<Cleared, Refusal> {
@@ -16,7 +16,7 @@ impl Gate {
         Ok(Cleared::new(item.target.clone(), &[]))
     }
 
-    pub(super) fn check_folders_of_a_command(&self, item: &Item) -> Result<(), Refusal> {
+    pub(crate) fn check_folders_of_a_command(&self, item: &Item) -> Result<(), Refusal> {
         check_is_available(item)?;
         let Target::Owner {
             command,
@@ -29,11 +29,14 @@ impl Gate {
             return Err(refuse_target(item));
         };
         let label = item.label.clone();
-        if let Some(sandbox) = self.sandbox() {
-            return Err(Refusal::OutsideSandbox {
-                label,
-                sandbox: sandbox.to_path_buf(),
-            });
+        self.check_sandbox_of_a_command(item, place.iter().chain(also_changes))?;
+        if command.belongs_to() != item.tool {
+            return Err(refuse_target(item));
+        }
+        let row = find_owner_row(*command, System::CURRENT);
+        let effect = row.map(|row| row.empties);
+        if effect == Some(Emptied::Nothing) && place.is_none() && also_changes.is_empty() {
+            return Ok(());
         }
         let place = place.as_deref().ok_or(Refusal::NoFolder { label })?;
         let real = resolve_path(place).map_err(|source| explain_read_error(place, source))?;
@@ -44,10 +47,30 @@ impl Gate {
         }
         let opens = |folder: &Path| opens_system_folder(*command, extra, folder);
         self.check_real_folder(place, opens(place))?;
+        if matches!(effect, Some(Emptied::OnlyWritesIn(_))) {
+            check_may_be_written(place)?;
+        }
         for folder in also_changes {
             self.check_folder_and_its_end(folder, opens(folder))?;
         }
         Ok(())
+    }
+
+    fn check_sandbox_of_a_command<'a>(
+        &self,
+        item: &Item,
+        mut folders: impl Iterator<Item = &'a PathBuf>,
+    ) -> Result<(), Refusal> {
+        if self.sandbox().is_none() {
+            return Ok(());
+        }
+        let words = item.target.find_command_line().unwrap_or_default();
+        let program = words.iter().map(Path::new).find(|word| word.is_absolute());
+        let program = program.ok_or_else(|| refuse_target(item))?;
+        self.check_sandbox(program)?;
+        let real = resolve_path(program).map_err(|source| explain_read_error(program, source))?;
+        self.check_sandbox(&real)?;
+        folders.try_for_each(|folder| self.check_sandbox(folder))
     }
 
     fn check_folder_and_its_end(&self, folder: &Path, is_opened: bool) -> Result<(), Refusal> {
@@ -64,6 +87,7 @@ impl Gate {
     }
 
     pub(super) fn check_real_folder(&self, real: &Path, is_opened: bool) -> Result<(), Refusal> {
+        self.check_sandbox(real)?;
         let location = self.locate(real)?;
         self.check_keep_list(&location)?;
         if !is_opened {
@@ -88,6 +112,16 @@ impl Gate {
             None => Ok(()),
         }
     }
+}
+
+fn check_may_be_written(folder: &Path) -> Result<(), Refusal> {
+    let found = metadata(folder).map_err(|source| explain_read_error(folder, source))?;
+    if found.kind != Kind::Dir {
+        return Err(Refusal::NotAFolder {
+            path: folder.to_path_buf(),
+        });
+    }
+    check_owner(folder, &found)
 }
 
 fn is_missing(error: &io::Error) -> bool {

@@ -1,0 +1,16 @@
+ ≈  1  2  3  4 [5 Optimize] 6  7  8
+ Optimize › details                         1 task selected
+────────────────────────────────────────────────────────────
+ Background services that failed
+ 2 services have failed: acme-print.service,
+ acme-sync.service
+ Why: A background service works for the whole computer,
+ such as the one for printing. One that failed does not do
+ its work
+ To see more, run: systemctl list-units --failed
+ https://docs.example/page
+
+
+
+────────────────────────────────────────────────────────────
+ Esc close  ↑↓ scroll  ? help  q quit

@@ -16,7 +16,7 @@ const SHARED_BY_THE_DISK: &str = "../";
 
 pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
     if !computer.is_started_with_systemd() {
-        return Answer::unknown(WITHOUT_SYSTEMD);
+        return Answer::does_not_apply(WITHOUT_SYSTEMD);
     }
     let table = computer.root.join(MOUNT_TABLE);
     let table = match computer.local.read_start(&table, LARGEST_TABLE) {
@@ -38,7 +38,9 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
         }
     }
     if count == 0 {
-        return Answer::not_needed("No mounted disk here waits to be told which blocks are free");
+        return Answer::not_needed(
+            "Each drive is told at once, or is of a kind that cannot be told",
+        );
     }
     judge_timer(computer, count)
 }
@@ -93,14 +95,16 @@ fn judge_timer(computer: &Computer, count: usize) -> Answer {
     };
     match answer.trim() {
         "ActiveState=active" => {
-            Answer::not_needed("fstrim.timer is switched on and tells the drives by itself")
+            Answer::not_needed("The computer tells its drives by itself (fstrim.timer)")
         }
         "ActiveState=inactive" | "ActiveState=failed" => {
             let disks = count_things(count, "disk", "disks");
             Answer::needed(format!(
-                "{disks} can be told which blocks are free, and no timer of systemd does it"
+                "{disks} can be told which space is free, and no weekly task does it (no timer of systemd)"
             ))
         }
-        _ => Answer::unknown("systemctl does not say whether fstrim.timer is running"),
+        _ => Answer::unknown(
+            "It is not known whether the computer tells its drives by itself (fstrim.timer)",
+        ),
     }
 }

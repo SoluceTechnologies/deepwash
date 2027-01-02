@@ -24,9 +24,9 @@ pub(crate) use installed::{
 };
 pub(super) use own_programs::OWN_PROGRAMS;
 pub(crate) use own_programs::read_other_programs;
-pub(crate) use program::ask;
 pub(super) use program::start_question;
 pub use program::{Program, probe, probe_with_input};
+pub(crate) use program::{ask, ask_in};
 pub(crate) use upkeep::{
     DAMAGED_PROPERTY_LISTS, FAILED_SERVICES, FAILED_SERVICES_OF_THE_USER, LAST_OPTIMIZATIONS,
     TRIM_TIMER, UNNEEDED_DEBIAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,

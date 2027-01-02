@@ -4,10 +4,10 @@
 › 2 Clean       ~3.4 GB │ hundred megabytes to get them back
   3 Docker              │ 1.1 GB; Last change: 60 days ago; Rule: playwright-browsers; Family: Developer tools
   4 Purge               │ /home/zoe/.cache/ms-playwright
-  5 Analyze             │ Sources:
-  6 Status              │ https://playwright.dev/docs/browsers
-  7 History             │ observed with Playwright 1.66.0, Linux, 2027-01-01
-                        │
+  5 Optimize            │ Sources:
+  6 Analyze             │ https://playwright.dev/docs/browsers
+  7 Status              │ observed with Playwright 1.66.0, Linux, 2027-01-01
+  8 History             │
                         │
                         │
                         │

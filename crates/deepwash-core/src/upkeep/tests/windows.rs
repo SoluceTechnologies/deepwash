@@ -71,8 +71,16 @@ fn a_program_that_is_gone_is_named_without_its_arguments() {
 }
 
 #[test]
+fn an_entry_named_without_a_folder_is_counted_and_is_no_doubt() {
+    let computer = start_with(&["acme-nowhere.exe --quiet"]);
+    let answer = computer.check(startup::check);
+    assert_not_needed(&answer);
+    assert!(answer.details[0].starts_with("1 entry was left out"));
+}
+
+#[test]
 fn a_command_that_cannot_be_judged_is_unknown() {
-    for command in ["acme.exe --quiet", "%NoSuchVariable%/a.exe", "100%"] {
+    for command in ["%NoSuchVariable%/a.exe", "100%"] {
         let computer = start_with(&[command]);
         assert_unknown(&computer.check(startup::check));
     }

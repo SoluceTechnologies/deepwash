@@ -1,0 +1,24 @@
+ ≈  1  2  3  4 [5 Optimize] 6  7  8
+ Optimize  what this computer needs                   1 task selected
+──────────────────────────────────────────────────────────────────────
+ Deepwash can do this
+›[x]  Renew the list of file types  File types were added… useful now
+ [ ]  Forget stored addresses of web sites             if you need it
+ [-]  Renew the list of apps for file types                      fine
+ Only you can decide about this
+      Background services that failed                    look at this
+      New settings that wait for your decision                   fine
+
+
+
+
+
+
+─ Renew the list of file types ───────────────────────── more with → ─
+ File types were added after the list was written
+ Why: A file type was added. Programs do not know it before this
+ list is written again
+ What it does: Writes the files of ~/.local/share/mime again, from
+ the types that you or your programs added there
+──────────────────────────────────────────────────────────────────────
+ Space select  Enter review  → details  a/n all/none  ? help  q quit

@@ -88,7 +88,7 @@ fn search_every_tool(cancel: &CancelToken, console: &mut Console) -> Vec<ToolRep
                 .spawn_scoped(scope, search);
             (tool, started)
         };
-        let searches: Vec<_> = Tool::OFFERED.iter().copied().map(start).collect();
+        let searches: Vec<_> = Tool::IN_THE_OVERVIEW.iter().copied().map(start).collect();
         drop(sender);
         for heard in heard {
             match heard {

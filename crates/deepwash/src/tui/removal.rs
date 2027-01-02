@@ -180,7 +180,7 @@ impl Removal {
         self.result_rows.clear();
         for (index, done) in self.done.iter().enumerate() {
             self.result_rows.push(ResultRow::Item(index));
-            let (_, reason) = name_outcome(&done.result.outcome);
+            let (_, reason) = name_outcome(&done.result.outcome, self.approved.findings.wording);
             let reason = reason.map(|reason| clean_text(reason.as_ref()));
             let lines = reason.map(|reason| wrap(&reason, width.saturating_sub(INDENT + 1)));
             let lines = lines.into_iter().flatten();

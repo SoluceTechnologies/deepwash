@@ -1,4 +1,4 @@
- ≈  1 [2 Clean] 3  4  5  6  7
+ ≈  1 [2 Clean] 3  4  5  6  7  8
  Clean › review                    3 items selected, ≥ 3 GB
 ────────────────────────────────────────────────────────────
  ! 2 of these items were not selected by default.

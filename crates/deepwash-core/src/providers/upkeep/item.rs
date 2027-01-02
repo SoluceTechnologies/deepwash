@@ -1,0 +1,135 @@
+use crate::exec::{NotOffered, OwnerOffer};
+use crate::model::{Item, Risk, Size, State, Target, Tool, Weight, WhyNotTicked};
+use crate::upkeep::{Finding, Need, UpkeepAction, find_position};
+
+pub const ANSWER: &str = "Answer";
+pub const FOUND: &str = "Found";
+pub const WHY: &str = "Why";
+pub const CHANGES: &str = "What it does";
+pub const SHOWS_MORE: &str = "To see more, run";
+pub const SOURCE: &str = "Source";
+const NEED: &str = "Need";
+
+const NEEDED: &str = "needed";
+const ON_REQUEST: &str = "on_request";
+const UNKNOWN: &str = "unknown";
+const NOT_NEEDED: &str = "not_needed";
+const ORDER_OF_NEEDS: [&str; 4] = [NEEDED, UNKNOWN, ON_REQUEST, NOT_NEEDED];
+
+const DONE_BY_DEEPWASH: &str = "Deepwash can do this";
+const DONE_BY_THE_PERSON: &str = "Only you can decide about this";
+const NOTHING_TELLS: &str = "Nothing on this computer tells whether it is needed";
+const WHY_UNKNOWN: &str = "it is not known whether it is needed";
+const WHY_ADMINISTRATOR: &str = "it needs the rights of the administrator";
+
+pub(super) type Offered = Result<OwnerOffer, NotOffered>;
+
+pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<Item> {
+    let (need, answer) = match &finding.need {
+        Need::Needed(answer) => (NEEDED, answer.as_str()),
+        Need::NotNeeded(answer) => (NOT_NEEDED, answer.as_str()),
+        Need::Unknown(answer) => (UNKNOWN, answer.as_str()),
+        Need::OnRequest => (ON_REQUEST, NOTHING_TELLS),
+        Need::DoesNotApply(_) => return None,
+    };
+    let task = finding.task;
+    let shows_more = match task.action {
+        UpkeepAction::Command(_) => None,
+        UpkeepAction::Report { shows_more } => Some(shows_more),
+    };
+    let report = Target::Report {
+        shows_more: shows_more.unwrap_or_default().to_string(),
+    };
+    let needs_administrator = (offered.iter().flatten()).any(|offer| offer.row.needs_administrator);
+    let (target, state) = match offered {
+        Some(Ok(offer)) => (offer.target, describe_state(offer.why_it_cannot_run)),
+        Some(Err(problem)) => (report, State::Skipped(explain(problem))),
+        None => (report, State::Skipped(answer.to_string())),
+    };
+    let changes = shows_more.is_none().then_some(task.changes);
+    let found = finding.details.join(", ");
+    let details = [
+        (NEED, Some(need)),
+        (ANSWER, Some(answer)),
+        (
+            FOUND,
+            Some(found.as_str()).filter(|found| !found.is_empty()),
+        ),
+        (WHY, Some(task.why)),
+        (CHANGES, changes),
+        (SHOWS_MORE, shows_more),
+        (SOURCE, Some(task.source)),
+    ];
+    let details = details.into_iter();
+    Some(Item {
+        id: task.id.to_string(),
+        tool: Tool::Optimize,
+        group: shows_more
+            .map_or(DONE_BY_DEEPWASH, |_| DONE_BY_THE_PERSON)
+            .to_string(),
+        label: task.name.to_string(),
+        details: details
+            .filter_map(|(name, value)| Some((name.to_string(), value?.to_string())))
+            .collect(),
+        reasons_not_ticked: list_reasons(need, task.why, needs_administrator),
+        preselected: need == NEEDED && !needs_administrator && state == State::Available,
+        target,
+        size: Size::Exact(0),
+        risk: Risk::Safe,
+        state,
+        last_used: None,
+        blocked_by: Vec::new(),
+    })
+}
+
+fn describe_state(why_it_cannot_run: Option<String>) -> State {
+    why_it_cannot_run.map_or(State::Available, State::Skipped)
+}
+
+fn explain(problem: NotOffered) -> String {
+    match problem {
+        NotOffered::NoProgram => "the program that does it is not installed".into(),
+        NotOffered::NothingToDo => "the folder that it is about is not there".into(),
+        NotOffered::Unknown(reason) => reason,
+    }
+}
+
+fn list_reasons(need: &str, why: &str, needs_administrator: bool) -> Vec<WhyNotTicked> {
+    let about_the_need = match need {
+        UNKNOWN => Some(WhyNotTicked::new(WHY_UNKNOWN, Weight::Passing)),
+        ON_REQUEST => Some(WhyNotTicked::new(start_small(why), Weight::Lasting)),
+        _ => None,
+    };
+    let administrator =
+        needs_administrator.then(|| WhyNotTicked::new(WHY_ADMINISTRATOR, Weight::Passing));
+    about_the_need.into_iter().chain(administrator).collect()
+}
+
+fn start_small(sentence: &str) -> String {
+    let mut letters = sentence.chars();
+    let first = letters.next().map(|letter| letter.to_ascii_lowercase());
+    first.into_iter().chain(letters).collect()
+}
+
+pub fn find_upkeep_detail<'item>(item: &'item Item, wanted: &str) -> Option<&'item str> {
+    if item.tool != Tool::Optimize {
+        return None;
+    }
+    let mut details = item.details.iter();
+    let (_, value) = details.find(|(name, _)| name == wanted)?;
+    Some(value)
+}
+
+pub fn read_need(item: &Item) -> Option<&str> {
+    find_upkeep_detail(item, NEED)
+}
+
+pub fn is_upkeep_report(item: &Item) -> bool {
+    find_upkeep_detail(item, SHOWS_MORE).is_some()
+}
+
+pub fn rank_upkeep(item: &Item) -> (bool, Option<usize>, Option<usize>) {
+    let need = read_need(item);
+    let need = ORDER_OF_NEEDS.iter().position(|known| Some(*known) == need);
+    (is_upkeep_report(item), need, find_position(&item.id))
+}

@@ -9,6 +9,7 @@ use super::Observer;
 pub const PATIENCE: Duration = Duration::from_secs(2);
 pub const PROTECTED_FOLDERS_AWAITED: &str = "Waiting for the protected folders of your home. \
     One may be on a server that does not answer: connect it, or unmount it.";
+pub const CHECKS_AWAITED: &str = "Some checks have not answered yet. Each of them has 10 seconds.";
 const WATCHER_THREAD: &str = "deepwash-watcher";
 
 pub fn tell_when_slow<Answer>(

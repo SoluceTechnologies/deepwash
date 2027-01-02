@@ -3,7 +3,7 @@ use crate::upkeep::answer::{Answer, Search, count_things};
 use crate::upkeep::computer::Computer;
 
 pub(super) const WITHOUT_SYSTEMD: &str =
-    "This computer was not started with systemd, which alone is asked";
+    "This computer does not use systemd, the only manager of services that Deepwash asks";
 
 pub(in crate::upkeep) fn check_system(computer: &Computer) -> Answer {
     check(computer, &FAILED_SERVICES)
@@ -15,7 +15,7 @@ pub(in crate::upkeep) fn check_user(computer: &Computer) -> Answer {
 
 fn check(computer: &Computer, question: &Question) -> Answer {
     if !computer.is_started_with_systemd() {
-        return Answer::unknown(WITHOUT_SYSTEMD);
+        return Answer::does_not_apply(WITHOUT_SYSTEMD);
     }
     let answer = match computer.ask(question) {
         Ok(answer) => answer,

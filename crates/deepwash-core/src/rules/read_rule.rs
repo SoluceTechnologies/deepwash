@@ -4,7 +4,7 @@ use super::format::{WrittenRule, WrittenSources, WrittenVersions};
 use super::place::{read_places, read_single_places};
 use super::words::{is_id, is_plain_name, is_source};
 use super::{Place, Rule, RuleProblem, Versions};
-use crate::model::{OwnerCommand, Risk};
+use crate::model::{OwnerCommand, Risk, Tool};
 
 pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
     check_texts(&written)?;
@@ -43,7 +43,9 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
 }
 
 fn read_owner(name: &str) -> Result<OwnerCommand, RuleProblem> {
-    OwnerCommand::find(name).ok_or_else(|| RuleProblem::UnknownOwner(name.to_string()))
+    let command = OwnerCommand::find(name);
+    let command = command.filter(|command| command.belongs_to() == Tool::Clean);
+    command.ok_or_else(|| RuleProblem::UnknownOwner(name.to_string()))
 }
 
 fn check_texts(written: &WrittenRule) -> Result<(), RuleProblem> {

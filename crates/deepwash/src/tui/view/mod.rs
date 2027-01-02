@@ -23,6 +23,7 @@ mod question;
 mod result;
 mod review;
 mod shell;
+mod task_row;
 mod title;
 
 use ratatui::Frame;

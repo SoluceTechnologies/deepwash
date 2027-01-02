@@ -11,6 +11,7 @@ use super::waiting::{
 };
 use crate::console::Console;
 use crate::out::text::describe_result;
+use crate::out::wording::Wording;
 
 pub type Results = HashMap<String, ItemResult>;
 
@@ -18,6 +19,7 @@ pub struct ResultPrinter<'run, 'console> {
     console: &'run mut Console<'console>,
     cancel: &'run CancelToken,
     labels: HashMap<&'run str, &'run str>,
+    wording: Wording,
     is_gate_open: bool,
     commands: HashSet<&'run str>,
     at_work: Vec<String>,
@@ -35,7 +37,9 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
         let commands = plan.items.iter().filter(is_command);
         let objects = plan.items.iter();
         let objects = objects.filter(|item| item.tool == Tool::Docker || is_command(item));
+        let wording = plan.items.first().map(|item| Wording::of(item.tool));
         Self {
+            wording: wording.unwrap_or_default(),
             console,
             cancel,
             labels: objects
@@ -88,7 +92,7 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
             && matches!(result.outcome, Outcome::Skipped(_));
         if !self.console.writes_json && !was_only_cancelled {
             let label = self.labels.get(id.as_str()).copied();
-            let text = describe_result(&id, label, &result, self.console.painter);
+            let text = describe_result(&id, label, &result, (self.wording, self.console.painter));
             let _ = self.console.show(&text);
         }
         self.results.insert(id, result);

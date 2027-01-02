@@ -25,6 +25,11 @@ impl Gate {
                     label: command.name().into(),
                 });
             }
+            Target::Report { .. } => {
+                return Err(Refusal::WrongTarget {
+                    label: "a report".into(),
+                });
+            }
         };
         let explain = |source| explain_read_error(path, source);
         let found = metadata(path).map_err(explain)?;

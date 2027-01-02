@@ -118,11 +118,13 @@ fn a_command_waits_for_what_stays_in_its_folder() {
 }
 
 #[test]
-fn the_sandbox_refuses_every_owner_command() {
+fn the_sandbox_refuses_every_command_whose_program_is_outside_of_it() {
     let mut cleaning = Cleaning::with_uv_and_apt();
-    cleaning.workshop.sandbox = Some(cleaning.workshop.home.outer_folder().to_path_buf());
+    cleaning.workshop.sandbox = Some(cleaning.workshop.home.dirs.home.clone());
     let applied = cleaning.workshop.apply_everything();
     assert_eq!(applied.report.skipped, 2);
+    let reason = applied.explain_skip("owner:uv-cache-clean");
+    assert!(reason.contains("DEEPWASH_SANDBOX"), "{reason}");
     assert_eq!(cleaning.system.read("order"), "");
 }
 

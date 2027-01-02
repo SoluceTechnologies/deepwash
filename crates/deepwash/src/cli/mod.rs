@@ -4,6 +4,7 @@ mod clean_arguments;
 mod conflicts;
 mod docker_arguments;
 mod legacy;
+mod optimize_arguments;
 mod raw;
 mod remove_arguments;
 mod status_arguments;
@@ -15,6 +16,7 @@ pub use clean_arguments::{CleanArgs, RulesAction};
 pub use conflicts::find_conflict;
 pub use docker_arguments::DockerArgs;
 pub use legacy::legacy_hint;
+pub use optimize_arguments::OptimizeArgs;
 pub use raw::{
     explain_misplaced_option, explain_missing_verb, explain_word_after_touchid, find_command,
     has_option,

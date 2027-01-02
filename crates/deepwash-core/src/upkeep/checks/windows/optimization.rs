@@ -31,14 +31,18 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
     let was_done_lately = last.is_some_and(|last| !has_reached_age(last, computer.now, DAYS));
     if last_unknown > last && !was_done_lately {
         return Answer::unknown(
-            "The event log tells what was done to the drives in words that Deepwash does not know, as in another language",
+            "Windows wrote down what it did to the drives, but in words that Deepwash does not know, as in another language",
         );
     }
     let Some(last) = last else {
-        return Answer::unknown("The event log of Windows names no optimisation of a drive");
+        return Answer::unknown(
+            "Windows left no note about it, so it is not known when it was last done",
+        );
     };
     if last > computer.now {
-        return Answer::unknown("The last optimisation has a date in the future");
+        return Answer::unknown(
+            "The last time that it was done is in the future, so that date is wrong",
+        );
     }
     if !has_reached_age(last, computer.now, DAYS) {
         return Answer::not_needed("Windows optimised a drive in the last 30 days");

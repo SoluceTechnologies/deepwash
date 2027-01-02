@@ -61,7 +61,7 @@ impl FakeEngine {
     pub fn hold_objects_of(&self, plan: &Plan) {
         let targets = plan.items.iter().filter_map(|item| match &item.target {
             Target::Docker { kind, id, .. } => Some((*kind, id.clone())),
-            Target::Path { .. } | Target::Owner { .. } => None,
+            Target::Path { .. } | Target::Owner { .. } | Target::Report { .. } => None,
         });
         let find_use = |(kind, id): (DockerKind, String)| {
             let in_use = self.uses.get(&id).copied().unwrap_or(Some(InUse::No))?;
@@ -219,13 +219,15 @@ impl EngineOps for FakeEngine {
 fn read_name(cleared: &Cleared) -> &str {
     match cleared.target() {
         Target::Docker { id, .. } => id,
-        Target::Path { .. } | Target::Owner { .. } => panic!("an engine object was expected"),
+        Target::Path { .. } | Target::Owner { .. } | Target::Report { .. } => {
+            panic!("an engine object was expected")
+        }
     }
 }
 
 fn read_last_reference(cleared: &Cleared) -> Option<&str> {
     match cleared.target() {
         Target::Docker { refs, .. } => refs.last().map(String::as_str),
-        Target::Path { .. } | Target::Owner { .. } => None,
+        Target::Path { .. } | Target::Owner { .. } | Target::Report { .. } => None,
     }
 }

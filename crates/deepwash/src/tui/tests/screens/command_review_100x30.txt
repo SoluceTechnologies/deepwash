@@ -4,10 +4,10 @@
 › 2 Clean        ≥ 3 GB │ Selected: 3 items, ≥ 3 GB
   3 Docker              │ ! Commands that run as the administrator, after sudo asks for your
   4 Purge               │   password: 1
-  5 Analyze             │
-  6 Status              │ Will be removed permanently
-  7 History             │ npm cache
-                        │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
+  5 Optimize            │
+  6 Analyze             │ Will be removed permanently
+  7 Status              │ npm cache
+  8 History             │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
                         │ apt packages
                         │ [x] ≥ 730 MB    unknown age  sudo /usr/bin/apt-get…he/apt/archives clean
                         │      sudo /usr/bin/apt-get -o

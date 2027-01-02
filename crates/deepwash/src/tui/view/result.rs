@@ -10,7 +10,6 @@ use crate::out::text::{describe_report, name_outcome, name_section, say_what_it_
 use crate::run::say_history_is_incomplete;
 use crate::tui::app::App;
 use crate::tui::removal::{DoneItem, INDENT, Removal, ResultRow};
-use crate::tui::text;
 
 const LEAST_ROOM_FOR_A_GROUP: usize = 24;
 
@@ -36,17 +35,18 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
 
 fn write_head_of_result(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
     let palette = &app.theme.palette;
+    let wording = removal.approved.findings.wording;
     let mut lines = match &removal.outcome {
         None => Vec::new(),
         Some(Err(failure)) => {
             let message = failure.message.lines();
             let message =
                 message.flat_map(|line| wrap_with_mark(" ! ", line, width, palette.danger));
-            let end = wrap_styled(text::NOTHING_WAS_REMOVED, width, palette.title);
+            let end = wrap_styled(wording.say_that_nothing_happened(), width, palette.title);
             message.chain(end).collect()
         }
         Some(Ok(report)) => {
-            let described = describe_report(report, app.theme.symbols.choose_painter());
+            let described = describe_report(report, wording, app.theme.symbols.choose_painter());
             let mut sentences = described.trim().lines();
             let first = sentences.next().unwrap_or_default();
             let mut lines = wrap_styled(first, width, palette.title);
@@ -65,7 +65,7 @@ fn write_head_of_result(app: &App, removal: &Removal, width: usize) -> Vec<Line<
 
 pub fn write_done(app: &App, removal: &Removal, done: &DoneItem, width: usize) -> Line<'static> {
     let palette = &app.theme.palette;
-    let (word, reason) = name_outcome(&done.result.outcome);
+    let (word, reason) = name_outcome(&done.result.outcome, removal.approved.findings.wording);
     let style = match done.result.outcome {
         Outcome::Removed | Outcome::Trashed => palette.success,
         Outcome::Skipped(_) => palette.size,
@@ -81,6 +81,7 @@ pub fn write_done(app: &App, removal: &Removal, done: &DoneItem, width: usize) -
     let group = engine.map_or(group, |engine| name_section(group, engine));
     let group = clean_text(app.shorten_home(group).as_ref());
     let freed = match reason {
+        None if findings.wording.is_about_tasks() => String::new(),
         None => say_what_it_freed(&done.result, app.theme.symbols.choose_painter()),
         Some(_) => String::new(),
     };

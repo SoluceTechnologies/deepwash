@@ -7,23 +7,18 @@ pub use explorer::*;
 pub use help::list_help;
 
 use super::list::{ChangedTicks, Sort, TickedMany};
+use crate::out::wording::Wording;
 use crate::out::words::say_count;
 pub use crate::run::LEFT_AT_ONCE;
 
 pub const NAME: &str = "deepwash";
 pub const WORKING: &str = "...";
-pub const WAIT_FOR_THE_SCAN: &str =
-    "The scan is not complete yet. Items can be selected when their sizes are known.";
 pub const LOOKING: &str = "looking,";
-pub const NOTHING_IS_TICKED: &str =
-    "Nothing is selected, so there is nothing to review. Space selects the item at the cursor.";
-pub const NO_KEEP_LIST_FOR_OBJECTS: &str = "The keep list holds folders only, not containers, images or volumes. Leave the item unselected, or start with 'deepwash docker --exclude IDENTIFIER'.";
 pub const TOO_FAST: &str =
     "That key came too soon to count, or was held down. Read this page, then press it again.";
 pub const KEY_LEFT_OUT: &str =
     "Deepwash stood still for a moment, so that key did not count. Press it again.";
 pub const ENTER_DOES_NOT_COUNT: &str = "Enter does not count here, because a selected item may exist nowhere else. Press y to remove, Esc to go back.";
-pub const SCANNING: &str = "Looking for what can be removed";
 pub const ABOUT_THE_OVERVIEW: &str = "what each tool could free";
 pub const ABOUT_HISTORY: &str = "what the previous runs did, in UTC";
 pub const OPEN_A_TOOL_TO_TICK: &str = "Enter opens the tool. Its list is where items are selected.";
@@ -42,27 +37,28 @@ pub const GROUPED_BY_PROJECT_ALREADY: &str = "Folders are grouped by project alr
 pub const GROUPED_BY_APPLICATION_ALREADY: &str = "Caches are grouped by application already.";
 pub const SOURCES: &str = "Sources:";
 pub const NOTHING_MATCHES: &str = "Nothing matches the filter. Esc clears it.";
-pub const GOES: &str = "Will be removed permanently";
-pub const REMOVING: &str = "Removing";
 pub const CHECKING: &str = "Checking what comes next";
 pub const GOES_ALONG: &str = "Goes with the folder around it, counted once";
 pub const STAYS: &str = "stays";
+pub const STAYS_UNDONE: &str = "left alone";
+pub const FINE: &str = "fine";
+pub const LOOK_AT_THIS: &str = "look at this";
+pub const USEFUL_NOW: &str = "useful now";
+pub const IF_YOU_NEED_IT: &str = "if you need it";
+pub const NEED_NOT_KNOWN: &str = "not known";
+pub const A_REPORT_HAS_NO_BOX: &str = "Deepwash changes nothing here: only you can decide. The details name a command that shows more.";
 pub const NOT_AVAILABLE: &str = "not available";
 pub const MAY_BE_UNIQUE: &str = "may be unique";
 pub const NO_MESSAGES: &str = "The scan left no message.";
 pub const LAST_USE: &str = "Last use";
 pub const LAST_CHANGE: &str = "Last change";
 pub const KEPT: &str = "stays: you keep it";
-pub const NOW_REMOVING: &str = "removing";
 pub const REMOVAL_ENDED: &str = "ended";
 pub const MORE_WITH: &str = "more with";
 pub const COSTLY: &str = "slow to rebuild";
 pub const LOSES_FILES: &str = "loses its files";
 pub const LOSES_SETTINGS: &str = "loses settings";
-pub const NOTHING_WAS_REMOVED: &str = "Nothing was removed.";
-pub const PRESS_ENTER_OR_Y: &str = "Press Enter or y to remove, Esc to go back.";
 pub const PRESS_ONLY_Y: &str = "Press y to remove, Esc to go back. Enter does not count here, because a selected item may exist nowhere else.";
-pub const STOPPING: &str = "Stopping: what is being removed is finished first, the rest stays. Ctrl-C leaves at once, and may leave an item half removed.";
 pub const LONGEST_WAITS: &str =
     "An engine can take up to 5 minutes for one object, and up to 30 minutes for its build cache.";
 pub const ENDED_FROM_OUTSIDE: &str =
@@ -89,11 +85,12 @@ pub fn say_too_small_while_removing(done: usize, count: usize) -> Vec<String> {
     ]
 }
 
-pub fn say_ticked_many(many: TickedMany) -> String {
+pub fn say_ticked_many(many: TickedMany, wording: Wording) -> String {
+    let noun = wording.choose("more item", "more task");
     let mut text = if many.ticked == 0 {
         "Nothing more was selected.".into()
     } else {
-        format!("Selected {}.", say_count(many.ticked, "more item"))
+        format!("Selected {}.", say_count(many.ticked, noun))
     };
     if many.despite_a_reason > 0 {
         text.push_str(&format!(
@@ -121,17 +118,18 @@ pub fn say_despite(reason: &str, left_out: usize) -> String {
     }
 }
 
-pub fn say_left_by_the_scan(count: usize) -> String {
+pub fn say_left_by_the_scan(count: usize, wording: Wording) -> String {
+    let items = wording.choose("items", "tasks");
     let was_or_were = say_was_or_were(count);
-    format!("{count} of these items {was_or_were} not selected by default.")
+    format!("{count} of these {items} {was_or_were} not selected by default.")
 }
 
 fn say_was_or_were(count: usize) -> &'static str {
     if count == 1 { "was" } else { "were" }
 }
 
-pub fn say_unticked_many(count: usize) -> String {
-    format!("Unselected {}.", say_count(count, "item"))
+pub fn say_unticked_many(count: usize, wording: Wording) -> String {
+    format!("Unselected {}.", wording.count(count))
 }
 
 pub fn say_unticked_along(count: usize) -> String {

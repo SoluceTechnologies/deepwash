@@ -66,7 +66,7 @@ fn a_tool_without_a_search_is_never_answered_by_another_one() {
     create_project(&home);
     let arguments = SearchArguments::default();
     for tool in [Tool::Installer, Tool::Analyze] {
-        assert!(!Tool::OFFERED.contains(&tool));
+        assert!(!Tool::IN_THE_OVERVIEW.contains(&tool));
         assert!(arguments.find_choice(tool).is_none());
         let choice = ItemChoice::default();
         let found = arguments.search(tool, &choice, &mut Deaf, &CancelToken::new());

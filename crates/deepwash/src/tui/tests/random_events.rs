@@ -146,7 +146,7 @@ fn choose_explorer_news(random: &mut RandomNumbers, walk: u64) -> ExplorerNews {
 }
 
 pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
-    let tool = random.choose(Tool::OFFERED);
+    let tool = random.choose(Tool::IN_THE_OVERVIEW);
     match random.draw_below(26) {
         25 => Message::Sampled(judge(random.choose(&STATES)())),
         22..=24 => Message::Explorer(choose_explorer_news(random, find_walk(person))),

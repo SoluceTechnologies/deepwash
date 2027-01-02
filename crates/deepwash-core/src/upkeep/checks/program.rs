@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use super::folders::is_link_to_nowhere;
 use crate::applications::NotLocal;
 use crate::sanitize::clean_text;
+use crate::upkeep::answer::{Search, count_things};
 use crate::upkeep::computer::Computer;
 
 const PLACES_OF_OTHER_DISKS: [&str; 4] = ["media", "mnt", "run/media", "Volumes"];
@@ -18,8 +19,6 @@ pub(super) enum Presence {
     Unsure(String),
 }
 
-pub(super) const WHY_NOT_IN_PATH: &str = "its program has no folder and is not in PATH";
-
 pub(super) fn look_for_program(computer: &Computer, program: &str) -> Presence {
     let path = Path::new(program);
     if program.contains(char::REPLACEMENT_CHARACTER) {
@@ -32,6 +31,14 @@ pub(super) fn look_for_program(computer: &Computer, program: &str) -> Presence {
         return Presence::Here;
     }
     Presence::NotInPath
+}
+
+pub(super) fn note_what_was_left_out(search: &mut Search, count: usize) {
+    if count > 0 {
+        let entries = count_things(count, "entry was", "entries were");
+        let why = "their program has no folder and is not in PATH";
+        search.notes.push(format!("{entries} left out: {why}"));
+    }
 }
 
 pub(super) fn look_for_file(computer: &Computer, path: &Path) -> Presence {

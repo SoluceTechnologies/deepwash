@@ -10,6 +10,7 @@ mod rules;
 mod run;
 mod status;
 mod touch_id;
+mod upkeep;
 
 pub use analyze::describe_analysis_as_document;
 pub use config::ConfigEntry;

@@ -71,6 +71,9 @@ pub enum Target {
         also_changes: Vec<PathBuf>,
         shown: Option<String>,
     },
+    Report {
+        shows_more: String,
+    },
 }
 
 impl Target {
@@ -78,7 +81,7 @@ impl Target {
         match self {
             Self::Path { path, .. } => Some(path),
             Self::Owner { place, .. } => place.as_deref(),
-            Self::Docker { .. } => None,
+            Self::Docker { .. } | Self::Report { .. } => None,
         }
     }
 
@@ -95,14 +98,15 @@ impl Target {
             (Self::Owner { .. }, Self::Path { .. } | Self::Owner { .. }) => {
                 is_same_place.then_some("which is cleaned in another way")
             }
-            (Self::Docker { .. }, _) | (_, Self::Docker { .. }) => None,
+            (Self::Docker { .. } | Self::Report { .. }, _)
+            | (_, Self::Docker { .. } | Self::Report { .. }) => None,
         }
     }
 
     pub fn list_folders_changed_too(&self) -> impl Iterator<Item = &Path> {
         let also = match self {
             Self::Owner { also_changes, .. } => also_changes.as_slice(),
-            Self::Path { .. } | Self::Docker { .. } => &[],
+            Self::Path { .. } | Self::Docker { .. } | Self::Report { .. } => &[],
         };
         also.iter().map(PathBuf::as_path)
     }
@@ -115,14 +119,14 @@ impl Target {
     pub fn find_command_line(&self) -> Option<&[String]> {
         match self {
             Self::Owner { command_line, .. } => Some(command_line),
-            Self::Path { .. } | Self::Docker { .. } => None,
+            Self::Path { .. } | Self::Docker { .. } | Self::Report { .. } => None,
         }
     }
 
     pub fn list_variables_passed_on(&self) -> &[PassedOn] {
         match self {
             Self::Owner { passed_on, .. } => passed_on,
-            Self::Path { .. } | Self::Docker { .. } => &[],
+            Self::Path { .. } | Self::Docker { .. } | Self::Report { .. } => &[],
         }
     }
 

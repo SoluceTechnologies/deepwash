@@ -142,7 +142,7 @@ deepwash purge --no-tui
 | `s`, `g` | Change the order; group containers by Compose project |
 | `K` | Add a folder to the keep list, so that no run removes it |
 | `r`, `m` | Scan again; read the messages of the scan |
-| `Tab`, `1` to `7` | Go to another page |
+| `Tab`, `1` to `8` | Go to another page |
 | `?`, `q` | Help; quit |
 
 During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
@@ -331,6 +331,29 @@ What could not be checked costs nothing, and is named beside the score. Good to 
 - A disk on a server is named, and never asked: it may not answer.
 - The share of a program is the one of the whole processor, all cores together.
 
+## What this computer needs
+
+```bash
+deepwash optimize
+```
+
+This page checks a few things that go wrong on many computers without a word, and says what it found. Every check only looks. Nothing here frees space, and nothing here promises more speed.
+
+**Deepwash can do a few tasks itself.** Each one shows why it is useful, what it does and the whole command. It is selected only when a check found that it is needed, and never when it needs an administrator. Nothing is done before you confirm.
+
+| Task | System | Offered |
+|---|---|---|
+| Renew the list of file types, and the list of apps for file types | Linux | When something in your home is missing from the list |
+| Forget stored addresses of web sites | All | Always, never selected: nothing tells whether it is needed. It helps when a site opens the wrong page since its address changed |
+| Let Windows optimise the drives | Windows | When Windows has not done it by itself for 37 days, or when that is not known |
+
+**Everything else is a report.** It has no box, because only you can decide, and it names a command that shows more: services that failed, programs to start at login that are gone, packages that nothing needs any more, new settings beside yours after an update, commands whose file is gone, a drive that is never told which space is free, settings files that cannot be read, and updates that wait for a restart.
+
+- "fine" means that the check found nothing. "not known" means that it could not tell, never that something is wrong.
+- A check that gets no answer ends after 10 seconds, and the others do not wait for it.
+- The file types are looked for in `~/.local/share` only, also when `XDG_DATA_HOME` leads elsewhere.
+- On Linux, services and the drive are checked with systemd. Another weekly task for the drive, as with `cron`, is not seen.
+
 ## Touch ID for sudo
 
 ```bash
@@ -351,6 +374,7 @@ On macOS 14 or newer, `sudo` can ask for your fingerprint before your password, 
 | `deepwash clean` | Caches of your applications and developer tools |
 | `deepwash purge [PATH]` | Build output of projects |
 | `deepwash docker` | Containers, images, networks, volumes and build cache |
+| `deepwash optimize` | What this computer needs, and the tasks that Deepwash can do |
 | `deepwash analyze [PATH]` | Where the space of a folder goes |
 | `deepwash status` | State of the computer, with a score and its reasons |
 | `deepwash rules`, `deepwash rules explain ID` | The caches that `clean` knows, and why |
@@ -397,7 +421,7 @@ The identifier of a folder is its full path. The one of a container object is th
 ## Scripts
 
 > [!WARNING]
-> In a terminal, `deepwash`, `deepwash clean`, `deepwash purge`, `deepwash docker`, `deepwash analyze` and `deepwash status` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
+> In a terminal, `deepwash`, `deepwash clean`, `deepwash purge`, `deepwash docker`, `deepwash optimize`, `deepwash analyze` and `deepwash status` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
 
 > [!WARNING]
 > Only a terminal can be asked. **Where there is none, such as in a scheduled task, `--apply` removes without a question**, with or without `--yes`. Run the same command without `--apply` first.
@@ -416,6 +440,8 @@ deepwash docker --all --apply --confirm default
 ```
 
 `--json` prints one document on standard output, also after an error. It has a `schema_version`, the `items` with their `id`, `size`, `risk` and `ticked`, what was `skipped`, the `totals` and the `errors`. `incomplete` is `true` when something may be missing from the list, for example a folder that could not be read. `last_changed` is the date of the newest file of a folder, `last_used` the one that an engine gives for an object. `ticked` means selected, and `risk` is `safe`, `costly` or `data`, which the interface shows in words. An item of `clean` also has its `rule`, its `family` and the `method` of its removal, or the `command` that cleans it as a list of words, which `deepwash rules --json` explains. Sizes are in bytes and say how certain they are: `exact`, `at_least`, `estimated` or `unknown`. Dates are seconds since 1970. Messages go to standard error.
+
+An item of `deepwash optimize` has its `kind` (`task` or `report`), its `need` (`needed`, `unknown`, `on_request` or `not_needed`), the `answer` of the check with what it `found`, `why` it is useful, what it `changes`, and for a report `shows_more`, the command that shows more. Reports and tasks that are not needed are in `skipped`.
 
 `deepwash analyze --json` has a `tree` instead of a list of items. Each folder has its `size`, its number of `files`, the date of its `newest` file and its `state`: `read`, `partly_read`, `unreadable`, `mounted`, `network`, or `not_read` when it was made after the walk. `folders` and `files_listed` hold what is directly inside, and are `null` below the last level, which `--depth` chooses. `largest` and `old` hold 200 files each at most. `complete` is `false` when a part could not be read.
 

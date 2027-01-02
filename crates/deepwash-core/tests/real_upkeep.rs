@@ -4,6 +4,7 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use deepwash_core::exec::OwnerTools;
 use deepwash_core::model::CancelToken;
 use deepwash_core::platform::Dirs;
 use deepwash_core::upkeep::{Need, check_upkeep};
@@ -18,6 +19,7 @@ fn write_without_names(need: &Need) -> String {
         Need::NotNeeded(why) => format!("not needed: {why}"),
         Need::Unknown(why) => format!("not known: {why}"),
         Need::OnRequest => "on request".into(),
+        Need::DoesNotApply(why) => format!("no meaning here: {why}"),
     }
 }
 
@@ -30,7 +32,9 @@ fn every_check_answers_on_this_computer() {
     let dirs = Dirs::from_env().unwrap();
     let (sender, receiver) = mpsc::channel();
     let started = Instant::now();
-    let checks = thread::spawn(move || check_upkeep(&dirs, &CancelToken::new(), &sender));
+    let tools = OwnerTools::of_this_computer();
+    let cancel = CancelToken::new();
+    let checks = thread::spawn(move || check_upkeep(&dirs, &tools, &cancel, &sender));
     let mut needs = BTreeMap::new();
     for finding in receiver {
         let (time, details) = (started.elapsed(), finding.details.len());

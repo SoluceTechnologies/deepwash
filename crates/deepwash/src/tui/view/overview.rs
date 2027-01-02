@@ -70,7 +70,7 @@ pub fn find_tool_at(app: &App, area: Rect, line: u16) -> Option<Tool> {
 }
 
 fn place_blocks(app: &App, area: Rect) -> Vec<(usize, Block)> {
-    let blocks = Tool::OFFERED.iter();
+    let blocks = Tool::IN_THE_OVERVIEW.iter();
     let blocks: Vec<Block> = blocks.map(|tool| write_block(app, *tool, area)).collect();
     let needed: usize = blocks.iter().map(|block| block.lines.len() + 1).sum();
     let space = usize::from(needed < area.height.into());
@@ -101,7 +101,7 @@ fn leave_out_what_is_above(mut blocks: Vec<Block>, pointed: Tool, area: Rect) ->
 }
 
 pub fn count_tools_above(app: &App, area: Rect) -> usize {
-    Tool::OFFERED.len() - place_blocks(app, area).len()
+    Tool::IN_THE_OVERVIEW.len() - place_blocks(app, area).len()
 }
 
 pub fn count_tools_below(app: &App, area: Rect) -> usize {
@@ -228,7 +228,7 @@ fn list_facts(app: &App, list: &ToolList) -> Vec<Fact> {
 }
 
 fn write_fact(app: &App, fact: &Fact) -> Line<'static> {
-    let lists = Tool::OFFERED.iter().map(|tool| app.list_of(*tool));
+    let lists = Tool::IN_THE_OVERVIEW.iter().map(|tool| app.list_of(*tool));
     let facts = lists.flat_map(|list| list_facts(app, list));
     let write = |fact: &Fact| app.theme.symbols.write_size(fact.size);
     let width = find_width(facts.map(|fact| write(&fact)));

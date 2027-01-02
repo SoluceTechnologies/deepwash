@@ -1,4 +1,5 @@
 use deepwash_core::model::Tool;
+use deepwash_core::providers::read_need;
 use ratatui::layout::{Position, Rect};
 use ratatui::text::{Line, Span};
 
@@ -9,6 +10,8 @@ use super::footer::write_footer;
 use super::menu;
 use super::page::Page;
 use super::title::draw_title;
+use crate::out::wording::Wording;
+use crate::run::Findings;
 use crate::tui::app::{App, Focus};
 use crate::tui::explorer::Walk;
 use crate::tui::list::Phase;
@@ -124,11 +127,24 @@ fn say_status(app: &App, screen: Screen) -> String {
     if let Some(status) = say_status_of_a_removal(app, list.tool) {
         return status.into();
     }
+    let findings = &list.findings;
     match &list.phase {
         Phase::NotStarted => String::new(),
         Phase::Scanning { .. } => "scanning".into(),
         Phase::Failed(_) => "problem".into(),
+        Phase::Ready if findings.wording.is_about_tasks() => say_what_is_needed(findings),
         Phase::Ready => app.theme.symbols.write_short_size(list.total),
+    }
+}
+
+fn say_what_is_needed(findings: &Findings) -> String {
+    let items = findings.plan.items.iter();
+    let count = items
+        .filter(|item| read_need(item) == Some("needed"))
+        .count();
+    match count {
+        0 => text::FINE.into(),
+        _ => format!("{count} to see"),
     }
 }
 
@@ -146,7 +162,7 @@ fn say_status_of_a_removal(app: &App, tool: Tool) -> Option<&'static str> {
         return None;
     }
     match app.stage {
-        Stage::Progress => Some(text::NOW_REMOVING),
+        Stage::Progress => Some(Wording::of(tool).name_the_progress()),
         Stage::Result => Some(text::REMOVAL_ENDED),
         Stage::List | Stage::Review | Stage::Confirm => None,
     }

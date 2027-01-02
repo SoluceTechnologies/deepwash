@@ -6,6 +6,7 @@ use ratatui::text::{Line, Span};
 use super::fitting::{cut_end, cut_middle, measure};
 use super::line_writer::LineWriter;
 use crate::out::text::{Mark, find_short_fact, has_a_size, name_section};
+use crate::out::wording::Wording;
 use crate::out::words::say_age;
 use crate::run::{Age, Findings, find_kind};
 use crate::tui::app::App;
@@ -32,6 +33,9 @@ pub struct ItemRow<'draw> {
 
 impl ItemRow<'_> {
     pub fn write(&self, app: &App, area: Rect) -> Line<'static> {
+        if Wording::of(self.item.tool).is_about_tasks() {
+            return self.write_task(app, area);
+        }
         let palette = &app.theme.palette;
         let width = usize::from(area.width);
         let mut line = LineWriter::new(width);
@@ -83,7 +87,7 @@ impl ItemRow<'_> {
         row.spans.iter().any(|span| span.content.starts_with(label))
     }
 
-    fn write_mark(&self, app: &App) -> Span<'static> {
+    pub(super) fn write_mark(&self, app: &App) -> Span<'static> {
         let palette = &app.theme.palette;
         match self.mark {
             None => Span::raw("   "),

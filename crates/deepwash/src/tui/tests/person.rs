@@ -13,6 +13,7 @@ use super::caches::list_caches;
 use super::objects::{build_engine, list_objects};
 use super::plans::{finish, list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
+use crate::out::wording::Wording;
 use crate::tui::app::App;
 use crate::tui::list::ToolList;
 use crate::tui::message::{Effect, Message, Screen};
@@ -74,8 +75,9 @@ impl Person {
         } else {
             Vec::new()
         };
-        self.app
-            .update(Message::ScanDone(tool, Ok(finish(items, engines))));
+        let mut scanned = finish(items, engines);
+        scanned.findings.wording = Wording::of(tool);
+        self.app.update(Message::ScanDone(tool, Ok(scanned)));
     }
 
     pub fn finish_every_scan(&mut self) {
@@ -85,7 +87,7 @@ impl Person {
     }
 
     pub fn finish_every_scan_with_a_warning(&mut self) {
-        for tool in Tool::OFFERED {
+        for tool in Tool::IN_THE_OVERVIEW {
             let mut scanned = finish(list_folders(), Vec::new());
             scanned.findings.warnings = vec!["something to read".into()];
             self.app.update(Message::ScanDone(*tool, Ok(scanned)));
@@ -93,7 +95,7 @@ impl Person {
     }
 
     pub fn fail_every_scan(&mut self) {
-        for tool in Tool::OFFERED {
+        for tool in Tool::IN_THE_OVERVIEW {
             let message = "a problem that is told with many words, ".repeat(5);
             let failure = Failure::new(Exit::SomeFailed, message);
             self.app.update(Message::ScanDone(*tool, Err(failure)));

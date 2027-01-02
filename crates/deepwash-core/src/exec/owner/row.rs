@@ -11,6 +11,8 @@ pub const SECOND_VALUE: &str = "{1}";
 pub enum Emptied {
     Whole(&'static str),
     Part(&'static str),
+    OnlyWritesIn(&'static str),
+    Nothing,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,14 +46,22 @@ pub struct OwnerRow {
 impl Emptied {
     pub fn write(self) -> &'static str {
         match self {
-            Self::Whole(place) | Self::Part(place) => place,
+            Self::Whole(place) | Self::Part(place) | Self::OnlyWritesIn(place) => place,
+            Self::Nothing => "",
+        }
+    }
+
+    pub fn frees_space(self) -> bool {
+        match self {
+            Self::Whole(_) | Self::Part(_) => true,
+            Self::OnlyWritesIn(_) | Self::Nothing => false,
         }
     }
 }
 
 impl OwnerRow {
     pub fn empties_a_folder(&self) -> bool {
-        !self.empties.write().contains(FIRST_VALUE)
+        self.empties.frees_space() && !self.empties.write().contains(FIRST_VALUE)
     }
 
     pub fn empties_its_whole_place(&self) -> bool {

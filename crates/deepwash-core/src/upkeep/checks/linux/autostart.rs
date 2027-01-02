@@ -4,7 +4,7 @@ use std::path::Path;
 use crate::applications::{NotLocal, find_key, find_program};
 use crate::upkeep::answer::{Answer, Search, count_things};
 use crate::upkeep::checks::folders::has_ending;
-use crate::upkeep::checks::program::{Presence, look_for_program};
+use crate::upkeep::checks::program::{Presence, look_for_program, note_what_was_left_out};
 use crate::upkeep::computer::Computer;
 
 const LARGEST_ENTRY: u64 = 1_000_000;
@@ -34,14 +34,11 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
         }
     }
     let describe = |count| {
-        let programs = count_things(count, "program is", "programs are");
-        format!("{programs} to start at login and not there")
+        let one = "program to start at login is";
+        let programs = count_things(count, one, "programs to start at login are");
+        format!("{programs} not there any more")
     };
-    if left_out > 0 {
-        let entries = count_things(left_out, "entry was", "entries were");
-        let why = "their program has no folder and is not in PATH";
-        search.notes.push(format!("{entries} left out: {why}"));
-    }
+    note_what_was_left_out(&mut search, left_out);
     search.judge(
         describe,
         "No program to start at login was found to be gone",

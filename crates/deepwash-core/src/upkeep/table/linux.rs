@@ -1,3 +1,4 @@
+use crate::model::OwnerCommand;
 use crate::safety::System;
 use crate::upkeep::checks::linux::{
     autostart, command_links, configuration_files, desktop_entries, dns, mime_types, packages,
@@ -5,27 +6,59 @@ use crate::upkeep::checks::linux::{
 };
 use crate::upkeep::task::{Row, UpkeepAction, UpkeepTask};
 
-const NO_CHANGE: &str = "Nothing. This is a report";
-
 const REPORT: UpkeepTask = UpkeepTask {
     id: "",
     name: "",
     system: System::Linux,
-    changes: NO_CHANGE,
+    changes: "Nothing. This is a report",
     why: "",
     source: "",
-    needs_administrator: false,
     action: UpkeepAction::Report { shows_more: "" },
-    later: None,
 };
 
 pub(super) const ROWS: &[Row] = &[
     Row {
+        check: mime_types::check,
+        task: UpkeepTask {
+            id: "file-types",
+            name: "Renew the list of file types",
+            changes: "Writes the files of ~/.local/share/mime again, from the types that you or your programs added there",
+            why: "A file type was added. Programs do not know it before this list is written again",
+            source: "https://manpages.debian.org/unstable/shared-mime-info/update-mime-database.1.en.html",
+            action: UpkeepAction::Command(OwnerCommand::UpdateFileTypes),
+            ..REPORT
+        },
+    },
+    Row {
+        check: desktop_entries::check,
+        task: UpkeepTask {
+            id: "applications-for-file-types",
+            name: "Renew the list of apps for file types",
+            changes: "Writes the file mimeinfo.cache again in ~/.local/share/applications. Your default applications stay as they are",
+            why: "An application that is not in this list is not offered when you open a file that it can read",
+            source: "https://manpages.debian.org/unstable/desktop-file-utils/update-desktop-database.1.en.html",
+            action: UpkeepAction::Command(OwnerCommand::UpdateApplicationsOfFileTypes),
+            ..REPORT
+        },
+    },
+    Row {
+        check: dns::check,
+        task: UpkeepTask {
+            id: "dns-cache",
+            name: "Forget stored addresses of web sites",
+            changes: "The computer asks again for the address of each site that you open",
+            why: "Only useful when a site does not open, or opens the wrong page, since its address changed",
+            source: "https://www.freedesktop.org/software/systemd/man/latest/resolvectl.html",
+            action: UpkeepAction::Command(OwnerCommand::ForgetNames),
+            ..REPORT
+        },
+    },
+    Row {
         check: services::check_system,
         task: UpkeepTask {
             id: "failed-services",
-            name: "Services of the system that failed",
-            why: "A service that failed is not running, so what it does for this computer is not done",
+            name: "Background services that failed",
+            why: "A background service works for the whole computer, such as the one for printing. One that failed does not do its work",
             source: "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
             action: UpkeepAction::Report {
                 shows_more: "systemctl list-units --failed",
@@ -37,8 +70,8 @@ pub(super) const ROWS: &[Row] = &[
         check: services::check_user,
         task: UpkeepTask {
             id: "failed-user-services",
-            name: "Your own services that failed",
-            why: "A service that failed is not running, so what it does for your session is not done",
+            name: "Your background services that failed",
+            why: "Such a service works for you alone. One that failed does not do its work",
             source: "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
             action: UpkeepAction::Report {
                 shows_more: "systemctl --user list-units --failed",
@@ -51,7 +84,7 @@ pub(super) const ROWS: &[Row] = &[
         task: UpkeepTask {
             id: "broken-autostart",
             name: "Programs to start at login that are gone",
-            why: "The desktop is told to start a program at each login, and the program is not there",
+            why: "At each login, the desktop is told to start a program that is not there any more",
             source: "https://specifications.freedesktop.org/autostart/latest/",
             action: UpkeepAction::Report {
                 shows_more: "ls ~/.config/autostart /etc/xdg/autostart",
@@ -63,8 +96,8 @@ pub(super) const ROWS: &[Row] = &[
         check: packages::check_apt,
         task: UpkeepTask {
             id: "unneeded-packages-apt",
-            name: "Packages that no other package needs any more (apt)",
-            why: "They were installed for another package only. They take space and are still updated",
+            name: "Packages that nothing needs any more",
+            why: "They came along with another package, and no package needs them now. They take space and are still updated",
             source: "https://manpages.debian.org/unstable/apt/apt-get.8.en.html",
             action: UpkeepAction::Report {
                 shows_more: "apt-get --simulate autoremove",
@@ -76,8 +109,8 @@ pub(super) const ROWS: &[Row] = &[
         check: packages::check_pacman,
         task: UpkeepTask {
             id: "unneeded-packages-pacman",
-            name: "Packages that no other package needs any more (pacman)",
-            why: "They were installed for another package only. They take space and are still updated",
+            name: "Packages that nothing needs any more",
+            why: "They came along with another package, and no package needs them now. They take space and are still updated",
             source: "https://man.archlinux.org/man/pacman.8.en",
             action: UpkeepAction::Report {
                 shows_more: "pacman --query --deps --unrequired",
@@ -89,8 +122,8 @@ pub(super) const ROWS: &[Row] = &[
         check: configuration_files::check,
         task: UpkeepTask {
             id: "waiting-configuration-files",
-            name: "Settings of packages that wait for your decision",
-            why: "An update kept your version of a settings file and put the new one beside it. The program does not use the new settings until you compare the two",
+            name: "New settings that wait for your decision",
+            why: "An update brought new settings for a program and kept yours. The new ones stand beside yours, and the program does not use them until you compare the two",
             source: "https://manpages.debian.org/unstable/dpkg/dpkg.1.en.html",
             action: UpkeepAction::Report {
                 shows_more: "find /etc -name '*.pacnew' -o -name '*.rpmnew' -o -name '*.dpkg-dist' -o -name '*.ucf-dist'",
@@ -102,8 +135,8 @@ pub(super) const ROWS: &[Row] = &[
         check: command_links::check,
         task: UpkeepTask {
             id: "broken-command-links",
-            name: "Commands that lead to a file that is gone",
-            why: "The command is a link, and the file behind it is not there, so the command cannot start",
+            name: "Commands whose file is gone",
+            why: "Typing such a command fails, because the file behind it is not there",
             source: "https://man7.org/linux/man-pages/man7/symlink.7.html",
             action: UpkeepAction::Report {
                 shows_more: "find ~/.local/bin /usr/local/bin /usr/local/sbin -xtype l",
@@ -115,58 +148,12 @@ pub(super) const ROWS: &[Row] = &[
         check: trim::check,
         task: UpkeepTask {
             id: "trim",
-            name: "Free blocks that the drive does not know",
-            why: "Nothing tells the drive which blocks the filesystem no longer uses. The manual of fstrim calls once a week enough for most computers",
+            name: "Free space the drive does not know",
+            why: "A solid-state drive keeps the contents of deleted files until it is told that their space is free. Once a week is enough for most computers",
             source: "https://man7.org/linux/man-pages/man8/fstrim.8.html",
             action: UpkeepAction::Report {
                 shows_more: "systemctl status fstrim.timer",
             },
-            ..REPORT
-        },
-    },
-    Row {
-        check: dns::check,
-        task: UpkeepTask {
-            id: "dns-cache",
-            name: "Addresses of names that this computer remembers",
-            changes: "Forgets the addresses that systemd-resolved remembers. It asks for each of them again",
-            why: "Only useful when a name leads to the wrong address, after the address of a server changed",
-            source: "https://www.freedesktop.org/software/systemd/man/latest/resolvectl.html",
-            needs_administrator: true,
-            action: UpkeepAction::Report {
-                shows_more: "resolvectl statistics",
-            },
-            later: Some("Runs resolvectl flush-caches"),
-            ..REPORT
-        },
-    },
-    Row {
-        check: mime_types::check,
-        task: UpkeepTask {
-            id: "file-types",
-            name: "File types that you added",
-            changes: "Writes the files again that are made from ~/.local/share/mime/packages",
-            why: "Programs read the file types from files that are made from the folder packages. A type that was added since then is not recognised",
-            source: "https://manpages.debian.org/unstable/shared-mime-info/update-mime-database.1.en.html",
-            action: UpkeepAction::Report {
-                shows_more: "ls -l ~/.local/share/mime ~/.local/share/mime/packages",
-            },
-            later: Some("Runs update-mime-database on this folder"),
-            ..REPORT
-        },
-    },
-    Row {
-        check: desktop_entries::check,
-        task: UpkeepTask {
-            id: "applications-for-file-types",
-            name: "Which of your applications opens which file",
-            changes: "Writes mimeinfo.cache again in ~/.local/share/applications",
-            why: "An application that is missing from this list is not offered when you open a file of a type that it can read",
-            source: "https://manpages.debian.org/unstable/desktop-file-utils/update-desktop-database.1.en.html",
-            action: UpkeepAction::Report {
-                shows_more: "cat ~/.local/share/applications/mimeinfo.cache",
-            },
-            later: Some("Runs update-desktop-database on this folder"),
             ..REPORT
         },
     },

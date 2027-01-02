@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use super::row::{Emptied, OwnerQuestion, OwnerRow, Reading};
+use super::table_of_tasks::ROWS_OF_TASKS;
 use crate::model::OwnerCommand;
 use crate::safety::System;
 
@@ -8,7 +9,7 @@ const USUAL_TIME: Duration = Duration::from_secs(300);
 const TIME_WITH_A_LOCK: Duration = Duration::from_secs(600);
 const LONG_TIME: Duration = Duration::from_secs(1_800);
 
-const NO_ROW: OwnerRow = OwnerRow {
+pub(super) const NO_ROW: OwnerRow = OwnerRow {
     command: OwnerCommand::AptClean,
     system: System::Linux,
     program: "",
@@ -65,7 +66,7 @@ const FLATPAK: OwnerRow = OwnerRow {
     ..NO_ROW
 };
 
-pub(super) const TABLE: &[OwnerRow] = &[
+const ROWS_OF_CACHES: &[OwnerRow] = &[
     OwnerRow {
         command: OwnerCommand::AptClean,
         program: "apt-get",
@@ -218,7 +219,10 @@ pub(super) const TABLE: &[OwnerRow] = &[
     },
 ];
 
+pub(super) fn list_rows() -> impl Iterator<Item = &'static OwnerRow> {
+    ROWS_OF_CACHES.iter().chain(ROWS_OF_TASKS)
+}
+
 pub fn find_row(command: OwnerCommand, system: System) -> Option<&'static OwnerRow> {
-    let mut rows = TABLE.iter();
-    rows.find(|row| row.command == command && row.system == system)
+    list_rows().find(|row| row.command == command && row.system == system)
 }

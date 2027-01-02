@@ -3,6 +3,7 @@ use deepwash_core::model::Tool;
 use serde::Serialize;
 
 use super::entries::{FreedEntry, count_seconds, name_outcome};
+use crate::out::wording::Wording;
 
 #[derive(Debug, Serialize)]
 pub struct RunEntry {
@@ -40,7 +41,7 @@ pub fn list_runs(history: &History) -> Vec<RunEntry> {
 }
 
 fn describe_record(item: &ItemRecord) -> RecordEntry {
-    let (outcome, reason) = name_outcome(item.outcome.as_ref());
+    let (outcome, reason) = name_outcome(item.outcome.as_ref(), Wording::of_recorded(&item.tool));
     let path = item.path.as_ref().and_then(|path| path.to_str());
     let is_object = item.tool == Tool::Docker.name();
     RecordEntry {

@@ -12,7 +12,7 @@ impl App {
 
     fn scan_every_tool(&mut self, is_wanted: impl Fn(&Self, Tool) -> bool) -> Vec<Effect> {
         let mut effects = Vec::new();
-        for &tool in Tool::OFFERED {
+        for &tool in Tool::IN_THE_OVERVIEW {
             if is_wanted(self, tool) {
                 effects.extend(self.start_scan_of(tool));
             }
@@ -38,7 +38,7 @@ impl App {
                 self.tell(text::OPEN_A_TOOL_TO_TICK.into());
             }
             _ => {
-                if let Some(distance) = action.find_distance(Tool::OFFERED.len()) {
+                if let Some(distance) = action.find_distance(Tool::IN_THE_OVERVIEW.len()) {
                     self.overview.point_further(distance);
                 }
             }

@@ -2,7 +2,7 @@ use std::io;
 use std::time::Instant;
 
 use deepwash_core::exec::OwnerTools;
-use deepwash_core::model::{CancelToken, Filters, Provider};
+use deepwash_core::model::{CancelToken, Filters, Provider, Tool};
 use deepwash_core::providers::docker::Engine;
 
 use super::confirmation::{ask, show_list};
@@ -21,9 +21,8 @@ use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::out::json::describe_run;
 use crate::out::text::{Painter, describe_plan, describe_report};
+use crate::out::wording::Wording;
 use crate::session::Session;
-
-const NOTHING_TICKED: &str = "Nothing was removed, because no item is selected.\n";
 
 const ADVICE_ABOUT_THE_PATH: &str =
     "If that path is build output itself, give the folder of the project instead.\n";
@@ -46,8 +45,22 @@ pub enum Work<'a> {
     Engines(EngineSearch),
 }
 
+impl Work<'_> {
+    pub fn find_tool(&self) -> Tool {
+        match self {
+            Self::Folders { provider, .. } => provider.tool(),
+            Self::Engines(_) => Tool::Docker,
+        }
+    }
+
+    pub fn choose_wording(&self) -> Wording {
+        Wording::of(self.find_tool())
+    }
+}
+
 pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut Console) -> Exit {
     let mut findings = Findings {
+        wording: job.work.choose_wording(),
         warnings: session.warnings.clone(),
         ..Findings::default()
     };
@@ -59,9 +72,10 @@ pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut
     let judged = judge(&findings, job.cancel.is_cancelled());
     let exit = match (&outcome, &findings.report) {
         (Err(failure), _) => failure.exit,
-        (Ok(()), Some(report)) if !console.writes_json => {
-            console.deliver(&describe_report(report, console.painter), judged)
-        }
+        (Ok(()), Some(report)) if !console.writes_json => console.deliver(
+            &describe_report(report, findings.wording, console.painter),
+            judged,
+        ),
         (Ok(()), _) => judged,
     };
     if let Err(failure) = &outcome {
@@ -85,17 +99,18 @@ fn show_what_would_go(
     if console.writes_json {
         return Ok(());
     }
+    let wording = findings.wording;
     let mut text = describe_plan(findings, console.painter);
     let is_empty = findings.plan.items.is_empty() && findings.plan.hidden.is_empty();
     if is_empty && job.searches_a_given_path {
         text.push_str(ADVICE_ABOUT_THE_PATH);
     }
     text.push_str(if global.apply {
-        "Nothing was removed, because --dry-run wins over --apply.\n"
+        wording.say_that_a_dry_run_wins()
     } else if findings.count_ticked() == 0 {
-        NOTHING_TICKED
+        wording.say_that_nothing_is_ticked()
     } else {
-        "Nothing was removed. Use --apply to remove.\n"
+        wording.say_how_to_apply()
     });
     match console.show(&text) {
         Err(error) if error.kind() != io::ErrorKind::BrokenPipe => Err(Failure::new(
@@ -138,7 +153,10 @@ fn remove_what_is_ticked(
             console.message_painter,
         );
         if !ask(console, read_answer, &question, &job.agreement)? {
-            console.tell("Nothing was removed.\n");
+            console.tell(&format!(
+                "{}\n",
+                findings.wording.say_that_nothing_happened()
+            ));
             return Ok(());
         }
     }
@@ -179,7 +197,7 @@ fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> R
     let describe = |painter: Painter| {
         let mut text = describe_plan(findings, painter);
         if has_nothing_to_remove {
-            text.push_str(NOTHING_TICKED);
+            text.push_str(findings.wording.say_that_nothing_is_ticked());
         }
         text
     };

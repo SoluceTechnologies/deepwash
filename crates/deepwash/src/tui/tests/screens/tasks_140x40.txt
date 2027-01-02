@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Optimize  what this computer needs                                                                1 task selected
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Deepwash can do this
+  2 Clean               │›[x]  Renew the list of file types  File types were added after the list was written                    useful now
+  3 Docker              │ [ ]  Forget stored addresses of web sites  Nothing on this computer tells whether it is needed     if you need it
+  4 Purge               │ [-]  Renew the list of apps for file types                                                                   fine
+› 5 Optimize   2 to see │ Only you can decide about this
+  6 Analyze             │      Background services that failed  2 services have failed                                         look at this
+  7 Status              │      New settings that wait for your decision                                                                fine
+  8 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ Renew the list of file types ────────────────────────────────────────────────────────────────────────────────────
+                        │ File types were added after the list was written
+                        │ Why: A file type was added. Programs do not know it before this list is written again
+                        │ What it does: Writes the files of ~/.local/share/mime again, from the types that you or your programs added there
+                        │ Runs: /usr/bin/update-mime-database /home/zoe/.local/share/mime
+                        │ file-types
+                        │ https://docs.example/page
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Space select  Enter review  → details  a/n all/none  / filter  r check again  ? help  q quit

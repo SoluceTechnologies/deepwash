@@ -47,6 +47,10 @@ impl Opening {
                 arguments.docker = docker.clone();
                 Screen::Docker
             }
+            Some(Command::Optimize(optimize)) => {
+                arguments.optimize = optimize.read_choice();
+                Screen::Optimize
+            }
             Some(Command::Analyze(analyze)) if analyze.depth.is_none() => {
                 explored_folder.clone_from(&analyze.path);
                 Screen::Analyze

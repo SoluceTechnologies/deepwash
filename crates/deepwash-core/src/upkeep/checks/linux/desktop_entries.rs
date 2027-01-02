@@ -6,7 +6,7 @@ use crate::upkeep::answer::{Answer, Search, count_things};
 use crate::upkeep::checks::folders::{has_ending, is_link_to_nowhere, walk};
 use crate::upkeep::computer::Computer;
 
-const NAME: &str = "applications";
+const FOLDER: &str = ".local/share/applications";
 const CACHE: &str = "mimeinfo.cache";
 const ENDING: &str = ".desktop";
 const LARGEST_ENTRY: u64 = 1_000_000;
@@ -22,8 +22,7 @@ const FAMILIES_OF_TYPES: [&str; 7] = [
 ];
 
 pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
-    let folder = computer.find_folder("XDG_DATA_HOME", ".local/share");
-    let folder = folder.join(NAME);
+    let folder = computer.home.join(FOLDER);
     let cache = folder.join(CACHE);
     let mut search = Search::default();
     let content = match computer.local.read_start(&cache, LARGEST_CACHE) {

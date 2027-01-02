@@ -44,6 +44,7 @@ fn sudo_is_refused_for_folders_and_not_for_reading_the_history() {
         (&["purge"][..], "the projects of your own account"),
         (&["purge", "--apply"], "without sudo"),
         (&["clean"], "'clean' does not run with sudo"),
+        (&["optimize"], "'optimize' does not run with sudo"),
         (
             &["remove", "--apply", "--yes"],
             "'remove' does not run with sudo",

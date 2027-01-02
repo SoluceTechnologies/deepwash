@@ -12,7 +12,7 @@ fn read_consent(container: ContainerInfo, options: &DockerOpts) -> Option<Contai
     };
     match &find(&build(&snapshot, options), ID).target {
         Target::Docker { consent, .. } => *consent,
-        Target::Path { .. } | Target::Owner { .. } => None,
+        Target::Path { .. } | Target::Owner { .. } | Target::Report { .. } => None,
     }
 }
 

@@ -1,28 +1,28 @@
 use std::path::Path;
 
 use crate::applications::NotLocal;
-use crate::upkeep::answer::{Answer, Search};
+use crate::sanitize::clean_text;
+use crate::upkeep::answer::Answer;
 use crate::upkeep::checks::folders::has_ending;
 use crate::upkeep::computer::Computer;
 
-const NAME: &str = "mime";
+const FOLDER: &str = ".local/share/mime";
 const PACKAGES: &str = "packages";
 const WRITTEN_LAST: &str = "version";
 const ENDING: &str = ".xml";
 
 pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
-    let folder = computer.find_folder("XDG_DATA_HOME", ".local/share");
-    let folder = folder.join(NAME);
-    let mut search = Search::default();
+    let folder = computer.home.join(FOLDER);
     match is_older_than_its_packages(computer, &folder) {
-        Ok(true) => search.found.push(folder.to_string_lossy().into_owned()),
-        Ok(false) => {}
-        Err(problem) => search.doubt_unless_missing(&folder, &problem),
+        Ok(true) => Answer::needed("File types were added after the list was written"),
+        Ok(false) | Err(NotLocal::Missing) => {
+            Answer::not_needed("No file type was added after the list was written")
+        }
+        Err(problem) => {
+            let shown = clean_text(folder.as_os_str());
+            Answer::unknown(format!("'{shown}' {problem}"))
+        }
     }
-    search.judge(
-        |_| "File types were added after these files were written".into(),
-        "No file type was added after these files were written",
-    )
 }
 
 fn is_older_than_its_packages(computer: &Computer, folder: &Path) -> Result<bool, NotLocal> {

@@ -4,10 +4,10 @@
   2 Clean               │› 2027-01-15 08:00  purge   skipped 1, failed 1, not finished 1, removed 2 items, ≥ 1.9 GB
   3 Docker              │  2027-01-03 08:00  docker  removed 1 item, 2.1 MB
   4 Purge               │  2026-10-17 08:00  purge   removed 1 item, 310 MB
-  5 Analyze             │
-  6 Status              │
-› 7 History             │
-                        │
+  5 Optimize            │
+  6 Analyze             │
+  7 Status              │
+› 8 History             │
                         │
                         │
                         │

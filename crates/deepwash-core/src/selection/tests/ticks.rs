@@ -94,7 +94,7 @@ fn assert_nothing_goes_in_another_way(plan: &Plan, selection: &Selection) {
     let folders: Vec<_> = ticked
         .filter_map(|item| match &item.target {
             Target::Path { path, method, .. } => Some((path, *method)),
-            Target::Docker { .. } | Target::Owner { .. } => None,
+            Target::Docker { .. } | Target::Owner { .. } | Target::Report { .. } => None,
         })
         .collect();
     for (holder, holder_method) in &folders {

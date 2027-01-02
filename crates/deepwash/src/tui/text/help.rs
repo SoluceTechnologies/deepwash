@@ -1,4 +1,7 @@
-use super::{COSTLY, HOW_TO_EMPTY_AN_ENGINE, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE};
+use super::{
+    COSTLY, FINE, HOW_TO_EMPTY_AN_ENGINE, IF_YOU_NEED_IT, LOOK_AT_THIS, LOSES_FILES,
+    LOSES_SETTINGS, MAY_BE_UNIQUE, NEED_NOT_KNOWN, USEFUL_NOW,
+};
 use crate::tui::message::Screen;
 use crate::tui::theme::Symbols;
 
@@ -63,6 +66,36 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                         Screen::ALL.len()
                     ),
                 ),
+            ]),
+        ),
+        (
+            "On what this computer needs",
+            write(&[
+                (
+                    "Space",
+                    "select or unselect the task. A report has no box: only you can decide about it",
+                ),
+                (
+                    "Enter",
+                    "review the selected tasks. Nothing is done before the last question is answered",
+                ),
+                (right, "why it is useful, what it does, and the command"),
+                (
+                    "a",
+                    "select every task, also those that are not known to be needed",
+                ),
+                ("r", "check again"),
+                (USEFUL_NOW, "a check found that the task is needed"),
+                (
+                    LOOK_AT_THIS,
+                    "a check found something that only you can decide about",
+                ),
+                (
+                    IF_YOU_NEED_IT,
+                    "nothing tells whether it is needed. Its details say when it helps",
+                ),
+                (NEED_NOT_KNOWN, "the check could not tell"),
+                (FINE, "nothing to do"),
             ]),
         ),
         (
@@ -162,8 +195,9 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
     let shown_first = match screen {
         Screen::Overview | Screen::History => 0,
         Screen::Clean | Screen::Docker | Screen::Purge => 1,
-        Screen::Analyze => 2,
-        Screen::Status => 3,
+        Screen::Optimize => 2,
+        Screen::Analyze => 3,
+        Screen::Status => 4,
     };
     sections[..=shown_first].rotate_right(1);
     sections

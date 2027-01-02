@@ -4,10 +4,10 @@
   2 Clean               │ Compose project 'blog'
 › 3 Docker      ~1.8 GB │ [x]      5 B                 blog-web-1
   4 Purge               │ Compose project 'shop'
-  5 Analyze             │ [x]      5 B                 shop-api-1
-  6 Status              │›[x]      5 B                 shop-web-1
-  7 History             │ Containers without a Compose project
-                        │ [x]      5 B                 lonely
+  5 Optimize            │ [x]      5 B                 shop-api-1
+  6 Analyze             │›[x]      5 B                 shop-web-1
+  7 Status              │ Containers without a Compose project
+  8 History             │ [x]      5 B                 lonely
                         │ Images
                         │ [x]  ~640 MB                 image without a name, 0ld0ld0ld0ld
                         │ [ ]   ~90 MB                 shop/web:1                     may be unique

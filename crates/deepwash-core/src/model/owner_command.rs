@@ -1,3 +1,5 @@
+use super::Tool;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum OwnerCommand {
     AptClean,
@@ -14,10 +16,14 @@ pub enum OwnerCommand {
     UvCacheClean,
     PnpmStorePrune,
     ComponentStore,
+    ForgetNames,
+    UpdateFileTypes,
+    UpdateApplicationsOfFileTypes,
+    OptimizeDrives,
 }
 
 impl OwnerCommand {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 18] = [
         Self::AptClean,
         Self::DnfClean,
         Self::ZypperClean,
@@ -32,6 +38,10 @@ impl OwnerCommand {
         Self::UvCacheClean,
         Self::PnpmStorePrune,
         Self::ComponentStore,
+        Self::ForgetNames,
+        Self::UpdateFileTypes,
+        Self::UpdateApplicationsOfFileTypes,
+        Self::OptimizeDrives,
     ];
 
     pub fn name(self) -> &'static str {
@@ -50,6 +60,33 @@ impl OwnerCommand {
             Self::UvCacheClean => "uv-cache-clean",
             Self::PnpmStorePrune => "pnpm-store-prune",
             Self::ComponentStore => "component-store",
+            Self::ForgetNames => "forget-names",
+            Self::UpdateFileTypes => "update-file-types",
+            Self::UpdateApplicationsOfFileTypes => "update-applications-of-file-types",
+            Self::OptimizeDrives => "optimize-drives",
+        }
+    }
+
+    pub fn belongs_to(self) -> Tool {
+        match self {
+            Self::AptClean
+            | Self::DnfClean
+            | Self::ZypperClean
+            | Self::PacmanCache
+            | Self::ApkCacheClean
+            | Self::JournalVacuum
+            | Self::SnapOldRevisions
+            | Self::FlatpakUnused
+            | Self::FlatpakUnusedOfTheUser
+            | Self::NixGarbage
+            | Self::RpmOstreeClean
+            | Self::UvCacheClean
+            | Self::PnpmStorePrune
+            | Self::ComponentStore => Tool::Clean,
+            Self::ForgetNames
+            | Self::UpdateFileTypes
+            | Self::UpdateApplicationsOfFileTypes
+            | Self::OptimizeDrives => Tool::Optimize,
         }
     }
 

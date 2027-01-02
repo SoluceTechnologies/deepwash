@@ -52,6 +52,15 @@ fn an_agent_on_another_disk_or_without_a_program_is_not_judged() {
 }
 
 #[test]
+fn an_agent_named_without_a_folder_is_counted_and_is_no_doubt() {
+    let computer = TestComputer::new();
+    add_agent(&computer, "Library/LaunchAgents/a.plist", "acme-nowhere");
+    let answer = computer.check(launch_agents::check);
+    assert_not_needed(&answer);
+    assert!(answer.details[0].starts_with("1 entry was left out"));
+}
+
+#[test]
 fn only_files_that_plutil_refuses_are_named() {
     let mut computer = TestComputer::new();
     for name in ["good.plist", "bad.plist", "notes.txt"] {

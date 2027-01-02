@@ -5,14 +5,16 @@ use clap_complete::Shell;
 use deepwash_core::model::Filters;
 
 use super::values::{read_folder_name, read_size};
-use super::{AnalyzeArgs, CleanArgs, DockerArgs, RemoveArgs, RulesAction, StatusArgs};
+use super::{
+    AnalyzeArgs, CleanArgs, DockerArgs, OptimizeArgs, RemoveArgs, RulesAction, StatusArgs,
+};
 
 #[derive(Debug, Parser)]
 #[command(
     name = "deepwash",
     version,
     about = "Free disk space by removing what can be rebuilt",
-    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'analyze' and 'status' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document."
+    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'optimize', 'analyze' and 'status' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -33,6 +35,11 @@ pub enum Command {
         about = "List the unused containers, images and build cache of Docker and Podman, or remove them with --apply"
     )]
     Docker(DockerArgs),
+    #[command(
+        about = "Check what this computer needs, and do the selected tasks with --apply",
+        after_help = "A task is only offered when a check finds that it is needed, or when nothing can tell. Reports change nothing: they name what only you can decide about, and the command that shows more. Nothing here frees space."
+    )]
+    Optimize(OptimizeArgs),
     #[command(about = "Show where the space of a folder goes")]
     Analyze(AnalyzeArgs),
     #[command(about = "Show the state of the computer and what costs it points")]
@@ -67,6 +74,7 @@ impl Command {
             Self::Clean(_) => "clean",
             Self::Purge(_) => "purge",
             Self::Docker(_) => "docker",
+            Self::Optimize(_) => "optimize",
             Self::Analyze(_) => "analyze",
             Self::Status(_) => "status",
             Self::Rules { .. } => "rules",
@@ -80,7 +88,11 @@ impl Command {
 
     pub fn can_be_applied(&self) -> bool {
         match self {
-            Self::Clean(_) | Self::Docker(_) | Self::Purge(_) | Self::Remove(_) => true,
+            Self::Clean(_)
+            | Self::Docker(_)
+            | Self::Purge(_)
+            | Self::Optimize(_)
+            | Self::Remove(_) => true,
             Self::Analyze(_)
             | Self::TouchId
             | Self::Status(_)
@@ -92,7 +104,10 @@ impl Command {
     }
 
     pub fn writes_the_journal(&self) -> bool {
-        matches!(self, Self::Clean(_) | Self::Docker(_) | Self::Purge(_))
+        matches!(
+            self,
+            Self::Clean(_) | Self::Docker(_) | Self::Purge(_) | Self::Optimize(_)
+        )
     }
 }
 

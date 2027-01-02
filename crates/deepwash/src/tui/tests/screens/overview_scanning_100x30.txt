@@ -4,10 +4,10 @@
   2 Clean      scanning │
   3 Docker     scanning │› Clean  caches of your applications and developer tools
   4 Purge      scanning │   ⠋ looking, 0 items
-  5 Analyze             │   last time         3.3 GB  1 day ago
-  6 Status              │
-  7 History             │  Docker  containers, images and caches
-                        │   ⠋ looking, 0 items  Waiting for the Docker engine 'default' at unix://…
+  5 Optimize            │   last time         3.3 GB  1 day ago
+  6 Analyze             │
+  7 Status              │  Docker  containers, images and caches
+  8 History             │   ⠋ looking, 0 items  Waiting for the Docker engine 'default' at unix://…
                         │   last time        ~7.1 GB  3 days ago
                         │
                         │  Purge  build output of your projects

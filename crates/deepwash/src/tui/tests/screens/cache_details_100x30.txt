@@ -4,10 +4,10 @@
 › 2 Clean       ~3.4 GB │ playwright install' downloads several hundred megabytes to get them back
   3 Docker              │ 1.1 GB; Last change: 60 days ago; Rule: playwright-browsers; Family:
   4 Purge               │ Developer tools
-  5 Analyze             │ /home/zoe/.cache/ms-playwright
-  6 Status              │ Sources:
-  7 History             │ https://playwright.dev/docs/browsers
-                        │ observed with Playwright 1.66.0, Linux, 2027-01-01
+  5 Optimize            │ /home/zoe/.cache/ms-playwright
+  6 Analyze             │ Sources:
+  7 Status              │ https://playwright.dev/docs/browsers
+  8 History             │ observed with Playwright 1.66.0, Linux, 2027-01-01
                         │
                         │
                         │

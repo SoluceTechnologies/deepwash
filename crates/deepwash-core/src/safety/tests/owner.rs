@@ -4,8 +4,9 @@ use std::sync::Arc;
 use super::fixtures::{
     AgreeingGuard, GateOptions, TemporaryHome, describe_command, describe_engine_object,
 };
+use crate::exec::{Emptied, find_owner_row};
 use crate::model::{DockerKind, Item, OwnerCommand, State, Target, Tool};
-use crate::safety::{Gate, Refusal};
+use crate::safety::{Gate, Refusal, System};
 
 pub struct Command {
     pub home: TemporaryHome,
@@ -80,6 +81,71 @@ fn a_folder_that_a_command_may_also_change_need_not_exist() {
 }
 
 #[test]
+fn in_the_sandbox_a_command_passes_only_when_all_of_it_is_inside() {
+    let command = Command::new();
+    let sandbox = command.home.outer_folder().to_path_buf();
+    let gate = command.open_gate(GateOptions {
+        sandbox: Some(sandbox.as_os_str()),
+        ..GateOptions::default()
+    });
+    let program = command.home.create_folder("programs").join("uv");
+    std::fs::write(&program, "").unwrap();
+    let describe = |program: &Path, folder: &Path, changed: &Path| {
+        let mut item = command.describe();
+        let Target::Owner {
+            command_line,
+            place,
+            also_changes,
+            ..
+        } = &mut item.target
+        else {
+            unreachable!()
+        };
+        *command_line = vec!["sudo".into(), program.to_str().unwrap().into()];
+        *place = Some(folder.to_path_buf());
+        *also_changes = vec![changed.to_path_buf()];
+        item
+    };
+    let inside = describe(&program, &command.place, &command.also);
+    assert!(gate.check_owner(&inside).is_ok());
+    let outside = std::env::temp_dir();
+    let real_program = std::env::current_exe().unwrap();
+    for item in [
+        describe(&real_program, &command.place, &command.also),
+        describe(&program, &outside, &command.also),
+        describe(&program, &command.place, &outside.join("missing")),
+    ] {
+        let refusal = gate.check_owner(&item).unwrap_err();
+        assert!(
+            matches!(refusal, Refusal::OutsideSandbox { .. }),
+            "{refusal}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn in_the_sandbox_a_link_to_a_real_program_is_refused() {
+    let command = Command::new();
+    let sandbox = command.home.outer_folder().to_path_buf();
+    let gate = command.open_gate(GateOptions {
+        sandbox: Some(sandbox.as_os_str()),
+        ..GateOptions::default()
+    });
+    let link = command.home.create_folder("programs").join("uv");
+    std::os::unix::fs::symlink(std::env::current_exe().unwrap(), &link).unwrap();
+    let mut item = command.describe();
+    if let Target::Owner { command_line, .. } = &mut item.target {
+        *command_line = vec![link.to_str().unwrap().into()];
+    }
+    let refusal = gate.check_owner(&item).unwrap_err();
+    assert!(
+        matches!(refusal, Refusal::OutsideSandbox { .. }),
+        "{refusal}"
+    );
+}
+
+#[test]
 fn a_command_is_refused_in_the_sandbox_and_without_its_folder() {
     let command = Command::new();
     let sandbox = command.home.outer_folder().to_path_buf();
@@ -126,20 +192,32 @@ fn a_command_and_another_item_are_never_cleared_by_the_check_of_the_other() {
 }
 
 #[test]
-fn a_command_without_a_folder_is_refused_for_every_row() {
+fn only_a_row_that_is_about_no_folder_passes_without_one() {
     let command = Command::new();
-    let gate = command.open_gate(GateOptions::default());
+    let gate = command.home.build_gate(GateOptions::default());
+    let gate = gate.with_guard(Tool::Clean, Arc::new(AgreeingGuard));
+    let gate = gate.with_guard(Tool::Optimize, Arc::new(AgreeingGuard));
     for owner_command in OwnerCommand::ALL {
-        let item = describe_command(Target::Owner {
-            command: owner_command,
-            command_line: vec!["/usr/bin/tool".into()],
-            passed_on: Vec::new(),
-            extra: Vec::new(),
-            place: None,
-            also_changes: Vec::new(),
-            shown: None,
-        });
-        let refusal = gate.check_owner(&item).unwrap_err();
-        assert!(matches!(refusal, Refusal::NoFolder { .. }), "{refusal}");
+        let describe = |also_changes| Item {
+            tool: owner_command.belongs_to(),
+            ..describe_command(Target::Owner {
+                command: owner_command,
+                command_line: vec!["/usr/bin/tool".into()],
+                passed_on: Vec::new(),
+                extra: Vec::new(),
+                place: None,
+                also_changes,
+                shown: None,
+            })
+        };
+        let row = find_owner_row(owner_command, System::CURRENT);
+        let is_about_none = row.is_some_and(|row| row.empties == Emptied::Nothing);
+        let answer = gate.check_owner(&describe(Vec::new()));
+        assert_eq!(answer.is_ok(), is_about_none, "{owner_command:?}");
+        let answer = gate.check_owner(&describe(vec![command.also.clone()]));
+        assert!(
+            matches!(answer, Err(Refusal::NoFolder { .. })),
+            "{answer:?}"
+        );
     }
 }

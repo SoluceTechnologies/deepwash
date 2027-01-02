@@ -73,7 +73,7 @@ fn read_unneeded_package(block: &str) -> Option<Option<String>> {
 
 fn describe(count: usize) -> String {
     format!(
-        "{} installed for another one and not needed any more",
+        "{} installed for another one, and nothing needs them now",
         count_things(count, "package was", "packages were")
     )
 }

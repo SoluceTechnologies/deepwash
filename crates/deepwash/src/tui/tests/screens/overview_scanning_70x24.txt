@@ -1,4 +1,4 @@
- ≈ [1 Overview] 2  3  4  5  6  7
+ ≈ [1 Overview] 2  3  4  5  6  7  8
  Overview  what each tool could free
 ──────────────────────────────────────────────────────────────────────
  Free space on the disk of your home folder: 118 GB

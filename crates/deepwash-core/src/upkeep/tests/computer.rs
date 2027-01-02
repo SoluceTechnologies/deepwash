@@ -144,7 +144,9 @@ impl TestComputer {
 
     pub fn check_all(&self, rows: &'static [Row]) -> Vec<Finding> {
         let (sender, receiver) = mpsc::channel();
-        self.use_computer(|computer| check_rows(rows, computer, &sender));
+        self.use_computer(|computer| {
+            check_rows(rows, computer, &|finding| sender.send(finding).unwrap());
+        });
         drop(sender);
         receiver.into_iter().collect()
     }
@@ -196,6 +198,11 @@ pub fn assert_needed(answer: &Answer, details: &[&str]) {
 #[track_caller]
 pub fn assert_not_needed(answer: &Answer) {
     assert!(matches!(answer.need, Need::NotNeeded(_)), "{answer:?}");
+}
+
+#[track_caller]
+pub fn assert_does_not_apply(answer: &Answer) {
+    assert!(matches!(answer.need, Need::DoesNotApply(_)), "{answer:?}");
 }
 
 #[track_caller]

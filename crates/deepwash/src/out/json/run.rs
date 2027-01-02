@@ -61,6 +61,7 @@ fn describe_engines(findings: &Findings) -> Option<Vec<EngineEntry>> {
 fn describe_item(item: &Item, findings: &Findings) -> ItemEntry {
     let date = item.last_used.map(count_seconds);
     let is_folder = item.find_path().is_some();
+    let result = findings.results.get(&item.id);
     ItemEntry {
         identity: Identity::describe(item, &findings.engines),
         size: item.size.into(),
@@ -69,7 +70,7 @@ fn describe_item(item: &Item, findings: &Findings) -> ItemEntry {
         risk: name_risk(item.risk),
         ticked: findings.selection.holds(item),
         reasons_not_ticked: item.list_reasons_not_ticked().map(Into::into).collect(),
-        result: findings.results.get(&item.id).map(ResultEntry::from),
+        result: result.map(|result| ResultEntry::describe(result, findings.wording)),
     }
 }
 

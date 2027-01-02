@@ -71,7 +71,7 @@ fn write_question(app: &App, removal: &Removal, width: usize) -> Vec<Line<'stati
     let question = removal.question.last().map_or("", String::as_str);
     let bold = Style::new().add_modifier(Modifier::BOLD);
     let keys = if removal.is_enter_enough() {
-        text::PRESS_ENTER_OR_Y
+        removal.approved.findings.wording.say_which_key_starts()
     } else {
         text::PRESS_ONLY_Y
     };

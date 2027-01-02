@@ -63,13 +63,13 @@ fn leave_out_folders_above<'plan>(items: &[&'plan Item], waiting: &[&Item]) -> V
 fn find_parent(item: &Item) -> Option<&Path> {
     match &item.target {
         Target::Path { path, .. } => path.parent(),
-        Target::Docker { .. } | Target::Owner { .. } => None,
+        Target::Docker { .. } | Target::Owner { .. } | Target::Report { .. } => None,
     }
 }
 
 fn read_kind(item: &Item) -> Option<DockerKind> {
     match item.target {
         Target::Docker { kind, .. } => Some(kind),
-        Target::Path { .. } | Target::Owner { .. } => None,
+        Target::Path { .. } | Target::Owner { .. } | Target::Report { .. } => None,
     }
 }

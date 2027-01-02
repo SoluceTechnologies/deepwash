@@ -1,16 +1,17 @@
-use std::sync::mpsc;
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 
 use deepwash_core::model::{
-    CancelToken, Filters, Plan, PlanRecorder, Provider, ProviderError, State,
+    CancelToken, Filters, Plan, PlanRecorder, Provider, ProviderError, State, Tool,
 };
 use deepwash_core::providers::docker::Engine;
+use deepwash_core::providers::rank_upkeep;
 use deepwash_core::safety::{GateError, mark_refused_items};
 
 use super::choice::{choose, note_what_stays};
 use super::engines::EngineScan;
 use super::order::put_biggest_groups_first;
-use super::waiting::{PROTECTED_FOLDERS_AWAITED, tell_when_slow};
+use super::waiting::{CHECKS_AWAITED, PATIENCE, PROTECTED_FOLDERS_AWAITED, tell_when_slow};
 use super::{Findings, Job, Observer, Work};
 use crate::cli::{Global, ItemChoice};
 use crate::exit::{Exit, Failure};
@@ -49,14 +50,25 @@ fn scan_folders(
     observer: &mut dyn Observer,
 ) -> Result<Plan, Failure> {
     let (sender, events) = mpsc::channel();
+    let waits_for_programs = provider.tool() == Tool::Optimize;
     let record = move || {
         let mut plan = Plan::default();
         let mut recorder = PlanRecorder::default();
-        for event in events {
-            observer.note_found(&event);
-            recorder.record(&mut plan, event);
+        let mut may_tell = waits_for_programs;
+        loop {
+            match events.recv_timeout(PATIENCE) {
+                Ok(event) => {
+                    observer.note_found(&event);
+                    recorder.record(&mut plan, event);
+                }
+                Err(RecvTimeoutError::Timeout) if may_tell => {
+                    observer.note_waiting(CHECKS_AWAITED);
+                    may_tell = false;
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return plan,
+            }
         }
-        plan
     };
     let mut plan = thread::scope(|scope| {
         let recorder = thread::Builder::new()
@@ -73,7 +85,11 @@ fn scan_folders(
             .map_err(|_| Failure::new(Exit::SomeFailed, "the list could not be made. Try again"))?;
         outcome.map(|()| plan).map_err(explain)
     })?;
-    put_biggest_groups_first(&mut plan.items);
+    if provider.tool() == Tool::Optimize {
+        plan.items.sort_by_cached_key(rank_upkeep);
+    } else {
+        put_biggest_groups_first(&mut plan.items);
+    }
     Ok(plan)
 }
 
@@ -109,6 +125,7 @@ pub fn find_items(
     cancel: &CancelToken,
 ) -> Result<(Vec<Engine>, Findings), Failure> {
     let mut findings = Findings {
+        wording: work.choose_wording(),
         warnings: session.warnings.clone(),
         ..Findings::default()
     };

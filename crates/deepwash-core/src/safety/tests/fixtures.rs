@@ -164,7 +164,9 @@ pub fn read_cleared_path(gate: &Gate, item: &Item) -> PathBuf {
     });
     match cleared.target() {
         Target::Path { path, .. } => path.clone(),
-        Target::Docker { .. } | Target::Owner { .. } => panic!("a path was expected"),
+        Target::Docker { .. } | Target::Owner { .. } | Target::Report { .. } => {
+            panic!("a path was expected")
+        }
     }
 }
 

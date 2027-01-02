@@ -7,7 +7,9 @@ use deepwash_core::providers::read_rule_id;
 use serde::Serialize;
 
 use super::engine::ObjectEntry;
+use super::upkeep::UpkeepEntry;
 use crate::out::text::find_compose_project;
+use crate::out::wording::Wording;
 use crate::run::{EngineSummary, ItemResult, find_rule};
 
 #[derive(Debug, Serialize)]
@@ -37,6 +39,8 @@ pub struct Identity {
     pub tool: &'static str,
     #[serde(flatten)]
     pub object: Option<ObjectEntry>,
+    #[serde(flatten)]
+    pub upkeep: Option<UpkeepEntry>,
     pub project: Option<String>,
     pub rule: Option<String>,
     pub family: Option<&'static str>,
@@ -90,18 +94,21 @@ impl Identity {
             path: item.find_path().and_then(Path::to_str).map(str::to_string),
             tool: item.tool.name(),
             object: ObjectEntry::describe(item, engines),
+            upkeep: UpkeepEntry::describe(item),
             project: find_project(item),
             rule: read_rule_id(item).map(str::to_string),
             family: find_rule(item).map(|rule| rule.family.name()),
             method: match &item.target {
                 Target::Path { method, .. } => Some(name_method(*method)),
-                Target::Docker { .. } | Target::Owner { .. } => None,
+                Target::Docker { .. } | Target::Owner { .. } | Target::Report { .. } => None,
             },
             command: item.target.find_command_line().map(<[String]>::to_vec),
             variables_from_environment: list_variables_from_environment(&item.target),
             name: match item.tool {
                 Tool::Clean => item.group.clone(),
-                Tool::Docker | Tool::Purge | Tool::Installer | Tool::Analyze => item.label.clone(),
+                Tool::Docker | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Optimize => {
+                    item.label.clone()
+                }
             },
             details: item
                 .details
@@ -119,7 +126,7 @@ fn find_project(item: &Item) -> Option<String> {
     match item.tool {
         Tool::Purge => Some(item.group.clone()),
         Tool::Docker => find_compose_project(item).map(str::to_string),
-        Tool::Clean | Tool::Installer | Tool::Analyze => None,
+        Tool::Clean | Tool::Installer | Tool::Analyze | Tool::Optimize => None,
     }
 }
 
@@ -168,9 +175,9 @@ impl From<Size> for FreedEntry {
     }
 }
 
-impl From<&ItemResult> for ResultEntry {
-    fn from(result: &ItemResult) -> Self {
-        let (outcome, reason) = name_outcome(Some(&result.outcome));
+impl ResultEntry {
+    pub fn describe(result: &ItemResult, wording: Wording) -> Self {
+        let (outcome, reason) = name_outcome(Some(&result.outcome), wording);
         Self {
             outcome,
             reason,
@@ -179,10 +186,10 @@ impl From<&ItemResult> for ResultEntry {
     }
 }
 
-pub fn name_outcome(outcome: Option<&Outcome>) -> (&'static str, Option<String>) {
+pub fn name_outcome(outcome: Option<&Outcome>, wording: Wording) -> (&'static str, Option<String>) {
     match outcome {
         None => ("not_finished", None),
-        Some(Outcome::Removed) => ("removed", None),
+        Some(Outcome::Removed) => (wording.say_done(), None),
         Some(Outcome::Trashed) => ("trashed", None),
         Some(Outcome::Skipped(reason)) => ("skipped", Some(reason.clone())),
         Some(Outcome::Failed(reason)) => ("failed", Some(reason.clone())),

@@ -3,7 +3,7 @@ use std::time::SystemTime;
 use deepwash_core::model::{Size, Tool};
 use deepwash_core::scan::LastTotals;
 
-const FIRST_TOOL: Tool = Tool::OFFERED[0];
+const FIRST_TOOL: Tool = Tool::IN_THE_OVERVIEW[0];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DiskNews {
@@ -37,11 +37,14 @@ impl Default for Overview {
 
 impl Overview {
     pub fn point_further(&mut self, distance: isize) {
-        let mut tools = Tool::OFFERED.iter();
+        let mut tools = Tool::IN_THE_OVERVIEW.iter();
         let place = tools.position(|tool| *tool == self.pointed);
         let wanted = place.unwrap_or_default().saturating_add_signed(distance);
-        let wanted = wanted.min(Tool::OFFERED.len() - 1);
-        self.pointed = Tool::OFFERED.get(wanted).copied().unwrap_or(self.pointed);
+        let wanted = wanted.min(Tool::IN_THE_OVERVIEW.len() - 1);
+        self.pointed = Tool::IN_THE_OVERVIEW
+            .get(wanted)
+            .copied()
+            .unwrap_or(self.pointed);
     }
 
     pub fn take_news(&mut self, news: DiskNews) {

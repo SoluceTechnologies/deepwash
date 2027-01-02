@@ -4,10 +4,10 @@
   2 Clean       ~3.4 GB │
   3 Docker      ~1.8 GB │› Clean  caches of your applications and developer tools
   4 Purge      ≥ 2.2 GB │   could be freed   ~4.5 GB  6 items
-  5 Analyze             │   selected         ~3.4 GB  5 items
-  6 Status              │
-  7 History             │  Docker  containers, images and caches
-                        │   could be freed   ~2.4 GB  5 items
+  5 Optimize            │   selected         ~3.4 GB  5 items
+  6 Analyze             │
+  7 Status              │  Docker  containers, images and caches
+  8 History             │   could be freed   ~2.4 GB  5 items
                         │   selected         ~1.8 GB  3 items
                         │
                         │  Purge  build output of your projects

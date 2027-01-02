@@ -1,8 +1,10 @@
 use deepwash_core::model::Tool;
+use deepwash_core::providers::is_upkeep_report;
 use deepwash_core::sanitize::clean_text;
 
 use super::keys::Action;
 use super::{App, Focus, OverlayKind};
+use crate::out::wording::Wording;
 use crate::tui::list::Phase;
 use crate::tui::message::{Effect, Screen};
 use crate::tui::{text, view};
@@ -33,9 +35,11 @@ impl App {
                     self.start_exploring()
                 }
                 Screen::Status => vec![Effect::StartWatching],
-                Screen::Overview | Screen::Clean | Screen::Docker | Screen::Purge => {
-                    self.look_at_every_tool()
-                }
+                Screen::Overview
+                | Screen::Clean
+                | Screen::Docker
+                | Screen::Purge
+                | Screen::Optimize => self.look_at_every_tool(),
             },
         }
     }
@@ -112,7 +116,8 @@ impl App {
             return Vec::new();
         };
         if list.is_scanning() {
-            self.tell(text::WAIT_FOR_THE_SCAN.into());
+            let wording = Wording::of(list.tool);
+            self.tell(wording.say_to_wait_for_the_scan().into());
             return Vec::new();
         }
         if !list.is_ready() {
@@ -122,11 +127,13 @@ impl App {
             Action::Tick => self.toggle_at_cursor(),
             Action::TickAll => {
                 let ticked = self.find_list_mut().map(|list| list.tick_what_is_shown());
-                self.tell(ticked.map_or(String::new(), text::say_ticked_many));
+                let said = ticked.map(|many| text::say_ticked_many(many, self.choose_wording()));
+                self.tell(said.unwrap_or_default());
             }
             Action::TickNone => {
                 let count = self.find_list_mut().map(|list| list.untick_what_is_shown());
-                self.tell(text::say_unticked_many(count.unwrap_or_default()));
+                let wording = self.choose_wording();
+                self.tell(text::say_unticked_many(count.unwrap_or_default(), wording));
             }
             Action::Keep => return self.keep_at_cursor(),
             _ => self.open_review(),
@@ -138,9 +145,13 @@ impl App {
         let Some(list) = self.find_list_mut() else {
             return;
         };
-        let Some((position, _)) = list.find_item_at_cursor() else {
+        let Some((position, item)) = list.find_item_at_cursor() else {
             return;
         };
+        let item_is_a_report = is_upkeep_report(item);
+        if item_is_a_report {
+            return self.tell(text::A_REPORT_HAS_NO_BOX.into());
+        }
         match list.toggle(position) {
             Ok(changed) if changed.len() > 1 => {
                 self.tell(text::say_unticked_along(changed.len() - 1));
@@ -161,7 +172,8 @@ impl App {
             return Vec::new();
         };
         let Some((path, others)) = list.keep(position) else {
-            self.warn(text::NO_KEEP_LIST_FOR_OBJECTS.into());
+            let wording = Wording::of(list.tool);
+            self.warn(wording.explain_what_cannot_be_kept().into());
             return Vec::new();
         };
         let keeping = text::say_keeping(&clean_text(path.as_os_str()));

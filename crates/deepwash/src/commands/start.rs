@@ -12,6 +12,7 @@ use super::completion::print_completion;
 use super::config::show_config;
 use super::docker::docker;
 use super::history::show_history;
+use super::optimize::optimize;
 use super::overview::show_overview;
 use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
@@ -31,13 +32,14 @@ use crate::out::text::{ColourClues, Painter};
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const COMMANDS: [&str; 11] = [
+const COMMANDS: [&str; 12] = [
     "analyze",
     "clean",
     "completion",
     "config",
     "docker",
     "history",
+    "optimize",
     "purge",
     "remove",
     "rules",
@@ -126,6 +128,10 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
         Command::Docker(arguments) => {
             interrupt.listen();
             docker(arguments, global, &interrupt.cancel, console)
+        }
+        Command::Optimize(arguments) => {
+            interrupt.listen();
+            optimize(arguments, global, &interrupt.cancel, console)
         }
         Command::Analyze(arguments) => {
             interrupt.listen();

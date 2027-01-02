@@ -39,7 +39,7 @@ pub fn list_overlay_lines(app: &App, kind: OverlayKind, width: usize) -> Vec<Lin
 }
 
 fn list_messages_of_every_tool(app: &App) -> Vec<String> {
-    let lists = Tool::OFFERED.iter().map(|tool| app.list_of(*tool));
+    let lists = Tool::IN_THE_OVERVIEW.iter().map(|tool| app.list_of(*tool));
     let messages = lists.flat_map(|list| {
         let messages = list_messages(list).into_iter();
         messages.map(|message| format!("{}: {message}", name_tool(list.tool)))

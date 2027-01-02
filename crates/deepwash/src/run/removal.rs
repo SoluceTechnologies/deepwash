@@ -38,10 +38,7 @@ pub fn remove(
     engines: &[Engine],
     mut removal: Removal,
 ) -> Result<Done, Failure> {
-    let tool = match work {
-        Work::Folders { provider, .. } => provider.tool(),
-        Work::Engines(_) => Tool::Docker,
-    };
+    let tool = work.find_tool();
     let dirs = &removal.session.dirs;
     let _ = forget_total(dirs, tool);
     let done = match work {

@@ -1,4 +1,6 @@
-use super::computer::{TestComputer, assert_needed, assert_not_needed, assert_unknown};
+use super::computer::{
+    TestComputer, assert_does_not_apply, assert_needed, assert_not_needed, assert_unknown,
+};
 use crate::exec::{FAILED_SERVICES, FAILED_SERVICES_OF_THE_USER};
 use crate::upkeep::Need;
 use crate::upkeep::checks::linux::services::{check_system, check_user};
@@ -18,10 +20,10 @@ fn failed_services_are_named() {
 }
 
 #[test]
-fn a_computer_without_systemd_is_unknown() {
+fn without_systemd_the_question_has_no_meaning() {
     let mut computer = TestComputer::new();
     computer.answer(&FAILED_SERVICES, TWO_FAILED);
-    assert_unknown(&computer.check(check_system));
+    assert_does_not_apply(&computer.check(check_system));
 }
 
 #[test]

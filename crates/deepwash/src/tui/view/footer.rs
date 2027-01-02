@@ -1,5 +1,6 @@
 use ratatui::text::{Line, Span};
 
+use crate::out::wording::Wording;
 use crate::tui::app::{App, Focus, OverlayKind};
 use crate::tui::list::Phase;
 use crate::tui::message::{Screen, Stage};
@@ -60,7 +61,11 @@ fn list_hints(app: &App, shows_details: bool) -> (Vec<Hint>, Vec<Hint>) {
             let is_enter_enough = removal.is_some_and(|removal| removal.is_enter_enough());
             let key = if is_enter_enough { "Enter" } else { "y" };
             (
-                vec![(key, "remove"), ("Esc", "back"), scroll],
+                vec![
+                    (key, app.choose_wording().name_the_last_key()),
+                    ("Esc", "back"),
+                    scroll,
+                ],
                 vec![HELP, QUIT],
             )
         }
@@ -124,8 +129,13 @@ fn list_hints_of_the_list(app: &App, shows_details: bool) -> Vec<Hint> {
         return vec![("r", "scan again")];
     }
     let details = (app.theme.symbols.right, "details");
-    let find_and_sort = [("/", "filter"), ("s", "sort"), ("a/n", "all/none")];
     let mut hints = vec![("Space", "select"), ("Enter", "review")];
+    if Wording::of(list.tool).is_about_tasks() {
+        hints.extend([details, ("a/n", "all/none"), ("/", "filter")]);
+        hints.push(("r", "check again"));
+        return hints;
+    }
+    let find_and_sort = [("/", "filter"), ("s", "sort"), ("a/n", "all/none")];
     if shows_details {
         hints.extend(find_and_sort);
         hints.push(details);

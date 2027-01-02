@@ -6,6 +6,7 @@ use ratatui::text::{Line, Span};
 use super::dashboard;
 use super::fitting::{cut_middle, measure};
 use super::page::Page;
+use crate::out::wording::Wording;
 use crate::out::words::{describe_tool, say_count};
 use crate::tui::app::{App, OverlayKind};
 use crate::tui::explorer::Place;
@@ -49,7 +50,7 @@ fn write_place(app: &App, room: usize) -> Line<'static> {
         (None, Stage::List) => name_opened_place(app, room),
         (None, Stage::Review) => Some("review".into()),
         (None, Stage::Confirm) => Some("confirm".into()),
-        (None, Stage::Progress) => Some("removing".into()),
+        (None, Stage::Progress) => Some(app.choose_wording().name_the_progress().into()),
         (None, Stage::Result) => Some("result".into()),
     };
     let crumb = app.theme.symbols.crumb;
@@ -96,7 +97,8 @@ fn write_state_of_the_list(app: &App) -> Option<Line<'static>> {
         return write_marks_of_the_explorer(app);
     };
     if list.is_scanning() {
-        let found = say_count(list.findings.plan.items.len(), "item");
+        let found = list.findings.plan.items.len();
+        let found = Wording::of(list.tool).count(found);
         let spinner = app.choose_frame_of_spinner();
         let scanning = format!("{spinner} {} {found}", text::LOOKING);
         return Some(Line::styled(scanning, palette.accent));
@@ -104,6 +106,11 @@ fn write_state_of_the_list(app: &App) -> Option<Line<'static>> {
     let is_before_the_removal = matches!(app.stage, Stage::List | Stage::Review | Stage::Confirm);
     if !list.is_ready() || !is_before_the_removal {
         return None;
+    }
+    let wording = Wording::of(list.tool);
+    if wording.is_about_tasks() {
+        let count = wording.count(list.ticks.count());
+        return Some(Line::raw(format!("{count} selected")));
     }
     Some(say_what_is_ticked(app, list.ticks.count(), list.total))
 }
@@ -115,9 +122,11 @@ fn describe_screen(screen: Screen) -> &'static str {
             Screen::Analyze => text::ABOUT_THE_EXPLORER,
             Screen::Status => text::ABOUT_THE_STATE,
             Screen::History => text::ABOUT_HISTORY,
-            Screen::Overview | Screen::Clean | Screen::Docker | Screen::Purge => {
-                text::ABOUT_THE_OVERVIEW
-            }
+            Screen::Overview
+            | Screen::Clean
+            | Screen::Docker
+            | Screen::Purge
+            | Screen::Optimize => text::ABOUT_THE_OVERVIEW,
         },
     }
 }

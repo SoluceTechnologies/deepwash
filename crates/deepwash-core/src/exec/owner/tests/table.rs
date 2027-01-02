@@ -1,6 +1,6 @@
 use crate::exec::owner::row::{Emptied, PLACE};
-use crate::exec::owner::table::{TABLE, find_row};
-use crate::model::OwnerCommand;
+use crate::exec::owner::table::{find_row, list_rows};
+use crate::model::{OwnerCommand, Tool};
 use crate::safety::System;
 
 const SYSTEMS: [System; 3] = [System::Linux, System::MacOs, System::Windows];
@@ -37,7 +37,7 @@ const NEVER: [&str; 16] = [
 fn every_command_has_one_row_for_each_of_its_systems() {
     for command in OwnerCommand::ALL {
         let count = |system| {
-            let rows = TABLE.iter();
+            let rows = list_rows();
             rows.filter(|row| row.command == command && row.system == system)
                 .count()
         };
@@ -51,7 +51,7 @@ fn every_command_has_one_row_for_each_of_its_systems() {
 
 #[test]
 fn no_row_starts_a_shell_or_holds_an_argument_that_takes_more_than_a_cache() {
-    for row in TABLE {
+    for row in list_rows() {
         assert!(!SHELLS.contains(&row.program), "{row:?}");
         let is_plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
         assert!(!row.program.is_empty() && row.program.chars().all(is_plain));
@@ -70,18 +70,19 @@ fn no_row_starts_a_shell_or_holds_an_argument_that_takes_more_than_a_cache() {
 
 #[test]
 fn every_row_names_its_pages_and_the_folder_that_it_empties() {
-    for row in TABLE {
+    for row in list_rows() {
         assert!(!row.sources.is_empty(), "{row:?}");
         let are_pages = row.sources.iter().all(|page| page.starts_with("https://"));
         assert!(are_pages, "{row:?}");
-        assert!(row.empties.write().len() > 1, "{row:?}");
+        let has_no_folder = row.empties == Emptied::Nothing;
+        assert_eq!(row.empties.write().is_empty(), has_no_folder, "{row:?}");
         assert!(row.longest_time.as_secs() >= 300, "{row:?}");
     }
 }
 
 #[test]
 fn a_command_as_the_administrator_has_no_variable_and_keeps_none_of_the_person() {
-    for row in TABLE.iter().filter(|row| row.needs_administrator) {
+    for row in list_rows().filter(|row| row.needs_administrator) {
         assert!(row.variables.is_empty(), "{row:?}");
         assert!(row.kept_variables.is_empty(), "{row:?}");
         assert!(!row.may_be_preselected(), "{row:?}");
@@ -117,12 +118,26 @@ fn every_command_names_its_folder_but_those_that_cannot() {
         OwnerCommand::NixGarbage,
         OwnerCommand::RpmOstreeClean,
         OwnerCommand::ComponentStore,
+        OwnerCommand::ForgetNames,
+        OwnerCommand::OptimizeDrives,
     ];
-    for row in TABLE {
+    for row in list_rows() {
         let variables = row.variables.iter().map(|(_, value)| value);
         let mut texts = row.arguments.iter().chain(variables);
         let names_it = texts.any(|text| text.contains(PLACE));
         assert_eq!(names_it, !cannot.contains(&row.command), "{row:?}");
+    }
+}
+
+#[test]
+fn a_command_frees_space_when_it_belongs_to_the_caches_and_only_then() {
+    for row in list_rows() {
+        let is_about_a_cache = row.command.belongs_to() == Tool::Clean;
+        assert_eq!(row.empties.frees_space(), is_about_a_cache, "{row:?}");
+        if !is_about_a_cache {
+            assert!(row.also_changes.is_empty() && row.question.is_none());
+            assert!(row.variables.is_empty() && row.kept_variables.is_empty());
+        }
     }
 }
 

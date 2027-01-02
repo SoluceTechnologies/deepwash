@@ -43,7 +43,7 @@ fn describe_scan(app: &App, awaited: Option<&str>, width: usize) -> Vec<Line<'st
             format!(" {} ", app.choose_frame_of_spinner()),
             palette.title,
         ),
-        Span::raw(text::SCANNING),
+        Span::raw(app.choose_wording().say_scanning()),
     ]);
     let awaited = awaited.map(|awaited| {
         let is_remote = awaited.contains("REMOTE ");

@@ -6,6 +6,7 @@ pub enum Need {
     NotNeeded(String),
     Unknown(String),
     OnRequest,
+    DoesNotApply(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

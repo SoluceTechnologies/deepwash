@@ -214,7 +214,7 @@ fn a_root_login_gives_only_folders_of_the_system_to_every_row() {
     let system = MadeUpSystem::new();
     let mut tools = system.tools();
     tools.is_administrator = true;
-    for row in crate::exec::owner::table::TABLE {
+    for row in crate::exec::owner::table::list_rows() {
         let search_path = tools.choose_search_path(row);
         for folder in std::env::split_paths(&search_path) {
             let name = folder.strip_prefix(&system.root).unwrap();

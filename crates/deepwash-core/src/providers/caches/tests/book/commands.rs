@@ -1,6 +1,6 @@
 use super::{SYSTEMS, load_book};
 use crate::exec::find_owner_row;
-use crate::model::{OwnerCommand, Risk};
+use crate::model::{OwnerCommand, Risk, Tool};
 use crate::rules::Rule;
 
 fn list_rules_of_commands() -> impl Iterator<Item = (&'static Rule, OwnerCommand)> {
@@ -13,7 +13,9 @@ fn every_command_has_one_rule_of_its_name() {
     let mut named: Vec<&str> = list_rules_of_commands()
         .map(|(_, command)| command.name())
         .collect();
-    let mut expected = OwnerCommand::ALL.map(OwnerCommand::name);
+    let of_caches = OwnerCommand::ALL.into_iter();
+    let of_caches = of_caches.filter(|command| command.belongs_to() == Tool::Clean);
+    let mut expected: Vec<&str> = of_caches.map(OwnerCommand::name).collect();
     named.sort_unstable();
     expected.sort_unstable();
     assert_eq!(named, expected);

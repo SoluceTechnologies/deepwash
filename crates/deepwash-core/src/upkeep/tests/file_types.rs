@@ -37,9 +37,7 @@ fn types_newer_than_their_files_or_never_written_are_needed() {
     for written in [Some(9), None] {
         let computer = TestComputer::new();
         add_types(&computer, 3, written);
-        let folder = computer.root.join(MIME);
-        let answer = computer.check(mime_types::check);
-        assert_needed(&answer, &[folder.to_str().unwrap()]);
+        assert_needed(&computer.check(mime_types::check), &[]);
     }
 }
 

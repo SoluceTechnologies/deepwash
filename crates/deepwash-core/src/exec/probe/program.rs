@@ -1,5 +1,5 @@
 use std::env;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fmt::{self, Display, Formatter};
 use std::path::Path;
 use std::process::Command;
@@ -86,7 +86,7 @@ pub fn probe_with_input(
     start(
         program,
         arguments,
-        folder,
+        (folder, &read_search_path()),
         input,
         &time_limits(time),
         cancel,
@@ -94,6 +94,15 @@ pub fn probe_with_input(
 }
 
 pub(crate) fn ask(
+    question: &Question,
+    files: &[&OsStr],
+    cancel: &CancelToken,
+) -> Result<Vec<u8>, ProbeError> {
+    ask_in(&read_search_path(), question, files, cancel)
+}
+
+pub(crate) fn ask_in(
+    search_path: &OsStr,
     question: &Question,
     files: &[&OsStr],
     cancel: &CancelToken,
@@ -108,7 +117,18 @@ pub(crate) fn ask(
         ..time_limits(question.longest_wait)
     };
     let arguments = question.write_arguments(files);
-    start(program, &arguments, None, Vec::new(), &limits, cancel)
+    start(
+        program,
+        &arguments,
+        (None, search_path),
+        Vec::new(),
+        &limits,
+        cancel,
+    )
+}
+
+fn read_search_path() -> OsString {
+    env::var_os("PATH").unwrap_or_default()
 }
 
 fn time_limits(time: Duration) -> Limits<'static> {
@@ -122,15 +142,14 @@ fn time_limits(time: Duration) -> Limits<'static> {
 fn start(
     program: Program,
     arguments: &[&OsStr],
-    folder: Option<&Path>,
+    (folder, search_path): (Option<&Path>, &OsStr),
     input: Vec<u8>,
     limits: &Limits,
     cancel: &CancelToken,
 ) -> Result<Vec<u8>, ProbeError> {
     let surroundings = Surroundings::new(folder, env::current_dir().ok().as_deref());
-    let search_path = env::var_os("PATH").unwrap_or_default();
     let file =
-        find_program(program.file_name(), &search_path, &surroundings).map_err(|problem| {
+        find_program(program.file_name(), search_path, &surroundings).map_err(|problem| {
             match problem {
                 NotFound::Nowhere => ProbeError::NotInstalled { program },
                 NotFound::OnlyAt(place) => ProbeError::InThisFolder {

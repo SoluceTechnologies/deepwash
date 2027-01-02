@@ -15,6 +15,7 @@ mod row;
 mod run;
 mod system_program;
 mod table;
+mod table_of_tasks;
 mod tools;
 mod wait;
 

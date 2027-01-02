@@ -7,8 +7,8 @@ const MARK: &str = "run/systemd/resolve";
 pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
     match computer.local.is_folder(&computer.root.join(MARK)) {
         Ok(true) => Answer::on_request(),
-        Ok(false) | Err(NotLocal::Missing) => Answer::not_needed(
-            "systemd-resolved does not run here, and Deepwash knows no other cache of names",
+        Ok(false) | Err(NotLocal::Missing) => Answer::does_not_apply(
+            "systemd-resolved, the only program for this that Deepwash knows, does not run here",
         ),
         Err(problem) => Answer::unknown(format!("The folder of systemd-resolved {problem}")),
     }

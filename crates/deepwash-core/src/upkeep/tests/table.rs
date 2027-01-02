@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 
 use super::computer::TestComputer;
+use crate::exec::find_owner_row;
+use crate::model::{OwnerCommand, Tool};
 use crate::safety::System;
 use crate::upkeep::table::list_rows;
 use crate::upkeep::{Need, UpkeepAction, UpkeepTask};
@@ -50,13 +52,45 @@ fn every_task_of_a_system_has_its_own_name() {
 #[test]
 fn a_report_offers_no_action() {
     for task in list_tasks() {
-        let UpkeepAction::Report { shows_more } = task.action;
-        assert!(!shows_more.is_empty(), "{}", task.id);
         let is_a_report = task.changes == "Nothing. This is a report";
-        assert_eq!(is_a_report, task.later.is_none(), "{}", task.id);
+        let UpkeepAction::Report { shows_more } = task.action else {
+            assert!(!is_a_report, "{}", task.id);
+            continue;
+        };
+        assert!(is_a_report && !shows_more.is_empty(), "{}", task.id);
         let mut words = shows_more.split(|letter: char| !letter.is_ascii_alphanumeric());
         let found = words.find(|word| WORDS_THAT_CHANGE_SOMETHING.contains(word));
         assert_eq!(found, None, "{}", task.id);
+    }
+}
+
+#[test]
+fn every_command_of_a_task_is_a_row_of_its_system_that_frees_nothing() {
+    let mut named = HashSet::new();
+    for task in list_tasks() {
+        let UpkeepAction::Command(command) = task.action else {
+            continue;
+        };
+        let row = find_owner_row(command, task.system).unwrap();
+        assert!(!row.empties.frees_space(), "{}", task.id);
+        assert!(row.sources.contains(&task.source), "{}", task.id);
+        assert_eq!(command.belongs_to(), Tool::Optimize);
+        named.insert(command);
+    }
+    let of_upkeep = OwnerCommand::ALL.into_iter();
+    let of_upkeep = of_upkeep.filter(|command| command.belongs_to() == Tool::Optimize);
+    assert_eq!(of_upkeep.collect::<HashSet<_>>(), named);
+}
+
+#[test]
+fn a_person_who_knows_no_computer_words_reads_the_names() {
+    for task in list_tasks() {
+        let text = format!("{} {}", task.name, task.why).to_lowercase();
+        for word in [
+            "systemd", "mime", "dns", "cache", "trim", "launchd", "daemon", "unit",
+        ] {
+            assert!(!text.contains(word), "{}: {word}", task.id);
+        }
     }
 }
 
@@ -69,6 +103,17 @@ fn only_the_cache_of_names_is_offered_without_a_check() {
         let on_request = findings.filter(|finding| finding.need == Need::OnRequest);
         let names: Vec<&str> = on_request.map(|finding| finding.task.id).collect();
         assert_eq!(names, ["dns-cache"], "{system:?}");
+    }
+}
+
+#[test]
+fn every_name_fits_in_the_narrowest_window() {
+    for task in list_tasks() {
+        let most = match task.action {
+            UpkeepAction::Command(_) => 38,
+            UpkeepAction::Report { .. } => 40,
+        };
+        assert!(task.name.len() <= most, "{}", task.name);
     }
 }
 

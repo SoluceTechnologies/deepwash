@@ -31,7 +31,7 @@ pub(super) fn mark_items_refused_by(gate: Gate, plan: &mut Plan) {
         let answer = match item.target {
             Target::Path { .. } => gate.check(item).map(|_| ()),
             Target::Owner { .. } => gate.check_folders_of_a_command(item),
-            Target::Docker { .. } => Ok(()),
+            Target::Docker { .. } | Target::Report { .. } => Ok(()),
         };
         if let Err(refusal) = answer {
             item.state = State::Protected(refusal.to_string());

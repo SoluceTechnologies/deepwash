@@ -1,3 +1,4 @@
+use crate::model::OwnerCommand;
 use crate::safety::System;
 use crate::upkeep::checks::macos::{launch_agents, preferences};
 use crate::upkeep::checks::offer_on_request;
@@ -10,18 +11,28 @@ const REPORT: UpkeepTask = UpkeepTask {
     changes: "Nothing. This is a report",
     why: "",
     source: "",
-    needs_administrator: false,
     action: UpkeepAction::Report { shows_more: "" },
-    later: None,
 };
 
 pub(super) const ROWS: &[Row] = &[
+    Row {
+        check: offer_on_request,
+        task: UpkeepTask {
+            id: "dns-cache",
+            name: "Forget stored addresses of web sites",
+            changes: "The computer asks again for the address of each site that you open",
+            why: "Only useful when a site does not open, or opens the wrong page, since its address changed",
+            source: "https://support.apple.com/en-us/101481",
+            action: UpkeepAction::Command(OwnerCommand::ForgetNames),
+            ..REPORT
+        },
+    },
     Row {
         check: launch_agents::check,
         task: UpkeepTask {
             id: "broken-launch-agents",
             name: "Background programs that are gone",
-            why: "launchd is told to start a program that is not there",
+            why: "macOS is told to start a program in the background that is not there any more",
             source: "https://keith.github.io/xcode-man-pages/launchd.plist.5.html",
             action: UpkeepAction::Report {
                 shows_more: "ls ~/Library/LaunchAgents /Library/LaunchAgents /Library/LaunchDaemons",
@@ -34,27 +45,11 @@ pub(super) const ROWS: &[Row] = &[
         task: UpkeepTask {
             id: "damaged-preferences",
             name: "Settings files that cannot be read",
-            why: "The file is no valid property list, so the application cannot read the settings in it",
+            why: "An application cannot read its own settings from such a file",
             source: "https://keith.github.io/xcode-man-pages/plutil.1.html",
             action: UpkeepAction::Report {
                 shows_more: "plutil -lint -s ~/Library/Preferences/*.plist",
             },
-            ..REPORT
-        },
-    },
-    Row {
-        check: offer_on_request,
-        task: UpkeepTask {
-            id: "dns-cache",
-            name: "Addresses of names that this computer remembers",
-            changes: "Forgets the addresses that macOS remembers. It asks for each of them again",
-            why: "Only useful when a name leads to the wrong address, after the address of a server changed",
-            source: "https://support.apple.com/en-us/101481",
-            needs_administrator: true,
-            action: UpkeepAction::Report {
-                shows_more: "scutil --dns",
-            },
-            later: Some("Runs killall -HUP mDNSResponder"),
             ..REPORT
         },
     },

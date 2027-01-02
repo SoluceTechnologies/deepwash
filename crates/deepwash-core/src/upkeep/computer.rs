@@ -30,7 +30,7 @@ impl Computer<'_> {
     pub fn ask(&self, question: &Question) -> Result<String, Answer> {
         match (self.ask)(question, &[]) {
             Ok(answer) => Ok(String::from_utf8_lossy(&answer).into_owned()),
-            Err(ProbeError::NotInstalled { program }) => Err(Answer::not_needed(format!(
+            Err(ProbeError::NotInstalled { program }) => Err(Answer::does_not_apply(format!(
                 "{program} was not found in the folders of PATH, so there is nothing to look at"
             ))),
             Err(error) => Err(Answer::unknown(error.to_string())),

@@ -1,0 +1,24 @@
+ ≈  1  2  3  4 [5 Optimize] 6  7  8
+ Optimize › review                                   2 tasks selected
+──────────────────────────────────────────────────────────────────────
+ ! 1 of these tasks was not selected by default.
+ Selected: 2 tasks
+ ! Commands that run as the administrator, after sudo asks for your
+   password: 1
+
+ Will be done
+ Deepwash can do this
+ [x]  Renew the list of file types  File types were added… useful now
+      Writes the files of ~/.local/share/mime again, from the types
+      that you or your programs added there
+      Runs: /usr/bin/update-mime-database /home/zoe/.local/share/mime
+ [x]  Forget stored addresses of web sites             if you need it
+      The computer asks again for the address of each site that you
+      open
+      Runs: sudo /usr/bin/resolvectl flush-caches
+      although only useful when a site does not open (1 more)
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

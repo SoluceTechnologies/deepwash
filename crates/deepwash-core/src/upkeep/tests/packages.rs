@@ -1,4 +1,6 @@
-use super::computer::{TestComputer, assert_needed, assert_not_needed, assert_unknown};
+use super::computer::{
+    TestComputer, assert_does_not_apply, assert_needed, assert_not_needed, assert_unknown,
+};
 use crate::exec::{
     UNNEEDED_DEBIAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,
     UNNEEDED_PACMAN_PACKAGES,
@@ -59,8 +61,8 @@ fn an_answer_of_apt_that_does_not_add_up_is_unknown() {
 #[test]
 fn a_missing_package_manager_leaves_nothing_to_do() {
     let computer = TestComputer::new();
-    assert_not_needed(&computer.check(check_apt));
-    assert_not_needed(&computer.check(check_pacman));
+    assert_does_not_apply(&computer.check(check_apt));
+    assert_does_not_apply(&computer.check(check_pacman));
 }
 
 #[test]

@@ -11,6 +11,7 @@ use super::mark::Mark;
 use super::painter::Colour;
 use super::stakes::describe_stakes;
 use super::table::Table;
+use super::upkeep::{count_tasks, describe_upkeep};
 use crate::out::words::{find_width, name_family, say_count, say_size};
 use crate::run::{Age, Findings, find_rule};
 
@@ -20,6 +21,9 @@ pub const NOTHING_FOUND: &str = "Nothing that can be removed was found.\n";
 pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
     if !findings.engines.is_empty() {
         return describe_engines(findings, painter);
+    }
+    if findings.wording.is_about_tasks() {
+        return describe_upkeep(findings, painter);
     }
     let items = &findings.plan.items;
     let mut text = String::new();
@@ -114,6 +118,9 @@ pub(super) fn describe_totals(findings: &Findings, painter: Painter) -> String {
 }
 
 pub fn count_what_goes_and_stays(findings: &Findings, painter: Painter) -> String {
+    if findings.wording.is_about_tasks() {
+        return count_tasks(findings);
+    }
     let (available, unavailable): (Vec<&Item>, Vec<&Item>) = findings
         .plan
         .items

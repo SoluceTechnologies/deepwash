@@ -3,6 +3,7 @@ use deepwash_core::exec::{ApplyEvent, Report};
 use super::App;
 use super::keys::Action;
 use crate::exit::Failure;
+use crate::out::wording::Wording;
 use crate::tui::message::{Effect, NotStarted, Stage};
 use crate::tui::removal::Removal;
 use crate::tui::{text, view};
@@ -18,7 +19,8 @@ impl App {
             return;
         };
         if list.ticks.count() == 0 {
-            self.tell(text::NOTHING_IS_TICKED.into());
+            let wording = Wording::of(list.tool);
+            self.tell(wording.say_that_there_is_nothing_to_review().into());
             return;
         }
         self.removal = Some(Removal::review(list, self.theme.symbols.choose_painter()));

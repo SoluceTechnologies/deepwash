@@ -1,4 +1,5 @@
 use deepwash_core::model::{Item, Risk, Tool};
+use deepwash_core::providers::{CHANGES, find_upkeep_detail};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
@@ -9,7 +10,7 @@ use super::fitting::wrap;
 use super::item_row::{ItemRow, shows_an_age};
 use super::list::clean_title;
 use super::page::{Page, wrap_styled, wrap_with_mark};
-use crate::out::text::Mark;
+use crate::out::text::{Mark, write_command};
 use crate::run::Findings;
 use crate::tui::app::App;
 use crate::tui::removal::{Going, Removal, ReviewRow};
@@ -40,7 +41,17 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
     let totals = removal.totals.iter();
     let totals = totals.flat_map(|line| wrap_styled(line, width, Style::new()));
     let blank = Line::raw("");
-    let title = Line::styled(format!(" {}", text::GOES), palette.title);
+    let title = Line::styled(
+        format!(
+            " {}",
+            removal
+                .approved
+                .findings
+                .wording
+                .write_title_of_the_review()
+        ),
+        palette.title,
+    );
     let left = write_what_was_left(app, removal, width);
     left.into_iter()
         .chain(totals)
@@ -53,7 +64,8 @@ pub fn write_what_was_left(app: &App, removal: &Removal, width: usize) -> Vec<Li
     if removal.left_by_the_scan == 0 {
         return Vec::new();
     }
-    let sentence = text::say_left_by_the_scan(removal.left_by_the_scan);
+    let sentence =
+        text::say_left_by_the_scan(removal.left_by_the_scan, removal.approved.findings.wording);
     wrap_with_mark(" ! ", &sentence, width, app.theme.palette.danger)
 }
 
@@ -108,16 +120,25 @@ fn list_what_the_row_leaves_out(
     area: Rect,
 ) -> Vec<String> {
     let width = usize::from(area.width);
+    let room = width.saturating_sub(INDENT + 1);
+    if findings.wording.is_about_tasks() {
+        let sentences = list_what_a_task_does(item).into_iter();
+        return sentences
+            .flat_map(|sentence| wrap(&clean_text(sentence.as_ref()), room))
+            .collect();
+    }
     let label = app.write_label(&item.label);
     let is_label_cut = !describe_row(item, findings).shows_whole_label(app, area, &label);
     let is_command = item.target.find_command_line().is_some();
     let facts = match item.tool {
         Tool::Clean if is_command => list_facts_and_age(app, item, findings),
         Tool::Docker => list_facts_and_age(app, item, findings),
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze if shows_an_age(width) => {
+        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Optimize
+            if shows_an_age(width) =>
+        {
             Vec::new()
         }
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze => {
+        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Optimize => {
             let mut facts = list_facts_and_age(app, item, findings);
             facts.truncate(1);
             facts
@@ -126,10 +147,15 @@ fn list_what_the_row_leaves_out(
     let facts = (!facts.is_empty()).then(|| clean_text(facts.join("; ").as_ref()));
     let label = is_label_cut.then_some(label);
     let sentences = label.into_iter().chain(facts);
-    let room = width.saturating_sub(INDENT + 1);
     sentences
         .flat_map(|sentence| wrap(&sentence, room))
         .collect()
+}
+
+fn list_what_a_task_does(item: &Item) -> Vec<String> {
+    let changes = find_upkeep_detail(item, CHANGES).map(str::to_string);
+    let command = write_command(item).map(|command| format!("Runs: {command}"));
+    changes.into_iter().chain(command).collect()
 }
 
 fn describe_row<'draw>(item: &'draw Item, findings: &'draw Findings) -> ItemRow<'draw> {

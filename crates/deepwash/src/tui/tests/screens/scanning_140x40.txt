@@ -4,10 +4,10 @@
   2 Clean               │      unknown    unknown age  .next                               ~/Projects/shop-front
   3 Docker              │      unknown    unknown age  target                              ~/Projects/shop-api
 › 4 Purge      scanning │      unknown    unknown age  target                              ~/Projects/old-game
-  5 Analyze             │
-  6 Status              │
-  7 History             │
-                        │
+  5 Optimize            │
+  6 Analyze             │
+  7 Status              │
+  8 History             │
                         │
                         │
                         │

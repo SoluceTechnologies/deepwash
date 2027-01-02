@@ -26,6 +26,10 @@ pub fn remove_object(
             let label = command.name().to_string();
             return Err(Refusal::WrongTarget { label }.into());
         }
+        Target::Report { .. } => {
+            let label = "a report".into();
+            return Err(Refusal::WrongTarget { label }.into());
+        }
     };
     let explain = |error| ObjectError::after_removing(id, error);
     match kind {

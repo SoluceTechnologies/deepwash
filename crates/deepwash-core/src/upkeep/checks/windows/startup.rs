@@ -2,7 +2,7 @@ use std::path::Path;
 
 use crate::applications::RegistryView;
 use crate::upkeep::answer::{Answer, Search, count_things};
-use crate::upkeep::checks::program::{Presence, WHY_NOT_IN_PATH, look_for_program};
+use crate::upkeep::checks::program::{Presence, look_for_program, note_what_was_left_out};
 use crate::upkeep::computer::Computer;
 
 const KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
@@ -15,6 +15,7 @@ const VIEWS: [RegistryView; 3] = [
 
 pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
     let mut search = Search::default();
+    let mut left_out = 0;
     for view in VIEWS {
         let values = match (computer.list_registry_values)(view, KEY) {
             Ok(values) => values.unwrap_or_default(),
@@ -31,20 +32,21 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
                     let program = leave_out_arguments(&command);
                     search.found.push(format!("{}: {program}", value.name));
                 }
-                Presence::NotInPath => {
-                    search
-                        .doubts
-                        .push(format!("{}: {WHY_NOT_IN_PATH}", value.name));
-                }
+                Presence::NotInPath => left_out += 1,
                 Presence::Unsure(why) => search.doubts.push(format!("{}: {why}", value.name)),
             }
         }
     }
     let describe = |count| {
-        let programs = count_things(count, "program is", "programs are");
-        format!("{programs} to start at login and not there")
+        let one = "program to start at login is";
+        let programs = count_things(count, one, "programs to start at login are");
+        format!("{programs} not there any more")
     };
-    search.judge(describe, "Every program to start at login is there")
+    note_what_was_left_out(&mut search, left_out);
+    search.judge(
+        describe,
+        "No program to start at login was found to be gone",
+    )
 }
 
 fn look_for_command(computer: &Computer, command: &str) -> Presence {

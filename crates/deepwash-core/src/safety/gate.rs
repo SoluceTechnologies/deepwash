@@ -81,7 +81,9 @@ impl Gate {
         check_is_available(item)?;
         match &item.target {
             Target::Path { path, .. } => self.check_location(item, self.locate(path)?),
-            Target::Docker { .. } | Target::Owner { .. } => Err(refuse_target(item)),
+            Target::Docker { .. } | Target::Owner { .. } | Target::Report { .. } => {
+                Err(refuse_target(item))
+            }
         }
     }
 

@@ -49,7 +49,7 @@ pub fn remove_from_engines(
 fn keep_objects_of(plan: &Plan, address: &str) -> Plan {
     let is_there = |item: &&Item| match &item.target {
         Target::Docker { engine, .. } => engine == address,
-        Target::Path { .. } | Target::Owner { .. } => false,
+        Target::Path { .. } | Target::Owner { .. } | Target::Report { .. } => false,
     };
     Plan {
         items: plan.items.iter().filter(is_there).cloned().collect(),

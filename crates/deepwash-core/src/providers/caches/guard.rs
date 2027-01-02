@@ -38,7 +38,7 @@ impl CacheGuard {
         let path = match &item.target {
             Target::Path { path, .. } => path,
             Target::Owner { .. } => return self.check_command(item, surroundings),
-            Target::Docker { .. } => return Err(Objection::NotOffered),
+            Target::Docker { .. } | Target::Report { .. } => return Err(Objection::NotOffered),
         };
         let survey = Survey::new(&self.dirs, surroundings, &self.cancel).looking_only_for(path);
         let mut reached = Vec::new();

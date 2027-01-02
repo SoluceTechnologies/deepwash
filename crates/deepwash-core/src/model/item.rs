@@ -11,17 +11,19 @@ pub enum Tool {
     Purge,
     Installer,
     Analyze,
+    Optimize,
 }
 
 impl Tool {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Clean,
         Self::Docker,
         Self::Purge,
         Self::Installer,
         Self::Analyze,
+        Self::Optimize,
     ];
-    pub const OFFERED: &'static [Self] = &[Self::Clean, Self::Docker, Self::Purge];
+    pub const IN_THE_OVERVIEW: &'static [Self] = &[Self::Clean, Self::Docker, Self::Purge];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -30,6 +32,7 @@ impl Tool {
             Self::Purge => "purge",
             Self::Installer => "installer",
             Self::Analyze => "analyze",
+            Self::Optimize => "optimize",
         }
     }
 }

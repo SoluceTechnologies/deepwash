@@ -32,6 +32,10 @@ impl Answer {
         Self::without_details(Need::Unknown(why.into()))
     }
 
+    pub fn does_not_apply(why: impl Into<String>) -> Self {
+        Self::without_details(Need::DoesNotApply(why.into()))
+    }
+
     pub fn on_request() -> Self {
         Self::without_details(Need::OnRequest)
     }

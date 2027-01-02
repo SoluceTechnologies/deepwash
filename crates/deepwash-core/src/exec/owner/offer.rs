@@ -5,7 +5,7 @@ use super::answer::Going;
 use super::ask::{read_place, write_as_text};
 use super::command_line::{CommandLine, write_for_a_person};
 use super::folders::{OwnerFolders, add_its_end};
-use super::row::OwnerRow;
+use super::row::{Emptied, OwnerRow};
 use super::table::find_row;
 use crate::model::{CancelToken, OwnerCommand, Target};
 use crate::safety::System;
@@ -67,22 +67,26 @@ impl OwnerTools {
         going: &Going,
     ) -> Result<Option<Target>, NotOffered> {
         let locate = |pattern: &str| folders.locate(pattern, self.root(), &going.values);
-        let Some(place) = locate(row.empties.write()) else {
-            return Ok(None);
+        let place = if row.empties == Emptied::Nothing {
+            None
+        } else {
+            let place = locate(row.empties.write());
+            let Some(place) = place.map(|place| read_place(&place)).transpose()?.flatten() else {
+                return Ok(None);
+            };
+            Some(place)
         };
-        let Some(place) = read_place(&place)? else {
-            return Ok(None);
-        };
+        let written = place.as_deref().map(write_as_text).transpose()?;
         let also_changes = row.also_changes.iter().filter_map(|folder| locate(folder));
         let program = write_as_text(program)?;
-        let command_line = CommandLine::fill(row, &write_as_text(&place)?, &going.values);
+        let command_line = CommandLine::fill(row, &written.unwrap_or_default(), &going.values);
         Ok(Some(Target::Owner {
             command: row.command,
             command_line: command_line.list_words(&program, self.uses_sudo_for(row)),
             passed_on: self.list_passed_on(row),
             extra: going.values.clone(),
             also_changes: also_changes.flat_map(add_its_end).collect(),
-            place: Some(place),
+            place,
             shown: row.question.as_ref().map(|_| going.compared.clone()),
         }))
     }

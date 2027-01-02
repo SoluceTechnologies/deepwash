@@ -10,6 +10,7 @@ use crate::providers::read_rule_id;
 pub(super) const LINE_VERSION: u32 = 1;
 pub(super) const PATH_KIND: &str = "path";
 const COMMAND_KIND: &str = "command";
+const REPORT_KIND: &str = "report";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -167,6 +168,7 @@ impl Line {
                 self.variables_from_environment = names.collect();
                 (COMMAND_KIND, command.name().to_string())
             }
+            Target::Report { .. } => (REPORT_KIND, String::new()),
         };
         self.kind = kind.to_string();
         self.target = text;

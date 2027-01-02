@@ -3,6 +3,7 @@ use deepwash_core::providers::docker::Engine;
 
 use super::clean::open_cache_search;
 use super::docker::open_engine_search;
+use super::optimize::open_upkeep_search;
 use super::purge::open_project_search;
 use crate::cli::{CleanArgs, DockerArgs, ItemChoice, PurgeArgs};
 use crate::exit::Failure;
@@ -14,6 +15,7 @@ pub struct SearchArguments {
     pub clean: CleanArgs,
     pub docker: DockerArgs,
     pub purge: PurgeArgs,
+    pub optimize: ItemChoice,
 }
 
 impl SearchArguments {
@@ -22,6 +24,7 @@ impl SearchArguments {
             Tool::Clean => Some(&self.clean.choice),
             Tool::Docker => Some(&self.docker.choice),
             Tool::Purge => Some(&self.purge.choice),
+            Tool::Optimize => Some(&self.optimize),
             Tool::Installer | Tool::Analyze => None,
         }
     }
@@ -57,6 +60,10 @@ impl SearchArguments {
             }
             Tool::Purge => {
                 let (session, search) = open_project_search(&self.purge, cancel)?;
+                Ok(act(&session, &search.describe_work()))
+            }
+            Tool::Optimize => {
+                let (session, search) = open_upkeep_search(cancel)?;
                 Ok(act(&session, &search.describe_work()))
             }
             Tool::Analyze => Err(Failure::refused(

@@ -47,8 +47,9 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
     let palette = &app.theme.palette;
     let mut lines = vec![write_gauge(app, removal)];
     lines.push(name_what_is_being_removed(app, removal, width));
+    let stopping = removal.approved.findings.wording.say_that_it_stops();
     if removal.is_stopping {
-        lines.extend(wrap_with_mark(" ! ", text::STOPPING, width, palette.danger));
+        lines.extend(wrap_with_mark(" ! ", stopping, width, palette.danger));
     }
     let waited = app.now.saturating_sub(removal.last_event_at);
     if waited >= PATIENCE
@@ -78,25 +79,34 @@ fn write_gauge(app: &App, removal: &Removal) -> Line<'static> {
     let done = removal.done.len();
     let full = WIDTH_OF_THE_GAUGE * done.min(removal.count) / removal.count.max(1);
     let seconds = app.now.saturating_sub(removal.started_at).as_secs();
-    Line::from(vec![
+    let mut gauge = vec![
         Span::styled(format!(" {}", symbols.full.repeat(full)), palette.accent),
         Span::styled(
             symbols.empty.repeat(WIDTH_OF_THE_GAUGE - full),
             palette.faint,
         ),
         Span::raw(format!(" {done} of {} done, ", removal.count)),
-        Span::styled(symbols.write_size(removal.freed), palette.size),
-        Span::raw(format!(" freed, {seconds} s")),
-    ])
+    ];
+    if removal.approved.findings.wording.is_about_tasks() {
+        gauge.push(Span::raw(format!("{seconds} s")));
+    } else {
+        gauge.push(Span::styled(
+            symbols.write_size(removal.freed),
+            palette.size,
+        ));
+        gauge.push(Span::raw(format!(" freed, {seconds} s")));
+    }
+    Line::from(gauge)
 }
 
 fn name_what_is_being_removed(app: &App, removal: &Removal, width: usize) -> Line<'static> {
     let labels = removal.at_work.iter().map(|id| removal.find_label(id));
     let labels: Vec<String> = labels.map(|label| app.write_label(label)).collect();
+    let wording = removal.approved.findings.wording;
     let now = if labels.is_empty() {
         text::CHECKING.to_string()
     } else {
-        format!("{} {}", text::REMOVING, labels.join(", "))
+        format!("{} {}", wording.say_what_is_at_work(), labels.join(", "))
     };
     let room = width.saturating_sub(15);
     Line::from(vec![

@@ -2,7 +2,9 @@ use deepwash_core::model::{DockerKind, Risk};
 use deepwash_core::sanitize::clean_text;
 
 use super::{EngineSummary, Findings, find_kind, is_at};
-use crate::out::text::{Painter, describe_stakes, name_engine, say_what_else_changes};
+use crate::out::text::{
+    Painter, describe_stakes, name_engine, say_what_else_changes, write_command,
+};
 use crate::out::words::say_count;
 
 const NAMED_KINDS: [(DockerKind, &str); 5] = [
@@ -74,8 +76,12 @@ pub fn describe_question(
         question.push_str(&format!("{unique}\n"));
     }
     question.push_str(&describe_stakes(findings, painter));
-    let items = say_count(ticked, "item");
-    question.push_str(&format!("Permanently remove {items} ({size})?"));
+    let count = findings.wording.count(ticked);
+    question.push_str(&if findings.wording.is_about_tasks() {
+        format!("Do {count} now?")
+    } else {
+        format!("Permanently remove {count} ({size})?")
+    });
     question
 }
 
@@ -83,8 +89,8 @@ fn list_commands(findings: &Findings) -> String {
     let ticked = findings.iterate_ticked();
     let commands = ticked.filter(|item| item.target.find_command_line().is_some());
     let lines = commands.flat_map(|item| {
-        let runs = format!("Runs: {}", item.label);
-        [Some(runs), say_what_else_changes(item)]
+        let runs = write_command(item).map(|command| format!("Runs: {command}"));
+        [runs, say_what_else_changes(item)]
     });
     lines
         .flatten()

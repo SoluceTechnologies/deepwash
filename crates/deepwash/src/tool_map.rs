@@ -7,6 +7,7 @@ pub struct ToolMap<Value> {
     purge: Value,
     installer: Value,
     analyze: Value,
+    optimize: Value,
 }
 
 impl<Value> ToolMap<Value> {
@@ -17,6 +18,7 @@ impl<Value> ToolMap<Value> {
             purge: make(Tool::Purge),
             installer: make(Tool::Installer),
             analyze: make(Tool::Analyze),
+            optimize: make(Tool::Optimize),
         }
     }
 
@@ -27,6 +29,7 @@ impl<Value> ToolMap<Value> {
             Tool::Purge => &self.purge,
             Tool::Installer => &self.installer,
             Tool::Analyze => &self.analyze,
+            Tool::Optimize => &self.optimize,
         }
     }
 
@@ -37,6 +40,7 @@ impl<Value> ToolMap<Value> {
             Tool::Purge => &mut self.purge,
             Tool::Installer => &mut self.installer,
             Tool::Analyze => &mut self.analyze,
+            Tool::Optimize => &mut self.optimize,
         }
     }
 }

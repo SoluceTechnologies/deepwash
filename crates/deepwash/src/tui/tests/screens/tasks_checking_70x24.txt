@@ -1,0 +1,24 @@
+ ≈  1  2  3  4 [5 Optimize] 6  7  8
+ Optimize  what this computer needs                ⠋ looking, 2 tasks
+──────────────────────────────────────────────────────────────────────
+ Some checks have not answered yet. Each of them has 10 seconds.
+›     Background services that failed                    look at this
+      Renew the list of file types  File types were added… useful now
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ ↑↓ move  ? help  q quit

@@ -14,12 +14,14 @@ mod stakes;
 mod status;
 mod table;
 mod touch_id;
+mod upkeep;
 
 pub use analyze::{describe_analysis, name_entry, say_state};
 pub use config::describe_config;
 pub use engines::{NOTHING_PASSES, has_a_size, name_engine, name_section};
 pub use facts::{
     COMPOSE_PROJECT, find_compose_project, find_short_fact, list_facts, say_what_else_changes,
+    write_command,
 };
 pub use history::{
     NO_REMOVAL_YET, describe_history, describe_record, list_results_of_run, name_run,
@@ -37,3 +39,4 @@ pub use status::{
     describe_status, list_facts_of_the_computer, name_measure, name_program, write_use,
 };
 pub use touch_id::describe_touch_id;
+pub use upkeep::{has_nothing_to_say, list_sentences};

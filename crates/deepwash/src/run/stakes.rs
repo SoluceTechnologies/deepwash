@@ -36,14 +36,14 @@ impl Stakes {
 pub fn find_kind(item: &Item) -> Option<DockerKind> {
     match &item.target {
         Target::Docker { kind, .. } => Some(*kind),
-        Target::Path { .. } | Target::Owner { .. } => None,
+        Target::Path { .. } | Target::Owner { .. } | Target::Report { .. } => None,
     }
 }
 
 pub fn is_at(item: &Item, wanted: &EngineSummary) -> bool {
     match &item.target {
         Target::Docker { engine, .. } => *engine == wanted.address,
-        Target::Path { .. } | Target::Owner { .. } => false,
+        Target::Path { .. } | Target::Owner { .. } | Target::Report { .. } => false,
     }
 }
 

@@ -1,0 +1,24 @@
+ ≈  1  2  3  4 [5 Optimize] 6  7  8
+ Optimize › result
+──────────────────────────────────────────────────────────────────────
+ Done: 1 task. Skipped: 1. Failed: 0.
+
+ skipped Forget stored addresses of web sites  Deepwash can do this
+         sudo refused
+ done    Renew the list of file types  Deepwash can do this
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter back to the list, scanned again  ↑↓ scroll  ? help  q quit

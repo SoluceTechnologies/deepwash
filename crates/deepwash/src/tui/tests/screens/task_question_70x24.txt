@@ -1,0 +1,24 @@
+ ≈  1  2  3  4 [5 Optimize] 6  7  8
+ Optimize › confirm                                  2 tasks selected
+──────────────────────────────────────────────────────────────────────
+ ! 1 of these tasks was not selected by default.
+ ! Runs: /usr/bin/update-mime-database /home/zoe/.local/share/mime
+ ! Runs: sudo /usr/bin/resolvectl flush-caches
+ ! Commands that run as the administrator, after sudo asks for your
+   password: 1
+
+ Do 2 tasks now?
+ Press Enter or y to start, Esc to go back.
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter start  Esc back  ↑↓ scroll  ? help  q quit

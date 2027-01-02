@@ -9,7 +9,7 @@ use super::at_work::AtWork;
 use super::command_line::{CommandLine, write_for_a_person, write_with_variables};
 use super::environment::clear_environment;
 use super::last_words::{self, LastWords};
-use super::row::OwnerRow;
+use super::row::{Emptied, OwnerRow};
 use super::table::find_row;
 use super::wait::run_to_its_end;
 use super::{OwnerError, OwnerTools};
@@ -27,7 +27,8 @@ pub fn run_owner_command(
     let shown = Shown::read(cleared.target())?;
     let row = shown.row;
     let mut command = tools.prepare_command(&shown)?;
-    let before = measure(walker, shown.place);
+    let measured = shown.place.filter(|_| row.empties.frees_space());
+    let before = measured.map(|place| measure(walker, place));
     if tools.uses_sudo_for(row) {
         tools.check_the_right(&shown)?;
     }
@@ -41,7 +42,10 @@ pub fn run_owner_command(
             last_words: LastWords::read(message, output, shown.passed_on),
         });
     }
-    let went = count_what_went(before, measure(walker, shown.place));
+    let Some((place, before)) = measured.zip(before) else {
+        return Ok(Size::Exact(0));
+    };
+    let went = count_what_went(before, measure(walker, place));
     Ok(if row.also_changes.is_empty() {
         went
     } else {
@@ -54,7 +58,7 @@ struct Shown<'target> {
     words: &'target [String],
     passed_on: &'target [PassedOn],
     values: &'target [String],
-    place: &'target Path,
+    place: Option<&'target Path>,
 }
 
 impl<'target> Shown<'target> {
@@ -64,7 +68,7 @@ impl<'target> Shown<'target> {
             command_line,
             passed_on,
             extra,
-            place: Some(place),
+            place,
             ..
         } = target
         else {
@@ -72,12 +76,13 @@ impl<'target> Shown<'target> {
         };
         let row = find_row(*command, System::CURRENT);
         let row = row.filter(|row| accepts_values(row.question.as_ref(), extra));
+        let row = row.filter(|row| place.is_none() == (row.empties == Emptied::Nothing));
         Ok(Self {
             row: row.ok_or_else(|| OwnerError::WrongTarget(command.name().into()))?,
             words: command_line,
             passed_on,
             values: extra,
-            place,
+            place: place.as_deref(),
         })
     }
 
@@ -98,7 +103,8 @@ impl OwnerTools {
             return Err(OwnerError::NotTrusted(row.program.into()));
         }
         let program_as_text = program.to_str().ok_or(OwnerError::Changed)?;
-        let place = shown.place.to_str().ok_or(OwnerError::Changed)?;
+        let place = shown.place.map_or(Some(""), Path::to_str);
+        let place = place.ok_or(OwnerError::Changed)?;
         let command_line = CommandLine::fill(row, place, shown.values);
         let passed_on = self.list_passed_on(row);
         if command_line.list_words(program_as_text, uses_sudo) != shown.words
