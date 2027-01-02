@@ -1,7 +1,6 @@
 use std::fs;
 use std::path::Path;
-
-use assert_cmd::Command;
+use std::process::Command;
 
 use crate::support::{MadeUpHome, create_file, is_there};
 
@@ -34,13 +33,16 @@ fn old_output_of_an_active_project_is_listed_unticked_and_goes_only_when_named()
     assert!(!is_there(&active));
 }
 
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the test makes a repository of its own"
+)]
 fn create_repository(home: &MadeUpHome, folder: &Path, ignored: &str) {
     fs::write(folder.join(".gitignore"), ignored).unwrap();
     for arguments in [&["init", "--quiet"][..], &["add", "."]] {
-        let mut git = Command::new("git");
-        git.envs(home.list_variables()).current_dir(folder);
+        let mut git = home.isolate(Command::new("git"));
         git.env("GIT_CONFIG_NOSYSTEM", "1").args(arguments);
-        git.assert().success();
+        assert!(git.current_dir(folder).status().unwrap().success());
     }
 }
 

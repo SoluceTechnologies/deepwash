@@ -6,7 +6,7 @@ use crate::support::MadeUpHome;
 fn open(home: &MadeUpHome, engine: &FakeEngine) -> Option<LiveTerminal> {
     let settings = Settings {
         variables: &[("ENGINE", &engine.host)],
-        is_in_sandbox: false,
+        is_for_an_engine: true,
         ..Settings::default()
     };
     let command = "\"$DEEPWASH\" docker --host \"$ENGINE\"";
@@ -69,7 +69,7 @@ fn emptying_an_engine_stays_a_text_command() {
     let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
     let settings = Settings {
         variables: &[("ENGINE", &engine.host)],
-        is_in_sandbox: false,
+        is_for_an_engine: true,
         ..Settings::default()
     };
     let command = "\"$DEEPWASH\" docker --host \"$ENGINE\" --all";

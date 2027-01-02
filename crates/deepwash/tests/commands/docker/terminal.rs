@@ -14,7 +14,7 @@ fn run(engine: &FakeEngine, options: &str, question: &str, typed: &str) -> Optio
     let command = format!("\"$DEEPWASH\" docker --host \"$ENGINE\" {options}");
     let settings = Settings {
         variables: &[("ENGINE", &engine.host), ("TERM", "xterm")],
-        is_in_sandbox: false,
+        is_for_an_engine: true,
         ..Settings::default()
     };
     let script = GuardedScript::start(&home, &command, &settings)?;

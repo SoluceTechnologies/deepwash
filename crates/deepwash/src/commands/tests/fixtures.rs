@@ -7,7 +7,6 @@ use std::time::{Duration, SystemTime};
 
 use clap::Parser;
 use deepwash_core::model::CancelToken;
-use deepwash_core::rules::RuleBook;
 use tempfile::TempDir;
 
 use crate::cli::{Cli, Command as DeepwashCommand};
@@ -18,7 +17,23 @@ use crate::exit::Exit;
 use crate::out::text::Painter;
 
 const MADE_UP_HOME: &str = "DEEPWASH_TEST_HOME";
+const VARIABLES_THAT_A_PROGRAM_NEEDS: [&str; 13] = [
+    "PATH",
+    "TMPDIR",
+    "TEMP",
+    "TMP",
+    "SystemRoot",
+    "SystemDrive",
+    "windir",
+    "ComSpec",
+    "PATHEXT",
+    "ProgramData",
+    "ProgramFiles",
+    "NUMBER_OF_PROCESSORS",
+    "DEEPWASH_TEST_RUN_ALL",
+];
 const NO_ENGINE: &str = "tcp://a-test-forgot-its-engine.invalid:1";
+const SET_BY_CARGO: &str = "CARGO_MANIFEST_DIR";
 const THIRTY_DAYS: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 pub struct Conversation {
@@ -63,16 +78,9 @@ fn find_home_with(test_name: &str, sandbox: Sandbox) -> Option<PathBuf> {
         ("XDG_DATA_HOME", "data"),
     ];
     let mut command = Command::new(&program);
-    for place in RuleBook::load()
-        .unwrap()
-        .iterate()
-        .flat_map(|rule| &rule.places)
-    {
-        if let Some(moved_by) = &place.moved_by {
-            command.env_remove(&moved_by.variable);
-        }
-    }
-    command.env_remove("DEEPWASH_SANDBOX");
+    let needed = VARIABLES_THAT_A_PROGRAM_NEEDS.into_iter();
+    let needed = needed.filter_map(|name| Some((name, env::var_os(name)?)));
+    command.env_clear().envs(needed);
     if sandbox == Sandbox::AroundTheHome {
         command.env("DEEPWASH_SANDBOX", folder.path());
     }
@@ -86,7 +94,6 @@ fn find_home_with(test_name: &str, sandbox: Sandbox) -> Option<PathBuf> {
         .env("DOCKER_HOST", NO_ENGINE)
         .env("DOCKER_CONFIG", own.join("docker"))
         .envs(["DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY"].map(|name| (name, "")))
-        .env_remove("SUDO_UID")
         .output()
         .unwrap();
     let text = String::from_utf8_lossy(&output.stdout);
@@ -213,4 +220,15 @@ pub fn open_console<'a>(
 pub fn answer(arguments: &[&str], text: &str) -> Conversation {
     let read_answer = || -> io::Result<String> { Ok(text.to_string()) };
     talk(arguments, &CancelToken::new(), &read_answer)
+}
+
+#[test]
+fn a_test_that_starts_itself_again_gets_no_variable_of_the_developer() {
+    let name = "commands::tests::fixtures::\
+        a_test_that_starts_itself_again_gets_no_variable_of_the_developer";
+    if find_made_up_home(name).is_none() {
+        assert!(env::var_os(SET_BY_CARGO).is_some(), "start it with cargo");
+        return;
+    }
+    assert_eq!(env::var_os(SET_BY_CARGO), None);
 }

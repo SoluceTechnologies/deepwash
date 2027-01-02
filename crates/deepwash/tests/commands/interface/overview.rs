@@ -12,7 +12,7 @@ pub const AT_ONCE: Duration = Duration::from_secs(5);
 pub fn open(home: &MadeUpHome, engine: &str, command: &str) -> Option<LiveTerminal> {
     let settings = Settings {
         variables: &[("DOCKER_HOST", engine)],
-        is_in_sandbox: false,
+        is_for_an_engine: true,
         ..Settings::default()
     };
     LiveTerminal::open_with(home, command, &settings)

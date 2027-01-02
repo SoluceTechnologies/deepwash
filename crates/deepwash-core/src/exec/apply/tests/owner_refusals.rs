@@ -118,9 +118,9 @@ fn a_command_waits_for_what_stays_in_its_folder() {
 }
 
 #[test]
-fn the_sandbox_refuses_every_owner_command() {
+fn a_sandbox_refuses_every_command_outside_it() {
     let mut cleaning = Cleaning::with_uv_and_apt();
-    cleaning.workshop.sandbox = Some(cleaning.workshop.home.outer_folder().to_path_buf());
+    cleaning.workshop.sandbox = Some(cleaning.workshop.home.create_folder("sandbox"));
     let applied = cleaning.workshop.apply_everything();
     assert_eq!(applied.report.skipped, 2);
     assert_eq!(cleaning.system.read("order"), "");

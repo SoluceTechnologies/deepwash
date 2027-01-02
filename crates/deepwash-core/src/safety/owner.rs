@@ -1,7 +1,7 @@
 use std::io;
 use std::path::Path;
 
-use super::checks::{check_is_available, refuse_target};
+use super::checks::{check_is_available, is_strictly_inside, refuse_target};
 use super::location::{Location, explain_read_error, locate};
 use super::{Cleared, Gate, Refusal};
 use crate::exec::opens_system_folder;
@@ -29,7 +29,9 @@ impl Gate {
             return Err(refuse_target(item));
         };
         let label = item.label.clone();
-        if let Some(sandbox) = self.sandbox() {
+        if let Some(sandbox) = self.sandbox()
+            && !stays_inside(sandbox, &item.target)
+        {
             return Err(Refusal::OutsideSandbox {
                 label,
                 sandbox: sandbox.to_path_buf(),
@@ -92,6 +94,14 @@ impl Gate {
     fn locate(&self, folder: &Path) -> Result<Location, Refusal> {
         locate(folder, self.link_names())
     }
+}
+
+fn stays_inside(sandbox: &Path, command: &Target) -> bool {
+    let words = command.find_command_line().unwrap_or_default();
+    let mut words = words.iter().map(Path::new);
+    let program = words.find(|word| word.is_absolute());
+    let is_inside = |path: &Path| is_strictly_inside(path, sandbox);
+    program.is_some_and(is_inside) && command.list_changed_folders().all(is_inside)
 }
 
 fn is_missing(error: &io::Error) -> bool {

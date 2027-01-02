@@ -18,11 +18,10 @@ fn run_as_administrator(
     arguments: &[&str],
     sudo_user: Option<&str>,
 ) -> (i32, String) {
-    let output = Command::new("unshare")
+    let output = home
+        .isolate(Command::new("unshare"))
         .args(["--user", "--map-root-user", program])
         .args(arguments)
-        .envs(home.list_variables())
-        .env_remove("SUDO_UID")
         .envs(sudo_user.map(|user| ("SUDO_UID", user)))
         .output();
     output.map_or((-1, String::new()), |output| {

@@ -13,12 +13,10 @@ use crate::support::MadeUpHome;
 fn run_with_closed_output(home: &MadeUpHome, arguments: &[&str]) -> (Option<i32>, String) {
     let (reader, writer) = io::pipe().unwrap();
     drop(reader);
-    let output = Command::new(env!("CARGO_BIN_EXE_deepwash"))
+    let output = home
+        .isolate_for_an_engine(Command::new(env!("CARGO_BIN_EXE_deepwash")))
         .arg("docker")
         .args(arguments)
-        .envs(home.list_variables())
-        .env_remove("DEEPWASH_SANDBOX")
-        .env_remove("SUDO_UID")
         .stdin(Stdio::null())
         .stdout(writer)
         .output()

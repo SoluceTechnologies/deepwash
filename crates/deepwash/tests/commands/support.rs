@@ -1,28 +1,38 @@
+use std::env;
 use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::process;
 use std::time::{Duration, SystemTime};
 
 use assert_cmd::Command;
-use assert_cmd::cargo::cargo_bin_cmd;
 use deepwash_core::platform::Dirs;
-use deepwash_core::rules::RuleBook;
 use serde_json::Value;
 use tempfile::TempDir;
 
+pub const PROGRAM: &str = env!("CARGO_BIN_EXE_deepwash");
+pub const SANDBOX: &str = "DEEPWASH_SANDBOX";
+pub const VARIABLES_THAT_A_PROGRAM_NEEDS: [&str; 13] = [
+    "PATH",
+    "TMPDIR",
+    "TEMP",
+    "TMP",
+    "SystemRoot",
+    "SystemDrive",
+    "windir",
+    "ComSpec",
+    "PATHEXT",
+    "ProgramData",
+    "ProgramFiles",
+    "NUMBER_OF_PROCESSORS",
+    "DEEPWASH_TEST_RUN_ALL",
+];
 pub const NOTHING_REMOVED: &str = "Nothing was removed. Use --apply to remove.";
 pub const NO_ENGINE: &str = "tcp://a-test-forgot-its-engine.invalid:1";
 pub const FILE_BEHIND_FULL_DISK_ACCESS: [&str; 4] =
     ["Library", "Application Support", "com.apple.TCC", "TCC.db"];
 const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 const OLD: u32 = 30;
-
-pub fn list_variables_of_caches() -> impl Iterator<Item = &'static str> {
-    let places = RuleBook::load().unwrap().iterate();
-    let moves = places.flat_map(|rule| &rule.places);
-    let moves = moves.filter_map(|place| place.moved_by.as_ref());
-    moves.map(|moved_by| moved_by.variable.as_str())
-}
 
 #[derive(Debug)]
 pub struct Ran {
@@ -137,10 +147,9 @@ impl MadeUpHome {
         fs::write(folder.join("config.toml"), text).unwrap();
     }
 
-    pub fn list_variables(&self) -> Vec<(&'static str, PathBuf)> {
-        let moved_caches = list_variables_of_caches().map(|name| (name, PathBuf::new()));
-        let own = [
-            ("DEEPWASH_SANDBOX", self.sandbox.clone()),
+    pub fn list_variables(&self) -> [(&'static str, PathBuf); 17] {
+        [
+            (SANDBOX, self.sandbox.clone()),
             ("HOME", self.home.clone()),
             ("USERPROFILE", self.home.clone()),
             ("APPDATA", self.locate(&[".own", "config"])),
@@ -157,14 +166,36 @@ impl MadeUpHome {
             ("DOCKER_CERT_PATH", PathBuf::new()),
             ("DOCKER_TLS", PathBuf::new()),
             ("DOCKER_TLS_VERIFY", PathBuf::new()),
-        ];
-        moved_caches.chain(own).collect()
+        ]
     }
 
-    pub fn command(&self) -> Command {
-        let mut command = cargo_bin_cmd!("deepwash");
-        command.envs(self.list_variables()).env_remove("SUDO_UID");
+    pub fn isolate(&self, mut command: process::Command) -> process::Command {
+        let needed = VARIABLES_THAT_A_PROGRAM_NEEDS.into_iter();
+        let needed = needed.filter_map(|name| Some((name, env::var_os(name)?)));
+        command.env_clear().envs(needed).envs(self.list_variables());
         command
+    }
+
+    pub fn isolate_for_an_engine(&self, command: process::Command) -> process::Command {
+        let mut command = self.isolate(command);
+        command.env_remove(SANDBOX);
+        command
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "the tests start the program that they check"
+    )]
+    pub fn command(&self) -> Command {
+        Command::from_std(self.isolate(process::Command::new(PROGRAM)))
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "the tests start the program that they check"
+    )]
+    pub fn command_for_an_engine(&self) -> Command {
+        Command::from_std(self.isolate_for_an_engine(process::Command::new(PROGRAM)))
     }
 
     pub fn run<Argument: AsRef<OsStr>>(&self, arguments: &[Argument]) -> Ran {
@@ -217,7 +248,7 @@ pub fn is_there(path: &Path) -> bool {
 
 #[cfg(unix)]
 pub fn report_not_run(reason: &str) {
-    let must_run = std::env::var_os("DEEPWASH_TEST_RUN_ALL").is_some();
+    let must_run = env::var_os("DEEPWASH_TEST_RUN_ALL").is_some();
     assert!(!must_run, "a test cannot run: {reason}");
     eprintln!("NOT RUN: {reason}");
 }
