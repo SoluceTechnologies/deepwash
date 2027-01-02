@@ -34,7 +34,7 @@ pub fn run_owner_items(
         match reason {
             Some(reason) => recorder.skip(&item.id, &reason),
             None => recorder.process(item, || {
-                run_owner_item(item, gate, walker, (tools, recorder.cancel())).map(Gone::ForGood)
+                run_owner_item(item, gate, walker, (tools, recorder.cancel()))
             }),
         }
     }
@@ -78,15 +78,20 @@ fn run_owner_item(
     gate: &Gate,
     walker: &Walker,
     (tools, cancel): (&OwnerTools, &CancelToken),
-) -> Result<Size, Unfinished> {
+) -> Result<Gone, Unfinished> {
     let cleared = gate
         .check_owner(item)
         .map_err(|refusal| Unfinished::left_whole(Outcome::Skipped(refusal.to_string())))?;
-    let freed = run_owner_command(cleared, tools, walker, cancel).map_err(explain)?;
-    Ok(if item.target.uninstalls() {
+    let ran = run_owner_command(cleared, tools, walker, cancel).map_err(explain)?;
+    let freed = if item.target.uninstalls() {
         estimate(item.size)
     } else {
-        freed
+        ran.freed
+    };
+    Ok(if ran.needs_a_restart {
+        Gone::AfterARestart(freed)
+    } else {
+        Gone::ForGood(freed)
     })
 }
 
@@ -111,6 +116,8 @@ pub fn explain(error: OwnerError) -> Unfinished {
             outcome: Outcome::Skipped(reason),
             freed: Size::Unknown,
         },
+        #[cfg(windows)]
+        OwnerError::Untouched(_) => Unfinished::left_whole(Outcome::Skipped(reason)),
         #[cfg(windows)]
         OwnerError::StillOpen { .. } => Unfinished::maybe_partly_gone(reason),
         OwnerError::NotStarted { .. } => Unfinished::left_whole(Outcome::Failed(reason)),

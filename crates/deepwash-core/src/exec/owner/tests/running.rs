@@ -20,7 +20,7 @@ pub fn clear(target: &Target) -> Cleared {
 
 pub fn run(tools: &OwnerTools, target: &Target) -> Result<Size, OwnerError> {
     let walker = Walker::new(Some(2), create_mount_table(&[])).unwrap();
-    run_owner_command(clear(target), tools, &walker, &CancelToken::new())
+    run_owner_command(clear(target), tools, &walker, &CancelToken::new()).map(|ran| ran.freed)
 }
 
 pub fn prepare_uv(script: &str) -> MadeUpSystem {

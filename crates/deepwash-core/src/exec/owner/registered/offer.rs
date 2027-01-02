@@ -1,4 +1,4 @@
-use super::written::{NotAccepted, Surroundings, Uninstaller, read_uninstaller};
+use super::written::{Entry, NotAccepted, Surroundings, Uninstaller, read_uninstaller};
 use crate::applications::{Application, Identifier, RegistryKey, Source};
 use crate::exec::owner::OwnerTools;
 use crate::exec::owner::command_line::fill_all;
@@ -67,7 +67,13 @@ pub(in crate::exec::owner) fn describe_uninstaller(
     let mut identifiers = application.identifiers.iter();
     let is_product = identifiers.any(|one| matches!(one, Identifier::ProductCode(_)));
     let text = application.uninstaller.as_deref().unwrap_or_default();
-    let uninstaller = read_uninstaller(key, is_product, text, around);
+    let entry = Entry {
+        key,
+        name: &application.name,
+        is_product,
+        text,
+    };
+    let uninstaller = read_uninstaller(entry, around);
     let uninstaller = uninstaller.map_err(|problem: NotAccepted| problem.to_string())?;
     let (command, command_line, product) = match uninstaller {
         Uninstaller::Program { file, arguments } => {

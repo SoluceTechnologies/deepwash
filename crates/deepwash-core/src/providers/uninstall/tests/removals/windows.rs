@@ -113,7 +113,14 @@ fn a_registered_application_says_what_opens_and_what_nobody_knows() {
     assert_eq!((item.risk, item.preselected), (Risk::Data, false));
     assert_eq!(item.size, Size::Estimated(2_000));
     assert_eq!(find_detail(&item, "What goes"), "Draw 1.0");
-    assert!(find_detail(&item, "Window").contains("opens, and asks"));
+    for part in [
+        "opens and asks",
+        "restart the computer",
+        "in a console shows nothing",
+    ] {
+        assert!(find_detail(&item, "Window").contains(part), "{part}");
+    }
+    assert_eq!(find_detail(&item, "Starts"), r"C:\Draw\unins000.exe");
     assert!(find_detail(&item, "May go too").contains("Nobody can tell"));
     let mut reasons = item.list_reasons_not_ticked();
     assert!(reasons.any(|reason| reason.contains("does not know what")));
@@ -215,4 +222,20 @@ fn without_a_folder_in_the_registry_the_one_of_the_uninstaller_is_checked() {
     *command_line = vec![format!(r"{}\unins000.exe", own.parent().unwrap().display())];
     let why = registered.explain("Draw");
     assert!(why.contains("is running"), "{why}");
+}
+
+#[test]
+fn both_the_folder_of_the_key_and_the_one_of_the_uninstaller_are_checked() {
+    let mut registered = Registered::new();
+    let home = &registered.removals.workshop.home;
+    let [named, used, notes] = ["named", "used", "used/notes"].map(|name| home.create_folder(name));
+    registered.add("Draw", RegistryView::User).place = Some(named);
+    let Target::Owner { command_line, .. } = &mut registered.offers[0].1 else {
+        panic!("{:?}", registered.offers);
+    };
+    *command_line = vec![format!(r"{}\unins000.exe", used.display())];
+    assert_eq!(registered.explain("Draw"), "");
+    registered.add("Notes", RegistryView::User).place = Some(notes);
+    let why = registered.explain("Draw");
+    assert!(why.contains("'Notes' is installed there"), "{why}");
 }

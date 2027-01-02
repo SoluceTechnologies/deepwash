@@ -44,6 +44,8 @@ pub(super) use last_words::LastWords;
 pub(crate) use offer::{NotOffered, OwnerOffer};
 pub(crate) use removal_offer::{NoRemoval, Wanted};
 pub use row::{Emptied, OwnerRow};
+#[cfg(windows)]
+pub(super) use run::Ran;
 pub(super) use run::run_owner_command;
 #[cfg(unix)]
 pub(super) use system_program::SystemPrograms;

@@ -81,6 +81,12 @@ pub fn describe_report(report: &Report, painter: Painter) -> String {
             "The disk has {bytes} {direction} free space than before, other programs included.\n"
         ));
     }
+    for application in &report.restart_needed_by {
+        let application = clean_text(application.as_ref());
+        text.push_str(&format!(
+            "Restart the computer to finish the removal of '{application}'.\n"
+        ));
+    }
     if report.cancelled {
         text.push_str("Cancelled: the items that had not started were left alone.\n");
     }

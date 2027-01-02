@@ -41,7 +41,7 @@ fn stop_a_service_with(script: &str) -> Result<Size, OwnerError> {
         .with_guard(Tool::Uninstall, Arc::new(AgreeingGuard));
     let cleared = gate.check_owner(&item).unwrap();
     let walker = Walker::new(Some(1), create_mount_table(&[])).unwrap();
-    run_owner_command(cleared, &tools, &walker, &CancelToken::new())
+    run_owner_command(cleared, &tools, &walker, &CancelToken::new()).map(|ran| ran.freed)
 }
 
 #[test]

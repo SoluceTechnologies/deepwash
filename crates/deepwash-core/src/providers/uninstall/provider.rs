@@ -53,6 +53,9 @@ pub(super) fn tell_what_root_does_not_see(tools: &OwnerTools, events: &Sender<Sc
 }
 
 fn tell_what_is_missing(installed: &Installed, events: &Sender<ScanEvent>) {
+    for note in &installed.notes {
+        let _ = events.send(ScanEvent::Note(note.clone()));
+    }
     for problem in &installed.unreadable {
         let _ = events.send(ScanEvent::Missed(problem.why.clone()));
     }

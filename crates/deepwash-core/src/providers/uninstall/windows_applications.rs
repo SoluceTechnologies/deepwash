@@ -26,20 +26,9 @@ impl Computer<'_> {
         }
         let target = (self.offer_through_windows)(application);
         let target = target.map_err(Objection::NoUninstaller)?;
-        let located = Application {
-            place: application.place.clone().or_else(|| find_folder(&target)),
-            ..application.clone()
-        };
-        let search = self.search;
-        let forbidden = search.find_what_forbids_the_removal(&located, self.gate, self.walker);
-        if let Some(why) = forbidden {
-            return Err(Objection::Stays(why));
-        }
-        let programs = self.programs.ok_or(Objection::ProgramsUnknown)?;
-        let files = PackageFiles::in_folders(located.place.into_iter().collect());
-        if let Some(program) = files.find_running(programs) {
-            return Err(Objection::Running(program));
-        }
+        let folders = [application.place.clone(), find_folder(&target)];
+        let folders: Vec<PathBuf> = folders.into_iter().flatten().collect();
+        self.check_folders(application, &folders)?;
         let version = application.version.as_deref().unwrap_or_default();
         let what_goes = format!("{} {version}", application.name);
         Ok(Some(Verdict {
@@ -55,6 +44,32 @@ impl Computer<'_> {
             services: Vec::new(),
             objection: None,
         }))
+    }
+}
+
+impl Computer<'_> {
+    fn check_folders(
+        &self,
+        application: &Application,
+        folders: &[PathBuf],
+    ) -> Result<(), Objection> {
+        let places = folders.iter().map(Some);
+        let places = places.chain(folders.is_empty().then_some(None));
+        for place in places {
+            let located = Application {
+                place: place.cloned(),
+                ..application.clone()
+            };
+            let (search, gate) = (self.search, self.gate);
+            if let Some(why) = search.find_what_forbids_the_removal(&located, gate, self.walker) {
+                return Err(Objection::Stays(why));
+            }
+        }
+        let programs = self.programs.ok_or(Objection::ProgramsUnknown)?;
+        let files = PackageFiles::in_folders(folders.to_vec());
+        files
+            .find_running(programs)
+            .map_or(Ok(()), |program| Err(Objection::Running(program)))
     }
 }
 

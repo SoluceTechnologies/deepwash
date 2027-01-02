@@ -28,8 +28,8 @@ fn describe(application: &Application) -> Target {
         is_elevated: false,
         windows: r"C:\Windows".into(),
         temporary: Vec::new(),
-        programs: Vec::new(),
         find_real_file: &|file| (!file.contains('/')).then(|| file.to_string()),
+        find_product_name: &|_| Some("Acme Draw".into()),
     };
     describe_uninstaller(application, &around).unwrap()
 }

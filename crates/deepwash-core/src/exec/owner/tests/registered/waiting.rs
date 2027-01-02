@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use crate::exec::owner::registered::waiting::{Ending, Family, Look, Waiting};
+use crate::platform::RunningProgram;
 
 const LIMIT: Duration = Duration::from_secs(60);
 
@@ -63,7 +64,6 @@ fn a_page_that_stays_open_at_the_end_does_not_hold_the_run() {
         (15, GONE, true, false),
     ];
     assert_eq!(wait(&looks), Some((15, Ending::Gone)));
-    assert_eq!(wait(&[(5, GONE, true, true)]), Some((5, Ending::Gone)));
 }
 
 #[test]
@@ -77,17 +77,36 @@ fn the_person_or_the_time_ends_the_wait_and_nothing_is_known() {
 }
 
 #[test]
-fn what_the_uninstaller_starts_is_followed_after_its_own_end() {
-    let mut family = Family::new(10, [1, 2, 99]);
-    assert!(family.has_a_running_member(&[(1, None), (10, Some(1))]));
-    let second_phase = [(1, None), (12, Some(11)), (11, Some(10))];
-    assert!(family.has_a_running_member(&second_phase));
-    assert!(family.has_a_running_member(&[(13, Some(12)), (1, None)]));
-    assert!(!family.has_a_running_member(&[(1, None), (20, Some(1))]));
+fn a_person_who_stops_waiting_leaves_an_uninstaller_open_even_when_the_key_is_gone() {
+    assert_eq!(wait(&[(5, GONE, true, true)]), Some((5, Ending::StillOpen)));
+    assert_eq!(wait(&[(5, GONE, false, true)]), Some((5, Ending::Gone)));
+}
+
+fn list(programs: &[(u32, u32, u64)]) -> Vec<RunningProgram> {
+    let programs = programs.iter();
+    programs
+        .map(|(id, parent, started)| RunningProgram {
+            id: *id,
+            parent: (*parent > 0).then_some(*parent),
+            started: *started,
+        })
+        .collect()
 }
 
 #[test]
-fn a_program_that_ran_before_is_never_taken_for_a_child() {
-    let mut family = Family::new(10, [10, 99]);
-    assert!(!family.has_a_running_member(&[(99, Some(10))]));
+fn what_the_uninstaller_starts_is_followed_after_its_own_end() {
+    let mut family = Family::new(10, 100);
+    assert!(!family.has_a_running_child(&list(&[(1, 0, 5), (10, 1, 100)])));
+    assert!(family.has_a_running_child(&list(&[(12, 11, 101), (11, 10, 100)])));
+    assert!(family.has_a_running_child(&list(&[(13, 12, 102), (1, 0, 5)])));
+    assert!(!family.has_a_running_child(&list(&[(1, 0, 5), (20, 1, 103)])));
+}
+
+#[test]
+fn an_older_program_is_never_taken_for_a_child() {
+    let mut family = Family::new(10, 100);
+    assert!(!family.has_a_running_child(&list(&[(99, 10, 99)])));
+    assert!(family.has_a_running_child(&list(&[(12, 10, 101)])));
+    assert!(!family.has_a_running_child(&list(&[(12, 1, 150)])));
+    assert!(!family.has_a_running_child(&list(&[(30, 12, 100)])));
 }

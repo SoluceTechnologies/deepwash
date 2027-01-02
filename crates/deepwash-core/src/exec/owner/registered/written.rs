@@ -1,4 +1,5 @@
 use crate::applications::{RegistryKey, RegistryView, is_product_code};
+use crate::sanitize::clean_text;
 
 const QUOTE: char = '"';
 const SEPARATOR: char = '\\';
@@ -7,24 +8,12 @@ const PROGRAM: &str = ".exe";
 const INSTALLER_OF_WINDOWS: &str = "msiexec.exe";
 const FOLDERS_OF_THE_INSTALLER: [&str; 2] = ["System32", "SysWOW64"];
 const REMOVES_A_PRODUCT: &str = "/x";
-const INTERPRETERS: [&str; 9] = [
-    "cmd.exe",
-    "cscript.exe",
-    "forfiles.exe",
-    "mshta.exe",
-    "powershell.exe",
-    "pwsh.exe",
-    "regsvr32.exe",
-    "rundll32.exe",
-    "wscript.exe",
-];
-
 pub(in crate::exec::owner) struct Surroundings<'a> {
     pub is_elevated: bool,
     pub windows: String,
     pub temporary: Vec<String>,
-    pub programs: Vec<String>,
     pub find_real_file: &'a dyn Fn(&str) -> Option<String>,
+    pub find_product_name: &'a dyn Fn(&str) -> Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,9 +25,9 @@ pub(in crate::exec::owner) enum Uninstaller {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub(in crate::exec::owner) enum NotAccepted {
     #[error(
-        "any program of this account can change its uninstaller, so it is not started as the administrator. Open an ordinary terminal: Windows asks for the rights by itself"
+        "its uninstaller is a program that may be changed by others, so it is not started as the administrator. Open an ordinary terminal: Windows asks for the rights by itself"
     )]
-    OpenToTheAccount,
+    NotAsTheAdministrator,
     #[error("its uninstaller is not written as a full path to a program")]
     NoFullPath,
     #[error("its uninstaller holds a variable, and Deepwash does not guess its value")]
@@ -51,32 +40,46 @@ pub(in crate::exec::owner) enum NotAccepted {
     TwoPrograms(String, String),
     #[error("its uninstaller '{0}' is in a temporary folder, where any program can put a file")]
     Temporary(String),
-    #[error("its uninstaller is '{0}', which runs whatever it is told to")]
-    Interpreter(String),
+    #[error("its uninstaller is '{0}', a program of Windows that does whatever it is told to")]
+    PartOfWindows(String),
+    #[error("Windows Installer does not know this product")]
+    UnknownProduct,
+    #[error("Windows Installer knows this product under another name, '{0}'")]
+    AnotherProduct(String),
     #[error("its uninstaller gives Windows Installer something else than the code of this product")]
     AnotherUseOfTheInstaller,
 }
 
+#[derive(Clone, Copy)]
+pub(in crate::exec::owner) struct Entry<'a> {
+    pub key: &'a RegistryKey,
+    pub name: &'a str,
+    pub is_product: bool,
+    pub text: &'a str,
+}
+
 pub(in crate::exec::owner) fn read_uninstaller(
-    key: &RegistryKey,
-    is_product: bool,
-    text: &str,
+    entry: Entry,
     around: &Surroundings,
 ) -> Result<Uninstaller, NotAccepted> {
+    let key = entry.key;
     if around.is_elevated && key.view == RegistryView::User {
-        return Err(NotAccepted::OpenToTheAccount);
+        return Err(NotAccepted::NotAsTheAdministrator);
     }
-    if is_product && is_product_code(&key.name) {
-        return Ok(Uninstaller::Product(key.name.clone()));
+    if entry.is_product && is_product_code(&key.name) {
+        return accept_product(entry, around);
     }
-    let text = text.trim();
+    let text = entry.text.trim();
     if text.contains(char::is_control) {
         return Err(NotAccepted::NoFullPath);
     }
     if let Some(given) = find_what_the_installer_gets(text, around) {
         let product = read_product(given).filter(|product| *product == key.name);
-        let product = product.ok_or(NotAccepted::AnotherUseOfTheInstaller)?;
-        return Ok(Uninstaller::Product(product.to_string()));
+        product.ok_or(NotAccepted::AnotherUseOfTheInstaller)?;
+        return accept_product(entry, around);
+    }
+    if around.is_elevated {
+        return Err(NotAccepted::NotAsTheAdministrator);
     }
     if text.contains(MARK_OF_A_VARIABLE) {
         return Err(NotAccepted::HoldsAVariable);
@@ -87,6 +90,25 @@ pub(in crate::exec::owner) fn read_uninstaller(
         file: file.to_string(),
         arguments: arguments.trim().to_string(),
     })
+}
+
+fn accept_product(entry: Entry, around: &Surroundings) -> Result<Uninstaller, NotAccepted> {
+    let code = &entry.key.name;
+    let known = (around.find_product_name)(code).ok_or(NotAccepted::UnknownProduct)?;
+    let known = clean_text(known.trim().as_ref());
+    if known != entry.name {
+        return Err(NotAccepted::AnotherProduct(known));
+    }
+    Ok(Uninstaller::Product(code.clone()))
+}
+
+pub(in crate::exec::owner) fn may_get_the_rights(
+    view: RegistryView,
+    spellings: [&str; 2],
+    programs: &[String],
+) -> bool {
+    let is_held = |path: &str| programs.iter().any(|folder| is_below(path, folder));
+    view != RegistryView::User && spellings.into_iter().all(is_held)
 }
 
 fn find_what_the_installer_gets<'text>(
@@ -172,22 +194,8 @@ fn check_program(file: &str, around: &Surroundings) -> Result<(), NotAccepted> {
     if is_in(&around.temporary) {
         return Err(NotAccepted::Temporary(file.to_string()));
     }
-    let mut names = spellings
-        .iter()
-        .filter_map(|path| path.rsplit(SEPARATOR).next());
-    if let Some(name) = names.find(|name| is_interpreter(name)) {
-        return Err(NotAccepted::Interpreter(name.to_string()));
-    }
-    let of_the_administrator = [
-        around.programs.as_slice(),
-        std::slice::from_ref(&around.windows),
-    ]
-    .concat();
-    let is_open = !of_the_administrator
-        .iter()
-        .any(|folder| is_below(&real, folder));
-    if around.is_elevated && is_open {
-        return Err(NotAccepted::OpenToTheAccount);
+    if is_in(std::slice::from_ref(&around.windows)) {
+        return Err(NotAccepted::PartOfWindows(file.to_string()));
     }
     Ok(())
 }
@@ -206,12 +214,6 @@ fn is_program(path: &str) -> bool {
     let start = path.len().checked_sub(PROGRAM.len());
     let ending = start.and_then(|start| path.get(start..));
     ending.is_some_and(|ending| ending.eq_ignore_ascii_case(PROGRAM))
-}
-
-fn is_interpreter(name: &str) -> bool {
-    INTERPRETERS
-        .iter()
-        .any(|known| known.eq_ignore_ascii_case(name))
 }
 
 fn is_below(path: &str, folder: &str) -> bool {

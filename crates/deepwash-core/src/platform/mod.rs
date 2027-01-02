@@ -51,6 +51,8 @@ pub use dirs::Dirs;
 pub(crate) use dirs::VariableLookup;
 pub(crate) use disks::{DiskList, DiskMount, Space, measure_space};
 pub use error::PlatformError;
+#[cfg(any(test, windows))]
+pub(crate) use installed_programs::RunningProgram;
 pub(crate) use installed_programs::{RegistrySubkey, StorePackage};
 pub use metadata::{DirEntryMeta, Kind, Meta};
 #[cfg(test)]
@@ -105,9 +107,10 @@ pub(crate) use self::unix::{
 pub(crate) use self::windows::{
     BinContents, Job, borrow_handle, can_hold_my_cache, decode_raw_path, describe_open_file,
     encode_raw_path, find_account_number, find_program_folders, find_recycle_bin,
-    find_windows_folder, has_administrator_rights, list_open_folder, list_programs_with_parents,
+    find_windows_folder, has_administrator_rights, list_open_folder, list_running_programs,
     make_path_literal, measure_recycle_bin, open_inside, read_account_home, read_login_shells,
-    reopen, restrict_file_to_owner, restrict_folder_to_owner, run_with_the_shell,
+    read_product_name, reopen, restrict_file_to_owner, restrict_folder_to_owner,
+    run_with_the_shell,
 };
 
 #[cfg(test)]

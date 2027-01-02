@@ -1,6 +1,7 @@
 use windows::Management::Deployment::PackageManager;
 use windows::core::HSTRING;
 
+use super::registered::families::compare_families;
 use super::{OwnerError, OwnerTools};
 use crate::model::{Size, Target};
 use crate::platform::{StorePackage, read_store_packages};
@@ -28,11 +29,8 @@ pub(super) fn remove_store_package(
         program: NAME,
         cause,
     })?;
-    let is_there = |name: &str| after.iter().any(|one| one.full_name == name);
-    let is_still_there = is_there(package);
-    let gone = before.iter().filter(|one| one.is_an_application);
-    let gone = gone.filter(|one| one.full_name != *package && !is_there(&one.full_name));
-    let names: Vec<String> = gone.map(|one| clean_text(one.full_name.as_ref())).collect();
+    let went = compare_families(&before, &after, package);
+    let (is_still_there, names) = (went.is_still_there, went.others);
     let failure = answer.err().filter(|_| is_still_there);
     if !names.is_empty() {
         let failure = failure.map(|cause| format!(", and it kept this one: {cause}"));

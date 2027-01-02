@@ -10,6 +10,7 @@ pub struct Installed {
     pub applications: Vec<Application>,
     pub others: Vec<Application>,
     pub unreadable: Vec<SourceProblem>,
+    pub notes: Vec<String>,
     pub(crate) readable_traces: HashSet<TraceKind>,
 }
 
@@ -63,6 +64,7 @@ impl Installed {
         self.applications.extend(other.applications);
         self.others.extend(other.others);
         self.unreadable.extend(other.unreadable);
+        self.notes.extend(other.notes);
         self.readable_traces.extend(other.readable_traces);
     }
 

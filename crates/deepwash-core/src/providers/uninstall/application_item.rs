@@ -128,18 +128,16 @@ pub(super) fn write_what_starts(target: &Target) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
+const WINDOW_OF_AN_UNINSTALLER: &str = "its own uninstaller opens and asks there. Windows may ask for the rights first. It may restart the computer. One that writes in a console shows nothing, because Deepwash does not read it";
+const WINDOW_OF_THE_INSTALLER: &str = "Windows Installer shows its progress and has no button to cancel. Windows may ask for the rights first. It does not restart the computer by itself";
+
 fn name_window(target: &Target) -> Option<&'static str> {
-    match target {
-        Target::Owner {
-            command: OwnerCommand::RegisteredUninstaller,
-            ..
-        } => {
-            Some("its own uninstaller opens, and asks there. Windows may ask for the rights first")
-        }
-        Target::Owner {
-            command: OwnerCommand::MsiRemove,
-            ..
-        } => Some("Windows Installer shows its progress, and may ask for the rights"),
+    let Target::Owner { command, .. } = target else {
+        return None;
+    };
+    match command {
+        OwnerCommand::RegisteredUninstaller => Some(WINDOW_OF_AN_UNINSTALLER),
+        OwnerCommand::MsiRemove => Some(WINDOW_OF_THE_INSTALLER),
         _ => None,
     }
 }

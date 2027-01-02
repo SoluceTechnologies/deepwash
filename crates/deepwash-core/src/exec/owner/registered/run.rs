@@ -1,51 +1,58 @@
 use std::path::PathBuf;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use super::codes::{asks_for_a_restart, explain_what_touched_nothing};
 use super::start::{NotStarted, Started, start};
-use super::this_computer::describe_uninstaller_here;
+use super::this_computer::{describe_uninstaller_here, may_get_the_rights_here};
 use super::waiting::{Ending, Family, Look, Waiting};
 use crate::applications::{RegistryKey, find_registered, is_registered};
 use crate::exec::owner::command_line::write_for_a_person;
 use crate::exec::owner::last_words::LastWords;
 use crate::exec::owner::row::OwnerRow;
-use crate::exec::owner::{OwnerError, OwnerTools};
+use crate::exec::owner::{OwnerError, OwnerTools, Ran};
 use crate::model::{CancelToken, OwnerCommand, Size, Target};
-use crate::platform::{find_windows_folder, list_programs_with_parents};
+use crate::platform::{find_windows_folder, list_running_programs};
 
 const PAUSE_BETWEEN_LOOKS: Duration = Duration::from_millis(250);
 const NO_RIGHTS: &str = "Windows asked for the rights of the administrator and did not get them";
 const REGISTRY_IS_SILENT: &str = "the registry does not tell any more what is installed";
 const CANCELLED_BY_THE_PERSON: i32 = 1602;
 const DONE: i32 = 0;
+const THROUGH_THE_SETTINGS: &str =
+    "To remove it, open the settings of Windows, then 'Apps' and 'Installed apps'";
 
 pub(in crate::exec::owner) fn run_uninstaller(
     tools: &OwnerTools,
     row: &OwnerRow,
     target: &Target,
     cancel: &CancelToken,
-) -> Result<Size, OwnerError> {
+) -> Result<Ran, OwnerError> {
     let (key, words) = read_what_was_shown(target)?;
     if tools.is_closed || !tools.asks_the_system {
         return Err(OwnerError::Changed);
     }
     compare_with_the_registry(target, &key)?;
     let windows = find_windows_folder().unwrap_or_default();
-    let running_before = list_programs_with_parents();
-    let running_before = running_before.into_iter().map(|(program, _)| program);
+    let started_after = count_seconds_since_1970();
     let program = name_program(&words[0]);
-    let started = start(&words[0], &words[1..].join(" "), &windows);
+    let may_get_the_rights = || may_get_the_rights_here(key.view, &words[0]);
+    let arguments = words[1..].join(" ");
+    let started = start(&words[0], &arguments, &windows, may_get_the_rights);
     let started = started.map_err(|problem| match problem {
         NotStarted::RightsRefused => OwnerError::NoRights {
             cause: NO_RIGHTS.into(),
             command: write_for_a_person(words),
         },
+        NotStarted::RightsNotAsked => OwnerError::Untouched(format!(
+            "{program} asks for the rights of the administrator, and a program of this account could have changed it or its entry. {THROUGH_THE_SETTINGS}"
+        )),
         NotStarted::Failed(error) => OwnerError::NotStarted {
             program: program.clone(),
             cause: error.to_string(),
         },
     })?;
-    let family = Family::new(started.identify(), running_before);
+    let family = Family::new(started.identify(), started_after);
     let ending = wait_for_its_end(&started, family, row.longest_time, &key, cancel);
     explain_ending(ending, started.read_code(), row, program)
 }
@@ -83,17 +90,13 @@ fn wait_for_its_end(
     key: &RegistryKey,
     cancel: &CancelToken,
 ) -> Ending {
-    let first = started.identify();
     let beginning = Instant::now();
     let mut waiting = Waiting::new(limit);
     loop {
-        let mut running = list_programs_with_parents();
-        if started.has_ended() {
-            running.retain(|(program, _)| *program != first);
-        }
+        let has_a_child = family.has_a_running_child(&list_running_programs());
         let look = Look {
             is_registered: is_registered(key).ok(),
-            is_open: family.has_a_running_member(&running),
+            is_open: has_a_child || !started.has_ended(),
             must_stop: cancel.is_cancelled(),
         };
         if let Some(ending) = waiting.find_ending(beginning.elapsed(), look) {
@@ -108,12 +111,22 @@ fn explain_ending(
     code: Option<i32>,
     row: &OwnerRow,
     program: String,
-) -> Result<Size, OwnerError> {
-    let code = code.filter(|code| *code != DONE);
-    let has_failed = row.command == OwnerCommand::MsiRemove
-        && code.is_some_and(|code| code != CANCELLED_BY_THE_PERSON);
+) -> Result<Ran, OwnerError> {
+    let is_a_product = row.command == OwnerCommand::MsiRemove;
+    let code_of_the_installer = code.filter(|_| is_a_product);
+    if let Some(problem) = code_of_the_installer.and_then(explain_what_touched_nothing) {
+        return Err(OwnerError::Untouched(problem.into()));
+    }
+    let needs_a_restart = code_of_the_installer.is_some_and(asks_for_a_restart);
+    let code = code.filter(|code| *code != DONE && !needs_a_restart);
+    let has_failed = is_a_product && code.is_some_and(|code| code != CANCELLED_BY_THE_PERSON);
     Err(match ending {
-        Ending::Gone => return Ok(Size::Unknown),
+        Ending::Gone => {
+            return Ok(Ran {
+                freed: Size::Unknown,
+                needs_a_restart,
+            });
+        }
         Ending::StillInstalled if has_failed => OwnerError::Failed {
             program,
             code,
@@ -130,6 +143,11 @@ fn explain_ending(
             cause: REGISTRY_IS_SILENT.into(),
         },
     })
+}
+
+fn count_seconds_since_1970() -> u64 {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH);
+    now.map_or(0, |now| now.as_secs())
 }
 
 fn name_program(file: &str) -> String {

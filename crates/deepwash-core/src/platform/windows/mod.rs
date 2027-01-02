@@ -15,6 +15,7 @@ mod mounts;
 mod owner;
 mod paths;
 mod privacy;
+mod products;
 mod program_folders;
 mod program_parents;
 mod raw_path;
@@ -50,8 +51,9 @@ pub use paths::{
     can_be_a_socket_address, make_path_literal, normalize_for_comparison, resolve_path,
 };
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
+pub(crate) use products::read_product_name;
 pub(crate) use program_folders::find_program_folders;
-pub(crate) use program_parents::list_programs_with_parents;
+pub(crate) use program_parents::list_running_programs;
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
 pub(crate) use recycle_bin::{BinContents, find_recycle_bin, measure_recycle_bin};
 pub(crate) use registry::read_registry;

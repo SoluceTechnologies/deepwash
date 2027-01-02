@@ -18,12 +18,27 @@ use crate::scan::Walker;
 
 const LONGEST_CHECK_OF_THE_RIGHT: Duration = Duration::from_secs(60);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ran {
+    pub freed: Size,
+    pub needs_a_restart: bool,
+}
+
+impl Ran {
+    fn done(freed: Size) -> Self {
+        Self {
+            freed,
+            needs_a_restart: false,
+        }
+    }
+}
+
 pub fn run_owner_command(
     cleared: Cleared,
     tools: &OwnerTools,
     walker: &Walker,
     cancel: &CancelToken,
-) -> Result<Size, OwnerError> {
+) -> Result<Ran, OwnerError> {
     let shown = Shown::read(cleared.target())?;
     let row = shown.row;
     #[cfg(windows)]
@@ -60,14 +75,14 @@ pub fn run_owner_command(
     }
     let after = measure_place();
     let Some((before, after)) = before.zip(after) else {
-        return Ok(Size::Unknown);
+        return Ok(Ran::done(Size::Unknown));
     };
     let went = count_what_went(before, after);
-    Ok(if row.also_changes.is_empty() {
+    Ok(Ran::done(if row.also_changes.is_empty() {
         went
     } else {
         went.as_lower_bound()
-    })
+    }))
 }
 
 #[cfg(windows)]
@@ -76,18 +91,18 @@ fn act_through_windows(
     tools: &OwnerTools,
     target: &Target,
     cancel: &CancelToken,
-) -> Result<Size, OwnerError> {
+) -> Result<Ran, OwnerError> {
     use super::recycle_bin::empty_the_recycle_bin;
     use super::registered::run::run_uninstaller;
     use super::store::remove_store_package;
     use crate::model::OwnerCommand;
 
     match row.command {
-        OwnerCommand::StoreRemove => remove_store_package(tools, target),
+        OwnerCommand::StoreRemove => remove_store_package(tools, target).map(Ran::done),
         OwnerCommand::MsiRemove | OwnerCommand::RegisteredUninstaller => {
             run_uninstaller(tools, row, target, cancel)
         }
-        _ => empty_the_recycle_bin(tools, target),
+        _ => empty_the_recycle_bin(tools, target).map(Ran::done),
     }
 }
 

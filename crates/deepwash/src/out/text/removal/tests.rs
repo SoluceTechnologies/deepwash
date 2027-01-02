@@ -69,3 +69,17 @@ fn what_waits_in_the_trash_is_never_counted_as_freed() {
     assert!(text.contains(expected), "{text}");
     assert!(!describe_report(&Report::default(), Painter::plain()).contains("Trash"));
 }
+
+#[test]
+fn the_report_names_the_applications_that_need_a_restart() {
+    let report = Report {
+        removed: 1,
+        restart_needed_by: vec!["Draw".into()],
+        ..Report::default()
+    };
+    let text = describe_report(&report, Painter::plain());
+    assert!(
+        text.contains("Restart the computer to finish the removal of 'Draw'."),
+        "{text}"
+    );
+}

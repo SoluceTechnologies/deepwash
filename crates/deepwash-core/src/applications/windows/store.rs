@@ -19,18 +19,27 @@ pub(super) fn list() -> Installed {
 pub(super) fn describe_packages(packages: Vec<StorePackage>) -> Installed {
     let mut installed = Installed::default();
     let mut damaged = 0;
+    let mut without_an_entry = 0;
     for package in packages {
         if !is_store_family(&package.family) || !is_store_package(&package.full_name) {
             damaged += 1;
             continue;
         }
-        let is_an_application = package.is_an_application;
+        let has_an_entry = package.has_an_entry_to_start_it;
+        let is_an_application = package.is_an_application && has_an_entry;
+        without_an_entry += usize::from(package.is_an_application && !has_an_entry);
         let application = describe(package);
         if is_an_application {
             installed.applications.push(application);
         } else {
             installed.others.push(application);
         }
+    }
+    if without_an_entry > 0 {
+        let why = format!(
+            "Store packages without an entry in the Start menu: {without_an_entry}. They are parts of something else, and are not listed"
+        );
+        installed.notes.push(why);
     }
     if damaged > 0 {
         let why = format!("{damaged} Store packages did not tell what they are");

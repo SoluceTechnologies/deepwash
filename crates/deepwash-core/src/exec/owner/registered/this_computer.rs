@@ -2,10 +2,12 @@ use std::env;
 use std::path::{Path, PathBuf};
 
 use super::offer::describe_uninstaller;
-use super::written::Surroundings;
-use crate::applications::Application;
+use super::written::{Surroundings, may_get_the_rights};
+use crate::applications::{Application, RegistryView};
 use crate::model::Target;
-use crate::platform::{find_program_folders, find_windows_folder, read_elevation, resolve_path};
+use crate::platform::{
+    find_program_folders, find_windows_folder, read_elevation, read_product_name, resolve_path,
+};
 
 const TEMPORARY_BY_NAME: [&str; 2] = ["TEMP", "TMP"];
 const TEMPORARY_OF_AN_ACCOUNT: [&str; 2] = ["LOCALAPPDATA", "Temp"];
@@ -17,14 +19,17 @@ pub(super) fn describe_uninstaller_here(application: &Application) -> Result<Tar
     let around = Surroundings {
         is_elevated: read_elevation().unwrap_or(true),
         temporary: list_temporary_folders(&windows),
-        programs: find_program_folders()
-            .iter()
-            .map(|folder| write(folder))
-            .collect(),
         windows: write(&windows),
         find_real_file: &find_real_file,
+        find_product_name: &|code| read_product_name(code).ok(),
     };
     describe_uninstaller(application, &around)
+}
+
+pub(super) fn may_get_the_rights_here(view: RegistryView, file: &str) -> bool {
+    let folders = find_program_folders();
+    let folders: Vec<String> = folders.iter().map(|folder| write(folder)).collect();
+    find_real_file(file).is_some_and(|real| may_get_the_rights(view, [file, &real], &folders))
 }
 
 fn list_temporary_folders(windows: &Path) -> Vec<String> {

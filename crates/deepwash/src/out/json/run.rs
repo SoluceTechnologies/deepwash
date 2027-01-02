@@ -83,6 +83,7 @@ fn describe_removal(report: &Report) -> RemovalTotals {
         freed: report.freed.into(),
         free_space_gain: report.free_space_gain,
         in_trash_at: trash.and_then(Path::to_str).map(str::to_string),
+        restart_needed_by: report.restart_needed_by.clone(),
     }
 }
 

@@ -50,7 +50,7 @@ pub enum OwnerError {
         cause: String,
     },
     #[error(
-        "it is still installed: {program} ended without removing it{}. Maybe its window was closed, or it stopped before its end",
+        "it is still installed: {program} ended without removing it{}, and nothing of it seems to run any more. Maybe its window was closed, or it stopped before its end",
         .code.map_or(String::new(), |code| format!(", with code {code}"))
     )]
     #[cfg(windows)]
@@ -60,6 +60,9 @@ pub enum OwnerError {
     )]
     #[cfg(windows)]
     StillOpen { program: String },
+    #[error("{0}")]
+    #[cfg(windows)]
+    Untouched(String),
     #[error("{program} could not be started: {cause}")]
     NotStarted { program: String, cause: String },
     #[error("{program} failed{}{last_words}", describe_code(*.code))]

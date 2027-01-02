@@ -1,5 +1,7 @@
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::time::Duration;
+
+use crate::platform::RunningProgram;
 
 const LONGEST_END_ONCE_GONE: Duration = Duration::from_secs(10);
 const LONGEST_SILENCE: Duration = Duration::from_secs(3);
@@ -39,8 +41,10 @@ impl Waiting {
         if look.is_registered == Some(false) {
             let since = *self.gone_since.get_or_insert(now);
             let waited_enough = now - since >= LONGEST_END_ONCE_GONE;
-            let has_ended = !look.is_open || look.must_stop || waited_enough;
-            return has_ended.then_some(Ending::Gone);
+            if look.is_open && look.must_stop {
+                return Some(Ending::StillOpen);
+            }
+            return (!look.is_open || waited_enough).then_some(Ending::Gone);
         }
         self.gone_since = None;
         if look.is_open {
@@ -61,34 +65,35 @@ impl Waiting {
 }
 
 pub(in crate::exec::owner) struct Family {
-    members: HashSet<u32>,
-    others: HashSet<u32>,
+    first: u32,
+    members: HashMap<u32, u64>,
 }
 
 impl Family {
-    pub fn new(first: u32, running_before: impl IntoIterator<Item = u32>) -> Self {
-        let mut others: HashSet<u32> = running_before.into_iter().collect();
-        others.remove(&first);
+    pub fn new(first: u32, started_after: u64) -> Self {
         Self {
-            members: HashSet::from([first]),
-            others,
+            first,
+            members: HashMap::from([(first, started_after)]),
         }
     }
 
-    pub fn has_a_running_member(&mut self, running: &[(u32, Option<u32>)]) -> bool {
+    pub fn has_a_running_child(&mut self, running: &[RunningProgram]) -> bool {
         loop {
             let known = self.members.len();
-            for (program, parent) in running {
-                let is_a_child = parent.is_some_and(|parent| self.members.contains(&parent));
-                if is_a_child && !self.others.contains(program) {
-                    self.members.insert(*program);
+            for program in running {
+                let parent = program.parent.and_then(|parent| self.members.get(&parent));
+                let is_a_child = parent.is_some_and(|parent| program.started >= *parent);
+                if is_a_child && program.id != self.first {
+                    self.members.entry(program.id).or_insert(program.started);
                 }
             }
             if self.members.len() == known {
                 break;
             }
         }
-        let mut running = running.iter();
-        running.any(|(program, _)| self.members.contains(program))
+        let is_a_member = |program: &RunningProgram| {
+            program.id != self.first && self.members.get(&program.id) == Some(&program.started)
+        };
+        running.iter().any(is_a_member)
     }
 }

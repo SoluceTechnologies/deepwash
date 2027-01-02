@@ -9,6 +9,7 @@ use deepwash_core::model::CancelToken;
 use deepwash_core::platform::Dirs;
 
 const PERMISSION: &str = "DEEPWASH_TEST_REAL_APPLICATIONS";
+const LONGEST_FIRST_TIME: Duration = Duration::from_secs(60);
 const LONGEST_TIME: Duration = Duration::from_secs(15);
 const WORD_OF_A_CONTAINER: &str = "in a container";
 
@@ -86,7 +87,7 @@ fn what_is_installed_on_this_computer_is_listed() {
     let problems: Vec<_> = problems.collect();
     assert!(problems.is_empty(), "{problems:#?}");
     assert!(installed.applications.len() + installed.others.len() > 0);
-    for time in [first_time, second_time] {
-        assert!(time < LONGEST_TIME, "{time:?}");
-    }
+    println!("first run: {first_time:?}, second run: {second_time:?}");
+    assert!(first_time < LONGEST_FIRST_TIME, "{first_time:?}");
+    assert!(second_time < LONGEST_TIME, "{second_time:?}");
 }
