@@ -167,7 +167,13 @@ fn a_folder_of_a_hundred_thousand_entries_stays_quick() {
         entries.collect::<Vec<_>>()
     };
     let size = Size::Exact(1_000_000_000_000);
-    let mut person = Person::open(Screen::Analyze);
+    let mut person = Person::open(Screen::Purge);
+    let offered = (0..count).map(|index| {
+        let project = format!("project-{index}");
+        build_folder(&project, "target", "build", Size::Exact(1), 30)
+    });
+    person.finish_scan(Tool::Purge, offered.collect());
+    person.open_page(Screen::Analyze);
     let effects = start_walk(&mut person);
     for (name, grown) in [("first listing", 0), ("grown listing", 1), ("once more", 2)] {
         let (request, folder) = read_request(&effects);

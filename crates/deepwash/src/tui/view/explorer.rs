@@ -17,6 +17,7 @@ use crate::out::text::{Mark, name_entry, say_state};
 use crate::out::words::{find_share, say_age, say_share, write_count};
 use crate::tui::app::{App, Focus};
 use crate::tui::explorer::{Answer, Place, Walk};
+use crate::tui::message::Screen;
 use crate::tui::text;
 
 const WIDTH_OF_A_SIZE: usize = 9;
@@ -90,7 +91,7 @@ fn write_entry(app: &App, entry: &FolderEntry, is_at_cursor: bool, width: usize)
         format!(" {size:>WIDTH_OF_A_SIZE$}  "),
         palette.size,
     ));
-    let end = write_end(app, entry, width);
+    let end = write_end(app, &path, entry, width);
     let room = line.room.saturating_sub(measure(&end.content) + 3);
     let name = cut_middle(&name_entry(entry), room, symbols);
     line.push(if entry.kind.is_folder() {
@@ -135,7 +136,7 @@ fn choose_width_of_the_bar(place: Place, width: usize) -> usize {
     }
 }
 
-fn write_end(app: &App, entry: &FolderEntry, width: usize) -> Span<'static> {
+fn write_end(app: &App, path: &Path, entry: &FolderEntry, width: usize) -> Span<'static> {
     let palette = &app.theme.palette;
     let is_being_read = app.explorer.is_walking() && entry.kind == EntryKind::FolderNotWalked;
     if let Some(state) = say_state(entry).filter(|_| !is_being_read) {
@@ -147,10 +148,14 @@ fn write_end(app: &App, entry: &FolderEntry, width: usize) -> Span<'static> {
         };
         return Span::styled(state, style);
     }
-    if shows_an_age(width) && entry.newest.is_some() {
-        return Span::styled(say_age(entry.newest, app.tell_time()), palette.faint);
-    }
-    Span::raw("")
+    let offer = app
+        .find_offer(path)
+        .and_then(|offer| Screen::of(offer.tool));
+    let offer = offer.map(|screen| format!("{} {}", text::IN_THE_LIST_OF, screen.name()));
+    let shows_age = shows_an_age(width) && entry.newest.is_some();
+    let age = shows_age.then(|| say_age(entry.newest, app.tell_time()));
+    let parts: Vec<String> = offer.into_iter().chain(age).collect();
+    Span::styled(parts.join("  "), palette.faint)
 }
 
 pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {

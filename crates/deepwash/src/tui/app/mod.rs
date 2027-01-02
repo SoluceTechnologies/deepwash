@@ -6,6 +6,7 @@ mod keys;
 mod list_stage;
 mod marking;
 mod mouse;
+mod offers;
 mod order;
 mod overlay;
 mod overview;

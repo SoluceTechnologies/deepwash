@@ -124,6 +124,11 @@ impl Screen {
         Self::History,
     ];
 
+    pub fn find_number(self) -> Option<usize> {
+        let place = Self::ALL.iter().position(|screen| *screen == self);
+        place.map(|place| place + 1)
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Self::Overview => "Overview",

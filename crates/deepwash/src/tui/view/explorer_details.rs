@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::scan::{EntryKind, FolderEntry};
 use ratatui::layout::Rect;
@@ -10,6 +12,7 @@ use crate::out::text::name_entry;
 use crate::out::words::{say_age, write_count};
 use crate::tui::app::App;
 use crate::tui::explorer::Answer;
+use crate::tui::message::Screen;
 use crate::tui::text;
 
 pub fn draw(app: &App, page: &mut Page, area: Rect) {
@@ -71,7 +74,22 @@ fn list_reasons(app: &App, entry: &FolderEntry) -> Vec<String> {
     };
     let state = text::explain_entry(&path, entry, explorer.is_walking());
     let reasons = answer.into_iter().chain(state);
-    reasons.chain(around).collect()
+    reasons
+        .chain(around)
+        .chain(name_offer(app, &path))
+        .collect()
+}
+
+fn name_offer(app: &App, path: &Path) -> Option<String> {
+    let offer = app.find_offer(path)?;
+    let screen = Screen::of(offer.tool)?;
+    let folder = app.shorten_home(&clean_text(offer.folder.as_os_str()));
+    let folder = (offer.folder != path).then_some(folder.as_str());
+    Some(text::say_who_offers_it(
+        screen.name(),
+        folder,
+        screen.find_number()?,
+    ))
 }
 
 fn list_facts(app: &App, entry: &FolderEntry) -> Vec<String> {
