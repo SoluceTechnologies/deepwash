@@ -7,7 +7,7 @@ on:
         required: true
         type: string
       ref:
-        description: "Release tag holding the darwin tarballs"
+        description: "Release tag holding the macOS archives"
         required: true
         type: string
 
@@ -32,15 +32,15 @@ jobs:
           ref: ${{ inputs.version }}
           path: deepwash
 
-      - name: Download darwin tarballs + hash
+      - name: Download the macOS archives
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download "${{ inputs.ref }}" \
             --repo "${{ github.repository }}" \
-            --pattern 'deepwash-${{ inputs.version }}-*-apple-darwin.tar.gz' --dir dl
-          SHA_ARM64=$(sha256sum dl/deepwash-${{ inputs.version }}-aarch64-apple-darwin.tar.gz | awk '{print $1}')
-          SHA_X86=$(sha256sum dl/deepwash-${{ inputs.version }}-x86_64-apple-darwin.tar.gz | awk '{print $1}')
+            --pattern 'deepwash-${{ inputs.version }}-macos-*.tar.gz' --dir dl
+          SHA_ARM64=$(sha256sum dl/deepwash-${{ inputs.version }}-macos-arm64.tar.gz | awk '{print $1}')
+          SHA_X86=$(sha256sum dl/deepwash-${{ inputs.version }}-macos-x86_64.tar.gz | awk '{print $1}')
           echo "SHA_ARM64=$SHA_ARM64" >> "$GITHUB_ENV"
           echo "SHA_X86_64=$SHA_X86" >> "$GITHUB_ENV"
 

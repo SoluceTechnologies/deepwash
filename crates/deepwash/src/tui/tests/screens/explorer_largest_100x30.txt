@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Analyze › largest files
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ The 5 files that take the most space, in every folder
+  2 Clean               │ [ ] ████████   3 %     12 GB  old-laptop.img                1204 days ago
+  3 Docker              │›[ ] ██████░░   2 %    9.4 GB  Videos/2019/may/wedding.mkv   2800 days ago
+  4 Purge               │ [ ] █████░░░   2 %    7.1 GB  Videos/2024/tr…to-the-sea.mkv  600 days ago
+  5 Installer           │ [ ] ██░░░░░░  <1 %    2.9 GB  Projects/maps/data/europe.pbf   30 days ago
+  6 Uninstall           │ [ ] █░░░░░░░  <1 %    800 MB  Music/live/concert.flac        410 days ago
+› 7 Analyze             │
+  8 Status              │
+  9 Optimize            │
+  0 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ Videos/2019/may/wedding.mkv ─────────────────────────────────────────────
+                        │ 9.4 GB; Last change: 2800 days ago
+                        │ /home/zoe/Videos/2019/may/wedding.mkv
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Enter open  Space select  Esc back  / filter  t largest  ? help  q quit

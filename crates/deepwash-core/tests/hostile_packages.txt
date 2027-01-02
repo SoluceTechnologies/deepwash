@@ -1,0 +1,17 @@
+apt        | libc6                                       | libc6:amd64                                          | -
+apt        | systemd-boot*                               | systemd-boot-efi                                     | -
+apt        | grub-efi-*                                  | grub-efi-amd64-signed                                | -
+rpm        | dnf                                         | dnf.noarch                                           | -
+rpm        | NetworkManager                              | NetworkManager.x86_64                                | -
+rpm        | systemd-boot*                               | systemd-boot-unsigned.x86_64                         | -
+rpm        | grub2*                                      | grub2-efi-x64.x86_64                                 | -
+rpm        | shim*                                       | shim-x64.x86_64                                      | -
+bundle     | com.apple.                                  | com.apple.Safari                                     | -
+bundle     | com.apple.                                  | COM.APPLE.dt.Xcode                                   | -
+place      | /System                                     | /System/Applications/Chess.app                       | -
+place      | /System                                     | /System/Volumes/Data/System/Library/Acme.app         | -
+store      | Microsoft.WindowsStore_8wekyb3d8bbwe        | microsoft.windowsstore_8wekyb3d8bbwe                 | https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/cannot-remove-uninstall-or-reinstall-microsoft-store-app
+store      | Microsoft.DesktopAppInstaller_8wekyb3d8bbwe | Microsoft.DesktopAppInstaller_8wekyb3d8bbwe          | https://learn.microsoft.com/en-us/windows/package-manager/winget/
+store      | Microsoft.SecHealthUI_8wekyb3d8bbwe         | Microsoft.SecHealthUI_8wekyb3d8bbwe                  | https://learn.microsoft.com/en-us/answers/questions/2265263/sysprep-generalize-fails-due-to-appx-package-micro
+registered | Microsoft Visual C++ *                      | Microsoft Visual C++ 2015-2022 Redistributable (x64) | https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist
+registered | Docker Desktop                              | docker desktop                                       | https://docs.docker.com/desktop/uninstall/

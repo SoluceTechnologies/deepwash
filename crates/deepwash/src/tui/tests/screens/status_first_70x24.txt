@@ -1,0 +1,24 @@
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall 7 Analyze
+ [8 Status] 9 Optimize 0 History
+ Status  100 of 100  nothing costs points      started 4 days 1 h ago
+──────────────────────────────────────────────────────────────────────
+ Not checked: processor use
+─ Processor ──────────────────────────────────────────────────────────
+ In use    load 1.18, 2.82, 4.07                 with the next sample
+ Graphics  made-up card; 1.2 GB used of 8 GB       █░░░░░░░░░░░  12 %
+─ Memory ─────────────────────────────────────────────────────────────
+ In use  12.4 GB available of 32 GB                ███████░░░░░  62 %
+ Swap    1.2 GB used of 8 GB                       ██░░░░░░░░░░  15 %
+─ Disks ──────────────────────────────────────────────────────────────
+ /         150 GB free of 500 GB                   ████████░░░░  70 %
+ ~/Videos  900 GB free of 2 TB                     ███████░░░░░  55 %
+─ Network ────────────────────────────────────────────────────────────
+ Traffic                                         with the next sample
+─ Sensors and battery ────────────────────────────────────────────────
+ Hottest  processor; its limit is 100 degrees              62 degrees
+ Fans     the fastest of 2                       2,400 turns a minute
+ Battery  discharging; 92 % of its first capacity  ██████████░░  81 %
+─ Programs ───────────────────────────────────────────────────────────
+ browser (12)                                                  4.1 GB
+─────────────────────────────────────────────────────── 4 more below ─
+ → details  ↑↓ scroll  ? help  q quit

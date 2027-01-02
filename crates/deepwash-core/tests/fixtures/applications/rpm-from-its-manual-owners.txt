@@ -1,0 +1,6 @@
+acme-editor	x86_64	{root}/usr/bin/acme-editor
+acme-editor	x86_64	{root}/usr/share/applications/acme-editor.desktop
+file {root}/usr/share/applications/by-hand.desktop is not owned by any package
+rpm	x86_64	{root}/usr/bin/rpm
+acme-kernel	x86_64	{root}/lib/modules/7.0.0-made-up
+acme-shell	x86_64	{root}/usr/bin/acme-shell

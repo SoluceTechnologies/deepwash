@@ -1,38 +1,49 @@
-[package]
-name = "deepwash"
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
 version = "1.4.0"
 edition = "2024"
-description = """A Command Line Interface to clean your machine (docker...)"""
+rust-version = "1.90"
+license = "AGPL-3.0-or-later"
 authors = ["Charles Gauthereau <charles.gauthereau@soluce-technologies.com>"]
-license = "MIT"
-keywords = ["cleaner", "docker", "linux", "macos"]
-categories = ["command-line-utilities"]
-readme = "README.md"
 repository = "https://github.com/SoluceTechnologies/deepwash.git"
 homepage = "https://github.com/SoluceTechnologies/deepwash"
 
-[[bin]]
-name = "deepwash"
-path = "src/main.rs"
+[workspace.dependencies]
+deepwash-core = { path = "crates/deepwash-core", version = "=1.4.0" }
+deepwash-fake-engine = { path = "crates/deepwash-fake-engine" }
 
-[lib]
-name = "deepwash"
-path = "src/lib.rs"
+clap = { version = "4.6", features = ["derive"] }
+clap_complete = "4.6"
+ctrlc = "3.5"
+ratatui = { version = "0.30", default-features = false }
+signal-hook = { version = "0.3", default-features = false }
 
-[dependencies]
-clap = { version = "4.6.1", features = ["derive"] }
+rayon = "1.12"
+mimalloc = { version = "0.1.52", features = ["v2"] }
+bollard = { version = "0.22", default-features = false }
+tokio = "1"
+futures-util = { version = "0.3", default-features = false }
+time = { version = "0.3", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml_edit = { version = "0.25", features = ["serde"] }
+sysinfo = { version = "0.38", default-features = false }
+rustix = "1"
+libc = "0.2"
+windows = "0.101"
+objc2 = { version = "0.6.4", default-features = false }
+objc2-foundation = { version = "0.3.2", default-features = false }
+plist = "1"
+thiserror = "2"
 
-# Strip debug symbols at build time. Done by rustc (cross-safe) so cargo-deb
-# does not invoke host `strip` on a foreign-arch binary (breaks cross arm64).
+assert_cmd = "2.2"
+predicates = "3"
+tempfile = "3"
+
 [profile.release]
 strip = true
-
-[package.metadata.deb]
-maintainer = "Charles Gauthereau <charles.gauthereau@soluce-technologies.com>"
-copyright = "2026, Soluce Technologies"
-license-file = ["LICENSE", "0"]
-section = "utils"
-priority = "optional"
-# Cross builds cannot run dpkg-shlibdeps, so pin the glibc dependency explicitly.
-depends = "libc6"
-extended-description = "A Command Line Interface to clean your machine (docker...)."
+lto = "thin"
+codegen-units = 1

@@ -1,0 +1,46 @@
+[[application]]
+template = "electron"
+id = "slack-cache"
+name = "Slack"
+family = "comms"
+source = [
+  "https://slack.com/help/articles/360048367814-Update-the-Slack-desktop-app",
+  "https://slack.com/help/articles/212475728-Deploy-Slack-for-Windows",
+  "https://raw.githubusercontent.com/flathub/com.slack.Slack/master/com.slack.Slack.yaml",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+  "observed: Slack 4.53.304, Linux, 2027-01-01",
+]
+skip_if_running = ["slack", "Slack"]
+user_data.linux = [
+  "~/.config/Slack",
+  "~/.var/app/com.slack.Slack/config/Slack",
+  "~/snap/slack/*/.config/Slack",
+]
+user_data.macos = [
+  "~/Library/Application Support/Slack",
+  "~/Library/Containers/com.tinyspeck.slackmacgap/Data/Library/Application Support/Slack",
+]
+user_data.windows = [
+  "%APPDATA%/Slack",
+  "%LOCALAPPDATA%/Packages/91750D7E.Slack_8she8kybcnzg4/LocalCache/Roaming/Slack",
+  "%LOCALAPPDATA%/Packages/com.tinyspeck.slackdesktop_8yrtsj140pw4g/LocalCache/Roaming/Slack",
+]
+
+[[application]]
+template = "electron"
+id = "discord-cache"
+name = "Discord"
+family = "comms"
+source = [
+  "https://support.discord.com/hc/en-us/articles/31623498041623-Discord-Troubleshooting-Guide",
+  "https://raw.githubusercontent.com/flathub/com.discordapp.Discord/master/disable-breaking-updates.py",
+  "https://raw.githubusercontent.com/flathub/com.discordapp.Discord/master/discord.sh",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+]
+skip_if_running = ["Discord"]
+user_data.linux = [
+  "~/.config/discord",
+  "~/.var/app/com.discordapp.Discord/config/discord",
+]
+user_data.macos = ["~/Library/Application Support/discord"]
+user_data.windows = ["%APPDATA%/discord"]

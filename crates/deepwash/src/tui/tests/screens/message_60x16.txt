@@ -1,0 +1,16 @@
+ ≈  1  2 [3 Docker] 4  5  6  7  8  9  0
+ Docker                           3 items selected, ~1.8 GB
+────────────────────────────────────────────────────────────
+ Docker engine 'default' at unix:///var/run/made-up.sock
+ Containers
+›[-]     3 MB  shop-api-1                           running
+ [x]   2.1 MB  shop-web-1          stopped  loses its files
+ Images
+ [x]  ~640 MB  image without a name, 0ld0ld0ld0ld
+ [ ]   ~90 MB  shop/web:1                     may be unique
+ Named volumes
+ [ ]   480 MB  shop_data                      may be unique
+ Nothing more was selected. 2 may hold data that exists
+ nowhere else: select those one by one.
+────────────────────────────────────────────────────────────
+ Space select  Enter review  → details  ? help  q quit

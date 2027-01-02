@@ -1,0 +1,230 @@
+[[application]]
+template = "chromium"
+id = "chrome-cache"
+name = "Google Chrome"
+family = "browsers"
+source = [
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/chrome/common/chrome_constants.cc",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/chrome/installer/mac/signing/model.py",
+  "https://raw.githubusercontent.com/flathub/com.google.Chrome/master/com.google.Chrome.yaml",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+  "observed: Google Chrome 159.0.8154.112, Linux, 2027-01-01",
+]
+skip_if_running = ["chrome", "Google Chrome", "Google Chrome Beta", "Google Chrome Dev", "Google Chrome Canary"]
+user_data.linux = [
+  "~/.config/google-chrome",
+  "~/.config/google-chrome-beta",
+  "~/.config/google-chrome-unstable",
+  "~/.config/google-chrome-canary",
+  "~/.var/app/com.google.Chrome/config/google-chrome",
+]
+user_data.macos = [
+  "~/Library/Application Support/Google/Chrome",
+  "~/Library/Application Support/Google/Chrome Beta",
+  "~/Library/Application Support/Google/Chrome Dev",
+  "~/Library/Application Support/Google/Chrome Canary",
+]
+user_data.windows = [
+  "%LOCALAPPDATA%/Google/Chrome/User Data",
+  "%LOCALAPPDATA%/Google/Chrome Beta/User Data",
+  "%LOCALAPPDATA%/Google/Chrome Dev/User Data",
+  "%LOCALAPPDATA%/Google/Chrome SxS/User Data",
+]
+cache_root.linux = [
+  "~/.cache/google-chrome",
+  "~/.cache/google-chrome-beta",
+  "~/.cache/google-chrome-unstable",
+  "~/.cache/google-chrome-canary",
+  "~/.var/app/com.google.Chrome/cache/google-chrome",
+]
+cache_root.macos = [
+  "~/Library/Caches/Google/Chrome",
+  "~/Library/Caches/Google/Chrome Beta",
+  "~/Library/Caches/Google/Chrome Dev",
+  "~/Library/Caches/Google/Chrome Canary",
+]
+
+[[application]]
+template = "chromium"
+id = "chromium-cache"
+name = "Chromium"
+family = "browsers"
+source = [
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/chrome/common/chrome_constants.cc",
+  "https://raw.githubusercontent.com/flathub/org.chromium.Chromium/master/org.chromium.Chromium.yaml",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+  "https://git.launchpad.net/~chromium-team/chromium-browser/+git/snap-from-source/plain/snapcraft.yaml?h=stable",
+]
+skip_if_running = ["chrome", "chromium", "chromium-browser", "Chromium"]
+user_data.linux = [
+  "~/.config/chromium",
+  "~/.var/app/org.chromium.Chromium/config/chromium",
+  "~/snap/chromium/common/chromium",
+]
+user_data.macos = [
+  "~/Library/Application Support/Chromium",
+]
+user_data.windows = [
+  "%LOCALAPPDATA%/Chromium/User Data",
+]
+cache_root.linux = [
+  "~/.cache/chromium",
+  "~/.var/app/org.chromium.Chromium/cache/chromium",
+]
+cache_root.macos = [
+  "~/Library/Caches/Chromium",
+]
+
+[[application]]
+template = "chromium"
+id = "brave-cache"
+name = "Brave"
+family = "browsers"
+source = [
+  "https://raw.githubusercontent.com/brave/brave-core/master/chromium_src/chrome/common/chrome_paths_linux.cc",
+  "https://raw.githubusercontent.com/brave/brave-core/master/common/brave_channel_info_posix.cc",
+  "https://raw.githubusercontent.com/brave/brave-core/master/build/config.gni",
+  "https://raw.githubusercontent.com/brave/brave-core/master/build/mac/tweak_info_plist.py",
+  "https://raw.githubusercontent.com/brave/brave-core/master/chromium_src/chrome/install_static/chromium_install_modes.h",
+  "https://raw.githubusercontent.com/brave/brave-core/master/chromium_src/chrome/common/chrome_constants.cc",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md",
+  "https://raw.githubusercontent.com/flathub/com.brave.Browser/master/com.brave.Browser.yaml",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+]
+skip_if_running = ["brave", "Brave Browser", "Brave Browser Beta", "Brave Browser Dev", "Brave Browser Nightly", "Brave Origin", "Brave Origin Beta", "Brave Origin Dev", "Brave Origin Nightly"]
+user_data.linux = [
+  "~/.config/BraveSoftware/Brave-Browser",
+  "~/.config/BraveSoftware/Brave-Browser-Beta",
+  "~/.config/BraveSoftware/Brave-Browser-Dev",
+  "~/.config/BraveSoftware/Brave-Browser-Nightly",
+  "~/.config/BraveSoftware/Brave-Origin",
+  "~/.config/BraveSoftware/Brave-Origin-Beta",
+  "~/.config/BraveSoftware/Brave-Origin-Dev",
+  "~/.config/BraveSoftware/Brave-Origin-Nightly",
+  "~/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser",
+]
+user_data.macos = [
+  "~/Library/Application Support/BraveSoftware/Brave-Browser",
+  "~/Library/Application Support/BraveSoftware/Brave-Browser-Beta",
+  "~/Library/Application Support/BraveSoftware/Brave-Browser-Dev",
+  "~/Library/Application Support/BraveSoftware/Brave-Browser-Nightly",
+  "~/Library/Application Support/BraveSoftware/Brave-Origin",
+  "~/Library/Application Support/BraveSoftware/Brave-Origin-Beta",
+  "~/Library/Application Support/BraveSoftware/Brave-Origin-Dev",
+  "~/Library/Application Support/BraveSoftware/Brave-Origin-Nightly",
+]
+user_data.windows = [
+  "%LOCALAPPDATA%/BraveSoftware/Brave-Browser/User Data",
+  "%LOCALAPPDATA%/BraveSoftware/Brave-Browser-Beta/User Data",
+  "%LOCALAPPDATA%/BraveSoftware/Brave-Browser-Dev/User Data",
+  "%LOCALAPPDATA%/BraveSoftware/Brave-Browser-Nightly/User Data",
+  "%LOCALAPPDATA%/BraveSoftware/Brave-Origin/User Data",
+  "%LOCALAPPDATA%/BraveSoftware/Brave-Origin-Beta/User Data",
+  "%LOCALAPPDATA%/BraveSoftware/Brave-Origin-Dev/User Data",
+  "%LOCALAPPDATA%/BraveSoftware/Brave-Origin-Nightly/User Data",
+]
+cache_root.linux = [
+  "~/.cache/BraveSoftware/Brave-Browser",
+  "~/.cache/BraveSoftware/Brave-Browser-Beta",
+  "~/.cache/BraveSoftware/Brave-Browser-Dev",
+  "~/.cache/BraveSoftware/Brave-Browser-Nightly",
+  "~/.cache/BraveSoftware/Brave-Origin",
+  "~/.cache/BraveSoftware/Brave-Origin-Beta",
+  "~/.cache/BraveSoftware/Brave-Origin-Dev",
+  "~/.cache/BraveSoftware/Brave-Origin-Nightly",
+  "~/.var/app/com.brave.Browser/cache/BraveSoftware/Brave-Browser",
+]
+cache_root.macos = [
+  "~/Library/Caches/BraveSoftware/Brave-Browser",
+  "~/Library/Caches/BraveSoftware/Brave-Browser-Beta",
+  "~/Library/Caches/BraveSoftware/Brave-Browser-Dev",
+  "~/Library/Caches/BraveSoftware/Brave-Browser-Nightly",
+  "~/Library/Caches/BraveSoftware/Brave-Origin",
+  "~/Library/Caches/BraveSoftware/Brave-Origin-Beta",
+  "~/Library/Caches/BraveSoftware/Brave-Origin-Dev",
+  "~/Library/Caches/BraveSoftware/Brave-Origin-Nightly",
+]
+
+[[application]]
+template = "chromium"
+id = "edge-cache"
+name = "Microsoft Edge"
+family = "browsers"
+source = [
+  "https://learn.microsoft.com/en-us/deployedge/edge-learnmore-create-user-directory-vars",
+  "https://raw.githubusercontent.com/microsoft/playwright/main/packages/playwright-core/src/tools/cli-client/channelSessions.ts",
+  "https://raw.githubusercontent.com/microsoft/playwright/main/packages/playwright-core/src/server/registry/index.ts",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md",
+  "https://raw.githubusercontent.com/flathub/com.microsoft.Edge/master/com.microsoft.Edge.yaml",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+]
+skip_if_running = ["msedge", "Microsoft Edge", "Microsoft Edge Beta", "Microsoft Edge Dev", "Microsoft Edge Canary"]
+user_data.linux = [
+  "~/.config/microsoft-edge",
+  "~/.config/microsoft-edge-beta",
+  "~/.config/microsoft-edge-dev",
+  "~/.config/microsoft-edge-canary",
+  "~/.var/app/com.microsoft.Edge/config/microsoft-edge",
+]
+user_data.macos = [
+  "~/Library/Application Support/Microsoft Edge",
+  "~/Library/Application Support/Microsoft Edge Beta",
+  "~/Library/Application Support/Microsoft Edge Dev",
+  "~/Library/Application Support/Microsoft Edge Canary",
+]
+user_data.windows = [
+  "%LOCALAPPDATA%/Microsoft/Edge/User Data",
+  "%LOCALAPPDATA%/Microsoft/Edge Beta/User Data",
+  "%LOCALAPPDATA%/Microsoft/Edge Dev/User Data",
+  "%LOCALAPPDATA%/Microsoft/Edge SxS/User Data",
+]
+cache_root.linux = [
+  "~/.cache/microsoft-edge",
+  "~/.cache/microsoft-edge-beta",
+  "~/.cache/microsoft-edge-dev",
+  "~/.cache/microsoft-edge-canary",
+  "~/.var/app/com.microsoft.Edge/cache/microsoft-edge",
+]
+cache_root.macos = [
+  "~/Library/Caches/Microsoft Edge",
+  "~/Library/Caches/Microsoft Edge Beta",
+  "~/Library/Caches/Microsoft Edge Dev",
+  "~/Library/Caches/Microsoft Edge Canary",
+]
+
+[[application]]
+template = "chromium"
+id = "vivaldi-cache"
+name = "Vivaldi"
+family = "browsers"
+source = [
+  "https://help.vivaldi.com/desktop/privacy/preventing-vivaldi-profiles-from-being-uploaded-to-git-repositories/",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/chrome/common/chrome_constants.cc",
+  "https://raw.githubusercontent.com/flathub/com.vivaldi.Vivaldi/master/com.vivaldi.Vivaldi.yaml",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+]
+skip_if_running = ["vivaldi", "vivaldi-bin", "Vivaldi", "Vivaldi Snapshot"]
+user_data.linux = [
+  "~/.config/vivaldi",
+  "~/.config/vivaldi-snapshot",
+  "~/.var/app/com.vivaldi.Vivaldi/config/vivaldi",
+]
+user_data.macos = [
+  "~/Library/Application Support/Vivaldi",
+  "~/Library/Application Support/Vivaldi Snapshot",
+]
+user_data.windows = [
+  "%LOCALAPPDATA%/Vivaldi/User Data",
+]
+cache_root.linux = [
+  "~/.cache/vivaldi",
+  "~/.cache/vivaldi-snapshot",
+  "~/.var/app/com.vivaldi.Vivaldi/cache/vivaldi",
+]
+cache_root.macos = [
+  "~/Library/Caches/Vivaldi",
+  "~/Library/Caches/Vivaldi Snapshot",
+]

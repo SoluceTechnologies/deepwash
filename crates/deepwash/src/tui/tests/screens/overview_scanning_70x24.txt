@@ -1,0 +1,24 @@
+ [1 Overview] 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall
+ 7 Analyze 8 Status 9 Optimize 0 History
+ Overview  what each tool could free
+──────────────────────────────────────────────────────────────────────
+ Disk    ███████████████░░░░░  76 % used, 118 GB free
+ Total   ...
+
+                        could be freed   selected
+› Clean     ⠋ looking, 0 items    last time 3.3 GB, 1 day ago
+  Docker    ⠋ looking, 0 items    last time ~7.1 GB, 3 days ago
+  Purge     ⠋ looking, 7 items    last time ≥ 5.1 GB, today
+  Installer ⠋ looking, 0 items    last time 640 MB, 2 days ago
+
+ Clean: caches of your applications and developer tools
+ Docker: Waiting for the Docker engine 'default' at unix:///var/run/…
+
+ Nothing is removed before you review and confirm it.
+ Enter opens the list of a tool, where you change what is selected.
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter open  ↑↓ choose  r scan again  ? help  q quit

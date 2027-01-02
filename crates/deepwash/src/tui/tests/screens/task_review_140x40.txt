@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Optimize › review                                                                                2 tasks selected
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ! 1 of these tasks was not selected by default.
+  2 Clean               │ Selected: 2 tasks
+  3 Docker              │ ! Commands that run as the administrator, after sudo asks for your password: 1
+  4 Purge               │
+  5 Installer           │ Will be done
+  6 Uninstall           │ Deepwash can do this
+  7 Analyze             │ [x]  Renew the list of file types  File types were added after the list was written                    useful now
+  8 Status              │      Writes the files of ~/.local/share/mime again, from the types that you or your programs added there
+› 9 Optimize   2 to see │      Runs: /usr/bin/update-mime-database /home/zoe/.local/share/mime
+  0 History             │ [x]  Forget stored addresses of web sites  Nothing on this computer tells whether … if you need it, administrator
+                        │      The computer asks again for the address of each site that you open
+                        │      Runs: sudo /usr/bin/killall -HUP mDNSResponder
+                        │      although only useful when a site does not open (1 more)
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

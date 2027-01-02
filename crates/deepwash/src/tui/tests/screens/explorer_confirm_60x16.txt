@@ -1,0 +1,16 @@
+ ≈  1  2  3  4  5  6 [7 Analyze] 8  9  0
+ Analyze › confirm                  2 items selected, 30 GB
+────────────────────────────────────────────────────────────
+ ! 2 items may hold something that exists nowhere else.
+
+ Move 2 items (30 GB) to the Trash?
+ Press y to move to the Trash, Esc to go back. Enter does
+ not count here, because a selected item may exist nowhere
+ else.
+
+
+
+
+
+────────────────────────────────────────────────────────────
+ y move to the Trash  Esc back  ↑↓ scroll  ? help  q quit

@@ -1,0 +1,176 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git ref to check (defaults to the triggering commit)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
+        with:
+          toolchain: stable
+          components: rustfmt
+      - run: cargo fmt --check
+
+  clippy:
+    name: clippy (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+          - os: ubuntu-latest
+            target: aarch64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    env:
+      CC_aarch64_apple_darwin: "true"
+      AR_aarch64_apple_darwin: "true"
+      CC_x86_64_unknown_linux_musl: "true"
+      AR_x86_64_unknown_linux_musl: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
+        with:
+          toolchain: stable
+          components: clippy
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+      - run: cargo clippy --workspace --all-targets --locked --target ${{ matrix.target }} -- -D warnings
+
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            known_upkeep: failed-services unneeded-packages-apt trim file-types applications-for-file-types
+          - os: macos-latest
+          - os: windows-latest
+            known_upkeep: waiting-restart
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+      DEEPWASH_TEST_RUN_ALL: "1"
+      DEEPWASH_TEST_REAL_TRASH: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Allow unprivileged user namespaces
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: cargo test --workspace --locked --no-fail-fast
+      - name: List what is installed on this computer
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          DEEPWASH_TEST_REAL_APPLICATIONS: "1"
+        run: |
+          cargo test --locked -p deepwash-core --test real_applications -- --nocapture | tee "$RUNNER_TEMP/list.txt"
+          grep "listed in" "$RUNNER_TEMP/list.txt"
+      - name: Check what this computer needs
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          DEEPWASH_TEST_REAL_UPKEEP: "1"
+          DEEPWASH_TEST_KNOWN_UPKEEP: ${{ matrix.known_upkeep }}
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            cargo run --locked -p deepwash -- touchid
+          fi
+          cargo test --locked -p deepwash-core --test real_upkeep -- --nocapture | tee "$RUNNER_TEMP/needs.txt"
+          grep "^checked " "$RUNNER_TEMP/needs.txt"
+      - run: cargo run --release --locked -p deepwash-bench -- speedup --files 200000
+
+  package-managers:
+    name: packages of other systems
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build the tests
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/test"
+          for test in real_applications real_upkeep
+          do
+            PROGRAM=$(cargo test --locked -p deepwash-core --test "$test" --no-run --message-format=json \
+              | jq -r --arg test "$test" 'select(.target.name == $test) | .executable // empty')
+            cp "$PROGRAM" "$RUNNER_TEMP/test/$test"
+          done
+      - name: List what is installed in an image of each system, and check what it needs
+        shell: bash
+        run: |
+          for image in \
+            fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e \
+            opensuse/tumbleweed:latest@sha256:a86602117460daa69505b8b9f5ceb6c77c2b0f4a5b8b4cf040c476af457bff03 \
+            archlinux:base@sha256:2ae190ae22928877ca9c8c3b6f4843db3462597fea2c376958402e05715f731c
+          do
+            echo "== $image"
+            docker run --rm --network none --env DEEPWASH_TEST_REAL_APPLICATIONS=1 \
+              --volume "$RUNNER_TEMP/test:/test:ro" "$image" /test/real_applications --nocapture \
+              | tee "$RUNNER_TEMP/list.txt"
+            grep "listed in" "$RUNNER_TEMP/list.txt"
+            docker run --rm --network none --env DEEPWASH_TEST_REAL_UPKEEP=1 \
+              --env DEEPWASH_TEST_KNOWN_UPKEEP="unneeded-packages-pacman waiting-configuration-files" \
+              --volume "$RUNNER_TEMP/test:/test:ro" "$image" /test/real_upkeep --nocapture \
+              | tee "$RUNNER_TEMP/needs.txt"
+            grep "^checked " "$RUNNER_TEMP/needs.txt"
+          done
+
+  msrv:
+    name: build (Rust 1.90)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
+        with:
+          toolchain: "1.90"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo build --workspace --locked
+
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check

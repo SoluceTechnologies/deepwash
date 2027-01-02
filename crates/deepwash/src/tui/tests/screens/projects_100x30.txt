@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Docker  containers, images and caches           6 items selected, ~1.8 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
+  2 Clean               │ Compose project 'blog'
+› 3 Docker      ~1.8 GB │ [x]      5 B                 blog-web-1
+  4 Purge               │ Compose project 'shop'
+  5 Installer           │ [x]      5 B                 shop-api-1
+  6 Uninstall           │›[x]      5 B                 shop-web-1
+  7 Analyze             │ Containers without a Compose project
+  8 Status              │ [x]      5 B                 lonely
+  9 Optimize            │ Images
+  0 History             │ [x]  ~640 MB                 image without a name, 0ld0ld0ld0ld
+                        │ [ ]   ~90 MB                 shop/web:1                     may be unique
+                        │ Named volumes
+                        │ [ ]   480 MB                 shop_data                      may be unique
+                        │ Build cache
+                        │ [x]  ~1.2 GB                 records unused for 7 days or more
+                        │
+                        │
+                        │─ shop-web-1 ──────────────────────────────────────────────────────────────
+                        │ 5 B; Compose project: shop
+                        │ container:shop-web-1@default
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Space select  Enter review  / filter  s sort  a/n all/none  ? help  q quit

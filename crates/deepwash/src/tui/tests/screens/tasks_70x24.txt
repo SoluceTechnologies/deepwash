@@ -1,0 +1,24 @@
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall 7 Analyze
+ 8 Status [9 Optimize] 0 History
+ Optimize  what this computer needs                   1 task selected
+──────────────────────────────────────────────────────────────────────
+ Deepwash can do this
+›[x]  Renew the list of file types  File types were added… useful now
+ [ ]  Forget stored addresses of web sites              administrator
+ [-]  Renew the list of apps for file types                      fine
+ Only you can decide about this
+      Background services that failed                    look at this
+      New settings that wait for your decision                   fine
+
+
+
+
+
+─ Renew the list of file types ───────────────────────── more with → ─
+ File types were added after the list was written
+ Why: When a file type is added, programs do not know it before this
+ list is written again
+ What it does: Writes the files of ~/.local/share/mime again, from
+ the types that you or your programs added there
+──────────────────────────────────────────────────────────────────────
+ Space select  Enter review  → details  a/n all/none  ? help  q quit

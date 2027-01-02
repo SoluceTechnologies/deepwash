@@ -1,0 +1,16 @@
+ ≈  1  2  3  4  5  6  7  8 [9 Optimize] 0
+ Optimize › confirm                        2 tasks selected
+────────────────────────────────────────────────────────────
+
+ Do 2 tasks now?
+ Press Enter or y to start, Esc to go back.
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────
+ Enter start  Esc back  ↑↓ scroll  ? help  q quit

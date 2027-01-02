@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Optimize › result
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Done: 1 task. Skipped: 1. Failed: 0.
+  2 Clean               │
+  3 Docker              │ skipped Forget stored addresses of web sites  Deepwash can do this
+  4 Purge               │         sudo refused
+  5 Installer           │ done    Renew the list of file types  Deepwash can do this
+  6 Uninstall           │
+  7 Analyze             │
+  8 Status              │
+› 9 Optimize      ended │
+  0 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter back to the list, scanned again  ↑↓ scroll  ? help  q quit

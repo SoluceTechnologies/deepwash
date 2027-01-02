@@ -1,0 +1,660 @@
+name: Real systems
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git ref to check (defaults to the triggering commit)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEEPWASH_REAL_OWNER_TOOLS: "1"
+  LAST_LINE: THE REAL TOOL WAS CHECKED TO THE END
+  LAST_LINE_OF_A_REMOVAL: THE REAL REMOVAL WAS CHECKED TO THE END
+  LAST_LINE_OF_A_LIST: ONLY THE LIST WAS CHECKED, NO TOOL WAS STARTED
+  LAST_LINE_OF_A_REFUSAL: ONLY THE REFUSAL WAS CHECKED, THIS MACHINE GIVES NO RIGHTS OF THE ADMINISTRATOR
+
+jobs:
+  on-this-machine:
+    name: ${{ matrix.rule }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rule: apt-clean
+            os: ubuntu-24.04
+          - rule: uv-cache-clean
+            os: ubuntu-24.04
+          - rule: pnpm-store-prune
+            os: ubuntu-24.04
+          - rule: journal-vacuum
+            os: ubuntu-24.04
+          - rule: snap-old-revisions
+            os: ubuntu-24.04
+          - rule: flatpak-unused-user
+            os: ubuntu-24.04
+          - rule: nix-garbage
+            os: ubuntu-24.04
+          - rule: component-store
+            os: windows-latest
+          - rule: windows-temp
+            os: windows-latest
+          - rule: system-caches
+            os: macos-latest
+    env:
+      DEEPWASH_REAL_OWNER_RULE: ${{ matrix.rule }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: Build the test
+        run: cargo test --locked -p deepwash --test owner_tools_real --no-run
+      - name: Mark this machine as a throwaway one
+        run: |
+          case "$RUNNER_OS" in
+            Windows) touch /c/this-machine-may-lose-everything ;;
+            macOS) sudo touch /private/var/db/this-machine-may-lose-everything ;;
+            *) sudo touch /this-machine-may-lose-everything ;;
+          esac
+      - name: Keep a package of apt
+        if: matrix.rule == 'apt-clean'
+        run: |
+          sudo apt-get update
+          sudo apt-get clean
+          sudo apt-get install --yes --download-only --reinstall bash
+          ls -l /var/cache/apt/archives
+      - name: Fill the cache of uv
+        if: matrix.rule == 'uv-cache-clean'
+        run: |
+          pipx install uv==0.14.0
+          uv venv "$RUNNER_TEMP/environment"
+          uv pip install --link-mode copy --python "$RUNNER_TEMP/environment" numpy==2.2.0
+          uv cache dir
+      - name: Leave a package that no project uses in the store of pnpm
+        if: matrix.rule == 'pnpm-store-prune'
+        run: |
+          npm install --global pnpm@12.31.0
+          mkdir "$RUNNER_TEMP/project"
+          cd "$RUNNER_TEMP/project"
+          echo '{ "name": "throwaway", "version": "1.0.0" }' > package.json
+          pnpm add typescript@5.6.3
+          pnpm store path
+          cd ..
+          rm -r project
+      - name: Plant a journal file of 2014 beside the active one, and one of another machine
+        if: matrix.rule == 'journal-vacuum'
+        run: |
+          JOURNAL="/var/log/journal/$(cat /etc/machine-id)"
+          OTHER="/var/log/journal/0123456789abcdef0123456789abcdef"
+          NAME="system@00000000000000000000000000000001-0000000000000001-0005000000000000.journal"
+          sudo journalctl --flush
+          sudo mkdir "$OTHER"
+          sudo cp "$JOURNAL/system.journal" "$JOURNAL/$NAME"
+          sudo cp "$JOURNAL/system.journal" "$OTHER/$NAME"
+          sudo chmod a+rX /var/log/journal "$JOURNAL" "$OTHER"
+          sudo ls -l "$JOURNAL" "$OTHER"
+          echo "$JOURNAL/$NAME" >> "$RUNNER_TEMP/must-go"
+          echo "$JOURNAL/system.journal" >> "$RUNNER_TEMP/must-stay"
+          echo "$OTHER/$NAME" >> "$RUNNER_TEMP/must-stay"
+      - name: Leave an old revision of a snap
+        if: matrix.rule == 'snap-old-revisions'
+        run: |
+          sudo snap install core22
+          sudo snap refresh core22 --stable
+          sudo snap refresh core22 --edge
+          snap list --all core22
+          ACTIVE=$(snap list core22 | awk '$1 == "core22" { print $3 }')
+          if ! snap list --all core22 | grep --quiet disabled; then
+            echo "::error::Both channels hold the same revision, so nothing old could be planted."
+            exit 1
+          fi
+          echo "/var/lib/snapd/snaps/core22_$ACTIVE.snap" >> "$RUNNER_TEMP/must-stay"
+      - name: Install an unused runtime of Flatpak and a pinned one
+        if: matrix.rule == 'flatpak-unused-user'
+        env:
+          RUNTIME: org.freedesktop.Platform.openh264/x86_64
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update
+          sudo apt-get install --yes flatpak
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub "runtime/$RUNTIME/2.4.1"
+          flatpak install --user --noninteractive flathub "runtime/$RUNTIME/2.5.1"
+          flatpak pin --user "runtime/$RUNTIME/2.5.1"
+          flatpak pin --user --remove "runtime/$RUNTIME/2.4.1"
+          flatpak pin --user
+          FOLDER="$HOME/.local/share/flatpak/runtime/$RUNTIME"
+          echo "$FOLDER/2.4.1" >> "$RUNNER_TEMP/must-go"
+          echo "$FOLDER/2.5.1" >> "$RUNNER_TEMP/must-stay"
+      - name: Put a path that nothing reaches in the store of Nix, and one with a root
+        if: matrix.rule == 'nix-garbage'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends nix-bin
+          sudo mkdir -p /nix/var/nix
+          sudo chown -R "$USER" /nix
+          head -c 3000000 /dev/urandom > "$RUNNER_TEMP/dead"
+          head -c 3000000 /dev/urandom > "$RUNNER_TEMP/reached"
+          DEAD=$(nix-store --add "$RUNNER_TEMP/dead")
+          REACHED=$(nix-store --add "$RUNNER_TEMP/reached")
+          test -e "$DEAD" && test -e "$REACHED"
+          mkdir -p /nix/var/nix/gcroots
+          ln -s "$REACHED" /nix/var/nix/gcroots/throwaway
+          echo "$DEAD" >> "$RUNNER_TEMP/must-go"
+          echo "$REACHED" >> "$RUNNER_TEMP/must-stay"
+      - name: Plant an old file of the administrators in the temporary folder of Windows, and others that must stay
+        if: matrix.rule == 'windows-temp'
+        shell: pwsh
+        run: |
+          $TEMPORARY = "$env:SystemRoot\Temp"
+          icacls $TEMPORARY
+          function New-Planted($NAME, $OWNER, $DAYS, $LIST) {
+            $FILE = "$TEMPORARY\$NAME"
+            [IO.File]::WriteAllBytes($FILE, [byte[]]::new(3000000))
+            $DATE = (Get-Date).AddDays(-$DAYS)
+            [IO.File]::SetCreationTime($FILE, $DATE)
+            [IO.File]::SetLastWriteTime($FILE, $DATE)
+            icacls $FILE /setowner $OWNER
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Get-Acl $FILE | Format-List Path, Owner, AccessToString
+            Add-Content -Encoding ascii -Path "$env:RUNNER_TEMP\must-$LIST" -Value $FILE
+          }
+          New-Planted deepwash-throwaway.log "*S-1-5-32-544" 30 go
+          New-Planted deepwash-new.log "*S-1-5-32-544" 1 stay
+          New-Planted deepwash-of-an-account.log "*S-1-5-32-545" 30 stay
+      - name: Plant an old cache of root in the shared caches of macOS, and others that must stay
+        if: matrix.rule == 'system-caches'
+        run: |
+          ls -lde / /Library /Library/Caches /opt
+          ls -leO@ /Library/Caches
+          CACHES=/Library/Caches
+          OLD=202001010000
+          for NAME in deepwash-throwaway deepwash-new deepwash-open deepwash-with-a-list; do
+            sudo mkdir -m 755 "$CACHES/com.example.$NAME"
+            sudo dd if=/dev/urandom of="$CACHES/com.example.$NAME/data" bs=1000000 count=3
+            sudo chown -R root:wheel "$CACHES/com.example.$NAME"
+            sudo chmod 644 "$CACHES/com.example.$NAME/data"
+          done
+          sudo chmod 666 "$CACHES/com.example.deepwash-open/data"
+          sudo chmod +a "everyone allow write" "$CACHES/com.example.deepwash-with-a-list/data"
+          mkdir "$CACHES/com.example.deepwash-of-an-account"
+          echo data > "$CACHES/com.example.deepwash-of-an-account/data"
+          sudo ln -s /Library/Fonts "$CACHES/com.example.deepwash-link"
+          sudo touch -h -t "$OLD" "$CACHES/com.example.deepwash-link"
+          for NAME in throwaway open with-a-list of-an-account; do
+            sudo touch -t "$OLD" "$CACHES/com.example.deepwash-$NAME/data" "$CACHES/com.example.deepwash-$NAME"
+          done
+          ls -lde "$CACHES"/com.example.*
+          echo "$CACHES/com.example.deepwash-throwaway" >> "$RUNNER_TEMP/must-go"
+          for NAME in new open with-a-list of-an-account link; do
+            echo "$CACHES/com.example.deepwash-$NAME" >> "$RUNNER_TEMP/must-stay"
+          done
+      - name: Install Deepwash where only root can change it
+        if: matrix.rule == 'system-caches'
+        run: |
+          cargo build --locked -p deepwash
+          INSTALLED=/opt/deepwash-throwaway
+          sudo mkdir -m 755 "$INSTALLED"
+          sudo install -o root -g wheel -m 755 target/debug/deepwash "$INSTALLED/deepwash"
+          ls -le "$INSTALLED"
+          echo "DEEPWASH_REAL_OWNER_INSTALLED_PROGRAM=$INSTALLED/deepwash" >> "$GITHUB_ENV"
+      - name: Let sudo test its right without a password, because this account is also in the group admin
+        if: matrix.rule == 'system-caches'
+        run: |
+          echo 'Defaults verifypw = any' | sudo tee /etc/sudoers.d/throwaway
+          sudo -k
+          sudo -n -v
+      - name: Name the lists of what was planted, because Nix keeps every path of its store that it finds in an environment
+        run: |
+          if [ -e "$RUNNER_TEMP/must-go" ]; then
+            echo "DEEPWASH_REAL_OWNER_LIST_OF_WHAT_MUST_GO=$RUNNER_TEMP/must-go" >> "$GITHUB_ENV"
+          fi
+          if [ -e "$RUNNER_TEMP/must-stay" ]; then
+            echo "DEEPWASH_REAL_OWNER_LIST_OF_WHAT_MUST_STAY=$RUNNER_TEMP/must-stay" >> "$GITHUB_ENV"
+          fi
+      - name: Only look, because the component store takes too long
+        if: matrix.rule == 'component-store'
+        run: echo "DEEPWASH_REAL_OWNER_PREVIEW_ONLY=1" >> "$GITHUB_ENV"
+      - name: Run the real command
+        run: |
+          cargo test --locked -p deepwash --test owner_tools_real -- --nocapture --test-threads=1 \
+            | tee "$RUNNER_TEMP/output.txt"
+          EXPECTED=(--regexp "$LAST_LINE")
+          if [ "$DEEPWASH_REAL_OWNER_RULE" = component-store ]; then
+            EXPECTED=(--regexp "$LAST_LINE_OF_A_LIST" --regexp "$LAST_LINE_OF_A_REFUSAL")
+          fi
+          tr -d '\r' < "$RUNNER_TEMP/output.txt" | grep --fixed-strings --line-regexp "${EXPECTED[@]}"
+
+  tasks-on-this-machine:
+    name: ${{ matrix.task }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - task: file-types
+            os: ubuntu-24.04
+          - task: applications-for-file-types
+            os: ubuntu-24.04
+          - task: dns-cache
+            os: ubuntu-24.04
+          - task: dns-cache
+            os: macos-latest
+          - task: dns-cache
+            os: windows-latest
+    env:
+      DEEPWASH_REAL_OWNER_RULE: task:${{ matrix.task }}
+      THIS: ${{ matrix.task }} ${{ matrix.os }}
+      SITE: example.com
+      TYPES: .local/share/mime
+      APPLICATIONS: .local/share/applications
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: Build the test
+        run: cargo test --locked -p deepwash --test owner_tools_real --no-run
+      - name: Mark this machine as a throwaway one
+        run: |
+          case "$RUNNER_OS" in
+            Windows) touch /c/this-machine-may-lose-everything ;;
+            macOS) sudo touch /private/var/db/this-machine-may-lose-everything ;;
+            *) sudo touch /this-machine-may-lose-everything ;;
+          esac
+      - name: Make the task useful, and write down the state before
+        run: |
+          case "$THIS" in
+            "file-types ubuntu"*)
+              sudo apt-get update
+              sudo apt-get install --yes shared-mime-info
+              mkdir -p "$HOME/$TYPES/packages"
+              echo '<?xml version="1.0"?><mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info"><mime-type type="application/x-made-up"><glob pattern="*.madeup"/></mime-type></mime-info>' \
+                > "$HOME/$TYPES/packages/made-up.xml"
+              test ! -e "$HOME/$TYPES/globs2"
+              ;;
+            "applications-for-file-types ubuntu"*)
+              sudo apt-get update
+              sudo apt-get install --yes desktop-file-utils
+              mkdir -p "$HOME/$APPLICATIONS"
+              printf '[Desktop Entry]\nType=Application\nName=Made up\nExec=true\nMimeType=text/plain;\n' \
+                > "$HOME/$APPLICATIONS/made-up.desktop"
+              test ! -e "$HOME/$APPLICATIONS/mimeinfo.cache"
+              ;;
+            "dns-cache ubuntu"*)
+              resolvectl query "$SITE"
+              resolvectl query "$SITE" | tee "$RUNNER_TEMP/before.txt"
+              grep "Data from: cache" "$RUNNER_TEMP/before.txt"
+              ;;
+            "dns-cache macos"*)
+              pgrep -x mDNSResponder > "$RUNNER_TEMP/before.txt"
+              dscacheutil -q host -a name "$SITE" | grep ip_address
+              ;;
+            "dns-cache windows"*)
+              powershell -Command "Resolve-DnsName $SITE" > "$RUNNER_TEMP/answer.txt"
+              MSYS_NO_PATHCONV=1 ipconfig /displaydns > "$RUNNER_TEMP/before.txt"
+              grep --ignore-case "$SITE" "$RUNNER_TEMP/before.txt"
+              ;;
+          esac
+      - name: Run the real task
+        run: |
+          cargo test --locked -p deepwash --test owner_tools_real -- --nocapture --test-threads=1 \
+            | tee "$RUNNER_TEMP/output.txt"
+          tr -d '\r' < "$RUNNER_TEMP/output.txt" | grep --fixed-strings --line-regexp "$LAST_LINE"
+      - name: Look at the state after
+        run: |
+          case "$THIS" in
+            "file-types ubuntu"*)
+              grep 'application/x-made-up' "$HOME/$TYPES/globs2"
+              test -e "$HOME/$TYPES/packages/made-up.xml"
+              ;;
+            "applications-for-file-types ubuntu"*)
+              grep '^text/plain=made-up.desktop;' "$HOME/$APPLICATIONS/mimeinfo.cache"
+              ;;
+            "dns-cache ubuntu"*)
+              resolvectl query "$SITE" | tee "$RUNNER_TEMP/after.txt"
+              grep "Data from: network" "$RUNNER_TEMP/after.txt"
+              ;;
+            "dns-cache macos"*)
+              pgrep -x mDNSResponder | diff - "$RUNNER_TEMP/before.txt"
+              dscacheutil -q host -a name "$SITE" | grep ip_address
+              ;;
+            "dns-cache windows"*)
+              MSYS_NO_PATHCONV=1 ipconfig /displaydns > "$RUNNER_TEMP/after.txt" || true
+              ! grep --ignore-case "$SITE" "$RUNNER_TEMP/after.txt"
+              ;;
+          esac
+
+  in-a-container:
+    name: ${{ matrix.rule }} (container)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rule: dnf-clean
+            image: fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e
+            prepare: dnf5 makecache && dnf5 install --assumeyes --downloadonly tree
+          - rule: zypper-clean
+            image: opensuse/tumbleweed:latest@sha256:a86602117460daa69505b8b9f5ceb6c77c2b0f4a5b8b4cf040c476af457bff03
+            prepare: zypper --non-interactive --gpg-auto-import-keys install --download-only tree
+          - rule: pacman-cache
+            image: archlinux:base@sha256:2ae190ae22928877ca9c8c3b6f4843db3462597fea2c376958402e05715f731c
+            prepare: >-
+              pacman --sync --refresh --sysupgrade --noconfirm pacman-contrib
+              && for VERSION in 1 2 3 4 5; do
+              head -c 3000000 /dev/urandom > "/var/cache/pacman/pkg/made-up-$VERSION-1-any.pkg.tar.zst";
+              done
+          - rule: apk-cache-clean
+            image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+            prepare: >-
+              mkdir -p /var/cache/apk
+              && ln -sfn /var/cache/apk /etc/apk/cache
+              && apk update
+              && head -c 3000000 /dev/urandom > /var/cache/apk/made-up-1.0-r0.01234567.apk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust and the C library for static programs
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update \
+            --target x86_64-unknown-linux-musl
+          rustup default stable
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
+      - name: Build a test that runs on every distribution
+        run: |
+          TEST=$(cargo test --locked -p deepwash --test owner_tools_real --no-run \
+            --target x86_64-unknown-linux-musl --message-format=json \
+            | jq -r 'select(.target.name == "owner_tools_real") | .executable // empty')
+          test -x "$TEST"
+          echo "TEST=$TEST" >> "$GITHUB_ENV"
+      - name: Run the real command in a throwaway container
+        env:
+          IMAGE: ${{ matrix.image }}
+          PREPARE: ${{ matrix.prepare }}
+          DEEPWASH_REAL_OWNER_RULE: ${{ matrix.rule }}
+        run: |
+          docker run --rm --env DEEPWASH_REAL_OWNER_TOOLS --env DEEPWASH_REAL_OWNER_RULE \
+            --env PREPARE --env TEST --volume "$PWD:$PWD:ro" "$IMAGE" \
+            sh -ec 'touch /this-machine-may-lose-everything; eval "$PREPARE"; "$TEST" --nocapture --test-threads=1' \
+            | tee "$RUNNER_TEMP/output.txt"
+          grep --fixed-strings --line-regexp "$LAST_LINE" "$RUNNER_TEMP/output.txt"
+
+  uninstall-on-this-machine:
+    name: uninstall with ${{ matrix.source }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - source: snap
+            application: application:snap:hello-world
+            stays: hello
+          - source: flatpak
+            application: application:flatpak-user:org.gnome.Calculator/x86_64/stable
+            stays: org.gnome.clocks/x86_64/stable
+    env:
+      DEEPWASH_REAL_REMOVAL: ${{ matrix.application }}
+      DEEPWASH_REAL_REMOVAL_STAYS: ${{ matrix.stays }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: Build the test
+        run: |
+          PROGRAM=$(cargo test --locked -p deepwash-core --test uninstall_real --no-run \
+            --message-format=json \
+            | jq -r 'select(.target.name == "uninstall_real") | .executable // empty')
+          test -x "$PROGRAM"
+          mkdir "$RUNNER_TEMP/home"
+          echo "PROGRAM=$PROGRAM" >> "$GITHUB_ENV"
+      - name: Mark this machine as a throwaway one
+        run: sudo touch /this-machine-may-lose-everything
+      - name: Install two small snaps with similar names
+        if: matrix.source == 'snap'
+        run: |
+          sudo snap install hello-world
+          sudo snap install hello
+      - name: Install two applications of Flatpak with one runtime
+        if: matrix.source == 'flatpak'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update
+          sudo apt-get install --yes flatpak
+          export HOME="$RUNNER_TEMP/home"
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub org.gnome.Calculator org.gnome.clocks
+      - name: Uninstall the real application
+        run: |
+          HOME="$RUNNER_TEMP/home" "$PROGRAM" --nocapture --test-threads=1 \
+            | tee "$RUNNER_TEMP/output.txt"
+          grep --fixed-strings --line-regexp "$LAST_LINE_OF_A_REMOVAL" "$RUNNER_TEMP/output.txt"
+
+  uninstall-on-windows:
+    name: uninstall a ${{ matrix.kind }} with ${{ matrix.rights }} rights
+    runs-on: windows-2022
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: product-of-the-machine
+            rights: all
+            application: application:registered:HKLM64\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E01}
+            stays: application:registered:HKLM64\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E02}
+            ends: refused
+            says: Open an ordinary terminal
+          - kind: product-of-the-account
+            rights: ordinary
+            application: application:registered:HKLM64\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E03}
+            ends: removed
+          - kind: uninstaller-of-the-machine
+            rights: all
+            application: application:registered:HKLM64\MadeUpDraw
+            ends: refused
+            says: Open an ordinary terminal
+          - kind: uninstaller-of-the-account
+            rights: ordinary
+            application: application:registered:HKCU\MadeUpDraw
+            ends: removed
+          - kind: uninstaller-that-is-closed
+            rights: ordinary
+            application: application:registered:HKCU\MadeUpDraw
+            ends: stays
+            says: it is still installed
+    env:
+      DEEPWASH_REAL_REMOVAL: ${{ matrix.application }}
+      DEEPWASH_REAL_REMOVAL_STAYS: ${{ matrix.stays }}
+      DEEPWASH_REAL_REMOVAL_ENDS: ${{ matrix.ends }}
+      DEEPWASH_REAL_REMOVAL_SAYS: ${{ matrix.says }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: Build the test
+        run: |
+          PROGRAM=$(cargo test --locked -p deepwash-core --test uninstall_real --no-run \
+            --message-format=json \
+            | jq -r 'select(.target.name == "uninstall_real") | .executable // empty' | tr -d '\r')
+          test -e "$PROGRAM"
+          echo "PROGRAM=$PROGRAM" >> "$GITHUB_ENV"
+      - name: Build a made-up application
+        timeout-minutes: 5
+        shell: pwsh
+        run: crates/deepwash-core/tests/uninstall_real/plant-on-windows.ps1 ${{ matrix.kind }}
+      - name: Install it
+        timeout-minutes: 5
+        if: matrix.rights == 'all'
+        shell: pwsh
+        run: C:\MadeUp\install-on-windows.ps1 ${{ matrix.kind }}
+      - name: Uninstall it with the rights of the administrator
+        timeout-minutes: 10
+        if: matrix.rights == 'all'
+        run: |
+          "$PROGRAM" --nocapture --test-threads=1 | tee "$RUNNER_TEMP/output.txt"
+      - name: Install and uninstall it as a second, ordinary account
+        timeout-minutes: 12
+        if: matrix.rights == 'ordinary'
+        shell: pwsh
+        run: |
+          crates/deepwash-core/tests/uninstall_real/run-as-an-ordinary-account.ps1 ${{ matrix.kind }} $env:PROGRAM |
+            Tee-Object -Encoding utf8 (Join-Path $env:RUNNER_TEMP 'output.txt')
+      - name: Look whether the test went to its end
+        run: |
+          tr -d '\r' < "$RUNNER_TEMP/output.txt" \
+            | grep --fixed-strings --line-regexp "$LAST_LINE_OF_A_REMOVAL"
+
+  uninstall-on-macos:
+    name: uninstall a bundle that is ${{ matrix.kind }}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: closed
+            ends: trashed
+          - kind: open
+            ends: refused
+            says: is running
+    env:
+      DEEPWASH_REAL_REMOVAL: application:bundle:org.deepwash.made-up-draw@/Applications/MadeUpDraw.app
+      DEEPWASH_REAL_REMOVAL_STAYS: application:bundle:org.deepwash.made-up-notes@/Applications/MadeUpNotes.app
+      DEEPWASH_REAL_REMOVAL_ENDS: ${{ matrix.ends }}
+      DEEPWASH_REAL_REMOVAL_SAYS: ${{ matrix.says }}
+      SERVICE: org.deepwash.made-up-draw.agent
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: Build the test
+        run: |
+          PROGRAM=$(cargo test --locked -p deepwash-core --test uninstall_real --no-run \
+            --message-format=json \
+            | jq -r 'select(.target.name == "uninstall_real") | .executable // empty' | tr -d '\r')
+          test -e "$PROGRAM"
+          echo "PROGRAM=$PROGRAM" >> "$GITHUB_ENV"
+      - name: Plant a made-up bundle with a background service
+        timeout-minutes: 3
+        run: crates/deepwash-core/tests/uninstall_real/plant-on-macos.sh ${{ matrix.kind }}
+      - name: Uninstall it
+        timeout-minutes: 10
+        run: |
+          "$PROGRAM" --nocapture --test-threads=1 | tee "$RUNNER_TEMP/output.txt"
+          tr -d '\r' < "$RUNNER_TEMP/output.txt" \
+            | grep --fixed-strings --line-regexp "$LAST_LINE_OF_A_REMOVAL"
+      - name: Look whether its service ended
+        timeout-minutes: 2
+        if: matrix.kind == 'closed'
+        run: |
+          ! launchctl print "gui/$(id -u)/$SERVICE"
+          ! pgrep -f MadeUpDraw.app
+      - name: Look whether the open application and its service still run
+        timeout-minutes: 2
+        if: matrix.kind == 'open'
+        run: |
+          launchctl print "gui/$(id -u)/$SERVICE"
+          pgrep -f MadeUpDraw.app/Contents/MacOS/draw
+
+  uninstall-in-a-container:
+    name: uninstall with ${{ matrix.source }} (${{ matrix.system }}, ${{ matrix.account }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ ubuntu-22.04, ubuntu-24.04, debian-12, fedora-44, tumbleweed, arch ]
+        account: [ ordinary, root ]
+        include:
+          - system: ubuntu-22.04
+            source: apt
+            image: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+          - system: ubuntu-24.04
+            source: apt
+            image: ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+          - system: debian-12
+            source: apt
+            image: debian:12@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6
+          - system: fedora-44
+            source: dnf
+            image: fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e
+          - system: tumbleweed
+            source: zypper
+            image: opensuse/tumbleweed:latest@sha256:a86602117460daa69505b8b9f5ceb6c77c2b0f4a5b8b4cf040c476af457bff03
+          - system: arch
+            source: pacman
+            image: archlinux:base@sha256:2ae190ae22928877ca9c8c3b6f4843db3462597fea2c376958402e05715f731c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust and the C library for static programs
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update \
+            --target x86_64-unknown-linux-musl
+          rustup default stable
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
+      - name: Build a test that runs on every distribution
+        run: |
+          mkdir "$RUNNER_TEMP/test"
+          PROGRAM=$(cargo test --locked -p deepwash-core --test uninstall_real --no-run \
+            --target x86_64-unknown-linux-musl --message-format=json \
+            | jq -r 'select(.target.name == "uninstall_real") | .executable // empty')
+          cp "$PROGRAM" "$RUNNER_TEMP/test/uninstall_real"
+          cp crates/deepwash-core/tests/uninstall_real/plant.sh "$RUNNER_TEMP/test"
+          chmod -R a+rX "$RUNNER_TEMP/test"
+      - name: Uninstall a real application in a throwaway container
+        env:
+          IMAGE: ${{ matrix.image }}
+          SOURCE: ${{ matrix.source }}
+          ACCOUNT: ${{ matrix.account }}
+        run: |
+          docker run --rm --env SOURCE --env ACCOUNT --env TEST=/test/uninstall_real \
+            --volume "$RUNNER_TEMP/test:/test:ro" "$IMAGE" sh /test/plant.sh \
+            | tee "$RUNNER_TEMP/output.txt"
+          grep --fixed-strings --line-regexp "$LAST_LINE_OF_A_REMOVAL" "$RUNNER_TEMP/output.txt"

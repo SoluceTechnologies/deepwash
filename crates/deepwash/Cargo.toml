@@ -1,0 +1,50 @@
+[package]
+name = "deepwash"
+description = "Frees disk space, uninstalls applications, and shows how the computer is doing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords = ["cleaner", "disk", "docker", "podman", "cargo"]
+categories = ["command-line-utilities"]
+readme = "../../README.md"
+exclude = ["tests/", "tests.rs"]
+
+[dependencies]
+clap.workspace = true
+clap_complete.workspace = true
+ctrlc.workspace = true
+deepwash-core.workspace = true
+ratatui = { workspace = true, features = ["crossterm"] }
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+signal-hook.workspace = true
+
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+deepwash-fake-engine.workspace = true
+predicates.workspace = true
+tempfile.workspace = true
+
+[package.metadata.deb]
+maintainer = "Charles Gauthereau <charles.gauthereau@soluce-technologies.com>"
+copyright = "2026, Charles Gauthereau / Soluce Technologies"
+license-file = ["../../LICENSE", "0"]
+section = "utils"
+priority = "optional"
+depends = "libc6 (>= 2.30)"
+assets = [
+    ["target/release/deepwash", "usr/bin/", "755"],
+    ["../../target/documents/README.md", "usr/share/doc/deepwash/", "644"],
+    ["../../target/documents/THIRD-PARTY-LICENCES.txt", "usr/share/doc/deepwash/", "644"],
+    ["../../target/documents/RUST-LICENCES.html", "usr/share/doc/deepwash/", "644"],
+]
+extended-description = "Removes caches, unused containers, build output and old installers, uninstalls applications with what they leave behind, shows where the space goes, and checks what the computer needs. Nothing goes without a preview and a confirmation. It works in a terminal interface or from scripts."

@@ -1,4 +1,4 @@
-name: Auto Release & Publish
+name: Release
 
 on:
   pull_request:
@@ -9,18 +9,22 @@ on:
 permissions:
   contents: write
   packages: write
+  id-token: write
+  attestations: write
 
 jobs:
 
   check-skip:
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     outputs:
       skip: ${{ steps.set-skip.outputs.skip }}
     steps:
       - name: Determine if release should be skipped
         id: set-skip
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
-          TITLE="${{ github.event.pull_request.title }}"
           echo "PR title: $TITLE"
 
           if [[ "$TITLE" == *"[skip-release]"* ]]; then
@@ -30,9 +34,23 @@ jobs:
             echo "skip=false" >> $GITHUB_OUTPUT
           fi
 
-  create-release:
+  test:
     needs: check-skip
-    if: ${{ needs.check-skip.outputs.skip == 'false' }}
+    if: ${{ github.event.pull_request.merged == true && needs.check-skip.outputs.skip == 'false' }}
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+  real-engines:
+    needs: check-skip
+    if: ${{ github.event.pull_request.merged == true && needs.check-skip.outputs.skip == 'false' }}
+    uses: ./.github/workflows/real-engine.yml
+    with:
+      ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+  create-release:
+    needs: [check-skip, test, real-engines]
+    if: ${{ github.event.pull_request.merged == true && needs.check-skip.outputs.skip == 'false' }}
     runs-on: ubuntu-latest
     outputs:
       draft_tag: ${{ steps.release_step.outputs.draft_tag }}
@@ -50,11 +68,23 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           ref: main
 
+      - name: Refuse a commit that was not tested
+        env:
+          TESTED: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          FOUND=$(git rev-parse HEAD)
+          if [ "$FOUND" != "$TESTED" ]; then
+            echo "::error::The tests ran on $TESTED, but main is now at $FOUND. Release from the pull request that brought $FOUND."
+            exit 1
+          fi
+
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
+        with:
+          toolchain: stable
 
       - name: Install cargo-edit
-        run: cargo install cargo-edit
+        run: cargo install cargo-edit --version 0.13.14 --locked
 
       - uses: actions/setup-node@v4
         with:
@@ -62,9 +92,8 @@ jobs:
 
       - name: Install release-it globally
         run: |
-          npm install -g release-it
-          npm install -g @release-it/conventional-changelog
-          npm install -g @release-it/bumper
+          npm install -g release-it@21.3.0 \
+            @release-it/conventional-changelog@12.0.2 @release-it/bumper@8.0.1
 
       - run: |
           git config --global user.name 'github-actions[bot]'
@@ -73,10 +102,12 @@ jobs:
       - name: Run release-it
         id: release_step
         run: |
-          git pull origin main
-
           VERSION=$(release-it --ci --release-version)
-          echo $VERSION
+          if [ -z "$VERSION" ]; then
+            echo "::error::No commit since the last tag gives a new version."
+            exit 1
+          fi
+          echo "$VERSION"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
           OUTPUT=$(release-it --ci)
@@ -89,8 +120,8 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
 
   publish-crate-registry:
-    needs: create-release
-    if: ${{ needs.create-release.result == 'success' }}
+    needs: [create-release, build-binaries]
+    if: ${{ github.event.pull_request.merged == true && needs.build-binaries.result == 'success' }}
     uses: ./.github/workflows/crate-registry.yml
     with:
       version: ${{ needs.create-release.outputs.version }}
@@ -100,7 +131,7 @@ jobs:
 
   build-binaries:
     needs: create-release
-    if: ${{ needs.create-release.result == 'success' }}
+    if: ${{ github.event.pull_request.merged == true && needs.create-release.result == 'success' }}
     uses: ./.github/workflows/build-binaries.yml
     with:
       version: ${{ needs.create-release.outputs.version }}
@@ -110,18 +141,9 @@ jobs:
   publish-apt:
     needs:
       - create-release
-      - build-binaries
+      - publish-crate-registry
+    if: github.event.pull_request.merged == true
     uses: ./.github/workflows/publish-apt.yml
-    with:
-      version: ${{ needs.create-release.outputs.version }}
-      ref: ${{ needs.create-release.outputs.draft_tag }}
-    secrets: inherit
-
-  update-brew:
-    needs:
-      - create-release
-      - build-binaries
-    uses: ./.github/workflows/update-brew.yml
     with:
       version: ${{ needs.create-release.outputs.version }}
       ref: ${{ needs.create-release.outputs.draft_tag }}
@@ -133,7 +155,7 @@ jobs:
       - publish-crate-registry
       - build-binaries
       - publish-apt
-      - update-brew
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     outputs:
       release_tag: ${{ steps.publish_release_step.outputs.release_tag }}
@@ -151,3 +173,14 @@ jobs:
           echo "$OUTPUT"
           RELEASE_TAG=$(echo "$OUTPUT" | sed -E 's|.*/releases/tag/||')
           echo "release_tag=$RELEASE_TAG" >> $GITHUB_OUTPUT
+
+  update-brew:
+    needs:
+      - create-release
+      - finalize-release
+    if: github.event.pull_request.merged == true
+    uses: ./.github/workflows/update-brew.yml
+    with:
+      version: ${{ needs.create-release.outputs.version }}
+      ref: ${{ needs.create-release.outputs.version }}
+    secrets: inherit

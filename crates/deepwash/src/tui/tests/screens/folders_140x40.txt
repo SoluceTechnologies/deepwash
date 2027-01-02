@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Purge  build output of your projects                                                   3 items selected, ≥ 2.2 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ~/Projects/shop-front
+  2 Clean               │›[x]   1.2 GB    41 days ago  node_modules                        npm packages
+  3 Docker              │ [x]   310 MB    41 days ago  .next                               Next.js build output
+› 4 Purge      ≥ 2.2 GB │ ~/Projects/shop-api
+  5 Installer           │ [ ]   980 MB          today  target                              Rust build output
+  6 Uninstall           │ ~/Projects/old-game
+  7 Analyze             │ [x] ≥ 640 MB   400 days ago  target                              Rust build output
+  8 Status              │ [-]    52 MB   380 days ago  assets/node_modules                 npm packages                                kept
+  9 Optimize            │ ~/Projects/data-lab
+  0 History             │ [ ]   410 MB    90 days ago  .venv                               Python environment               slow to rebuild
+                        │ [ ]    12 MB    90 days ago  .terragrunt-cache                   Terragrunt cache                   may be unique
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ node_modules ────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ 1.2 GB; Last change: 41 days ago; Kind: npm packages
+                        │ /home/zoe/Projects/shop-front/node_modules
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Space select  Enter review  / filter  s sort  a/n all/none  → details  K keep  r scan again  ? help  q quit

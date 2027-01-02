@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Optimize  what this computer needs                        1 task selected
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Deepwash can do this
+  2 Clean               │›[x]  Renew the list of file types  File types were added afte… useful now
+  3 Docker              │ [ ]  Forget stored addresses of web sites   if you need it, administrator
+  4 Purge               │ [-]  Renew the list of apps for file types                           fine
+  5 Installer           │ Only you can decide about this
+  6 Uninstall           │      Background services that failed  2 services have failed look at this
+  7 Analyze             │      New settings that wait for your decision                        fine
+  8 Status              │
+› 9 Optimize   2 to see │
+  0 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ Renew the list of file types ────────────────────────────── more with → ─
+                        │ File types were added after the list was written
+                        │ Why: When a file type is added, programs do not know it before this list
+                        │ is written again
+                        │ What it does: Writes the files of ~/.local/share/mime again, from the
+                        │ types that you or your programs added there
+                        │ Runs: /usr/bin/update-mime-database /home/zoe/.local/share/mime
+                        │ file-types
+                        │ https://manpages.debian.org/unstable/shared-mime-info/update-mime-databas
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Space select  Enter review  → details  a/n all/none  ? help  q quit

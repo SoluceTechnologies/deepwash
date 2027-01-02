@@ -1,0 +1,16 @@
+ ≈  1  2  3  4  5  6 [7 Analyze] 8  9  0
+ Analyze › ~
+────────────────────────────────────────────────────────────
+ 382 GB in 382,200 files
+ Nothing can be selected here: moving to the Recycle Bin
+ is not available on Windows, because Windows may destroy
+ a file that it said it would keep. Use the file manager
+ for that.
+›    ████████  55 %    212 GB  Videos/
+     ████░░░░  25 %     96 GB  Projects/
+     ██░░░░░░  11 %     41 GB  Pictures/
+     █░░░░░░░   5 %     18 GB  Music/
+     ░░░░░░░░   3 %     12 GB  old-laptop.img
+     ░░░░░░░░  <1 %    3.2 GB  Documents/
+───────────────────────────────────────────── 1 more below ─
+ Enter open  m more  / filter  t largest  ? help  q quit

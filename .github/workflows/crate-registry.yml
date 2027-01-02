@@ -21,6 +21,9 @@ on:
         description: "crates.io API token"
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   publish:
     name: Build & publish crate
@@ -33,39 +36,44 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
+        with:
+          toolchain: stable
 
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-
-      - name: Verify Cargo.toml version matches ${{ inputs.version }}
+      - name: Verify that the package deepwash has version ${{ inputs.version }}
         run: |
-          MANIFEST_VERSION=$(cargo metadata --no-deps --format-version 1 \
-            | python3 -c "import sys, json; print(json.load(sys.stdin)['packages'][0]['version'])")
+          MANIFEST_VERSION=$(cargo metadata --no-deps --locked --format-version 1 \
+            | jq -r '.packages[] | select(.name == "deepwash") | .version')
           echo "Manifest version: $MANIFEST_VERSION"
           echo "Expected version: ${{ inputs.version }}"
           if [ "$MANIFEST_VERSION" != "${{ inputs.version }}" ]; then
-            echo "::error::Cargo.toml version ($MANIFEST_VERSION) does not match release version (${{ inputs.version }})"
+            echo "::error::The version of the package deepwash ($MANIFEST_VERSION) does not match release version (${{ inputs.version }})"
             exit 1
           fi
 
       - name: Build (release)
-        run: cargo build --release --locked
+        run: cargo build --workspace --release --locked
 
       - name: Run tests
-        run: cargo test --release --locked
+        run: cargo test --workspace --release --locked
 
       - name: Package (dry-run publish)
-        run: cargo publish --dry-run --locked
+        run: cargo publish --workspace --dry-run --locked
 
-      - name: Publish to crates.io
-        run: cargo publish --locked
+      - name: Give the README the full addresses of its pictures and links
+        run: |
+          packaging/readme-with-full-addresses.sh "${{ inputs.version }}" > "$RUNNER_TEMP/README.md"
+          cp "$RUNNER_TEMP/README.md" README.md
+          test "$(git status --porcelain)" = " M README.md"
+
+      - name: Publish deepwash-core, then deepwash
+        run: cargo publish --workspace --locked --allow-dirty
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
       - name: Summary
         run: |
-          echo "### Published \`deepwash@${{ inputs.version }}\` to crates.io :package:" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Published \`deepwash-core\` and \`deepwash\` ${{ inputs.version }} to crates.io :package:" >> "$GITHUB_STEP_SUMMARY"
           echo "https://crates.io/crates/deepwash/${{ inputs.version }}" >> "$GITHUB_STEP_SUMMARY"
           if [ "${{ inputs.add_latest }}" = "true" ]; then
             echo "This version is now the latest release." >> "$GITHUB_STEP_SUMMARY"

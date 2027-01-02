@@ -1,0 +1,24 @@
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall 7 Analyze
+ [8 Status] 9 Optimize 0 History
+ Status  25 of 100  the disk '~/Videos' has only 700 MB free
+──────────────────────────────────────────────────────────────────────
+ 2 more reasons, → tells all
+─ Processor ──────────────────────────────────────────────────────────
+ In use    8 cores, the busiest at 87 %            ███░░░░░░░░░  23 %
+ Graphics  made-up card; 1.2 GB used of 8 GB       █░░░░░░░░░░░  12 %
+─ Memory ─────────────────────────────────────────────────────────────
+ In use  4 GB available of 32 GB                   ███████████░  88 %
+   ! costs 10 points
+ Swap    1.2 GB used of 8 GB                       ██░░░░░░░░░░  15 %
+─ Disks ──────────────────────────────────────────────────────────────
+ /            40 GB free of 500 GB; read 1.2 MB/s  ███████████░  92 %
+ ~/Videos     700 MB free of 2 TB; read 1.2 MB/s   ████████████  99 %
+   ! costs 40 points
+ /srv/office                                   on a server, not asked
+─ Network ────────────────────────────────────────────────────────────
+ Received                                                    1.2 MB/s
+ Sent                                                         90 KB/s
+─ Sensors and battery ────────────────────────────────────────────────
+ Hottest  processor; its limit is 100 degrees             104 degrees
+─────────────────────────────────────────────────────── 9 more below ─
+ → details  ↑↓ scroll  ? help  q quit

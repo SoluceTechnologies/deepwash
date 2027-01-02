@@ -1,10 +1,15 @@
-name: Build release binaries
+name: Build the archives
 
 on:
+  pull_request:
+    paths:
+      - .github/workflows/build-binaries.yml
+      - packaging/**
+      - Cargo.lock
   workflow_call:
     inputs:
       version:
-        description: "Version being released (e.g. 1.3.0)"
+        description: "Version being released (e.g. 2.0.0)"
         required: true
         type: string
       ref:
@@ -13,54 +18,200 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  macos:
-    name: macOS ${{ matrix.target }}
-    runs-on: macos-14
+  notices:
+    name: Licence notices
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.version }}
+          persist-credentials: false
+      - name: Read the version
+        id: version
+        env:
+          RELEASED: ${{ inputs.version }}
+        run: |
+          WRITTEN=$(grep -m 1 '^version = ' Cargo.toml | cut -d '"' -f 2)
+          if [ "${RELEASED:-$WRITTEN}" != "$WRITTEN" ]; then
+            echo "::error::The release is $RELEASED, but Cargo.toml says $WRITTEN."
+            exit 1
+          fi
+          echo "version=$WRITTEN" >> "$GITHUB_OUTPUT"
+      - name: Install Rust and cargo-about
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          cargo install cargo-about --version 0.9.3 --locked --features cli
+      - name: Write the notices of each program
+        run: |
+          for TARGET in {x86_64,aarch64}-{unknown-linux-musl,apple-darwin,pc-windows-msvc}; do
+            packaging/notices/make.sh "$TARGET" "notices/$TARGET"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notices
+          path: notices
+          if-no-files-found: error
+          retention-days: 5
+
+  build:
+    name: Test and build for ${{ matrix.system }} ${{ matrix.machine }}
+    needs: notices
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        target:
-          - aarch64-apple-darwin
-          - x86_64-apple-darwin
+        include:
+          - system: linux
+            machine: x86_64
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - system: linux
+            machine: arm64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+          - system: macos
+            machine: x86_64
+            os: macos-26-intel
+            target: x86_64-apple-darwin
+          - system: macos
+            machine: arm64
+            os: macos-26
+            target: aarch64-apple-darwin
+          - system: windows
+            machine: x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - system: windows
+            machine: arm64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    env:
+      VERSION: ${{ needs.notices.outputs.version }}
+      SYSTEM: ${{ matrix.system }}
+      TARGET: ${{ matrix.target }}
+      FOLDER: deepwash-${{ needs.notices.outputs.version }}-${{ matrix.system }}-${{ matrix.machine }}
+      PROGRAM: deepwash${{ matrix.system == 'windows' && '.exe' || '' }}
+      RUSTFLAGS: ${{ matrix.system != 'macos' && '-C target-feature=+crt-static' || '' }}
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+      DEEPWASH_TEST_RUN_ALL: "1"
+      DEEPWASH_TEST_REAL_TRASH: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.version }}
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-
-      - uses: Swatinem/rust-cache@v2
-
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update --target "$TARGET"
+          rustup default stable
+      - name: Install the C library for static programs
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
+      - name: Allow unprivileged user namespaces
+        if: matrix.system == 'linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Test
+        run: cargo test --release --locked --no-fail-fast -p deepwash-core -p deepwash --target "$TARGET"
       - name: Build
-        run: cargo build --release --locked --target ${{ matrix.target }}
-
-      - name: Package tarball
+        run: cargo build --release --locked -p deepwash --target "$TARGET"
+      - name: Check that the program needs nothing else to start
         run: |
-          BIN=target/${{ matrix.target }}/release/deepwash
-          strip "$BIN" || true
-          NAME=deepwash-${{ inputs.version }}-${{ matrix.target }}
-          mkdir -p "dist/$NAME"
-          cp "$BIN" "dist/$NAME/deepwash"
-          cp README.md LICENSE "dist/$NAME/"
-          tar -C dist -czf "dist/$NAME.tar.gz" "$NAME"
-          shasum -a 256 "dist/$NAME.tar.gz" | awk '{print $1}' > "dist/$NAME.tar.gz.sha256"
-
-      - name: Upload to release
-        env:
-          GH_TOKEN: ${{ github.token }}
+          BUILT="target/$TARGET/release/$PROGRAM"
+          case "$SYSTEM" in
+            linux)
+              readelf --dynamic --program-headers "$BUILT" > needs.txt
+              if grep -E 'NEEDED|INTERP' needs.txt; then
+                echo "::error::The program is not static."
+                exit 1
+              fi
+              ;;
+            macos)
+              otool -L "$BUILT"
+              if otool -L "$BUILT" | tail -n +2 | grep -vE '^[[:space:]]+(/usr/lib/|/System/Library/)'; then
+                echo "::error::The program needs a library that macOS does not have."
+                exit 1
+              fi
+              vtool -show-build "$BUILT" | tee build.txt
+              grep -E 'minos 13\.0$' build.txt
+              ;;
+            windows)
+              if grep --text --ignore-case --only-matching -E '(vcruntime|msvcp)[0-9_]+\.dll' "$BUILT"; then
+                echo "::error::The program needs the Visual C++ runtime."
+                exit 1
+              fi
+              ;;
+          esac
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notices
+          path: notices
+      - name: Make the archive
         run: |
-          gh release upload "${{ inputs.ref }}" \
-            dist/deepwash-${{ inputs.version }}-${{ matrix.target }}.tar.gz \
-            dist/deepwash-${{ inputs.version }}-${{ matrix.target }}.tar.gz.sha256 \
-            --clobber
+          BUILT="$PWD/target/$TARGET/release/$PROGRAM"
+          mkdir -p "dist/$FOLDER/completions"
+          cp "$BUILT" LICENSE "notices/$TARGET"/* "dist/$FOLDER/"
+          packaging/readme-with-full-addresses.sh "$VERSION" > "dist/$FOLDER/README.md"
+          cd "dist/$FOLDER/completions"
+          "$BUILT" completion bash > deepwash.bash
+          "$BUILT" completion zsh > _deepwash
+          "$BUILT" completion fish > deepwash.fish
+          "$BUILT" completion powershell > _deepwash.ps1
+          "$BUILT" completion elvish > deepwash.elv
+          cd ../..
+          if [ "$SYSTEM" = windows ]; then
+            7z a "$FOLDER.zip" "$FOLDER"
+          else
+            tar -czf "$FOLDER.tar.gz" "$FOLDER"
+          fi
+      - name: Start the program of the archive on a made-up home
+        run: |
+          mkdir -p "$RUNNER_TEMP/unpacked" "$RUNNER_TEMP/home/own"
+          cd "$RUNNER_TEMP/unpacked"
+          if [ "$SYSTEM" = windows ]; then
+            7z x "$GITHUB_WORKSPACE/dist/$FOLDER.zip"
+          else
+            tar -xzf "$GITHUB_WORKSPACE/dist/$FOLDER.tar.gz"
+          fi
+          for FILE in LICENSE README.md THIRD-PARTY-LICENCES.txt RUST-LICENCES.html; do
+            test -s "$FOLDER/$FILE"
+          done
+          grep --quiet "blob/$VERSION/docs-public/" "$FOLDER/README.md"
+          test "$(find "$FOLDER/completions" -type f -size +0 | wc -l)" -eq 5
+          FOUND=$("./$FOLDER/$PROGRAM" --version)
+          test "$FOUND" = "deepwash $VERSION"
+          export HOME="$RUNNER_TEMP/home" USERPROFILE="$RUNNER_TEMP/home"
+          export APPDATA="$HOME/own" LOCALAPPDATA="$HOME/own" DEEPWASH_SANDBOX="$HOME"
+          export XDG_CONFIG_HOME="$HOME/own" XDG_STATE_HOME="$HOME/own" XDG_CACHE_HOME="$HOME/own"
+          "./$FOLDER/$PROGRAM" purge --json | tee "$RUNNER_TEMP/document.json"
+          jq --exit-status '.schema_version == 1 and .command == "purge" and .dry_run
+            and .items == [] and .errors == []' "$RUNNER_TEMP/document.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.FOLDER }}
+          path: dist/${{ env.FOLDER }}.*
+          if-no-files-found: error
+          retention-days: 5
 
-  linux:
-    name: Linux ${{ matrix.target }}
+  debian:
+    name: Debian package for ${{ matrix.deb_arch }}
+    needs: notices
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -75,48 +226,64 @@ jobs:
         with:
           ref: ${{ inputs.version }}
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master of 2026-12-10
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
-
-      - uses: Swatinem/rust-cache@v2
 
       - name: Install zig + cargo tools
         run: |
-          pip install ziglang
-          cargo install cargo-zigbuild --locked
-          cargo install cargo-deb --locked
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install ziglang==0.17.1
+          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
+          cargo install cargo-zigbuild --version 0.25.1 --locked
+          cargo install cargo-deb --version 3.8.0 --locked
+          cargo install cargo-about --version 0.9.3 --locked --features cli
 
       - name: Build
-        run: cargo zigbuild --release --locked --target ${{ matrix.target }}
+        run: cargo zigbuild --release --locked -p deepwash --target ${{ matrix.target }}
 
-      - name: Package tarball
+      - name: Write the licence notices and the README
         run: |
-          BIN=target/${{ matrix.target }}/release/deepwash
-          NAME=deepwash-${{ inputs.version }}-${{ matrix.target }}
-          mkdir -p "dist/$NAME"
-          cp "$BIN" "dist/$NAME/deepwash"
-          cp README.md LICENSE "dist/$NAME/"
-          tar -C dist -czf "dist/$NAME.tar.gz" "$NAME"
-          sha256sum "dist/$NAME.tar.gz" | awk '{print $1}' > "dist/$NAME.tar.gz.sha256"
+          packaging/notices/make.sh ${{ matrix.target }} target/documents
+          packaging/readme-with-full-addresses.sh "${{ needs.notices.outputs.version }}" > target/documents/README.md
+          cp LICENSE target/documents/
 
       - name: Build .deb
         run: |
-          cargo deb --no-build --no-strip --target ${{ matrix.target }} --output dist/
+          cargo deb -p deepwash --no-build --no-strip --locked --target ${{ matrix.target }} --output dist/
           ls -1 dist/*.deb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debian-${{ matrix.deb_arch }}
+          path: dist/*.deb
+          if-no-files-found: error
+          retention-days: 5
 
-      - name: Smoke test binary
+  upload:
+    name: Add the files to the release
+    if: ${{ inputs.ref != '' }}
+    needs: [ build, debian ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+          merge-multiple: true
+          pattern: "{deepwash,debian}-*"
+      - name: Write the SHA-256 sums
+        working-directory: files
         run: |
-          if [ "${{ matrix.deb_arch }}" = "amd64" ]; then
-            ./target/${{ matrix.target }}/release/deepwash --version
-          fi
-
-      - name: Upload to release
+          test "$(find . -type f | wc -l)" -eq 8
+          sha256sum deepwash* | tee SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: files/SHA256SUMS
+      - name: Upload
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload "${{ inputs.ref }}" \
-            dist/deepwash-${{ inputs.version }}-${{ matrix.target }}.tar.gz \
-            dist/deepwash-${{ inputs.version }}-${{ matrix.target }}.tar.gz.sha256 \
-            dist/*_${{ matrix.deb_arch }}.deb \
-            --clobber
+        run: gh release upload "${{ inputs.ref }}" files/* --repo "${{ github.repository }}" --clobber

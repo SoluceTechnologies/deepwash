@@ -1,0 +1,24 @@
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer [6 Uninstall]
+ 7 Analyze 8 Status 9 Optimize 0 History
+ Uninstall                                      0 items selected, 0 B
+──────────────────────────────────────────────────────────────────────
+ Can be uninstalled
+›[ ]  ~1.9 GB  Video Studio            Flatpak, your account
+ [ ]   210 MB    Cache of Video Studio  ~/.var/app/org…oStudio/cache
+ [ ]   3.4 GB    Data of Video Studio  ~/.var/a…oStudio may be unique
+ [ ]  ~720 MB  Office Suite            apt              may take more
+ [ ]  ~640 MB  Photo Desk              Snap            loses its data
+ [ ]   ~48 MB  Notes                   apt
+ Cannot be uninstalled from here
+ [-]  ~310 MB  Chat                    Snap                   running
+ [-]    ~9 MB  Files                   apt       needed by the system
+ Left behind by applications that are gone
+ [ ]    86 MB  org.acme.OldPaint  ~/.var/app…e.OldPaint may be unique
+─ Video Studio ───────────────────────────────────────── more with → ─
+ ~1.9 GB; Package: org.acme.VideoStudio/x86_64/stable; What goes:
+ org.acme.VideoStudio/x86_64/stable; May go too: a runtime that is
+ out of support, when nothing needs it any more; Starts:
+ /usr/bin/flatpak uninstall --noninteractive --no-related --user
+ app/org.acme.VideoStudio/x86_64/stable
+──────────────────────────────────────────────────────────────────────
+ Space select  Enter review  / filter  s sort  n none  ? help  q quit

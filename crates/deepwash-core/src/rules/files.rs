@@ -1,0 +1,84 @@
+pub(super) const FILES: &[(&str, &str)] = &[
+    ("rules/ai.toml", include_str!("../../rules/ai.toml")),
+    ("rules/apps.toml", include_str!("../../rules/apps.toml")),
+    (
+        "rules/browsers/chromium.toml",
+        include_str!("../../rules/browsers/chromium.toml"),
+    ),
+    (
+        "rules/browsers/firefox.toml",
+        include_str!("../../rules/browsers/firefox.toml"),
+    ),
+    (
+        "rules/browsers/webkit.toml",
+        include_str!("../../rules/browsers/webkit.toml"),
+    ),
+    (
+        "rules/comms/electron.toml",
+        include_str!("../../rules/comms/electron.toml"),
+    ),
+    (
+        "rules/comms/programs.toml",
+        include_str!("../../rules/comms/programs.toml"),
+    ),
+    ("rules/dev/c.toml", include_str!("../../rules/dev/c.toml")),
+    (
+        "rules/dev/editors.toml",
+        include_str!("../../rules/dev/editors.toml"),
+    ),
+    (
+        "rules/dev/electron.toml",
+        include_str!("../../rules/dev/electron.toml"),
+    ),
+    (
+        "rules/dev/games.toml",
+        include_str!("../../rules/dev/games.toml"),
+    ),
+    ("rules/dev/go.toml", include_str!("../../rules/dev/go.toml")),
+    (
+        "rules/dev/javascript.toml",
+        include_str!("../../rules/dev/javascript.toml"),
+    ),
+    (
+        "rules/dev/jvm.toml",
+        include_str!("../../rules/dev/jvm.toml"),
+    ),
+    (
+        "rules/dev/languages.toml",
+        include_str!("../../rules/dev/languages.toml"),
+    ),
+    (
+        "rules/dev/mobile.toml",
+        include_str!("../../rules/dev/mobile.toml"),
+    ),
+    (
+        "rules/dev/python.toml",
+        include_str!("../../rules/dev/python.toml"),
+    ),
+    (
+        "rules/dev/rust.toml",
+        include_str!("../../rules/dev/rust.toml"),
+    ),
+    (
+        "rules/dev/tools.toml",
+        include_str!("../../rules/dev/tools.toml"),
+    ),
+    ("rules/games.toml", include_str!("../../rules/games.toml")),
+    ("rules/media.toml", include_str!("../../rules/media.toml")),
+    (
+        "rules/system/commands.toml",
+        include_str!("../../rules/system/commands.toml"),
+    ),
+    (
+        "rules/system/folders.toml",
+        include_str!("../../rules/system/folders.toml"),
+    ),
+    (
+        "rules/system/trash.toml",
+        include_str!("../../rules/system/trash.toml"),
+    ),
+    (
+        "rules/templates.toml",
+        include_str!("../../rules/templates.toml"),
+    ),
+];

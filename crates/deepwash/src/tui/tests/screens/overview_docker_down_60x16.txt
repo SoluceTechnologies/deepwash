@@ -1,0 +1,16 @@
+ ≈ [1 Overview] 2  3  4  5  6  7  8  9  0
+ Overview  what each tool could free
+────────────────────────────────────────────────────────────
+ Disk    ███████████████░░░░░  76 % used, 118 GB free
+ Total   ≥ 8.1 GB could be freed, ≥ 5.6 GB selected
+                    could be freed   selected
+› Clean     ████████████   ~4.5 GB    ~3.4 GB  5 of 6 items
+  Docker    not running
+  Purge     █████████     ≥ 3.6 GB   ≥ 2.2 GB  3 of 6 items
+  Installer ⠴ looking, 0 items    last time 3.4 GB, today
+ Clean: caches of your applications and developer tools
+ ! Docker: no container engine was found. Start Docker or
+   … Enter shows the whole message
+ Nothing is removed before you review and confirm it.
+────────────────────────────────────────────────────────────
+ Enter open  ↑↓ choose  r scan again  ? help  q quit

@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Clean › details                                 5 items selected, ~3.4 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ not selected: these browsers run the scripts and tests of your projects,
+› 2 Clean       ~3.4 GB │ and each project needs 'npx puppeteer browsers install' to download them
+  3 Docker              │ again
+  4 Purge               │ 1.1 GB; Last change: 60 days ago; Rule: puppeteer-browsers; Family:
+  5 Installer           │ Developer tools
+  6 Uninstall           │ /home/zoe/.cache/puppeteer
+  7 Analyze             │ Sources:
+  8 Status              │ https://pptr.dev/guides/configuration
+  9 Optimize            │ https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/puppe
+  0 History             │ teer/src/getConfiguration.ts
+                        │ https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/brows
+                        │ ers/src/Cache.ts
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Esc close  ↑↓ scroll  ? help  q quit

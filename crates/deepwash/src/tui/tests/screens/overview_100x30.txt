@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Overview  what each tool could free
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+› 1 Overview            │ Disk    ███████████████░░░░░  76 % used, 118 GB free
+  2 Clean       ~3.4 GB │ Total   ≥ 10.5 GB could be freed, ≥ 7.5 GB selected
+  3 Docker      ~1.8 GB │
+  4 Purge      ≥ 2.2 GB │                             could be freed   selected
+  5 Installer       0 B │› Clean     █████████████████████   ~4.5 GB    ~3.4 GB  5 of 6 items
+  6 Uninstall           │  Docker    ███████████             ~2.4 GB    ~1.8 GB  3 of 5 items
+  7 Analyze             │  Purge     ████████████████       ≥ 3.6 GB   ≥ 2.2 GB  3 of 6 items
+  8 Status              │  Installer to the Trash             3.4 GB        0 B  0 of 3 items
+  9 Optimize            │
+  0 History             │ Clean: caches of your applications and developer tools
+                        │ What goes to the Trash frees its space only when the Trash is emptied.
+                        │
+                        │ Nothing is removed before you review and confirm it.
+                        │ Enter opens the list of a tool, where you change what is selected.
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Enter open  ↑↓ choose  r scan again  ? help  q quit

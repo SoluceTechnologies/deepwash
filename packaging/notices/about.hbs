@@ -1,0 +1,14 @@
+Deepwash contains the libraries below. Each one keeps its own licence.
+The notices of the standard library of Rust are in RUST-LICENCES.html.
+{{#each licenses}}
+
+================================================================================
+{{{name}}}
+
+{{#each used_by}}
+{{{crate.name}}} {{{crate.version}}}{{#if crate.repository}}, {{{crate.repository}}}{{/if}}
+{{/each}}
+--------------------------------------------------------------------------------
+
+{{{text}}}
+{{/each}}

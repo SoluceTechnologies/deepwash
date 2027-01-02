@@ -1,0 +1,17 @@
+[package]
+name = "deepwash-fake-engine"
+description = "Container engine that only exists for the tests of deepwash. Not published."
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+time = { workspace = true, features = ["formatting", "std"] }
+tokio = { workspace = true, features = ["io-util", "net", "rt", "sync", "time"] }

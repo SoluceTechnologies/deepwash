@@ -1,0 +1,12 @@
+[[rule]]
+id = "webkit-cache"
+name = "GNOME Web"
+family = "browsers"
+risk = "safe"
+source = [
+  "https://raw.githubusercontent.com/GNOME/epiphany/main/lib/ephy-file-helpers.c",
+  "https://raw.githubusercontent.com/GNOME/epiphany/main/embed/ephy-embed-shell.c",
+  "https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebKit/UIProcess/WebsiteData/WebsiteDataStore.cpp",
+]
+skip_if_running = ["epiphany"]
+paths.linux = ["~/.cache/epiphany/WebKitCache"]

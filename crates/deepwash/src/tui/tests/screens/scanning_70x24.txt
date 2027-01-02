@@ -1,0 +1,24 @@
+ 1 Overview 2 Clean 3 Docker [4 Purge] 5 Installer 6 Uninstall
+ 7 Analyze 8 Status 9 Optimize 0 History
+ Purge  build output of your projects              ⠋ looking, 4 items
+──────────────────────────────────────────────────────────────────────
+›      1.2 GB  node_modules            ~/Projects/shop-front
+      unknown  .next                   ~/Projects/shop-front
+      unknown  target                  ~/Projects/shop-api
+      unknown  target                  ~/Projects/old-game
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ ↑↓ move  ? help  q quit

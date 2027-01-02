@@ -1,0 +1,94 @@
+use super::places::{Part, list_places, split_below_home};
+use super::places_checked_by_hand::list_places_checked_by_hand;
+use super::{SYSTEMS, load_book, read_wrong_rule};
+use crate::rules::RuleBook;
+
+const FOLDERS_OF_CACHES_AND_LOGS: [&[&str]; 3] =
+    [&[".cache"], &["Library", "Caches"], &["Library", "Logs"]];
+const WORD_OF_A_CACHE: &str = "cache";
+const WHAT_TO_CHECK: &str = "is no known cache folder. Open the source of the rule, and check that \
+    the program makes again everything in this folder, and that no setting, login, history, \
+    download or work of a person is kept there. Then add the path to a list in \
+    providers/caches/tests/book/places_checked_by_hand, with what the folder holds";
+
+fn is_a_known_cache(parts: &[Part]) -> bool {
+    let is_below = |folder: &&[&str]| {
+        let names = folder.iter().map(|name| Part::Name(name.to_string()));
+        parts.len() > folder.len() && parts.iter().zip(names).all(|(part, name)| *part == name)
+    };
+    let mut names = parts.iter().rev().filter_map(|part| match part {
+        Part::Name(name) => Some(name.to_ascii_lowercase()),
+        Part::Any => None,
+    });
+    FOLDERS_OF_CACHES_AND_LOGS.iter().any(is_below)
+        || names
+            .next()
+            .is_some_and(|name| name.contains(WORD_OF_A_CACHE))
+}
+
+fn find_places_to_check(book: &RuleBook, checked: &[(&str, &str)]) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut unused: Vec<&str> = checked.iter().map(|(path, _)| *path).collect();
+    for system in SYSTEMS {
+        for rule in book.iterate_for(system) {
+            for place in list_places(rule, system) {
+                if is_a_known_cache(&split_below_home(&place.pattern)) {
+                    continue;
+                }
+                let path = place.pattern.to_string();
+                unused.retain(|checked| *checked != path);
+                if checked.iter().all(|(checked, _)| *checked != path) {
+                    found.push(format!("{system:?} {}: '{path}' {WHAT_TO_CHECK}", rule.id));
+                }
+            }
+        }
+    }
+    let unused = unused.into_iter();
+    found.extend(unused.map(|path| format!("no rule needs '{path}' in this list. Remove it")));
+    found
+}
+
+#[test]
+fn every_place_that_is_no_known_cache_was_checked_by_hand() {
+    let found = find_places_to_check(load_book(), &list_places_checked_by_hand());
+    assert_eq!(found, Vec::<String>::new());
+}
+
+#[test]
+fn a_place_that_nobody_checked_is_found() {
+    for (system, path) in [
+        ("linux", "~/.config/Code/*"),
+        ("linux", "~/.config/Code/User/workspaceStorage"),
+        ("linux", "~/.config/obsidian"),
+        ("linux", "~/.config/thorium"),
+        ("linux", "~/.minecraft/saves"),
+        ("linux", "~/.local/share/evolution/*"),
+        ("linux", "~/.claude/projects"),
+        ("linux", "~/.cargo/*"),
+        ("macos", "~/Library/Developer/Xcode/Archives"),
+        ("windows", "%APPDATA%/Microsoft/Signatures"),
+        ("windows", "%LOCALAPPDATA%/Microsoft/Outlook"),
+    ] {
+        let book = read_wrong_rule(&format!(
+            "paths.{system} = ['{path}']\nskip_if_running = ['tool']"
+        ));
+        let found = find_places_to_check(book, &[]);
+        assert_eq!(found.len(), 1, "{path}: {found:?}");
+        assert!(found[0].contains(path) && found[0].contains("Open the source"));
+        assert!(find_places_to_check(book, &[(path, "made up")]).is_empty());
+    }
+}
+
+#[test]
+fn a_known_cache_needs_no_entry_and_an_entry_without_a_place_is_found() {
+    for path in [
+        "~/.cache/tool/pages/*",
+        "~/.tool/*/Code Cache",
+        "~/.tool/_cacache/*/*",
+    ] {
+        let book = read_wrong_rule(&format!("paths.linux = ['{path}']"));
+        assert!(find_places_to_check(book, &[]).is_empty(), "{path}");
+        let found = find_places_to_check(book, &[(path, "made up")]);
+        assert_eq!(found.len(), 1, "{path}: {found:?}");
+    }
+}

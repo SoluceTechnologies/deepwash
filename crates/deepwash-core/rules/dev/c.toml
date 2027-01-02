@@ -1,0 +1,69 @@
+[[rule]]
+id = "sccache-cache"
+name = "sccache"
+family = "dev"
+risk = "costly"
+caution = "everything that it holds is compiled again, which can take hours"
+source = ["https://raw.githubusercontent.com/mozilla/sccache/main/docs/Local.md", "https://raw.githubusercontent.com/mozilla/sccache/main/src/config.rs", "https://raw.githubusercontent.com/dirs-dev/directories-rs/master/src/win.rs"]
+skip_if_running = ["sccache"]
+paths.linux = ["~/.cache/sccache"]
+paths.macos = ["~/Library/Caches/Mozilla.sccache"]
+paths.windows = ["%LOCALAPPDATA%/Mozilla/sccache/cache"]
+
+[[rule]]
+id = "ccache-cache"
+name = "ccache"
+family = "dev"
+risk = "costly"
+caution = "everything that it holds is compiled again, which can take hours"
+source = "https://ccache.dev/manual/latest.html"
+skip_if_running = ["ccache"]
+paths.linux = ["~/.ccache/*", "~/.cache/ccache/*"]
+paths.macos = ["~/.ccache/*", "~/Library/Caches/ccache/*"]
+paths.windows = ["~/.ccache/*", "%LOCALAPPDATA%/ccache/*"]
+keep = ["ccache.conf"]
+
+[[rule]]
+id = "bazel-cache"
+name = "Bazel output"
+family = "dev"
+risk = "costly"
+caution = "the links 'bazel-bin' and 'bazel-out' of your projects lead here, so what was built is gone until the next build, which starts from nothing"
+source = "https://bazel.build/remote/output-directories"
+skip_if_running = ["bazel"]
+paths.linux = ["~/.cache/bazel"]
+paths.macos = ["~/Library/Caches/bazel"]
+
+[[rule]]
+id = "vcpkg-cache"
+name = "vcpkg packages"
+family = "dev"
+risk = "costly"
+caution = "these packages are built again from their sources when you need them, which can take long"
+source = "https://learn.microsoft.com/en-us/vcpkg/consume/binary-caching-default"
+skip_if_running = ["vcpkg"]
+paths.linux = ["~/.cache/vcpkg/archives"]
+paths.macos = ["~/.cache/vcpkg/archives"]
+paths.windows = ["%LOCALAPPDATA%/vcpkg/archives", "%APPDATA%/vcpkg/archives"]
+
+[[rule]]
+id = "arduino-cache"
+name = "Arduino downloads and builds"
+family = "dev"
+risk = "safe"
+source = "https://docs.arduino.cc/arduino-cli/configuration"
+skip_if_running = ["arduino-cli"]
+paths.linux = ["~/.arduino15/staging", "~/.cache/arduino"]
+paths.macos = ["~/Library/Caches/arduino"]
+paths.windows = ["%LOCALAPPDATA%/Arduino15/staging", "%LOCALAPPDATA%/arduino"]
+
+[[rule]]
+id = "zig-cache"
+name = "Zig cache"
+family = "dev"
+risk = "costly"
+caution = "the packages of your projects are downloaded again, except one that 'zig fetch' copied from a folder of this computer, which you have to fetch again yourself, and what Zig compiled is compiled again"
+source = ["https://raw.githubusercontent.com/ziglang/zig/0.15.2/src/introspect.zig", "https://raw.githubusercontent.com/ziglang/zig/0.15.2/src/Compilation.zig", "https://raw.githubusercontent.com/ziglang/zig/0.15.2/src/Package/Fetch.zig"]
+skip_if_running = ["zig"]
+paths.linux = ["~/.cache/zig"]
+paths.macos = ["~/.cache/zig"]

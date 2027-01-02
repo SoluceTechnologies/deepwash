@@ -1,0 +1,24 @@
+ 1 Overview 2 Clean [3 Docker] 4 Purge 5 Installer 6 Uninstall
+ 7 Analyze 8 Status 9 Optimize 0 History
+ Docker › details                           3 items selected, ~1.8 GB
+──────────────────────────────────────────────────────────────────────
+ Docker engine 'default' at unix:///var/run/made-up.sock
+ shop/web:1
+ not selected: it has a name, and pulling or building it again may
+ not give the same content
+ ~90 MB
+ image:shop/web:1@default
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Esc close  ↑↓ scroll  ? help  q quit

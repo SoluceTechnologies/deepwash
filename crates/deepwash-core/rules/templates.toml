@@ -1,0 +1,47 @@
+[[template]]
+id = "chromium"
+risk = "safe"
+source = [
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/chrome/common/chrome_constants.h",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/content/browser/storage_partition_impl.cc",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/gpu/ipc/common/gpu_disk_cache_type.cc",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/chrome/browser/chrome_content_browser_client.cc",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/chrome/browser/component_updater/chrome_component_updater_configurator.cc",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/chrome/browser/extensions/updater/chrome_update_client_config.cc",
+]
+user_data = [
+  "*/Cache",
+  "*/Code Cache",
+  "*/GPUCache",
+  "*/DawnWebGPUCache",
+  "*/DawnGraphiteCache",
+  "ShaderCache",
+  "GrShaderCache",
+  "GraphiteDawnCache",
+  "GPUPersistentCache",
+  "component_crx_cache",
+  "extensions_crx_cache",
+  "download_cache",
+]
+cache_root = ["*/Cache", "*/Code Cache"]
+
+[[template]]
+id = "electron"
+risk = "safe"
+source = [
+  "https://www.electronjs.org/docs/latest/api/app",
+  "https://raw.githubusercontent.com/electron/electron/v45.8.3/shell/browser/electron_browser_client.cc",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/content/browser/storage_partition_impl.cc",
+  "https://chromium.googlesource.com/chromium/src/+/HEAD/gpu/ipc/common/gpu_disk_cache_type.cc",
+]
+user_data = [
+  "Cache",
+  "Code Cache",
+  "GPUCache",
+  "DawnWebGPUCache",
+  "DawnGraphiteCache",
+  "ShaderCache",
+  "GrShaderCache",
+  "GraphiteDawnCache",
+  "GPUPersistentCache",
+]

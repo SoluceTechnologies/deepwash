@@ -1,0 +1,24 @@
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer [6 Uninstall]
+ 7 Analyze 8 Status 9 Optimize 0 History
+ Uninstall › result
+──────────────────────────────────────────────────────────────────────
+ Removed 1 item, ~1.9 GB. Skipped: 0. Failed: 1.
+ Moved to the Trash at ~/.local/share/Trash: 1 item, 3.4 GB. That
+ space is free when the Trash is emptied. Until then, your file
+ manager can put it back.
+ Still there, and not selected: /home/zoe/.config/made-up
+ Still there: /home/zoe/.var/app/org.acme.Kept, because it is in the
+ keep list
+ Still there, and not in the list before:
+ /home/zoe/.var/app/org.acme.New. Look at it before you remove it
+ To remove it later, move it to the Trash in 'deepwash analyze'.
+
+ failed  Office Suite  apt
+         apt-get also removed what was not shown: office-fonts. To
+         install it again, type 'sudo apt-get install office-fonts'
+ removed Video Studio  ~1.9 GB  Flatpak, your account
+ trashed Data of Video Studio  in the Trash  Flatpak, your account
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter back to the list, scanned again  ↑↓ scroll  ? help  q quit

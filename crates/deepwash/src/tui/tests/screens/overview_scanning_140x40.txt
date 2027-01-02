@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Overview  what each tool could free
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+› 1 Overview            │ Disk    ███████████████░░░░░  76 % used, 118 GB free, disk of your home folder
+  2 Clean      scanning │ Total   ...
+  3 Docker     scanning │
+  4 Purge      scanning │                                      could be freed   selected
+  5 Installer  scanning │› Clean     ⠋ looking, 0 items    last time 3.3 GB, 1 day ago
+  6 Uninstall           │  Docker    ⠋ looking, 0 items    last time ~7.1 GB, 3 days ago
+  7 Analyze             │  Purge     ⠋ looking, 7 items    last time ≥ 5.1 GB, today
+  8 Status              │  Installer ⠋ looking, 0 items    last time 640 MB, 2 days ago
+  9 Optimize            │
+  0 History             │ Clean: caches of your applications and developer tools
+                        │ Docker: Waiting for the Docker engine 'default' at unix:///var/run/made-up.sock to list what it holds. Measuring…
+                        │
+                        │ Nothing is removed before you review and confirm it.
+                        │ Enter opens the list of a tool, where you change what is selected.
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter open  ↑↓ choose  r scan again  ? help  q quit

@@ -2,6 +2,7 @@
   "github": {
     "release": true,
     "draft": true,
+    "releaseNotes": "packaging/release-notes.sh ${version}",
     "tokenRef": "GITHUB_TOKEN"
   },
   "git": {
@@ -10,7 +11,8 @@
     "requireCleanWorkingDir": true,
     "tag": true,
     "tagName": "${version}",
-    "push": true
+    "push": true,
+    "pushArgs": ["--follow-tags", "--atomic"]
   },
   "hooks": {
     "before:bump": "cargo set-version ${version}"
@@ -52,7 +54,7 @@
     "@release-it/bumper": {
       "in": {
         "file": "Cargo.toml",
-        "path": "package.version"
+        "path": "workspace.package.version"
       },
       "out": [
         {

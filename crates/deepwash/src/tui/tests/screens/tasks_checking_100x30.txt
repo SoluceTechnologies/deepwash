@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Optimize  what this computer needs                     ⠋ looking, 2 tasks
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Some checks have not answered yet. Each of them has 10 seconds.
+  2 Clean               │›     Background services that failed  2 services have failed look at this
+  3 Docker              │      Renew the list of file types  File types were added afte… useful now
+  4 Purge               │
+  5 Installer           │
+  6 Uninstall           │
+  7 Analyze             │
+  8 Status              │
+› 9 Optimize   scanning │
+  0 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ ↑↓ move  ? help  q quit

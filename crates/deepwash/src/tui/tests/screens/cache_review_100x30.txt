@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Clean › review                                  6 items selected, ~4.5 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ! 1 of these items was not selected by default.
+› 2 Clean       ~4.5 GB │ Selected: 6 items, ~4.5 GB
+  3 Docker              │ Not available: 1 item
+  4 Purge               │
+  5 Installer           │ Will be removed permanently
+  6 Uninstall           │ npm cache
+  7 Analyze             │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
+  8 Status              │ Puppeteer browsers
+  9 Optimize            │ [x]   1.1 GB    60 days ago  ~/.cache/puppeteer           slow to rebuild
+  0 History             │      although these browsers run the scripts and tests of your projects,
+                        │      and each project needs 'npx puppeteer browsers install' to download
+                        │      them again
+                        │ pnpm cache
+                        │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
+                        │ Google Chrome
+                        │ [x]   620 MB          today  ~/.cache/google-chrome/Default/Cache
+                        │ [x]    88 MB          today  ~/.cache/google-chrome/Profile 1/Code Cache
+                        │ [x]     4 MB          today  ~/.var/app/com.google…e 1/DawnGraphiteCache
+                        │      ~/.var/app/com.google.Chrome/config/google-chrome/Profile
+                        │      1/DawnGraphiteCache
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

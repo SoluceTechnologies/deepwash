@@ -1,0 +1,159 @@
+[[rule]]
+id = "npm-cache"
+name = "npm cache"
+family = "dev"
+risk = "safe"
+caution = "a running npm is not seen, so an installation may fail and pass the next time"
+source = "https://docs.npmjs.com/cli/v11/commands/npm-cache"
+skip_if_running = ["npm"]
+paths.linux = ["~/.npm/_cacache"]
+paths.macos = ["~/.npm/_cacache"]
+paths.windows = ["%LOCALAPPDATA%/npm-cache/_cacache"]
+moved_by = { variable = "npm_config_cache", replaces = { linux = "~/.npm", macos = "~/.npm", windows = "%LOCALAPPDATA%/npm-cache" } }
+
+[[rule]]
+id = "pnpm-cache"
+name = "pnpm cache"
+family = "dev"
+risk = "safe"
+source = "https://pnpm.io/settings/other"
+skip_if_running = ["pnpm"]
+paths.linux = ["~/.cache/pnpm"]
+paths.macos = ["~/Library/Caches/pnpm"]
+paths.windows = ["%LOCALAPPDATA%/pnpm-cache"]
+
+[[rule]]
+id = "pnpm-store-prune"
+name = "pnpm store"
+family = "dev"
+risk = "safe"
+source = ["https://pnpm.io/cli/store", "https://pnpm.io/settings/store"]
+owner = "pnpm-store-prune"
+skip_if_running = ["pnpm"]
+
+[[rule]]
+id = "yarn-cache"
+name = "Yarn 1 cache"
+family = "dev"
+risk = "costly"
+caution = "packages are downloaded again, and a project that uses Plug'n'Play runs from this cache and stops working until 'yarn install' runs again"
+source = ["https://classic.yarnpkg.com/en/docs/cli/cache/", "https://classic.yarnpkg.com/en/docs/pnp/", "https://raw.githubusercontent.com/yarnpkg/yarn/master/src/util/user-dirs.js", "https://raw.githubusercontent.com/yarnpkg/yarn/master/src/config.js"]
+paths.linux = ["~/.cache/yarn/v6"]
+paths.macos = ["~/Library/Caches/Yarn/v6"]
+paths.windows = ["%LOCALAPPDATA%/Yarn/Cache/v6"]
+
+[[rule]]
+id = "yarn-berry-cache"
+name = "Yarn cache"
+family = "dev"
+risk = "costly"
+caution = "packages are downloaded again, and a project that Yarn 4 installed with Plug'n'Play, its default, runs from this cache and stops working until 'yarn install' runs again"
+source = ["https://v4.yarnpkg.com/configuration/yarnrc", "https://v4.yarnpkg.com/features/pnp", "https://raw.githubusercontent.com/yarnpkg/berry/master/CHANGELOG.md", "https://raw.githubusercontent.com/yarnpkg/berry/master/packages/yarnpkg-core/sources/folderUtils.ts", "https://raw.githubusercontent.com/yarnpkg/berry/master/packages/yarnpkg-core/sources/Configuration.ts", "https://raw.githubusercontent.com/yarnpkg/berry/master/packages/plugin-npm/sources/npmHttpUtils.ts"]
+paths.linux = ["~/.yarn/berry/cache", "~/.yarn/berry/metadata/npm"]
+paths.macos = ["~/.yarn/berry/cache", "~/.yarn/berry/metadata/npm"]
+paths.windows = ["%LOCALAPPDATA%/Yarn/Berry/cache", "%LOCALAPPDATA%/Yarn/Berry/metadata/npm"]
+
+[[rule]]
+id = "bun-cache"
+name = "Bun cache"
+family = "dev"
+risk = "costly"
+caution = "packages are downloaded again, and a project that uses the global store of Bun links to this cache and stops working until 'bun install' runs again"
+source = ["https://bun.com/docs/pm/global-cache", "https://bun.com/docs/pm/global-store", "https://bun.com/docs/pm/cli/pm"]
+skip_if_running = ["bun"]
+paths.linux = ["~/.bun/install/cache"]
+paths.macos = ["~/.bun/install/cache"]
+paths.windows = ["~/.bun/install/cache"]
+
+[[rule]]
+id = "deno-cache"
+name = "Deno cache"
+family = "dev"
+risk = "safe"
+source = ["https://docs.deno.com/runtime/reference/cli/info/", "https://docs.deno.com/runtime/reference/env_variables/", "https://raw.githubusercontent.com/denoland/deno/main/libs/cache_dir/deno_dir.rs", "https://raw.githubusercontent.com/denoland/deno/main/libs/resolver/cache/deno_dir.rs"]
+skip_if_running = ["deno"]
+paths.linux = ["~/.cache/deno/dl", "~/.cache/deno/gen", "~/.cache/deno/npm", "~/.cache/deno/registries", "~/.cache/deno/remote"]
+paths.macos = ["~/Library/Caches/deno/dl", "~/Library/Caches/deno/gen", "~/Library/Caches/deno/npm", "~/Library/Caches/deno/registries", "~/Library/Caches/deno/remote"]
+
+[[rule]]
+id = "corepack-cache"
+name = "Corepack cache"
+family = "dev"
+risk = "safe"
+source = ["https://raw.githubusercontent.com/nodejs/corepack/main/README.md", "https://raw.githubusercontent.com/nodejs/corepack/main/sources/folderUtils.ts", "https://raw.githubusercontent.com/nodejs/corepack/main/sources/Engine.ts"]
+paths.linux = ["~/.cache/node/corepack/v1"]
+paths.macos = ["~/.cache/node/corepack/v1"]
+paths.windows = ["%LOCALAPPDATA%/node/corepack/v1"]
+
+[[rule]]
+id = "node-gyp-cache"
+name = "node-gyp headers"
+family = "dev"
+risk = "safe"
+source = ["https://raw.githubusercontent.com/nodejs/node-gyp/main/README.md", "https://raw.githubusercontent.com/nodejs/node-gyp/main/bin/node-gyp.js", "https://raw.githubusercontent.com/nodejs/node-gyp/main/lib/install.js", "https://raw.githubusercontent.com/sindresorhus/env-paths/main/index.js"]
+paths.linux = ["~/.cache/node-gyp"]
+paths.macos = ["~/Library/Caches/node-gyp"]
+paths.windows = ["%LOCALAPPDATA%/node-gyp/Cache"]
+
+[[rule]]
+id = "nvm-cache"
+name = "nvm downloads"
+family = "dev"
+risk = "safe"
+source = ["https://raw.githubusercontent.com/nvm-sh/nvm/master/README.md", "https://raw.githubusercontent.com/nvm-sh/nvm/master/nvm.sh"]
+paths.linux = ["~/.nvm/.cache/bin/*", "~/.nvm/.cache/src/*", "~/.config/nvm/.cache/bin/*", "~/.config/nvm/.cache/src/*"]
+paths.macos = ["~/.nvm/.cache/bin/*", "~/.nvm/.cache/src/*", "~/.config/nvm/.cache/bin/*", "~/.config/nvm/.cache/src/*"]
+
+[[rule]]
+id = "electron-downloads"
+name = "Electron downloads"
+family = "dev"
+risk = "costly"
+caution = "Electron is a large download for each version, and a build of it that you put there yourself does not come back"
+source = "https://www.electronjs.org/docs/latest/tutorial/installation"
+paths.linux = ["~/.cache/electron"]
+paths.macos = ["~/Library/Caches/electron"]
+paths.windows = ["%LOCALAPPDATA%/electron/Cache"]
+
+[[rule]]
+id = "prisma-engines"
+name = "Prisma engines"
+family = "dev"
+risk = "safe"
+source = ["https://www.prisma.io/docs/cli/v7/debug", "https://raw.githubusercontent.com/prisma/prisma/7.0.0/packages/fetch-engine/src/utils.ts"]
+paths.linux = ["~/.cache/prisma"]
+paths.macos = ["~/.cache/prisma"]
+
+[[rule]]
+id = "playwright-browsers"
+name = "Playwright browsers"
+family = "dev"
+risk = "data"
+caution = "these browsers run the tests of your projects, which then need 'npx playwright install', a large download, and many versions of Playwright MCP keep a browser profile here, with the sites where you are logged in"
+source = ["https://playwright.dev/docs/browsers", "observed: Playwright 1.66.0, Linux, 2027-01-01", "https://raw.githubusercontent.com/microsoft/playwright-mcp/v0.0.60/README.md"]
+paths.linux = ["~/.cache/ms-playwright"]
+paths.macos = ["~/Library/Caches/ms-playwright"]
+paths.windows = ["%LOCALAPPDATA%/ms-playwright"]
+unless_it_holds = ["mcp-"]
+
+[[rule]]
+id = "puppeteer-browsers"
+name = "Puppeteer browsers"
+family = "dev"
+risk = "costly"
+caution = "these browsers run the scripts and tests of your projects, and each project needs 'npx puppeteer browsers install' to download them again"
+source = ["https://pptr.dev/guides/configuration", "https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/puppeteer/src/getConfiguration.ts", "https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/browsers/src/Cache.ts"]
+paths.linux = ["~/.cache/puppeteer"]
+paths.macos = ["~/.cache/puppeteer"]
+paths.windows = ["~/.cache/puppeteer"]
+
+[[rule]]
+id = "cypress-browsers"
+name = "Cypress"
+family = "dev"
+risk = "costly"
+caution = "each project needs 'npx cypress install' before its tests run again, and that is a large download"
+source = ["https://docs.cypress.io/app/references/advanced-installation", "https://docs.cypress.io/app/references/command-line"]
+paths.linux = ["~/.cache/Cypress"]
+paths.macos = ["~/Library/Caches/Cypress"]
+paths.windows = ["%LOCALAPPDATA%/Cypress/Cache"]

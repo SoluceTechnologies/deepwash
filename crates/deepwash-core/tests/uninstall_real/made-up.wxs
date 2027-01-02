@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="$(var.Code)" Name="$(var.Name)" Language="1033" Version="1.0.0" Manufacturer="Made up" UpgradeCode="$(var.Upgrade)">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="$(var.Scope)" />
+    <MediaTemplate EmbedCab="yes" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="$(var.Folder)">
+        <Directory Id="INSTALLFOLDER" Name="$(var.Name)">
+          <Component Id="OnlyFile" Guid="$(var.Component)">
+            <File Id="OnlyFile" Source="$(var.File)" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Everything" Level="1">
+      <ComponentRef Id="OnlyFile" />
+    </Feature>
+  </Product>
+</Wix>

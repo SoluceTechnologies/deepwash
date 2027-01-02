@@ -1,0 +1,153 @@
+use super::fixtures::{Workshop, find_detail, list_reasons};
+use super::removal::Removal;
+use crate::exec::owner_fixtures::{AGREEING_SUDO, MadeUpSystem, OLD_PACKAGE};
+use crate::journal::Outcome;
+use crate::model::{Risk, Selection, Size, State, Target};
+use crate::safety::System;
+
+pub const UV: (&str, &str) = ("uv-cache-clean", "owner = 'uv-cache-clean'");
+pub const APT: (&str, &str) = (
+    "apt-clean",
+    "owner = 'apt-clean'\nskip_if_running = ['dpkg']",
+);
+pub const NIX: (&str, &str) = ("nix-garbage", "owner = 'nix-garbage'");
+pub const PACMAN: (&str, &str) = ("pacman-cache", "owner = 'pacman-cache'");
+pub const SNAP: (&str, &str) = (
+    "snap-old-revisions",
+    "risk = 'data'\ncaution = 'its data goes too'\nowner = 'snap-old-revisions'",
+);
+pub const SNAPS: &str = "echo 'Name Version Rev Tracking Publisher Notes'
+echo 'vlc 3.0 200 latest/stable videolan disabled'
+echo 'vlc 3.1 210 latest/stable videolan -'";
+
+pub fn open_system(workshop: &mut Workshop) -> MadeUpSystem {
+    let system = MadeUpSystem::at(&workshop.outside("system"), &workshop.home);
+    workshop.owner_tools = system.tools();
+    system
+}
+
+pub fn prepare(rules: &[(&str, &str)]) -> (Workshop, MadeUpSystem) {
+    let mut workshop = Workshop::new(rules);
+    let system = open_system(&mut workshop);
+    system.add_system_program("sudo", AGREEING_SUDO);
+    (workshop, system)
+}
+
+pub fn prepare_uv() -> (Workshop, MadeUpSystem) {
+    let (workshop, system) = prepare(&[UV]);
+    system.fill(&system.in_home(".cache/uv"), 20_000);
+    system.add_user_program("uv", "true > ran");
+    (workshop, system)
+}
+
+#[test]
+fn a_safe_command_of_the_user_whose_folder_was_measured_is_ticked() {
+    let (workshop, system) = prepare_uv();
+    let item = workshop.find_only();
+    assert_eq!(item.id, "owner:uv-cache-clean");
+    assert_eq!(item.group, "Cache of uv-cache-clean");
+    assert!(item.preselected && item.risk == Risk::Safe);
+    assert!(matches!(item.size, Size::Exact(20_000..)), "{item:?}");
+    let place = system.in_home(".cache/uv");
+    let program = system.in_root("user-bin/uv");
+    let words = format!(
+        "{} cache clean --cache-dir {}",
+        program.display(),
+        place.display()
+    );
+    assert_eq!(item.label, words);
+    assert_eq!(item.find_path(), Some(place.as_path()));
+    workshop.ask_guard(&item).unwrap();
+    assert_eq!(system.read("ran"), "");
+    assert!(!system.root.join("ran").exists());
+}
+
+#[test]
+fn a_command_as_the_administrator_is_never_ticked_by_default() {
+    let (workshop, system) = prepare(&[APT]);
+    system.fill(&system.in_root("var/cache/apt/archives"), 20_000);
+    system.add_system_program("apt-get", "true > ran");
+    let item = workshop.find_only();
+    assert!(!item.preselected);
+    assert_eq!(item.risk, Risk::Safe);
+    assert_eq!(
+        list_reasons(&item),
+        ["it needs the rights of the administrator"]
+    );
+    assert_eq!(find_detail(&item, "Rights"), Some("administrator"));
+    assert!(item.label.starts_with("sudo -H /"), "{}", item.label);
+    let plan = workshop.scan();
+    assert!(!Selection::preselected(&plan).holds(&plan.items[0]));
+    workshop.ask_guard(&item).unwrap();
+}
+
+#[test]
+fn a_command_without_a_list_of_what_goes_is_never_ticked() {
+    let (workshop, system) = prepare(&[NIX]);
+    system.fill(&system.in_root("nix/store"), 20_000);
+    system.add_user_program("nix-collect-garbage", "true > ran");
+    let item = workshop.find_only();
+    assert!(!item.preselected);
+    assert_eq!((item.risk, item.size), (Risk::Costly, Size::Unknown));
+    assert_eq!(
+        list_reasons(&item),
+        ["nix-collect-garbage decides what goes, and Deepwash cannot list it before"]
+    );
+    assert!(find_detail(&item, "The folder holds").is_some());
+}
+
+#[test]
+fn what_a_question_lists_is_shown_and_nothing_to_remove_is_not_offered() {
+    let (workshop, system) = prepare(&[PACMAN]);
+    system.fill(&system.in_root("var/cache/pacman/pkg"), 20_000);
+    system.add_system_program("paccache", OLD_PACKAGE);
+    let item = workshop.find_only();
+    assert_eq!(
+        find_detail(&item, "What goes"),
+        Some("a-1-1-any.pkg.tar.zst")
+    );
+    assert!(!item.preselected && item.risk == Risk::Safe);
+    workshop.ask_guard(&item).unwrap();
+    system.add_system_program(
+        "paccache",
+        "echo '==> no candidate packages found for pruning'",
+    );
+    assert!(workshop.scan().items.is_empty());
+    workshop.refuse(&item, "no longer what was shown");
+}
+
+#[test]
+fn a_missing_program_falls_back_to_the_paths_of_the_rule() {
+    let with_paths = (
+        "uv-cache-clean",
+        "owner = 'uv-cache-clean'\npaths.linux = ['~/.cache/uv']",
+    );
+    let (workshop, system) = prepare(&[with_paths]);
+    workshop.write(".cache/uv/entry");
+    let item = workshop.find_only();
+    assert!(matches!(item.target, Target::Path { .. }), "{item:?}");
+    workshop.ask_guard(&item).unwrap();
+    system.add_user_program("uv", "true > ran");
+    let by_command = workshop.find_only();
+    assert_eq!(by_command.id, "owner:uv-cache-clean");
+    workshop.refuse(&item, "no cleanup rule offers it any more");
+}
+
+#[test]
+fn a_command_goes_from_its_rule_to_the_journal() {
+    let book = Workshop::new(&[UV]).rules;
+    let mut removal = Removal::prepare(book, System::Linux);
+    let root = removal.cleaner.home.outer_folder().join("system");
+    let system = MadeUpSystem::at(&root, &removal.workshop.home);
+    system.fill(&system.in_home(".cache/uv"), 20_000);
+    system.add_user_program("uv", "/bin/rm -r \"$4\"");
+    let applied = removal.remove(Selection::preselected);
+    assert_eq!(*applied.outcome("owner:uv-cache-clean"), Outcome::Removed);
+    let item = &removal.cleaner.plan.items[0];
+    assert_eq!(item.state, State::Available);
+    let journal = removal.cleaner.read_journal();
+    let begin = journal.lines().next().unwrap();
+    for text in ["\"rule\":\"uv-cache-clean\"", "--cache-dir", "user-bin/uv"] {
+        assert!(begin.contains(text), "{begin}");
+    }
+}

@@ -1,0 +1,328 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 514" role="img" font-family="ui-monospace,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14"><title>List of containers, images, networks, volumes and build cache</title><rect width="100%" height="100%" rx="8" fill="#10191c"/>
+<text x="12.0" y="25.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="92.4"> ≈ deepwash</text>
+<path d="M217.8 12.0L217.8 32.4" stroke="#4fd1c5"/>
+<text x="222.0" y="25.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="58.8"> Docker</text>
+<text x="280.8" y="25.5" fill="#9aa5a8" xml:space="preserve" textLength="260.4">  containers, images and caches</text>
+<text x="541.2" y="25.5" fill="#d7dee0" xml:space="preserve" textLength="243.6">           3 items selected, </text>
+<text x="784.8" y="25.5" fill="#f2c14e" xml:space="preserve" textLength="58.8">~1.8 GB</text>
+<path d="M12.0 42.6L20.4 42.6" stroke="#4fd1c5"/>
+<path d="M20.4 42.6L28.8 42.6" stroke="#4fd1c5"/>
+<path d="M28.8 42.6L37.2 42.6" stroke="#4fd1c5"/>
+<path d="M37.2 42.6L45.6 42.6" stroke="#4fd1c5"/>
+<path d="M45.6 42.6L54.0 42.6" stroke="#4fd1c5"/>
+<path d="M54.0 42.6L62.4 42.6" stroke="#4fd1c5"/>
+<path d="M62.4 42.6L70.8 42.6" stroke="#4fd1c5"/>
+<path d="M70.8 42.6L79.2 42.6" stroke="#4fd1c5"/>
+<path d="M79.2 42.6L87.6 42.6" stroke="#4fd1c5"/>
+<path d="M87.6 42.6L96.0 42.6" stroke="#4fd1c5"/>
+<path d="M96.0 42.6L104.4 42.6" stroke="#4fd1c5"/>
+<path d="M104.4 42.6L112.8 42.6" stroke="#4fd1c5"/>
+<path d="M112.8 42.6L121.2 42.6" stroke="#4fd1c5"/>
+<path d="M121.2 42.6L129.6 42.6" stroke="#4fd1c5"/>
+<path d="M129.6 42.6L138.0 42.6" stroke="#4fd1c5"/>
+<path d="M138.0 42.6L146.4 42.6" stroke="#4fd1c5"/>
+<path d="M146.4 42.6L154.8 42.6" stroke="#4fd1c5"/>
+<path d="M154.8 42.6L163.2 42.6" stroke="#4fd1c5"/>
+<path d="M163.2 42.6L171.6 42.6" stroke="#4fd1c5"/>
+<path d="M171.6 42.6L180.0 42.6" stroke="#4fd1c5"/>
+<path d="M180.0 42.6L188.4 42.6" stroke="#4fd1c5"/>
+<path d="M188.4 42.6L196.8 42.6" stroke="#4fd1c5"/>
+<path d="M196.8 42.6L205.2 42.6" stroke="#4fd1c5"/>
+<path d="M205.2 42.6L213.6 42.6" stroke="#4fd1c5"/>
+<path d="M213.6 42.6L222.0 42.6" stroke="#4fd1c5"/>
+<path d="M217.8 32.4L217.8 52.8" stroke="#4fd1c5"/>
+<path d="M222.0 42.6L230.4 42.6" stroke="#4fd1c5"/>
+<path d="M230.4 42.6L238.8 42.6" stroke="#4fd1c5"/>
+<path d="M238.8 42.6L247.2 42.6" stroke="#4fd1c5"/>
+<path d="M247.2 42.6L255.6 42.6" stroke="#4fd1c5"/>
+<path d="M255.6 42.6L264.0 42.6" stroke="#4fd1c5"/>
+<path d="M264.0 42.6L272.4 42.6" stroke="#4fd1c5"/>
+<path d="M272.4 42.6L280.8 42.6" stroke="#4fd1c5"/>
+<path d="M280.8 42.6L289.2 42.6" stroke="#4fd1c5"/>
+<path d="M289.2 42.6L297.6 42.6" stroke="#4fd1c5"/>
+<path d="M297.6 42.6L306.0 42.6" stroke="#4fd1c5"/>
+<path d="M306.0 42.6L314.4 42.6" stroke="#4fd1c5"/>
+<path d="M314.4 42.6L322.8 42.6" stroke="#4fd1c5"/>
+<path d="M322.8 42.6L331.2 42.6" stroke="#4fd1c5"/>
+<path d="M331.2 42.6L339.6 42.6" stroke="#4fd1c5"/>
+<path d="M339.6 42.6L348.0 42.6" stroke="#4fd1c5"/>
+<path d="M348.0 42.6L356.4 42.6" stroke="#4fd1c5"/>
+<path d="M356.4 42.6L364.8 42.6" stroke="#4fd1c5"/>
+<path d="M364.8 42.6L373.2 42.6" stroke="#4fd1c5"/>
+<path d="M373.2 42.6L381.6 42.6" stroke="#4fd1c5"/>
+<path d="M381.6 42.6L390.0 42.6" stroke="#4fd1c5"/>
+<path d="M390.0 42.6L398.4 42.6" stroke="#4fd1c5"/>
+<path d="M398.4 42.6L406.8 42.6" stroke="#4fd1c5"/>
+<path d="M406.8 42.6L415.2 42.6" stroke="#4fd1c5"/>
+<path d="M415.2 42.6L423.6 42.6" stroke="#4fd1c5"/>
+<path d="M423.6 42.6L432.0 42.6" stroke="#4fd1c5"/>
+<path d="M432.0 42.6L440.4 42.6" stroke="#4fd1c5"/>
+<path d="M440.4 42.6L448.8 42.6" stroke="#4fd1c5"/>
+<path d="M448.8 42.6L457.2 42.6" stroke="#4fd1c5"/>
+<path d="M457.2 42.6L465.6 42.6" stroke="#4fd1c5"/>
+<path d="M465.6 42.6L474.0 42.6" stroke="#4fd1c5"/>
+<path d="M474.0 42.6L482.4 42.6" stroke="#4fd1c5"/>
+<path d="M482.4 42.6L490.8 42.6" stroke="#4fd1c5"/>
+<path d="M490.8 42.6L499.2 42.6" stroke="#4fd1c5"/>
+<path d="M499.2 42.6L507.6 42.6" stroke="#4fd1c5"/>
+<path d="M507.6 42.6L516.0 42.6" stroke="#4fd1c5"/>
+<path d="M516.0 42.6L524.4 42.6" stroke="#4fd1c5"/>
+<path d="M524.4 42.6L532.8 42.6" stroke="#4fd1c5"/>
+<path d="M532.8 42.6L541.2 42.6" stroke="#4fd1c5"/>
+<path d="M541.2 42.6L549.6 42.6" stroke="#4fd1c5"/>
+<path d="M549.6 42.6L558.0 42.6" stroke="#4fd1c5"/>
+<path d="M558.0 42.6L566.4 42.6" stroke="#4fd1c5"/>
+<path d="M566.4 42.6L574.8 42.6" stroke="#4fd1c5"/>
+<path d="M574.8 42.6L583.2 42.6" stroke="#4fd1c5"/>
+<path d="M583.2 42.6L591.6 42.6" stroke="#4fd1c5"/>
+<path d="M591.6 42.6L600.0 42.6" stroke="#4fd1c5"/>
+<path d="M600.0 42.6L608.4 42.6" stroke="#4fd1c5"/>
+<path d="M608.4 42.6L616.8 42.6" stroke="#4fd1c5"/>
+<path d="M616.8 42.6L625.2 42.6" stroke="#4fd1c5"/>
+<path d="M625.2 42.6L633.6 42.6" stroke="#4fd1c5"/>
+<path d="M633.6 42.6L642.0 42.6" stroke="#4fd1c5"/>
+<path d="M642.0 42.6L650.4 42.6" stroke="#4fd1c5"/>
+<path d="M650.4 42.6L658.8 42.6" stroke="#4fd1c5"/>
+<path d="M658.8 42.6L667.2 42.6" stroke="#4fd1c5"/>
+<path d="M667.2 42.6L675.6 42.6" stroke="#4fd1c5"/>
+<path d="M675.6 42.6L684.0 42.6" stroke="#4fd1c5"/>
+<path d="M684.0 42.6L692.4 42.6" stroke="#4fd1c5"/>
+<path d="M692.4 42.6L700.8 42.6" stroke="#4fd1c5"/>
+<path d="M700.8 42.6L709.2 42.6" stroke="#4fd1c5"/>
+<path d="M709.2 42.6L717.6 42.6" stroke="#4fd1c5"/>
+<path d="M717.6 42.6L726.0 42.6" stroke="#4fd1c5"/>
+<path d="M726.0 42.6L734.4 42.6" stroke="#4fd1c5"/>
+<path d="M734.4 42.6L742.8 42.6" stroke="#4fd1c5"/>
+<path d="M742.8 42.6L751.2 42.6" stroke="#4fd1c5"/>
+<path d="M751.2 42.6L759.6 42.6" stroke="#4fd1c5"/>
+<path d="M759.6 42.6L768.0 42.6" stroke="#4fd1c5"/>
+<path d="M768.0 42.6L776.4 42.6" stroke="#4fd1c5"/>
+<path d="M776.4 42.6L784.8 42.6" stroke="#4fd1c5"/>
+<path d="M784.8 42.6L793.2 42.6" stroke="#4fd1c5"/>
+<path d="M793.2 42.6L801.6 42.6" stroke="#4fd1c5"/>
+<path d="M801.6 42.6L810.0 42.6" stroke="#4fd1c5"/>
+<path d="M810.0 42.6L818.4 42.6" stroke="#4fd1c5"/>
+<path d="M818.4 42.6L826.8 42.6" stroke="#4fd1c5"/>
+<path d="M826.8 42.6L835.2 42.6" stroke="#4fd1c5"/>
+<path d="M835.2 42.6L843.6 42.6" stroke="#4fd1c5"/>
+<path d="M843.6 42.6L852.0 42.6" stroke="#4fd1c5"/>
+<text x="12.0" y="66.3" fill="#d7dee0" xml:space="preserve" textLength="100.8">  1 Overview</text>
+<path d="M217.8 52.8L217.8 73.2" stroke="#4fd1c5"/>
+<text x="222.0" y="66.3" fill="#9aa5a8" xml:space="preserve" textLength="470.4"> Docker engine 'default' at unix:///var/run/made-up.sock</text>
+<text x="12.0" y="86.7" fill="#d7dee0" xml:space="preserve" textLength="75.6">  2 Clean</text>
+<path d="M217.8 73.2L217.8 93.6" stroke="#4fd1c5"/>
+<text x="222.0" y="86.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="92.4"> Containers</text>
+<text x="12.0" y="107.1" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="84.0">› 3 Docker</text>
+<text x="96.0" y="107.1" fill="#f2c14e" xml:space="preserve" textLength="117.6">      ~1.8 GB </text>
+<path d="M217.8 93.6L217.8 114.0" stroke="#4fd1c5"/>
+<rect x="222.0" y="93.6" width="8.4" height="20.4" fill="#0b4f5c"/>
+<text x="222.0" y="107.1" fill="#ffffff" font-weight="bold" xml:space="preserve" textLength="8.4">›</text>
+<rect x="230.4" y="93.6" width="621.6" height="20.4" fill="#0b4f5c"/>
+<text x="230.4" y="107.1" fill="#ffffff" xml:space="preserve" textLength="621.6">[-]     3 MB                 shop-api-1                           running </text>
+<text x="12.0" y="127.5" fill="#d7dee0" xml:space="preserve" textLength="75.6">  4 Purge</text>
+<path d="M217.8 114.0L217.8 134.4" stroke="#4fd1c5"/>
+<text x="230.4" y="127.5" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
+<text x="255.6" y="127.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">   2.1 MB  </text>
+<text x="348.0" y="127.5" fill="#9aa5a8" xml:space="preserve" textLength="126.0">  41 days ago  </text>
+<text x="474.0" y="127.5" fill="#d7dee0" xml:space="preserve" textLength="168.0">shop-web-1          </text>
+<text x="642.0" y="127.5" fill="#9aa5a8" xml:space="preserve" textLength="58.8">stopped</text>
+<text x="717.6" y="127.5" fill="#f2c14e" xml:space="preserve" textLength="126.0">loses its files</text>
+<text x="12.0" y="147.9" fill="#d7dee0" xml:space="preserve" textLength="109.2">  5 Installer</text>
+<path d="M217.8 134.4L217.8 154.8" stroke="#4fd1c5"/>
+<text x="222.0" y="147.9" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="58.8"> Images</text>
+<text x="12.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="109.2">  6 Uninstall</text>
+<path d="M217.8 154.8L217.8 175.2" stroke="#4fd1c5"/>
+<text x="230.4" y="168.3" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
+<text x="255.6" y="168.3" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~640 MB  </text>
+<text x="474.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="378.0">image without a name, 0ld0ld0ld0ld           </text>
+<text x="12.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="92.4">  7 Analyze</text>
+<path d="M217.8 175.2L217.8 195.6" stroke="#4fd1c5"/>
+<text x="230.4" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
+<text x="255.6" y="188.7" fill="#f2c14e" xml:space="preserve" textLength="92.4">   ~90 MB  </text>
+<text x="474.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="260.4">shop/web:1                     </text>
+<text x="734.4" y="188.7" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
+<text x="12.0" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="84.0">  8 Status</text>
+<path d="M217.8 195.6L217.8 216.0" stroke="#4fd1c5"/>
+<text x="222.0" y="209.1" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="117.6"> Named volumes</text>
+<text x="12.0" y="229.5" fill="#d7dee0" xml:space="preserve" textLength="100.8">  9 Optimize</text>
+<path d="M217.8 216.0L217.8 236.4" stroke="#4fd1c5"/>
+<text x="230.4" y="229.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
+<text x="255.6" y="229.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">   480 MB  </text>
+<text x="474.0" y="229.5" fill="#d7dee0" xml:space="preserve" textLength="260.4">shop_data                      </text>
+<text x="734.4" y="229.5" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
+<text x="12.0" y="249.9" fill="#d7dee0" xml:space="preserve" textLength="92.4">  0 History</text>
+<path d="M217.8 236.4L217.8 256.8" stroke="#4fd1c5"/>
+<text x="222.0" y="249.9" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="100.8"> Build cache</text>
+<path d="M217.8 256.8L217.8 277.2" stroke="#4fd1c5"/>
+<text x="230.4" y="270.3" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
+<text x="255.6" y="270.3" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~1.2 GB  </text>
+<text x="474.0" y="270.3" fill="#d7dee0" xml:space="preserve" textLength="378.0">records unused for 7 days or more            </text>
+<path d="M217.8 277.2L217.8 297.6" stroke="#4fd1c5"/>
+<path d="M217.8 297.6L217.8 318.0" stroke="#4fd1c5"/>
+<path d="M217.8 318.0L217.8 338.4" stroke="#4fd1c5"/>
+<path d="M217.8 338.4L217.8 358.8" stroke="#4fd1c5"/>
+<path d="M222.0 348.6L230.4 348.6" stroke="#4fd1c5"/>
+<text x="230.4" y="351.9" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="100.8"> shop-api-1 </text>
+<path d="M331.2 348.6L339.6 348.6" stroke="#4fd1c5"/>
+<path d="M339.6 348.6L348.0 348.6" stroke="#4fd1c5"/>
+<path d="M348.0 348.6L356.4 348.6" stroke="#4fd1c5"/>
+<path d="M356.4 348.6L364.8 348.6" stroke="#4fd1c5"/>
+<path d="M364.8 348.6L373.2 348.6" stroke="#4fd1c5"/>
+<path d="M373.2 348.6L381.6 348.6" stroke="#4fd1c5"/>
+<path d="M381.6 348.6L390.0 348.6" stroke="#4fd1c5"/>
+<path d="M390.0 348.6L398.4 348.6" stroke="#4fd1c5"/>
+<path d="M398.4 348.6L406.8 348.6" stroke="#4fd1c5"/>
+<path d="M406.8 348.6L415.2 348.6" stroke="#4fd1c5"/>
+<path d="M415.2 348.6L423.6 348.6" stroke="#4fd1c5"/>
+<path d="M423.6 348.6L432.0 348.6" stroke="#4fd1c5"/>
+<path d="M432.0 348.6L440.4 348.6" stroke="#4fd1c5"/>
+<path d="M440.4 348.6L448.8 348.6" stroke="#4fd1c5"/>
+<path d="M448.8 348.6L457.2 348.6" stroke="#4fd1c5"/>
+<path d="M457.2 348.6L465.6 348.6" stroke="#4fd1c5"/>
+<path d="M465.6 348.6L474.0 348.6" stroke="#4fd1c5"/>
+<path d="M474.0 348.6L482.4 348.6" stroke="#4fd1c5"/>
+<path d="M482.4 348.6L490.8 348.6" stroke="#4fd1c5"/>
+<path d="M490.8 348.6L499.2 348.6" stroke="#4fd1c5"/>
+<path d="M499.2 348.6L507.6 348.6" stroke="#4fd1c5"/>
+<path d="M507.6 348.6L516.0 348.6" stroke="#4fd1c5"/>
+<path d="M516.0 348.6L524.4 348.6" stroke="#4fd1c5"/>
+<path d="M524.4 348.6L532.8 348.6" stroke="#4fd1c5"/>
+<path d="M532.8 348.6L541.2 348.6" stroke="#4fd1c5"/>
+<path d="M541.2 348.6L549.6 348.6" stroke="#4fd1c5"/>
+<path d="M549.6 348.6L558.0 348.6" stroke="#4fd1c5"/>
+<path d="M558.0 348.6L566.4 348.6" stroke="#4fd1c5"/>
+<path d="M566.4 348.6L574.8 348.6" stroke="#4fd1c5"/>
+<path d="M574.8 348.6L583.2 348.6" stroke="#4fd1c5"/>
+<path d="M583.2 348.6L591.6 348.6" stroke="#4fd1c5"/>
+<path d="M591.6 348.6L600.0 348.6" stroke="#4fd1c5"/>
+<path d="M600.0 348.6L608.4 348.6" stroke="#4fd1c5"/>
+<path d="M608.4 348.6L616.8 348.6" stroke="#4fd1c5"/>
+<path d="M616.8 348.6L625.2 348.6" stroke="#4fd1c5"/>
+<path d="M625.2 348.6L633.6 348.6" stroke="#4fd1c5"/>
+<path d="M633.6 348.6L642.0 348.6" stroke="#4fd1c5"/>
+<path d="M642.0 348.6L650.4 348.6" stroke="#4fd1c5"/>
+<path d="M650.4 348.6L658.8 348.6" stroke="#4fd1c5"/>
+<path d="M658.8 348.6L667.2 348.6" stroke="#4fd1c5"/>
+<path d="M667.2 348.6L675.6 348.6" stroke="#4fd1c5"/>
+<path d="M675.6 348.6L684.0 348.6" stroke="#4fd1c5"/>
+<path d="M684.0 348.6L692.4 348.6" stroke="#4fd1c5"/>
+<path d="M692.4 348.6L700.8 348.6" stroke="#4fd1c5"/>
+<path d="M700.8 348.6L709.2 348.6" stroke="#4fd1c5"/>
+<path d="M709.2 348.6L717.6 348.6" stroke="#4fd1c5"/>
+<path d="M717.6 348.6L726.0 348.6" stroke="#4fd1c5"/>
+<path d="M726.0 348.6L734.4 348.6" stroke="#4fd1c5"/>
+<path d="M734.4 348.6L742.8 348.6" stroke="#4fd1c5"/>
+<path d="M742.8 348.6L751.2 348.6" stroke="#4fd1c5"/>
+<path d="M751.2 348.6L759.6 348.6" stroke="#4fd1c5"/>
+<path d="M759.6 348.6L768.0 348.6" stroke="#4fd1c5"/>
+<path d="M768.0 348.6L776.4 348.6" stroke="#4fd1c5"/>
+<path d="M776.4 348.6L784.8 348.6" stroke="#4fd1c5"/>
+<path d="M784.8 348.6L793.2 348.6" stroke="#4fd1c5"/>
+<path d="M793.2 348.6L801.6 348.6" stroke="#4fd1c5"/>
+<path d="M801.6 348.6L810.0 348.6" stroke="#4fd1c5"/>
+<path d="M810.0 348.6L818.4 348.6" stroke="#4fd1c5"/>
+<path d="M818.4 348.6L826.8 348.6" stroke="#4fd1c5"/>
+<path d="M826.8 348.6L835.2 348.6" stroke="#4fd1c5"/>
+<path d="M835.2 348.6L843.6 348.6" stroke="#4fd1c5"/>
+<path d="M843.6 348.6L852.0 348.6" stroke="#4fd1c5"/>
+<path d="M217.8 358.8L217.8 379.2" stroke="#4fd1c5"/>
+<text x="222.0" y="372.3" fill="#d7dee0" xml:space="preserve" textLength="630.0"> not available: it is running                                              </text>
+<path d="M217.8 379.2L217.8 399.6" stroke="#4fd1c5"/>
+<text x="222.0" y="392.7" fill="#d7dee0" xml:space="preserve" textLength="630.0"> 3 MB; State: running; Compose project: none                               </text>
+<path d="M217.8 399.6L217.8 420.0" stroke="#4fd1c5"/>
+<text x="222.0" y="413.1" fill="#9aa5a8" xml:space="preserve" textLength="243.6"> container:shop-api-1@default</text>
+<path d="M217.8 420.0L217.8 440.4" stroke="#4fd1c5"/>
+<path d="M217.8 440.4L217.8 460.8" stroke="#4fd1c5"/>
+<path d="M217.8 460.8L217.8 481.2" stroke="#4fd1c5"/>
+<path d="M217.8 471.0L222.0 471.0" stroke="#4fd1c5"/>
+<path d="M222.0 471.0L230.4 471.0" stroke="#4fd1c5"/>
+<path d="M230.4 471.0L238.8 471.0" stroke="#4fd1c5"/>
+<path d="M238.8 471.0L247.2 471.0" stroke="#4fd1c5"/>
+<path d="M247.2 471.0L255.6 471.0" stroke="#4fd1c5"/>
+<path d="M255.6 471.0L264.0 471.0" stroke="#4fd1c5"/>
+<path d="M264.0 471.0L272.4 471.0" stroke="#4fd1c5"/>
+<path d="M272.4 471.0L280.8 471.0" stroke="#4fd1c5"/>
+<path d="M280.8 471.0L289.2 471.0" stroke="#4fd1c5"/>
+<path d="M289.2 471.0L297.6 471.0" stroke="#4fd1c5"/>
+<path d="M297.6 471.0L306.0 471.0" stroke="#4fd1c5"/>
+<path d="M306.0 471.0L314.4 471.0" stroke="#4fd1c5"/>
+<path d="M314.4 471.0L322.8 471.0" stroke="#4fd1c5"/>
+<path d="M322.8 471.0L331.2 471.0" stroke="#4fd1c5"/>
+<path d="M331.2 471.0L339.6 471.0" stroke="#4fd1c5"/>
+<path d="M339.6 471.0L348.0 471.0" stroke="#4fd1c5"/>
+<path d="M348.0 471.0L356.4 471.0" stroke="#4fd1c5"/>
+<path d="M356.4 471.0L364.8 471.0" stroke="#4fd1c5"/>
+<path d="M364.8 471.0L373.2 471.0" stroke="#4fd1c5"/>
+<path d="M373.2 471.0L381.6 471.0" stroke="#4fd1c5"/>
+<path d="M381.6 471.0L390.0 471.0" stroke="#4fd1c5"/>
+<path d="M390.0 471.0L398.4 471.0" stroke="#4fd1c5"/>
+<path d="M398.4 471.0L406.8 471.0" stroke="#4fd1c5"/>
+<path d="M406.8 471.0L415.2 471.0" stroke="#4fd1c5"/>
+<path d="M415.2 471.0L423.6 471.0" stroke="#4fd1c5"/>
+<path d="M423.6 471.0L432.0 471.0" stroke="#4fd1c5"/>
+<path d="M432.0 471.0L440.4 471.0" stroke="#4fd1c5"/>
+<path d="M440.4 471.0L448.8 471.0" stroke="#4fd1c5"/>
+<path d="M448.8 471.0L457.2 471.0" stroke="#4fd1c5"/>
+<path d="M457.2 471.0L465.6 471.0" stroke="#4fd1c5"/>
+<path d="M465.6 471.0L474.0 471.0" stroke="#4fd1c5"/>
+<path d="M474.0 471.0L482.4 471.0" stroke="#4fd1c5"/>
+<path d="M482.4 471.0L490.8 471.0" stroke="#4fd1c5"/>
+<path d="M490.8 471.0L499.2 471.0" stroke="#4fd1c5"/>
+<path d="M499.2 471.0L507.6 471.0" stroke="#4fd1c5"/>
+<path d="M507.6 471.0L516.0 471.0" stroke="#4fd1c5"/>
+<path d="M516.0 471.0L524.4 471.0" stroke="#4fd1c5"/>
+<path d="M524.4 471.0L532.8 471.0" stroke="#4fd1c5"/>
+<path d="M532.8 471.0L541.2 471.0" stroke="#4fd1c5"/>
+<path d="M541.2 471.0L549.6 471.0" stroke="#4fd1c5"/>
+<path d="M549.6 471.0L558.0 471.0" stroke="#4fd1c5"/>
+<path d="M558.0 471.0L566.4 471.0" stroke="#4fd1c5"/>
+<path d="M566.4 471.0L574.8 471.0" stroke="#4fd1c5"/>
+<path d="M574.8 471.0L583.2 471.0" stroke="#4fd1c5"/>
+<path d="M583.2 471.0L591.6 471.0" stroke="#4fd1c5"/>
+<path d="M591.6 471.0L600.0 471.0" stroke="#4fd1c5"/>
+<path d="M600.0 471.0L608.4 471.0" stroke="#4fd1c5"/>
+<path d="M608.4 471.0L616.8 471.0" stroke="#4fd1c5"/>
+<path d="M616.8 471.0L625.2 471.0" stroke="#4fd1c5"/>
+<path d="M625.2 471.0L633.6 471.0" stroke="#4fd1c5"/>
+<path d="M633.6 471.0L642.0 471.0" stroke="#4fd1c5"/>
+<path d="M642.0 471.0L650.4 471.0" stroke="#4fd1c5"/>
+<path d="M650.4 471.0L658.8 471.0" stroke="#4fd1c5"/>
+<path d="M658.8 471.0L667.2 471.0" stroke="#4fd1c5"/>
+<path d="M667.2 471.0L675.6 471.0" stroke="#4fd1c5"/>
+<path d="M675.6 471.0L684.0 471.0" stroke="#4fd1c5"/>
+<path d="M684.0 471.0L692.4 471.0" stroke="#4fd1c5"/>
+<path d="M692.4 471.0L700.8 471.0" stroke="#4fd1c5"/>
+<path d="M700.8 471.0L709.2 471.0" stroke="#4fd1c5"/>
+<path d="M709.2 471.0L717.6 471.0" stroke="#4fd1c5"/>
+<path d="M717.6 471.0L726.0 471.0" stroke="#4fd1c5"/>
+<path d="M726.0 471.0L734.4 471.0" stroke="#4fd1c5"/>
+<path d="M734.4 471.0L742.8 471.0" stroke="#4fd1c5"/>
+<path d="M742.8 471.0L751.2 471.0" stroke="#4fd1c5"/>
+<path d="M751.2 471.0L759.6 471.0" stroke="#4fd1c5"/>
+<path d="M759.6 471.0L768.0 471.0" stroke="#4fd1c5"/>
+<path d="M768.0 471.0L776.4 471.0" stroke="#4fd1c5"/>
+<path d="M776.4 471.0L784.8 471.0" stroke="#4fd1c5"/>
+<path d="M784.8 471.0L793.2 471.0" stroke="#4fd1c5"/>
+<path d="M793.2 471.0L801.6 471.0" stroke="#4fd1c5"/>
+<path d="M801.6 471.0L810.0 471.0" stroke="#4fd1c5"/>
+<path d="M810.0 471.0L818.4 471.0" stroke="#4fd1c5"/>
+<path d="M818.4 471.0L826.8 471.0" stroke="#4fd1c5"/>
+<path d="M826.8 471.0L835.2 471.0" stroke="#4fd1c5"/>
+<path d="M835.2 471.0L843.6 471.0" stroke="#4fd1c5"/>
+<path d="M843.6 471.0L852.0 471.0" stroke="#4fd1c5"/>
+<path d="M217.8 481.2L217.8 501.6" stroke="#4fd1c5"/>
+<text x="230.4" y="494.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="42.0">Space</text>
+<text x="272.4" y="494.7" fill="#d7dee0" xml:space="preserve" textLength="75.6"> select  </text>
+<text x="348.0" y="494.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="42.0">Enter</text>
+<text x="390.0" y="494.7" fill="#d7dee0" xml:space="preserve" textLength="75.6"> review  </text>
+<text x="465.6" y="494.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">/</text>
+<text x="474.0" y="494.7" fill="#d7dee0" xml:space="preserve" textLength="75.6"> filter  </text>
+<text x="549.6" y="494.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">s</text>
+<text x="558.0" y="494.7" fill="#d7dee0" xml:space="preserve" textLength="58.8"> sort  </text>
+<text x="616.8" y="494.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="25.2">a/n</text>
+<text x="642.0" y="494.7" fill="#d7dee0" xml:space="preserve" textLength="92.4"> all/none  </text>
+<text x="734.4" y="494.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">?</text>
+<text x="742.8" y="494.7" fill="#d7dee0" xml:space="preserve" textLength="58.8"> help  </text>
+<text x="801.6" y="494.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="8.4">q</text>
+<text x="810.0" y="494.7" fill="#d7dee0" xml:space="preserve" textLength="42.0"> quit</text>
+</svg>

@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Docker › review                                                                         4 items selected, ~2.3 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
+  2 Clean               │ ! 1 of these items was not selected by default.
+› 3 Docker      ~2.3 GB │ Selected: 4 items, ~2.3 GB
+  4 Purge               │ Not selected: 1 item, ~90 MB
+  5 Installer           │ Not available: 1 item
+  6 Uninstall           │ ! 1 item may hold something that exists nowhere else.
+  7 Analyze             │ ! Volumes, which hold data that may exist nowhere else: 1
+  8 Status              │ ! Own files of the selected containers, lost for good: 2.1 MB
+  9 Optimize            │
+  0 History             │ Will be removed permanently
+                        │ Containers
+                        │ [x]   2.1 MB    41 days ago  shop-web-1                          stopped                          loses its files
+                        │      Last use: 41 days ago; State: stopped; Image: shop/web:1; Stopped: 2026-12-01 10:20 UTC; Own files: 2.1 MB;
+                        │      Compose project: shop
+                        │ Images
+                        │ [x]  ~640 MB                 image without a name, 0ld0ld0ld0ld
+                        │ Named volumes
+                        │ [x]   480 MB                 shop_data                                                              may be unique
+                        │      although it may hold data that exists nowhere else
+                        │ Build cache
+                        │ [x]  ~1.2 GB                 records unused for 7 days or more
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

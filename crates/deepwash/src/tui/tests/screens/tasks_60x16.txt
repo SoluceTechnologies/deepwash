@@ -1,0 +1,16 @@
+ ≈  1  2  3  4  5  6  7  8 [9 Optimize] 0
+ Optimize  what this computer needs         1 task selected
+────────────────────────────────────────────────────────────
+ Deepwash can do this
+›[x]  Renew the list of file types               useful now
+ [ ]  Forget stored addresses of web sites    administrator
+ [-]  Renew the list of apps for file types            fine
+ Only you can decide about this
+      Background services that failed          look at this
+      New settings that wait for your decision         fine
+
+
+
+
+────────────────────────────────────────────────────────────
+ Space select  Enter review  → details  ? help  q quit

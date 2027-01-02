@@ -1,0 +1,30 @@
+{
+  "LayersSize": 0,
+  "Images": [],
+  "Containers": [],
+  "Volumes": [
+    {
+      "CreatedAt": "2024-01-01T00:00:00Z",
+      "Driver": "local",
+      "Labels": null,
+      "Mountpoint": "/made/up/data",
+      "Name": "data",
+      "Options": null,
+      "Scope": "local",
+      "UsageData": { "RefCount": 1, "Size": 1500000 }
+    }
+  ],
+  "BuildCache": [
+    {
+      "ID": "cache1",
+      "Type": "regular",
+      "Description": "made up",
+      "InUse": false,
+      "Shared": false,
+      "Size": 2000000,
+      "CreatedAt": "2024-01-01T00:00:00Z",
+      "LastUsedAt": null,
+      "UsageCount": 0
+    }
+  ]
+}

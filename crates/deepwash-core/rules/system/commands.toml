@@ -1,0 +1,126 @@
+[[rule]]
+id = "apt-clean"
+name = "apt packages"
+family = "system"
+risk = "safe"
+source = "https://manpages.debian.org/unstable/apt/apt-get.8.en.html"
+owner = "apt-clean"
+skip_if_running = ["apt", "apt-get", "aptitude", "dpkg"]
+
+[[rule]]
+id = "dnf-clean"
+name = "DNF packages and metadata"
+family = "system"
+risk = "safe"
+source = ["https://dnf5.readthedocs.io/en/latest/commands/clean.8.html", "https://dnf5.readthedocs.io/en/latest/dnf5.8.html", "https://dnf5.readthedocs.io/en/latest/dnf5.conf.5.html"]
+owner = "dnf-clean"
+skip_if_running = ["dnf", "dnf5", "rpm"]
+
+[[rule]]
+id = "zypper-clean"
+name = "Zypper packages"
+family = "system"
+risk = "safe"
+source = "https://raw.githubusercontent.com/openSUSE/zypper/master/doc/zypper.8.txt"
+owner = "zypper-clean"
+skip_if_running = ["zypper", "rpm"]
+
+[[rule]]
+id = "pacman-cache"
+name = "old pacman packages"
+family = "system"
+risk = "safe"
+source = "https://man.archlinux.org/man/paccache.8.en"
+owner = "pacman-cache"
+skip_if_running = ["pacman", "paccache"]
+
+[[rule]]
+id = "apk-cache-clean"
+name = "old apk packages"
+family = "system"
+risk = "safe"
+source = ["https://man.archlinux.org/man/extra/apk-tools/apk-cache.8.en", "https://man.archlinux.org/man/extra/apk-tools/apk-cache.5.en", "https://man.archlinux.org/man/extra/apk-tools/apk.8.en"]
+owner = "apk-cache-clean"
+skip_if_running = ["apk"]
+
+[[rule]]
+id = "journal-vacuum"
+name = "system journal"
+family = "system"
+risk = "costly"
+caution = "only archived journal files go, but what was written down more than 14 days ago does not come back, and below /run/log/journal this may take files of another machine too"
+source = "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+owner = "journal-vacuum"
+
+[[rule]]
+id = "snap-old-revisions"
+name = "old Snap revisions"
+family = "system"
+risk = "data"
+caution = "the data that the program kept for this revision goes too, for every account of this computer, and there is no way back to it"
+source = ["https://manpages.debian.org/unstable/snapd/snap.8.en.html", "https://snapcraft.io/docs/reference/administration/data-locations/"]
+owner = "snap-old-revisions"
+
+[[rule]]
+id = "flatpak-unused"
+name = "unused Flatpak runtimes"
+family = "system"
+risk = "costly"
+caution = "a runtime that you installed for a program outside Flatpak may go, and runtimes are large downloads"
+source = "https://docs.flatpak.org/en/latest/flatpak-command-reference.html"
+owner = "flatpak-unused"
+skip_if_running = ["flatpak"]
+
+[[rule]]
+id = "flatpak-unused-user"
+name = "unused Flatpak runtimes of your account"
+family = "system"
+risk = "costly"
+caution = "a runtime that you installed for a program outside Flatpak may go, and runtimes are large downloads"
+source = "https://docs.flatpak.org/en/latest/flatpak-command-reference.html"
+owner = "flatpak-unused-user"
+skip_if_running = ["flatpak"]
+
+[[rule]]
+id = "nix-garbage"
+name = "Nix store"
+family = "system"
+risk = "costly"
+caution = "what no profile uses is downloaded or built again when you need it"
+source = ["https://nix.dev/manual/nix/2.35/command-ref/nix-collect-garbage", "https://nix.dev/manual/nix/2.35/command-ref/nix-store/gc", "https://nix.dev/manual/nix/2.35/command-ref/conf-file"]
+owner = "nix-garbage"
+
+[[rule]]
+id = "rpm-ostree-clean"
+name = "rpm-ostree metadata"
+family = "system"
+risk = "safe"
+source = ["https://www.mankier.com/1/rpm-ostree", "https://raw.githubusercontent.com/coreos/rpm-ostree/main/src/libpriv/rpmostree-core.h"]
+owner = "rpm-ostree-clean"
+
+[[rule]]
+id = "component-store"
+name = "Windows component store"
+family = "system"
+risk = "costly"
+caution = "the previous version of an update goes at once, without the 30 days that Windows waits"
+source = "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/clean-up-the-winsxs-folder?view=windows-11"
+owner = "component-store"
+
+[[rule]]
+id = "system-caches"
+name = "system caches"
+family = "system"
+risk = "costly"
+caution = "nobody looked at each of these programs, and each makes its cache again when it runs"
+source = "https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/MacOSXDirectories/MacOSXDirectories.html"
+owner = "system-caches"
+
+[[rule]]
+id = "windows-temp"
+name = "temporary files of Windows"
+family = "system"
+risk = "costly"
+caution = "an installer or a service may still want an old file, and the log of an installation does not come back"
+source = ["https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr", "https://learn.microsoft.com/en-us/troubleshoot/windows-server/installing-updates-features-roles/error-0x800f0922-uninstall-role-feature"]
+owner = "windows-temp"
