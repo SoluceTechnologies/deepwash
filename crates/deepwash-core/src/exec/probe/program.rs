@@ -11,10 +11,12 @@ use super::docker::isolate_docker;
 use super::find::{NotFound, Surroundings, find_program};
 use super::git::isolate_git;
 use super::installed::{Question, choose_search_path, isolate_package_program};
+use super::rpm_packages::has_packages_of_rpm;
 use super::run::{Limits, run_within};
 use crate::model::CancelToken;
 use crate::sanitize::clean_text;
 
+const ROOT: &str = "/";
 const LARGEST_OUTPUT: u64 = 64_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,6 +102,9 @@ pub(crate) fn ask(
     if let Some(file) = question.find_risky_file(files) {
         let argument = clean_text(file);
         return Err(ProbeError::NotReadOnly { program, argument });
+    }
+    if program == Program::Rpm && !has_packages_of_rpm(Path::new(ROOT)) {
+        return Err(ProbeError::NotInstalled { program });
     }
     let limits = Limits {
         accepts_code: &|code| question.accepts(code),

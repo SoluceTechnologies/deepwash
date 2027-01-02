@@ -30,7 +30,7 @@ pub(crate) use probe::is_ssh_trusted;
 pub(crate) use probe::{
     DEBIAN_FILES, DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, LAST_USE,
     PACMAN_FILES, PACMAN_OWNERS, PACMAN_PACKAGES, Question, RPM_FILES, RPM_OWNERS, RPM_PACKAGES,
-    SNAPS, ask,
+    SNAPS, ask, has_packages_of_rpm,
 };
 pub use probe::{ProbeError, Program, probe, probe_with_input};
 pub(crate) use probe::{REPOSITORY_MARK, read_other_programs};

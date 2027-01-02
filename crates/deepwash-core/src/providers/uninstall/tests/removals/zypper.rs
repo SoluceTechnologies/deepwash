@@ -29,7 +29,7 @@ fn prepare(packages: &[(&str, &str, &str)]) -> Removals {
         "answer",
         &format!("<install-summary packages-to-change=\"{count}\"><to-remove>{entries}</to-remove></install-summary>\n"),
     );
-    removals.system.add_system_program("rpm", RPM);
+    removals.system.add_rpm(RPM);
     removals.system.add_system_program("zypper", ZYPPER);
     removals
 }

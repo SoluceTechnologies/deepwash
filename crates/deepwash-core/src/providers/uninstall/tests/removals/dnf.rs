@@ -25,9 +25,7 @@ fn prepare() -> Removals {
         .install("tool.noarch", "library");
     removals.append("stored", "draw-1.0-1.x86_64\ntool-2.0-1.noarch\n");
     removals.system.add_system_program("dnf5", DNF);
-    removals.system.add_system_program(
-        "rpm",
-        "while read -r name rest; do printf 'installed\\t%s\\n' \"$name\"; done < installed; printf 'installed\\trpm.x86_64\\n'",
+    removals.system.add_rpm("while read -r name rest; do printf 'installed\\t%s\\n' \"$name\"; done < installed; printf 'installed\\trpm.x86_64\\n'",
     );
     removals
 }

@@ -8,6 +8,7 @@ mod git;
 mod installed;
 mod own_programs;
 mod program;
+mod rpm_packages;
 mod run;
 
 pub use error::ProbeError;
@@ -26,6 +27,7 @@ pub(crate) use own_programs::read_other_programs;
 pub(crate) use program::ask;
 pub(super) use program::start_question;
 pub use program::{Program, probe, probe_with_input};
+pub(crate) use rpm_packages::has_packages_of_rpm;
 
 #[cfg(test)]
 #[allow(

@@ -17,7 +17,7 @@ use deepwash_core::model::{Item, Risk, State};
 use installed::{PackageManager, leave_out_architecture};
 use removal::{Computer, describe};
 use throwaway::{Role, find_role};
-use watched::list_what_a_question_could_write;
+use watched::{list_what_a_question_could_write, list_what_differs};
 
 const LAST_LINE: &str = "THE REAL REMOVAL WAS CHECKED TO THE END";
 
@@ -33,7 +33,8 @@ fn a_real_application_goes_with_what_was_shown_and_nothing_else() {
     let written = list_what_a_question_could_write();
     let plan = computer.scan();
     let after_the_question = list_what_a_question_could_write();
-    assert_eq!(after_the_question, written, "a question wrote something");
+    let differing = list_what_differs(&written, &after_the_question);
+    assert!(differing.is_empty(), "a question wrote: {differing:#?}");
     assert_eq!(manager.list_packages(), before);
     let item = plan.items.iter().find(|item| item.id == role.application);
     let item = item.unwrap_or_else(|| {

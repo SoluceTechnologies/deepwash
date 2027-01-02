@@ -2,6 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use super::fixtures::MadeUpSystem;
+use crate::applications::Source;
 use crate::exec::owner::private_folder::PrivateFolder;
 use crate::exec::owner::removal_offer::{NoRemoval, Wanted};
 use crate::exec::owner::{OwnerFolders, OwnerOffer, OwnerTools};
@@ -155,7 +156,7 @@ fn a_private_folder_belongs_to_this_account_only_and_goes_with_its_contents() {
 fn the_list_of_opensuse_comes_from_rpm_for_every_account() {
     let system = MadeUpSystem::new();
     system.add_system_program("zypper", "true > zypper-was-asked");
-    system.add_system_program("rpm", RPM);
+    system.add_rpm(RPM);
     for tools in [system.tools(), act_as_the_administrator(&system)] {
         let offer = ask(&system, &tools, OwnerCommand::ZypperRemove, "draw.x86_64");
         let goes = ["draw.x86_64 1-1", "paint.x86_64 1-1", "zoom.x86_64 1-1"];
@@ -179,7 +180,7 @@ fn an_rpm_that_repeats_itself_or_says_something_else_offers_nothing() {
     ] {
         let system = MadeUpSystem::new();
         system.add_system_program("zypper", "exit 1");
-        system.add_system_program("rpm", script);
+        system.add_rpm(script);
         let refused = ask(
             &system,
             &system.tools(),
@@ -203,4 +204,24 @@ fn a_cleaning_command_is_never_offered_as_a_removal_nor_the_reverse() {
     assert!(matches!(refused, Err(NoRemoval::NoProgram(_))));
     assert!(system.offer(OwnerCommand::AptRemove).is_err());
     assert!(!system.root.join("asked").exists());
+}
+
+#[test]
+fn rpm_is_never_started_without_the_database_of_the_system() {
+    let system = MadeUpSystem::new();
+    system.add_system_program("zypper", "exit 1");
+    system.add_rpm("echo written > made-by-rpm");
+    fs::remove_file(system.in_root("usr/lib/sysimage/rpm/rpmdb.sqlite")).unwrap();
+    let tools = system.tools();
+    let refused = ask(&system, &tools, OwnerCommand::ZypperRemove, "draw.x86_64");
+    assert!(
+        matches!(refused, Err(NoRemoval::Unknown(_))),
+        "{:?}",
+        refused.err()
+    );
+    for source in [Source::Dnf, Source::Zypper] {
+        let listed = tools.list_installed_packages(source, &CancelToken::new());
+        assert!(listed.is_err());
+    }
+    assert!(!system.root.join("made-by-rpm").exists());
 }

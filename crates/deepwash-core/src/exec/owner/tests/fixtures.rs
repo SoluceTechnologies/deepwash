@@ -55,6 +55,13 @@ impl MadeUpSystem {
         OwnerTools::in_folder(&self.root)
     }
 
+    pub fn add_rpm(&self, script: &str) {
+        self.add_system_program("rpm", script);
+        let packages = self.in_root("usr/lib/sysimage/rpm");
+        make_folder(&packages);
+        fs::write(packages.join("rpmdb.sqlite"), "").unwrap();
+    }
+
     pub fn add_system_program(&self, name: &str, script: &str) -> PathBuf {
         self.add_program("usr/bin", name, script)
     }

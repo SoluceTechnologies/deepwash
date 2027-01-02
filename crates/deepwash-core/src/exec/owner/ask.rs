@@ -10,7 +10,7 @@ use super::environment::clear_environment;
 use super::folders::{OwnerFolders, find_real_place};
 use super::row::{OwnerQuestion, OwnerRow, Reading};
 use super::{NotOffered, OwnerTools};
-use crate::exec::probe::{ProbeError, Program, start_question};
+use crate::exec::probe::{ProbeError, Program, has_packages_of_rpm, start_question};
 use crate::model::CancelToken;
 
 const LONGEST_QUESTION: Duration = Duration::from_secs(60);
@@ -31,6 +31,11 @@ impl OwnerTools {
         question: Question,
         cancel: &CancelToken,
     ) -> Result<Vec<u8>, ProbeError> {
+        if question.name == Program::Rpm && !has_packages_of_rpm(self.root()) {
+            return Err(ProbeError::NotInstalled {
+                program: Program::Rpm,
+            });
+        }
         let limits = (LONGEST_QUESTION, question.answers_by_failing);
         start_question(question.name, question.file, limits, cancel, |asked| {
             clear_environment(asked, &question.search_path);

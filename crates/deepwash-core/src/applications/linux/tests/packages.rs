@@ -206,3 +206,31 @@ fn entries_of_the_folder_for_own_programs_are_read_too() {
     let command = machine.root.join("usr/bin/acme-notes");
     assert_eq!(find(&installed.others, "Notes").place, Some(command));
 }
+
+#[test]
+fn rpm_is_asked_only_where_it_holds_the_packages() {
+    for (file, is_asked) in [
+        ("var/lib/rpm/Packages", true),
+        ("var/lib/rpm/Packages.db", true),
+        ("var/lib/rpm/rpmdb.sqlite", true),
+        ("usr/lib/sysimage/rpm/rpmdb.sqlite", true),
+        ("var/lib/rpm/.rpm.lock", false),
+        ("var/lib/rpm/rpmdb.sqlite/inside", false),
+        ("home/.rpmdb/rpmdb.sqlite", false),
+        ("usr/bin/rpm", false),
+    ] {
+        let mut machine = TestMachine::new();
+        let written = machine.home.join("made-by-rpm");
+        let for_the_answer = written.clone();
+        machine.answer_with(&RPM_PACKAGES, move |_| {
+            std::fs::write(&for_the_answer, "").unwrap();
+            Ok(RPM_ANSWER.into())
+        });
+        machine.write(file, "");
+        let installed = machine.list(list);
+        assert_eq!(written.exists(), is_asked, "{file}");
+        let mut problems = installed.unreadable.iter();
+        let is_silent = !problems.any(|problem| problem.source == Some(Source::Dnf));
+        assert!(is_asked || is_silent, "{installed:?}");
+    }
+}
