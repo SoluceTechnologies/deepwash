@@ -10,6 +10,7 @@ pub const PASSWORD: &str = "open";
 pub const QUESTION_OF_SUDO: &str = "Made-up password:";
 const LONGEST_WAIT: Duration = Duration::from_secs(20);
 const SUDO: &str = "if [ \"$1\" = -v ]; then
+    /usr/bin/env > \"$SYSTEM/variables-of-the-question\"
     printf 'Made-up password: ' > /dev/tty
     read -r answer < /dev/tty
     [ \"$answer\" = open ] || exit 1

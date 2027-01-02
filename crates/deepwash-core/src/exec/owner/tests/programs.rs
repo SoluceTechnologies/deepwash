@@ -2,9 +2,8 @@ use std::fs::{self, Permissions};
 use std::os::unix::fs::{PermissionsExt, symlink};
 
 use super::fixtures::{MadeUpSystem, OLD_PACKAGE, make_folder, plant_snap, read_words};
-use crate::exec::owner::{NotOffered, OwnerFolders, OwnerTools};
-use crate::model::{CancelToken, OwnerCommand};
-use crate::safety::System;
+use crate::exec::owner::NotOffered;
+use crate::model::OwnerCommand;
 
 const ARCHIVES: &str = "var/cache/apt/archives";
 
@@ -113,30 +112,6 @@ fn a_question_has_fixed_arguments_and_a_clean_environment() {
     let search_path = variables.lines().find(|line| line.starts_with("PATH="));
     assert!(!search_path.unwrap().contains("user-bin"), "{variables}");
     assert_eq!(read_words(&target)[3], "--remove");
-}
-
-#[test]
-fn a_root_login_is_told_which_program_others_can_change() {
-    let system = MadeUpSystem::of_the_administrator();
-    system.fill(&system.in_home(".cache/uv"), 10);
-    let program = system.add_user_program("uv", "exit 0");
-    let mut tools = system.tools();
-    tools.is_administrator = true;
-    let explain = |tools: &OwnerTools| {
-        let folders = OwnerFolders {
-            home: &system.home,
-            local_data: &system.home,
-        };
-        let command = OwnerCommand::UvCacheClean;
-        let offers = tools.offer(command, System::CURRENT, &folders, &CancelToken::new());
-        offers.unwrap().remove(0).why_it_cannot_run
-    };
-    assert_eq!(explain(&tools), None);
-    fs::set_permissions(&program, Permissions::from_mode(0o775)).unwrap();
-    let reason = explain(&tools).unwrap();
-    assert!(reason.contains(program.to_str().unwrap()), "{reason}");
-    tools.is_administrator = false;
-    assert_eq!(explain(&tools), None);
 }
 
 #[test]

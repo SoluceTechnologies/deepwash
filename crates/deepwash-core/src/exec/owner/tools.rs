@@ -115,8 +115,7 @@ impl OwnerTools {
         if row.needs_administrator || (cfg!(windows) && self.is_administrator) {
             return self.system_programs.write_search_path();
         }
-        let folders = env::split_paths(&self.search_path)
-            .filter(|folder| folder.is_absolute() && self.is_trusted(folder));
+        let folders = env::split_paths(&self.search_path).filter(|folder| folder.is_absolute());
         env::join_paths(folders).unwrap_or_default()
     }
 }
@@ -132,7 +131,15 @@ fn find_made_up_system() -> Option<PathBuf> {
 fn read_entry_of_root() -> Option<AccountEntry> {
     use crate::platform::{is_root_user, read_account_entry};
 
-    let entry = is_root_user().then(read_account_entry)?;
+    choose_entry_of_root(is_root_user(), read_account_entry)
+}
+
+#[cfg(unix)]
+pub(super) fn choose_entry_of_root(
+    is_root: bool,
+    read_entry: impl FnOnce() -> std::io::Result<Option<AccountEntry>>,
+) -> Option<AccountEntry> {
+    let entry = is_root.then(read_entry)?;
     entry.ok()?.filter(|entry| entry.home.is_absolute())
 }
 

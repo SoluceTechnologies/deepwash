@@ -34,7 +34,7 @@ pub fn run_owner_command(
     if tools.uses_sudo_for(row) {
         tools.check_the_right(&shown)?;
     }
-    if let Some(reason) = tools.explain_untrusted_place(row, shown.place) {
+    if let Some(reason) = tools.explain_refused_place(row, shown.place, shown.words) {
         return Err(OwnerError::PlaceNotTrusted(reason));
     }
     let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
@@ -99,10 +99,10 @@ impl OwnerTools {
     fn prepare_command(&self, shown: &Shown) -> Result<Command, OwnerError> {
         let row = shown.row;
         let uses_sudo = self.uses_sudo_for(row);
-        let program = self.find_program(row).ok_or(OwnerError::Changed)?;
-        if !self.is_trusted(&program) {
-            return Err(OwnerError::NotTrusted(row.program.into()));
+        if self.leaves_to_its_account(row) {
+            return Err(OwnerError::LeftToItsAccount);
         }
+        let program = self.find_program(row).ok_or(OwnerError::Changed)?;
         let program_as_text = program.to_str().ok_or(OwnerError::Changed)?;
         let place = shown.place.to_str().ok_or(OwnerError::Changed)?;
         let command_line = CommandLine::fill(row, place, shown.values);

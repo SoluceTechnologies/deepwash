@@ -51,15 +51,14 @@ impl MadeUpSystem {
         }
     }
 
-    pub fn of_the_administrator() -> Self {
-        let system = Self::new();
-        let home = system.in_root("root");
-        make_folder(&home);
-        Self { home, ..system }
-    }
-
     pub fn tools(&self) -> OwnerTools {
         OwnerTools::in_folder(&self.root)
+    }
+
+    pub fn tools_of_root(&self) -> OwnerTools {
+        let mut tools = self.tools();
+        tools.is_administrator = true;
+        tools
     }
 
     pub fn add_system_program(&self, name: &str, script: &str) -> PathBuf {

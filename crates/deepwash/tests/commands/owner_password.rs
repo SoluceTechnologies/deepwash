@@ -48,6 +48,10 @@ fn sudo_asks_once_after_the_answer_and_the_command_runs() {
     }
     let expected = format!("-H -n -- {}/usr/bin/apt-get -o", system.root.display());
     assert!(system.read("sudo.log").starts_with(&expected));
+    let of_the_question = system.read("variables-of-the-question");
+    let mut lines = of_the_question.lines();
+    let has_its_terminal = lines.any(|line| line == "TERM=xterm-256color");
+    assert!(has_its_terminal, "{of_the_question}");
     let variables = system.read("variables");
     assert!(variables.contains("LC_ALL=C.UTF-8"), "{variables}");
     for of_the_account in ["HOME=", "TMPDIR=", "USER=", "LOGNAME="] {

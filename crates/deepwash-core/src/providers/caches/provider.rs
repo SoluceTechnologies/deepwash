@@ -127,6 +127,9 @@ impl Caches {
                         rule, &place,
                     )));
                 }
+                Err(NotOffered::LeftToItsAccount(reason)) => {
+                    let _ = events.send(ScanEvent::Missed(format!("{}: {reason}.", rule.name)));
+                }
                 Err(NotOffered::Unknown(reason)) => {
                     let note = format!(
                         "{}: nothing is offered, because what would go is not known. {reason}",

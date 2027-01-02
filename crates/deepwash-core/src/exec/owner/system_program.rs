@@ -14,12 +14,6 @@ pub(super) struct SystemPrograms {
     pub administrator: u32,
 }
 
-impl SystemPrograms {
-    pub fn is_changed_only_by_the_administrator(&self, file: &Path) -> bool {
-        self.find_what_others_can_change(file).is_none()
-    }
-}
-
 #[cfg(unix)]
 impl SystemPrograms {
     pub fn of_this_computer() -> Self {
@@ -46,7 +40,7 @@ impl SystemPrograms {
         let mut files = folders.map(|folder| folder.join(name));
         files.find(|file| {
             crate::exec::probe::is_executable(file)
-                && self.is_changed_only_by_the_administrator(file)
+                && self.find_what_others_can_change(file).is_none()
         })
     }
 

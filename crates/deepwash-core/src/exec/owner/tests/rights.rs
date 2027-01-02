@@ -1,4 +1,4 @@
-use super::fixtures::{AGREEING_SUDO, MadeUpSystem, REFUSING_SUDO, make_folder, read_words};
+use super::fixtures::{AGREEING_SUDO, MadeUpSystem, REFUSING_SUDO, read_words};
 use super::running::run;
 use crate::exec::owner::{OwnerError, RightsError};
 use crate::model::{OwnerCommand, Size, Target};
@@ -62,8 +62,7 @@ fn sudo_gets_no_variable_of_the_account() {
 #[test]
 fn the_administrator_runs_the_command_without_sudo() {
     let system = prepare(REFUSING_SUDO);
-    let mut tools = system.tools();
-    tools.is_administrator = true;
+    let mut tools = system.tools_of_root();
     let mut offers = system.offer_with(&tools, OwnerCommand::AptClean).unwrap();
     let target = offers.remove(0);
     assert!(!target.needs_a_password());
@@ -186,63 +185,6 @@ fn a_command_that_ran_and_failed_is_never_said_to_have_been_left_out() {
     let error = run(&system.tools(), &target).unwrap_err();
     assert!(system.root.join("started").exists());
     assert!(matches!(error, OwnerError::Failed { .. }), "{error}");
-}
-
-#[test]
-fn a_root_login_starts_only_what_root_alone_can_change() {
-    use std::fs::{self, Permissions};
-    use std::os::unix::fs::PermissionsExt;
-
-    let system = MadeUpSystem::of_the_administrator();
-    system.fill(&system.in_home(".cache/uv"), 10);
-    let program = system.add_user_program("uv", "true > started");
-    let mut tools = system.tools();
-    tools.is_administrator = true;
-    let mut offers = system
-        .offer_with(&tools, OwnerCommand::UvCacheClean)
-        .unwrap();
-    let target = offers.remove(0);
-    for changeable in [program.as_path(), program.parent().unwrap()] {
-        fs::set_permissions(changeable, Permissions::from_mode(0o777)).unwrap();
-        run(&tools, &target).unwrap_err();
-        assert!(!system.root.join("started").exists(), "{changeable:?}");
-        fs::set_permissions(changeable, Permissions::from_mode(0o755)).unwrap();
-    }
-    run(&tools, &target).unwrap();
-}
-
-#[test]
-fn a_root_login_gives_a_program_only_the_folders_that_root_alone_can_change() {
-    use std::fs::{self, Permissions};
-    use std::os::unix::fs::PermissionsExt;
-
-    let system = MadeUpSystem::of_the_administrator();
-    system.fill(&system.in_home(".cache/uv"), 10);
-    system.add_script("user-bin", "uv", "#!/usr/bin/env made-up-interpreter\n");
-    let mut tools = system.tools();
-    let folders = ["open/bin", "local/bin", "user-bin", "missing"];
-    let folders = folders.map(|folder| system.in_root(folder));
-    tools.search_path = std::env::join_paths(folders).unwrap();
-    tools.is_administrator = true;
-    for name in ["open", "local"] {
-        make_folder(&system.in_root(name));
-        let script = format!("true > {name}-ran");
-        system.add_program(&format!("{name}/bin"), "made-up-interpreter", &script);
-    }
-    let mut offers = system
-        .offer_with(&tools, OwnerCommand::UvCacheClean)
-        .unwrap();
-    let target = offers.remove(0);
-    for changeable in ["open/bin", "open"].map(|folder| system.in_root(folder)) {
-        fs::set_permissions(&changeable, Permissions::from_mode(0o777)).unwrap();
-        run(&tools, &target).unwrap();
-        assert!(system.root.join("local-ran").exists());
-        assert!(!system.root.join("open-ran").exists());
-        fs::set_permissions(&changeable, Permissions::from_mode(0o755)).unwrap();
-        fs::remove_file(system.root.join("local-ran")).unwrap();
-    }
-    run(&tools, &target).unwrap();
-    assert!(system.root.join("open-ran").exists());
 }
 
 #[test]

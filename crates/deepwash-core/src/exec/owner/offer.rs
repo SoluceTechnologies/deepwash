@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
 
-use super::OwnerTools;
 use super::answer::{Answer, Going};
 use super::ask::{not_located, read_place, write_as_text};
 use super::command_line::{CommandLine, SUDO_AS_SHOWN, write_for_a_person};
 use super::folders::{OwnerFolders, add_its_end, is_in_the_home, was_never_made};
 use super::row::OwnerRow;
 use super::table::find_row;
+use super::{OwnerError, OwnerTools};
 use crate::model::{CancelToken, OwnerCommand, Size, Target};
 use crate::safety::System;
 
@@ -30,6 +30,7 @@ pub(crate) enum NotOffered {
     NoProgram,
     NothingToDo,
     NoPlace(PathBuf),
+    LeftToItsAccount(String),
     Unknown(String),
 }
 
@@ -71,8 +72,20 @@ impl OwnerTools {
             });
         }
         let program = self.find_program(row).ok_or(NotOffered::NoProgram)?;
-        let why_it_cannot_run = self.explain_danger_as_the_administrator(row, &program, folders);
-        let may_ask = !self.is_administrator || why_it_cannot_run.is_none();
+        let usual = folders.locate(row.empties.write(), self.root(), &[]);
+        let usual = usual.ok_or_else(not_located)?;
+        if self.leaves_to_its_account(row) {
+            return Err(if usual.symlink_metadata().is_ok() {
+                NotOffered::LeftToItsAccount(OwnerError::LeftToItsAccount.to_string())
+            } else {
+                NotOffered::NothingToDo
+            });
+        }
+        if self.acts_as_root() && self.entry_of_root.is_none() {
+            return Err(NotOffered::Unknown(OwnerError::NoEntryOfRoot.to_string()));
+        }
+        let may_ask =
+            !self.acts_as_root() || (self.explain_refused_place(row, &usual, &[])).is_none();
         let answer = match &row.question {
             Some(question) if may_ask => self.ask(row, question, &program, folders, cancel)?,
             _ => Answer {
@@ -88,9 +101,7 @@ impl OwnerTools {
             match self.describe(row, &program, folders, &going) {
                 Ok(target) => offers.found.push(OwnerOffer {
                     row,
-                    why_it_cannot_run: why_it_cannot_run
-                        .clone()
-                        .or_else(|| self.explain_missing_rights(row, &target)),
+                    why_it_cannot_run: self.explain_why_it_cannot_run(row, &target),
                     target,
                     what_goes: going.told,
                     known_size: None,
@@ -134,6 +145,12 @@ impl OwnerTools {
             place: Some(place),
             shown: row.question.as_ref().map(|_| going.compared.clone()),
         })
+    }
+
+    fn explain_why_it_cannot_run(&self, row: &OwnerRow, target: &Target) -> Option<String> {
+        let words = target.find_command_line().unwrap_or_default();
+        self.explain_refused_place(row, target.find_path()?, words)
+            .or_else(|| self.explain_missing_rights(row, target))
     }
 
     fn explain_missing_rights(&self, row: &OwnerRow, target: &Target) -> Option<String> {

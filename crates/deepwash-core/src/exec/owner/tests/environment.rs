@@ -1,7 +1,9 @@
 use std::ffi::{OsStr, OsString};
+use std::io;
 use std::process::Command;
 
 use crate::exec::owner::environment::{Environment, RunBy};
+use crate::exec::owner::tools::choose_entry_of_root;
 use crate::platform::AccountEntry;
 
 const SEARCH_PATH: &str = "/usr/bin:/bin";
@@ -80,4 +82,22 @@ fn sudo_gets_a_path_and_a_language_only() {
         given,
         [pair("LC_ALL", "C.UTF-8"), pair("PATH", SEARCH_PATH)]
     );
+}
+
+#[test]
+fn the_home_of_root_comes_from_its_entry_and_never_from_the_session() {
+    let entry = choose_entry_of_root(true, || Ok(Some(write_entry())));
+    assert_eq!(entry, Some(write_entry()));
+    assert_eq!(
+        choose_entry_of_root(false, || panic!("read for a person")),
+        None
+    );
+    let relative = AccountEntry {
+        home: "root".into(),
+        ..write_entry()
+    };
+    assert_eq!(choose_entry_of_root(true, || Ok(Some(relative))), None);
+    assert_eq!(choose_entry_of_root(true, || Ok(None)), None);
+    let failing = || Err(io::ErrorKind::PermissionDenied.into());
+    assert_eq!(choose_entry_of_root(true, failing), None);
 }

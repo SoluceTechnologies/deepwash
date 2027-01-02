@@ -85,6 +85,7 @@ impl CacheGuard {
         let offers = survey.find_commands(rule).map_err(|cause| match cause {
             NotOffered::NoProgram => Objection::NotOffered,
             NotOffered::NothingToDo | NotOffered::NoPlace(_) => Objection::CommandChanged,
+            NotOffered::LeftToItsAccount(reason) => Objection::CannotRun(reason),
             NotOffered::Unknown(reason) => Objection::CommandUnknown(reason),
         })?;
         if self.cancel.is_cancelled() {

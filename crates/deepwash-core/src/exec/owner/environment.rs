@@ -70,10 +70,6 @@ impl Environment {
 }
 
 impl OwnerTools {
-    pub(super) fn acts_as_root(&self) -> bool {
-        cfg!(unix) && self.is_administrator
-    }
-
     pub(super) fn choose_environment(&self, row: &OwnerRow) -> Result<Environment, OwnerError> {
         let run_by = if self.acts_as_root() {
             RunBy::Root(self.entry_of_root.as_ref())
