@@ -45,7 +45,7 @@ pub fn run_owner_command(
     let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
     let ended = run_to_its_end(&mut command, row.program, row.longest_time, Some(at_work))?;
     if row.removes_entries() {
-        EntryAnswer::read(ended.output.as_deref())?;
+        EntryAnswer::read(ended.output.as_deref(), ended.message.as_deref())?;
     } else if !ended.status.success() {
         let (message, output) = (ended.message.as_deref(), ended.output.as_deref());
         return Err(OwnerError::Failed {

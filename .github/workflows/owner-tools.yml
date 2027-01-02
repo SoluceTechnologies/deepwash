@@ -196,7 +196,8 @@ jobs:
           sudo chmod +a "everyone allow write" "$CACHES/com.example.deepwash-with-a-list/data"
           mkdir "$CACHES/com.example.deepwash-of-an-account"
           echo data > "$CACHES/com.example.deepwash-of-an-account/data"
-          ln -s /Library/Fonts "$CACHES/com.example.deepwash-link"
+          sudo ln -s /Library/Fonts "$CACHES/com.example.deepwash-link"
+          sudo touch -h -t "$OLD" "$CACHES/com.example.deepwash-link"
           for NAME in throwaway open with-a-list of-an-account; do
             sudo touch -t "$OLD" "$CACHES/com.example.deepwash-$NAME/data" "$CACHES/com.example.deepwash-$NAME"
           done

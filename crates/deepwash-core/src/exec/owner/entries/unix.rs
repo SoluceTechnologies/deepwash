@@ -38,7 +38,8 @@ pub(super) fn identify_what_only_the_administrator_holds(
     let mut waiting = vec![path.to_path_buf()];
     while let Some(path) = waiting.pop() {
         let found = fs::symlink_metadata(&path).ok()?;
-        let is_ordinary = found.is_file() || found.is_dir() || found.is_symlink();
+        let has_one_name = found.nlink() == 1;
+        let is_ordinary = found.is_file() && has_one_name || found.is_dir() || found.is_symlink();
         let is_only_of_the_administrator =
             is_only_in_the_hands_of(programs.administrator, &path, &found).ok()?;
         if !is_ordinary

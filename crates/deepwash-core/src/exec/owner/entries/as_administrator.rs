@@ -6,7 +6,7 @@ use super::search::Entry;
 use crate::exec::owner::OwnerTools;
 use crate::exec::owner::row::OwnerRow;
 use crate::exec::owner::table::find_row;
-use crate::exec::{RemovalError, remove_path};
+use crate::exec::remove_path;
 use crate::model::{Item, Method, OwnerCommand, Risk, Size, State, Target, Tool};
 use crate::safety::{Gate, Guard, System};
 use crate::sanitize::clean_text;
@@ -75,15 +75,7 @@ impl OwnerTools {
         let walker = Walker::new(None, mounts).map_err(EntryAnswer::leave_whole)?;
         gate.check_contents(&cleared, &walker)
             .map_err(EntryAnswer::leave_whole)?;
-        remove_path(cleared).map_err(|error| {
-            let reason = error.to_string();
-            match error {
-                RemovalError::PartlyRemoved { .. } => EntryAnswer::PartlyGone { reason },
-                RemovalError::Refused(_) | RemovalError::NotRemoved { .. } => {
-                    EntryAnswer::leave_whole(reason)
-                }
-            }
-        })
+        remove_path(cleared).map_err(|error| EntryAnswer::tell(&error))
     }
 }
 

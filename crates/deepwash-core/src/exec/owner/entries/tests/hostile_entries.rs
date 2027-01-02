@@ -100,3 +100,12 @@ fn a_link_inside_an_entry_does_not_lead_the_search_outside() {
     set_days(&entry, 30);
     assert!(caches.list_found().is_empty(), "the link itself is new");
 }
+
+#[test]
+fn an_entry_with_a_file_that_has_another_name_elsewhere_is_left_alone() {
+    let caches = SharedCaches::new();
+    let entry = caches.plant("tool");
+    assert_eq!(caches.list_found(), ["tool"]);
+    std::fs::hard_link(entry.join("one"), caches.system.in_root("other-name")).unwrap();
+    assert!(caches.list_found().is_empty());
+}

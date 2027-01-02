@@ -99,7 +99,7 @@ impl OwnerTools {
             return None;
         }
         if row.starts_deepwash() {
-            return self.find_own_program();
+            return self.find_own_program(row);
         }
         if row.needs_administrator {
             return self.system_programs.find(row.program);

@@ -1,3 +1,7 @@
+use std::io;
+use std::path::PathBuf;
+
+use crate::exec::RemovalError;
 use crate::exec::apply::explain_owner_error;
 use crate::exec::owner::OwnerError;
 use crate::exec::owner::answer::accepts_values;
@@ -7,7 +11,7 @@ use crate::journal::Outcome;
 use crate::model::Size;
 
 fn read(output: Option<&str>) -> Result<(), OwnerError> {
-    EntryAnswer::read(output)
+    EntryAnswer::read(output, Some("sudo: not allowed"))
 }
 
 #[test]
@@ -54,6 +58,42 @@ fn a_child_without_a_usable_answer_is_reported_as_not_known() {
         );
         assert_eq!(explained.freed, Size::Unknown);
     }
+}
+
+#[test]
+fn a_child_that_sudo_refused_repeats_what_sudo_said() {
+    let explained = explain_owner_error(read(Some("")).unwrap_err());
+    let Outcome::Failed(reason) = explained.outcome else {
+        panic!("{:?}", explained.outcome);
+    };
+    assert!(
+        reason.contains("Its last words: sudo: not allowed"),
+        "{reason}"
+    );
+}
+
+#[test]
+fn a_removal_that_stopped_in_the_middle_is_never_told_as_left_whole() {
+    let (item, place) = (PathBuf::from("/tool"), PathBuf::from("/tool/deep"));
+    let source = || io::Error::other("busy");
+    let partly = RemovalError::PartlyRemoved {
+        item: item.clone(),
+        place: place.clone(),
+        source: source(),
+    };
+    let whole = RemovalError::NotRemoved {
+        item,
+        place,
+        source: source(),
+    };
+    assert!(matches!(
+        EntryAnswer::tell(&partly),
+        EntryAnswer::PartlyGone { .. }
+    ));
+    assert!(matches!(
+        EntryAnswer::tell(&whole),
+        EntryAnswer::LeftWhole { .. }
+    ));
 }
 
 #[test]

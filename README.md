@@ -23,7 +23,7 @@ Deepwash deletes files, and **what it removes is gone for good**. Only old insta
 - A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused.
 - Build output is selected only in a project that you have not changed for 7 days: see [What is selected](#what-is-selected). What may be the only copy of your work is never selected for you. While a program works in a project, its build output is left alone.
 - System folders, SSH, GPG and AWS keys, password stores, the profiles of the usual browsers, except the folders in them that hold only a cache, and the storage of container engines are refused, whatever you ask.
-- A cache of the system, such as the packages that apt keeps, goes only through the command of the program that owns it. Deepwash shows the whole command, never selects one that needs the administrator, and leaves the password to `sudo`.
+- A cache of the system, such as the packages that apt keeps, goes only through the command of the program that owns it. The two exceptions are single entries of `/Library/Caches` on macOS and of `C:\Windows\Temp`, which Deepwash removes itself. Deepwash shows the whole command, never selects one that needs the administrator, and leaves the password to `sudo`.
 - A cache is offered only when a rule inside Deepwash names its folder, with the page or the observation that the rule comes from. While the program of a cache runs, its cache is left alone.
 - Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder. It names the mounted folders that it left out: give one to `deepwash purge` to search it.
 - Running containers, named images and volumes are never selected for you. The one command that takes them all asks you to type the name of the engine.
@@ -188,7 +188,7 @@ Some caches must be cleaned by the program that owns them: apt, DNF 5, Zypper, p
 
 - The list, the review and the last question show the whole command, and the other folders that it may change. What you read is what runs.
 - None of them is selected by default, and the list says why. Some need the rights of the administrator. For others the program decides what goes, and Deepwash cannot show it before.
-- On Linux, Deepwash asks for the rights after you confirmed: `sudo` asks for your password, once. Without the password these commands are skipped, each with the line to run yourself, and the rest goes on. If your `sudo` allows only one of these commands without a password, Deepwash cannot test that and skips it. On Windows, open the terminal as administrator first.
+- On Linux and macOS, Deepwash asks for the rights after you confirmed: `sudo` asks for your password, once. Without the password these commands are skipped, each with the line to run yourself, and the rest goes on. If your `sudo` allows only one of these commands without a password, Deepwash cannot test that and skips it. On Windows, open the terminal as administrator first.
 - A command is never cut in the middle. Ctrl-C waits for its end, and the next ones do not start. When you leave at once with a second Ctrl-C, or close the terminal, the command goes on by itself, and the last message names it.
 - The space that it freed is measured in its folder, before and after.
 - A command stays when its folder, or one of the others that it may change, is in your keep list, is excluded, or leads to a protected folder, and when another folder is mounted there.

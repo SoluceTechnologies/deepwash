@@ -12,8 +12,12 @@ const NEXT_ENTRY: c_int = -1;
 const DENIES: c_int = 2;
 const RESTRICTED: u32 = 0x0008_0000;
 const NOT_UNLINKED: u32 = 0x0010_0000;
-const NOT_REMOVED_BY_ROOT: u32 =
-    libc::UF_IMMUTABLE | libc::SF_IMMUTABLE | RESTRICTED | NOT_UNLINKED;
+const NOT_REMOVED_BY_ROOT: u32 = libc::UF_IMMUTABLE
+    | libc::SF_IMMUTABLE
+    | libc::UF_APPEND
+    | libc::SF_APPEND
+    | RESTRICTED
+    | NOT_UNLINKED;
 
 unsafe extern "C" {
     fn acl_get_link_np(path: *const c_char, kind: c_int) -> *mut c_void;
