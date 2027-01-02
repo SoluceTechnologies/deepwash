@@ -57,7 +57,7 @@ impl Search {
         let Some(entries) = self.list(root) else {
             return;
         };
-        if let Some(reason) = name_what_works_here(root, &entries) {
+        if let Some(reason) = name_the_repository(root, &entries) {
             self.left_out.push(say_left_out(root, &reason));
             return;
         }
@@ -144,11 +144,15 @@ fn explain_why_it_is_left_out(root: &Path, home: &Path) -> Option<String> {
 }
 
 fn name_what_works_here(folder: &Path, entries: &[DirEntryMeta]) -> Option<String> {
-    let shown = escape_text(folder.as_os_str());
-    if is_repository(entries) || find_working_copy(folder, entries).is_some() {
-        return Some(format!("'{shown}' is a repository"));
-    }
-    is_project(entries).then(|| format!("'{shown}' holds the file of a project"))
+    name_the_repository(folder, entries).or_else(|| {
+        let shown = escape_text(folder.as_os_str());
+        is_project(entries).then(|| format!("'{shown}' holds the file of a project"))
+    })
+}
+
+fn name_the_repository(folder: &Path, entries: &[DirEntryMeta]) -> Option<String> {
+    let is_one = is_repository(entries) || find_working_copy(folder, entries).is_some();
+    is_one.then(|| format!("'{}' is a repository", escape_text(folder.as_os_str())))
 }
 
 fn say_left_out(root: &Path, reason: &str) -> String {

@@ -39,7 +39,7 @@ fn a_file_whose_contents_changed_stays() {
 
 #[test]
 fn a_folder_that_became_a_project_after_the_scan_keeps_its_installers() {
-    for mark in ["Downloads/old/.git/HEAD", "Downloads/Cargo.toml"] {
+    for mark in ["Downloads/old/Cargo.toml", "Downloads/.git/HEAD"] {
         let downloads = Downloads::new();
         downloads.write("Downloads/old/a.deb", &debian());
         let item = downloads.find_only();

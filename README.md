@@ -13,11 +13,11 @@ It shows what it found, how much space each item takes and how old it is, and re
 > [!IMPORTANT]
 > This page describes **2.0, which is in beta**. Homebrew, apt and crates.io still install 1.4, whose commands do something else: there, `deepwash docker` removes every container at once, running ones included, without a preview. Check with `deepwash --version`. If you come from 1.x, read the [migration guide](docs-public/migration-2.0.md).
 
-**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Caches](#caches) · [Projects](#projects) · [Containers](#containers) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
+**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Caches](#caches) · [Projects](#projects) · [Containers](#containers) · [Old installers](#old-installers) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
 
 ## What it never does
 
-Deepwash deletes files, and **what it removes is gone for good: it does not move anything to the Trash**. These rules hold everywhere:
+Deepwash deletes files, and **what it removes is gone for good**. Only old installers go to the Trash first. These rules hold everywhere:
 
 - Nothing is removed until you ask for it. The interface shows a review and asks for a confirmation. The text commands only list, until you add `--apply`: then they show the list and ask in a terminal. In a script, `--apply` is your agreement.
 - A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused.
@@ -295,6 +295,20 @@ deepwash docker --all           # shows everything that would go
 deepwash docker --all --apply   # asks for the name of the engine
 ```
 
+## Old installers
+
+```bash
+deepwash installer
+deepwash installer --permanent
+```
+
+`installer` lists the installers that came at least 14 days ago, in your download folder and on your desktop: `.dmg`, `.pkg`, `.msi`, `.exe`, `.deb`, `.rpm`, `.AppImage`, `.iso` and the like, and an archive that holds nothing else. It looks inside each file, so a program that only ends in `.exe` is not one.
+
+- It selects nothing by itself. What you select goes to the Trash, and its space is free when you empty the Trash.
+- `--permanent` removes it at once. On Windows this is the only way, because Windows may destroy a file that it announced for the Recycle Bin.
+- An item on another disk than your Trash is left alone, without `--permanent`.
+- An AppImage that your desktop starts, or that runs, is left alone. So is a file that is only in the cloud.
+
 ## Options
 
 | Command | What it does |
@@ -343,7 +357,7 @@ The identifier of a folder is its full path. The one of a container object is th
 ## Scripts
 
 > [!WARNING]
-> In a terminal, `deepwash`, `deepwash clean`, `deepwash purge` and `deepwash docker` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
+> In a terminal, `deepwash`, `deepwash clean`, `deepwash purge`, `deepwash docker` and `deepwash installer` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
 
 > [!WARNING]
 > Only a terminal can be asked. **Where there is none, such as in a scheduled task, `--apply` removes without a question**, with or without `--yes`. Run the same command without `--apply` first.
@@ -420,8 +434,7 @@ To remove Deepwash, delete the program, these three folders, and the completion 
 2.0 is a new program, not a newer 1.4. Beta means that the safety rules and the tests are in place, that the options and the JSON document may still change before 2.0.0, and that more people have to use it on more computers.
 
 - Tested by machines on Linux, macOS and Windows, and on Linux with Docker 23 and 29 and Podman 4 and 5. Not used yet by people on macOS and Windows, nor tried with Docker Desktop or Podman machines.
-- `deepwash clean` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta.
-- Not in it yet: old installers, and moving anything to the Trash.
+- `deepwash clean`, `deepwash installer` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta.
 
 The [release notes](docs-public/release-notes/2.0.0-beta.1.md) list the known limits and say how to go back to 1.4.
 

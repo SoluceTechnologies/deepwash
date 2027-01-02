@@ -40,6 +40,9 @@ fn what_lies_in_a_project_or_a_repository_is_never_listed() {
         downloads.write("Downloads/app/b.deb", &debian());
         downloads.write(&format!("Downloads/app/{mark}"), b"{}");
         assert_eq!(downloads.list_found(), ["Downloads/a.dmg"], "{mark}");
+        if !mark.starts_with('.') {
+            continue;
+        }
         downloads.write(&format!("Downloads/{mark}"), b"{}");
         let plan = downloads.scan();
         assert!(plan.items.is_empty() && plan.is_incomplete, "{mark}");
@@ -49,6 +52,14 @@ fn what_lies_in_a_project_or_a_repository_is_never_listed() {
             plan.notes
         );
     }
+}
+
+#[test]
+fn a_project_file_that_was_downloaded_hides_no_installer() {
+    let downloads = Downloads::new();
+    downloads.write("Downloads/a.dmg", &disk_image());
+    downloads.write("Downloads/package.json", b"{}");
+    assert_eq!(downloads.list_found(), ["Downloads/a.dmg"]);
 }
 
 #[test]
