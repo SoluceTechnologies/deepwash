@@ -8,7 +8,7 @@ use crate::model::State;
 use crate::safety::Guard;
 
 pub const REFERENCE: &str = "org.acme.Draw/x86_64/stable";
-const FLATPAK: &str = "printf '%s\\n' \"$*\" \"$FLATPAK_USER_DIR\" > ran; echo done >> order";
+const FLATPAK: &str = "printf '%s\\n' \"$*\" \"$FLATPAK_USER_DIR\" > ran; echo done >> order; /bin/rm -r \"$FLATPAK_USER_DIR/app/${5#app/}\"";
 
 fn deploy(removals: &Removals, installation: &str, commit: &str) -> PathBuf {
     let home = removals.system.home.clone();

@@ -240,13 +240,13 @@
 <path d="M217.8 420.0L217.8 440.4" stroke="#4fd1c5"/>
 <text x="222.0" y="433.5" fill="#d7dee0" xml:space="preserve" textLength="630.0"> ~1.9 GB; Package: org.acme.VideoStudio/x86_64/stable; What goes:          </text>
 <path d="M217.8 440.4L217.8 460.8" stroke="#4fd1c5"/>
-<text x="222.0" y="453.9" fill="#d7dee0" xml:space="preserve" textLength="630.0"> org.acme.VideoStudio/x86_64/stable; Starts: /usr/bin/flatpak uninstall    </text>
+<text x="222.0" y="453.9" fill="#d7dee0" xml:space="preserve" textLength="630.0"> org.acme.VideoStudio/x86_64/stable; May go too: a runtime that is out of  </text>
 <path d="M217.8 460.8L217.8 481.2" stroke="#4fd1c5"/>
-<text x="222.0" y="474.3" fill="#d7dee0" xml:space="preserve" textLength="630.0"> --noninteractive --no-related --user                                      </text>
+<text x="222.0" y="474.3" fill="#d7dee0" xml:space="preserve" textLength="630.0"> support, when nothing needs it any more; Starts: /usr/bin/flatpak         </text>
 <path d="M217.8 481.2L217.8 501.6" stroke="#4fd1c5"/>
-<text x="222.0" y="494.7" fill="#d7dee0" xml:space="preserve" textLength="630.0"> app/org.acme.VideoStudio/x86_64/stable; May go too: a runtime that is     </text>
+<text x="222.0" y="494.7" fill="#d7dee0" xml:space="preserve" textLength="630.0"> uninstall --noninteractive --no-related --user                            </text>
 <path d="M217.8 501.6L217.8 522.0" stroke="#4fd1c5"/>
-<text x="222.0" y="515.1" fill="#d7dee0" xml:space="preserve" textLength="630.0"> out of support, when nothing needs it any more                            </text>
+<text x="222.0" y="515.1" fill="#d7dee0" xml:space="preserve" textLength="630.0"> app/org.acme.VideoStudio/x86_64/stable                                    </text>
 <path d="M217.8 522.0L217.8 542.4" stroke="#4fd1c5"/>
 <text x="222.0" y="535.5" fill="#9aa5a8" xml:space="preserve" textLength="504.0"> application:flatpak-user:org.acme.VideoStudio/x86_64/stable</text>
 <path d="M217.8 542.4L217.8 562.8" stroke="#4fd1c5"/>

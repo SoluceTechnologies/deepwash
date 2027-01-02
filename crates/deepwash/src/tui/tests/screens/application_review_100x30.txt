@@ -14,17 +14,17 @@
                         │ [x]  ~1.9 GB                 Video Studio
                         │      Package: org.acme.VideoStudio/x86_64/stable
                         │      What goes: org.acme.VideoStudio/x86_64/stable
-                        │      Starts: /usr/bin/flatpak uninstall --noninteractive --no-related
-                        │      --user app/org.acme.VideoStudio/x86_64/stable
                         │      May go too: a runtime that is out of support, when nothing needs it
                         │      any more
+                        │      Starts: /usr/bin/flatpak uninstall --noninteractive --no-related
+                        │      --user app/org.acme.VideoStudio/x86_64/stable
                         │ [x]  ~720 MB                 Office Suite                   may take more
                         │      Package: office-suite
                         │      Version: 7.2
                         │      What goes: office-suite 7.2, office-draw 7.2, office-help-en 7.2,
                         │      office-writer 7.2
-                        │      Starts: sudo -H /usr/bin/apt-get remove --assume-yes
-                        │      office-suite:native
                         │      What stays: its settings in /etc, its files in your home folder,
-                        ├─────────────────────────────────────────────────────────── 17 more below ─
+                        │      and the packages that only it needed
+                        │      Rights: administrator
+                        ├─────────────────────────────────────────────────────────── 27 more below ─
                         │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

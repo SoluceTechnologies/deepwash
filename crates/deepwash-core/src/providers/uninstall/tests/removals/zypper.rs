@@ -10,7 +10,7 @@ const RPM: &str = "case \" $* \" in
 esac";
 const ZYPPER: &str = "case \" $* \" in
   *' --dry-run '*) echo 'dry run' >> asked; /bin/cat answer;;
-  *) printf '%s\\n' \"$*\" > order;;
+  *) printf '%s\\n' \"$*\" > order; /bin/grep -v -e '^draw' -e '^tool' installed > left; /bin/mv left installed;;
 esac";
 
 fn prepare(packages: &[(&str, &str, &str)]) -> Removals {

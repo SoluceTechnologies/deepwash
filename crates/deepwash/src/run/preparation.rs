@@ -77,9 +77,7 @@ fn scan_folders(
             .map_err(|_| Failure::new(Exit::SomeFailed, "the list could not be made. Try again"))?;
         outcome.map(|()| plan).map_err(explain)
     })?;
-    if hold_applications(&plan.items) {
-        put_applications_in_order(&mut plan.items);
-    } else {
+    if !hold_applications(&plan.items) {
         put_biggest_groups_first(&mut plan.items);
     }
     Ok(plan)
@@ -106,6 +104,7 @@ pub fn prepare(
     };
     choose(findings, job.choice, job.filters, takes_everything)?;
     note_what_stays(findings);
+    put_applications_in_order(&mut findings.plan.items);
     Ok(())
 }
 
@@ -131,6 +130,7 @@ pub fn find_items(
         }
     }
     choose(&mut findings, choice, filters, false)?;
+    put_applications_in_order(&mut findings.plan.items);
     Ok((engines, findings))
 }
 

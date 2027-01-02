@@ -12,5 +12,5 @@
  ! Commands that run as the administrator, after sudo asks
    for your password: 1
 
-──────────────────────────────────────────── 37 more below ─
+──────────────────────────────────────────── 51 more below ─
  Enter go on  Esc back  ↑↓ scroll  ? help  q quit

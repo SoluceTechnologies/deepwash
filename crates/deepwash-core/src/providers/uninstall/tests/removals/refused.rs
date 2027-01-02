@@ -1,8 +1,9 @@
-use super::fixtures::Removals;
+use super::fixtures::{APT, Removals};
+use super::{flatpaks, snaps};
 use crate::applications::Source;
 use crate::exec::owner_fixtures::REFUSING_SUDO;
 use crate::journal::Outcome;
-use crate::model::State;
+use crate::model::{Risk, State};
 
 #[test]
 fn a_removal_that_takes_a_protected_package_is_refused() {
@@ -144,4 +145,41 @@ fn a_failed_removal_says_that_it_may_be_half_done() {
     let applied = removals.apply(&["draw"]);
     let outcome = applied.outcome(&removals.identify("draw"));
     assert!(matches!(outcome, Outcome::Failed(_)), "{outcome:?}");
+}
+
+#[test]
+fn a_manager_that_says_done_while_the_application_stays_is_a_failure() {
+    let apt = APT.replace("/bin/mv left installed", "/bin/rm left");
+    let mut removals = Removals::with_apt();
+    removals.system.add_system_program("apt-get", &apt);
+    removals.install("draw", "");
+    let mut flatpak = flatpaks::prepare(".local/share/flatpak");
+    flatpak.system.add_user_program("flatpak", "exit 0");
+    let mut snap = snaps::prepare();
+    let script = "[ \"$1\" = list ] && /bin/cat list; exit 0";
+    snap.system.add_system_program("snap", script);
+    for (removals, name) in [
+        (&mut removals, "draw"),
+        (&mut flatpak, flatpaks::REFERENCE),
+        (&mut snap, "draw"),
+    ] {
+        let applied = removals.apply(&[name]);
+        let why = applied.explain_failure(&removals.identify(name));
+        assert!(why.contains("still installed"), "{name}: {why}");
+    }
+}
+
+#[test]
+fn a_package_that_takes_a_part_of_ubuntu_says_so() {
+    let removals = Removals::with_apt();
+    removals
+        .install("draw", "")
+        .install("ubuntu-minimal", "library");
+    removals.needs("ubuntu-minimal", "draw");
+    let item = removals.find("draw");
+    assert_eq!(item.risk, Risk::Data);
+    let mut reasons = item.list_reasons_not_ticked();
+    assert!(reasons.any(|reason| reason.contains("'ubuntu-minimal'")));
+    let starts = item.details.last().unwrap();
+    assert_eq!(starts.0, "Starts");
 }

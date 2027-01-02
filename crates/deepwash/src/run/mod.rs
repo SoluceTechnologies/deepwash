@@ -30,8 +30,9 @@ mod waiting;
 pub use advice::{NOT_RUNNING, advise_to_start_any};
 pub use ages::Age;
 pub use applications::{
-    compare_names, compare_sizes, hold_applications, is_an_application, is_left_behind,
-    put_leftovers_below,
+    LOSES_DATA, MAY_TAKE_MORE, WHAT_IS_STILL_THERE, compare_names, compare_sizes,
+    hold_applications, is_an_application, is_left_behind, list_leftovers_inside,
+    put_leftovers_below, say_what_it_takes, tell_namesakes_apart,
 };
 pub use cache_rule::find_rule;
 pub use engine_summary::EngineSummary;
@@ -55,8 +56,8 @@ pub use stakes::{Stakes, find_kind, is_at};
 pub use summary::{Counted, Reclaimable, Summary, Total};
 pub use verdict::judge;
 pub use waiting::{
-    PATIENCE, PROTECTED_FOLDERS_AWAITED, act_when_slow, say_what_is_awaited, say_what_still_runs,
-    tell_when_slow,
+    PATIENCE, PROTECTED_FOLDERS_AWAITED, act_when_slow, say_what_an_uninstallation_does,
+    say_what_is_awaited, say_what_still_runs, tell_when_slow,
 };
 
 #[cfg(test)]

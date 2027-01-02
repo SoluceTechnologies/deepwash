@@ -167,3 +167,18 @@ fn a_removal_in_the_sandbox_never_names_an_installation_outside() {
         "{refusal}"
     );
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_protected_folder_that_is_not_there_stops_no_removal() {
+    let home = TemporaryHome::new();
+    let data = home.dirs.home.join("snap").join("chromium");
+    let mut item = describe(OwnerCommand::SnapRemove, &["chromium"]);
+    if let Target::Owner { also_changes, .. } = &mut item.target {
+        also_changes.push(data);
+    }
+    let gate = open_gate(&home, GateOptions::default());
+    assert!(gate.check_owner(&item).is_ok());
+    home.create_file("snap/chromium/common/profile");
+    assert!(gate.check_owner(&item).is_err());
+}

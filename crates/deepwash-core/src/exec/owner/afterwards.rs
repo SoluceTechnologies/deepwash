@@ -1,5 +1,6 @@
 use super::removal_answers::find_short_name;
 use super::row::OwnerRow;
+use super::still_installed::is_among;
 use super::{OwnerError, OwnerTools};
 use crate::applications::Source;
 use crate::model::CancelToken;
@@ -32,7 +33,12 @@ impl OwnerTools {
         })?;
         let names = find_what_was_not_shown(source, shown, before, &after);
         if names.is_empty() {
-            return Ok(());
+            let wanted = shown.first().filter(|_| failure.is_empty());
+            let wanted = wanted.map(|wanted| wanted.trim_end_matches(OF_THIS_COMPUTER));
+            return match wanted.filter(|wanted| is_among(&after, source, wanted)) {
+                Some(_) => Err(OwnerError::StillThere(row.program)),
+                None => Ok(()),
+            };
         }
         Err(OwnerError::RemovedMore {
             program: row.program,

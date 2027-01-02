@@ -84,8 +84,8 @@ impl Tasks {
         match approved.tool {
             Tool::Analyze => {
                 let (session, guard) = open_trashing(&approved.marked, cancel)?;
-                remove_approved(approved, &session, tools, reporter, |removal| {
-                    remove_folders(Tool::Analyze, &guard, findings, removal)
+                remove_approved(approved, &session, tools, reporter, |mut removal| {
+                    remove_folders(Tool::Analyze, &guard, findings, &mut removal)
                 })
             }
             Tool::Clean | Tool::Docker | Tool::Purge | Tool::Installer | Tool::Uninstall => {

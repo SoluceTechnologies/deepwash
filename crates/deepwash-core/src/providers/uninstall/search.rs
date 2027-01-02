@@ -1,6 +1,6 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::disk::Disk;
 use super::findings::Findings;
@@ -26,7 +26,6 @@ pub(super) struct Surroundings<'a> {
 }
 
 pub(super) struct InstalledPlace<'a> {
-    pub spellings: Vec<PathBuf>,
     pub application: &'a Application,
     pub is_listed: bool,
 }
@@ -39,7 +38,7 @@ pub struct Search<'a> {
     pub(super) local_data: Option<PathBuf>,
     pub(super) protection: ProtectionForecast,
     pub(super) installed: &'a Installed,
-    pub(super) places_of_applications: Vec<InstalledPlace<'a>>,
+    pub(super) applications_below: HashMap<PathBuf, Vec<InstalledPlace<'a>>>,
     pub(super) hides_other_applications: bool,
 }
 
@@ -88,10 +87,10 @@ impl<'a> Search<'a> {
             local_data: local_data.filter(|folder| folder.is_absolute()),
             protection: ProtectionForecast::new(system, &dirs, find_variable),
             installed,
-            places_of_applications: Vec::new(),
+            applications_below: HashMap::new(),
             hides_other_applications: system == System::MacOs && !has_full_disk_access,
         };
-        search.places_of_applications = search.locate_applications();
+        search.applications_below = search.locate_applications();
         Ok(search)
     }
 
@@ -157,33 +156,39 @@ impl<'a> Search<'a> {
         installed.applications.iter().chain(&installed.others)
     }
 
-    fn locate_applications(&self) -> Vec<InstalledPlace<'a>> {
+    pub(super) fn list_applications_below(
+        &self,
+        spellings: &[PathBuf],
+    ) -> impl Iterator<Item = &InstalledPlace<'a>> {
+        let found = spellings.iter();
+        found
+            .filter_map(|folder| self.applications_below.get(folder))
+            .flatten()
+    }
+
+    fn locate_applications(&self) -> HashMap<PathBuf, Vec<InstalledPlace<'a>>> {
         let mut known = HashSet::new();
         let applications = self.installed.applications.iter().map(|one| (one, true));
         let others = self.installed.others.iter().map(|one| (one, false));
-        let mut places = Vec::new();
+        let mut below: HashMap<PathBuf, Vec<InstalledPlace>> = HashMap::new();
         for (application, is_listed) in applications.chain(others) {
             let Some(place) = application.place.as_deref() else {
                 continue;
             };
-            if known.insert(place) || is_listed {
+            if !known.insert(place) && !is_listed {
+                continue;
+            }
+            let spellings = self.disk.list_spellings_of_a_place(place);
+            let folders = spellings.iter().flat_map(|place| place.ancestors());
+            let folders: HashSet<&Path> = folders.collect();
+            for folder in folders {
+                let places = below.entry(folder.to_path_buf()).or_default();
                 places.push(InstalledPlace {
-                    spellings: self.disk.list_spellings_of_a_place(place),
                     application,
                     is_listed,
                 });
             }
         }
-        places
-    }
-}
-
-impl InstalledPlace<'_> {
-    pub fn is_at_or_below(&self, folder: &[PathBuf]) -> bool {
-        let mut pairs = self
-            .spellings
-            .iter()
-            .flat_map(|place| folder.iter().map(move |folder| (place, folder)));
-        pairs.any(|(place, folder)| place.starts_with(folder))
+        below
     }
 }

@@ -126,3 +126,22 @@ fn a_program_of_the_computer_is_found_by_its_name() {
     assert!(programs.find_named(&[own_name]).is_some());
     assert_eq!(programs.find_named(&["no-such-program-runs".into()]), None);
 }
+
+#[test]
+fn a_name_that_linux_cut_is_shown_whole() {
+    for (name, file, shown) in [
+        (
+            "made-up-server-",
+            "/usr/sbin/made-up-server-of-acme",
+            "made-up-server-of-acme",
+        ),
+        ("made-up-server-", "/usr/bin/python3", "made-up-server-"),
+        ("made-up", "/usr/bin/made-up-long", "made-up"),
+    ] {
+        let program = MadeUpProgram {
+            file: Some(file.into()),
+            ..MadeUpProgram::named(name)
+        };
+        assert_eq!(program.read_names().shown(), shown);
+    }
+}

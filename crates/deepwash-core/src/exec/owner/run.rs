@@ -86,6 +86,7 @@ pub fn run_owner_command(
     if let Some(failure) = failure {
         return Err(failure);
     }
+    tools.check_that_it_went(row, &program, (shown.values, shown.what_goes))?;
     let after = measure_place();
     let Some((before, after)) = before.zip(after) else {
         return Ok(Ran::done(Size::Unknown));

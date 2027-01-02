@@ -31,7 +31,7 @@ Deepwash deletes files, and **what `clean`, `docker` and `purge` remove is gone 
 - Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder. It names the mounted folders that it left out: give one to `deepwash purge` to search it.
 - Running containers, named images and volumes are never selected for you. The one command that takes them all asks you to type the name of the engine.
 - Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. In `clean` and `purge`, **a folder that you selected yourself goes with what it holds at that moment**, also files written after you saw the list. In `analyze` and `installer`, it stays when anything in it changed. There is one exception in `purge`: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
-- An application goes only when you choose it, and what it leaves behind, such as its settings and its data, only when you choose that too. Everything that its package manager would remove with it is shown first, and the question is asked again right before the removal: another answer stops it. What the system needs cannot be chosen.
+- An application goes only when you choose it, and what it leaves behind, such as its settings and its data, only when you choose that too. **A snap and an application of the Microsoft Store are different: snap and Windows delete their data with them, whatever you choose**, and the list says so before. Everything that its package manager would remove with it is shown first, and the question is asked again right before the removal: another answer stops it. What the system needs cannot be chosen.
 - What cannot be read stays. What is not certain is never selected for you.
 - It sends nothing anywhere. It uses the network only for a container engine that you name yourself. A command of another program does what that program does.
 
@@ -322,8 +322,8 @@ deepwash installer --permanent
 
 ```bash
 deepwash uninstall
-deepwash uninstall firefox --no-tui   # what would go, and why, without removing it
-deepwash uninstall firefox --apply
+deepwash uninstall vlc --no-tui   # what would go, and why, without removing it
+deepwash uninstall vlc --apply
 ```
 
 `uninstall` lists your applications with their source and their size, and with the date of their last use on macOS. Below each one stands what it would leave behind. Nothing is selected for you, and `a` selects nothing here.
@@ -334,7 +334,8 @@ deepwash uninstall firefox --apply
 - A name can be the one of the application, of its package, or its identifier. When it fits several applications, they are listed and nothing is removed.
 - What an application leaves behind is known by the whole identifier of the application, never by a name that looks alike. It goes only with its application, only once that one is gone, and always to the Trash. In scripts, give its full path to `--select`.
 - An application that runs cannot be uninstalled: close it first. Deepwash ends no program. On macOS, it stops the background services of a bundle before it moves it.
-- The result names what is still there, also files that appeared while the uninstaller worked.
+- Data is chosen together with the cache inside it, because one folder holds both.
+- The result names what is still there and why, also files that appeared while the uninstaller worked. A package manager that says "done" while the application stays counts as failed.
 
 | | What can be uninstalled | What is only listed, with the reason |
 |---|---|---|
@@ -347,6 +348,7 @@ Good to know:
 - On Linux, a package manager asks for your password through `sudo`, which Deepwash never sees. Do not start `uninstall` itself with `sudo`.
 - `snap` and the Microsoft Store delete the data of an application with it. Snap keeps a copy for about 30 days, Windows keeps none. The list says so before.
 - On Windows, the window of the uninstaller opens and asks there. Deepwash waits until it has ended, and cannot know what it deletes. Without a terminal, such an application is refused. Nothing goes to the Trash there, so files that an application leaves in your folders are not offered.
+- An application that its own installer put somewhere, such as in `/opt`, is not listed on Linux: no package manager knows it.
 - Leftovers are found for Flatpak and for applications of macOS, the ones of snaps go with the snap. A package of Linux does not say where its program writes, so nothing is offered for it.
 - On macOS, allow Full Disk Access for your terminal to see the data of applications from the App Store, in `~/Library/Containers`. Without it, Deepwash does not look there, so that macOS does not ask you in the middle of a scan, and names the folder.
 - The first list can take many seconds on a slow disk. It then says what it waits for.

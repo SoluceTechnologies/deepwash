@@ -133,6 +133,7 @@ impl ToolList {
         if !self.is_scanning() {
             return ChangedTicks::default();
         }
+        self.view.remember_item(&self.findings.plan);
         let mut scanned = match result {
             Ok(scanned) => scanned,
             Err(failure) => {

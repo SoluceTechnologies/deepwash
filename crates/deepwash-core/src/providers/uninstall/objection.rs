@@ -46,6 +46,10 @@ pub(super) enum Objection {
     #[error("{0} is running. Close it first, then try again")]
     Running(String),
     #[error(
+        "{program} is running as a service. Stop it first, with 'sudo systemctl stop {unit}', then try again"
+    )]
+    ServiceIsRunning { program: String, unit: String },
+    #[error(
         "{0} is running. Close it first, also in the menu bar. When it comes back by itself, turn it off in the settings of macOS, under 'General' and 'Login Items'. Then try again"
     )]
     BundleIsRunning(String),
@@ -80,7 +84,10 @@ impl Objection {
             Self::InstructionsOfACask(_) => "use brew",
             Self::TakesWhatMustStay { .. } => "takes what must stay",
             Self::Stays(_) | Self::Kept(_) => "holds what must stay",
-            Self::Running(_) | Self::BundleIsRunning(_) | Self::ServiceStillRuns(_) => "running",
+            Self::Running(_)
+            | Self::ServiceIsRunning { .. }
+            | Self::BundleIsRunning(_)
+            | Self::ServiceStillRuns(_) => "running",
             Self::NoProgram { .. } | Self::CannotRun(_) => "only by hand",
             Self::NothingCanBeTold(_) | Self::Unknown(_) | Self::ProgramsUnknown => "not clear",
             Self::StillLookedAt

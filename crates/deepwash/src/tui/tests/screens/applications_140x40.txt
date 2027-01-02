@@ -28,9 +28,9 @@
                         │
                         │
                         │─ Video Studio ────────────────────────────────────────────────────────────────────────────────────────────────────
-                        │ ~1.9 GB; Package: org.acme.VideoStudio/x86_64/stable; What goes: org.acme.VideoStudio/x86_64/stable; Starts:
-                        │ /usr/bin/flatpak uninstall --noninteractive --no-related --user app/org.acme.VideoStudio/x86_64/stable; May go
-                        │ too: a runtime that is out of support, when nothing needs it any more
+                        │ ~1.9 GB; Package: org.acme.VideoStudio/x86_64/stable; What goes: org.acme.VideoStudio/x86_64/stable; May go too:
+                        │ a runtime that is out of support, when nothing needs it any more; Starts: /usr/bin/flatpak uninstall
+                        │ --noninteractive --no-related --user app/org.acme.VideoStudio/x86_64/stable
                         │ application:flatpak-user:org.acme.VideoStudio/x86_64/stable
                         │
                         │

@@ -1,8 +1,9 @@
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
-use super::application_item::describe_verdict;
+use super::application_item::{STARTS, describe_verdict};
 use super::awaiting::{tell_what_is_awaited, tell_what_is_seen};
 use super::computer::{Computer, ONLY_OF_THE_SYSTEM, look_at_this_computer};
 use super::doubt::Doubt;
@@ -66,6 +67,9 @@ impl Provider for Uninstall {
         } = self;
         let asked = (cancel, &Times::default());
         look_at_this_computer(dirs, walker, tools, asked, |_, computer| {
+            if cancel.is_cancelled() {
+                return Err(Objection::Stopped.to_string());
+            }
             Ok(computer?.list_what_was_not_shown(plan, gone))
         })
     }
@@ -81,8 +85,13 @@ fn tell_what_is_missing(installed: &Installed, events: &Sender<ScanEvent>) {
     for note in &installed.notes {
         let _ = events.send(ScanEvent::Note(note.clone()));
     }
-    for problem in &installed.unreadable {
-        let _ = events.send(ScanEvent::Missed(problem.why.clone()));
+    let problems: BTreeSet<&str> = installed
+        .unreadable
+        .iter()
+        .map(|one| one.why.as_str())
+        .collect();
+    for problem in problems {
+        let _ = events.send(ScanEvent::Missed(problem.to_string()));
     }
 }
 
@@ -117,7 +126,9 @@ fn describe_all(computer: &Computer, application: &Application, events: &Sender<
         return;
     };
     let beside = computer.describe_what_is_left(application, goes);
-    item.details.extend(beside.facts);
+    let before_what_starts = item.details.iter().position(|(name, _)| name == STARTS);
+    let place = before_what_starts.unwrap_or(item.details.len());
+    item.details.splice(place..place, beside.facts);
     let all: Vec<Item> = [item].into_iter().chain(beside.items).collect();
     for item in &all {
         let _ = events.send(ScanEvent::Item(item.clone()));

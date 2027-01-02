@@ -79,6 +79,7 @@ pub struct RemovalTotals {
 pub struct StillThereEntry {
     pub path: String,
     pub was_shown: bool,
+    pub reason: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]

@@ -5,12 +5,12 @@
  Moved to the Trash at ~/.local/share/Trash: 1 item, 3.4
  GB. That space is free when the Trash is emptied. Until
  then, your file manager can put it back.
- Still there, because you did not select it:
- /home/zoe/.config/made-up
+ Still there, and not selected: /home/zoe/.config/made-up
+ Still there: /home/zoe/.var/app/org.acme.Kept, because it
+ is in the keep list
  Still there, and not in the list before:
  /home/zoe/.var/app/org.acme.New. Look at it before you
  remove it
-
- failed  Office Suite  apt
-───────────────────────────────────────────── 5 more below ─
+ To remove it later, move it to the Trash in 'deepwash
+───────────────────────────────────────────── 8 more below ─
  Enter back to the list, scanned again  ? help  q quit

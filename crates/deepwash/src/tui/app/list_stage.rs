@@ -149,7 +149,13 @@ impl App {
         };
         match list.toggle(position) {
             Ok(changed) if changed.len() > 1 => {
-                self.tell(text::say_unticked_along(changed.len() - 1));
+                let others = changed.len() - 1;
+                let is_ticked = list.ticks.holds(position);
+                self.tell(if is_ticked {
+                    text::say_ticked_along(others)
+                } else {
+                    text::say_unticked_along(others)
+                });
             }
             Ok(_) => {}
             Err(refusal) => {

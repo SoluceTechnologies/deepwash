@@ -7,7 +7,7 @@ use ratatui::buffer::{Buffer, Cell};
 use ratatui::crossterm::event::KeyCode;
 use ratatui::style::{Color, Modifier};
 
-use super::applications::list_applications;
+use super::application_samples::list_applications;
 use super::explorations::{go_to, see_home, select};
 use super::overviewing::tell_last_time;
 use super::person::{Person, choose_theme};

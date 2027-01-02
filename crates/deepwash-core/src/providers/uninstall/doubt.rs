@@ -10,6 +10,10 @@ pub(super) enum Doubt {
     #[error("it also uninstalls {}", name_all(.0))]
     TakesApplications(Vec<String>),
     #[error(
+        "it also removes {}, which keeps the usual parts of Ubuntu together. Without it, later updates may leave parts out", name_all(.0)
+    )]
+    TakesPartsOfTheSystem(Vec<String>),
+    #[error(
         "snap also deletes its data, for every account of this computer. It keeps a copy for about 30 days, unless automatic snapshots are off"
     )]
     LosesItsData,
@@ -41,6 +45,7 @@ impl Doubt {
     pub fn find_risk(&self) -> Risk {
         match self {
             Self::TakesApplications(_)
+            | Self::TakesPartsOfTheSystem(_)
             | Self::LosesItsData
             | Self::LosesItsDataForGood
             | Self::UnknownToDeepwash
@@ -64,6 +69,7 @@ impl Reason for Doubt {
             | Self::NeedsAdministrator
             | Self::UnknownToDeepwash
             | Self::TakesApplications(_)
+            | Self::TakesPartsOfTheSystem(_)
             | Self::HoldsSettings
             | Self::MaybeWrittenByHand
             | Self::WaitsForAll(_)

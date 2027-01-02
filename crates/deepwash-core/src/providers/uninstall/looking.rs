@@ -145,8 +145,7 @@ impl Search<'_> {
 
     fn find_application_inside(&self, path: &Path) -> Option<String> {
         let spellings = self.disk.list_spellings_of_an_entry(path);
-        let mut places = self.places_of_applications.iter();
-        let found = places.find(|found| found.is_at_or_below(&spellings))?;
+        let found = self.list_applications_below(&spellings).next()?;
         let name = &found.application.name;
         Some(format!("'{name}' is installed there"))
     }

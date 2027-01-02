@@ -1,3 +1,5 @@
+mod application_pages;
+mod application_samples;
 mod applications;
 mod caches;
 mod choosing;

@@ -41,8 +41,11 @@ pub fn remove(
 ) -> Result<Done, Failure> {
     match work {
         Work::Folders { provider, guards } => {
-            let mut done = remove_folders(provider.tool(), *guards, findings, removal)?;
-            list_what_is_still_there(*provider, findings, &done.results, &mut done.report);
+            let cancel = removal.cancel;
+            let tool = provider.tool();
+            let mut done = remove_folders(tool, *guards, findings, &mut removal)?;
+            let heard = (&mut *removal.observer, cancel);
+            list_what_is_still_there(*provider, findings, &mut done, heard);
             Ok(done)
         }
         Work::Engines(_) => {
@@ -59,7 +62,7 @@ pub fn remove_folders(
     tool: Tool,
     guards: &dyn MakeGuard,
     findings: &Findings,
-    mut removal: Removal,
+    removal: &mut Removal,
 ) -> Result<Done, Failure> {
     let dirs = &removal.session.dirs;
     let _ = forget_total(dirs, tool);

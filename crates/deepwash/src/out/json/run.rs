@@ -12,6 +12,7 @@ use super::engine::EngineEntry;
 use super::entries::{Identity, ItemEntry, ResultEntry, SkippedEntry, count_seconds, name_risk};
 use crate::cli::Global;
 use crate::exit::{Exit, Failure};
+use crate::out::text::WHAT_WAS_NOT_LOOKED_AT;
 use crate::run::{Findings, is_an_application};
 
 pub fn describe_run(
@@ -48,7 +49,10 @@ pub fn describe_run(
         engines: describe_engines(findings),
         items,
         skipped,
-        notes: notes.cloned().collect(),
+        notes: notes
+            .cloned()
+            .chain(say_what_was_not_looked_at(findings))
+            .collect(),
         errors: list_errors(findings, failure),
         dry_run: Some(!global.may_remove()),
         incomplete: Some(is_incomplete),
@@ -95,15 +99,28 @@ fn describe_removal(report: &Report) -> RemovalTotals {
     }
 }
 
+fn say_what_was_not_looked_at(findings: &Findings) -> Option<String> {
+    let mut still_there = findings
+        .report
+        .iter()
+        .flat_map(|report| &report.still_there);
+    still_there.find_map(|one| match one {
+        StillThere::NotLookedAt(problem) => Some(format!("{WHAT_WAS_NOT_LOOKED_AT}: {problem}")),
+        _ => None,
+    })
+}
+
 fn name_what_is_still_there(still_there: &StillThere) -> Option<StillThereEntry> {
-    let (path, was_shown) = match still_there {
-        StillThere::NotSelected(path) => (path, true),
-        StillThere::NotShown(path) => (path, false),
+    let (path, was_shown, reason) = match still_there {
+        StillThere::NotSelected(path) => (path, true, None),
+        StillThere::Refused { path, reason } => (path, true, Some(reason.clone())),
+        StillThere::NotShown(path) => (path, false, None),
         StillThere::NotLookedAt(_) => return None,
     };
     Some(StillThereEntry {
         path: escape_text(path.as_os_str()),
         was_shown,
+        reason,
     })
 }
 

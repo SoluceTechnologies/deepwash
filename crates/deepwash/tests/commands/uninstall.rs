@@ -143,10 +143,7 @@ fn an_application_goes_with_what_was_chosen_and_the_result_names_the_rest() {
     let log = applications.system.read("flatpak.log");
     let expected = format!("uninstall --noninteractive --no-related --user app/{REFERENCE}\n");
     assert_eq!(log, expected);
-    let kept = format!(
-        "Still there, because you did not select it: {}",
-        data.display()
-    );
+    let kept = format!("Still there, and not selected: {}", data.display());
     assert!(ran.results.contains(&kept), "{}", ran.results);
 
     let data = applications.leave_behind("org.acme.Notes");
@@ -282,4 +279,40 @@ fn options_that_make_no_sense_here_are_unknown() {
         assert_eq!(ran.code, 2, "{option}");
     }
     assert!(applications.is_installed("org.acme.Draw"));
+}
+
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
+fn data_that_holds_a_cache_goes_with_it_when_only_the_data_is_named() {
+    let applications = Applications::new();
+    let data = applications.leave_behind("org.acme.Draw");
+    fs::create_dir(data.join("cache")).unwrap();
+    fs::write(data.join("cache").join("entry"), "made-up").unwrap();
+    let words = [
+        "uninstall",
+        "org.acme.Draw",
+        "--select",
+        write(&data),
+        "--apply",
+    ];
+    let ran = applications.run(&words);
+    assert_eq!(ran.code, 0, "{}{}", ran.messages, ran.results);
+    assert!(!is_there(&data.join("cache")) && !is_there(&data.join("config")));
+}
+
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
+fn a_manager_that_removes_nothing_is_a_failure_that_says_so() {
+    let applications = Applications::new();
+    let system = &applications.system;
+    system.add_program("user-bin/flatpak", "exit 0");
+    let ran = applications.run(&["uninstall", "org.acme.Draw", "--apply"]);
+    assert_eq!(ran.code, 1, "{}", ran.results);
+    assert!(ran.results.contains("still installed"), "{}", ran.results);
 }

@@ -1,14 +1,43 @@
 use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, Sender};
 
+use deepwash_core::exec::ApplyEvent;
+use deepwash_core::journal::Outcome;
 use deepwash_core::model::{
-    Item, Method, OwnerCommand, Plan, Selection, Size, State, Target, Tool,
+    CancelToken, Filters, Item, Method, OwnerCommand, Plan, Provider, ProviderError, ScanEvent,
+    Selection, Size, State, Target, Tool,
 };
 
 use super::fixtures::describe_item;
-use crate::out::text::Painter;
-use crate::run::Findings;
-use crate::run::applications::put_applications_in_order;
+use crate::cli::ItemChoice;
+use crate::out::text::{Painter, describe_plan, describe_report};
+use crate::run::applications::{list_what_is_still_there, put_applications_in_order};
+use crate::run::choice::choose;
 use crate::run::question::describe_question;
+use crate::run::{Done, Findings, ItemResult, Observer, Results};
+
+struct Nothing;
+
+impl Provider for Nothing {
+    fn tool(&self) -> Tool {
+        Tool::Uninstall
+    }
+
+    fn scan(&self, _: &CancelToken, _: &Sender<ScanEvent>) -> Result<(), ProviderError> {
+        Ok(())
+    }
+}
+
+struct Deaf;
+
+impl Observer for Deaf {
+    fn note_detail(&mut self, _: &str) {}
+    fn note_waiting(&mut self, _: &str) {}
+    fn note_found(&mut self, _: &ScanEvent) {}
+    fn follow_removal(&mut self, _: &Plan, _: &CancelToken, _: &Receiver<ApplyEvent>) -> Results {
+        Results::new()
+    }
+}
 
 fn describe_application(name: &str, bytes: u64) -> Item {
     Item {
@@ -74,17 +103,123 @@ fn leftovers_stand_below_their_application_and_what_cannot_go_comes_last() {
 }
 
 #[test]
-fn the_question_counts_applications_and_what_they_leave_behind() {
-    let ask = |items: Vec<Item>| {
-        let plan = Plan {
-            items,
-            ..Plan::default()
-        };
-        let findings = Findings {
-            selection: Selection::preselected(&plan),
+fn what_cannot_go_in_the_middle_of_the_list_moves_nothing_else_with_it() {
+    let refused = Item {
+        state: State::Protected("made-up".into()),
+        ..describe_application("refused", 5)
+    };
+    let plan = Plan {
+        items: vec![
+            describe_application("first", 9),
+            refused,
+            leave_behind("data of last", &["last"]),
+            describe_application("last", 1),
+        ],
+        ..Plan::default()
+    };
+    let text = describe_plan(&find(plan), Painter::plain());
+    let (going, staying) = text.split_once("Cannot be uninstalled from here").unwrap();
+    for name in ["first", "last", "data of last"] {
+        assert!(going.contains(name) && !staying.contains(name), "{text}");
+    }
+    assert!(staying.contains("refused"), "{text}");
+}
+
+#[test]
+fn two_applications_of_one_name_are_told_apart() {
+    let describe = |package: &str| Item {
+        label: "Draw".into(),
+        group: "flatpak".into(),
+        details: vec![("Package".into(), package.into())],
+        ..describe_application(package, 1)
+    };
+    let plan = Plan {
+        items: vec![
+            describe("org.acme.Draw/x86_64/stable"),
+            describe("org.acme.Draw/x86_64/beta"),
+            describe_application("Notes", 1),
+        ],
+        ..Plan::default()
+    };
+    let text = describe_plan(
+        &Findings {
             plan,
             ..Findings::default()
+        },
+        Painter::plain(),
+    );
+    for shown in [
+        "Draw (Flatpak, org.acme.Draw/x86_64/beta)",
+        "x86_64/stable)",
+    ] {
+        assert!(text.contains(shown), "{text}");
+    }
+}
+
+fn find(plan: Plan) -> Findings {
+    Findings {
+        selection: Selection::preselected(&plan),
+        plan,
+        ..Findings::default()
+    }
+}
+
+#[test]
+fn a_leftover_takes_what_is_inside_it_and_one_that_was_refused_says_why_it_is_still_there() {
+    let mut cache = leave_behind("data/cache", &["a"]);
+    let mut data = leave_behind("data", &["a"]);
+    let mut application = describe_application("a", 1);
+    for item in [&mut cache, &mut data, &mut application] {
+        item.preselected = false;
+    }
+    let plan = Plan {
+        items: vec![application, cache, data],
+        ..Plan::default()
+    };
+    let choose_data = |mut findings: Findings| {
+        let choice = ItemChoice {
+            select: vec!["a".into(), "data".into()],
+            ..ItemChoice::default()
         };
+        choose(&mut findings, &choice, Filters::default(), false).unwrap();
+        findings
+    };
+    let findings = choose_data(find(plan.clone()));
+    assert_eq!(findings.count_ticked(), 3, "{:?}", findings.refused_choices);
+    let mut plan = plan;
+    plan.items[1].state = State::Protected("made-up reason".into());
+    let findings = choose_data(find(plan));
+    assert_eq!(findings.count_ticked(), 1);
+    let gone = ItemResult {
+        outcome: Outcome::Removed,
+        freed: Size::Exact(1),
+    };
+    let mut done = Done {
+        results: [("a".to_string(), gone)].into(),
+        ..Done::default()
+    };
+    let cancel = CancelToken::new();
+    list_what_is_still_there(&Nothing, &findings, &mut done, (&mut Deaf, &cancel));
+    let painter = Painter::plain();
+    let text = describe_report(&done.report, false, painter);
+    assert!(
+        text.contains("/home/zoe/data/cache, because made-up reason"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Still there: /home/zoe/data, because"),
+        "{text}"
+    );
+    assert!(!text.contains("not selected:"), "{text}");
+}
+
+#[test]
+fn the_question_counts_applications_and_what_they_leave_behind() {
+    let ask = |items: Vec<Item>| {
+        let findings = find(Plan {
+            items,
+            ..Plan::default()
+        });
         let question = describe_question(&findings, None, Painter::plain());
         (question.lines().last().unwrap().to_string(), question)
     };

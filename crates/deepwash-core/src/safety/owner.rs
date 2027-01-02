@@ -41,7 +41,9 @@ impl Gate {
             Some(place) => self.check_its_folder(place, opens(place))?,
             None => return Err(Refusal::NoFolder { label }),
         }
-        for folder in also_changes {
+        let is_there = |folder: &&PathBuf| folder.symlink_metadata().is_ok();
+        let changed = also_changes.iter();
+        for folder in changed.filter(|folder| !command.uninstalls() || is_there(folder)) {
             self.check_folder_and_its_end(folder, opens(folder))?;
         }
         Ok(())

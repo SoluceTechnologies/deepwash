@@ -158,7 +158,8 @@ fn an_agent_with_another_label_may_be_written_by_a_person() {
 #[test]
 fn a_cache_inside_the_data_goes_with_it_or_keeps_it() {
     let mut removals = prepare(".local/share/flatpak");
-    let flatpak = "echo done >> order; : > installed";
+    let flatpak =
+        "echo done >> order; : > installed; /bin/rm -r \"$FLATPAK_USER_DIR/app/${5#app/}\"";
     removals.system.add_user_program("flatpak", flatpak);
     let home = &removals.workshop.home;
     let cache = home.create_file(".var/app/org.acme.Draw/cache/file");

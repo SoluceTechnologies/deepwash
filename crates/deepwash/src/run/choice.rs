@@ -3,6 +3,7 @@ use std::time::SystemTime;
 
 use deepwash_core::model::{Filters, Item, Plan, Selection, SelectionError, Weight, WhyNotTicked};
 
+use super::applications::list_leftovers_inside;
 use super::names::ItemNames;
 use super::{Age, EngineSummary, Findings, RefusedChoice};
 use crate::cli::ItemChoice;
@@ -21,6 +22,7 @@ pub fn choose(
     let named = names.find_ids(&choice.only)?;
     let selected: Vec<String> = names.find_ids(&choice.select)?;
     let selected: Vec<String> = named.iter().cloned().chain(selected).collect();
+    let selected = add_what_is_inside(&findings.plan.items, selected);
     let excluded = names.find_ids(&choice.exclude)?;
     findings.filters = filters;
     findings.takes_everything = takes_everything;
@@ -56,6 +58,17 @@ pub fn choose(
         .collect();
     findings.selection = selection;
     Ok(())
+}
+
+fn add_what_is_inside(items: &[Item], mut selected: Vec<String>) -> Vec<String> {
+    let around = items.iter().filter(|item| selected.contains(&item.id));
+    let inside = around.flat_map(|item| list_leftovers_inside(items, item));
+    let inside: Vec<String> = inside
+        .map(|position| items[position].id.clone())
+        .filter(|id| !selected.contains(id))
+        .collect();
+    selected.extend(inside);
+    selected
 }
 
 fn passes(filters: &Filters, item: &Item, engines: &[EngineSummary]) -> bool {

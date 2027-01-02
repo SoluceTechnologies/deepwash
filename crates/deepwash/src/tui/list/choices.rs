@@ -4,7 +4,7 @@ use std::sync::Arc;
 use deepwash_core::model::{Risk, SelectionError, State};
 
 use super::{ToolList, Touch};
-use crate::run::{Findings, Reclaimable};
+use crate::run::{Findings, Reclaimable, list_leftovers_inside};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TickedMany {
@@ -19,7 +19,21 @@ impl ToolList {
         let Findings {
             plan, selection, ..
         } = Arc::make_mut(&mut self.findings);
-        let changed = self.ticks.toggle(plan, selection, position)?;
+        let item = plan.items.get(position);
+        let inside = item.map(|item| list_leftovers_inside(&plan.items, item));
+        let inside = inside.filter(|inside| !inside.is_empty() && !self.ticks.holds(position));
+        let changed = match inside {
+            None => self.ticks.toggle(plan, selection, position)?,
+            Some(inside) => {
+                let wanted = inside.into_iter().chain([position]);
+                let changed = self.ticks.tick(plan, selection, wanted);
+                if let Some(refusal) = self.ticks.explain_refusal(plan, selection, position) {
+                    self.ticks.untick(plan, selection, changed);
+                    return Err(refusal);
+                }
+                changed
+            }
+        };
         self.note_touches(&changed);
         Ok(changed)
     }

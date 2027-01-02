@@ -6,8 +6,10 @@ use deepwash_core::journal::Outcome;
 use deepwash_core::model::{CancelToken, Item, Plan, Tool};
 
 use super::ItemResult;
+use super::hold_applications;
 use super::waiting::{
-    PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited, say_what_still_runs,
+    PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_an_uninstallation_does, say_what_is_awaited,
+    say_what_still_runs,
 };
 use crate::console::Console;
 use crate::out::text::describe_result;
@@ -20,6 +22,7 @@ pub struct ResultPrinter<'run, 'console> {
     labels: HashMap<&'run str, &'run str>,
     is_gate_open: bool,
     waits_for_an_engine: bool,
+    uninstalls: bool,
     commands: HashSet<&'run str>,
     at_work: Vec<String>,
     started: HashSet<String>,
@@ -44,6 +47,7 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
                 .map(|item| (item.id.as_str(), item.label.as_str()))
                 .collect(),
             is_gate_open: false,
+            uninstalls: hold_applications(&plan.items),
             waits_for_an_engine: plan.items.iter().any(|item| item.tool == Tool::Docker),
             commands: commands.map(|item| item.id.as_str()).collect(),
             at_work: Vec::new(),
@@ -105,6 +109,7 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
         let at_work = self.at_work.first().map(String::as_str);
         let label = at_work.map(|id| self.labels.get(id).copied().unwrap_or(id));
         let message = match (at_work, label) {
+            (Some(_), Some(label)) if self.uninstalls => say_what_an_uninstallation_does(label),
             (Some(id), Some(label)) if self.commands.contains(id) => say_what_still_runs(label),
             _ if !self.waits_for_an_engine => return,
             _ => say_what_is_awaited(label),

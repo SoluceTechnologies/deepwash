@@ -12,7 +12,7 @@ const PACKAGE: &str = "Package";
 const REGISTRY_KEY: &str = "Registry key";
 const WINDOW: &str = "Window";
 const STOPS_FIRST: &str = "Stops first";
-const STARTS: &str = "Starts";
+pub(super) const STARTS: &str = "Starts";
 const IDENTIFIER: &str = "Identifier";
 pub(super) const VERSION: &str = "Version";
 const STAYS: &str = "What stays";
@@ -95,11 +95,11 @@ fn list_details(verdict: &Verdict) -> Vec<(String, String)> {
         (VERSION, application.version.clone()),
         (WHAT_GOES, goes),
         (STOPS_FIRST, stopped),
-        (STARTS, write_what_starts(&verdict.target)),
         (WINDOW, name_window(&verdict.target).map(str::to_string)),
         (MAY_GO_TOO, may_go_too.map(str::to_string)),
         (STAYS, stays),
         (RIGHTS, rights.then(|| ADMINISTRATOR.to_string())),
+        (STARTS, write_what_starts(&verdict.target)),
     ];
     let given = details.into_iter();
     given

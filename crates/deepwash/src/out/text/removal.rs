@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use deepwash_core::exec::{Report, StillThere};
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::Size;
@@ -11,6 +13,10 @@ use crate::run::ItemResult;
 const INDENT: &str = "         ";
 const AFTER_THE_TRASH: &str =
     "That space is free when the Trash is emptied. Until then, your file manager can put it back.";
+pub const WHAT_WAS_NOT_LOOKED_AT: &str =
+    "What the application left behind could not be looked at again";
+const LATER_TO_THE_TRASH: &str =
+    "To remove it later, move it to the Trash in 'deepwash analyze'.\n";
 const IN_THE_TRASH: &str = "in the Trash";
 
 pub fn describe_result(
@@ -115,6 +121,7 @@ pub fn describe_report(report: &Report, is_only_to_the_trash: bool, painter: Pai
         ));
     }
     text.extend(report.still_there.iter().map(say_what_is_still_there));
+    text.push_str(advise_about_what_is_still_there(report));
     if report.cancelled {
         text.push_str("Cancelled: the items that had not started were left alone.\n");
     }
@@ -128,21 +135,35 @@ pub fn describe_report(report: &Report, is_only_to_the_trash: bool, painter: Pai
 }
 
 fn say_what_is_still_there(still_there: &StillThere) -> String {
+    let show = |path: &Path| clean_text(path.as_os_str());
     match still_there {
         StillThere::NotSelected(path) => {
-            let path = clean_text(path.as_os_str());
-            format!("Still there, because you did not select it: {path}\n")
+            format!("Still there, and not selected: {}\n", show(path))
         }
-        StillThere::NotShown(path) => {
-            let path = clean_text(path.as_os_str());
+        StillThere::Refused { path, reason } => {
+            let reason = clean_text(reason.as_ref());
+            format!("Still there: {}, because {reason}\n", show(path))
+        }
+        StillThere::NotShown(path) => format!(
+            "Still there, and not in the list before: {}. Look at it before you remove it\n",
+            show(path)
+        ),
+        StillThere::NotLookedAt(problem) => {
             format!(
-                "Still there, and not in the list before: {path}. Look at it before you remove it\n"
+                "{WHAT_WAS_NOT_LOOKED_AT}: {}\n",
+                clean_text(problem.as_ref())
             )
         }
-        StillThere::NotLookedAt(problem) => {
-            let problem = clean_text(problem.as_ref());
-            format!("What the application left behind could not be looked at again: {problem}\n")
-        }
+    }
+}
+
+fn advise_about_what_is_still_there(report: &Report) -> &'static str {
+    let mut still_there = report.still_there.iter();
+    let has_a_place = still_there.any(|one| !matches!(one, StillThere::NotLookedAt(_)));
+    if has_a_place && !cfg!(windows) {
+        LATER_TO_THE_TRASH
+    } else {
+        ""
     }
 }
 

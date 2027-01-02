@@ -94,3 +94,25 @@ fn the_terminal_in_which_deepwash_runs_is_refused() {
         assert_eq!(found.is_some(), is_running, "{name} {file:?}: {found:?}");
     }
 }
+
+#[test]
+fn a_service_of_a_package_is_stopped_and_not_closed() {
+    let removals = Removals::with_apt();
+    removals.install("draw", "");
+    removals.append("files/draw", "usr/sbin/draw-server-of-acme\n");
+    removals.append("files/draw", "usr/lib/systemd/system/draw.service\n");
+    let unit = removals
+        .system
+        .in_root("usr/lib/systemd/system/draw.service");
+    fs::create_dir_all(unit.parent().unwrap()).unwrap();
+    fs::write(unit, "ExecStart=/usr/sbin/draw-server-of-acme\n").unwrap();
+    let _running = start(&removals, "usr/sbin/draw-server-of-acme");
+    let why = removals.explain("draw");
+    for part in [
+        "draw-server-of-acme is running as a service",
+        "systemctl stop draw.service",
+    ] {
+        assert!(why.contains(part), "{why}");
+    }
+    assert!(!why.contains("Close it"), "{why}");
+}

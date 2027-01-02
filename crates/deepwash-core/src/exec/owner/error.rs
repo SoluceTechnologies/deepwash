@@ -73,6 +73,8 @@ pub enum OwnerError {
     #[error("{0}")]
     #[cfg(windows)]
     Untouched(String),
+    #[error("{0} says that it is done, but the application is still installed")]
+    StillThere(&'static str),
     #[error("{program} could not be started: {cause}")]
     NotStarted { program: String, cause: String },
     #[error("{program} failed{}{last_words}", describe_code(*.code))]

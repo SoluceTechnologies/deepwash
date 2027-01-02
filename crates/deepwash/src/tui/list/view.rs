@@ -76,9 +76,6 @@ impl View {
     }
 
     pub fn show(&mut self, plan: &Plan) {
-        if self.has_moved {
-            self.remember_item(plan);
-        }
         self.arrange(plan);
         self.has_moved = false;
         let remembered = self.remembered_id.take();

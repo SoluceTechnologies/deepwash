@@ -9,7 +9,8 @@ use super::gauge::write_gauge;
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use super::result::write_done;
 use crate::run::{
-    PATIENCE, PROTECTED_FOLDERS_AWAITED, WayOut, say_what_is_awaited, say_what_still_runs,
+    PATIENCE, PROTECTED_FOLDERS_AWAITED, WHAT_IS_STILL_THERE, WayOut,
+    say_what_an_uninstallation_does, say_what_is_awaited, say_what_still_runs,
 };
 use crate::tui::app::App;
 use crate::tui::removal::Removal;
@@ -73,6 +74,11 @@ fn say_what_takes_long(removal: &Removal) -> Option<String> {
     }
     let at_work = removal.at_work.first();
     let label = at_work.map(|id| removal.find_label(id));
+    if removal.approved.tool == Tool::Uninstall {
+        let is_over = removal.done.len() >= removal.count;
+        let looks = is_over.then(|| WHAT_IS_STILL_THERE.to_string());
+        return label.map(say_what_an_uninstallation_does).or(looks);
+    }
     if at_work.is_some_and(|id| removal.is_command(id)) {
         return label.map(say_what_still_runs);
     }

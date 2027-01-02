@@ -10,6 +10,7 @@ use crate::out::text::{Mark, find_fact, find_short_fact, has_a_size, name_sectio
 use crate::out::words::{name_source_of_applications, say_age};
 use crate::run::{
     Age, Findings, find_kind, is_an_application, is_left_behind, may_be_the_only_copy,
+    say_what_it_takes, tell_namesakes_apart,
 };
 use crate::tui::app::App;
 use crate::tui::text;
@@ -107,13 +108,12 @@ impl ItemRow<'_> {
             return Span::styled(text::STAYS, palette.accent);
         }
         if is_an_application(self.item) {
-            return match self.item.risk {
-                Risk::Data if may_be_the_only_copy(self.item) => {
-                    Span::styled(text::LOSES_DATA, palette.danger)
-                }
-                Risk::Data => Span::styled(text::MAY_TAKE_MORE, palette.size),
-                Risk::Costly | Risk::Safe => Span::raw(""),
+            let style = if may_be_the_only_copy(self.item) {
+                palette.danger
+            } else {
+                palette.size
             };
+            return Span::styled(say_what_it_takes(self.item).unwrap_or_default(), style);
         }
         match self.item.risk {
             Risk::Costly if is_left_behind(self.item) => Span::raw(""),
@@ -151,6 +151,8 @@ impl ItemRow<'_> {
             } else {
                 group
             };
+            let namesake = tell_namesakes_apart(self.item, &self.findings.plan.items);
+            let group = namesake.as_deref().unwrap_or(group);
             let engine = self.findings.find_only_engine();
             let group = engine.map_or(group, |engine| name_section(group, engine));
             Some(clean_text(app.shorten_home(group).as_ref()))

@@ -53,8 +53,6 @@ pub const APPLICATIONS_ARE_ONE_LIST: &str =
     "Applications are one list, and what each one leaves behind stands below it.";
 pub const NO_SELECT_ALL_FOR_APPLICATIONS: &str = "Nothing was selected: here you choose each application yourself. Space selects the one at the cursor.";
 pub const NO_KEEP_LIST_FOR_APPLICATIONS: &str = "The keep list holds folders and files only. Leave the application unselected: nothing goes that you did not select.";
-pub const LOSES_DATA: &str = "loses its data";
-pub const MAY_TAKE_MORE: &str = "may take more";
 pub const GO_FOR_GOOD: &str = "Uninstall for good";
 pub const GO_TO_THE_TRASH: &str = "Move to the Trash";
 pub const SOURCES: &str = "Sources:";
@@ -151,6 +149,11 @@ pub fn say_unticked_many(count: usize) -> String {
 pub fn say_unticked_along(count: usize) -> String {
     let items = say_count(count, "other item");
     format!("Unselected {items} too, which cannot go without this one.")
+}
+
+pub fn say_ticked_along(count: usize) -> String {
+    let items = say_count(count, "other item");
+    format!("Selected {items} too, which goes with this one.")
 }
 
 pub fn add_what_is_unticked_along(text: String, others: usize) -> String {

@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use deepwash_core::applications::list_installed;
+use deepwash_core::applications::{TraceKind, list_installed};
 use deepwash_core::model::CancelToken;
 use deepwash_core::platform::Dirs;
 use tempfile::TempDir;
@@ -12,11 +12,13 @@ const SANDBOX: &str = "DEEPWASH_SANDBOX";
 const IS_THE_CHILD: &str = "DEEPWASH_TEST_LISTS_ITS_SANDBOX";
 const PLACE: &str = "place: ";
 const PROBLEM: &str = "problem: ";
+const CAN_TELL: &str = "can tell: ";
+const CANCELLED: &str = "cancelled";
 
 #[test]
 fn only_what_stands_in_the_sandbox_is_listed() {
-    if env::var_os(IS_THE_CHILD).is_some() {
-        return print_what_is_listed();
+    if let Some(how) = env::var_os(IS_THE_CHILD) {
+        return print_what_is_listed(how == CANCELLED);
     }
     let folder = TempDir::new().unwrap();
     let sandbox = if cfg!(windows) {
@@ -26,7 +28,7 @@ fn only_what_stands_in_the_sandbox_is_listed() {
     };
     let application = plant_an_application(&sandbox.join("home"));
     let started = plant_a_package_manager(&sandbox);
-    let text = list_in_another_process(&sandbox);
+    let text = list_in_another_process(&sandbox, "1");
     let places: Vec<&str> = text
         .lines()
         .filter_map(|line| line.strip_prefix(PLACE))
@@ -40,8 +42,29 @@ fn only_what_stands_in_the_sandbox_is_listed() {
     assert_eq!(started.exists(), cfg!(target_os = "linux"), "{text}");
 }
 
-fn print_what_is_listed() {
-    let installed = list_installed(&Dirs::from_env().unwrap(), &CancelToken::new());
+#[test]
+fn a_cancelled_search_says_so_and_can_tell_nothing() {
+    let folder = TempDir::new().unwrap();
+    fs::create_dir(folder.path().join("home")).unwrap();
+    let text = list_in_another_process(folder.path(), CANCELLED);
+    assert_eq!(text.matches("can tell: false").count(), 4, "{text}");
+    assert!(cfg!(windows) || text.contains("cancelled"), "{text}");
+}
+
+fn print_what_is_listed(is_cancelled: bool) {
+    let cancel = CancelToken::new();
+    if is_cancelled {
+        cancel.cancel();
+    }
+    let installed = list_installed(&Dirs::from_env().unwrap(), &cancel);
+    for kind in [
+        TraceKind::FlatpakData,
+        TraceKind::SnapData,
+        TraceKind::BundleIdentifier,
+        TraceKind::StoreData,
+    ] {
+        println!("\n{CAN_TELL}{}", installed.can_tell_what_is_gone(kind));
+    }
     for application in installed.applications.iter().chain(&installed.others) {
         let place = application.place.clone().unwrap_or_default();
         println!("\n{PLACE}{}", place.display());
@@ -88,7 +111,7 @@ fn plant_a_package_manager(sandbox: &Path) -> PathBuf {
     clippy::disallowed_methods,
     reason = "the test runs itself again, because it may not change its own environment"
 )]
-fn list_in_another_process(sandbox: &Path) -> String {
+fn list_in_another_process(sandbox: &Path, how: &str) -> String {
     let home = sandbox.join("home");
     let usual = env::var_os("PATH").unwrap_or_default();
     let folders = [sandbox.join("bin")]
@@ -101,7 +124,7 @@ fn list_in_another_process(sandbox: &Path) -> String {
             "only_what_stands_in_the_sandbox_is_listed",
         ])
         .env(SANDBOX, sandbox)
-        .env(IS_THE_CHILD, "1")
+        .env(IS_THE_CHILD, how)
         .env("HOME", &home)
         .env("USERPROFILE", &home)
         .env("PATH", env::join_paths(folders).unwrap())

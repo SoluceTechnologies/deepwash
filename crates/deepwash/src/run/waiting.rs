@@ -40,6 +40,13 @@ pub fn say_what_still_runs(command: &str) -> String {
     format!("Still at work, and never cut: {command}.")
 }
 
+pub fn say_what_an_uninstallation_does(application: &str) -> String {
+    let application = clean_text(application.as_ref());
+    format!(
+        "Still at work on {application}: asking once more what goes, or removing it. A removal that has started is never cut."
+    )
+}
+
 pub fn say_what_is_awaited(label: Option<&str>) -> String {
     match label {
         Some(label) => {

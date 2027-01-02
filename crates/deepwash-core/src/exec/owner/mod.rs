@@ -34,6 +34,7 @@ mod tools;
 mod trust;
 mod unusable;
 mod wait;
+mod went;
 
 pub use at_work::list_commands_at_work;
 pub use command_line::{write_an_uninstaller, write_with_variables};

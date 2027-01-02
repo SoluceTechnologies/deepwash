@@ -89,7 +89,8 @@ impl Obstacles<'_> {
             let inner = clean_text(inner.as_ref());
             return SelectionError::ChangesExcluded { label, inner };
         }
-        if let Some(staying) = self.what_stays_inside {
+        let waits = !self.unticked_blockers.is_empty();
+        if let Some(staying) = self.what_stays_inside.filter(|_| !waits) {
             return staying.refuse(label);
         }
         let blockers = self.unticked_blockers.into_iter();

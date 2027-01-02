@@ -7,7 +7,7 @@ use crate::model::{Risk, State};
 
 const SNAP: &str = "printf '%s\\n' \"$*\" >> asked
 if [ \"$1\" = list ]; then /bin/cat list; exit 0; fi
-echo \"$2\" >> order";
+echo \"$2\" >> order; /bin/grep -v \"^$2 \" list > left; /bin/mv left list";
 
 const TITLES: &str = "Name Version Rev Tracking Publisher Notes\n";
 
@@ -41,7 +41,7 @@ fn a_snap_goes_with_its_data_and_says_so() {
     let id = removals.identify("draw");
     assert_eq!(*applied.outcome(&id), Outcome::Removed);
     let asked = removals.system.read("asked");
-    assert!(asked.ends_with("\nremove draw\n"), "{asked}");
+    assert!(asked.contains("\nremove draw\n"), "{asked}");
 }
 
 #[test]

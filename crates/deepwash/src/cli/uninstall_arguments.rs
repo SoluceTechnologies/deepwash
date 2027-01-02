@@ -4,7 +4,7 @@ use super::ItemChoice;
 
 #[derive(Debug, Default, Clone, Args)]
 #[command(
-    after_help = "Nothing is selected by default: name what you want to uninstall, or choose in the interface. The package manager or the uninstaller that belongs to an application removes it, and the list says first what goes with it. What an application leaves behind, such as its settings and its data, is listed below it. It stays unless you name it with --select too, and then it goes to the Trash."
+    after_help = "Nothing is selected by default: name what you want to uninstall, or choose in the interface. The package manager or the uninstaller that belongs to an application removes it, and the list says first what goes with it. What an application leaves behind, such as its settings and its data, is listed below it. It stays unless you name it with --select too, and then it goes to the Trash. A snap and an application of the Microsoft Store are different: snap and Windows delete their data with them, whatever you choose, and the list says so."
 )]
 pub struct UninstallArgs {
     #[arg(

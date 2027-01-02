@@ -7,10 +7,17 @@ use super::doubt::Doubt;
 use super::objection::Objection;
 use super::package_files::PackageFiles;
 use super::verdict::{Verdict, find_name};
-use crate::applications::{Application, Locked, PackageName, Source};
+use crate::applications::{Application, Locked, PackageName, Source, leave_out_architecture};
 use crate::model::{OwnerCommand, Size, Target};
 use crate::safety::find_protected_package;
 
+const UNITS_OF_SNAPS: &str = "etc/systemd/system";
+const PARTS_OF_UBUNTU: [&str; 4] = [
+    "ubuntu-desktop",
+    "ubuntu-desktop-minimal",
+    "ubuntu-minimal",
+    "ubuntu-standard",
+];
 const PLACES_OF_SNAPS: [&str; 2] = ["snap", "var/lib/snapd/snap"];
 
 impl Computer<'_> {
@@ -110,11 +117,8 @@ impl Computer<'_> {
             Source::Snap => {
                 let name = find_name(application).unwrap_or_default();
                 let root = self.tools.root();
-                PackageFiles::in_folders(
-                    PLACES_OF_SNAPS
-                        .map(|folder| root.join(folder).join(name))
-                        .into(),
-                )
+                let places = PLACES_OF_SNAPS.map(|folder| root.join(folder).join(name));
+                PackageFiles::of_a_snap(name, places.into(), &root.join(UNITS_OF_SNAPS))
             }
             Source::Flatpak { .. } => {
                 let place = application.place.iter();
@@ -133,7 +137,10 @@ impl Computer<'_> {
         kept.map_err(|refusal| Objection::Kept(refusal.to_string()))?;
         let programs = self.programs.ok_or(Objection::ProgramsUnknown)?;
         match files.find_running(programs) {
-            Some(program) => Err(Objection::Running(program)),
+            Some(program) => Err(match files.find_service_of(&program) {
+                Some(unit) => Objection::ServiceIsRunning { program, unit },
+                None => Objection::Running(program),
+            }),
             None => Ok(()),
         }
     }
@@ -151,14 +158,26 @@ impl Computer<'_> {
         });
         let others: Vec<String> = others.map(|other| other.name.clone()).collect();
         let others = (!others.is_empty()).then_some(Doubt::TakesApplications(others));
+        let parts = going.iter().filter_map(|going| find_name(going));
+        let parts: Vec<String> = parts
+            .filter(|name| is_a_part_of_ubuntu(name))
+            .map(str::to_string)
+            .collect();
+        let parts = (!parts.is_empty()).then_some(Doubt::TakesPartsOfTheSystem(parts));
         let loses_data = application.source == Source::Snap;
         needs_administrator
             .then_some(Doubt::NeedsAdministrator)
             .into_iter()
             .chain(others)
+            .chain(parts)
             .chain(loses_data.then_some(Doubt::LosesItsData))
             .collect()
     }
+}
+
+fn is_a_part_of_ubuntu(package: &str) -> bool {
+    let name = leave_out_architecture(Source::Apt, package);
+    PARTS_OF_UBUNTU.contains(&name)
 }
 
 pub(super) fn is_held_by_the_system(source: Source) -> bool {

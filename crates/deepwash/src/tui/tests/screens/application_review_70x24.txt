@@ -17,8 +17,8 @@
  [x]  ~1.9 GB  Video Studio
       Package: org.acme.VideoStudio/x86_64/stable
       What goes: org.acme.VideoStudio/x86_64/stable
-      Starts: /usr/bin/flatpak uninstall --noninteractive
-      --no-related --user app/org.acme.VideoStudio/x86_64/stable
       May go too: a runtime that is out of support, when nothing
-────────────────────────────────────────────────────── 26 more below ─
+      needs it any more
+      Starts: /usr/bin/flatpak uninstall --noninteractive
+────────────────────────────────────────────────────── 38 more below ─
  Enter go on  Esc back  ↑↓ scroll  ? help  q quit

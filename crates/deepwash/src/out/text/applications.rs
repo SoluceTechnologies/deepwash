@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::time::SystemTime;
 
 use deepwash_core::model::{Item, State};
@@ -9,7 +10,7 @@ use super::mark::Mark;
 use super::painter::Colour;
 use super::plan::{LEGEND, describe_mark, describe_notes, describe_totals, explain_mark};
 use crate::out::words::{find_width, name_source_of_applications, say_age, say_size};
-use crate::run::{Findings, is_left_behind};
+use crate::run::{Findings, is_left_behind, say_what_it_takes, tell_namesakes_apart};
 
 pub const CAN_GO: &str = "Can be uninstalled";
 pub const CANNOT_GO: &str = "Cannot be uninstalled from here";
@@ -26,9 +27,12 @@ pub fn describe_applications(findings: &Findings, painter: Painter) -> String {
         now: SystemTime::now(),
         size_width: find_width(items.iter().map(|item| say_size(item.size))),
     };
-    let is_last = |item: &&Item| !is_left_behind(item) && item.state != State::Available;
-    let first_that_stays = items.iter().position(|item| is_last(&item));
-    let (going, staying) = items.split_at(first_that_stays.unwrap_or(items.len()));
+    let stays = items.iter().filter(|item| item.state != State::Available);
+    let stays: HashSet<&str> = stays.map(|item| item.id.as_str()).collect();
+    let (staying, going): (Vec<&Item>, Vec<&Item>) = items.iter().partition(|item| {
+        let application = item.blocked_by.first().unwrap_or(&item.id);
+        stays.contains(application.as_str())
+    });
     let mut text = LEGEND.to_string();
     for (title, items) in [(CAN_GO, going), (CANNOT_GO, staying)] {
         if !items.is_empty() {
@@ -77,10 +81,16 @@ impl Table<'_> {
         } else {
             let age = age.map(|age| format!(", last used {age}"));
             let source = clean_text(name_source_of_applications(&item.group).as_ref());
-            ("", format!(" ({source}{})", age.unwrap_or_default()))
+            let package = tell_namesakes_apart(item, &self.findings.plan.items);
+            let package = package.map(|package| format!(", {}", clean_text(package.as_ref())));
+            let more = [package, age].into_iter().flatten().collect::<String>();
+            ("", format!(" ({source}{more})"))
         };
         let why = match &item.state {
-            State::Available => String::new(),
+            State::Available => {
+                let takes = say_what_it_takes(item);
+                takes.map_or(String::new(), |takes| format!(": {takes}"))
+            }
             State::Protected(why) | State::Skipped(why) => format!(": {}", why.in_short),
         };
         let mut text = format!("  {indent}{mark} {size:>width$}  {label}{beside}{why}\n");

@@ -6,6 +6,15 @@ use crate::safety::Gate;
 use crate::sanitize::clean_text;
 use crate::scan::Walker;
 
+const BROWSERS: [&str; 6] = [
+    "brave",
+    "chromium",
+    "firefox",
+    "opera",
+    "vivaldi",
+    "librewolf",
+];
+
 impl Search<'_> {
     pub fn find_what_forbids_the_removal(
         &self,
@@ -71,8 +80,8 @@ impl Search<'_> {
 
     fn find_listed_inside(&self, own: &Application, place: &Path) -> Option<&Application> {
         let folder = self.disk.list_spellings_of_a_place(place);
-        let listed = self.places_of_applications.iter();
-        let mut inside = listed.filter(|found| found.is_listed && found.is_at_or_below(&folder));
+        let below = self.list_applications_below(&folder);
+        let mut inside = below.filter(|found| found.is_listed);
         let found = inside.find(|found| !is_the_same_product(own, found.application))?;
         Some(found.application)
     }
@@ -121,7 +130,12 @@ fn read_snap_name(identifier: &Identifier) -> Option<&str> {
 }
 
 fn advise_about_a_snap(snap: &str) -> String {
+    let what = if BROWSERS.contains(&snap) {
+        "this data, the profile of the browser included,"
+    } else {
+        "this data"
+    };
     format!(
-        "To remove it all the same, type 'snap save {snap}' first: it keeps a copy, without what the snap leaves out and what is mounted there. Then 'snap remove {snap}' deletes this data, such as the profile of a browser, for every account"
+        "To remove it all the same, type 'snap save {snap}' first: it keeps a copy, without what the snap leaves out and what is mounted there. Then 'snap remove {snap}' deletes {what} for every account"
     )
 }

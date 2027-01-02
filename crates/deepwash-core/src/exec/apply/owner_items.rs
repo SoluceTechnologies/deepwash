@@ -127,6 +127,7 @@ pub fn explain(error: OwnerError) -> Unfinished {
         OwnerError::EntryPartlyGone(_)
         | OwnerError::RemovedMore { .. }
         | OwnerError::NotCompared { .. }
+        | OwnerError::StillThere(_)
         | OwnerError::Failed { .. }
         | OwnerError::Lost { .. }
         | OwnerError::TooSlow { .. } => Unfinished::maybe_partly_gone(reason),

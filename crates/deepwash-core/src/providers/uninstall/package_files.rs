@@ -1,8 +1,11 @@
 use std::collections::{HashMap, HashSet};
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::platform::{RunningPrograms, normalize_for_comparison, resolve_path};
 
+const FOLDER_OF_UNITS: &str = "systemd/system";
+const UNIT: &str = "service";
 const FOLDERS_OF_PROGRAMS: [&str; 3] = ["bin", "sbin", "games"];
 
 #[derive(Default)]
@@ -10,6 +13,7 @@ pub(super) struct PackageFiles {
     pub files: Vec<PathBuf>,
     pub folders: Vec<PathBuf>,
     pub programs: Vec<String>,
+    pub units: Vec<PathBuf>,
 }
 
 impl PackageFiles {
@@ -17,6 +21,7 @@ impl PackageFiles {
         let mut real_folders: HashMap<PathBuf, PathBuf> = HashMap::new();
         let mut files = Vec::new();
         let mut programs = Vec::new();
+        let mut units = Vec::new();
         for listed in listed {
             let is_folder = listed.symlink_metadata().is_ok_and(|found| found.is_dir());
             let names = listed.parent().zip(listed.file_name());
@@ -29,13 +34,45 @@ impl PackageFiles {
             if holds_programs(real) {
                 programs.extend(name.to_str().map(str::to_string));
             }
-            files.push(real.join(name));
+            let file = real.join(name);
+            if real.ends_with(FOLDER_OF_UNITS) && file.extension().is_some_and(|it| it == UNIT) {
+                units.push(file.clone());
+            }
+            files.push(file);
         }
         Self {
             files,
             folders: Vec::new(),
             programs,
+            units,
         }
+    }
+
+    pub fn of_a_snap(name: &str, places: Vec<PathBuf>, folder_of_units: &Path) -> Self {
+        let start = format!("snap.{name}.");
+        let is_its_unit = |file: &PathBuf| {
+            let name = file.file_name().and_then(|name| name.to_str());
+            name.is_some_and(|name| name.starts_with(&start) && name.ends_with(UNIT))
+        };
+        let entries = fs::read_dir(folder_of_units)
+            .into_iter()
+            .flatten()
+            .flatten();
+        Self {
+            units: entries
+                .map(|entry| entry.path())
+                .filter(is_its_unit)
+                .collect(),
+            ..Self::in_folders(places)
+        }
+    }
+
+    pub fn find_service_of(&self, program: &str) -> Option<String> {
+        let unit = self
+            .units
+            .iter()
+            .find(|unit| fs::read_to_string(unit).is_ok_and(|content| content.contains(program)))?;
+        unit.file_name()?.to_str().map(str::to_string)
     }
 
     pub fn in_folders(folders: Vec<PathBuf>) -> Self {

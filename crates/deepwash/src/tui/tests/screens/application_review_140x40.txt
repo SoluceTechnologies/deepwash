@@ -13,16 +13,21 @@
                         │ [x]  ~1.9 GB                 Video Studio
                         │      Package: org.acme.VideoStudio/x86_64/stable
                         │      What goes: org.acme.VideoStudio/x86_64/stable
+                        │      May go too: a runtime that is out of support, when nothing needs it any more
                         │      Starts: /usr/bin/flatpak uninstall --noninteractive --no-related --user
                         │      app/org.acme.VideoStudio/x86_64/stable
-                        │      May go too: a runtime that is out of support, when nothing needs it any more
                         │ [x]  ~720 MB                 Office Suite                                                           may take more
                         │      Package: office-suite
                         │      Version: 7.2
                         │      What goes: office-suite 7.2, office-draw 7.2, office-help-en 7.2, office-writer 7.2
-                        │      Starts: sudo -H /usr/bin/apt-get remove --assume-yes office-suite:native
                         │      What stays: its settings in /etc, its files in your home folder, and the packages that only it needed
                         │      Rights: administrator
+                        │      Starts: sudo -H /usr/bin/apt-get --assume-yes --no-download --option=Dir::Etc::SourceList=/dev/null
+                        │      --option=Dir::Etc::SourceParts=/dev/null --option=Dir::Cache::pkgcache= --option=Dir::Cache::srcpkgcache=
+                        │      --option=DPkg::Lock::Timeout=0 --option=APT::Solver=internal --option=APT::Planner=internal
+                        │      --option=APT::Get::AutomaticRemove=false --option=APT::Get::Purge=false
+                        │      --option=APT::Get::allow-remove-essential=false --option=APT::Get::allow-change-held-packages=false
+                        │      --option=APT::Get::allow-downgrades=false --option=APT::Cmd::Pattern-Only=true remove -- office-suite:native
                         │      although it also uninstalls 'Office Draw'
                         │ Move to the Trash
                         │ [x]   3.4 GB     2 days ago    Data of Video Studio              ~/.var/app/org.acme.VideoStudio    may be unique
@@ -31,10 +36,5 @@
                         │      Holds: its data
                         │      Tied by: its identifier, org.acme.VideoStudio
                         │      although it may hold files that exist nowhere else
-                        │ Goes with the folder around it, counted once
-                        │ Move to the Trash
-                        │ [x]   210 MB     2 days ago    Cache of Video Studio             ~/.var/app/org.acme.VideoStudio/cache
-                        │      Last change: 2 days ago
-                        │      Path: /home/zoe/.var/app/org.acme.VideoStudio/cache
-                        ├──────────────────────────────────────────────────────────────────────────────────────────────────── 2 more below ─
+                        ├──────────────────────────────────────────────────────────────────────────────────────────────────── 7 more below ─
                         │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

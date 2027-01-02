@@ -8,6 +8,7 @@ pub(super) const NOTHING_FREED: Size = Size::Exact(0);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StillThere {
     NotSelected(PathBuf),
+    Refused { path: PathBuf, reason: String },
     NotShown(PathBuf),
     NotLookedAt(String),
 }
