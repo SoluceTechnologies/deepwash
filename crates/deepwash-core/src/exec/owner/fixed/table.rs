@@ -43,5 +43,25 @@ pub(in crate::exec) const DROP_PREPARED_POLICY: FixedCommand = FixedCommand {
     source: "https://github.com/apple-oss-distributions/file_cmds/blob/main/rm/rm.c",
 };
 
+pub(in crate::exec) const REMOVE_DEBIAN_PACKAGE: FixedCommand = FixedCommand {
+    program: "dpkg",
+    arguments: &["--remove", "deepwash"],
+    needs_administrator: true,
+    source: "https://manpages.debian.org/unstable/dpkg/dpkg.1.en.html",
+};
+
+pub(in crate::exec) const REMOVE_CARGO_PACKAGE: FixedCommand = FixedCommand {
+    program: "cargo",
+    arguments: &["uninstall", "--root", GIVEN, "deepwash"],
+    needs_administrator: false,
+    source: "https://doc.rust-lang.org/cargo/commands/cargo-uninstall.html",
+};
+
 #[cfg(test)]
-pub(super) const TABLE: [&FixedCommand; 3] = [&PREPARE_POLICY, &PUT_POLICY, &DROP_PREPARED_POLICY];
+pub(super) const TABLE: [&FixedCommand; 5] = [
+    &PREPARE_POLICY,
+    &PUT_POLICY,
+    &DROP_PREPARED_POLICY,
+    &REMOVE_DEBIAN_PACKAGE,
+    &REMOVE_CARGO_PACKAGE,
+];

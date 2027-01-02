@@ -1,6 +1,7 @@
 mod apply;
 mod engine;
 mod own_files;
+mod own_program;
 mod owner;
 mod probe;
 mod removal;
@@ -11,8 +12,11 @@ mod touch_id;
 pub(crate) use apply::tests::fixtures as apply_fixtures;
 pub use apply::{ApplyContext, ApplyError, ApplyEvent, Report, apply};
 pub use engine::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
-pub use own_files::OwnFileError;
+pub use own_files::{OwnFile, OwnFileError, OwnFileKind, Staying};
 pub(crate) use own_files::{number_file, replace_file, replace_private_file, rotate_files};
+pub use own_program::{
+    OwnProgram, OwnRemoval, OwnRemovalError, Step, plan_own_removal, remove_deepwash,
+};
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) use owner::tests::fixtures as owner_fixtures;
 pub use owner::{

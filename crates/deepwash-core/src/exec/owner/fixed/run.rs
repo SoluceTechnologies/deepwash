@@ -71,11 +71,15 @@ impl OwnerTools {
         })
     }
 
+    pub(in crate::exec) fn has_fixed(&self, fixed: &FixedCommand) -> bool {
+        self.find_fixed(fixed).is_some()
+    }
+
     fn find_fixed(&self, fixed: &FixedCommand) -> Option<PathBuf> {
         self.find_named_program(fixed.program, fixed.needs_administrator)
     }
 
-    fn needs_sudo_for(&self, fixed: &FixedCommand) -> bool {
+    pub(in crate::exec) fn needs_sudo_for(&self, fixed: &FixedCommand) -> bool {
         fixed.needs_administrator && !self.is_administrator
     }
 

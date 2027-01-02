@@ -48,7 +48,7 @@ use self::macos as system;
 use self::windows as system;
 
 pub use dirs::Dirs;
-pub(crate) use dirs::VariableLookup;
+pub(crate) use dirs::{OWN_FOLDER_NAME, VariableLookup};
 pub(crate) use disks::{DiskList, DiskMount, Space, measure_space};
 pub use error::PlatformError;
 pub(crate) use installed_programs::{RegistrySubkey, RegistryValue, StorePackage};

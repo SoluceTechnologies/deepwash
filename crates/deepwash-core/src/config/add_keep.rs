@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::ConfigError;
 use super::keep_list::{append_to_keep, check_only_keep_grew};
@@ -9,6 +9,10 @@ use crate::platform::Dirs;
 use crate::run_lock::wait_for_lock;
 
 const LOCK_FILE_NAME: &str = "config.lock";
+
+pub(crate) fn locate_lock_of_the_settings(dirs: &Dirs) -> PathBuf {
+    dirs.state.join(LOCK_FILE_NAME)
+}
 
 pub fn add_keep(dirs: &Dirs, path: &Path) -> Result<(), ConfigError> {
     let _held_until_replaced = wait_for_lock(dirs, LOCK_FILE_NAME)?;

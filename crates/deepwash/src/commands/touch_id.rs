@@ -3,15 +3,14 @@ use deepwash_core::exec::{
 };
 use deepwash_core::model::CancelToken;
 use deepwash_core::platform::is_root_user;
+use deepwash_core::run_lock::lock;
 
 use crate::cli::{Global, TouchIdAction};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::out::json::describe_touch_id_as_document;
 use crate::out::text::{Painter, describe_touch_id};
-use crate::run::{
-    Agreement, ask, ask_for_rights_in_text, say_why_commands_need_it, show_list, take_lock,
-};
+use crate::run::{Agreement, ask, ask_for_rights_in_text, say_why_commands_need_it, show_list};
 use crate::session::Session;
 
 const NOT_CHANGED: &str = "Nothing was changed.\n";
@@ -56,7 +55,7 @@ pub fn touch_id(
         }
         return Ok(deliver(&report, &text, global, console));
     };
-    let _lock = take_lock(&session.dirs, false)?;
+    let _lock = lock(&session.dirs).map_err(Failure::refused)?;
     let read_answer = console.read_answer.filter(|_| !global.yes);
     show_list(console, &describe, read_answer.is_some())?;
     if let Some(read_answer) = read_answer

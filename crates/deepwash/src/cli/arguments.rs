@@ -5,7 +5,9 @@ use clap_complete::Shell;
 use deepwash_core::model::Filters;
 
 use super::values::{read_folder_name, read_size};
-use super::{AnalyzeArgs, CleanArgs, DockerArgs, RulesAction, StatusArgs, TouchIdAction};
+use super::{
+    AnalyzeArgs, CleanArgs, DockerArgs, RemoveArgs, RulesAction, StatusArgs, TouchIdAction,
+};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -53,6 +55,8 @@ pub enum Command {
     },
     #[command(about = "Show what the previous runs removed")]
     History,
+    #[command(about = "List the files of Deepwash and the program, or remove them with --apply")]
+    Remove(RemoveArgs),
     #[command(about = "Print the completion script of a shell")]
     Completion {
         #[arg(help = "Shell to print the script for")]
@@ -73,6 +77,7 @@ impl Command {
             Self::Rules { .. } => "rules",
             Self::TouchId { .. } => "touchid",
             Self::History => "history",
+            Self::Remove(_) => "remove",
             Self::Completion { .. } => "completion",
             Self::Config => "config",
         }
@@ -80,7 +85,7 @@ impl Command {
 
     pub fn can_be_applied(&self) -> bool {
         match self {
-            Self::Clean(_) | Self::Docker(_) | Self::Purge(_) => true,
+            Self::Clean(_) | Self::Docker(_) | Self::Purge(_) | Self::Remove(_) => true,
             Self::TouchId { action } => *action != TouchIdAction::Status,
             Self::Analyze(_)
             | Self::Status(_)
@@ -92,7 +97,7 @@ impl Command {
     }
 
     pub fn writes_the_journal(&self) -> bool {
-        self.can_be_applied() && !matches!(self, Self::TouchId { .. })
+        matches!(self, Self::Clean(_) | Self::Docker(_) | Self::Purge(_))
     }
 }
 

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use super::system::{locate_dirs, resolve_path};
 use super::{PlatformError, is_elevated_by_sudo, metadata, read_account_home};
 
-pub(super) const OWN_FOLDER_NAME: &str = "deepwash";
+pub(crate) const OWN_FOLDER_NAME: &str = "deepwash";
 const HOME_OF_AN_ACCOUNT: &str = "HOME";
 
 pub(crate) type VariableLookup<'a> = &'a dyn Fn(&str) -> Option<OsString>;

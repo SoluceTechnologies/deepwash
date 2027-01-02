@@ -361,11 +361,12 @@ On macOS 14 or newer, `sudo` can ask for your fingerprint before your password. 
 | `deepwash touchid status`, `enable` or `disable` | Touch ID for `sudo`, on macOS 14 or newer |
 | `deepwash history` | What the previous runs removed |
 | `deepwash config` | Settings in use, and what is wrong with them |
+| `deepwash remove` | Remove Deepwash itself, with its settings and its history |
 | `deepwash completion SHELL` | Completion script of a shell |
 
 | For `clean`, `purge` and `docker` | What it does |
 |---|---|
-| `--apply` | Remove the selected items. In a terminal, it asks first. `touchid` takes it too, with `--yes` and `--dry-run` |
+| `--apply` | Remove the selected items. In a terminal, it asks first. `touchid` and `remove` take it too, with `--yes` and `--dry-run` |
 | `--yes`, `-y` | Do not ask. Only with `--apply` |
 | `--dry-run` | Only show, even with `--apply` |
 | `--select ID,...` | Select these items too. What is selected without it goes as well |
@@ -386,6 +387,7 @@ The identifier of a folder is its full path. The one of a container object is th
 | `analyze --depth LEVELS` | Levels of folders to list as text or JSON, from 1 to 20. In a terminal, it prints text |
 | `status --watch` | Go on, with one answer after each interval, until Ctrl-C |
 | `status --interval SECONDS` | Time between two samples, from 1 to 3600 |
+| `remove --keep-settings` | Leave the settings, for a later installation |
 | `docker --confirm NAME` | Name of the engine that `--all --apply` empties, for scripts |
 
 | Everywhere | What it does |
@@ -481,7 +483,21 @@ On Linux, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` are honoured.
 - The history has a line before and after each removal, so an interrupted run can be seen. It is in `journal.jsonl`, and the oldest part goes when it grows over about 50 MB. On Linux and macOS, only you can read it. A run that only lists does not write it.
 - The last totals are what the overview shows while it scans. Only the overview keeps them, and every removal drops the one of its tool.
 
-To remove Deepwash, delete the program, these three folders, and the completion script if you made one. If Cargo installed it, run `cargo uninstall deepwash` for the first part.
+### Removing Deepwash
+
+```bash
+deepwash remove           # names every file, and removes nothing
+deepwash remove --apply   # asks first
+```
+
+This takes the settings, the last totals, the program and the history, in this order, and nothing else. `--keep-settings` leaves the settings.
+
+- **The program goes the way it came.** A package of apt goes through `dpkg`, which asks for the rights of the administrator, and one of Cargo through `cargo uninstall`. With Homebrew, the command is shown and you run it, because `brew uninstall` may also remove other formulas that nothing needs any more. A file that you copied yourself is removed by Deepwash, unless it stands in a folder of the system: then it says so.
+- **On Windows**, a program that runs cannot be removed. Delete `deepwash.exe` yourself when the command has ended.
+- A file that Deepwash did not write stays, also in its own folders, and is named. So does a folder of Deepwash that is a link, with all it holds, and what is in your keep list.
+- When the program cannot be removed, the history stays too.
+- While another run removes something, nothing goes. With settings that cannot be read, nothing goes either, because the keep list is not known: correct or delete the file first.
+- A completion script that you made yourself stays.
 
 ## The beta
 

@@ -16,7 +16,7 @@ const REQUIRED: &str = "required";
 const MARKED: &str = "its package says that the system needs it";
 const BYTES_IN_THE_UNIT_OF_SIZES: u64 = 1_024;
 
-const DPKG: PackageManager = PackageManager {
+pub(super) const DPKG: PackageManager = PackageManager {
     source: Source::Apt,
     owners: &DEBIAN_OWNERS,
     read_owners,

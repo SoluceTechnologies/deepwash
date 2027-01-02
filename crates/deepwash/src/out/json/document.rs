@@ -10,6 +10,7 @@ use super::engine::EngineEntry;
 use super::entries::{FreedEntry, ItemEntry, SizeEntry, SkippedEntry};
 use super::history::RunEntry;
 use super::overview::OverviewEntry;
+use super::remove::OwnRemovalEntry;
 use super::rules::RuleEntry;
 use super::status::StatusEntry;
 use super::touch_id::TouchIdEntry;
@@ -49,6 +50,8 @@ pub struct Document {
     pub rules: Option<Vec<RuleEntry>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub touch_id: Option<TouchIdEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub own_removal: Option<OwnRemovalEntry>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -111,6 +114,7 @@ impl Document {
             status: None,
             rules: None,
             touch_id: None,
+            own_removal: None,
         }
     }
 

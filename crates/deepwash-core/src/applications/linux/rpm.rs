@@ -12,6 +12,12 @@ use crate::model::Size;
 const ZYPPER: &str = "usr/bin/zypper";
 const NO_ARCHITECTURE: &str = "(none)";
 
+pub(super) const RPM: PackageManager = PackageManager {
+    source: Source::Dnf,
+    owners: &RPM_OWNERS,
+    read_owners,
+};
+
 pub(super) fn list(machine: &Machine, survey: &Survey) -> Installed {
     let uses_zypper = machine.local.resolve(&machine.root.join(ZYPPER)).is_ok();
     let source = if uses_zypper {
@@ -19,11 +25,7 @@ pub(super) fn list(machine: &Machine, survey: &Survey) -> Installed {
     } else {
         Source::Dnf
     };
-    let manager = PackageManager {
-        source,
-        owners: &RPM_OWNERS,
-        read_owners,
-    };
+    let manager = PackageManager { source, ..RPM };
     match machine.ask_about_everything(&RPM_PACKAGES) {
         Ok(Some(answer)) => {
             let mut packages = read_packages(&answer);

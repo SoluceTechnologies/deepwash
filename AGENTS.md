@@ -330,6 +330,20 @@ What shapes the code, and why, by subject.
 | After the change `sudo -n -v` is run, because sudo reads the policy at each start. When it fails, the old file is put back in the same way. When this fails too, the message gives a command that asks for the password without sudo | A broken `sudo` cannot repair itself |
 | `touchid` writes no journal, and refuses `--no-journal`, a root login and `sudo` | The journal tells what was removed. Root could not see that `sudo` still works for the person |
 
+### Removing Deepwash itself
+
+| Decision | Reason |
+|---|---|
+| The folders of Deepwash stay protected rows. Only `Gate::clear_own_file` leaves these rows out, and it takes an `OwnFile`, which only `exec/own_files/list.rs` can make: a file or a link directly in one of the three folders, with a name that Deepwash writes, or the name of one of its temporary files. The sandbox, the keep list, the owner, the mounts and the identity are checked as for any item, and `remove_path` removes it. A folder goes only with `remove_dir`, so only when it is empty, and only when the sandbox and the keep list allow it | No path, option or provider can reach this way, and somebody may keep a file of their own there |
+| A folder of Deepwash that is a link is not entered | It may lead into the repository where somebody keeps their settings |
+| A new file that Deepwash writes into its folders needs a row in `list_known_files` | `remove` would leave it behind. `everything_that_deepwash_writes_goes_and_nothing_else` shows it |
+| The package manager is known by its own record: the answer of `dpkg-query`, `rpm` or `pacman`, `.crates.toml` beside the `bin` folder for Cargo, `INSTALL_RECEIPT.json` in the keg for Homebrew. An answer that fails leaves the program | A path alone proves nothing, and deleting the file of a package leaves a broken package |
+| `dpkg --remove` is used and not `apt-get remove`. `brew uninstall` is only printed | `dpkg` removes the named package and refuses when another one needs it. `brew uninstall` also removes formulas that nothing needs any more (`cmd/uninstall.rb`) |
+| A program beside `.cargo-lock`, `.fingerprint` or `deepwash.d`, or below a folder that holds one of the first two, stops the whole run | It is a build of a developer, and the settings belong to the installed program |
+| The order is settings, last totals, program, working files, history, lock. The right of `sudo` is tried before the first file goes. When the program stays, so does the history. The lock is given back just before its own file goes | The history is what tells what happened when something fails |
+| `remove` writes nothing to the journal, and refuses `--no-journal` | The journal goes as well |
+| On Windows the person deletes the program, and the command says so | `DeleteFileW` fails for a program that runs, and `MOVEFILE_DELAY_UNTIL_REBOOT` needs an administrator. A hidden helper would be a program that deletes files after Deepwash has ended |
+
 ### Applications
 
 | Decision | Reason |
@@ -646,6 +660,7 @@ Scripts depend on these, so changing one is a breaking change:
 - A line of the journal has `rule` only for a cache, and `command` only for an owner command. A line without them stays readable. The items of `history` have `command` too.
 - The identifier of a path item is its full path in the form of `escape_text`. In JSON, `path` is the exact path, and `null` when it is not valid Unicode: the identifier then stands for it. `--select` and `--exclude` accept both, and refuse a text that is the identifier of one item and the path of another.
 - `deepwash` alone never removes, and refuses the options that would. Its document has `command: null` and an `overview`: `free_space`, and for each tool `could_be_freed` (what could be ticked by hand), `ticked`, `not_available` and `problem`. It holds no list of items. It gives 0 when one tool answered, else the code of the last one, with every failure in `errors`. Its interface gives 0 when nothing was removed.
+- `touchid` adds `touch_id` to the document (`state`, the `change` with the whole new `contents`, and `changed`), and `remove` adds `own_removal` (`files`, `staying`, `program`). Their `items` are empty.
 - `docker` adds `engines` to the document (`name`, `address`, `kind`, `local`, and `problem` when it was left out), and `kind` and `engine` to each item. `clean` and `purge` have none of them.
 - `analyze` has neither items nor `dry_run` nor `incomplete`. It adds `root`, `complete`, `tree`, `largest` and `old`. A folder of `tree` has `id`, `path`, `state` (`walking`, `read`, `partly_read`, `unreadable`, `mounted`, `network`, `not_read`), `size`, `files`, `newest`, `holds_shared_files`, `folders` and `files_listed`. The last two are `null` below the depth, never an empty list. A walk that could not read everything gives 0, and a path that is not a folder 2. `--apply` and the other options of a removal are refused with 2.
 - `status` has neither items nor `dry_run` nor `incomplete`. It adds `at`, `health` (`score`, `reasons` with `part`, `points` and `text`, `not_checked`), `uptime`, `processor`, `memory`, `disks`, `network`, `graphics`, `temperatures`, `fans`, `battery`, `programs` and `missing` (`part`, `why`, `is_failure`). Every field is there, and `null` when it is not known. `smart_state` is always `null` until it can be read. Shares are percentages, rates are bytes per second. `--json --watch` writes one document on each line, flushed at once; a closed pipe gives 0 and Ctrl-C 130.

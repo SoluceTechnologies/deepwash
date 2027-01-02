@@ -94,7 +94,7 @@ fn save_when_mine(
     replace_private_file(dirs, &locate_totals(dirs), &contents).map_err(io::Error::other)
 }
 
-fn locate_totals(dirs: &Dirs) -> PathBuf {
+pub(crate) fn locate_totals(dirs: &Dirs) -> PathBuf {
     dirs.cache.join(FILE_NAME)
 }
 

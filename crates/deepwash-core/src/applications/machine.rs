@@ -5,7 +5,7 @@ use super::local_paths::LocalPaths;
 use super::times::Times;
 use crate::exec::{ProbeError, Question};
 
-pub(super) type Ask<'a> = &'a (dyn Fn(&Question, &[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync);
+pub(crate) type Ask<'a> = &'a (dyn Fn(&Question, &[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync);
 pub(super) type FindVariable<'a> = &'a (dyn Fn(&str) -> Option<OsString> + Sync);
 
 pub(super) struct Machine<'a> {

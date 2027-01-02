@@ -4,6 +4,7 @@ mod policy;
 mod read;
 mod words;
 
+pub(super) use change::locate_private_copy;
 pub use change::{PolicyChange, change_touch_id, plan_touch_id};
 pub use error::TouchIdError;
 pub use read::{TouchId, read_touch_id};

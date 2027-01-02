@@ -136,6 +136,6 @@ impl Placing<'_> {
     }
 }
 
-fn locate_private_copy(dirs: &Dirs) -> PathBuf {
+pub(in crate::exec) fn locate_private_copy(dirs: &Dirs) -> PathBuf {
     dirs.state.join(PRIVATE_COPY)
 }

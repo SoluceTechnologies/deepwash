@@ -114,6 +114,21 @@ impl Gate {
     ) -> Result<Cleared, Refusal> {
         self.check_sandbox(&location.path)?;
         let opened_row = self.protected.check(location)?;
+        let cleared = self.clear_what_is_not_protected(location, root, identity, method)?;
+        if let Some(opened_row) = opened_row {
+            self.check_mounts(&location.path, opened_row)?;
+        }
+        Ok(cleared)
+    }
+
+    pub(super) fn clear_what_is_not_protected(
+        &self,
+        location: &Location,
+        root: &Path,
+        identity: FileIdentity,
+        method: Method,
+    ) -> Result<Cleared, Refusal> {
+        self.check_sandbox(&location.path)?;
         let (real_root, root_spellings) = locate_root(root)?;
         for spelling in &root_spellings {
             self.protected.check_names(spelling)?;
@@ -125,9 +140,6 @@ impl Gate {
             });
         }
         self.check_mounts(&location.path, &real_root)?;
-        if let Some(opened_row) = opened_row {
-            self.check_mounts(&location.path, opened_row)?;
-        }
         check_owner(&location.path, &location.meta)?;
         check_kind(location, method)?;
         let real_target = Target::Path {
@@ -167,7 +179,7 @@ impl Gate {
         })
     }
 
-    fn check_sandbox(&self, path: &Path) -> Result<(), Refusal> {
+    pub(super) fn check_sandbox(&self, path: &Path) -> Result<(), Refusal> {
         match &self.sandbox {
             Some(sandbox) if !is_strictly_inside(path, sandbox) => Err(Refusal::OutsideSandbox {
                 label: path.display().to_string(),

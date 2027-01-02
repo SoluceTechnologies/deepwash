@@ -15,6 +15,7 @@ use super::history::show_history;
 use super::overview::show_overview;
 use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
+use super::remove::remove;
 use super::rules::show_rules;
 use super::status::show_status;
 use super::touch_id::touch_id;
@@ -31,7 +32,7 @@ use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
 const TOUCH_ID: &str = "touchid";
-const COMMANDS: [&str; 10] = [
+const COMMANDS: [&str; 11] = [
     "analyze",
     "clean",
     "completion",
@@ -39,6 +40,7 @@ const COMMANDS: [&str; 10] = [
     "docker",
     "history",
     "purge",
+    "remove",
     "rules",
     "status",
     TOUCH_ID,
@@ -139,6 +141,10 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
             touch_id(*action, global, &interrupt.cancel, console)
         }
         Command::History => show_history(console),
+        Command::Remove(arguments) => {
+            interrupt.listen();
+            remove(*arguments, global, &interrupt.cancel, console)
+        }
         Command::Completion { shell } => Ok(print_completion(*shell, console)),
         Command::Config => show_config(console),
     };

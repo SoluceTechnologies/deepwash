@@ -40,6 +40,9 @@ mod owner_secrets;
 mod purge;
 mod readme;
 mod refusals;
+mod remove;
+#[cfg(target_os = "linux")]
+mod remove_package;
 mod rules;
 mod saved_nowhere;
 mod status;

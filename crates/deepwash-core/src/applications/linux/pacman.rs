@@ -16,7 +16,7 @@ const BASE: &str = "base";
 const PART_OF_BASE: &str = "it is a part of the base system";
 const CHOSEN_BY_HAND: &str = "Explicitly installed";
 
-const PACMAN: PackageManager = PackageManager {
+pub(super) const PACMAN: PackageManager = PackageManager {
     source: Source::Pacman,
     owners: &PACMAN_OWNERS,
     read_owners,

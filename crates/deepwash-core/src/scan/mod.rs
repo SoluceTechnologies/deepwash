@@ -11,6 +11,7 @@ mod measure;
 mod totals;
 mod walker;
 
+pub(crate) use cache::locate_totals;
 pub use cache::{LastTotals, forget_total, load_totals, remember_total, save_totals};
 pub use discover::{Discovery, FolderChooser, FolderContext, NextFolders};
 pub use error::WalkerError;

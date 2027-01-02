@@ -16,6 +16,13 @@ pub(super) fn locate_current_file(dirs: &Dirs) -> PathBuf {
     dirs.state.join(JOURNAL_FILE_NAME)
 }
 
+pub(crate) fn list_journal_files(dirs: &Dirs) -> Vec<PathBuf> {
+    let current = locate_current_file(dirs);
+    list_older_files(&current)
+        .chain([current.clone()])
+        .collect()
+}
+
 pub(super) fn list_older_files(current: &Path) -> impl Iterator<Item = PathBuf> {
     (1..KEPT_FILE_COUNT)
         .rev()
