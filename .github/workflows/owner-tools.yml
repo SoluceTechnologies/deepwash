@@ -37,8 +37,14 @@ jobs:
             os: ubuntu-24.04
           - rule: pnpm-store-prune
             os: ubuntu-24.04
-          - rule: brew-cleanup
-            os: macos-26
+          - rule: journal-vacuum
+            os: ubuntu-24.04
+          - rule: snap-old-revisions
+            os: ubuntu-24.04
+          - rule: flatpak-unused-user
+            os: ubuntu-24.04
+          - rule: nix-garbage
+            os: ubuntu-24.04
           - rule: component-store
             os: windows-latest
     env:
@@ -86,11 +92,62 @@ jobs:
           pnpm store path
           cd ..
           rm -r project
-      - name: Make the downloads of Homebrew old
-        if: matrix.rule == 'brew-cleanup'
+      - name: Plant a journal file of 2014 beside the active one
+        if: matrix.rule == 'journal-vacuum'
         run: |
-          brew fetch hello
-          find "$(brew --cache)" -type f -exec touch -t 202001010000 {} +
+          JOURNAL="/var/log/journal/$(cat /etc/machine-id)"
+          OLD="$JOURNAL/system@00000000000000000000000000000001-0000000000000001-0005000000000000.journal"
+          sudo journalctl --flush
+          sudo cp "$JOURNAL/system.journal" "$OLD"
+          sudo chmod a+rX /var/log/journal "$JOURNAL"
+          sudo ls -l "$JOURNAL"
+          echo "DEEPWASH_REAL_OWNER_MUST_GO=$OLD" >> "$GITHUB_ENV"
+          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$JOURNAL/system.journal" >> "$GITHUB_ENV"
+      - name: Leave an old revision of a snap
+        if: matrix.rule == 'snap-old-revisions'
+        run: |
+          sudo snap install core22
+          sudo snap refresh core22 --stable
+          sudo snap refresh core22 --edge
+          snap list --all core22
+          ACTIVE=$(snap list core22 | awk '$1 == "core22" { print $3 }')
+          if ! snap list --all core22 | grep --quiet disabled; then
+            echo "::error::Both channels hold the same revision, so nothing old could be planted."
+            exit 1
+          fi
+          echo "DEEPWASH_REAL_OWNER_MUST_STAY=/var/lib/snapd/snaps/core22_$ACTIVE.snap" >> "$GITHUB_ENV"
+      - name: Install an unused runtime of Flatpak and a pinned one
+        if: matrix.rule == 'flatpak-unused-user'
+        env:
+          RUNTIME: org.freedesktop.Platform.openh264/x86_64
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update
+          sudo apt-get install --yes flatpak
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub "runtime/$RUNTIME/2.4.1"
+          flatpak install --user --noninteractive flathub "runtime/$RUNTIME/2.5.1"
+          flatpak pin --user "runtime/$RUNTIME/2.5.1"
+          flatpak pin --user --remove "runtime/$RUNTIME/2.4.1"
+          flatpak pin --user
+          FOLDER="$HOME/.local/share/flatpak/runtime/$RUNTIME"
+          echo "DEEPWASH_REAL_OWNER_MUST_GO=$FOLDER/2.4.1" >> "$GITHUB_ENV"
+          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$FOLDER/2.5.1" >> "$GITHUB_ENV"
+      - name: Put a path that nothing reaches in the store of Nix, and one with a root
+        if: matrix.rule == 'nix-garbage'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends nix-bin
+          sudo mkdir -p /nix
+          sudo chown -R "$USER" /nix
+          head -c 3000000 /dev/urandom > "$RUNNER_TEMP/dead"
+          head -c 3000000 /dev/urandom > "$RUNNER_TEMP/reached"
+          DEAD=$(nix-store --add "$RUNNER_TEMP/dead")
+          REACHED=$(nix-store --add "$RUNNER_TEMP/reached")
+          mkdir -p /nix/var/nix/gcroots
+          ln -s "$REACHED" /nix/var/nix/gcroots/throwaway
+          echo "DEEPWASH_REAL_OWNER_MUST_GO=$DEAD" >> "$GITHUB_ENV"
+          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$REACHED" >> "$GITHUB_ENV"
       - name: Only look, because the component store takes too long
         if: matrix.rule == 'component-store'
         run: echo "DEEPWASH_REAL_OWNER_PREVIEW_ONLY=1" >> "$GITHUB_ENV"

@@ -1,9 +1,11 @@
 use std::env;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const AGREEMENT: &str = "DEEPWASH_REAL_OWNER_TOOLS";
 const RULE: &str = "DEEPWASH_REAL_OWNER_RULE";
 const ONLY_PREVIEW: &str = "DEEPWASH_REAL_OWNER_PREVIEW_ONLY";
+const MUST_GO: &str = "DEEPWASH_REAL_OWNER_MUST_GO";
+const MUST_STAY: &str = "DEEPWASH_REAL_OWNER_MUST_STAY";
 const MARK: &str = if cfg!(windows) {
     r"C:\this-machine-may-lose-everything"
 } else {
@@ -13,6 +15,8 @@ const MARK: &str = if cfg!(windows) {
 pub struct Role {
     pub rule: String,
     pub only_previews: bool,
+    pub must_go: Vec<PathBuf>,
+    pub must_stay: Vec<PathBuf>,
 }
 
 pub fn find_role() -> Option<Role> {
@@ -22,7 +26,15 @@ pub fn find_role() -> Option<Role> {
     Some(Role {
         rule,
         only_previews: env::var_os(ONLY_PREVIEW).is_some(),
+        must_go: read_places(MUST_GO),
+        must_stay: read_places(MUST_STAY),
     })
+}
+
+fn read_places(variable: &str) -> Vec<PathBuf> {
+    let places = env::var(variable).unwrap_or_default();
+    let places = places.split(':').filter(|place| !place.is_empty());
+    places.map(PathBuf::from).collect()
 }
 
 fn choose_rule(

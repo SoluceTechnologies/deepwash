@@ -1,11 +1,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub fn list_entries(folder: &Path) -> Vec<(PathBuf, u64)> {
+pub fn list_entries(folder: &Path) -> Vec<PathBuf> {
     let mut found = Vec::new();
-    visit(folder, &mut |path, metadata| {
-        found.push((path.to_path_buf(), metadata.len()));
-    });
+    visit(folder, &mut |path, _| found.push(path.to_path_buf()));
     found.sort();
     found
 }

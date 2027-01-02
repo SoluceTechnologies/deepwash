@@ -16,11 +16,11 @@ pub fn remove(id: &str, preview: &Value) -> Value {
     run(&arguments)
 }
 
-pub fn find_item(document: &Value, list: &str, id: &str) -> Value {
+pub fn find_item(document: &Value, list: &str, start_of_id: &str) -> Value {
     let mut items = document[list].as_array().unwrap().iter();
-    let found = items.find(|item| item["id"] == id);
+    let found = items.find(|item| item["id"].as_str().unwrap().starts_with(start_of_id));
     found
-        .unwrap_or_else(|| panic!("no {id} in {document:#}"))
+        .unwrap_or_else(|| panic!("no {start_of_id} in {document:#}"))
         .clone()
 }
 
