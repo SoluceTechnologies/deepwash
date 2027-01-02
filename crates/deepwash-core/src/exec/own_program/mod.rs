@@ -6,7 +6,7 @@ mod records;
 mod remove;
 
 pub use error::OwnRemovalError;
-pub use install_source::OwnProgram;
+pub use install_source::{Advice, OwnProgram};
 pub use plan::{OwnRemoval, plan_own_removal};
 pub use remove::{Step, remove_deepwash};
 

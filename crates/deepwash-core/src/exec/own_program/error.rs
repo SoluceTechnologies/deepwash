@@ -13,6 +13,8 @@ pub enum OwnRemovalError {
         "the program is no longer what was shown, so nothing was removed. Run the command again"
     )]
     Changed,
-    #[error("{cause}, so nothing was removed. To remove the program yourself, run: {command}")]
+    #[error(
+        "{cause}, so nothing was removed. Run 'deepwash remove --apply' again. If that fails too, run: {command}"
+    )]
     NoRights { cause: String, command: String },
 }

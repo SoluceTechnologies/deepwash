@@ -169,7 +169,7 @@ impl Removing<'_> {
                 let cleared = cleared.map_err(|refusal| refusal.to_string())?;
                 remove_path(cleared).map_err(|error| error.to_string())
             }
-            OwnProgram::ByHand { what_to_do, .. } => Err(what_to_do.clone()),
+            OwnProgram::ByHand { advice, .. } => Err(advice.why.clone()),
         }
     }
 

@@ -93,9 +93,15 @@ impl OwnerTools {
         find_program(&file_name, &self.search_path, &surroundings).ok()
     }
 
-    pub(in crate::exec) fn list_in_search_path(&self, file_name: &str) -> Vec<PathBuf> {
+    pub(in crate::exec) fn list_everywhere(
+        &self,
+        file_name: &str,
+        places_of_the_system: &[&str],
+    ) -> Vec<PathBuf> {
         let folders = env::split_paths(&self.search_path).filter(|folder| folder.is_absolute());
-        let files = folders.map(|folder| folder.join(file_name));
+        let places = places_of_the_system.iter().filter(|_| !self.is_closed);
+        let places = places.map(|place| self.root().join(place));
+        let files = folders.chain(places).map(|folder| folder.join(file_name));
         files.filter(|file| is_executable(file)).collect()
     }
 

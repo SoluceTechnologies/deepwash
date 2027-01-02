@@ -14,7 +14,7 @@ pub use engine::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, I
 pub use own_files::{OwnFile, OwnFileError, OwnFileKind, Staying};
 pub(crate) use own_files::{number_file, replace_file, replace_private_file, rotate_files};
 pub use own_program::{
-    OwnProgram, OwnRemoval, OwnRemovalError, Step, plan_own_removal, remove_deepwash,
+    Advice, OwnProgram, OwnRemoval, OwnRemovalError, Step, plan_own_removal, remove_deepwash,
 };
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) use owner::tests::fixtures as owner_fixtures;

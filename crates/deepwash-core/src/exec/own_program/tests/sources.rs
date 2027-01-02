@@ -6,9 +6,9 @@ use crate::safety::System;
 
 const RECORD: &str = "[v1]\n\"deepwash 2.0.0 (registry+https://example.invalid/index)\" = [\"deepwash\"]\n\"other 1.0.0 (registry+https://example.invalid/index)\" = [\"other\"]\n";
 
-fn read_advice(program: &OwnProgram) -> &str {
+fn read_advice(program: &OwnProgram) -> String {
     match program {
-        OwnProgram::ByHand { what_to_do, .. } => what_to_do,
+        OwnProgram::ByHand { advice, .. } => format!("{} ({})", advice.what_to_do, advice.why),
         other => panic!("{other:?}"),
     }
 }
@@ -125,7 +125,7 @@ fn a_build_folder_is_never_removed() {
 fn windows_leaves_the_program_to_the_person() {
     let mut installed = Installed::by_hand();
     installed.system = System::Windows;
-    assert!(read_advice(&installed.find_program()).contains("Once Deepwash has ended"));
+    assert!(read_advice(&installed.find_program()).contains("delete this file: /"));
 }
 
 #[test]

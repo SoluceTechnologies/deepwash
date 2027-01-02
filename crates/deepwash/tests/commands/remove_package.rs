@@ -32,6 +32,15 @@ impl Packaged {
         Self { root, installed }
     }
 
+    fn is_taken_by_homebrew(&mut self) {
+        let keg = self.installed.home.locate(&["Cellar", "deepwash", "2.0.0"]);
+        create_file(&keg.join("INSTALL_RECEIPT.json"), 30, 10);
+        let program = keg.join("bin").join("deepwash");
+        std::fs::create_dir(program.parent().unwrap()).unwrap();
+        std::fs::hard_link(&self.installed.program, &program).unwrap();
+        self.installed.program = program;
+    }
+
     fn run(&self, typed: &str) -> Option<Answered> {
         let program = self.installed.program.to_str().unwrap();
         let search_path = format!("{}:/usr/bin:/bin", self.root.join("user-bin").display());
@@ -81,7 +90,7 @@ fn a_packaged_program_is_removed_by_its_manager() {
     };
     assert_eq!(no.code, 0, "{}", no.text);
     assert!(
-        no.text.contains("installed with apt. Runs: sudo"),
+        no.text.contains("The program, installed with apt"),
         "{}",
         no.text
     );
@@ -91,7 +100,11 @@ fn a_packaged_program_is_removed_by_its_manager() {
         no.text
     );
     assert!(!no.text.contains(QUESTION_OF_SUDO), "{}", no.text);
-    for told in ["for every account of this computer", "sudo rm -r /root/"] {
+    for told in [
+        "for every account of this computer",
+        "sudo rm -r /root/",
+        "Permanently remove Deepwash and the files under 'Goes'? [y/N] ",
+    ] {
         assert!(no.text.contains(told), "{told}: {}", no.text);
     }
 
@@ -109,4 +122,51 @@ fn a_packaged_program_is_removed_by_its_manager() {
         "the journal went before the program"
     );
     assert!(!is_there(&packaged.installed.program) && !packaged.has_history());
+}
+
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
+fn a_program_that_stays_is_told_in_the_question_and_nothing_to_remove_asks_nothing() {
+    let mut packaged = Packaged::new();
+    packaged.is_taken_by_homebrew();
+    let totals = packaged.installed.home.locate_dirs().cache;
+    create_file(&totals.join("last_totals.json"), 1, 10);
+    let Some(ran) = packaged.run("y\n") else {
+        return;
+    };
+    let question =
+        "Remove only the files under 'Goes'? The program and its settings are left for you. [y/N] ";
+    assert!(ran.text.contains(question), "{}", ran.text);
+    assert_eq!(ran.code, 0, "{}", ran.text);
+    assert!(!is_there(&totals) && packaged.has_history());
+
+    let ran = packaged.run("").unwrap();
+    assert_eq!(ran.code, 0, "{}", ran.text);
+    assert!(!ran.text.contains("[y/N]"), "{}", ran.text);
+    assert!(!ran.text.contains("Goes"), "{}", ran.text);
+    assert!(ran.text.contains("brew uninstall deepwash"), "{}", ran.text);
+    assert!(packaged.has_history());
+}
+
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
+fn a_manager_that_fails_is_tried_again_before_the_manual_way() {
+    let packaged = Packaged::new();
+    let dpkg = packaged.root.join("usr/bin/dpkg");
+    std::fs::write(&dpkg, "#!/bin/sh\necho 'dpkg was locked' >&2\nexit 2\n").unwrap();
+    let Some(ran) = packaged.run(&format!("y\n{PASSWORD}\n")) else {
+        return;
+    };
+    assert_eq!(ran.code, 1, "{}", ran.text);
+    let (_, left) = ran.text.rsplit_once("Left for you").unwrap();
+    let again = left.find("'deepwash remove --apply' again").unwrap();
+    let by_hand = left.find("/usr/bin/dpkg --remove deepwash").unwrap();
+    assert!(again < by_hand, "{left}");
+    assert!(packaged.has_history());
 }
