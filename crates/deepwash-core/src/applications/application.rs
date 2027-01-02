@@ -47,6 +47,7 @@ pub struct Application {
     pub size: Size,
     pub last_used: Option<SystemTime>,
     pub installed_by_hand: Option<bool>,
+    pub uninstaller: Option<String>,
     pub marking: Marking,
     pub locked: Option<Locked>,
 }
@@ -64,6 +65,7 @@ impl Application {
             size: Size::Unknown,
             last_used: None,
             installed_by_hand: None,
+            uninstaller: None,
             marking: Marking::Ordinary,
             locked: None,
         }

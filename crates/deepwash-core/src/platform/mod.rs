@@ -80,7 +80,9 @@ pub(crate) use system::{
 #[cfg(windows)]
 pub(crate) use self::windows::{is_root_on_a_server, read_registry, read_store_packages};
 #[cfg(not(windows))]
-pub(crate) use without_registry::{is_root_on_a_server, read_registry, read_store_packages};
+pub(crate) use without_registry::{
+    find_windows_folder, is_root_on_a_server, read_registry, read_store_packages,
+};
 
 #[cfg(unix)]
 pub use self::unix::{
@@ -101,11 +103,11 @@ pub(crate) use self::unix::{
 };
 #[cfg(windows)]
 pub(crate) use self::windows::{
-    BinContents, Job, can_hold_my_cache, decode_raw_path, describe_open_file, encode_raw_path,
-    find_account_number, find_recycle_bin, find_windows_folder, has_administrator_rights,
-    list_open_folder, make_path_literal, measure_recycle_bin, open_inside, read_account_home,
-    read_login_shells, reopen, restrict_file_to_owner, restrict_folder_to_owner,
-    run_with_the_shell,
+    BinContents, Job, borrow_handle, can_hold_my_cache, decode_raw_path, describe_open_file,
+    encode_raw_path, find_account_number, find_program_folders, find_recycle_bin,
+    find_windows_folder, has_administrator_rights, list_open_folder, list_programs_with_parents,
+    make_path_literal, measure_recycle_bin, open_inside, read_account_home, read_login_shells,
+    reopen, restrict_file_to_owner, restrict_folder_to_owner, run_with_the_shell,
 };
 
 #[cfg(test)]

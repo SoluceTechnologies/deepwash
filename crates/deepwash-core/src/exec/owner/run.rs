@@ -22,13 +22,16 @@ pub fn run_owner_command(
     cleared: Cleared,
     tools: &OwnerTools,
     walker: &Walker,
+    cancel: &CancelToken,
 ) -> Result<Size, OwnerError> {
     let shown = Shown::read(cleared.target())?;
     let row = shown.row;
     #[cfg(windows)]
     if !row.starts_a_program() {
-        return super::recycle_bin::empty_the_recycle_bin(tools, cleared.target());
+        return act_through_windows(row, tools, cleared.target(), cancel);
     }
+    #[cfg(not(windows))]
+    let _ = cancel;
     let mut command = tools.prepare_command(&shown)?;
     let measure_place = || shown.place.map(|place| measure(walker, place));
     let before = measure_place();
@@ -65,6 +68,27 @@ pub fn run_owner_command(
     } else {
         went.as_lower_bound()
     })
+}
+
+#[cfg(windows)]
+fn act_through_windows(
+    row: &OwnerRow,
+    tools: &OwnerTools,
+    target: &Target,
+    cancel: &CancelToken,
+) -> Result<Size, OwnerError> {
+    use super::recycle_bin::empty_the_recycle_bin;
+    use super::registered::run::run_uninstaller;
+    use super::store::remove_store_package;
+    use crate::model::OwnerCommand;
+
+    match row.command {
+        OwnerCommand::StoreRemove => remove_store_package(tools, target),
+        OwnerCommand::MsiRemove | OwnerCommand::RegisteredUninstaller => {
+            run_uninstaller(tools, row, target, cancel)
+        }
+        _ => empty_the_recycle_bin(tools, target),
+    }
 }
 
 struct Shown<'target> {

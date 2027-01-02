@@ -8,6 +8,10 @@ pub(super) enum Objection {
         "it belongs to another account, such as the administrator. To remove it yourself, move it to the Trash in the Finder, which asks for the rights"
     )]
     BundleOfAnotherAccount,
+    #[error(
+        "{0}. To remove it yourself, open the settings of Windows, then 'Apps' and 'Installed apps'"
+    )]
+    NoUninstaller(String),
     #[error("{0}")]
     Stays(String),
     #[error("{0}")]

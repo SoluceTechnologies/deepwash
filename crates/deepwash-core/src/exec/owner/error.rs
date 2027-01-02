@@ -33,14 +33,14 @@ pub enum OwnerError {
     )]
     NamesOthers(&'static str),
     #[error(
-        "{program} also removed {}, which was not shown{failure}. To install it again, type: {command}",
+        "{program} also removed {}, which was not shown{failure}. {way_back}",
         .names.join(", ")
     )]
     RemovedMore {
         program: &'static str,
         names: Vec<String>,
         failure: String,
-        command: String,
+        way_back: String,
     },
     #[error(
         "{program} ended, but what went is not known, because nobody can tell what is still installed: {cause}"
@@ -49,6 +49,17 @@ pub enum OwnerError {
         program: &'static str,
         cause: String,
     },
+    #[error(
+        "it is still installed: {program} ended without removing it{}. Maybe its window was closed, or it stopped before its end",
+        .code.map_or(String::new(), |code| format!(", with code {code}"))
+    )]
+    #[cfg(windows)]
+    StillInstalled { program: String, code: Option<i32> },
+    #[error(
+        "{program} was still open when you stopped waiting for it. It goes on without Deepwash, and what it removes is not known"
+    )]
+    #[cfg(windows)]
+    StillOpen { program: String },
     #[error("{program} could not be started: {cause}")]
     NotStarted { program: String, cause: String },
     #[error("{program} failed{}{last_words}", describe_code(*.code))]

@@ -53,7 +53,7 @@ fn the_recycle_bin_is_offered_with_its_size_and_emptied_only_as_it_was_shown() {
     let walker = Walker::new(Some(1), Arc::new(Mounts::load().unwrap())).unwrap();
     let run = |target| {
         let cleared = gate.check_owner(&describe_command(target)).unwrap();
-        run_owner_command(cleared, &tools, &walker)
+        run_owner_command(cleared, &tools, &walker, &CancelToken::new())
     };
     throw_away(&create("second.txt"));
     let refused = run(shown.target).unwrap_err();

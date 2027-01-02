@@ -55,6 +55,10 @@ pub(super) fn check_again(item: &Item, computer: &Computer) -> Result<(), Object
     if application.source == Source::Bundle {
         return check_bundle_again(item, &verdict);
     }
+    if matches!(application.source, Source::Registered | Source::Store) {
+        let is_the_same = risk <= item.risk && verdict.target == item.target;
+        return is_the_same.then_some(()).ok_or(Objection::Updated);
+    }
     let is_still_installed = |name: &str| {
         let source = application.source;
         let name = PackageName {

@@ -15,6 +15,8 @@ mod mounts;
 mod owner;
 mod paths;
 mod privacy;
+mod program_folders;
+mod program_parents;
 mod raw_path;
 mod recycle_bin;
 mod registry;
@@ -36,7 +38,7 @@ pub(crate) use elevation::find_account_number;
 pub(crate) use elevation::has_administrator_rights;
 pub use elevation::{is_elevated, is_elevated_by_sudo, is_root_user, read_elevation};
 pub(crate) use error_windows::ErrorWindowsClosed;
-pub(crate) use handle::{open_inside, reopen};
+pub(crate) use handle::{borrow_handle, open_inside, reopen};
 pub(crate) use job::Job;
 pub use keyboard::{forget_typed_input, give_terminal_back, is_terminal_gone, remember_terminal};
 pub(crate) use listing::list_open_folder;
@@ -48,6 +50,8 @@ pub use paths::{
     can_be_a_socket_address, make_path_literal, normalize_for_comparison, resolve_path,
 };
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
+pub(crate) use program_folders::find_program_folders;
+pub(crate) use program_parents::list_programs_with_parents;
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
 pub(crate) use recycle_bin::{BinContents, find_recycle_bin, measure_recycle_bin};
 pub(crate) use registry::read_registry;

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use super::row::{AskedAgain, Emptied, OwnerQuestion, OwnerRow, Reading, RemovalForm};
 use super::table::{LONG_TIME, NO_QUESTION, NO_ROW};
 use crate::model::OwnerCommand;
@@ -14,6 +16,7 @@ const NOTHING_EMPTIED: OwnerRow = OwnerRow {
     ..NO_ROW
 };
 
+const TIME_WITH_A_PERSON: Duration = Duration::from_secs(3_600);
 const NO_SUCH_PROCESS: i32 = 3;
 const STILL_ENDING: i32 = 36;
 const NO_SUCH_SERVICE: i32 = 113;
@@ -203,6 +206,35 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
         arguments: &["bootout", "{0}"],
         codes_when_nothing_is_left: &[NO_SUCH_PROCESS, STILL_ENDING, NO_SUCH_SERVICE],
         sources: &["launchctl(1)", "launchctl error CODE", "errno(2)"],
+        ..NOTHING_EMPTIED
+    },
+    OwnerRow {
+        command: OwnerCommand::RegisteredUninstaller,
+        system: System::Windows,
+        longest_time: TIME_WITH_A_PERSON,
+        sources: &[
+            "https://learn.microsoft.com/en-us/windows/win32/msi/uninstall-registry-key",
+            "https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shellexecuteexw",
+        ],
+        ..NOTHING_EMPTIED
+    },
+    OwnerRow {
+        command: OwnerCommand::MsiRemove,
+        system: System::Windows,
+        arguments: &["/x", "{1}", "/passive", "/norestart"],
+        longest_time: TIME_WITH_A_PERSON,
+        sources: &[
+            "https://learn.microsoft.com/en-us/windows/win32/msi/standard-installer-command-line-options",
+            "https://learn.microsoft.com/en-us/windows/win32/msi/error-codes",
+        ],
+        ..NOTHING_EMPTIED
+    },
+    OwnerRow {
+        command: OwnerCommand::StoreRemove,
+        system: System::Windows,
+        sources: &[
+            "https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager.removepackageasync",
+        ],
         ..NOTHING_EMPTIED
     },
 ];

@@ -4,7 +4,7 @@ use toml_edit::{DocumentMut, Value};
 
 use super::sources::find_repository;
 
-const BANNED_CALLS: [&str; 83] = [
+const BANNED_CALLS: [&str; 87] = [
     "std::fs::File::set_len",
     "std::fs::remove_dir",
     "std::fs::remove_dir_all",
@@ -82,6 +82,10 @@ const BANNED_CALLS: [&str; 83] = [
     "windows::Win32::UI::Shell::ITransferSource::MoveItem",
     "windows::Win32::UI::Shell::ITransferSource::RecycleItem",
     "windows::Win32::UI::Shell::ITransferSource::RemoveItem",
+    "windows::Management::Deployment::PackageManager::DeprovisionPackageForAllUsersAsync",
+    "windows::Management::Deployment::PackageManager::RemovePackageAsync",
+    "windows::Management::Deployment::PackageManager::RemovePackageByUriAsync",
+    "windows::Management::Deployment::PackageManager::RemovePackageWithOptionsAsync",
     "windows::Win32::UI::Shell::SHEmptyRecycleBinA",
     "windows::Win32::UI::Shell::SHEmptyRecycleBinW",
     "windows::Win32::UI::Shell::SHFileOperationA",

@@ -49,7 +49,7 @@ pub(super) fn is_bundle_identifier(identifier: &str) -> bool {
         && parts.all(|part| !part.is_empty())
 }
 
-pub(super) fn is_product_code(name: &str) -> bool {
+pub(crate) fn is_product_code(name: &str) -> bool {
     let inside = name
         .strip_prefix('{')
         .and_then(|name| name.strip_suffix('}'));
@@ -69,7 +69,7 @@ pub(super) fn is_store_family(name: &str) -> bool {
     })
 }
 
-pub(super) fn is_store_package(full_name: &str) -> bool {
+pub(crate) fn is_store_package(full_name: &str) -> bool {
     is_made_of(full_name, "._-~")
 }
 

@@ -6,7 +6,7 @@ use super::recorder::Recorder;
 use super::unfinished::Unfinished;
 use crate::exec::owner::{OwnerError, OwnerTools, run_owner_command};
 use crate::journal::Outcome;
-use crate::model::{Item, Size};
+use crate::model::{CancelToken, Item, Size};
 use crate::platform::Mounts;
 use crate::safety::Gate;
 use crate::sanitize::clean_text;
@@ -34,7 +34,7 @@ pub fn run_owner_items(
         match reason {
             Some(reason) => recorder.skip(&item.id, &reason),
             None => recorder.process(item, || {
-                run_owner_item(item, gate, walker, tools).map(Gone::ForGood)
+                run_owner_item(item, gate, walker, (tools, recorder.cancel())).map(Gone::ForGood)
             }),
         }
     }
@@ -77,12 +77,12 @@ fn run_owner_item(
     item: &Item,
     gate: &Gate,
     walker: &Walker,
-    tools: &OwnerTools,
+    (tools, cancel): (&OwnerTools, &CancelToken),
 ) -> Result<Size, Unfinished> {
     let cleared = gate
         .check_owner(item)
         .map_err(|refusal| Unfinished::left_whole(Outcome::Skipped(refusal.to_string())))?;
-    let freed = run_owner_command(cleared, tools, walker).map_err(explain)?;
+    let freed = run_owner_command(cleared, tools, walker, cancel).map_err(explain)?;
     Ok(if item.target.uninstalls() {
         estimate(item.size)
     } else {
@@ -106,6 +106,13 @@ pub fn explain(error: OwnerError) -> Unfinished {
         | OwnerError::NotAskedAgain(_)
         | OwnerError::NamesOthers(_)
         | OwnerError::NoRights { .. } => Unfinished::left_whole(Outcome::Skipped(reason)),
+        #[cfg(windows)]
+        OwnerError::StillInstalled { .. } => Unfinished {
+            outcome: Outcome::Skipped(reason),
+            freed: Size::Unknown,
+        },
+        #[cfg(windows)]
+        OwnerError::StillOpen { .. } => Unfinished::maybe_partly_gone(reason),
         OwnerError::NotStarted { .. } => Unfinished::left_whole(Outcome::Failed(reason)),
         OwnerError::RemovedMore { .. }
         | OwnerError::NotCompared { .. }

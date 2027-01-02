@@ -3,10 +3,10 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use super::Search;
-use crate::applications::{Installed, Source, list_installed};
+use crate::applications::{Application, Installed, Source, list_installed};
 use crate::config;
 use crate::exec::{DEBIAN_FILES, OwnerTools, PACMAN_FILES, RPM_FILES, ask, read_other_programs};
-use crate::model::CancelToken;
+use crate::model::{CancelToken, Target};
 use crate::platform::{Dirs, RunningPrograms};
 use crate::safety::{Gate, System};
 use crate::sanitize::clean_text;
@@ -14,6 +14,9 @@ use crate::scan::Walker;
 
 pub(super) type ListFiles<'a> =
     &'a (dyn Fn(Source, &[&str]) -> Result<Vec<PathBuf>, String> + Sync);
+
+pub(super) type OfferThroughWindows<'a> =
+    &'a (dyn Fn(&Application) -> Result<Target, String> + Sync);
 
 pub(super) struct Computer<'a> {
     pub system: System,
@@ -25,6 +28,7 @@ pub(super) struct Computer<'a> {
     pub tools: &'a OwnerTools,
     pub programs: Option<&'a RunningPrograms>,
     pub list_files: ListFiles<'a>,
+    pub offer_through_windows: OfferThroughWindows<'a>,
     pub cancel: &'a CancelToken,
 }
 
@@ -67,6 +71,7 @@ pub(super) fn look_at_this_computer<Answer>(
         tools,
         programs: programs.as_ref(),
         list_files: &|source, packages| list_files(source, packages, cancel),
+        offer_through_windows: &|application| tools.offer_through_windows(application),
         cancel,
     };
     act(&installed, Ok(&computer))

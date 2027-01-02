@@ -24,6 +24,7 @@ mod services;
 mod shared;
 mod system_data;
 mod verdict;
+mod windows_applications;
 
 pub use guard::UninstallGuard;
 pub use leftovers::{

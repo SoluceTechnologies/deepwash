@@ -59,10 +59,14 @@ fn describe_what_stays(application: &Application, name: &str) -> Option<Target> 
 }
 
 pub(super) fn find_name(application: &Application) -> Option<&str> {
-    let is_a_bundle = application.source == Source::Bundle;
+    let source = application.source;
+    let is_a_bundle = source == Source::Bundle;
     let mut identifiers = application.identifiers.iter();
     let name = identifiers.find_map(|identifier| match identifier {
-        Identifier::Package(name) | Identifier::SnapName(name) => Some(name.as_str()),
+        Identifier::StoreFamily(name) if source == Source::Store => Some(name.as_str()),
+        Identifier::Package(_) if source == Source::Store => None,
+        Identifier::Package(name) | Identifier::SnapName(name) => Some(name),
+        Identifier::RegistryKey(key) => Some(&key.name),
         Identifier::BundleId(name) if is_a_bundle => Some(name),
         _ => None,
     });

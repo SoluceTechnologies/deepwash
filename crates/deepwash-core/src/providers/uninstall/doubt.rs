@@ -15,12 +15,19 @@ pub(super) enum Doubt {
         "snap also deletes its data, for every account of this computer. It keeps a copy for about 30 days, unless automatic snapshots are off"
     )]
     LosesItsData,
+    #[error("Windows also deletes its settings and its data, and keeps no copy")]
+    LosesItsDataForGood,
+    #[error("Deepwash does not know what its uninstaller deletes")]
+    UnknownToDeepwash,
 }
 
 impl Doubt {
     pub fn find_risk(&self) -> Risk {
         match self {
-            Self::TakesApplications(_) | Self::LosesItsData => Risk::Data,
+            Self::TakesApplications(_)
+            | Self::LosesItsData
+            | Self::LosesItsDataForGood
+            | Self::UnknownToDeepwash => Risk::Data,
             Self::OnlyWhenChosen | Self::StopsWithItsApplication | Self::NeedsAdministrator => {
                 Risk::Costly
             }
@@ -31,10 +38,11 @@ impl Doubt {
 impl Reason for Doubt {
     fn weigh(&self) -> Weight {
         match self {
-            Self::LosesItsData => Weight::OnlyCopy,
+            Self::LosesItsData | Self::LosesItsDataForGood => Weight::OnlyCopy,
             Self::OnlyWhenChosen
             | Self::StopsWithItsApplication
             | Self::NeedsAdministrator
+            | Self::UnknownToDeepwash
             | Self::TakesApplications(_) => Weight::Lasting,
         }
     }

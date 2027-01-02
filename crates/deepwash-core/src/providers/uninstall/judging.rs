@@ -28,8 +28,12 @@ impl Computer<'_> {
         &self,
         application: &'a Application,
     ) -> Result<Option<Verdict<'a>>, Objection> {
-        if application.source == Source::Bundle {
-            return self.judge_bundle(application);
+        match application.source {
+            Source::Bundle => return self.judge_bundle(application),
+            Source::Registered | Source::Store => {
+                return self.judge_application_of_windows(application);
+            }
+            _ => {}
         }
         let command = OwnerCommand::find_uninstalling(application.source);
         let Some((command, name)) = command.zip(find_name(application)) else {

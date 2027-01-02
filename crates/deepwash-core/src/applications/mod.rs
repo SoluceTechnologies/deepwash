@@ -16,9 +16,13 @@ pub use identifier::{Identifier, PackageName, RegistryKey, RegistryView};
 pub use installed::{Installed, SourceProblem, TraceKind};
 pub(crate) use local_paths::{LocalPaths, NotLocal};
 pub(crate) use macos::{find_agents, list_labels};
-pub(crate) use names::{is_package_name, is_service_label, leave_out_architecture};
+pub(crate) use names::{
+    is_package_name, is_product_code, is_service_label, is_store_package, leave_out_architecture,
+};
 pub use sources::{list_installed, list_installed_with_times};
 pub use times::TimeSpent;
+#[cfg(windows)]
+pub(crate) use windows::{find_registered, is_registered};
 
 #[cfg(all(test, unix))]
 mod tests;

@@ -43,3 +43,29 @@ pub enum RegistryView {
     Machine32,
     User,
 }
+
+const VIEWS: [(RegistryView, &str); 3] = [
+    (RegistryView::Machine64, "HKLM64"),
+    (RegistryView::Machine32, "HKLM32"),
+    (RegistryView::User, "HKCU"),
+];
+const AFTER_THE_VIEW: char = '\\';
+
+impl RegistryKey {
+    pub(crate) fn write(&self) -> String {
+        let mut views = VIEWS.iter();
+        let view = views.find(|(view, _)| *view == self.view);
+        let view = view.map_or("", |(_, written)| written);
+        format!("{view}{AFTER_THE_VIEW}{}", self.name)
+    }
+
+    pub(crate) fn read(text: &str) -> Option<Self> {
+        let (start, name) = text.split_once(AFTER_THE_VIEW)?;
+        let (view, _) = VIEWS.iter().find(|(_, written)| *written == start)?;
+        let is_one_name = !name.is_empty() && !name.contains([AFTER_THE_VIEW, '\0']);
+        is_one_name.then(|| Self {
+            view: *view,
+            name: name.into(),
+        })
+    }
+}

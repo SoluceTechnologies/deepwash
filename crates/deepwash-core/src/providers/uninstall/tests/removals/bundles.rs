@@ -68,6 +68,7 @@ impl Bundles {
             ..self.installed.clone()
         };
         View {
+            made_up_offers: Vec::new(),
             system: System::MacOs,
             known: Some(installed),
             root: self.system.root.clone(),

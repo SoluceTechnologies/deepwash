@@ -14,6 +14,7 @@ mod private_file;
 mod private_folder;
 #[cfg(windows)]
 mod recycle_bin;
+mod registered;
 mod removal_again;
 mod removal_answers;
 mod removal_offer;
@@ -24,6 +25,8 @@ mod row;
 mod rpm_simulation;
 mod run;
 mod still_installed;
+#[cfg(windows)]
+mod store;
 mod system_program;
 mod table;
 mod tools;

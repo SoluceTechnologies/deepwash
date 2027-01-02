@@ -41,6 +41,10 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         }
     }
 
+    pub fn cancel(&self) -> &CancelToken {
+        self.cancel
+    }
+
     pub fn has_removed(&self, id: &str) -> bool {
         self.blockers.has_removed(id)
     }

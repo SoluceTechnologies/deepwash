@@ -36,7 +36,7 @@ impl OwnerTools {
         }
         Err(OwnerError::RemovedMore {
             program: row.program,
-            command: write_way_back(source, &names),
+            way_back: write_way_back(source, &names),
             names,
             failure: failure.to_string(),
         })
@@ -80,5 +80,8 @@ fn write_way_back(source: Source, names: &[String]) -> String {
         Source::Pacman => "pacman --sync",
         _ => "apt-get install",
     };
-    format!("sudo {start} {}", names.join(" "))
+    format!(
+        "To install it again, type: sudo {start} {}",
+        names.join(" ")
+    )
 }

@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use super::fixtures::{MadeUpSystem, read_words};
 use crate::exec::owner::{OwnerError, OwnerTools, run_owner_command};
-use crate::model::{OwnerCommand, Size, Target, Tool};
+use crate::model::{CancelToken, OwnerCommand, Size, Target, Tool};
 use crate::safety::Cleared;
 use crate::safety::tests::fixtures::{
     AgreeingGuard, TemporaryHome, create_mount_table, describe_command,
@@ -20,7 +20,7 @@ pub fn clear(target: &Target) -> Cleared {
 
 pub fn run(tools: &OwnerTools, target: &Target) -> Result<Size, OwnerError> {
     let walker = Walker::new(Some(2), create_mount_table(&[])).unwrap();
-    run_owner_command(clear(target), tools, &walker)
+    run_owner_command(clear(target), tools, &walker, &CancelToken::new())
 }
 
 pub fn prepare_uv(script: &str) -> MadeUpSystem {

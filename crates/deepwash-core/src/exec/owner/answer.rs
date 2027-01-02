@@ -2,7 +2,10 @@ use std::path::Path;
 
 use super::removal_answers::read_removal;
 use super::row::{OwnerRow, Reading, RemovalForm};
-use crate::applications::{Source, is_package_name, is_service_label};
+use crate::applications::{
+    RegistryKey, Source, is_package_name, is_product_code, is_service_label, is_store_package,
+};
+use crate::model::OwnerCommand;
 use crate::sanitize::clean_text;
 
 const COLUMNS_OF_SNAPS: [&str; 6] = ["Name", "Version", "Rev", "Tracking", "Publisher", "Notes"];
@@ -69,6 +72,10 @@ impl Answer {
 }
 
 pub(super) fn accepts_values(row: &OwnerRow, values: &[String]) -> bool {
+    if row.command == OwnerCommand::MsiRemove {
+        return matches!(values, [key, product] if is_product_code(product)
+            && RegistryKey::read(key).is_some_and(|key| key.name == *product));
+    }
     if let Some(source) = row.command.find_source() {
         return names_what_goes(source, values);
     }
@@ -102,7 +109,16 @@ fn names_what_goes(source: Source, values: &[String]) -> bool {
         (Source::Flatpak { user: false }, [reference]) => is_name(reference),
         (Source::Snap, [snap]) => is_snap_name(snap),
         (Source::Bundle, [service]) => is_service_of_a_person(service),
-        (Source::Flatpak { .. } | Source::Snap | Source::Bundle, _) => false,
+        (Source::Registered, [key]) => RegistryKey::read(key).is_some(),
+        (Source::Store, [package]) => is_store_package(package),
+        (
+            Source::Flatpak { .. }
+            | Source::Snap
+            | Source::Bundle
+            | Source::Registered
+            | Source::Store,
+            _,
+        ) => false,
         (Source::Apt, [wanted, ..]) if !wanted.contains(MARK_OF_AN_ARCHITECTURE) => false,
         (_, names) => !names.is_empty() && names.iter().all(is_name),
     }

@@ -8,6 +8,7 @@ mod outputs;
 mod programs;
 #[cfg(windows)]
 mod recycle_bin;
+mod registered;
 mod removal_answers;
 #[cfg(target_os = "linux")]
 mod removal_questions;

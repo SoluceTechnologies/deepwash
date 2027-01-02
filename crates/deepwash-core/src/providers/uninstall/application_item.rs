@@ -1,12 +1,15 @@
 use super::services::Service;
 use super::verdict::{Verdict, find_name};
-use crate::applications::{Application, Source};
-use crate::model::{Item, State, Tool};
+use crate::applications::{Application, Identifier, Source};
+use crate::model::{Item, OwnerCommand, State, Target, Tool};
 use crate::providers::WHAT_GOES;
 use crate::providers::folder_reasons::{describe_reasons, identify};
+use crate::sanitize::escape_text;
 
 const START_OF_AN_APPLICATION: &str = "application";
 const PACKAGE: &str = "Package";
+const REGISTRY_KEY: &str = "Registry key";
+const WINDOW: &str = "Window";
 const IDENTIFIER: &str = "Identifier";
 pub(super) const VERSION: &str = "Version";
 const STAYS: &str = "What stays";
@@ -15,11 +18,18 @@ const RIGHTS: &str = "Rights";
 const ADMINISTRATOR: &str = "administrator";
 
 pub(super) fn identify_application(application: &Application) -> Option<String> {
-    let name = find_name(application)?;
+    let mut identifiers = application.identifiers.iter();
+    let key = identifiers.find_map(|identifier| match identifier {
+        Identifier::RegistryKey(key) => Some(escape_text(key.write().as_ref())),
+        _ => None,
+    });
+    let is_named_by_its_key = key.is_some();
+    let name = key.or_else(|| find_name(application).map(str::to_string))?;
     let source = name_source(application.source);
     let place = application.place.as_deref();
     let has_copies = application.source == Source::Bundle;
     let place = place.filter(|_| application.locked.is_some() || has_copies);
+    let place = place.filter(|_| !is_named_by_its_key);
     let place = place.map(|place| format!("@{}", identify(place)));
     let place = place.unwrap_or_default();
     Some(format!("{START_OF_AN_APPLICATION}:{source}:{name}{place}"))
@@ -66,6 +76,7 @@ fn list_details(verdict: &Verdict) -> Vec<(String, String)> {
         ),
         (VERSION, application.version.clone()),
         (WHAT_GOES, goes),
+        (WINDOW, name_window(&verdict.target).map(str::to_string)),
         (MAY_GO_TOO, may_go_too.map(str::to_string)),
         (STAYS, stays.map(str::to_string)),
         (RIGHTS, rights.then(|| ADMINISTRATOR.to_string())),
@@ -79,6 +90,7 @@ fn list_details(verdict: &Verdict) -> Vec<(String, String)> {
 fn name_kind(source: Source) -> &'static str {
     match source {
         Source::Bundle => IDENTIFIER,
+        Source::Registered => REGISTRY_KEY,
         _ => PACKAGE,
     }
 }
@@ -101,11 +113,31 @@ pub(super) fn name_source(source: Source) -> &'static str {
     }
 }
 
+fn name_window(target: &Target) -> Option<&'static str> {
+    match target {
+        Target::Owner {
+            command: OwnerCommand::RegisteredUninstaller,
+            ..
+        } => {
+            Some("its own uninstaller opens, and asks there. Windows may ask for the rights first")
+        }
+        Target::Owner {
+            command: OwnerCommand::MsiRemove,
+            ..
+        } => Some("Windows Installer shows its progress, and may ask for the rights"),
+        _ => None,
+    }
+}
+
 fn name_what_may_go_too(source: Source) -> Option<&'static str> {
     match source {
         Source::Dnf => {
             Some("what a plugin of DNF adds. Deepwash tells afterwards if anything else went")
         }
+        Source::Registered => {
+            Some("whatever its uninstaller decides, such as its settings. Nobody can tell before")
+        }
+        Source::Store => Some("its parts, and the frameworks that no other application needs"),
         Source::Flatpak { .. } => Some(
             "a runtime that is out of support, when nothing needs it any more. Flatpak decides, and does not tell before",
         ),

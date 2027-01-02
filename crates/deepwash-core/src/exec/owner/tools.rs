@@ -25,6 +25,7 @@ pub struct OwnerTools {
     pub(super) variables: Vec<PassedOn>,
     pub(super) asks_the_system: bool,
     pub(super) is_closed: bool,
+    pub(super) nobody_answers: bool,
 }
 
 impl OwnerTools {
@@ -46,6 +47,7 @@ impl OwnerTools {
             variables: read_kept_variables(),
             asks_the_system: cfg!(windows) && !is_closed,
             is_closed,
+            nobody_answers: false,
         }
     }
 
@@ -58,6 +60,7 @@ impl OwnerTools {
             variables: Vec::new(),
             asks_the_system: false,
             is_closed: false,
+            nobody_answers: false,
         }
     }
 

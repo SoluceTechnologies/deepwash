@@ -26,6 +26,9 @@ pub enum OwnerCommand {
     FlatpakUninstallOfTheUser,
     BrewUninstallCask,
     LaunchctlBootout,
+    RegisteredUninstaller,
+    MsiRemove,
+    StoreRemove,
 }
 
 impl OwnerCommand {
@@ -46,7 +49,7 @@ impl OwnerCommand {
         Self::ComponentStore,
         Self::RecycleBin,
     ];
-    pub const UNINSTALLING: [Self; 9] = [
+    pub const UNINSTALLING: [Self; 12] = [
         Self::AptRemove,
         Self::DnfRemove,
         Self::ZypperRemove,
@@ -56,6 +59,9 @@ impl OwnerCommand {
         Self::FlatpakUninstallOfTheUser,
         Self::BrewUninstallCask,
         Self::LaunchctlBootout,
+        Self::RegisteredUninstaller,
+        Self::MsiRemove,
+        Self::StoreRemove,
     ];
 
     pub fn name(self) -> &'static str {
@@ -83,6 +89,9 @@ impl OwnerCommand {
             Self::FlatpakUninstallOfTheUser => "flatpak-uninstall-user",
             Self::BrewUninstallCask => "brew-uninstall-cask",
             Self::LaunchctlBootout => "launchctl-bootout",
+            Self::RegisteredUninstaller => "registered-uninstaller",
+            Self::MsiRemove => "msi-remove",
+            Self::StoreRemove => "store-remove",
             Self::RecycleBin => "recycle-bin",
         }
     }
@@ -107,6 +116,8 @@ impl OwnerCommand {
             Self::FlatpakUninstallOfTheUser => Some(Source::Flatpak { user: true }),
             Self::BrewUninstallCask => Some(Source::Cask),
             Self::LaunchctlBootout => Some(Source::Bundle),
+            Self::RegisteredUninstaller | Self::MsiRemove => Some(Source::Registered),
+            Self::StoreRemove => Some(Source::Store),
             Self::AptClean
             | Self::DnfClean
             | Self::ZypperClean

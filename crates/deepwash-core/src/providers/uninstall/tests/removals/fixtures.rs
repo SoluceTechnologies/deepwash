@@ -5,7 +5,7 @@ use crate::applications::{Application, Identifier, Installed, Locked, Marking, S
 use crate::exec::OwnerTools;
 use crate::exec::apply_fixtures::{Applied, Workshop};
 use crate::exec::owner_fixtures::{AGREEING_SUDO, MadeUpSystem};
-use crate::model::{CancelToken, Item, Plan, PlanRecorder, Selection, Size, State, Tool};
+use crate::model::{CancelToken, Item, Plan, PlanRecorder, Selection, Size, State, Target, Tool};
 use crate::platform::{Dirs, Mounts, RunningPrograms};
 use crate::providers::uninstall::Search;
 use crate::providers::uninstall::computer::Computer;
@@ -48,6 +48,7 @@ pub struct Removals {
 
 #[derive(Clone)]
 pub struct View {
+    pub made_up_offers: Vec<(String, Target)>,
     pub system: System,
     pub known: Option<Installed>,
     pub root: PathBuf,
@@ -101,6 +102,7 @@ impl Removals {
 
     pub fn view(&self) -> View {
         View {
+            made_up_offers: Vec::new(),
             system: System::Linux,
             known: None,
             root: self.system.root.clone(),
@@ -188,7 +190,10 @@ impl View {
             root: &self.root,
             dirs: &self.dirs,
             mounts: Mounts::clone(&mounts),
-            find_variable: &|_| None,
+            find_variable: &|name| {
+                let is_told = self.system == System::Windows && name == "LOCALAPPDATA";
+                is_told.then(|| self.dirs.home.join("AppData").join("Local").into())
+            },
         };
         let search = Search::build(surroundings, &installed);
         let search = search.unwrap_or_else(|problem| panic!("{problem:?}"));
@@ -203,8 +208,16 @@ impl View {
             tools: &self.tools,
             programs: programs.as_ref(),
             list_files: &|_, packages| Ok(self.list_files(packages)),
+            offer_through_windows: &|application| self.offer_through_windows(application),
             cancel: &CancelToken::new(),
         })
+    }
+
+    fn offer_through_windows(&self, application: &Application) -> Result<Target, String> {
+        let mut offers = self.made_up_offers.iter();
+        let offer = offers.find(|(name, _)| *name == application.name);
+        let (_, target) = offer.ok_or("made-up refusal")?;
+        Ok(target.clone())
     }
 
     fn list(&self) -> Installed {

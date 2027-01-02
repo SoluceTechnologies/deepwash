@@ -39,18 +39,22 @@ fn every_removal_has_one_row_and_a_cask_has_none() {
         assert!(command.uninstalls());
         assert_eq!(OwnerCommand::find_cleaning(command.name()), None);
         let source = command.find_source().unwrap();
-        assert_eq!(OwnerCommand::find_uninstalling(source), Some(command));
+        let first = OwnerCommand::find_uninstalling(source);
+        assert!(first == Some(command) || command == OwnerCommand::MsiRemove);
     }
     assert!(TABLE.iter().all(|row| !row.command.uninstalls()));
     for row in REMOVALS {
-        let stops_a_service = row.command == OwnerCommand::LaunchctlBootout;
-        let system = if stops_a_service {
-            System::MacOs
-        } else {
-            System::Linux
+        let system = match row.command {
+            OwnerCommand::LaunchctlBootout => System::MacOs,
+            OwnerCommand::RegisteredUninstaller
+            | OwnerCommand::MsiRemove
+            | OwnerCommand::StoreRemove => System::Windows,
+            _ => System::Linux,
         };
         assert_eq!(row.system, system, "{row:?}");
-        assert_eq!(!row.codes_when_nothing_is_left.is_empty(), stops_a_service);
+        assert_eq!(row.starts_a_program(), system != System::Windows);
+        let has_codes = !row.codes_when_nothing_is_left.is_empty();
+        assert_eq!(has_codes, system == System::MacOs);
     }
 }
 
@@ -67,8 +71,9 @@ fn no_removal_takes_settings_orphans_or_data() {
         assert_eq!(row.empties, Emptied::Nothing);
         assert!(row.kept_variables.is_empty() && !row.sources.is_empty());
         assert!(row.variables.is_empty() || !row.needs_administrator);
-        let named = row.arguments.last().unwrap();
-        assert!(named.ends_with(FIRST_VALUE), "{row:?}");
+        let named = row.arguments.last();
+        let is_named = named.is_some_and(|named| named.ends_with(FIRST_VALUE));
+        assert!(is_named || row.system == System::Windows, "{row:?}");
     }
 }
 
@@ -235,4 +240,43 @@ fn only_a_service_of_the_session_of_a_person_can_be_stopped() {
         assert!(!accepts(service), "{service}");
     }
     assert!(!accepts_values(row, &[]));
+}
+
+#[test]
+fn windows_is_given_a_key_a_product_or_a_package_and_nothing_else() {
+    let code = "{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}";
+    let key = format!(r"HKLM64\{code}");
+    let accepts = |command, values: &[&str]| {
+        let row = find_row(command, System::Windows).unwrap();
+        let values: Vec<String> = values.iter().map(ToString::to_string).collect();
+        accepts_values(row, &values)
+    };
+    let registered = OwnerCommand::RegisteredUninstaller;
+    assert!(accepts(registered, &[r"HKCU\Acme Draw_is1"]));
+    for values in [
+        &[][..],
+        &["Draw"],
+        &[r"HKCU\"],
+        &[r"HKCR\Draw"],
+        &[r"HKCU\a\b"],
+        &[r"HKCU\Draw", "more"],
+    ] {
+        assert!(!accepts(registered, values), "{values:?}");
+    }
+    assert!(accepts(OwnerCommand::MsiRemove, &[&key, code]));
+    for values in [
+        &[key.as_str()][..],
+        &[r"HKLM64\Draw", code],
+        &[r"HKLM64\Draw", "Draw"],
+        &[&key, r"C:\evil.msi"],
+    ] {
+        assert!(!accepts(OwnerCommand::MsiRemove, values), "{values:?}");
+    }
+    assert!(accepts(
+        OwnerCommand::StoreRemove,
+        &["Acme.Draw_2.1.0.0_x64__0a1b2c3d4e5f6"]
+    ));
+    for values in [&[][..], &["Acme Draw"], &["a", "b"], &["-x"]] {
+        assert!(!accepts(OwnerCommand::StoreRemove, values), "{values:?}");
+    }
 }

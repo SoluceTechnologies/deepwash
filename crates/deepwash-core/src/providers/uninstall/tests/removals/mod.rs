@@ -11,4 +11,5 @@ mod running;
 mod several;
 mod snaps;
 mod unavailable;
+mod windows;
 mod zypper;
