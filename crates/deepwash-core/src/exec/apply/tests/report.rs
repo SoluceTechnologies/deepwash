@@ -54,6 +54,7 @@ fn nothing_is_removed_when_the_gate_cannot_open() {
             goes_on_without_journal: false,
             cancel: &workshop.cancel,
             engine: None,
+            owner_tools: &workshop.owner_tools,
             events: sender,
         },
     );

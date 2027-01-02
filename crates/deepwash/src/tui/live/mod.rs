@@ -20,7 +20,7 @@ use deepwash_core::exec::can_reveal;
 use deepwash_core::platform::forget_typed_input;
 
 use debug_log::DebugLog;
-use news::read_input;
+use news::{InputGate, read_input};
 use panics::record_panics;
 use running::{Ending, Running};
 use screen::LiveScreen;
@@ -32,6 +32,7 @@ use super::opening::Opening;
 use super::text;
 use super::theme::ThemeClues;
 use crate::exit::{Exit, Failure};
+use crate::run::say_what_goes_on;
 use crate::session::Session;
 
 pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
@@ -47,8 +48,9 @@ pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
     let mut screen = LiveScreen::enter().map_err(explain)?;
     let mut log = DebugLog::open(opening.writes_details, started);
     let mut workshop = Workshop::new(opening, sender.clone());
+    let gate = InputGate::default();
     let outcome = forget_typed_input()
-        .and_then(|()| read_input(sender))
+        .and_then(|()| read_input(sender, gate.clone()))
         .and_then(|()| {
             let running = Running {
                 app: &mut app,
@@ -56,6 +58,7 @@ pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
                 workshop: &mut workshop,
                 news: &news,
                 signals: &signals,
+                gate: &gate,
                 log: &mut log,
             };
             catch_unwind(AssertUnwindSafe(|| running.run()))
@@ -78,7 +81,8 @@ pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
         Ok(Ending::Quit) => Ok(app.conclude()),
         Ok(Ending::Panicked(panic)) => resume_unwind(panic),
         Err(error) if app.has_started_a_removal() => {
-            let _ = writeln!(io::stderr(), "error: {error}\n{}", text::LEFT_AT_ONCE);
+            let farewell = format!("{}\n{}", text::LEFT_AT_ONCE, say_what_goes_on());
+            let _ = write!(io::stderr(), "error: {error}\n{farewell}");
             Ok(Exit::SomeFailed)
         }
         Err(error) => Err(explain(error)),

@@ -81,7 +81,7 @@ impl Gate {
         check_is_available(item)?;
         match &item.target {
             Target::Path { path, .. } => self.check_location(item, locate(path, &self.link_names)?),
-            Target::Docker { .. } => Err(refuse_target(item)),
+            Target::Docker { .. } | Target::Owner { .. } => Err(refuse_target(item)),
         }
     }
 
@@ -137,6 +137,25 @@ impl Gate {
         self.sandbox.as_deref()
     }
 
+    pub(super) fn check_protected(&self, location: &Location) -> Result<(), Refusal> {
+        self.protected.check(location).map(|_| ())
+    }
+
+    pub(super) fn check_protected_path(&self, path: &Path) -> Result<(), Refusal> {
+        self.protected.check_path(path)
+    }
+
+    pub(super) fn load_mounts_for(&self, path: &Path) -> Result<Arc<Mounts>, Refusal> {
+        self.load_mounts().map_err(|source| Refusal::UnknownMounts {
+            path: path.to_path_buf(),
+            source,
+        })
+    }
+
+    pub(super) fn link_names(&self) -> &LinkNames {
+        &self.link_names
+    }
+
     fn check_sandbox(&self, path: &Path) -> Result<(), Refusal> {
         match &self.sandbox {
             Some(sandbox) if !is_strictly_inside(path, sandbox) => Err(Refusal::OutsideSandbox {
@@ -148,12 +167,7 @@ impl Gate {
     }
 
     fn check_mounts(&self, path: &Path, folder_above: &Path) -> Result<(), Refusal> {
-        let mounts = self
-            .load_mounts()
-            .map_err(|source| Refusal::UnknownMounts {
-                path: path.to_path_buf(),
-                source,
-            })?;
+        let mounts = self.load_mounts_for(path)?;
         let mount_around = path
             .ancestors()
             .skip(1)
@@ -174,15 +188,20 @@ impl Gate {
         real_target: &Target,
         path: &Path,
     ) -> Result<(), Refusal> {
-        if !self.guards.iter().any(|(tool, _)| *tool == item.tool) {
-            return Err(Refusal::NoGuard {
-                path: path.to_path_buf(),
-                tool: item.tool,
-            });
-        }
+        self.check_has_a_guard(item, path)?;
         self.ask_guards(&Item {
             target: real_target.clone(),
             ..item.clone()
+        })
+    }
+
+    pub(super) fn check_has_a_guard(&self, item: &Item, path: &Path) -> Result<(), Refusal> {
+        if self.guards.iter().any(|(tool, _)| *tool == item.tool) {
+            return Ok(());
+        }
+        Err(Refusal::NoGuard {
+            path: path.to_path_buf(),
+            tool: item.tool,
         })
     }
 
@@ -198,7 +217,7 @@ impl Gate {
         Ok(())
     }
 
-    fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
+    pub(super) fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
         let compare = |path: &PathBuf| ComparablePath::new(System::CURRENT, path);
         let item = compare(&location.path);
         let spellings: Vec<_> = location.spellings.iter().map(compare).collect();

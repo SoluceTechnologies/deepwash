@@ -51,6 +51,7 @@ pub use error::PlatformError;
 pub use metadata::{DirEntryMeta, Kind, Meta};
 #[cfg(test)]
 pub(crate) use mounts::Mount;
+pub(crate) use mounts::MountedThere;
 pub use mounts::Mounts;
 pub(crate) use network_counter::NetworkCounter;
 pub(crate) use ordinary_file::open_ordinary_file;
@@ -72,13 +73,13 @@ pub(crate) use system::{
 
 #[cfg(unix)]
 pub use self::unix::{
-    forget_typed_input, free_space, is_elevated_by_sudo, is_root_user, is_terminal_gone, metadata,
-    total_space,
+    forget_typed_input, free_space, give_terminal_back, is_elevated, is_elevated_by_sudo,
+    is_root_user, is_terminal_gone, metadata, remember_terminal, total_space,
 };
 #[cfg(windows)]
 pub use self::windows::{
-    forget_typed_input, free_space, is_elevated_by_sudo, is_root_user, is_terminal_gone, metadata,
-    total_space,
+    forget_typed_input, free_space, give_terminal_back, is_elevated, is_elevated_by_sudo,
+    is_root_user, is_terminal_gone, metadata, remember_terminal, total_space,
 };
 
 #[cfg(unix)]

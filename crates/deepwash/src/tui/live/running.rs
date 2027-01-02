@@ -4,15 +4,20 @@ use std::process;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
+use deepwash_core::exec::OwnerTools;
+use deepwash_core::model::CancelToken;
 use deepwash_core::platform::is_terminal_gone;
 
 use super::debug_log::DebugLog;
-use super::news::News;
+use super::news::{InputGate, News};
 use super::panics::panic_when_a_test_asks;
 use super::screen::LiveScreen;
 use super::signals::{CODE_AFTER_A_CLOSED_TERMINAL, Signals};
 use super::workshop::Workshop;
 use crate::exit::Exit;
+use crate::run::{
+    Findings, ask_for_rights, needs_a_password, say_what_goes_on, say_why_a_password_is_asked,
+};
 use crate::tui::app::App;
 use crate::tui::explorer::ExplorerTask;
 use crate::tui::message::{Effect, Message};
@@ -32,6 +37,7 @@ pub struct Running<'run> {
     pub workshop: &'run mut Workshop,
     pub news: &'run Receiver<News>,
     pub signals: &'run Signals,
+    pub gate: &'run InputGate,
     pub log: &'run mut DebugLog,
 }
 
@@ -106,7 +112,11 @@ impl Running<'_> {
                 Effect::StartWatching => self.workshop.watching.start()?,
                 Effect::StopWatching => self.workshop.watching.stop(),
                 Effect::Explore(task) => self.explore(task)?,
-                Effect::Apply(approved) => self.workshop.start_removal(approved)?,
+                Effect::Apply(approved) => {
+                    let cancel = CancelToken::new();
+                    let tools = self.ask_for_rights(&approved.findings, &cancel)?;
+                    self.workshop.start_removal(approved, tools, cancel)?;
+                }
                 Effect::CancelApply => self.workshop.cancel_removal(),
                 Effect::Keep(path) => self.workshop.start_keeping(path)?,
                 Effect::LeaveAtOnce => {
@@ -128,10 +138,37 @@ impl Running<'_> {
         }
     }
 
+    fn ask_for_rights(
+        &mut self,
+        findings: &Findings,
+        cancel: &CancelToken,
+    ) -> io::Result<OwnerTools> {
+        if !needs_a_password(findings) {
+            return Ok(OwnerTools::of_this_computer());
+        }
+        let count_before = self.signals.count_interrupts();
+        let (screen, signals) = (&mut *self.screen, self.signals);
+        let must_stop = || signals.find_code_of_the_end().is_some();
+        let (tools, opened) = self.gate.let_another_read(|| {
+            screen.leave();
+            let _ = io::stderr().write_all(say_why_a_password_is_asked(findings).as_bytes());
+            let tools = ask_for_rights(cancel, &must_stop);
+            let opened = (!must_stop()).then(|| screen.open_again());
+            (tools, opened)
+        });
+        if let Some(code) = signals.find_code_of_the_end() {
+            self.leave(text::ENDED_FROM_OUTSIDE, code);
+        }
+        if self.signals.count_interrupts() != count_before {
+            cancel.cancel();
+        }
+        opened.transpose().map(|_| tools)
+    }
+
     fn leave(&mut self, farewell: &str, code: i32) -> ! {
         self.screen.leave();
         self.log.print();
-        let _ = writeln!(io::stderr(), "{farewell}");
+        let _ = write!(io::stderr(), "{farewell}\n{}", say_what_goes_on());
         process::exit(code);
     }
 }

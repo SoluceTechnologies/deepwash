@@ -4,7 +4,7 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, SystemTime};
 
 use deepwash_core::config::{Config, load};
-use deepwash_core::exec::{ApplyContext, Report, apply};
+use deepwash_core::exec::{ApplyContext, OwnerTools, Report, apply};
 use deepwash_core::journal::Journal;
 use deepwash_core::model::{
     CancelToken, Filters, Item, Plan, Provider, ScanEvent, Selection, Target, Tool,
@@ -93,6 +93,7 @@ fn remove(dirs: &Dirs, plan: &Plan, selection: &Selection) -> Report {
         goes_on_without_journal: false,
         cancel: &CancelToken::new(),
         engine: None,
+        owner_tools: &OwnerTools::of_this_computer(),
         events,
     };
     apply(plan, selection, context).unwrap()

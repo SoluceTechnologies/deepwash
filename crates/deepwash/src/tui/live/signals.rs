@@ -10,17 +10,25 @@ pub const CODE_AFTER_A_CLOSED_TERMINAL: i32 = 129;
 
 pub struct Signals {
     code: Arc<AtomicUsize>,
+    interrupts: Arc<AtomicUsize>,
 }
 
 impl Signals {
     pub fn listen(sender: &Sender<News>) -> io::Result<Self> {
         let sender = sender.clone();
+        let interrupts = Arc::<AtomicUsize>::default();
+        let counted = Arc::clone(&interrupts);
         let _ = ctrlc::set_handler(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
             let _ = sender.send(News::Message(Message::Interrupt));
         });
         let code = Arc::default();
         listen_to_the_end(&code)?;
-        Ok(Self { code })
+        Ok(Self { code, interrupts })
+    }
+
+    pub fn count_interrupts(&self) -> usize {
+        self.interrupts.load(Ordering::SeqCst)
     }
 
     pub fn find_code_of_the_end(&self) -> Option<i32> {

@@ -1,3 +1,5 @@
+use crate::sanitize::clean_text;
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum SelectionError {
     #[error("no item with id {id}")]
@@ -24,6 +26,8 @@ pub enum SelectionError {
     Excluded { label: String },
     #[error("{label} cannot be selected: it is inside '{outer}', which is excluded")]
     InsideExcluded { label: String, outer: String },
+    #[error("{label} cannot be selected: it also changes '{inner}', which is excluded")]
+    ChangesExcluded { label: String, inner: String },
     #[error("{label} cannot be selected before {}", .blockers.join(", "))]
     Blocked {
         label: String,
@@ -34,9 +38,11 @@ pub enum SelectionError {
 const REFUSED: &str = " cannot be selected";
 
 impl SelectionError {
-    pub fn explain(&self) -> String {
+    pub fn explain(&self, id_beside_it: &str) -> String {
         let text = self.to_string();
-        let after = self.find_label().and_then(|label| text.strip_prefix(label));
+        let label = self.find_label();
+        let label = label.filter(|label| *label == clean_text(id_beside_it.as_ref()));
+        let after = label.and_then(|label| text.strip_prefix(label));
         match after.and_then(|after| after.strip_prefix(REFUSED)) {
             Some(after) => match after.strip_prefix(": ") {
                 Some(reason) => reason.to_string(),
@@ -55,6 +61,7 @@ impl SelectionError {
             | Self::HoldsAnotherMethod { label, .. }
             | Self::Excluded { label }
             | Self::InsideExcluded { label, .. }
+            | Self::ChangesExcluded { label, .. }
             | Self::Blocked { label, .. } => Some(label),
         }
     }

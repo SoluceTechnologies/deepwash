@@ -5,9 +5,9 @@ use std::sync::{Mutex, PoisonError, RwLock};
 use crate::platform::RunningPrograms;
 use crate::scan::locking::lock;
 
-pub(super) static OWN_PROGRAMS: OwnPrograms = OwnPrograms::new();
+pub(in crate::exec) static OWN_PROGRAMS: OwnPrograms = OwnPrograms::new();
 
-pub(super) struct OwnPrograms {
+pub(in crate::exec) struct OwnPrograms {
     starts: RwLock<()>,
     probes: Mutex<Probes>,
 }
@@ -56,7 +56,7 @@ impl OwnPrograms {
         }
     }
 
-    pub fn watch(&self) -> Watch<'_> {
+    pub(super) fn watch(&self) -> Watch<'_> {
         lock(&self.probes).watcher_count += 1;
         Watch(self)
     }

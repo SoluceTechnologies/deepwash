@@ -15,9 +15,9 @@ mod status;
 
 pub(crate) use account::read_account_home;
 pub(crate) use elevation::has_administrator_rights;
-pub use elevation::{is_elevated_by_sudo, is_root_user};
+pub use elevation::{is_elevated, is_elevated_by_sudo, is_root_user};
 pub(crate) use handles::{ANY_ENTRY, FOLDER};
-pub use keyboard::{forget_typed_input, is_terminal_gone};
+pub use keyboard::{forget_typed_input, give_terminal_back, is_terminal_gone, remember_terminal};
 pub use load::read_load;
 pub use long_path::{is_too_long_for_one_call, list_folder_in_steps};
 #[cfg(target_os = "linux")]

@@ -1,5 +1,5 @@
 use super::{FILE, LEFT_OUT, accept, refuse, write_rule};
-use crate::model::Risk;
+use crate::model::{OwnerCommand, Risk};
 use crate::rules::{Family, RuleBook};
 use crate::safety::System;
 
@@ -107,9 +107,64 @@ fn a_name_that_shows_nothing_is_refused() {
 }
 
 #[test]
-fn an_owner_command_is_refused_until_there_is_one() {
-    for owner in ["'uv-cache-clean'", "['uv', 'cache', 'clean']"] {
-        refuse(&[("owner", owner)], "knows no owner command");
+fn a_rule_can_only_name_a_row() {
+    for (owner, problem) in [
+        ("'apt-get'", "is not an owner command"),
+        ("'uv cache clean'", "is not an owner command"),
+        ("''", "is not an owner command"),
+        ("['uv', 'cache', 'clean']", "invalid type"),
+    ] {
+        refuse(&[("owner", owner)], problem);
+    }
+    refuse(
+        &[
+            ("owner", "'apt-clean'"),
+            ("elevated", "true"),
+            ("paths.linux", LEFT_OUT),
+            ("paths.macos", "['/Library/Caches/tool']"),
+        ],
+        "an elevated rule has no owner command",
+    );
+}
+
+#[test]
+fn a_rule_with_a_command_needs_no_path_and_is_for_the_systems_of_its_row() {
+    let without_paths = [("owner", "'apt-clean'"), ("paths.linux", LEFT_OUT)];
+    let rule = accept(&without_paths);
+    assert_eq!(rule.owner, Some(OwnerCommand::AptClean));
+    assert!(rule.places.is_empty());
+    assert!(rule.is_for(System::Linux) && !rule.is_for(System::MacOs));
+    let with_paths = accept(&[("owner", "'apt-clean'")]);
+    assert_eq!(with_paths.places.len(), 1);
+}
+
+#[test]
+fn what_has_no_effect_beside_a_command_is_refused() {
+    for (key, value) in [
+        ("min_age_days", "3"),
+        ("keep", "['a']"),
+        ("versions", "{}"),
+        ("proof", "['a']"),
+    ] {
+        let written = [
+            ("owner", "'apt-clean'"),
+            ("paths.linux", LEFT_OUT),
+            (key, value),
+        ];
+        refuse(&written, "it names no path");
+    }
+}
+
+#[test]
+fn only_a_safe_rule_whose_command_shows_what_goes_is_ticked_by_default() {
+    for (owner, risk, is_ticked) in [
+        ("'uv-cache-clean'", "'safe'", true),
+        ("'uv-cache-clean'", "'costly'\ncaution = 'slow'", false),
+        ("'apt-clean'", "'safe'", false),
+        ("'nix-garbage'", "'safe'", false),
+    ] {
+        let rule = accept(&[("owner", owner), ("risk", risk), ("paths.linux", LEFT_OUT)]);
+        assert_eq!(rule.is_ticked_by_default(System::Linux), is_ticked);
     }
 }
 

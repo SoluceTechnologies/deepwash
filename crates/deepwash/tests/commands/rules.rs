@@ -37,7 +37,7 @@ fn rules_list_names_every_rule_of_this_system() {
         expected
     };
     assert!(list.results.contains(&counts), "{}", list.results);
-    let legend = "[ ] not selected by default: slow to rebuild, or may be unique\n";
+    let legend = "[ ] not selected by default: 'rules explain' says why\n";
     assert!(list.results.contains(legend), "{}", list.results);
     assert!(document["notes"][0].as_str().unwrap().contains(&counts));
 }
@@ -117,11 +117,14 @@ fn name_own_system() -> &'static str {
 #[test]
 fn the_name_of_a_rule_alone_leads_to_its_explanation() {
     let home = MadeUpHome::new();
-    for (word, form) in [
-        ("npm-cache", "'deepwash rules explain npm-cache'"),
-        ("x y\u{1b}[2J", "'deepwash rules explain ID'"),
+    for (words, form) in [
+        (&["npm-cache"][..], "'deepwash rules explain npm-cache'"),
+        (&["x y\u{1b}[2J"], "'deepwash rules explain ID'"),
+        (&[""], "'deepwash rules explain ID'"),
+        (&["explian", "npm-cache"], "'deepwash rules explain ID'"),
+        (&["show", "npm-cache"], "'deepwash rules explain ID'"),
     ] {
-        let ran = home.run(&["rules", word]);
+        let ran = home.run(&[&["rules"], words].concat());
         assert_eq!(ran.code, 2);
         assert!(ran.messages.contains(form), "{}", ran.messages);
     }
@@ -191,4 +194,33 @@ fn rules_refuses_apply() {
         assert!(ran.messages.contains("error: "), "{}", ran.messages);
     }
     assert!(is_there(&cache));
+}
+
+#[test]
+fn a_rule_with_a_command_shows_it_on_every_system() {
+    let home = MadeUpHome::new();
+    let ran = home.run(&["rules", "explain", "apt-clean"]);
+    for text in [
+        "Not selected by default: its command needs the rights of the administrator\n",
+        "Runs on Linux, as the administrator:\n  apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean\n  It empties /var/cache/apt/archives\n",
+    ] {
+        assert!(ran.results.contains(text), "{text}\n{}", ran.results);
+    }
+    let ran = home.run(&["rules", "explain", "snap-old-revisions"]);
+    let snap = "  snap remove --revision=REVISION NAME\n  It removes /var/lib/snapd/snaps/NAME_REVISION.snap\n  It may also change /var/snap/NAME/REVISION, ~/snap/NAME/REVISION\n";
+    assert!(ran.results.contains(snap), "{}", ran.results);
+    let ran = home.run(&["rules", "explain", "pnpm-store-prune"]);
+    assert!(ran.results.contains("A pnpm.cmd is not"), "{}", ran.results);
+    let (_, document) = home.run_json(&["rules", "explain", "apk-cache-clean"]);
+    assert_eq!(
+        document["rules"][0]["commands"],
+        serde_json::json!([{
+            "system": "linux",
+            "command": ["apk", "--cache-dir", "/var/cache/apk", "cache", "clean"],
+            "folder": "/var/cache/apk",
+            "also_changes": [],
+            "administrator": true,
+        }])
+    );
+    assert_eq!(document["rules"][0]["paths"], serde_json::json!([]));
 }

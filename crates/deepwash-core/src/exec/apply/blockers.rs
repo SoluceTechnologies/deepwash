@@ -22,6 +22,10 @@ impl<'plan> Blockers<'plan> {
         lock(&self.removed_ids).insert(id.to_string());
     }
 
+    pub fn has_removed(&self, id: &str) -> bool {
+        lock(&self.removed_ids).contains(id)
+    }
+
     pub fn explain_what_blocks(&self, item: &Item) -> Option<String> {
         let removed_ids = lock(&self.removed_ids);
         let kept = item

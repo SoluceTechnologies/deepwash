@@ -14,7 +14,10 @@ pub(crate) use find::REPOSITORY_MARK;
 pub(super) use find::is_executable;
 #[cfg(unix)]
 pub(crate) use find::is_ssh_trusted;
+pub(super) use find::{Surroundings as ProgramSurroundings, find_program};
+pub(super) use own_programs::OWN_PROGRAMS;
 pub(crate) use own_programs::read_other_programs;
+pub(super) use program::start_question;
 pub use program::{Program, probe, probe_with_input};
 
 #[cfg(test)]

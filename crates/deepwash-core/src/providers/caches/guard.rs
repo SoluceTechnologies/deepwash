@@ -9,6 +9,7 @@ use super::offer::{Found, Offer, Reached};
 use super::places::Remark;
 use super::surroundings::Surroundings;
 use super::survey::Survey;
+use crate::exec::NotOffered;
 use crate::model::{CancelToken, Filters, Item, Target};
 use crate::platform::Dirs;
 use crate::providers::folder_reasons::Reason;
@@ -34,14 +35,19 @@ impl Guard for CacheGuard {
 
 impl CacheGuard {
     pub(super) fn check(&self, item: &Item, surroundings: &Surroundings) -> Result<(), Objection> {
-        let Target::Path { path, .. } = &item.target else {
-            return Err(Objection::NotOffered);
+        let path = match &item.target {
+            Target::Path { path, .. } => path,
+            Target::Owner { .. } => return self.check_command(item, surroundings),
+            Target::Docker { .. } => return Err(Objection::NotOffered),
         };
         let survey = Survey::new(&self.dirs, surroundings, &self.cancel).looking_only_for(path);
         let mut reached = Vec::new();
         let mut in_use = Vec::new();
         let mut cause = Objection::NotOffered;
         for rule in self.rules.iterate_for(surroundings.system) {
+            if survey.is_cleaned_by_a_command(rule) {
+                continue;
+            }
             let found = survey.search(rule);
             if read_rule_id(item) == Some(&rule.id) {
                 cause = explain_absence(&found, path);
@@ -66,6 +72,45 @@ impl CacheGuard {
             return Err(Objection::Stopped);
         }
         answer
+    }
+
+    fn check_command(&self, item: &Item, surroundings: &Surroundings) -> Result<(), Objection> {
+        let survey = Survey::new(&self.dirs, surroundings, &self.cancel);
+        let mut rules = self.rules.iterate_for(surroundings.system);
+        let rule = rules.find(|rule| read_rule_id(item) == Some(&rule.id));
+        let rule = rule.ok_or(Objection::NotOffered)?;
+        let offers = survey.find_commands(rule).map_err(|cause| match cause {
+            NotOffered::NoProgram => Objection::NotOffered,
+            NotOffered::NothingToDo => Objection::CommandChanged,
+            NotOffered::Unknown(reason) => Objection::CommandUnknown(reason),
+        })?;
+        if self.cancel.is_cancelled() {
+            return Err(Objection::Stopped);
+        }
+        let mut offers = offers.into_iter();
+        let command = offers.find(|command| command.offer.target == item.target);
+        let command = command.ok_or(Objection::CommandChanged)?;
+        if let Some(objection) = command.objection {
+            return Err(objection);
+        }
+        if survey.find_programs().is_none() {
+            return Err(Objection::ProgramsUnknown);
+        }
+        if !item.preselected && !self.filters.are_given() {
+            return Ok(());
+        }
+        let place = item.find_path().ok_or(Objection::NotOffered)?;
+        let measured = self.walker.measure(place, &self.cancel);
+        let from_contents = command.list_doubts_from_contents(&measured);
+        let mut doubts = command.doubts.iter().chain(&from_contents);
+        if let Some(doubt) = doubts.next().filter(|_| item.preselected) {
+            return Err(Objection::Doubtful(doubt.clone()));
+        }
+        let size = command.choose_size(measured.size);
+        if !self.filters.accept(size, None, SystemTime::now()) {
+            return Err(Objection::LeftOutByTheFilters);
+        }
+        Ok(())
     }
 
     fn refuse_what_changed(&self, item: &Item, offer: &Offer) -> Result<(), Objection> {

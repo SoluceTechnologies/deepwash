@@ -36,7 +36,7 @@ fn describe_limit(days: u64) -> Option<CacheLimit> {
 pub fn read_limit(item: &Item) -> Option<CacheLimit> {
     match &item.target {
         Target::Docker { cache_limit, .. } => *cache_limit,
-        Target::Path { .. } => None,
+        Target::Path { .. } | Target::Owner { .. } => None,
     }
 }
 

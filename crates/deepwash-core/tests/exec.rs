@@ -3,10 +3,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, mpsc};
 
 use deepwash_core::config::load;
-use deepwash_core::exec::{ApplyContext, ApplyError, ApplyEvent, Report, apply};
+use deepwash_core::exec::{ApplyContext, ApplyError, ApplyEvent, OwnerTools, Report, apply};
 use deepwash_core::journal::{Journal, Outcome};
 use deepwash_core::model::{
-    CancelToken, Item, Method, Plan, Risk, Selection, Size, State, Target, Tool,
+    CancelToken, Item, Method, OwnerCommand, Plan, Risk, Selection, Size, State, Target, Tool,
 };
 use deepwash_core::platform::{Dirs, metadata};
 use deepwash_core::run_lock::lock;
@@ -66,11 +66,15 @@ fn try_to_apply(dirs: &Dirs, plan: &Plan) -> (Result<Report, ApplyError>, Vec<Ap
     let context = ApplyContext {
         dirs,
         loaded: &load(dirs),
-        guards: vec![(Tool::Purge, Arc::new(AgreeingGuard))],
+        guards: vec![
+            (Tool::Purge, Arc::new(AgreeingGuard)),
+            (Tool::Clean, Arc::new(AgreeingGuard)),
+        ],
         journal: &mut journal,
         goes_on_without_journal: false,
         cancel: &CancelToken::new(),
         engine: None,
+        owner_tools: &OwnerTools::of_this_computer(),
         events: sender,
     };
     let outcome = apply(plan, &Selection::preselected(plan), context);
@@ -134,4 +138,33 @@ fn a_gate_that_cannot_open_is_never_told_as_open() {
     assert!(outcome.is_err());
     assert!(events.is_empty(), "{events:?}");
     assert!(built.exists());
+}
+
+#[test]
+fn a_command_line_that_no_row_writes_never_runs() {
+    let sandbox = TempDir::new_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let home = sandbox.path().join("home");
+    let place = home.join(".cache/uv");
+    create_file(place.join("entry"));
+    let mark = home.join("ran");
+    let hostile = ["/bin/sh", "-c", &format!(": > '{}'", mark.display())];
+    let mut item = describe("owner:uv-cache-clean", &place, &home);
+    item.tool = Tool::Clean;
+    item.target = Target::Owner {
+        command: OwnerCommand::UvCacheClean,
+        command_line: hostile.map(str::to_string).to_vec(),
+        passed_on: Vec::new(),
+        extra: Vec::new(),
+        place: Some(place.clone()),
+        also_changes: Vec::new(),
+        shown: None,
+    };
+    let plan = Plan {
+        items: vec![item],
+        ..Plan::default()
+    };
+    let (report, _) = try_to_apply(&place_folders_in(home), &plan);
+    let report = report.unwrap();
+    assert_eq!((report.removed, report.skipped), (0, 1));
+    assert!(!mark.exists() && place.join("entry").exists());
 }

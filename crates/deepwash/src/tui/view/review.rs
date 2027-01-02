@@ -110,7 +110,9 @@ fn list_what_the_row_leaves_out(
     let width = usize::from(area.width);
     let label = app.write_label(&item.label);
     let is_label_cut = !describe_row(item, findings).shows_whole_label(app, area, &label);
+    let is_command = item.target.find_command_line().is_some();
     let facts = match item.tool {
+        Tool::Clean if is_command => list_facts_and_age(app, item, findings),
         Tool::Docker => list_facts_and_age(app, item, findings),
         Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze if shows_an_age(width) => {
             Vec::new()

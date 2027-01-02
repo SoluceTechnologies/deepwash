@@ -84,6 +84,10 @@ impl Obstacles<'_> {
             let inner = clean_text(inner.as_ref());
             return SelectionError::HoldsExcluded { label, inner };
         }
+        if let Some(inner) = self.exclusions.find_folder_changed_too(item) {
+            let inner = clean_text(inner.as_ref());
+            return SelectionError::ChangesExcluded { label, inner };
+        }
         if let Some(staying) = self.what_stays_inside {
             return staying.refuse(label);
         }

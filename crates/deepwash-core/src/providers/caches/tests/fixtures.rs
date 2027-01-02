@@ -8,6 +8,7 @@ use std::time::{Duration, SystemTime};
 use tempfile::TempDir;
 
 use super::made_up_disk::MadeUpDisk;
+use crate::exec::OwnerTools;
 use crate::model::{CancelToken, Filters, Item, Plan, PlanRecorder, ProviderError, State};
 use crate::platform::{Dirs, MadeUpProgram, Mounts, RunningPrograms, resolve_path};
 use crate::providers::caches::surroundings::Surroundings;
@@ -51,6 +52,7 @@ pub struct Workshop {
     pub rules: &'static RuleBook,
     pub filters: Filters,
     pub mounts: Arc<Mounts>,
+    pub owner_tools: OwnerTools,
 }
 
 impl Workshop {
@@ -67,6 +69,7 @@ impl Workshop {
         let home = resolve_path(sandbox.path()).unwrap().join("home");
         fs::create_dir(&home).unwrap();
         Self {
+            owner_tools: OwnerTools::in_folder(&sandbox.path().join("system")),
             sandbox,
             shown_home: home.clone(),
             home,
@@ -146,6 +149,7 @@ impl Workshop {
             disk: &self.disk,
             mounts: &self.mounts,
             read_programs: &read_programs,
+            owner_tools: self.owner_tools.clone(),
         })
     }
 

@@ -1,0 +1,220 @@
+name: Owner tools
+
+on:
+  push:
+    branches: [ v2, stage-2 ]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git ref to check (defaults to the triggering commit)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEEPWASH_REAL_OWNER_TOOLS: "1"
+  LAST_LINE: THE REAL TOOL WAS CHECKED TO THE END
+
+jobs:
+  on-this-machine:
+    name: ${{ matrix.rule }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rule: apt-clean
+            os: ubuntu-24.04
+          - rule: uv-cache-clean
+            os: ubuntu-24.04
+          - rule: pnpm-store-prune
+            os: ubuntu-24.04
+          - rule: journal-vacuum
+            os: ubuntu-24.04
+          - rule: snap-old-revisions
+            os: ubuntu-24.04
+          - rule: flatpak-unused-user
+            os: ubuntu-24.04
+          - rule: nix-garbage
+            os: ubuntu-24.04
+          - rule: component-store
+            os: windows-latest
+    env:
+      DEEPWASH_REAL_OWNER_RULE: ${{ matrix.rule }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: Build the test
+        run: cargo test --locked -p deepwash --test owner_tools_real --no-run
+      - name: Mark this machine as a throwaway one
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            touch /c/this-machine-may-lose-everything
+          else
+            sudo touch /this-machine-may-lose-everything
+          fi
+      - name: Keep a package of apt
+        if: matrix.rule == 'apt-clean'
+        run: |
+          sudo apt-get update
+          sudo apt-get clean
+          sudo apt-get install --yes --download-only --reinstall bash
+          ls -l /var/cache/apt/archives
+      - name: Fill the cache of uv
+        if: matrix.rule == 'uv-cache-clean'
+        run: |
+          pipx install uv==0.14.0
+          uv venv "$RUNNER_TEMP/environment"
+          uv pip install --link-mode copy --python "$RUNNER_TEMP/environment" numpy==2.2.0
+          uv cache dir
+      - name: Leave a package that no project uses in the store of pnpm
+        if: matrix.rule == 'pnpm-store-prune'
+        run: |
+          npm install --global pnpm@12.31.0
+          mkdir "$RUNNER_TEMP/project"
+          cd "$RUNNER_TEMP/project"
+          echo '{ "name": "throwaway", "version": "1.0.0" }' > package.json
+          pnpm add typescript@5.6.3
+          pnpm store path
+          cd ..
+          rm -r project
+      - name: Plant a journal file of 2014 beside the active one, and one of another machine
+        if: matrix.rule == 'journal-vacuum'
+        run: |
+          JOURNAL="/var/log/journal/$(cat /etc/machine-id)"
+          OTHER="/var/log/journal/0123456789abcdef0123456789abcdef"
+          NAME="system@00000000000000000000000000000001-0000000000000001-0005000000000000.journal"
+          sudo journalctl --flush
+          sudo mkdir "$OTHER"
+          sudo cp "$JOURNAL/system.journal" "$JOURNAL/$NAME"
+          sudo cp "$JOURNAL/system.journal" "$OTHER/$NAME"
+          sudo chmod a+rX /var/log/journal "$JOURNAL" "$OTHER"
+          sudo ls -l "$JOURNAL" "$OTHER"
+          echo "DEEPWASH_REAL_OWNER_MUST_GO=$JOURNAL/$NAME" >> "$GITHUB_ENV"
+          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$JOURNAL/system.journal:$OTHER/$NAME" >> "$GITHUB_ENV"
+      - name: Leave an old revision of a snap
+        if: matrix.rule == 'snap-old-revisions'
+        run: |
+          sudo snap install core22
+          sudo snap refresh core22 --stable
+          sudo snap refresh core22 --edge
+          snap list --all core22
+          ACTIVE=$(snap list core22 | awk '$1 == "core22" { print $3 }')
+          if ! snap list --all core22 | grep --quiet disabled; then
+            echo "::error::Both channels hold the same revision, so nothing old could be planted."
+            exit 1
+          fi
+          echo "DEEPWASH_REAL_OWNER_MUST_STAY=/var/lib/snapd/snaps/core22_$ACTIVE.snap" >> "$GITHUB_ENV"
+      - name: Install an unused runtime of Flatpak and a pinned one
+        if: matrix.rule == 'flatpak-unused-user'
+        env:
+          RUNTIME: org.freedesktop.Platform.openh264/x86_64
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update
+          sudo apt-get install --yes flatpak
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub "runtime/$RUNTIME/2.4.1"
+          flatpak install --user --noninteractive flathub "runtime/$RUNTIME/2.5.1"
+          flatpak pin --user "runtime/$RUNTIME/2.5.1"
+          flatpak pin --user --remove "runtime/$RUNTIME/2.4.1"
+          flatpak pin --user
+          FOLDER="$HOME/.local/share/flatpak/runtime/$RUNTIME"
+          echo "DEEPWASH_REAL_OWNER_MUST_GO=$FOLDER/2.4.1" >> "$GITHUB_ENV"
+          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$FOLDER/2.5.1" >> "$GITHUB_ENV"
+      - name: Put a path that nothing reaches in the store of Nix, and one with a root
+        if: matrix.rule == 'nix-garbage'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends nix-bin
+          sudo mkdir -p /nix
+          sudo chown -R "$USER" /nix
+          head -c 3000000 /dev/urandom > "$RUNNER_TEMP/dead"
+          head -c 3000000 /dev/urandom > "$RUNNER_TEMP/reached"
+          DEAD=$(nix-store --add "$RUNNER_TEMP/dead")
+          REACHED=$(nix-store --add "$RUNNER_TEMP/reached")
+          mkdir -p /nix/var/nix/gcroots
+          ln -s "$REACHED" /nix/var/nix/gcroots/throwaway
+          echo "DEEPWASH_REAL_OWNER_MUST_GO=$DEAD" >> "$GITHUB_ENV"
+          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$REACHED" >> "$GITHUB_ENV"
+      - name: Only look, because the component store takes too long
+        if: matrix.rule == 'component-store'
+        run: echo "DEEPWASH_REAL_OWNER_PREVIEW_ONLY=1" >> "$GITHUB_ENV"
+      - name: Run the real command
+        run: |
+          cargo test --locked -p deepwash --test owner_tools_real -- --nocapture --test-threads=1 \
+            | tee "$RUNNER_TEMP/output.txt"
+          tr -d '\r' < "$RUNNER_TEMP/output.txt" | grep --fixed-strings --line-regexp "$LAST_LINE"
+
+  in-a-container:
+    name: ${{ matrix.rule }} (container)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rule: dnf-clean
+            image: fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e
+            prepare: dnf5 makecache && dnf5 install --assumeyes --downloadonly tree
+          - rule: zypper-clean
+            image: opensuse/tumbleweed:latest@sha256:a86602117460daa69505b8b9f5ceb6c77c2b0f4a5b8b4cf040c476af457bff03
+            prepare: zypper --non-interactive --gpg-auto-import-keys install --download-only tree
+          - rule: pacman-cache
+            image: archlinux:base@sha256:2ae190ae22928877ca9c8c3b6f4843db3462597fea2c376958402e05715f731c
+            prepare: >-
+              pacman --sync --refresh --sysupgrade --noconfirm pacman-contrib
+              && for VERSION in 1 2 3 4 5; do
+              head -c 3000000 /dev/urandom > "/var/cache/pacman/pkg/made-up-$VERSION-1-any.pkg.tar.zst";
+              done
+          - rule: apk-cache-clean
+            image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+            prepare: >-
+              mkdir -p /var/cache/apk
+              && ln -sfn /var/cache/apk /etc/apk/cache
+              && apk update
+              && head -c 3000000 /dev/urandom > /var/cache/apk/made-up-1.0-r0.01234567.apk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust and the C library for static programs
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update \
+            --target x86_64-unknown-linux-musl
+          rustup default stable
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
+      - name: Build a test that runs on every distribution
+        run: |
+          TEST=$(cargo test --locked -p deepwash --test owner_tools_real --no-run \
+            --target x86_64-unknown-linux-musl --message-format=json \
+            | jq -r 'select(.target.name == "owner_tools_real") | .executable // empty')
+          test -x "$TEST"
+          echo "TEST=$TEST" >> "$GITHUB_ENV"
+      - name: Run the real command in a throwaway container
+        env:
+          IMAGE: ${{ matrix.image }}
+          PREPARE: ${{ matrix.prepare }}
+          DEEPWASH_REAL_OWNER_RULE: ${{ matrix.rule }}
+        run: |
+          docker run --rm --env DEEPWASH_REAL_OWNER_TOOLS --env DEEPWASH_REAL_OWNER_RULE \
+            --env PREPARE --env TEST --volume "$PWD:$PWD:ro" "$IMAGE" \
+            sh -ec 'touch /this-machine-may-lose-everything; eval "$PREPARE"; "$TEST" --nocapture --test-threads=1' \
+            | tee "$RUNNER_TEMP/output.txt"
+          grep --fixed-strings --line-regexp "$LAST_LINE" "$RUNNER_TEMP/output.txt"

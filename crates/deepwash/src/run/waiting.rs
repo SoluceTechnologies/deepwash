@@ -31,6 +31,11 @@ pub fn tell_when_slow<Answer>(
     })
 }
 
+pub fn say_what_still_runs(command: &str) -> String {
+    let command = clean_text(command.as_ref());
+    format!("Still at work, and never cut: {command}.")
+}
+
 pub fn say_what_is_awaited(label: Option<&str>) -> String {
     match label {
         Some(label) => {

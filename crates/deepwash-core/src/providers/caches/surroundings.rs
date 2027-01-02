@@ -3,7 +3,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::exec::read_other_programs;
+use crate::exec::{OwnerTools, read_other_programs};
 use crate::platform::{
     Meta, Mounts, RunningPrograms, VariableLookup, metadata, open_ordinary_file, resolve_path,
 };
@@ -55,6 +55,7 @@ pub struct Surroundings<'a> {
     pub disk: &'a dyn Disk,
     pub mounts: &'a Mounts,
     pub read_programs: ProgramsReader<'a>,
+    pub owner_tools: OwnerTools,
 }
 
 impl<'a> Surroundings<'a> {
@@ -65,6 +66,7 @@ impl<'a> Surroundings<'a> {
             disk: &RealDisk,
             mounts,
             read_programs: &read_other_programs,
+            owner_tools: OwnerTools::of_this_computer(),
         }
     }
 }

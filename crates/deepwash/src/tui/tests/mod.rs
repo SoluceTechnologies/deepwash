@@ -1,6 +1,7 @@
 mod caches;
 mod choosing;
 mod clicking;
+mod commands;
 mod ending;
 mod endless_keys;
 mod explorations;

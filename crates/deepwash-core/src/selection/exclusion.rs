@@ -41,18 +41,36 @@ impl<'run> Exclusions<'run> {
         if self.targets.is_empty() {
             return false;
         }
-        self.cover(item) || self.find_folder_inside(item).is_some()
+        self.cover(item)
+            || self.find_folder_inside(item).is_some()
+            || self.find_folder_changed_too(item).is_some()
     }
 
     pub(super) fn find_folder_around(&self, item: &Item) -> Option<&'run str> {
         if self.name(item) {
             return None;
         }
-        let mut folders = item.find_path()?.ancestors();
-        folders.find_map(|folder| self.id_at.get(folder).copied())
+        self.find_around(item.find_path()?)
     }
 
     pub(super) fn find_folder_inside(&self, item: &Item) -> Option<&'run str> {
-        self.id_inside.get(item.find_path()?).copied()
+        self.find_inside(item.find_path()?)
+    }
+
+    pub(super) fn find_folder_changed_too(&self, item: &Item) -> Option<&'run str> {
+        let mut folders = item.target.list_folders_changed_too();
+        folders.find_map(|folder| {
+            self.find_around(folder)
+                .or_else(|| self.find_inside(folder))
+        })
+    }
+
+    fn find_around(&self, folder: &Path) -> Option<&'run str> {
+        let mut folders = folder.ancestors();
+        folders.find_map(|folder| self.id_at.get(folder).copied())
+    }
+
+    fn find_inside(&self, folder: &Path) -> Option<&'run str> {
+        self.id_inside.get(folder).copied()
     }
 }

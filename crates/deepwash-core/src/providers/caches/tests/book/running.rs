@@ -11,17 +11,41 @@ use crate::providers::caches::tests::fixtures::Workshop;
 use crate::rules::RuleBook;
 use crate::safety::System;
 
-const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 1] = [(
-    "playwright-browsers",
-    "any program of a project may start these browsers, and they run from the cache itself, so a \
-     running one is found there",
-)];
+const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 6] = [
+    (
+        "playwright-browsers",
+        "any program of a project may start these browsers, and they run from the cache itself, so \
+         a running one is found there",
+    ),
+    (
+        "journal-vacuum",
+        "the service of the journal always runs, and the command leaves its active files",
+    ),
+    (
+        "snap-old-revisions",
+        "a program named snap runs in every session of a desktop, and the service does one change \
+         at a time",
+    ),
+    (
+        "nix-garbage",
+        "programs run from the store itself, and the command keeps what a root reaches",
+    ),
+    (
+        "rpm-ostree-clean",
+        "the service has the name of the program and stays for a while, and the command asks it",
+    ),
+    (
+        "component-store",
+        "its page names no program that must be closed",
+    ),
+];
 
 pub fn find_rules_that_ignore_their_program(book: &'static RuleBook) -> Vec<String> {
     let mut workshop = Workshop::with_book(book, System::CURRENT);
     plant_book(&workshop.home, book);
     let mut found = Vec::new();
-    for rule in book.iterate_for(System::CURRENT) {
+    let with_places = book.iterate_for(System::CURRENT);
+    for rule in with_places.filter(|rule| !rule.places.is_empty()) {
         let Some(program) = rule.skip_if_running.first() else {
             continue;
         };
