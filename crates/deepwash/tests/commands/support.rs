@@ -6,6 +6,7 @@ use std::time::{Duration, SystemTime};
 use assert_cmd::Command;
 use assert_cmd::cargo::cargo_bin_cmd;
 use deepwash_core::platform::Dirs;
+use deepwash_core::rules::RuleBook;
 use serde_json::Value;
 use tempfile::TempDir;
 
@@ -15,6 +16,13 @@ pub const FILE_BEHIND_FULL_DISK_ACCESS: [&str; 4] =
     ["Library", "Application Support", "com.apple.TCC", "TCC.db"];
 const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 const OLD: u32 = 30;
+
+pub fn list_variables_of_caches() -> impl Iterator<Item = &'static str> {
+    let places = RuleBook::load().unwrap().iterate();
+    let moves = places.flat_map(|rule| &rule.places);
+    let moves = moves.filter_map(|place| place.moved_by.as_ref());
+    moves.map(|moved_by| moved_by.variable.as_str())
+}
 
 #[derive(Debug)]
 pub struct Ran {
@@ -125,7 +133,8 @@ impl MadeUpHome {
     }
 
     pub fn list_variables(&self) -> Vec<(&'static str, PathBuf)> {
-        vec![
+        let moved_caches = list_variables_of_caches().map(|name| (name, PathBuf::new()));
+        let own = [
             ("DEEPWASH_SANDBOX", self.sandbox.clone()),
             ("HOME", self.home.clone()),
             ("USERPROFILE", self.home.clone()),
@@ -143,7 +152,8 @@ impl MadeUpHome {
             ("DOCKER_CERT_PATH", PathBuf::new()),
             ("DOCKER_TLS", PathBuf::new()),
             ("DOCKER_TLS_VERIFY", PathBuf::new()),
-        ]
+        ];
+        moved_caches.chain(own).collect()
     }
 
     pub fn command(&self) -> Command {

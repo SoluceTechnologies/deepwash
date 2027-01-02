@@ -7,6 +7,7 @@ use std::time::{Duration, SystemTime};
 
 use clap::Parser;
 use deepwash_core::model::CancelToken;
+use deepwash_core::rules::RuleBook;
 use tempfile::TempDir;
 
 use crate::cli::{Cli, Command as DeepwashCommand};
@@ -62,6 +63,15 @@ fn find_home_with(test_name: &str, sandbox: Sandbox) -> Option<PathBuf> {
         ("XDG_DATA_HOME", "data"),
     ];
     let mut command = Command::new(&program);
+    for place in RuleBook::load()
+        .unwrap()
+        .iterate()
+        .flat_map(|rule| &rule.places)
+    {
+        if let Some(moved_by) = &place.moved_by {
+            command.env_remove(&moved_by.variable);
+        }
+    }
     command.env_remove("DEEPWASH_SANDBOX");
     if sandbox == Sandbox::AroundTheHome {
         command.env("DEEPWASH_SANDBOX", folder.path());

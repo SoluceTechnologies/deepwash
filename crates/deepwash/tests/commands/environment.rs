@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::support::MadeUpHome;
+use crate::support::{MadeUpHome, list_variables_of_caches};
 
 const STARTS_OF_A_PROGRAM: [&str; 2] =
     [concat!("Command", "::new("), concat!("cargo_bin", "_cmd!(")];
@@ -82,5 +82,18 @@ fn the_made_up_environment_reaches_no_engine_in_a_usual_place() {
         assert_eq!(output.status.code(), Some(4), "{messages}");
         assert!(!messages.contains("docker.sock"), "{messages}");
         assert!(!messages.contains("docker_engine"), "{messages}");
+    }
+}
+
+#[test]
+fn the_made_up_environment_hides_the_caches_of_the_developer() {
+    let home = MadeUpHome::new();
+    let known: Vec<&str> = list_variables_of_caches().collect();
+    assert!(known.contains(&"npm_config_cache"), "{known:?}");
+    let given = home.list_variables();
+    for name in known {
+        let mut values = given.iter().filter(|(given, _)| *given == name);
+        let is_hidden = values.any(|(_, value)| value.as_os_str().is_empty());
+        assert!(is_hidden, "{name} could lead to a real cache");
     }
 }
