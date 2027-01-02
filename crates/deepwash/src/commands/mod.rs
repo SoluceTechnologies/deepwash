@@ -2,6 +2,7 @@ mod clean;
 mod completion;
 mod config;
 mod docker;
+mod elevated;
 mod history;
 mod installer;
 mod nearest;

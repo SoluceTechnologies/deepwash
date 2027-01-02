@@ -1,14 +1,15 @@
 use std::time::Duration;
 
+use super::entries::{SYSTEM_CACHES, WINDOWS_TEMP};
 use super::row::{Emptied, OwnerQuestion, OwnerRow, Reading};
 use crate::model::OwnerCommand;
 use crate::safety::System;
 
 const USUAL_TIME: Duration = Duration::from_secs(300);
-const TIME_WITH_A_LOCK: Duration = Duration::from_secs(600);
+pub(super) const TIME_WITH_A_LOCK: Duration = Duration::from_secs(600);
 const LONG_TIME: Duration = Duration::from_secs(1_800);
 
-const NO_ROW: OwnerRow = OwnerRow {
+pub(super) const NO_ROW: OwnerRow = OwnerRow {
     command: OwnerCommand::AptClean,
     system: System::Linux,
     program: "",
@@ -235,6 +236,8 @@ pub(super) const TABLE: &[OwnerRow] = &[
         ],
         ..NO_ROW
     },
+    SYSTEM_CACHES,
+    WINDOWS_TEMP,
 ];
 
 pub fn find_row(command: OwnerCommand, system: System) -> Option<&'static OwnerRow> {

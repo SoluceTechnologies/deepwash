@@ -179,6 +179,15 @@ pub const RULES_WITHOUT_A_PROGRAM: &[(&str, &str)] = &[
         "its page names no program that must be closed",
     ),
     (
+        "system-caches",
+        "any program may have made one, and Apple asks each to go on without it. A program that \
+         runs from there is found",
+    ),
+    (
+        "windows-temp",
+        "any program may write there, and a file that one holds open is not removed",
+    ),
+    (
         "thumbnails",
         "every file manager reads them, and makes a picture again when it is missing",
     ),

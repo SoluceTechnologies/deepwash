@@ -20,7 +20,7 @@ mod trash_contents;
 mod unknown_folders;
 mod versions;
 
-pub use command_item::{ALSO_CHANGES, HELD_ELSEWHERE, WHAT_GOES};
+pub use command_item::{ALSO_CHANGES, COMMAND, HELD_ELSEWHERE, PATH, WHAT_GOES};
 pub use guard::CacheGuard;
 pub use item::read_rule_id;
 #[cfg(target_os = "linux")]

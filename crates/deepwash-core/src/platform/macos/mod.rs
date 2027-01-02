@@ -1,3 +1,4 @@
+mod access_list;
 mod dirs;
 mod listing;
 mod mounts;
@@ -5,6 +6,7 @@ mod paths;
 mod program_file;
 mod user_folders;
 
+pub use access_list::{gives_rights_beyond_its_mode, is_held_by_the_system};
 pub use dirs::locate_dirs;
 pub use listing::read_dir_meta;
 pub use mounts::read_mounts;

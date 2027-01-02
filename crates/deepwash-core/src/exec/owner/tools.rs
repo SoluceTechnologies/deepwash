@@ -22,6 +22,7 @@ const ROOT: &str = "root";
 pub struct OwnerTools {
     pub(super) system_programs: SystemPrograms,
     pub(super) search_path: OsString,
+    pub(super) own_program: Option<PathBuf>,
     pub(super) is_administrator: bool,
     pub(super) entry_of_root: Option<AccountEntry>,
     pub(super) kept: Variables,
@@ -47,6 +48,7 @@ impl OwnerTools {
         Self {
             system_programs: SystemPrograms::of_this_computer(),
             search_path: env::var_os("PATH").unwrap_or_default(),
+            own_program: env::current_exe().ok(),
             is_administrator: is_elevated(),
             entry_of_root: read_entry_of_root(),
             kept: read_kept(),
@@ -68,6 +70,7 @@ impl OwnerTools {
             kept: read_kept(),
             system_programs,
             search_path: root.join(PROGRAMS_OF_THE_USER).into(),
+            own_program: env::current_exe().ok(),
             is_administrator: false,
             refused_rights: None,
             variables: Vec::new(),
@@ -94,6 +97,9 @@ impl OwnerTools {
     pub(super) fn find_program(&self, row: &OwnerRow) -> Option<PathBuf> {
         if self.is_closed || !row.starts_a_program() {
             return None;
+        }
+        if row.starts_deepwash() {
+            return self.find_own_program();
         }
         if row.needs_administrator {
             return self.system_programs.find(row.program);

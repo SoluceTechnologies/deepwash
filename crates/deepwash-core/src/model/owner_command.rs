@@ -15,10 +15,12 @@ pub enum OwnerCommand {
     PnpmStorePrune,
     ComponentStore,
     RecycleBin,
+    SystemCaches,
+    WindowsTemp,
 }
 
 impl OwnerCommand {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 17] = [
         Self::AptClean,
         Self::DnfClean,
         Self::ZypperClean,
@@ -34,6 +36,8 @@ impl OwnerCommand {
         Self::PnpmStorePrune,
         Self::ComponentStore,
         Self::RecycleBin,
+        Self::SystemCaches,
+        Self::WindowsTemp,
     ];
 
     pub fn name(self) -> &'static str {
@@ -53,6 +57,8 @@ impl OwnerCommand {
             Self::PnpmStorePrune => "pnpm-store-prune",
             Self::ComponentStore => "component-store",
             Self::RecycleBin => "recycle-bin",
+            Self::SystemCaches => "system-caches",
+            Self::WindowsTemp => "windows-temp",
         }
     }
 

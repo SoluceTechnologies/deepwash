@@ -31,7 +31,7 @@ pub use keyboard::{forget_typed_input, give_terminal_back, is_terminal_gone, rem
 pub(crate) use listing::list_open_folder;
 pub use listing::read_dir_meta;
 pub use metadata::metadata;
-pub(crate) use metadata::{can_hold_my_cache, describe_open_file};
+pub(crate) use metadata::{can_hold_my_cache, describe_open_file, is_a_file_of_the_system};
 pub use mounts::read_mounts;
 pub use paths::{
     can_be_a_socket_address, make_path_literal, normalize_for_comparison, resolve_path,

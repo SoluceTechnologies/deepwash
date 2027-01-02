@@ -99,7 +99,8 @@ impl CacheGuard {
     }
 
     fn check_command(&self, item: &Item, surroundings: &Surroundings) -> Result<(), Objection> {
-        let survey = Survey::new(&self.dirs, surroundings, &self.cancel);
+        let place = item.find_path().unwrap_or(Path::new(""));
+        let survey = Survey::new(&self.dirs, surroundings, &self.cancel).looking_only_for(place);
         let mut rules = self.rules.iterate_for(surroundings.system);
         let rule = rules.find(|rule| read_rule_id(item) == Some(&rule.id));
         let rule = rule.ok_or(Objection::NotOffered)?;

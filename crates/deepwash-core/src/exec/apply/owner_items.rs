@@ -77,10 +77,12 @@ pub fn explain(error: OwnerError) -> Unfinished {
         | OwnerError::PlaceNotTrusted(_)
         | OwnerError::NoEntryOfRoot
         | OwnerError::LeftToItsAccount
+        | OwnerError::EntryLeftWhole(_)
         | OwnerError::NoRights { .. } => Unfinished::left_whole(Outcome::Skipped(reason)),
         OwnerError::NotStarted { .. } => Unfinished::left_whole(Outcome::Failed(reason)),
-        OwnerError::Failed { .. } | OwnerError::Lost { .. } | OwnerError::TooSlow { .. } => {
-            Unfinished::maybe_partly_gone(reason)
-        }
+        OwnerError::EntryPartlyGone(_)
+        | OwnerError::Failed { .. }
+        | OwnerError::Lost { .. }
+        | OwnerError::TooSlow { .. } => Unfinished::maybe_partly_gone(reason),
     }
 }

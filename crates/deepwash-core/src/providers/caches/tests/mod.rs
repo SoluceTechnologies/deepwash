@@ -5,6 +5,8 @@ mod careful;
 mod commands;
 mod dev;
 mod doubles;
+#[cfg(target_os = "linux")]
+mod elevated_entries;
 mod fixtures;
 mod guard;
 mod guard_by_hand;

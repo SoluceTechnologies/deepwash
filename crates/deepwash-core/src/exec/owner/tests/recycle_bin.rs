@@ -34,6 +34,7 @@ fn the_recycle_bin_is_offered_with_its_size_and_emptied_only_as_it_was_shown() {
     let folders = OwnerFolders {
         home: &dirs.home,
         local_data: &dirs.home,
+        only_entry: None,
     };
     let tools = OwnerTools::of_this_computer();
     let offer = || {

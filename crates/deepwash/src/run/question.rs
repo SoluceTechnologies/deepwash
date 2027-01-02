@@ -2,7 +2,9 @@ use deepwash_core::model::{DockerKind, Item, Risk, add_sizes};
 use deepwash_core::sanitize::clean_text;
 
 use super::{EngineSummary, Fates, Findings, WHEN_THE_TRASH_FREES, find_kind, is_at};
-use crate::out::text::{Painter, describe_stakes, name_engine, say_what_else_changes};
+use crate::out::text::{
+    Painter, describe_stakes, name_engine, removes_one_path, say_what_else_changes, say_what_runs,
+};
 use crate::out::words::say_count;
 
 const NAMED_KINDS: [(DockerKind, &str); 5] = [
@@ -98,20 +100,29 @@ fn ask_what_may_happen(fates: &Fates, painter: Painter) -> String {
 
 fn list_commands(findings: &Findings) -> String {
     let ticked = findings.iterate_ticked();
-    let commands = ticked.filter(|item| item.target.find_command_line().is_some());
+    let commands = ticked.filter(|item| is_told_in_the_question(item));
     let lines = commands.flat_map(|item| {
         let starts_a_program = item
             .target
             .find_command_line()
             .is_some_and(|words| !words.is_empty());
-        let verb = if starts_a_program { "Runs" } else { "Empties" };
-        let runs = format!("{verb}: {}", item.label);
-        [Some(runs), say_what_else_changes(item)]
+        let verb = match starts_a_program {
+            true if removes_one_path(item) => "Removes",
+            true => "Runs",
+            false => "Empties",
+        };
+        let does = format!("{verb}: {}", item.label);
+        [Some(does), say_what_runs(item), say_what_else_changes(item)]
     });
     lines
         .flatten()
         .map(|line| format!("{}\n", clean_text(line.as_ref())))
         .collect()
+}
+
+fn is_told_in_the_question(item: &Item) -> bool {
+    let words = item.target.find_command_line();
+    words.is_some_and(|words| !words.is_empty() || !removes_one_path(item))
 }
 
 pub fn say_what_may_be_unique(findings: &Findings) -> Option<String> {

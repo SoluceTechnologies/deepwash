@@ -25,6 +25,7 @@ pub fn offer(system: &MadeUpSystem, tools: &OwnerTools, command: OwnerCommand) -
     let folders = OwnerFolders {
         home: &system.home,
         local_data: &system.home,
+        only_entry: None,
     };
     let offers = tools.offer(command, System::CURRENT, &folders, &CancelToken::new());
     let mut offers = offers.unwrap_or_else(|problem| panic!("{command:?}: {problem:?}"));

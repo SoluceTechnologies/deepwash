@@ -50,6 +50,9 @@ pub(crate) use system::{
     can_be_a_socket_address, locate_download_folders, normalize_for_comparison, resolve_path,
 };
 
+#[cfg(target_os = "macos")]
+pub(crate) use system::{gives_rights_beyond_its_mode, is_held_by_the_system};
+
 #[cfg(unix)]
 pub use self::unix::{
     forget_typed_input, free_space, give_terminal_back, is_elevated, is_elevated_by_sudo,
@@ -70,9 +73,9 @@ pub(crate) use self::unix::{
 #[cfg(windows)]
 pub(crate) use self::windows::{
     BinContents, Job, can_hold_my_cache, decode_raw_path, describe_open_file, encode_raw_path,
-    find_recycle_bin, find_system_folder, list_open_folder, make_path_literal, measure_recycle_bin,
-    open_inside, read_account_home, reopen, restrict_file_to_owner, restrict_folder_to_owner,
-    run_with_the_shell,
+    find_recycle_bin, find_system_folder, is_a_file_of_the_system, list_open_folder,
+    make_path_literal, measure_recycle_bin, open_inside, read_account_home, reopen,
+    restrict_file_to_owner, restrict_folder_to_owner, run_with_the_shell,
 };
 
 #[cfg(test)]

@@ -29,6 +29,18 @@ impl Dirs {
         }
     }
 
+    pub(crate) fn of_the_account() -> Result<Self, PlatformError> {
+        Self::in_home_of_the_account(read_account_home)
+    }
+
+    fn in_home_of_the_account(
+        read_account_home: impl Fn() -> io::Result<Option<PathBuf>>,
+    ) -> Result<Self, PlatformError> {
+        let home = read_account_home().map_err(PlatformError::AccountNotRead)?;
+        let home = home.ok_or(PlatformError::AccountWithoutHome)?;
+        locate_dirs(&|name| (name == HOME_OF_AN_ACCOUNT).then(|| home.clone().into()))
+    }
+
     fn keep_out_of_other_accounts(
         self,
         is_mine: impl Fn(&Path) -> bool,
@@ -41,9 +53,7 @@ impl Dirs {
         if [&self.state, &self.cache].into_iter().all(is_place_mine) {
             return Ok(self);
         }
-        let home = read_account_home().map_err(PlatformError::AccountNotRead)?;
-        let home = home.ok_or(PlatformError::AccountWithoutHome)?;
-        let own = locate_dirs(&|name| (name == HOME_OF_AN_ACCOUNT).then(|| home.clone().into()))?;
+        let own = Self::in_home_of_the_account(read_account_home)?;
         Ok(Self {
             state: own.state,
             cache: own.cache,

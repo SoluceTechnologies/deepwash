@@ -100,6 +100,7 @@ impl Survey<'_> {
         ask(&OwnerFolders {
             home: self.home(),
             local_data: &self.find_local_data(),
+            only_entry: self.find_wanted_name(),
         })
     }
 

@@ -5,7 +5,7 @@ mod installers;
 mod projects;
 
 pub use caches::{
-    ALSO_CHANGES, CacheGuard, Caches, HELD_ELSEWHERE, NO_RULE_KNOWS_THEM, WHAT_GOES,
+    ALSO_CHANGES, COMMAND, CacheGuard, Caches, HELD_ELSEWHERE, NO_RULE_KNOWS_THEM, PATH, WHAT_GOES,
     is_unknown_folder, read_rule_id,
 };
 #[cfg(target_os = "linux")]

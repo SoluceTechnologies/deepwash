@@ -64,6 +64,9 @@ impl OwnerTools {
         cancel: &CancelToken,
     ) -> Result<Offers, NotOffered> {
         let row = find_row(command, system).ok_or(NotOffered::NoProgram)?;
+        if row.removes_entries() {
+            return self.offer_entries(row, folders);
+        }
         #[cfg(windows)]
         if self.asks_the_system && !row.starts_a_program() {
             return Ok(Offers {
@@ -149,7 +152,11 @@ impl OwnerTools {
         })
     }
 
-    fn explain_why_it_cannot_run(&self, row: &OwnerRow, target: &Target) -> Option<String> {
+    pub(super) fn explain_why_it_cannot_run(
+        &self,
+        row: &OwnerRow,
+        target: &Target,
+    ) -> Option<String> {
         let words = target.find_command_line().unwrap_or_default();
         self.explain_refused_place(row, target.find_path()?, words)
             .or_else(|| self.explain_missing_rights(row, target))

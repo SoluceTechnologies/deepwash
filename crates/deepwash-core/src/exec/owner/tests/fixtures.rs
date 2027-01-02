@@ -125,6 +125,7 @@ impl MadeUpSystem {
         let folders = OwnerFolders {
             home: &self.home,
             local_data: &self.home.join("AppData").join("Local"),
+            only_entry: None,
         };
         let offers = tools.offer(command, System::CURRENT, &folders, &CancelToken::new())?;
         Ok(offers.into_iter().map(|offer| offer.target).collect())

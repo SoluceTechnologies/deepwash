@@ -10,6 +10,7 @@ use super::clean::clean;
 use super::completion::print_completion;
 use super::config::show_config;
 use super::docker::docker;
+use super::elevated::remove_one_entry;
 use super::history::show_history;
 use super::installer::installer;
 use super::overview::show_overview;
@@ -28,11 +29,12 @@ use crate::out::text::{ColourClues, Painter};
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const COMMANDS: [&str; 8] = [
+const COMMANDS: [&str; 9] = [
     "clean",
     "completion",
     "config",
     "docker",
+    "elevated",
     "history",
     "installer",
     "purge",
@@ -128,6 +130,7 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
         Command::History => show_history(console),
         Command::Completion { shell } => Ok(print_completion(*shell, console)),
         Command::Config => show_config(console),
+        Command::Elevated { rule, expect } => Ok(remove_one_entry(rule, expect, console)),
     };
     let dry_run = !global.may_remove();
     outcome.unwrap_or_else(|failure| fail(console, name, dry_run, &failure))

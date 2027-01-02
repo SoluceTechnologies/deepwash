@@ -17,6 +17,7 @@ const STARTS_IN_THE_SYSTEM: [&str; 2] = ["%SystemRoot%/", "/"];
 pub(crate) struct OwnerFolders<'a> {
     pub home: &'a Path,
     pub local_data: &'a Path,
+    pub only_entry: Option<&'a str>,
 }
 
 impl OwnerFolders<'_> {

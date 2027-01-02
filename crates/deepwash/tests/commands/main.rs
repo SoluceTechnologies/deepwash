@@ -8,6 +8,12 @@ mod clean_document;
 mod clean_running;
 mod closed_pipe;
 mod docker;
+#[cfg(unix)]
+mod elevated;
+#[cfg(target_os = "linux")]
+mod elevated_as_root;
+#[cfg(target_os = "macos")]
+mod elevated_on_macos;
 mod environment;
 mod filters;
 #[cfg(target_os = "linux")]

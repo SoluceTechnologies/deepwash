@@ -51,6 +51,16 @@ pub enum Command {
     },
     #[command(about = "Show the config file, its problems and the values in use")]
     Config,
+    #[command(
+        hide = true,
+        about = "Remove one thing as the administrator. 'deepwash clean' starts this itself"
+    )]
+    Elevated {
+        #[arg(value_name = "RULE")]
+        rule: String,
+        #[arg(long, value_name = "FINGERPRINT")]
+        expect: String,
+    },
 }
 
 impl Command {
@@ -64,6 +74,7 @@ impl Command {
             Self::History => "history",
             Self::Completion { .. } => "completion",
             Self::Config => "config",
+            Self::Elevated { .. } => "elevated",
         }
     }
 }
