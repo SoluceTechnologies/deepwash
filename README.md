@@ -111,9 +111,9 @@ deepwash completion fish > ~/.config/fish/completions/deepwash.fish
 
 ## First use
 
-Type `deepwash`. It looks at the caches of your account, at your projects and at the container engines of this computer, and shows what each could free. Nothing goes from this page.
+Type `deepwash`. It looks at the caches of your account, at your projects, at the container engines of this computer and at old installers, and shows how full your disk is, what each could free, and a total. Installers go to the Trash, so they are not part of the total. Nothing goes from this page.
 
-1. Choose Clean, Docker or Purge with the arrows, then press `Enter`.
+1. Choose Clean, Docker, Purge or Installer with the arrows, then press `Enter`.
 2. Look through the list. `[x]` goes, `[ ]` stays, `[-]` cannot be removed. The lower part of the page says why.
 3. Select or unselect with `Space`, then press `Enter` to see the review: exactly what goes, and nothing else. When you selected something that Deepwash had left unselected, the review repeats why.
 4. Press `Enter` again for the last question, and answer it.
@@ -140,7 +140,7 @@ deepwash purge --no-tui
 | `s`, `g` | Change the order; group containers by Compose project |
 | `K` | Add a folder to the keep list, so that no run removes it |
 | `r`, `m` | Scan again; read the messages of the scan |
-| `Tab`, `1` to `5` | Go to another tool, or to the history |
+| `Tab`, `1` to `6` | Go to another tool, or to the history |
 | `?`, `q` | Help; quit |
 
 During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
@@ -186,7 +186,7 @@ Songs kept for offline use, the files of Telegram, the messages in the cache of 
 
 Some caches must be cleaned by the program that owns them: apt, DNF 5, Zypper, pacman, apk, the system journal, Snap, Flatpak, rpm-ostree, Nix, uv, pnpm and the component store of Windows. `clean` lists the command instead of a folder, when the program is installed and its folder exists.
 
-- The list, the review and the last question show the whole command, and the other folders that it may change. What you read is what runs.
+- The list and the review show the whole command, and the other folders that it may change, and so does the question of the command line. What you read is what runs.
 - None of them is selected by default, and the list says why. Some need the rights of the administrator. For others the program decides what goes, and Deepwash cannot show it before.
 - On Linux and macOS, Deepwash asks for the rights after you confirmed: `sudo` asks for your password, once. Without the password these commands are skipped, each with the line to run yourself, and the rest goes on. If your `sudo` allows only one of these commands without a password, Deepwash cannot test that and skips it. On Windows, open the terminal as administrator first.
 - A command is never cut in the middle. Ctrl-C waits for its end, and the next ones do not start. When you leave at once with a second Ctrl-C, or close the terminal, the command goes on by itself, and the last message names it.
