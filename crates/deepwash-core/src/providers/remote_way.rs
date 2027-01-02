@@ -16,10 +16,10 @@ pub fn find_remote_on_the_way(
         return None;
     }
     let found = Cell::new(None);
-    let is_near_as_written = mounts.find_remote_around(path, start).is_none();
     let _ = walk_through_links(path, &|entered| {
-        let is_known_as_near = is_near_as_written && path.starts_with(entered);
-        if !is_known_as_near && let Some(mount) = mounts.find_remote_around(entered, start) {
+        if !mounts.is_automount_in_use(entered)
+            && let Some(mount) = mounts.find_remote_around(entered, start)
+        {
             found.set(Some(mount.to_path_buf()));
             return Err(io::ErrorKind::CrossesDevices.into());
         }

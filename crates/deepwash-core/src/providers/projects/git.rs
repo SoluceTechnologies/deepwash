@@ -1,6 +1,5 @@
 use std::collections::HashSet;
 use std::ffi::OsStr;
-use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -10,7 +9,7 @@ use super::git_ignored::{Question, find_ignored};
 use super::git_work_tree::check_index_describes;
 use crate::exec::{ProbeError, Program, REPOSITORY_MARK, probe};
 use crate::model::CancelToken;
-use crate::platform::{Mounts, read_path_from_output};
+use crate::platform::{Mounts, open_ordinary_file, read_path_from_output};
 use crate::providers::remote_way::leads_to_a_remote_mount;
 
 pub const LONGEST_ANSWER: Duration = Duration::from_secs(30);
@@ -103,7 +102,7 @@ fn is_history_remote(repository: &Path, mounts: &Mounts) -> bool {
 
 fn read_place_of_history(mark: &Path) -> Option<PathBuf> {
     let mut line = Vec::new();
-    let file = File::open(mark).ok()?;
+    let file = open_ordinary_file(mark).ok()?;
     file.take(LONGEST_LINE).read_to_end(&mut line).ok()?;
     let place = line.strip_prefix(START_OF_A_PLACE)?.trim_ascii();
     read_path_from_output(place)

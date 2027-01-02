@@ -6,14 +6,20 @@ use super::fixtures::{Found, Workshop, collect};
 use super::records::{NPM, PNPM};
 use super::workspaces::{PACKAGES, write_npm_workspace, write_pnpm_workspace};
 use crate::platform::questions::WatchedPlace;
+use crate::platform::{Mount, Mounts};
 use crate::providers::projects::Projects;
 use crate::safety::tests::fixtures::{create_mount_table_with_servers, link_to_folder};
 use crate::scan::Walker;
 
-fn move_behind_a_link(workshop: &Workshop, place: &str) -> PathBuf {
+fn move_away(workshop: &Workshop, place: &str) -> PathBuf {
     let server = workshop.path_in_home("server/moved");
     fs::create_dir_all(server.parent().unwrap()).unwrap();
     fs::rename(workshop.path(place), &server).unwrap();
+    server
+}
+
+fn move_behind_a_link(workshop: &Workshop, place: &str) -> PathBuf {
+    let server = move_away(workshop, place);
     link_to_folder(&server, &workshop.path(place));
     server
 }
@@ -50,6 +56,25 @@ fn install_records_behind_a_link_to_a_server_are_never_asked() {
 }
 
 #[test]
+fn install_records_behind_a_link_to_a_local_disk_still_cover_the_members() {
+    let workshop = Workshop::new();
+    write_npm_workspace(&workshop, NPM);
+    let disk = move_behind_a_link(&workshop, "mono/node_modules");
+    let server = workshop.path_in_home("another-server");
+    let mounts = vec![
+        Mount::on_a_local_disk("/"),
+        Mount::on_a_server(server),
+        Mount::on_a_local_disk(disk),
+    ];
+    let mounts = Arc::new(Mounts::from_entries(mounts).unwrap());
+    let projects = Projects {
+        walker: Arc::new(Walker::new(Some(4), mounts).unwrap()),
+        ..workshop.projects(&[workshop.path("")], &[])
+    };
+    assert!(collect(&projects).is_ticked(&workshop, PACKAGES));
+}
+
+#[test]
 fn a_mark_behind_a_link_to_a_server_is_never_asked() {
     let workshop = Workshop::new();
     workshop.write("app/Cargo.toml");
@@ -67,10 +92,11 @@ fn a_history_that_a_link_or_a_line_puts_on_a_server_is_never_asked() {
         workshop.write("app/Cargo.toml");
         workshop.write("app/target/output");
         workshop.start_repository("app", "target/\n");
-        let server = move_behind_a_link(&workshop, "app/.git");
+        let server = move_away(&workshop, "app/.git");
         if leaves_a_line {
-            fs::remove_file(workshop.path("app/.git")).unwrap();
             workshop.write_text("app/.git", "gitdir: ../../server/moved\n");
+        } else {
+            link_to_folder(&server, &workshop.path("app/.git"));
         }
         assert!(workshop.scan().is_ticked(&workshop, "app/target"));
         let found = scan_behind_a_server(&workshop, &server);

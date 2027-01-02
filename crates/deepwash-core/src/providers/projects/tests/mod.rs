@@ -17,6 +17,8 @@ mod node_packages;
 mod not_ignored;
 mod open_projects;
 mod other_version_control;
+#[cfg(target_os = "linux")]
+mod pipes;
 mod programs;
 mod records;
 mod roots;

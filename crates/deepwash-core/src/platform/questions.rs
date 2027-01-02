@@ -2,6 +2,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use super::system::normalize_for_comparison;
+
 static WATCHED: Mutex<Vec<Watch>> = Mutex::new(Vec::new());
 
 struct Watch {
@@ -42,8 +44,10 @@ pub fn note_question(path: &Path) {
         return;
     }
     let behind_links = find_place_behind_links(path);
+    let asked = [path, &behind_links].map(normalize_for_comparison);
     for watch in watched.iter_mut() {
-        if path.starts_with(&watch.place) || behind_links.starts_with(&watch.place) {
+        let place = normalize_for_comparison(&watch.place);
+        if asked.iter().any(|asked| asked.starts_with(&place)) {
             watch.questions.push(path.to_path_buf());
         }
     }

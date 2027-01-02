@@ -236,20 +236,34 @@ fn a_local_disk_in_the_home_is_still_a_usual_folder() {
 }
 
 #[test]
-fn a_disk_below_an_automount_is_near() {
+fn a_link_to_a_disk_below_an_automount_is_followed_once_the_disk_is_there() {
     let workshop = Workshop::new();
-    let disk = workshop.path_in_home("misc/disk");
-    fs::create_dir_all(disk.join("code")).unwrap();
-    let automount = Mount {
-        is_automount: true,
-        ..Mount::on_a_server(workshop.path_in_home("misc"))
-    };
-    let mounts = vec![Mount::on_a_local_disk("/"), automount];
+    let home = &workshop.home;
+    let automount = home.with_file_name("misc");
+    let disk = automount.join("usb");
+    fs::create_dir_all(disk.join("Projects")).unwrap();
+    link_to_folder(&disk.join("Projects"), &home.join("Projects"));
+    let mounts = vec![
+        Mount::on_a_local_disk("/"),
+        Mount {
+            is_automount: true,
+            ..Mount::on_a_server(&automount)
+        },
+    ];
     let with_disk = [mounts.clone(), vec![Mount::on_a_local_disk(&disk)]].concat();
-    let is_reached = |mounts: Vec<Mount>| {
-        let mounts = Mounts::from_entries(mounts).unwrap();
-        !leads_to_a_remote_mount(&disk.join("code"), &workshop.path(""), &mounts)
-    };
-    assert!(is_reached(with_disk));
-    assert!(!is_reached(mounts));
+    let with_server = [mounts.clone(), vec![Mount::on_a_server(&disk)]].concat();
+    for (mounts, is_followed) in [(with_disk, true), (with_server, false), (mounts, false)] {
+        let mounts = Arc::new(Mounts::from_entries(mounts).unwrap());
+        let is_something_mounted = mounts.has_mount_below(&automount);
+        let is_far = leads_to_a_remote_mount(&automount, home, &mounts);
+        assert_eq!(is_far, !is_something_mounted);
+        let roots = find_roots(&workshop, mounts);
+        let link = vec![home.join("Projects")];
+        let (folders, left_out) = if is_followed {
+            (link, Vec::new())
+        } else {
+            (Vec::new(), link)
+        };
+        assert_eq!((roots.folders, roots.mounts_left_out), (folders, left_out));
+    }
 }

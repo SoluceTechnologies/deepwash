@@ -130,3 +130,20 @@ fn a_very_long_or_strange_name_is_only_compared() {
         assert_eq!((endpoints[0].name.as_str(), endpoints.len()), (name, 1));
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_pipe_in_the_place_of_the_settings_is_reported_and_never_waited_for() {
+    use std::sync::mpsc;
+    use std::thread;
+    use std::time::Duration;
+
+    let machine = Machine::new();
+    machine.write_settings("{}");
+    crate::test_pipe::replace_by_a_pipe(&machine.settings().join("config.json"));
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || sender.send(machine.resolve()));
+    let answer = receiver.recv_timeout(Duration::from_secs(20));
+    let error = answer.expect("the settings are waited for").unwrap_err();
+    assert!(matches!(error, EndpointError::UnreadableSettings { .. }));
+}

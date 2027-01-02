@@ -1,11 +1,10 @@
 use std::collections::HashMap;
-use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
 use super::npm_record::read_npm_packages;
 use super::pnpm_record::{add_hoisted_packages, read_pnpm_packages};
-use crate::platform::{Kind, Meta, Mounts, metadata};
+use crate::platform::{Kind, Meta, Mounts, metadata, open_ordinary_file};
 use crate::providers::remote_way::leads_to_a_remote_mount;
 
 const NPM_RECORD: &str = ".package-lock.json";
@@ -84,7 +83,7 @@ impl Records<'_> {
             return None;
         }
         let mut text = String::new();
-        let file = File::open(record).ok()?;
+        let file = open_ordinary_file(&record).ok()?;
         let length = file
             .take(LARGEST_RECORD + 1)
             .read_to_string(&mut text)

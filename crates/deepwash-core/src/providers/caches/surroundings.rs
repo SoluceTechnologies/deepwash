@@ -1,10 +1,12 @@
 use std::env;
-use std::fs::{self, File};
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::exec::read_other_programs;
-use crate::platform::{Meta, Mounts, RunningPrograms, VariableLookup, metadata, resolve_path};
+use crate::platform::{
+    Meta, Mounts, RunningPrograms, VariableLookup, metadata, open_ordinary_file, resolve_path,
+};
 use crate::safety::System;
 use crate::scan::{Folder, Listed, list_folder};
 
@@ -43,7 +45,7 @@ impl Disk for RealDisk {
     }
 
     fn can_open(&self, file: &Path) -> bool {
-        File::open(file).is_ok()
+        open_ordinary_file(file).is_ok()
     }
 }
 

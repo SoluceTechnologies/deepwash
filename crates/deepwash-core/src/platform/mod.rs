@@ -16,6 +16,7 @@ mod metadata;
 mod mounted_volumes;
 mod mounts;
 mod network_counter;
+mod ordinary_file;
 mod paths;
 #[cfg(test)]
 pub(crate) mod questions;
@@ -52,6 +53,7 @@ pub use metadata::{DirEntryMeta, Kind, Meta};
 pub(crate) use mounts::Mount;
 pub use mounts::Mounts;
 pub(crate) use network_counter::NetworkCounter;
+pub(crate) use ordinary_file::open_ordinary_file;
 pub(crate) use paths::read_path_from_output;
 pub(crate) use raw_path::RawPath;
 pub(crate) use running_programs::RunningPrograms;

@@ -1,5 +1,5 @@
 use std::fs;
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
@@ -7,6 +7,7 @@ use serde::de::DeserializeOwned;
 
 use super::EndpointError;
 use super::certificates::Certificates;
+use crate::platform::open_ordinary_file;
 
 const SETTINGS_FILE: &str = "config.json";
 const DESCRIPTION_FILE: &str = "meta.json";
@@ -103,13 +104,19 @@ fn list_folders(parent: &Path) -> Result<Vec<PathBuf>, EndpointError> {
 }
 
 fn read_json<Content: DeserializeOwned>(file: &Path) -> Result<Option<Content>, EndpointError> {
-    match fs::read(file) {
+    match read_whole(file) {
         Ok(content) => serde_json::from_slice(&content)
             .map(Some)
             .map_err(|error| describe_failure(file, &error)),
         Err(error) if is_missing(&error) => Ok(None),
         Err(error) => Err(describe_failure(file, &error)),
     }
+}
+
+fn read_whole(file: &Path) -> io::Result<Vec<u8>> {
+    let mut content = Vec::new();
+    open_ordinary_file(file)?.read_to_end(&mut content)?;
+    Ok(content)
 }
 
 fn is_missing(error: &io::Error) -> bool {

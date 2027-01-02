@@ -90,6 +90,11 @@ impl Mounts {
         Some(&found.path)
     }
 
+    pub(crate) fn is_automount_in_use(&self, path: &Path) -> bool {
+        let mount = self.by_normalized_path.get(&normalize_for_comparison(path));
+        mount.is_some_and(|mount| mount.is_automount) && self.has_mount_below(path)
+    }
+
     pub(crate) fn hold_a_remote_one(&self) -> bool {
         let mut mounts = self.by_normalized_path.values();
         mounts.any(|mount| mount.is_known_as_remote)
