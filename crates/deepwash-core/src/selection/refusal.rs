@@ -80,7 +80,8 @@ impl Obstacles<'_> {
             let outer = clean_text(outer.as_ref());
             return SelectionError::InsideExcluded { label, outer };
         }
-        if let Some(inner) = self.exclusions.find_folder_inside(item) {
+        let goes_too = self.exclusions.find_application_that_goes_too(item);
+        if let Some(inner) = goes_too.or_else(|| self.exclusions.find_folder_inside(item)) {
             let inner = clean_text(inner.as_ref());
             return SelectionError::HoldsExcluded { label, inner };
         }

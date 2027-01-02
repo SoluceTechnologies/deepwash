@@ -35,7 +35,7 @@ const NEVER: [&str; 16] = [
 
 #[test]
 fn every_command_has_one_row_for_each_of_its_systems() {
-    for command in OwnerCommand::ALL {
+    for command in OwnerCommand::CLEANING {
         let count = |system| {
             let rows = TABLE.iter();
             rows.filter(|row| row.command == command && row.system == system)
@@ -44,9 +44,9 @@ fn every_command_has_one_row_for_each_of_its_systems() {
         let counts = SYSTEMS.map(count);
         assert!(counts.iter().all(|count| *count <= 1), "{command:?}");
         assert!(counts.contains(&1), "{command:?}");
-        assert_eq!(OwnerCommand::find(command.name()), Some(command));
+        assert_eq!(OwnerCommand::find_cleaning(command.name()), Some(command));
     }
-    assert_eq!(OwnerCommand::find("apt-get"), None);
+    assert_eq!(OwnerCommand::find_cleaning("apt-get"), None);
 }
 
 #[test]

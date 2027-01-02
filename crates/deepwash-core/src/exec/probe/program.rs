@@ -28,6 +28,9 @@ pub enum Program {
     Snap,
     Mdls,
     Paccache,
+    AptGet,
+    Dnf,
+    Zypper,
 }
 
 impl Program {
@@ -44,6 +47,9 @@ impl Program {
             Self::Snap => "snap",
             Self::Mdls => "mdls",
             Self::Paccache => "paccache",
+            Self::AptGet => "apt-get",
+            Self::Dnf => "dnf5",
+            Self::Zypper => "zypper",
         }
     }
 }
@@ -145,13 +151,17 @@ fn start(
 pub(in crate::exec) fn start_question(
     program: Program,
     file: &Path,
-    time: Duration,
+    (time, code_of_an_answer): (Duration, Option<i32>),
     cancel: &CancelToken,
     prepare: impl FnOnce(&mut Command),
 ) -> Result<Vec<u8>, ProbeError> {
     let mut command = Command::new(file);
     prepare(&mut command);
-    run_within(program, command, Vec::new(), &time_limits(time), cancel)
+    let limits = Limits {
+        accepts_code: &|code| code_of_an_answer == Some(code),
+        ..time_limits(time)
+    };
+    run_within(program, command, Vec::new(), &limits, cancel)
 }
 
 #[allow(

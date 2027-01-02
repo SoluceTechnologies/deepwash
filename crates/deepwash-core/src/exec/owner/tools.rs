@@ -58,7 +58,7 @@ impl OwnerTools {
         }
     }
 
-    pub(super) fn root(&self) -> &Path {
+    pub(crate) fn root(&self) -> &Path {
         &self.system_programs.root
     }
 

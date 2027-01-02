@@ -5,6 +5,7 @@ use std::time::Duration;
 use super::Program;
 
 const END_OF_OPTIONS: &str = "--";
+const MARKS_IN_A_PACKAGE: &[u8] = b"+-._:@";
 const ENGLISH: &str = "C.UTF-8";
 const KEPT_VARIABLES: [&str; 8] = [
     "DBUS_SESSION_BUS_ADDRESS",
@@ -24,6 +25,7 @@ enum Files {
     None,
     Many,
     One,
+    Packages,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,7 +61,8 @@ impl Question {
     }
 
     pub(super) fn write_arguments<'a>(&self, files: &[&'a OsStr]) -> Vec<&'a OsStr> {
-        let end_of_options = (self.files == Files::Many).then_some(END_OF_OPTIONS);
+        let takes_many = matches!(self.files, Files::Many | Files::Packages);
+        let end_of_options = takes_many.then_some(END_OF_OPTIONS);
         let fixed = self.arguments.iter().copied().chain(end_of_options);
         fixed.map(OsStr::new).chain(files.iter().copied()).collect()
     }
@@ -75,13 +78,17 @@ impl Question {
     pub(super) fn find_risky_file<'a>(&self, files: &[&'a OsStr]) -> Option<&'a OsStr> {
         let has_usual_count = match self.files {
             Files::None => files.is_empty(),
-            Files::Many => !files.is_empty(),
+            Files::Many | Files::Packages => !files.is_empty(),
             Files::One => files.len() == 1,
         };
         if !has_usual_count {
             return Some(OsStr::new("another number of files"));
         }
-        files.iter().find(|file| !is_plain_path(file)).copied()
+        let is_plain = match self.files {
+            Files::Packages => is_plain_package,
+            Files::None | Files::Many | Files::One => is_plain_path,
+        };
+        files.iter().find(|file| !is_plain(file)).copied()
     }
 }
 
@@ -89,6 +96,31 @@ fn is_plain_path(file: &OsStr) -> bool {
     let has_control_character = file.as_encoded_bytes().iter().any(u8::is_ascii_control);
     file.as_encoded_bytes().starts_with(b"/") && !has_control_character
 }
+
+fn is_plain_package(name: &OsStr) -> bool {
+    let name = name.as_encoded_bytes();
+    let is_allowed = |byte: &u8| byte.is_ascii_alphanumeric() || MARKS_IN_A_PACKAGE.contains(byte);
+    let begins_plainly = name
+        .first()
+        .is_some_and(|first| first.is_ascii_alphanumeric() || *first == b'_');
+    begins_plainly && name.iter().all(is_allowed)
+}
+
+const fn about_files_of_packages(program: Program, arguments: &'static [&'static str]) -> Question {
+    Question {
+        files: Files::Packages,
+        ..Question::about_everything(program, arguments)
+    }
+}
+
+pub(crate) const DEBIAN_FILES: Question =
+    about_files_of_packages(Program::DpkgQuery, &["--listfiles"]);
+
+pub(crate) const RPM_FILES: Question =
+    about_files_of_packages(Program::Rpm, &["--query", "--list"]);
+
+pub(crate) const PACMAN_FILES: Question =
+    about_files_of_packages(Program::Pacman, &["--query", "--list", "--quiet"]);
 
 pub(crate) const DEBIAN_PACKAGES: Question = Question::about_everything(
     Program::DpkgQuery,

@@ -1,0 +1,10 @@
+mod fixtures;
+mod flatpaks;
+mod goes_on;
+mod going;
+mod kept;
+mod refused;
+mod running;
+mod several;
+mod snaps;
+mod unavailable;

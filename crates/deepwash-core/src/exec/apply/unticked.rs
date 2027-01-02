@@ -17,6 +17,9 @@ pub fn refuse_holders_of_what_stays<'plan>(
     selection: &Selection,
     mounts: &Mounts,
 ) -> SortedItems<'plan> {
+    let (items, without_a_place): (Vec<&Item>, Vec<&Item>) = items
+        .into_iter()
+        .partition(|item| item.find_path().is_some());
     let places: Vec<PathBuf> = items.iter().map(|item| locate_item(item, mounts)).collect();
     let mut items_at: HashMap<&Path, Vec<&Item>> = HashMap::new();
     for (item, place) in items.iter().zip(&places) {
@@ -41,7 +44,7 @@ pub fn refuse_holders_of_what_stays<'plan>(
         }
     }
     let mut sorted = SortedItems {
-        accepted: Vec::new(),
+        accepted: without_a_place,
         refused: Vec::new(),
     };
     for item in items {

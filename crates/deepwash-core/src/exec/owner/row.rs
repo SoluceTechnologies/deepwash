@@ -6,22 +6,39 @@ use crate::safety::System;
 pub const PLACE: &str = "{place}";
 pub const FIRST_VALUE: &str = "{0}";
 pub const SECOND_VALUE: &str = "{1}";
+pub const PRIVATE_FOLDER: &str = "{private}";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Emptied {
     Whole(&'static str),
     Part(&'static str),
+    Nothing,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reading {
     OldSnapRevisions,
     OldPackages,
+    Removal(RemovalForm),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RemovalForm {
+    Apt,
+    Dnf,
+    Zypper,
+    Pacman,
+    Snap,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct OwnerQuestion {
+    pub variables: &'static [(&'static str, &'static str)],
+    pub first_for_the_administrator: &'static [&'static str],
     pub arguments: &'static [&'static str],
+    pub needs_administrator: bool,
+    pub is_asked_again_with_its_rights: bool,
+    pub code_of_an_answer: Option<i32>,
     pub reading: Reading,
 }
 
@@ -45,6 +62,7 @@ impl Emptied {
     pub fn write(self) -> &'static str {
         match self {
             Self::Whole(place) | Self::Part(place) => place,
+            Self::Nothing => "",
         }
     }
 }

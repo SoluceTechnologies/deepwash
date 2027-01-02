@@ -48,6 +48,7 @@ impl RunningPrograms {
                 .map(|(index, program)| program.describe(1_000 + index as u32))
                 .collect(),
             programs_that_wait_for_us: waiting.iter().map(MadeUpProgram::read_names).collect(),
+            files_that_wait_for_us: waiting.iter().filter_map(|one| one.file.clone()).collect(),
             mounts: ProgramMounts::read(),
         }
     }

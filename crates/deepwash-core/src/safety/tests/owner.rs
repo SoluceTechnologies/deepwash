@@ -129,7 +129,7 @@ fn a_command_and_another_item_are_never_cleared_by_the_check_of_the_other() {
 fn a_command_without_a_folder_is_refused_for_every_row() {
     let command = Command::new();
     let gate = command.open_gate(GateOptions::default());
-    for owner_command in OwnerCommand::ALL {
+    for owner_command in OwnerCommand::CLEANING {
         let item = describe_command(Target::Owner {
             command: owner_command,
             command_line: vec!["/usr/bin/tool".into()],

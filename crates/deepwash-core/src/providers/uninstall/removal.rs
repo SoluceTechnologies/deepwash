@@ -30,11 +30,12 @@ impl Search<'_> {
         application: &Application,
         gate: &Gate,
     ) -> Option<String> {
-        let goes_whole = matches!(
-            application.source,
-            Source::Bundle | Source::Cask | Source::Registered
-        );
-        let place = application.place.as_deref().filter(|_| goes_whole)?;
+        let place = application.place.as_deref();
+        let place = match application.source {
+            Source::Bundle | Source::Cask | Source::Registered => place,
+            Source::Flatpak { .. } => place.and_then(Path::parent),
+            _ => None,
+        }?;
         let real = match self.disk.local.resolve(place) {
             Ok(real) => real,
             Err(NotLocal::Missing) => return None,

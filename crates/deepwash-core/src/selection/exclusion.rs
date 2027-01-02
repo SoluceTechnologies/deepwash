@@ -42,6 +42,7 @@ impl<'run> Exclusions<'run> {
             return false;
         }
         self.cover(item)
+            || self.find_application_that_goes_too(item).is_some()
             || self.find_folder_inside(item).is_some()
             || self.find_folder_changed_too(item).is_some()
     }
@@ -51,6 +52,10 @@ impl<'run> Exclusions<'run> {
             return None;
         }
         self.find_around(item.find_path()?)
+    }
+
+    pub(super) fn find_application_that_goes_too(&self, item: &Item) -> Option<&'run str> {
+        find_excluded_application(&item.target, self.targets.iter())
     }
 
     pub(super) fn find_folder_inside(&self, item: &Item) -> Option<&'run str> {
@@ -73,4 +78,16 @@ impl<'run> Exclusions<'run> {
     fn find_inside(&self, folder: &Path) -> Option<&'run str> {
         self.id_inside.get(folder).copied()
     }
+}
+
+pub(crate) fn find_excluded_application<'run>(
+    target: &Target,
+    excluded: impl IntoIterator<Item = (&'run String, &'run Target)>,
+) -> Option<&'run str> {
+    if !target.uninstalls() {
+        return None;
+    }
+    let mut excluded = excluded.into_iter();
+    let (id, _) = excluded.find(|(_, excluded)| target.takes_the_application_of(excluded))?;
+    Some(id)
 }

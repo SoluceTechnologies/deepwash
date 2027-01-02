@@ -11,15 +11,17 @@ pub enum Tool {
     Purge,
     Installer,
     Analyze,
+    Uninstall,
 }
 
 impl Tool {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Clean,
         Self::Docker,
         Self::Purge,
         Self::Installer,
         Self::Analyze,
+        Self::Uninstall,
     ];
     pub const OFFERED: &'static [Self] = &[Self::Clean, Self::Docker, Self::Purge];
 
@@ -30,6 +32,7 @@ impl Tool {
             Self::Purge => "purge",
             Self::Installer => "installer",
             Self::Analyze => "analyze",
+            Self::Uninstall => "uninstall",
         }
     }
 }

@@ -15,7 +15,15 @@ fn every_tool_has_its_own_words() {
         assert_eq!(different.len(), Tool::ALL.len(), "{different:?}");
     }
     let names = Tool::ALL.map(name_tool);
-    assert_eq!(names, ["Clean", "Docker", "Purge", "Installer", "Analyze"]);
+    let expected = [
+        "Clean",
+        "Docker",
+        "Purge",
+        "Installer",
+        "Analyze",
+        "Uninstall",
+    ];
+    assert_eq!(names, expected);
     assert_eq!(names.map(str::to_lowercase), Tool::ALL.map(Tool::name));
 }
 

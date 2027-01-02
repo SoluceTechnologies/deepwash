@@ -114,10 +114,12 @@ fn list_what_the_row_leaves_out(
     let facts = match item.tool {
         Tool::Clean if is_command => list_facts_and_age(app, item, findings),
         Tool::Docker => list_facts_and_age(app, item, findings),
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze if shows_an_age(width) => {
+        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Uninstall
+            if shows_an_age(width) =>
+        {
             Vec::new()
         }
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze => {
+        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Uninstall => {
             let mut facts = list_facts_and_age(app, item, findings);
             facts.truncate(1);
             facts

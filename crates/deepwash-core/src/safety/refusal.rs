@@ -122,6 +122,16 @@ pub enum Refusal {
         clean(.label)
     )]
     NoFolder { label: String },
+    #[error(
+        "'{}' was left alone, because '{}' would go too: {reason}. If it must go, remove it yourself",
+        clean(.label),
+        clean(.name)
+    )]
+    NeededPackage {
+        label: String,
+        name: String,
+        reason: &'static str,
+    },
     #[error("'{}' was left alone: {}", clean(.label), clean(.reason))]
     Guard { label: String, reason: String },
     #[error(

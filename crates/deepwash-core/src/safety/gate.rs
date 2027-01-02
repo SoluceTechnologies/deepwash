@@ -6,10 +6,10 @@ use super::checks::{
     check_is_available, check_is_inside_root, check_kind, check_owner, is_strictly_inside,
     refuse_target,
 };
-use super::comparable_path::ComparablePath;
 use super::environment::{Environment, MountsLoader, read_system_environment};
-use super::forbidden_folder::{ForbiddenFolder, Reach};
+use super::forbidden_folder::ForbiddenFolder;
 use super::homes::find_homes;
+use super::keep_list::keep;
 use super::link_names::LinkNames;
 use super::location::{Location, locate, locate_root};
 use super::protected::ProtectedPaths;
@@ -23,7 +23,7 @@ use crate::platform::{Dirs, Mounts};
 
 pub struct Gate {
     protected: ProtectedPaths,
-    kept: Vec<ForbiddenFolder>,
+    pub(super) kept: Vec<ForbiddenFolder>,
     load_mounts: MountsLoader,
     sandbox: Option<PathBuf>,
     link_names: LinkNames,
@@ -227,30 +227,4 @@ impl Gate {
         }
         Ok(())
     }
-
-    pub(super) fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
-        let compare = |path: &PathBuf| ComparablePath::new(System::CURRENT, path);
-        let item = compare(&location.path);
-        let spellings: Vec<_> = location.spellings.iter().map(compare).collect();
-        for kept in &self.kept {
-            let overlap = spellings
-                .iter()
-                .find_map(|spelling| kept.find_overlap_by_path(spelling, &item))
-                .or_else(|| kept.find_overlap_on_disk(&item, &location.place));
-            if let Some(overlap) = overlap {
-                return Err(Refusal::Kept {
-                    path: location.path.clone(),
-                    folder: kept.path().to_path_buf(),
-                    overlap,
-                });
-            }
-        }
-        Ok(())
-    }
-}
-
-fn keep(path: &Path, served: &ServedMounts) -> ForbiddenFolder {
-    let mut kept = ForbiddenFolder::new(System::CURRENT, path.to_path_buf(), Reach::Subtree);
-    kept.learn_without_asking(served);
-    kept
 }

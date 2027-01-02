@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use super::fixtures::LONG_ENOUGH;
 use crate::exec::probe::installed::{
-    DEBIAN_OWNERS, LAST_USE, PACMAN_OWNERS, PACMAN_PACKAGES, RPM_OWNERS, SNAPS,
-    isolate_package_program,
+    DEBIAN_FILES, DEBIAN_OWNERS, LAST_USE, PACMAN_FILES, PACMAN_OWNERS, PACMAN_PACKAGES, RPM_FILES,
+    RPM_OWNERS, SNAPS, isolate_package_program,
 };
 use crate::exec::probe::{ProbeError, Program, ask, probe};
 use crate::model::CancelToken;
@@ -19,6 +19,9 @@ fn a_package_program_answers_only_the_questions_of_the_list() {
         Program::Pacman,
         Program::Snap,
         Program::Mdls,
+        Program::AptGet,
+        Program::Dnf,
+        Program::Zypper,
     ] {
         for arguments in [["list"].as_slice(), &["showmanual"], &[]] {
             let arguments: Vec<&OsStr> = arguments.iter().map(OsStr::new).collect();
@@ -92,5 +95,31 @@ fn files_without_an_owner_do_not_spoil_the_answer_about_the_others() {
         (&SNAPS, 1, false),
     ] {
         assert_eq!(question.accepts(code), is_an_answer, "{question:?} {code}");
+    }
+}
+
+#[test]
+fn only_plain_names_of_packages_are_asked_about() {
+    for question in [&DEBIAN_FILES, &RPM_FILES, &PACMAN_FILES] {
+        for name in [
+            "--admindir=/tmp",
+            "",
+            "-L",
+            "a b",
+            "dr*w",
+            "/usr/bin/draw",
+            "a\nb",
+        ] {
+            let refusal = ask(question, &[OsStr::new(name)], &CancelToken::new());
+            assert!(
+                matches!(refusal, Err(ProbeError::NotReadOnly { .. })),
+                "{question:?} {name}"
+            );
+        }
+        let refusal = ask(question, &[], &CancelToken::new());
+        assert!(matches!(refusal, Err(ProbeError::NotReadOnly { .. })));
+        let name = OsStr::new("lib-a++1.0:amd64");
+        let arguments = question.write_arguments(&[name]);
+        assert!(arguments.ends_with(&[OsStr::new("--"), name]));
     }
 }

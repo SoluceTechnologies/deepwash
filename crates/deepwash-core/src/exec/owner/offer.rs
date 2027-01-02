@@ -36,7 +36,8 @@ impl OwnerTools {
         folders: &OwnerFolders,
         cancel: &CancelToken,
     ) -> Result<Vec<OwnerOffer>, NotOffered> {
-        let row = find_row(command, system).ok_or(NotOffered::NoProgram)?;
+        let row = find_row(command, system).filter(|row| !row.command.uninstalls());
+        let row = row.ok_or(NotOffered::NoProgram)?;
         let program = self.find_program(row).ok_or(NotOffered::NoProgram)?;
         let going = match &row.question {
             Some(question) => self.ask(row, question, &program, folders, cancel)?,
@@ -87,7 +88,7 @@ impl OwnerTools {
         }))
     }
 
-    fn explain_why_it_cannot_run(
+    pub(super) fn explain_why_it_cannot_run(
         &self,
         row: &OwnerRow,
         program: &Path,

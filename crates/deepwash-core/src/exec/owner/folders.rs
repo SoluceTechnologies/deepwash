@@ -29,11 +29,15 @@ impl OwnerFolders<'_> {
     }
 }
 
+pub(crate) fn accepts_values_of(command: OwnerCommand, values: &[String]) -> bool {
+    find_row(command, System::CURRENT).is_some_and(|row| accepts_values(row, values))
+}
+
 pub(crate) fn opens_system_folder(command: OwnerCommand, values: &[String], real: &Path) -> bool {
     let Some(row) = find_row(command, System::CURRENT) else {
         return false;
     };
-    if !accepts_values(row.question.as_ref(), values) {
+    if !accepts_values(row, values) {
         return false;
     }
     let root = SystemPrograms::of_this_computer().root;

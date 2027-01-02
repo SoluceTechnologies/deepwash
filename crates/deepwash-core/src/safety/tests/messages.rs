@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 44;
+const VARIANTS: usize = 45;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -52,9 +52,9 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
             overlap: Overlap::MayBe,
             ..
         } => "Try again when it does",
-        Refusal::Protected { .. } | Refusal::LastRunUnknown { .. } => {
-            "If it must go, remove it yourself"
-        }
+        Refusal::Protected { .. }
+        | Refusal::LastRunUnknown { .. }
+        | Refusal::NeededPackage { .. } => "If it must go, remove it yourself",
         Refusal::UnshownDigest { .. } => "remove that name with the program of the engine",
         Refusal::UnknownMounts { .. } => "Try again",
         Refusal::NoMountProtection { .. } => "allow the 'openat2' call if it runs in a container",
@@ -126,6 +126,11 @@ fn list_refusals_about_a_path() -> Vec<Refusal> {
         Refusal::UnknownMounts {
             path: path(),
             source: std::io::Error::other("busy"),
+        },
+        Refusal::NeededPackage {
+            label: "app".into(),
+            name: "base".into(),
+            reason: "the system needs it",
         },
         Refusal::NoGuard {
             path: path(),

@@ -1,14 +1,15 @@
 use std::time::Duration;
 
+use super::removals::REMOVALS;
 use super::row::{Emptied, OwnerQuestion, OwnerRow, Reading};
 use crate::model::OwnerCommand;
 use crate::safety::System;
 
 const USUAL_TIME: Duration = Duration::from_secs(300);
 const TIME_WITH_A_LOCK: Duration = Duration::from_secs(600);
-const LONG_TIME: Duration = Duration::from_secs(1_800);
+pub(super) const LONG_TIME: Duration = Duration::from_secs(1_800);
 
-const NO_ROW: OwnerRow = OwnerRow {
+pub(super) const NO_ROW: OwnerRow = OwnerRow {
     command: OwnerCommand::AptClean,
     system: System::Linux,
     program: "",
@@ -21,6 +22,16 @@ const NO_ROW: OwnerRow = OwnerRow {
     kept_variables: &[],
     longest_time: USUAL_TIME,
     sources: &[],
+};
+
+pub(super) const NO_QUESTION: OwnerQuestion = OwnerQuestion {
+    variables: &[],
+    first_for_the_administrator: &[],
+    arguments: &[],
+    needs_administrator: false,
+    is_asked_again_with_its_rights: false,
+    code_of_an_answer: None,
+    reading: Reading::OldPackages,
 };
 
 const UV: OwnerRow = OwnerRow {
@@ -111,6 +122,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
                 "{place}",
             ],
             reading: Reading::OldPackages,
+            ..NO_QUESTION
         }),
         sources: &["https://man.archlinux.org/man/paccache.8.en"],
         ..NO_ROW
@@ -147,6 +159,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
         question: Some(OwnerQuestion {
             arguments: &["list", "--all", "--color=never", "--unicode=never"],
             reading: Reading::OldSnapRevisions,
+            ..NO_QUESTION
         }),
         sources: &["https://manpages.debian.org/unstable/snapd/snap.8.en.html"],
         ..NO_ROW
@@ -219,6 +232,6 @@ pub(super) const TABLE: &[OwnerRow] = &[
 ];
 
 pub fn find_row(command: OwnerCommand, system: System) -> Option<&'static OwnerRow> {
-    let mut rows = TABLE.iter();
+    let mut rows = TABLE.iter().chain(REMOVALS);
     rows.find(|row| row.command == command && row.system == system)
 }

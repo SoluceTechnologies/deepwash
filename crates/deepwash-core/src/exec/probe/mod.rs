@@ -17,8 +17,9 @@ pub(super) use find::is_executable;
 pub(crate) use find::is_ssh_trusted;
 pub(super) use find::{Surroundings as ProgramSurroundings, find_program};
 pub(crate) use installed::{
-    DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, LAST_USE, PACMAN_OWNERS,
-    PACMAN_PACKAGES, Question, RPM_OWNERS, RPM_PACKAGES, SNAPS,
+    DEBIAN_FILES, DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, LAST_USE,
+    PACMAN_FILES, PACMAN_OWNERS, PACMAN_PACKAGES, Question, RPM_FILES, RPM_OWNERS, RPM_PACKAGES,
+    SNAPS,
 };
 pub(super) use own_programs::OWN_PROGRAMS;
 pub(crate) use own_programs::read_other_programs;

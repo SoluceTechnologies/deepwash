@@ -72,6 +72,22 @@ pub(super) fn is_store_package(full_name: &str) -> bool {
     is_made_of(full_name, "._-~")
 }
 
+pub(crate) fn is_package_name(source: Source, name: &str) -> bool {
+    match source {
+        Source::Apt => is_debian_package(name),
+        Source::Dnf | Source::Zypper => is_rpm_package(name),
+        Source::Pacman => is_pacman_package(name),
+        Source::Snap => is_snap(name),
+        Source::Flatpak { .. } => is_flatpak_reference(name),
+        Source::Cask => is_cask(name),
+        Source::AppImage
+        | Source::DesktopEntry
+        | Source::Bundle
+        | Source::Registered
+        | Source::Store => false,
+    }
+}
+
 pub(crate) fn leave_out_architecture(source: Source, package: &str) -> &str {
     let parts = match source {
         Source::Apt => package.split_once(':'),

@@ -43,7 +43,7 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
 }
 
 fn read_owner(name: &str) -> Result<OwnerCommand, RuleProblem> {
-    OwnerCommand::find(name).ok_or_else(|| RuleProblem::UnknownOwner(name.to_string()))
+    OwnerCommand::find_cleaning(name).ok_or_else(|| RuleProblem::UnknownOwner(name.to_string()))
 }
 
 fn check_texts(written: &WrittenRule) -> Result<(), RuleProblem> {

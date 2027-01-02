@@ -18,12 +18,15 @@ pub use owner::{
     Emptied, OwnerRow, OwnerTools, RightsError, find_owner_row, list_commands_at_work,
     write_with_variables,
 };
-pub(crate) use owner::{NotOffered, OwnerFolders, OwnerOffer, opens_system_folder};
+pub(crate) use owner::{
+    NoRemoval, NotOffered, OwnerFolders, OwnerOffer, Wanted, accepts_values_of, opens_system_folder,
+};
 #[cfg(unix)]
 pub(crate) use probe::is_ssh_trusted;
 pub(crate) use probe::{
-    DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, LAST_USE, PACMAN_OWNERS,
-    PACMAN_PACKAGES, Question, RPM_OWNERS, RPM_PACKAGES, SNAPS, ask,
+    DEBIAN_FILES, DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, LAST_USE,
+    PACMAN_FILES, PACMAN_OWNERS, PACMAN_PACKAGES, Question, RPM_FILES, RPM_OWNERS, RPM_PACKAGES,
+    SNAPS, ask,
 };
 pub use probe::{ProbeError, Program, probe, probe_with_input};
 pub(crate) use probe::{REPOSITORY_MARK, read_other_programs};

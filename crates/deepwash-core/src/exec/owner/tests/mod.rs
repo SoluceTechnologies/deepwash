@@ -5,6 +5,10 @@ pub mod fixtures;
 mod outputs;
 #[cfg(target_os = "linux")]
 mod programs;
+mod removal_answers;
+#[cfg(target_os = "linux")]
+mod removal_questions;
+mod removals;
 #[cfg(target_os = "linux")]
 mod rights;
 #[cfg(target_os = "linux")]

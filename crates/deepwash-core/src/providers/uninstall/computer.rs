@@ -1,0 +1,87 @@
+use std::collections::HashSet;
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
+
+use super::Search;
+use crate::applications::{Installed, Source, list_installed};
+use crate::config;
+use crate::exec::{DEBIAN_FILES, OwnerTools, PACMAN_FILES, RPM_FILES, ask, read_other_programs};
+use crate::model::CancelToken;
+use crate::platform::{Dirs, RunningPrograms};
+use crate::safety::{Gate, System};
+use crate::sanitize::clean_text;
+use crate::scan::Walker;
+
+pub(super) type ListFiles<'a> =
+    &'a (dyn Fn(Source, &[&str]) -> Result<Vec<PathBuf>, String> + Sync);
+
+pub(super) struct Computer<'a> {
+    pub system: System,
+    pub home: &'a Path,
+    pub installed: &'a Installed,
+    pub search: &'a Search<'a>,
+    pub gate: &'a Gate,
+    pub walker: &'a Walker,
+    pub tools: &'a OwnerTools,
+    pub programs: Option<&'a RunningPrograms>,
+    pub list_files: ListFiles<'a>,
+    pub cancel: &'a CancelToken,
+}
+
+pub(super) fn look_at_this_computer<Answer>(
+    dirs: &Dirs,
+    walker: &Walker,
+    tools: &OwnerTools,
+    cancel: &CancelToken,
+    act: impl FnOnce(&Installed, Result<&Computer, String>) -> Answer,
+) -> Answer {
+    let installed = list_installed(dirs, cancel);
+    let gate = match Gate::new(dirs, &config::load(dirs)) {
+        Ok(gate) => gate,
+        Err(error) => return act(&installed, Err(error.to_string())),
+    };
+    let search = match Search::new(&installed, dirs) {
+        Ok(search) => search,
+        Err(problem) => {
+            let place = clean_text(problem.path.as_os_str());
+            return act(&installed, Err(format!("'{place}': {}", problem.why)));
+        }
+    };
+    let programs = read_other_programs();
+    let computer = Computer {
+        system: System::CURRENT,
+        home: &dirs.home,
+        installed: &installed,
+        search: &search,
+        gate: &gate,
+        walker,
+        tools,
+        programs: programs.as_ref(),
+        list_files: &|source, packages| list_files(source, packages, cancel),
+        cancel,
+    };
+    act(&installed, Ok(&computer))
+}
+
+fn list_files(
+    source: Source,
+    packages: &[&str],
+    cancel: &CancelToken,
+) -> Result<Vec<PathBuf>, String> {
+    let question = match source {
+        Source::Apt => &DEBIAN_FILES,
+        Source::Dnf | Source::Zypper => &RPM_FILES,
+        Source::Pacman => &PACMAN_FILES,
+        _ => return Ok(Vec::new()),
+    };
+    let packages: HashSet<&OsStr> = packages.iter().map(OsStr::new).collect();
+    let packages: Vec<&OsStr> = packages.into_iter().collect();
+    let answer = ask(question, &packages, cancel).map_err(|error| error.to_string())?;
+    Ok(read_files(&answer))
+}
+
+pub(super) fn read_files(answer: &[u8]) -> Vec<PathBuf> {
+    let text = String::from_utf8_lossy(answer);
+    let paths = text.lines().filter(|line| line.starts_with('/'));
+    paths.map(PathBuf::from).collect()
+}

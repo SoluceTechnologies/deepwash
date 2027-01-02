@@ -22,7 +22,7 @@ impl SearchArguments {
             Tool::Clean => Some(&self.clean.choice),
             Tool::Docker => Some(&self.docker.choice),
             Tool::Purge => Some(&self.purge.choice),
-            Tool::Installer | Tool::Analyze => None,
+            Tool::Installer | Tool::Analyze | Tool::Uninstall => None,
         }
     }
 
@@ -62,7 +62,7 @@ impl SearchArguments {
             Tool::Analyze => Err(Failure::refused(
                 "'analyze' finds nothing to remove by itself. Run 'deepwash analyze' to see where the space of a folder goes",
             )),
-            Tool::Installer => Err(Failure::refused(format!(
+            Tool::Installer | Tool::Uninstall => Err(Failure::refused(format!(
                 "this version of Deepwash has no '{}' yet. 'deepwash --help' lists what it can do",
                 tool.name()
             ))),

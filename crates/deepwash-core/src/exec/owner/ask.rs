@@ -12,7 +12,7 @@ use super::{NotOffered, OwnerTools};
 use crate::exec::probe::{Program, start_question};
 use crate::model::CancelToken;
 
-const LONGEST_QUESTION: Duration = Duration::from_secs(60);
+pub(super) const LONGEST_QUESTION: Duration = Duration::from_secs(60);
 const SNAP_FILE: &str = "snap";
 
 impl OwnerTools {
@@ -33,15 +33,17 @@ impl OwnerTools {
                 return Err(NotOffered::NothingToDo);
             }
             Reading::OldSnapRevisions => (Some(PathBuf::new()), Program::Snap),
+            Reading::Removal(_) => return Err(NotOffered::NothingToDo),
         };
         let place = write_as_text(&place.ok_or(NotOffered::NothingToDo)?)?;
         let arguments = fill_all(question.arguments, &place, &[]);
-        let answer = start_question(name, program, LONGEST_QUESTION, cancel, |asked| {
+        let limits = (LONGEST_QUESTION, question.code_of_an_answer);
+        let answer = start_question(name, program, limits, cancel, |asked| {
             clear_environment(asked, &self.choose_search_path(row));
             asked.current_dir(self.root()).args(&arguments);
         });
         let answer = answer.map_err(|error| NotOffered::Unknown(error.to_string()))?;
-        read_answer(question.reading, &answer)
+        read_answer(question.reading, &answer, "")
             .map_err(|problem| NotOffered::Unknown(format!("{name}: {problem}")))
     }
 }

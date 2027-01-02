@@ -31,6 +31,7 @@ mod moved;
 pub(crate) mod open_caches;
 mod owner;
 mod owner_folders;
+mod owner_removals;
 mod packages;
 mod random_paths;
 mod random_trees;

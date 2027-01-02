@@ -133,7 +133,7 @@ impl Screen {
             Tool::Clean => Some(Self::Clean),
             Tool::Docker => Some(Self::Docker),
             Tool::Purge => Some(Self::Purge),
-            Tool::Installer | Tool::Analyze => None,
+            Tool::Installer | Tool::Analyze | Tool::Uninstall => None,
         }
     }
 

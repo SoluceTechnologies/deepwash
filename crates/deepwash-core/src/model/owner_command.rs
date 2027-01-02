@@ -1,3 +1,5 @@
+use crate::applications::Source;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum OwnerCommand {
     AptClean,
@@ -14,10 +16,18 @@ pub enum OwnerCommand {
     UvCacheClean,
     PnpmStorePrune,
     ComponentStore,
+    AptRemove,
+    DnfRemove,
+    ZypperRemove,
+    PacmanRemove,
+    SnapRemove,
+    FlatpakUninstall,
+    FlatpakUninstallOfTheUser,
+    BrewUninstallCask,
 }
 
 impl OwnerCommand {
-    pub const ALL: [Self; 14] = [
+    pub const CLEANING: [Self; 14] = [
         Self::AptClean,
         Self::DnfClean,
         Self::ZypperClean,
@@ -32,6 +42,16 @@ impl OwnerCommand {
         Self::UvCacheClean,
         Self::PnpmStorePrune,
         Self::ComponentStore,
+    ];
+    pub const UNINSTALLING: [Self; 8] = [
+        Self::AptRemove,
+        Self::DnfRemove,
+        Self::ZypperRemove,
+        Self::PacmanRemove,
+        Self::SnapRemove,
+        Self::FlatpakUninstall,
+        Self::FlatpakUninstallOfTheUser,
+        Self::BrewUninstallCask,
     ];
 
     pub fn name(self) -> &'static str {
@@ -50,10 +70,55 @@ impl OwnerCommand {
             Self::UvCacheClean => "uv-cache-clean",
             Self::PnpmStorePrune => "pnpm-store-prune",
             Self::ComponentStore => "component-store",
+            Self::AptRemove => "apt-remove",
+            Self::DnfRemove => "dnf-remove",
+            Self::ZypperRemove => "zypper-remove",
+            Self::PacmanRemove => "pacman-remove",
+            Self::SnapRemove => "snap-remove",
+            Self::FlatpakUninstall => "flatpak-uninstall",
+            Self::FlatpakUninstallOfTheUser => "flatpak-uninstall-user",
+            Self::BrewUninstallCask => "brew-uninstall-cask",
         }
     }
 
-    pub fn find(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|command| command.name() == name)
+    pub fn find_cleaning(name: &str) -> Option<Self> {
+        let mut commands = Self::CLEANING.into_iter();
+        commands.find(|command| command.name() == name)
+    }
+
+    pub fn uninstalls(self) -> bool {
+        self.find_source().is_some()
+    }
+
+    pub fn find_source(self) -> Option<Source> {
+        match self {
+            Self::AptRemove => Some(Source::Apt),
+            Self::DnfRemove => Some(Source::Dnf),
+            Self::ZypperRemove => Some(Source::Zypper),
+            Self::PacmanRemove => Some(Source::Pacman),
+            Self::SnapRemove => Some(Source::Snap),
+            Self::FlatpakUninstall => Some(Source::Flatpak { user: false }),
+            Self::FlatpakUninstallOfTheUser => Some(Source::Flatpak { user: true }),
+            Self::BrewUninstallCask => Some(Source::Cask),
+            Self::AptClean
+            | Self::DnfClean
+            | Self::ZypperClean
+            | Self::PacmanCache
+            | Self::ApkCacheClean
+            | Self::JournalVacuum
+            | Self::SnapOldRevisions
+            | Self::FlatpakUnused
+            | Self::FlatpakUnusedOfTheUser
+            | Self::NixGarbage
+            | Self::RpmOstreeClean
+            | Self::UvCacheClean
+            | Self::PnpmStorePrune
+            | Self::ComponentStore => None,
+        }
+    }
+
+    pub fn find_uninstalling(source: Source) -> Option<Self> {
+        let mut commands = Self::UNINSTALLING.into_iter();
+        commands.find(|command| command.find_source() == Some(source))
     }
 }

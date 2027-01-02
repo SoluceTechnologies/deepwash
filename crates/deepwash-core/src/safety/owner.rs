@@ -3,15 +3,17 @@ use std::path::Path;
 
 use super::checks::{check_is_available, refuse_target};
 use super::location::explain_read_error;
+use super::protected::packages::find_protected_name;
 use super::{Cleared, Gate, Refusal};
-use crate::exec::opens_system_folder;
-use crate::model::{Item, Target};
+use crate::exec::{accepts_values_of, opens_system_folder};
+use crate::model::{Item, Target, Tool};
 use crate::platform::{MountedThere, resolve_path};
 
 impl Gate {
     pub(crate) fn check_owner(&self, item: &Item) -> Result<Cleared, Refusal> {
         self.check_folders_of_a_command(item)?;
-        self.check_has_a_guard(item, item.find_path().unwrap_or(Path::new("")))?;
+        let shown = item.find_path().unwrap_or(Path::new(&item.label));
+        self.check_has_a_guard(item, shown)?;
         self.ask_guards(item)?;
         Ok(Cleared::new(item.target.clone(), &[]))
     }
@@ -35,19 +37,26 @@ impl Gate {
                 sandbox: sandbox.to_path_buf(),
             });
         }
-        let place = place.as_deref().ok_or(Refusal::NoFolder { label })?;
+        let opens = |folder: &Path| opens_system_folder(*command, extra, folder);
+        match place {
+            _ if command.uninstalls() => check_names_what_goes(item)?,
+            Some(place) => self.check_its_folder(place, opens(place))?,
+            None => return Err(Refusal::NoFolder { label }),
+        }
+        for folder in also_changes {
+            self.check_folder_and_its_end(folder, opens(folder))?;
+        }
+        Ok(())
+    }
+
+    fn check_its_folder(&self, place: &Path, is_opened: bool) -> Result<(), Refusal> {
         let real = resolve_path(place).map_err(|source| explain_read_error(place, source))?;
         if real != place {
             return Err(Refusal::Replaced {
                 path: place.to_path_buf(),
             });
         }
-        let opens = |folder: &Path| opens_system_folder(*command, extra, folder);
-        self.check_real_folder(place, opens(place))?;
-        for folder in also_changes {
-            self.check_folder_and_its_end(folder, opens(folder))?;
-        }
-        Ok(())
+        self.check_real_folder(place, is_opened)
     }
 
     fn check_folder_and_its_end(&self, folder: &Path, is_opened: bool) -> Result<(), Refusal> {
@@ -87,6 +96,31 @@ impl Gate {
             }),
             None => Ok(()),
         }
+    }
+}
+
+fn check_names_what_goes(item: &Item) -> Result<(), Refusal> {
+    let Target::Owner {
+        command,
+        extra,
+        place: None,
+        shown: Some(shown),
+        ..
+    } = &item.target
+    else {
+        return Err(refuse_target(item));
+    };
+    let is_whole = item.tool == Tool::Uninstall && !shown.is_empty();
+    if !is_whole || !accepts_values_of(*command, extra) {
+        return Err(refuse_target(item));
+    }
+    match find_protected_name(*command, extra) {
+        Some((name, reason)) => Err(Refusal::NeededPackage {
+            label: item.label.clone(),
+            name: name.to_string(),
+            reason,
+        }),
+        None => Ok(()),
     }
 }
 

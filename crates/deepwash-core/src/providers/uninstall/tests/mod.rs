@@ -17,5 +17,7 @@ mod places;
 #[cfg(unix)]
 mod protected_places;
 mod protection;
+#[cfg(target_os = "linux")]
+mod removals;
 mod several_copies;
 mod system_data;

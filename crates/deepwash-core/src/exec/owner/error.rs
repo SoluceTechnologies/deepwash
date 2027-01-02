@@ -26,6 +26,8 @@ pub enum OwnerError {
     NotTrusted(String),
     #[error("{cause}. To do it yourself, run: {command}")]
     NoRights { cause: String, command: String },
+    #[error("what it would remove could not be asked again, so it was not started: {0}")]
+    NotAskedAgain(String),
     #[error("{program} could not be started: {cause}")]
     NotStarted { program: String, cause: String },
     #[error("{program} failed{}{last_words}", describe_code(*.code))]

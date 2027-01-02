@@ -19,6 +19,7 @@ pub fn name_tool(tool: Tool) -> &'static str {
         Tool::Purge => "Purge",
         Tool::Installer => "Installer",
         Tool::Analyze => "Analyze",
+        Tool::Uninstall => "Uninstall",
     }
 }
 
@@ -29,6 +30,7 @@ pub fn describe_tool(tool: Tool) -> &'static str {
         Tool::Purge => "build output of your projects",
         Tool::Installer => "old installers in your downloads",
         Tool::Analyze => "where the space of a folder goes",
+        Tool::Uninstall => "applications and what they leave behind",
     }
 }
 

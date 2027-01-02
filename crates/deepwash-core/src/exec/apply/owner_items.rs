@@ -65,7 +65,19 @@ fn run_owner_item(
     let cleared = gate
         .check_owner(item)
         .map_err(|refusal| Unfinished::left_whole(Outcome::Skipped(refusal.to_string())))?;
-    run_owner_command(cleared, tools, walker).map_err(explain)
+    let freed = run_owner_command(cleared, tools, walker).map_err(explain)?;
+    Ok(if item.target.uninstalls() {
+        estimate(item.size)
+    } else {
+        freed
+    })
+}
+
+fn estimate(size: Size) -> Size {
+    match size {
+        Size::Exact(bytes) => Size::Estimated(bytes),
+        Size::AtLeast(_) | Size::Estimated(_) | Size::Unknown => size,
+    }
 }
 
 pub fn explain(error: OwnerError) -> Unfinished {
@@ -74,6 +86,7 @@ pub fn explain(error: OwnerError) -> Unfinished {
         OwnerError::WrongTarget(_)
         | OwnerError::Changed
         | OwnerError::NotTrusted(_)
+        | OwnerError::NotAskedAgain(_)
         | OwnerError::NoRights { .. } => Unfinished::left_whole(Outcome::Skipped(reason)),
         OwnerError::NotStarted { .. } => Unfinished::left_whole(Outcome::Failed(reason)),
         OwnerError::Failed { .. } | OwnerError::Lost { .. } | OwnerError::TooSlow { .. } => {

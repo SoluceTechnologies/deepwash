@@ -13,7 +13,7 @@ fn every_command_has_one_rule_of_its_name() {
     let mut named: Vec<&str> = list_rules_of_commands()
         .map(|(_, command)| command.name())
         .collect();
-    let mut expected = OwnerCommand::ALL.map(OwnerCommand::name);
+    let mut expected = OwnerCommand::CLEANING.map(OwnerCommand::name);
     named.sort_unstable();
     expected.sort_unstable();
     assert_eq!(named, expected);

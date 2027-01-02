@@ -1,0 +1,46 @@
+use super::advice::Advice;
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub(super) enum Objection {
+    #[error("{0}")]
+    Locked(String),
+    #[error("{0}")]
+    Stays(String),
+    #[error("{0}")]
+    NothingCanBeTold(String),
+    #[error(
+        "{program} was not found in the folders of the system, or others may change it{advice}"
+    )]
+    NoProgram {
+        program: &'static str,
+        advice: Advice,
+    },
+    #[error("only the administrator may ask zypper what it would remove{0}")]
+    OnlyForTheAdministrator(Advice),
+    #[error(
+        "Homebrew follows the instructions of the cask, which may delete folders, stop services and run scripts. Nobody can list them before{0}"
+    )]
+    InstructionsOfACask(Advice),
+    #[error(
+        "the Flatpak installation that holds it is not the usual one, so the command could reach another copy"
+    )]
+    AnotherInstallation,
+    #[error("what would go is not known: {0}")]
+    Unknown(String),
+    #[error("'{name}' would go too, which must stay: {reason}")]
+    TakesWhatMustStay { name: String, reason: &'static str },
+    #[error("it holds a file of a folder that must stay: {0}")]
+    Kept(String),
+    #[error("{0}")]
+    CannotRun(String),
+    #[error("{0} is running. Close it first, then try again")]
+    Running(String),
+    #[error("the running programs could not be listed, so it may be open. Try again")]
+    ProgramsUnknown,
+    #[error("it is not installed any more")]
+    NotInstalled,
+    #[error("the packages that would go are no longer the ones that were shown. Scan again")]
+    Changed,
+    #[error("the run was stopped before this could be checked")]
+    Stopped,
+}

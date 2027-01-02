@@ -26,9 +26,12 @@ pub fn run_owner_command(
     let shown = Shown::read(cleared.target())?;
     let row = shown.row;
     let mut command = tools.prepare_command(&shown)?;
-    let before = measure(walker, shown.place);
+    let measure_place = || shown.place.map(|place| measure(walker, place));
+    let before = measure_place();
     if tools.uses_sudo_for(row) {
         tools.check_the_right(&shown)?;
+        let program = tools.find_program(row).ok_or(OwnerError::Changed)?;
+        tools.ask_again_with_its_rights(row, &program, (shown.values, shown.what_goes))?;
     }
     let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
     let ended = run_to_its_end(&mut command, row.program, row.longest_time, Some(at_work))?;
@@ -40,7 +43,11 @@ pub fn run_owner_command(
             last_words: LastWords::read(message, output, shown.passed_on),
         });
     }
-    let went = count_what_went(before, measure(walker, shown.place));
+    let after = measure_place();
+    let Some((before, after)) = before.zip(after) else {
+        return Ok(Size::Unknown);
+    };
+    let went = count_what_went(before, after);
     Ok(if row.also_changes.is_empty() {
         went
     } else {
@@ -53,7 +60,8 @@ struct Shown<'target> {
     words: &'target [String],
     passed_on: &'target [PassedOn],
     values: &'target [String],
-    place: &'target Path,
+    what_goes: Option<&'target str>,
+    place: Option<&'target Path>,
 }
 
 impl<'target> Shown<'target> {
@@ -63,27 +71,35 @@ impl<'target> Shown<'target> {
             command_line,
             passed_on,
             extra,
-            place: Some(place),
+            place,
+            shown,
             ..
         } = target
         else {
             return Err(OwnerError::WrongTarget("another item".into()));
         };
         let row = find_row(*command, System::CURRENT);
-        let row = row.filter(|row| accepts_values(row.question.as_ref(), extra));
+        let row =
+            row.filter(|row| accepts_values(row, extra) && command.uninstalls() == place.is_none());
         Ok(Self {
             row: row.ok_or_else(|| OwnerError::WrongTarget(command.name().into()))?,
             words: command_line,
             passed_on,
             values: extra,
-            place,
+            what_goes: shown.as_deref(),
+            place: place.as_deref(),
         })
     }
 
     fn lack_rights(&self, cause: &str) -> OwnerError {
+        let command = write_for_a_person(self.words);
         OwnerError::NoRights {
             cause: cause.to_string(),
-            command: write_for_a_person(self.words),
+            command: if self.row.command.uninstalls() {
+                format!("{command} (it removes {})", self.values.join(", "))
+            } else {
+                command
+            },
         }
     }
 }
@@ -97,7 +113,8 @@ impl OwnerTools {
             return Err(OwnerError::NotTrusted(row.program.into()));
         }
         let program_as_text = program.to_str().ok_or(OwnerError::Changed)?;
-        let place = shown.place.to_str().ok_or(OwnerError::Changed)?;
+        let place = shown.place.unwrap_or(Path::new(""));
+        let place = place.to_str().ok_or(OwnerError::Changed)?;
         let command_line = CommandLine::fill(row, place, shown.values);
         let passed_on = self.list_passed_on(row);
         if command_line.list_words(program_as_text, uses_sudo) != shown.words

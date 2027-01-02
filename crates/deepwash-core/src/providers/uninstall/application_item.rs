@@ -1,0 +1,99 @@
+use super::verdict::{Verdict, find_name};
+use crate::applications::{Application, Source};
+use crate::model::{Item, State, Tool};
+use crate::providers::WHAT_GOES;
+use crate::providers::folder_reasons::{describe_reasons, identify};
+
+const START_OF_AN_APPLICATION: &str = "application";
+const PACKAGE: &str = "Package";
+const VERSION: &str = "Version";
+const STAYS: &str = "What stays";
+const RIGHTS: &str = "Rights";
+const ADMINISTRATOR: &str = "administrator";
+
+pub(super) fn identify_application(application: &Application) -> Option<String> {
+    let name = find_name(application)?;
+    let source = name_source(application.source);
+    let place = application.place.as_deref();
+    let place = place.filter(|_| application.locked.is_some());
+    let place = place.map(|place| format!("@{}", identify(place)));
+    let place = place.unwrap_or_default();
+    Some(format!("{START_OF_AN_APPLICATION}:{source}:{name}{place}"))
+}
+
+pub(super) fn describe_verdict(verdict: Verdict) -> Option<Item> {
+    let application = verdict.application;
+    let state = match &verdict.objection {
+        Some(objection) => State::Skipped(objection.to_string()),
+        None => State::Available,
+    };
+    Some(Item {
+        id: identify_application(application)?,
+        tool: Tool::Uninstall,
+        group: name_source(application.source).to_string(),
+        label: application.name.clone(),
+        details: list_details(&verdict),
+        reasons_not_ticked: describe_reasons(&verdict.doubts),
+        size: verdict.size,
+        risk: verdict.find_risk(),
+        target: verdict.target,
+        preselected: false,
+        state,
+        last_used: None,
+        blocked_by: Vec::new(),
+    })
+}
+
+fn list_details(verdict: &Verdict) -> Vec<(String, String)> {
+    let application = verdict.application;
+    let goes = (!verdict.what_goes.is_empty()).then(|| verdict.what_goes.join(", "));
+    let stays = goes.as_ref().and(name_what_stays(application.source));
+    let rights = verdict.target.needs_a_password();
+    let details = [
+        (PACKAGE, Some(verdict.name.to_string())),
+        (VERSION, application.version.clone()),
+        (WHAT_GOES, goes),
+        (STAYS, stays.map(str::to_string)),
+        (RIGHTS, rights.then(|| ADMINISTRATOR.to_string())),
+    ];
+    let given = details.into_iter();
+    given
+        .filter_map(|(key, value)| Some((key.to_string(), value?)))
+        .collect()
+}
+
+fn name_source(source: Source) -> &'static str {
+    match source {
+        Source::Apt => "apt",
+        Source::Dnf => "dnf",
+        Source::Zypper => "zypper",
+        Source::Pacman => "pacman",
+        Source::Snap => "snap",
+        Source::Flatpak { user: false } => "flatpak",
+        Source::Flatpak { user: true } => "flatpak-user",
+        Source::Cask => "cask",
+        Source::AppImage => "appimage",
+        Source::DesktopEntry => "desktop-entry",
+        Source::Bundle => "bundle",
+        Source::Registered => "registered",
+        Source::Store => "store",
+    }
+}
+
+fn name_what_stays(source: Source) -> Option<&'static str> {
+    match source {
+        Source::Apt => Some(
+            "its settings in /etc, its files in your home folder, and the packages that only it needed",
+        ),
+        Source::Dnf | Source::Zypper => Some(
+            "the settings that you changed, as .rpmsave files, its files in your home folder, and the packages that only it needed",
+        ),
+        Source::Pacman => Some(
+            "the settings that you changed, as .pacsave files, its files in your home folder, and the packages that only it needed",
+        ),
+        Source::Flatpak { .. } => {
+            Some("its data in ~/.var/app, and its extensions, such as translations")
+        }
+        _ => None,
+    }
+}

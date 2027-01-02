@@ -101,7 +101,9 @@ impl Identity {
             variables_from_environment: list_variables_from_environment(&item.target),
             name: match item.tool {
                 Tool::Clean => item.group.clone(),
-                Tool::Docker | Tool::Purge | Tool::Installer | Tool::Analyze => item.label.clone(),
+                Tool::Docker | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Uninstall => {
+                    item.label.clone()
+                }
             },
             details: item
                 .details
@@ -119,7 +121,7 @@ fn find_project(item: &Item) -> Option<String> {
     match item.tool {
         Tool::Purge => Some(item.group.clone()),
         Tool::Docker => find_compose_project(item).map(str::to_string),
-        Tool::Clean | Tool::Installer | Tool::Analyze => None,
+        Tool::Clean | Tool::Installer | Tool::Analyze | Tool::Uninstall => None,
     }
 }
 

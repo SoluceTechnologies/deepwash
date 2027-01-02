@@ -1,0 +1,195 @@
+use super::row::{Emptied, OwnerQuestion, OwnerRow, Reading, RemovalForm};
+use super::table::{LONG_TIME, NO_QUESTION, NO_ROW};
+use crate::model::OwnerCommand;
+
+const MANUAL_OF_FLATPAK: &str =
+    "https://docs.flatpak.org/en/latest/flatpak-command-reference.html#flatpak-uninstall";
+const SOURCE_OF_FLATPAK: &str =
+    "https://github.com/flatpak/flatpak/blob/main/app/flatpak-builtins-uninstall.c";
+
+const NOTHING_EMPTIED: OwnerRow = OwnerRow {
+    empties: Emptied::Nothing,
+    longest_time: LONG_TIME,
+    ..NO_ROW
+};
+
+pub(super) const REMOVALS: &[OwnerRow] = &[
+    OwnerRow {
+        command: OwnerCommand::AptRemove,
+        program: "apt-get",
+        arguments: &[
+            "--assume-yes",
+            "--no-download",
+            "--option=APT::Solver=internal",
+            "--option=APT::Planner=internal",
+            "--option=APT::Get::AutomaticRemove=false",
+            "--option=APT::Get::Purge=false",
+            "--option=APT::Cmd::Pattern-Only=true",
+            "remove",
+            "--",
+            "{0}",
+        ],
+        needs_administrator: true,
+        question: Some(OwnerQuestion {
+            first_for_the_administrator: &[
+                "--option=Dir::Cache::pkgcache=",
+                "--option=Dir::Cache::srcpkgcache=",
+            ],
+            arguments: &[
+                "--option=Dir::Log::Planner=/dev/null",
+                "--option=Dir::Log::Solver=/dev/null",
+                "--option=Debug::NoLocking=true",
+                "--simulate",
+                "--assume-yes",
+                "--no-download",
+                "--option=APT::Solver=internal",
+                "--option=APT::Planner=internal",
+                "--option=APT::Get::AutomaticRemove=false",
+                "--option=APT::Get::Purge=false",
+                "--option=APT::Cmd::Pattern-Only=true",
+                "remove",
+                "--",
+                "{0}",
+            ],
+            is_asked_again_with_its_rights: true,
+            reading: Reading::Removal(RemovalForm::Apt),
+            ..NO_QUESTION
+        }),
+        sources: &[
+            "https://manpages.debian.org/unstable/apt/apt-get.8.en.html",
+            "https://salsa.debian.org/apt-team/apt/-/blob/main/doc/examples/configure-index",
+        ],
+        ..NOTHING_EMPTIED
+    },
+    OwnerRow {
+        command: OwnerCommand::DnfRemove,
+        program: "dnf5",
+        arguments: &[
+            "--setopt=clean_requirements_on_remove=False",
+            "--assumeyes",
+            "remove",
+            "{0}",
+        ],
+        needs_administrator: true,
+        question: Some(OwnerQuestion {
+            variables: &[("DNF5_FORCE_COLUMNS", "500")],
+            arguments: &[
+                "--setopt=logdir={private}",
+                "--setopt=cachedir={private}",
+                "--setopt=system_cachedir={private}",
+                "--no-plugins",
+                "--setopt=clean_requirements_on_remove=False",
+                "--assumeno",
+                "remove",
+                "{0}",
+            ],
+            code_of_an_answer: Some(1),
+            reading: Reading::Removal(RemovalForm::Dnf),
+            ..NO_QUESTION
+        }),
+        sources: &[
+            "https://dnf5.readthedocs.io/en/latest/commands/remove.8.html",
+            "https://dnf5.readthedocs.io/en/latest/dnf5.8.html",
+            "https://dnf5.readthedocs.io/en/latest/dnf5.conf.5.html",
+            "https://github.com/rpm-software-management/dnf5/blob/main/libdnf5-cli/output/transaction_table.cpp",
+        ],
+        ..NOTHING_EMPTIED
+    },
+    OwnerRow {
+        command: OwnerCommand::ZypperRemove,
+        program: "zypper",
+        arguments: &[
+            "--non-interactive",
+            "--disable-repositories",
+            "remove",
+            "--no-clean-deps",
+            "--name",
+            "{0}",
+        ],
+        needs_administrator: true,
+        question: Some(OwnerQuestion {
+            variables: &[("ZYPP_LOGFILE", "/dev/null")],
+            arguments: &[
+                "--xmlout",
+                "--non-interactive",
+                "--disable-repositories",
+                "remove",
+                "--dry-run",
+                "--no-clean-deps",
+                "--name",
+                "{0}",
+            ],
+            needs_administrator: true,
+            reading: Reading::Removal(RemovalForm::Zypper),
+            ..NO_QUESTION
+        }),
+        sources: &[
+            "https://raw.githubusercontent.com/openSUSE/zypper/master/doc/zypper.8.txt",
+            "https://github.com/openSUSE/zypper/blob/master/src/Summary.cc",
+            "https://github.com/openSUSE/zypper/blob/master/src/commands/conditions.cc",
+            "https://github.com/openSUSE/zypper/blob/master/src/main.cc",
+        ],
+        ..NOTHING_EMPTIED
+    },
+    OwnerRow {
+        command: OwnerCommand::PacmanRemove,
+        program: "pacman",
+        arguments: &["--remove", "--noconfirm", "--", "{0}"],
+        needs_administrator: true,
+        question: Some(OwnerQuestion {
+            arguments: &["--remove", "--print", "--print-format=%n %v", "--", "{0}"],
+            reading: Reading::Removal(RemovalForm::Pacman),
+            ..NO_QUESTION
+        }),
+        sources: &[
+            "https://man.archlinux.org/man/pacman.8.en",
+            "https://gitlab.archlinux.org/pacman/pacman/-/blob/master/src/pacman/remove.c",
+        ],
+        ..NOTHING_EMPTIED
+    },
+    OwnerRow {
+        command: OwnerCommand::SnapRemove,
+        program: "snap",
+        arguments: &["remove", "{0}"],
+        needs_administrator: true,
+        also_changes: &["/var/snap/{0}", "~/snap/{0}"],
+        question: Some(OwnerQuestion {
+            arguments: &["list", "--all", "--color=never", "--unicode=never"],
+            reading: Reading::Removal(RemovalForm::Snap),
+            ..NO_QUESTION
+        }),
+        sources: &[
+            "https://manpages.debian.org/unstable/snapd/snap.8.en.html",
+            "https://github.com/canonical/snapd/blob/master/snap/backend/snapdata.go",
+        ],
+        ..NOTHING_EMPTIED
+    },
+    OwnerRow {
+        command: OwnerCommand::FlatpakUninstall,
+        program: "flatpak",
+        arguments: &[
+            "uninstall",
+            "--noninteractive",
+            "--no-related",
+            "--system",
+            "app/{0}",
+        ],
+        needs_administrator: true,
+        sources: &[MANUAL_OF_FLATPAK, SOURCE_OF_FLATPAK],
+        ..NOTHING_EMPTIED
+    },
+    OwnerRow {
+        command: OwnerCommand::FlatpakUninstallOfTheUser,
+        program: "flatpak",
+        variables: &[("FLATPAK_USER_DIR", "{1}")],
+        arguments: &[
+            "uninstall",
+            "--noninteractive",
+            "--no-related",
+            "--user",
+            "app/{0}",
+        ],
+        sources: &[MANUAL_OF_FLATPAK, SOURCE_OF_FLATPAK],
+        ..NOTHING_EMPTIED
+    },
+];

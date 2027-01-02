@@ -106,32 +106,7 @@ impl TemporaryHome {
         options: GateOptions,
         find_account_home: AccountHomeLookup,
     ) -> Result<Gate, GateError> {
-        let loaded = Loaded {
-            config: Config {
-                keep: options.keep,
-                ..Config::default()
-            },
-            ..Loaded::default()
-        };
-        let mounts = create_mount_table(&options.mounted);
-        let find_variable = |wanted: &str| {
-            let mut variables = options.variables.iter();
-            let found = variables.find(|(name, _)| *name == wanted);
-            found.map(|(_, value)| value.into())
-        };
-        let nothing_served: ServedMountsReader = Arc::new(|| Ok(Vec::new()));
-        let environment = Environment {
-            read_served_mounts: options.served.unwrap_or(nothing_served),
-            sandbox: options.sandbox.map(OsStr::to_owned),
-            find_account_home,
-            variables: &find_variable,
-            load_mounts: if options.reads_real_mounts {
-                Box::new(|| Mounts::load().map(Arc::new))
-            } else {
-                Box::new(move || Ok(Arc::clone(&mounts)))
-            },
-        };
-        Gate::build(&self.dirs, &loaded, environment)
+        build_gate_in(&self.dirs, options, find_account_home)
     }
 
     pub fn build_gate(&self, options: GateOptions) -> Gate {
@@ -143,6 +118,39 @@ impl TemporaryHome {
     pub fn open_gate(&self) -> Gate {
         self.build_gate(GateOptions::default())
     }
+}
+
+pub fn build_gate_in(
+    dirs: &Dirs,
+    options: GateOptions,
+    find_account_home: AccountHomeLookup,
+) -> Result<Gate, GateError> {
+    let loaded = Loaded {
+        config: Config {
+            keep: options.keep,
+            ..Config::default()
+        },
+        ..Loaded::default()
+    };
+    let mounts = create_mount_table(&options.mounted);
+    let find_variable = |wanted: &str| {
+        let mut variables = options.variables.iter();
+        let found = variables.find(|(name, _)| *name == wanted);
+        found.map(|(_, value)| value.into())
+    };
+    let nothing_served: ServedMountsReader = Arc::new(|| Ok(Vec::new()));
+    let environment = Environment {
+        read_served_mounts: options.served.unwrap_or(nothing_served),
+        sandbox: options.sandbox.map(OsStr::to_owned),
+        find_account_home,
+        variables: &find_variable,
+        load_mounts: if options.reads_real_mounts {
+            Box::new(|| Mounts::load().map(Arc::new))
+        } else {
+            Box::new(move || Ok(Arc::clone(&mounts)))
+        },
+    };
+    Gate::build(dirs, &loaded, environment)
 }
 
 pub fn create_mount_table(mount_points: &[PathBuf]) -> Arc<Mounts> {

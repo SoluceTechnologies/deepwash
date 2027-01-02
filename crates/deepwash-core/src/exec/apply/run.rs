@@ -38,7 +38,7 @@ pub(super) fn apply_through(
     let (folder_items, engine_items): (Vec<&Item>, Vec<&Item>) = choice
         .accepted
         .into_iter()
-        .partition(|item| item.find_path().is_some());
+        .partition(|item| !matches!(item.target, Target::Docker { .. }));
     let ticked_paths: Vec<&Item> = folder_items
         .iter()
         .copied()

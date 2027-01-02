@@ -20,12 +20,16 @@ pub fn refuse_what_is_excluded<'plan>(
         accepted: Vec::new(),
         refused: Vec::new(),
     };
-    if id_at.is_empty() {
+    if !selection.has_exclusions() {
         sorted.accepted = items;
         return sorted;
     }
     for item in items {
-        match explain_exclusion(item, &id_at, mounts) {
+        let goes_too = selection.find_excluded_application_of(item).map(|id| {
+            let id = clean_text(id.as_ref());
+            format!("it also removes '{id}', which is excluded")
+        });
+        match goes_too.or_else(|| explain_exclusion(item, &id_at, mounts)) {
             Some(reason) => sorted.refused.push((&item.id, reason)),
             None => sorted.accepted.push(item),
         }

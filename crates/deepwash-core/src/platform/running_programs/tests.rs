@@ -209,6 +209,7 @@ fn list_others(programs: Vec<RunningProgram>) -> Vec<u32> {
         own_start_time: START_OF_DEEPWASH,
         programs,
         programs_that_wait_for_us: Vec::new(),
+        files_that_wait_for_us: Vec::new(),
         mounts: ProgramMounts::read(),
     };
     running.leave_out_children(&HashSet::from([PROBE, ENDED_PROBE]));

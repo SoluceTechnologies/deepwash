@@ -12,6 +12,7 @@ mod forecast;
 mod gate;
 mod guard;
 mod homes;
+mod keep_list;
 mod link_chain;
 mod link_names;
 mod location;

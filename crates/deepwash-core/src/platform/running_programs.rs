@@ -6,6 +6,7 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind, ge
 #[cfg(target_os = "linux")]
 use super::linux::{DevicePlace, ProgramMounts};
 use super::system::{normalize_for_comparison, resolve_path};
+use crate::sanitize::clean_text;
 use names::ProgramNames;
 use places::{list_places, resolve_once};
 #[cfg(not(target_os = "linux"))]
@@ -21,6 +22,7 @@ pub(crate) struct RunningPrograms {
     own_start_time: u64,
     programs: Vec<RunningProgram>,
     programs_that_wait_for_us: Vec<ProgramNames>,
+    files_that_wait_for_us: Vec<PathBuf>,
     mounts: ProgramMounts,
 }
 
@@ -78,6 +80,8 @@ impl RunningPrograms {
             })
             .collect();
         let waiting = waiting_for_us.iter().filter_map(|id| system.process(*id));
+        let files = waiting.clone().filter_map(|process| process.exe());
+        let files_that_wait_for_us = files.map(normalize_for_comparison).collect();
         let programs_that_wait_for_us = waiting
             .map(|process| ProgramNames::read(process.name(), process.exe()))
             .collect();
@@ -86,6 +90,7 @@ impl RunningPrograms {
             own_start_time: own_process.start_time(),
             programs,
             programs_that_wait_for_us,
+            files_that_wait_for_us,
             mounts,
         })
     }
@@ -145,6 +150,19 @@ impl RunningPrograms {
                         .any(|other| on_device.as_ref().is_some_and(|folder| folder.holds(other)))
             })
             .map(|program| program.names.shown())
+    }
+
+    pub fn find_started_from(&self, is_its_file: impl Fn(&Path) -> bool) -> Option<String> {
+        let started = self.programs.iter().find(|program| {
+            let mut places = program.normalized_places.iter();
+            places.any(|place| is_its_file(place))
+        });
+        let started = started.map(|program| program.names.shown().to_string());
+        started.or_else(|| {
+            let mut waiting = self.files_that_wait_for_us.iter();
+            let file = waiting.find(|file| is_its_file(file))?;
+            file.file_name().map(clean_text)
+        })
     }
 
     pub fn find_named(&self, wanted: &[String]) -> Option<&str> {
