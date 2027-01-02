@@ -74,9 +74,8 @@ fn a_cache_of_the_system_behind_a_link_is_never_emptied_as_the_administrator() {
         for tools in [system.tools(), system.tools_of_root()] {
             let found = offer(&system, &tools, OwnerCommand::AptClean);
             let reason = found.why_it_cannot_run.unwrap();
-            let words = found.target.find_command_line().unwrap().join(" ");
             let expected = format!(
-                "'{}' is behind a link, and Deepwash empties a folder as the administrator only at its usual place. Run {words} yourself",
+                "'{}' is behind a link, and Deepwash empties a folder as the administrator only at its usual place. Move it back there, or empty it yourself",
                 system.in_root(ARCHIVES).display()
             );
             assert_eq!(reason, expected);
