@@ -14,7 +14,7 @@ use super::{
     name = "deepwash",
     version,
     about = "Free disk space by removing what can be rebuilt",
-    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'optimize', 'analyze' and 'status' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document."
+    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'optimize', 'analyze' and 'status' do. The interface does only what was reviewed and confirmed there. As text, nothing is ever removed or changed without --apply. Ctrl-C stops after what is at work, and a second one leaves at once, without the JSON document."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -55,7 +55,7 @@ pub enum Command {
         after_help = "It only looks: nothing is changed. It needs macOS 14 or newer."
     )]
     TouchId,
-    #[command(about = "Show what the previous runs removed")]
+    #[command(about = "Show what the previous runs removed or did")]
     History,
     #[command(about = "List the files of Deepwash and the program, or remove them with --apply")]
     Remove(RemoveArgs),
@@ -193,26 +193,26 @@ pub struct Global {
     #[arg(
         long,
         global = true,
-        help = "Only show what would be removed, even with --apply"
+        help = "Only show what would happen, even with --apply"
     )]
     pub dry_run: bool,
     #[arg(
         long,
         global = true,
-        help = "Remove the selected items. It asks first in a terminal, and removes without a question where no terminal can ask, such as in a script"
+        help = "Remove the selected items, or do the selected tasks. It asks first in a terminal, and goes on without a question where no terminal can ask, such as in a script"
     )]
     pub apply: bool,
     #[arg(
         short,
         long,
         global = true,
-        help = "Do not ask before removing, only with --apply"
+        help = "Do not ask before removing or doing something, only with --apply"
     )]
     pub yes: bool,
     #[arg(
         long,
         global = true,
-        help = "Remove even when the journal cannot be written, or when the disk is too full to lock the run"
+        help = "Go on even when the journal cannot be written, or when the disk is too full to lock the run"
     )]
     pub no_journal: bool,
     #[arg(

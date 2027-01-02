@@ -15,7 +15,7 @@ use crate::out::text::write_command;
 const TIME_FOR_THE_SIGNAL: Duration = Duration::from_millis(200);
 const ENDING: &str = "sudo asks for your password now, and Deepwash never sees it. \
     Ctrl-C stops the whole run.\n";
-const ENDED_AT_THE_PASSWORD: &str = "\nDeepwash was asked to end. Nothing was removed.\n";
+const ENDED_AT_THE_PASSWORD: &str = "\nDeepwash was asked to end before anything was started.\n";
 
 pub fn needs_a_password(findings: &Findings) -> bool {
     iterate_who_needs_it(findings).next().is_some()

@@ -10,7 +10,6 @@ pub fn run(system: &MadeUpSystem, arguments: &[&str]) -> Ran {
     let mut command = system.home.command();
     command
         .current_dir("/")
-        .env_remove("DEEPWASH_SANDBOX")
         .env("DEEPWASH_TEST_SYSTEM", &system.root)
         .args(arguments);
     let output = command.output().unwrap();

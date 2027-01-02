@@ -8,6 +8,11 @@ use crate::exec::{Emptied, find_owner_row};
 use crate::model::{DockerKind, Item, OwnerCommand, State, Target, Tool};
 use crate::safety::{Gate, Refusal, System};
 
+fn write_a_real_program() -> String {
+    let program = std::env::current_exe().unwrap();
+    program.to_str().unwrap().into()
+}
+
 pub struct Command {
     pub home: TemporaryHome,
     pub place: PathBuf,
@@ -27,7 +32,7 @@ impl Command {
     pub fn describe(&self) -> Item {
         describe_command(Target::Owner {
             command: OwnerCommand::UvCacheClean,
-            command_line: vec!["/usr/bin/uv".into(), "cache".into(), "clean".into()],
+            command_line: vec![write_a_real_program(), "cache".into(), "clean".into()],
             passed_on: Vec::new(),
             extra: Vec::new(),
             place: Some(self.place.clone()),
@@ -154,7 +159,10 @@ fn a_command_is_refused_in_the_sandbox_and_without_its_folder() {
         ..GateOptions::default()
     });
     let refusal = gate.check_owner(&command.describe()).unwrap_err();
-    assert!(matches!(refusal, Refusal::OutsideSandbox { .. }));
+    assert!(
+        matches!(refusal, Refusal::OutsideSandbox { .. }),
+        "{refusal}"
+    );
     std::fs::remove_dir(&command.place).unwrap();
     let gate = command.open_gate(GateOptions::default());
     let refusal = gate.check_owner(&command.describe()).unwrap_err();

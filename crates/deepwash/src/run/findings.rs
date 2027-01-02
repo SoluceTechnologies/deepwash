@@ -30,6 +30,7 @@ pub struct Findings {
     pub plan: Plan,
     pub selection: Selection,
     pub refused_choices: Vec<RefusedChoice>,
+    pub needless_choices: Vec<String>,
     pub results: HashMap<String, ItemResult>,
     pub report: Option<Report>,
 }

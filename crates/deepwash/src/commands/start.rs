@@ -30,6 +30,7 @@ use crate::exit::{Exit, Failure};
 use crate::interrupt::Interrupt;
 use crate::out::json::Document;
 use crate::out::text::{ColourClues, Painter};
+use crate::out::wording::Wording;
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
@@ -162,7 +163,8 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
 }
 
 fn fail(console: &mut Console, command: Option<&str>, dry_run: bool, failure: &Failure) -> Exit {
-    console.report(failure);
+    let wording = command.map_or(Wording::default(), Wording::of_recorded);
+    console.report(failure, wording);
     if !console.writes_json {
         return failure.exit;
     }

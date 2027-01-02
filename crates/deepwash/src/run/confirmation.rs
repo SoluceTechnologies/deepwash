@@ -35,12 +35,12 @@ pub fn ask(
 
 fn refuse_earlier_answers(error: io::Error) -> Failure {
     Failure::refused(format!(
-        "what was typed before the question cannot be put aside: {error}. Try again, or add --yes to remove without a question"
+        "what was typed before the question cannot be put aside: {error}. Try again, or add --yes to go on without a question"
     ))
 }
 
 fn refuse_unseen(error: io::Error) -> Failure {
     Failure::refused(format!(
-        "what would be removed cannot be shown: {error}. Run the command again where its output can be read"
+        "the list cannot be shown: {error}. Run the command again where its output can be read"
     ))
 }

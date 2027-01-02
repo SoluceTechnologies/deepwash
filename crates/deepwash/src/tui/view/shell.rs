@@ -1,5 +1,5 @@
 use deepwash_core::model::Tool;
-use deepwash_core::providers::read_need;
+use deepwash_core::providers::{Usefulness, read_need};
 use ratatui::layout::{Position, Rect};
 use ratatui::text::{Line, Span};
 
@@ -140,7 +140,7 @@ fn say_status(app: &App, screen: Screen) -> String {
 fn say_what_is_needed(findings: &Findings) -> String {
     let items = findings.plan.items.iter();
     let count = items
-        .filter(|item| read_need(item) == Some("needed"))
+        .filter(|item| read_need(item) == Some(Usefulness::Needed))
         .count();
     match count {
         0 => text::FINE.into(),

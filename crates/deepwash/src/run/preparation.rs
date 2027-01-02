@@ -15,9 +15,9 @@ use super::waiting::{CHECKS_AWAITED, PATIENCE, PROTECTED_FOLDERS_AWAITED, tell_w
 use super::{Findings, Job, Observer, Work};
 use crate::cli::{Global, ItemChoice};
 use crate::exit::{Exit, Failure};
+use crate::out::wording::Wording;
 use crate::session::Session;
 
-const NOTHING_MAY_GO: &str = "nothing can be removed for now";
 const RECORDER_THREAD: &str = "deepwash-recorder";
 
 pub fn scan(
@@ -133,10 +133,13 @@ pub fn find_items(
     if let Err(error) = ask_the_gate(&mut findings.plan, session, observer) {
         findings
             .warnings
-            .insert(0, explain_that_nothing_may_go(&error));
+            .insert(0, explain_that_nothing_may_go(&error, findings.wording));
         findings.is_nothing_removable = true;
         for item in &mut findings.plan.items {
-            item.state = State::Protected(NOTHING_MAY_GO.into());
+            item.state = State::Protected(format!(
+                "{} for now",
+                findings.wording.say_what_is_impossible()
+            ));
         }
     }
     choose(&mut findings, choice, filters, false)?;
@@ -153,16 +156,17 @@ fn ask_the_gate(
     })
 }
 
-fn explain_that_nothing_may_go(error: &GateError) -> String {
+fn explain_that_nothing_may_go(error: &GateError, wording: Wording) -> String {
+    let nothing_may_go = wording.say_what_is_impossible();
     match error {
         GateError::BrokenConfig { message } => {
             let first_line = message.lines().next().unwrap_or_default();
             let cause = first_line.trim_end_matches('.');
             format!(
-                "the settings cannot be used, so nothing can be removed: {cause}. 'deepwash config' says more"
+                "the settings cannot be used, so {nothing_may_go}: {cause}. 'deepwash config' says more"
             )
         }
-        _ => format!("{error}. Until then, {NOTHING_MAY_GO}"),
+        _ => format!("{error}. Until then, {nothing_may_go} for now"),
     }
 }
 

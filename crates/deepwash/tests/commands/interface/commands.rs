@@ -12,7 +12,6 @@ const LEAVES_THE_SCREEN: &str = "\u{1b}[?1049l";
 fn open(system: &MadeUpSystem) -> Option<LiveTerminal> {
     let settings = Settings {
         variables: &[("DEEPWASH_TEST_SYSTEM", system.write_root())],
-        is_in_sandbox: false,
         ..Settings::default()
     };
     LiveTerminal::open_with(&system.home, TELLS_ITS_NUMBER, &settings)
@@ -191,7 +190,6 @@ fn a_secret_in_the_settings_of_nix_is_on_no_page() {
             ("DEEPWASH_TEST_SYSTEM", system.write_root()),
             (NAMES_THE_VARIABLE, SETTINGS),
         ],
-        is_in_sandbox: false,
         ..Settings::default()
     };
     let command = TELLS_ITS_NUMBER.replace("clean'", "clean --debug'");

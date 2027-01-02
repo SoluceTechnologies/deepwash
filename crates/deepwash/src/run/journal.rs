@@ -31,7 +31,7 @@ pub fn open_journal<'lock>(
             problem: Some(error.to_string()),
         }),
         Err(error) => Err(Failure::refused(format!(
-            "{error}. To remove without writing what was removed, add --no-journal"
+            "{error}. To go on without writing this run down, add --no-journal"
         ))),
     }
 }

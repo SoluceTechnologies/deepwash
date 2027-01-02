@@ -5,6 +5,7 @@ use deepwash_core::sanitize::clean_text;
 use crate::exit::{Exit, Failure};
 use crate::out::json::Document;
 use crate::out::text::Painter;
+use crate::out::wording::Wording;
 
 pub type AnswerReader<'a> = &'a (dyn Fn() -> io::Result<String> + Sync);
 
@@ -45,9 +46,9 @@ impl Console<'_> {
         }
     }
 
-    pub fn report(&mut self, failure: &Failure) {
+    pub fn report(&mut self, failure: &Failure, wording: Wording) {
         self.report_problem(failure);
-        self.tell("Nothing was removed.\n");
+        self.tell(&format!("{}\n", wording.say_that_nothing_happened()));
     }
 
     pub fn report_problem(&mut self, failure: &Failure) {

@@ -71,6 +71,10 @@ impl Wording {
         self.choose("Nothing was removed.", "Nothing was done.")
     }
 
+    pub fn say_what_is_impossible(self) -> &'static str {
+        self.choose("nothing can be removed", "nothing can be done")
+    }
+
     pub fn say_scanning(self) -> &'static str {
         self.choose(
             "Looking for what can be removed",

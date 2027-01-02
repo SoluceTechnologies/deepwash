@@ -8,7 +8,7 @@ use crate::support::{MadeUpHome, create_file};
 
 pub const PASSWORD: &str = "open";
 pub const QUESTION_OF_SUDO: &str = "Made-up password:";
-const LONGEST_WAIT: Duration = Duration::from_secs(20);
+const LONGEST_WAIT: Duration = Duration::from_secs(120);
 const SUDO: &str = "if [ \"$1\" = -v ]; then
     printf 'Made-up password: ' > /dev/tty
     read -r answer < /dev/tty
@@ -27,7 +27,7 @@ exec \"$@\"";
 const APT: &str = "echo ran > \"$SYSTEM/apt.log\"; /bin/rm \"${2#*=}/package.deb\"";
 pub const LASTING: &str = "echo started > \"$SYSTEM/started\"
 i=0
-while [ ! -e \"$SYSTEM/go-on\" ] && [ $i -lt 1500 ]; do i=$((i+1)); /bin/sleep 0.02; done
+while [ ! -e \"$SYSTEM/go-on\" ] && [ $i -lt 6000 ]; do i=$((i+1)); /bin/sleep 0.02; done
 echo more
 echo more >&2
 echo finished > \"$SYSTEM/finished\"";

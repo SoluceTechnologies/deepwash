@@ -8,7 +8,6 @@ const REPORT: UpkeepTask = UpkeepTask {
     id: "",
     name: "",
     system: System::MacOs,
-    changes: "Nothing. This is a report",
     why: "",
     source: "",
     action: UpkeepAction::Report { shows_more: "" },
@@ -20,10 +19,12 @@ pub(super) const ROWS: &[Row] = &[
         task: UpkeepTask {
             id: "dns-cache",
             name: "Forget stored addresses of web sites",
-            changes: "The computer asks again for the address of each site that you open",
             why: "Only useful when a site does not open, or opens the wrong page, since its address changed",
             source: "https://support.apple.com/en-us/101481",
-            action: UpkeepAction::Command(OwnerCommand::ForgetNames),
+            action: UpkeepAction::Command {
+                command: OwnerCommand::ForgetNames,
+                changes: "The computer asks again for the address of each site that you open",
+            },
             ..REPORT
         },
     },

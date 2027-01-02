@@ -29,7 +29,7 @@ pub fn go_on_without_lock(error: &LockError, may_go_without: bool) -> Result<Str
     }
     if !may_go_without {
         return Err(Failure::refused(format!(
-            "{error}. To remove all the same, without writing what was removed, add --no-journal"
+            "{error}. To go on without writing this run down, add --no-journal"
         )));
     }
     Ok(format!(

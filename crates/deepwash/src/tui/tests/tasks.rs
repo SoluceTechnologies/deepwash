@@ -1,193 +1,16 @@
-use std::path::PathBuf;
 use std::time::Duration;
 
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{
-    Item, OwnerCommand, Risk, ScanEvent, Size, State, Target, Tool, Weight, WhyNotTicked,
-};
-use deepwash_core::providers::{ANSWER, CHANGES, FOUND, SHOWS_MORE, SOURCE, WHY};
+use deepwash_core::model::{Risk, Size, Tool, Weight, WhyNotTicked};
+use deepwash_core::providers::DELETES;
 use ratatui::crossterm::event::KeyCode;
 
 use super::caches::list_caches;
 use super::person::Person;
-use super::recorded::compare;
+use super::task_items::{list_everything, review_both_tasks, see_the_tasks};
+use super::task_screens::compare_every_size;
 use crate::tui::message::{Effect, Message, Screen, Stage};
-
-const SIZES: [(u16, u16); 4] = [(140, 40), (100, 30), (70, 24), (60, 16)];
-const TYPES: &str = "/home/zoe/.local/share/mime";
-
-struct Told {
-    id: &'static str,
-    name: &'static str,
-    need: &'static str,
-    answer: &'static str,
-    why: &'static str,
-}
-
-fn describe(told: &Told, more: &[(&str, &str)], group: &str, target: Target) -> Item {
-    let shared = [("Need", told.need), (ANSWER, told.answer), (WHY, told.why)];
-    let source = (SOURCE, "https://docs.example/page");
-    let details = shared.iter().chain(more).chain([&source]);
-    Item {
-        id: told.id.into(),
-        tool: Tool::Optimize,
-        group: group.into(),
-        label: told.name.into(),
-        details: details
-            .map(|(name, value)| ((*name).to_string(), (*value).to_string()))
-            .collect(),
-        reasons_not_ticked: Vec::new(),
-        target,
-        size: Size::Exact(0),
-        risk: Risk::Safe,
-        preselected: false,
-        state: State::Available,
-        last_used: None,
-        blocked_by: Vec::new(),
-    }
-}
-
-fn run(command: OwnerCommand, line: &str, place: Option<&str>) -> Target {
-    Target::Owner {
-        command,
-        command_line: line.split(' ').map(str::to_string).collect(),
-        passed_on: Vec::new(),
-        extra: Vec::new(),
-        place: place.map(PathBuf::from),
-        also_changes: Vec::new(),
-        shown: None,
-    }
-}
-
-fn list_tasks() -> Vec<Item> {
-    let group = "Deepwash can do this";
-    let types = Told {
-        id: "file-types",
-        name: "Renew the list of file types",
-        need: "needed",
-        answer: "File types were added after the list was written",
-        why: "A file type was added. Programs do not know it before this list is written again",
-    };
-    let line = format!("/usr/bin/update-mime-database {TYPES}");
-    let changes = "Writes the files of ~/.local/share/mime again, from the types that you or your programs added there";
-    let target = run(OwnerCommand::UpdateFileTypes, &line, Some(TYPES));
-    let mut types = describe(&types, &[(CHANGES, changes)], group, target);
-    types.preselected = true;
-    let names = Told {
-        id: "dns-cache",
-        name: "Forget stored addresses of web sites",
-        need: "on_request",
-        answer: "Nothing on this computer tells whether it is needed",
-        why: "Only useful when a site does not open, or opens the wrong page, since its address changed",
-    };
-    let line = "sudo /usr/bin/resolvectl flush-caches";
-    let changes = "The computer asks again for the address of each site that you open";
-    let target = run(OwnerCommand::ForgetNames, line, None);
-    let mut names = describe(&names, &[(CHANGES, changes)], group, target);
-    names.reasons_not_ticked = vec![
-        WhyNotTicked::new("only useful when a site does not open", Weight::Lasting),
-        WhyNotTicked::new("it needs the rights of the administrator", Weight::Passing),
-    ];
-    let answer = "Each application is in this list with its file types";
-    let applications = Told {
-        id: "applications-for-file-types",
-        name: "Renew the list of apps for file types",
-        need: "not_needed",
-        answer,
-        why: "An application that is not in this list is not offered when you open a file that it can read",
-    };
-    let nothing = Target::Report {
-        shows_more: String::new(),
-    };
-    let mut applications = describe(&applications, &[(CHANGES, "Writes a list")], group, nothing);
-    applications.state = State::Skipped(answer.into());
-    vec![types, names, applications]
-}
-
-fn list_reports() -> Vec<Item> {
-    let describe_report = |told: Told, found: Option<&str>, shows_more: &str| {
-        let target = Target::Report {
-            shows_more: shows_more.into(),
-        };
-        let mut more = vec![(SHOWS_MORE, shows_more)];
-        more.extend(found.map(|found| (FOUND, found)));
-        let group = "Only you can decide about this";
-        let mut report = describe(&told, &more, group, target);
-        report.state = State::Skipped(told.answer.into());
-        report
-    };
-    let services = Told {
-        id: "failed-services",
-        name: "Background services that failed",
-        need: "needed",
-        answer: "2 services have failed",
-        why: "A background service works for the whole computer, such as the one for printing. One that failed does not do its work",
-    };
-    let settings = Told {
-        id: "waiting-configuration-files",
-        name: "New settings that wait for your decision",
-        need: "not_needed",
-        answer: "No new settings file waits below /etc",
-        why: "An update brought new settings for a program and kept yours",
-    };
-    vec![
-        describe_report(
-            services,
-            Some("acme-print.service, acme-sync.service"),
-            "systemctl list-units --failed",
-        ),
-        describe_report(settings, None, "find /etc -name '*.dpkg-dist'"),
-    ]
-}
-
-fn list_everything() -> Vec<Item> {
-    list_tasks().into_iter().chain(list_reports()).collect()
-}
-
-fn see_the_tasks() -> Person {
-    Person::see(Tool::Optimize, list_everything())
-}
-
-fn compare_every_size(mut person: Person, name: &str) {
-    for size in SIZES {
-        compare(&mut person, name, size);
-    }
-}
-
-fn review_both_tasks() -> Person {
-    let mut person = see_the_tasks();
-    person.go_to("dns-cache");
-    person.type_key(' ');
-    person.press(KeyCode::Enter);
-    person
-}
-
-#[test]
-fn a_list_of_tasks() {
-    compare_every_size(see_the_tasks(), "tasks");
-}
-
-#[test]
-fn a_list_of_tasks_while_checking() {
-    let mut person = Person::open(Screen::Optimize);
-    for item in [&list_reports()[0], &list_tasks()[0]] {
-        let event = ScanEvent::Item(item.clone());
-        person.app.update(Message::Scan(Tool::Optimize, event));
-    }
-    let awaited = "Some checks have not answered yet. Each of them has 10 seconds.";
-    let waits = Message::ScanWaits(Tool::Optimize, awaited.into());
-    person.app.update(waits);
-    compare_every_size(person, "tasks_checking");
-}
-
-#[test]
-fn the_details_of_a_report() {
-    let mut person = see_the_tasks();
-    person.go_to("failed-services");
-    person.press(KeyCode::Right);
-    compare_every_size(person, "task_details");
-}
 
 #[test]
 fn the_review_says_what_changes_and_shows_the_command() {
@@ -199,7 +22,7 @@ fn the_review_says_what_changes_and_shows_the_command() {
         "Will be done",
         "Writes the files of ~/.local/share/mime again",
         "Runs: /usr/bin/update-mime-database",
-        "Runs: sudo /usr/bin/resolvectl flush-caches",
+        "Runs: sudo /usr/bin/killall -HUP mDNSResponder",
         "although only useful when a site does not open",
     ] {
         assert!(page.contains(text), "{text}\n{}", person.look());
@@ -322,4 +145,67 @@ fn the_checks_start_when_the_page_opens_and_not_before() {
     person.finish_scan(Tool::Optimize, list_everything());
     let effects = person.type_key('r');
     assert!(matches!(effects[..], [Effect::StartScan(Tool::Optimize)]));
+}
+
+#[test]
+fn the_page_moves_while_only_its_own_checks_are_at_work() {
+    let mut person = Person::open(Screen::Optimize);
+    person.wait(Duration::from_secs(1));
+    person.app.update(Message::Drawn(person.now));
+    person.app.take_need_for_drawing();
+    let drawn = (1..20).filter(|step| {
+        let now = person.now + Duration::from_millis(60 * step);
+        person.app.update(Message::Tick(now));
+        person.app.take_need_for_drawing()
+    });
+    assert!(drawn.count() > 5);
+}
+
+#[test]
+fn a_row_says_when_its_task_needs_the_administrator() {
+    let mut person = see_the_tasks();
+    for (width, expected) in [
+        (140, "if you need it, administrator"),
+        (60, "administrator"),
+    ] {
+        person.resize(width, 30);
+        let page = person.look();
+        let mut rows = page.lines().filter(|line| line.contains("Forget stored"));
+        assert!(
+            rows.next().unwrap().trim_end().ends_with(expected),
+            "{page}"
+        );
+        assert!(
+            page.contains("Forget stored addresses of web sites"),
+            "{page}"
+        );
+    }
+}
+
+#[test]
+fn a_task_that_would_delete_a_file_says_so_and_is_left_out_of_everything() {
+    let mut items = list_everything();
+    items[0].risk = Risk::Data;
+    items[0].preselected = false;
+    let reason = "its command would delete image/x-mine.xml";
+    items[0].reasons_not_ticked = vec![WhyNotTicked::new(reason, Weight::OnlyCopy)];
+    items[0]
+        .details
+        .push((DELETES.into(), "image/x-mine.xml".into()));
+    let mut person = Person::see(Tool::Optimize, items);
+    let page = person.look();
+    let mut rows = page
+        .lines()
+        .filter(|line| line.contains("Renew the list of file"));
+    assert!(
+        rows.next().unwrap().trim_end().ends_with("deletes files"),
+        "{page}"
+    );
+    person.type_key('a');
+    assert_eq!(person.list_ticked(), ["dns-cache"]);
+    person.go_to("file-types");
+    person.type_key(' ');
+    person.press(KeyCode::Enter);
+    let page = person.look();
+    assert!(page.contains("It would delete: image/x-mine.xml"), "{page}");
 }

@@ -123,7 +123,6 @@ fn every_command_names_its_folder_but_those_that_cannot() {
         OwnerCommand::ComponentStore,
         OwnerCommand::RecycleBin,
         OwnerCommand::ForgetNames,
-        OwnerCommand::OptimizeDrives,
     ];
     for row in list_rows() {
         let variables = row.variables.iter().map(|(_, value)| value);

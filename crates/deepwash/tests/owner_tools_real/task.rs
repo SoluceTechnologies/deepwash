@@ -16,7 +16,7 @@ struct ExpectedTask {
     need: &'static str,
 }
 
-const EXPECTED: [ExpectedTask; 6] = [
+const EXPECTED: [ExpectedTask; 5] = [
     ExpectedTask {
         id: "file-types",
         system: "linux",
@@ -51,13 +51,6 @@ const EXPECTED: [ExpectedTask; 6] = [
         program: "ipconfig.exe",
         arguments: &["/flushdns"],
         need: "on_request",
-    },
-    ExpectedTask {
-        id: "drive-optimization",
-        system: "windows",
-        program: "defrag.exe",
-        arguments: &["/C", "/O"],
-        need: "unknown",
     },
 ];
 

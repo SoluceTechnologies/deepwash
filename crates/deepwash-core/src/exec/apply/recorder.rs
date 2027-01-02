@@ -91,7 +91,7 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
             return Ok(());
         }
         Err(format!(
-            "{reason}. To remove all the same, without writing what was removed, add --no-journal"
+            "{reason}. To go on without writing this run down, add --no-journal"
         ))
     }
 

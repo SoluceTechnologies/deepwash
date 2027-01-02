@@ -3,7 +3,6 @@ use std::os::unix::fs::symlink;
 use std::time::{Duration, SystemTime};
 
 use super::computer::{TestComputer, UPDATE};
-use crate::exec::owner_fixtures::AGREEING_SUDO;
 use crate::journal::Outcome;
 use crate::model::{Size, Target};
 use crate::safety::tests::fixtures::GateOptions;
@@ -28,10 +27,9 @@ fn a_task_runs_its_command_and_frees_nothing() {
 #[test]
 fn a_command_without_a_folder_runs_as_well() {
     let mut computer = TestComputer::new();
-    computer.system.add_system_program("sudo", AGREEING_SUDO);
     computer
         .system
-        .add_system_program("resolvectl", "echo \"$*\" > names.log");
+        .add_user_program("resolvectl", "echo \"$*\" > names.log");
     computer.scan();
     let applied = computer.apply(&["dns-cache"]);
     assert_eq!(

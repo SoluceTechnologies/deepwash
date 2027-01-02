@@ -47,7 +47,7 @@ impl Gate {
         }
         let opens = |folder: &Path| opens_system_folder(*command, extra, folder);
         self.check_real_folder(place, opens(place))?;
-        if matches!(effect, Some(Emptied::OnlyWritesIn(_))) {
+        if matches!(effect, Some(Emptied::WritesIn(_))) {
             check_may_be_written(place)?;
         }
         for folder in also_changes {

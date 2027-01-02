@@ -64,7 +64,7 @@ fn a_program_that_is_too_slow_is_not_known() {
     };
     assert_eq!(
         error.to_string(),
-        "apt-get did not end within 300 s, so Deepwash waits no longer. It goes on without Deepwash, and what it removes is not known"
+        "apt-get did not end within 300 s, so Deepwash waits no longer. It goes on without Deepwash, and how it ends is not known"
     );
 }
 

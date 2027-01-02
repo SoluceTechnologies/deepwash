@@ -12,7 +12,10 @@ pub fn find_conflict(cli: &Cli) -> Option<String> {
         });
     }
     if global.yes && !global.apply {
-        return Some("--yes only works with --apply. Add --apply to remove, or leave --yes out to only see the list".into());
+        return Some(
+            "--yes only works with --apply. Add --apply, or leave --yes out to only see the list"
+                .into(),
+        );
     }
     match &cli.command {
         Some(Command::Docker(arguments)) => arguments.find_conflict(global.apply),

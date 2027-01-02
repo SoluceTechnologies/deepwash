@@ -23,13 +23,20 @@ fn list_tasks() -> impl Iterator<Item = &'static UpkeepTask> {
     })
 }
 
+fn read_changes(task: &UpkeepTask) -> Option<&'static str> {
+    match task.action {
+        UpkeepAction::Command { changes, .. } => Some(changes),
+        UpkeepAction::Report { .. } => None,
+    }
+}
+
 #[test]
 fn every_task_names_its_source_and_what_it_changes() {
     for task in list_tasks() {
         let id = task.id;
         assert!(task.source.starts_with("https://"), "{id}");
         assert!(!task.source.contains(' '), "{id}");
-        for text in [task.name, task.changes, task.why] {
+        for text in [task.name, read_changes(task).unwrap_or(task.why), task.why] {
             assert!(text.len() > 10 && !text.ends_with('.'), "{id}: {text}");
         }
         let is_plain = |letter: char| letter.is_ascii_lowercase() || letter == '-';
@@ -52,12 +59,10 @@ fn every_task_of_a_system_has_its_own_name() {
 #[test]
 fn a_report_offers_no_action() {
     for task in list_tasks() {
-        let is_a_report = task.changes == "Nothing. This is a report";
         let UpkeepAction::Report { shows_more } = task.action else {
-            assert!(!is_a_report, "{}", task.id);
             continue;
         };
-        assert!(is_a_report && !shows_more.is_empty(), "{}", task.id);
+        assert!(!shows_more.is_empty(), "{}", task.id);
         let mut words = shows_more.split(|letter: char| !letter.is_ascii_alphanumeric());
         let found = words.find(|word| WORDS_THAT_CHANGE_SOMETHING.contains(word));
         assert_eq!(found, None, "{}", task.id);
@@ -68,7 +73,7 @@ fn a_report_offers_no_action() {
 fn every_command_of_a_task_is_a_row_of_its_system_that_frees_nothing() {
     let mut named = HashSet::new();
     for task in list_tasks() {
-        let UpkeepAction::Command(command) = task.action else {
+        let UpkeepAction::Command { command, .. } = task.action else {
             continue;
         };
         let row = find_owner_row(command, task.system).unwrap();
@@ -80,6 +85,17 @@ fn every_command_of_a_task_is_a_row_of_its_system_that_frees_nothing() {
     let of_upkeep = OwnerCommand::ALL.into_iter();
     let of_upkeep = of_upkeep.filter(|command| command.belongs_to() == Tool::Optimize);
     assert_eq!(of_upkeep.collect::<HashSet<_>>(), named);
+}
+
+#[test]
+fn what_runs_for_hours_on_windows_is_only_a_report() {
+    let mut rows = list_rows(System::Windows).iter();
+    let drives = rows.find(|row| row.task.id == "drive-optimization");
+    let action = drives.unwrap().task.action;
+    assert!(
+        matches!(action, UpkeepAction::Report { shows_more } if shows_more == "dfrgui"),
+        "{action:?}"
+    );
 }
 
 #[test]
@@ -110,7 +126,7 @@ fn only_the_cache_of_names_is_offered_without_a_check() {
 fn every_name_fits_in_the_narrowest_window() {
     for task in list_tasks() {
         let most = match task.action {
-            UpkeepAction::Command(_) => 38,
+            UpkeepAction::Command { .. } => 38,
             UpkeepAction::Report { .. } => 40,
         };
         assert!(task.name.len() <= most, "{}", task.name);
@@ -120,7 +136,8 @@ fn every_name_fits_in_the_narrowest_window() {
 #[test]
 fn no_task_promises_speed() {
     for task in list_tasks() {
-        let text = format!("{} {} {}", task.name, task.changes, task.why).to_lowercase();
+        let changes = read_changes(task).unwrap_or_default();
+        let text = format!("{} {changes} {}", task.name, task.why).to_lowercase();
         for word in ["faster", "speed", "slow", "boost", "performance"] {
             assert!(!text.contains(word), "{}: {word}", task.id);
         }

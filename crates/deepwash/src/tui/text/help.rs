@@ -1,6 +1,6 @@
 use super::{
-    COSTLY, FINE, HOW_TO_EMPTY_AN_ENGINE, IF_YOU_NEED_IT, LOOK_AT_THIS, LOSES_FILES,
-    LOSES_SETTINGS, MAY_BE_UNIQUE, NEED_NOT_KNOWN, USEFUL_NOW,
+    ADMINISTRATOR, COSTLY, DELETES_FILES, FINE, HOW_TO_EMPTY_AN_ENGINE, IF_YOU_NEED_IT,
+    LOOK_AT_THIS, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE, NEED_NOT_KNOWN, USEFUL_NOW,
 };
 use crate::tui::message::Screen;
 use crate::tui::theme::Symbols;
@@ -82,7 +82,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                 (right, "why it is useful, what it does, and the command"),
                 (
                     "a",
-                    "select every task, also those that are not known to be needed",
+                    "select every task, also those that are not known to be needed or that need the administrator, but none that would delete a file of yours",
                 ),
                 ("r", "check again"),
                 (USEFUL_NOW, "a check found that the task is needed"),
@@ -95,6 +95,14 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                     "nothing tells whether it is needed. Its details say when it helps",
                 ),
                 (NEED_NOT_KNOWN, "the check could not tell"),
+                (
+                    DELETES_FILES,
+                    "the command would delete a file that may exist nowhere else. The details name it",
+                ),
+                (
+                    ADMINISTRATOR,
+                    "the task needs the rights of the administrator",
+                ),
                 (FINE, "nothing to do"),
             ]),
         ),
@@ -135,11 +143,11 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
             ]),
         ),
         (
-            "To remove",
+            "To remove, or to do a task",
             write(&[
                 (
                     "Enter",
-                    "from the list: review what is selected. From the review: go on to the last question. Nothing is removed before that question is answered",
+                    "from the list: review what is selected. From the review: go on to the last question. Nothing happens before that question is answered",
                 ),
                 (
                     "y",
@@ -159,7 +167,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
         (
             "Marks",
             write(&[
-                ("[x]", "selected, removed when you confirm"),
+                ("[x]", "selected: goes, or is done, when you confirm"),
                 ("[ ]", "not selected, stays"),
                 ("[-]", "not available, with the reason in its details"),
                 ("[+]", "inside a folder that is selected, and goes with it"),

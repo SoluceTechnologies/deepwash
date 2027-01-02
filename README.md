@@ -358,13 +358,13 @@ This page checks a few things that go wrong on many computers without a word, an
 | Task | System | Offered |
 |---|---|---|
 | Renew the list of file types, and the list of apps for file types | Linux | When something in your home is missing from the list |
-| Forget stored addresses of web sites | All | Always, never selected: nothing tells whether it is needed. It helps when a site opens the wrong page since its address changed |
-| Let Windows optimise the drives | Windows | When Windows has not done it by itself for 37 days, or when that is not known |
+| Forget stored addresses of web sites | All, on Linux with `systemd-resolved` only | Always, never selected: nothing tells whether it is needed. It helps when a site opens the wrong page since its address changed |
 
-**Everything else is a report.** It has no box, because only you can decide, and it names a command that shows more: services that failed, programs to start at login that are gone, packages that nothing needs any more, new settings beside yours after an update, commands whose file is gone, a drive that is never told which space is free, settings files that cannot be read, and updates that wait for a restart.
+**Everything else is a report.** It has no box, because only you can decide, and it names a command that shows more: services that failed, programs to start at login that are gone, packages that nothing needs any more, new settings beside yours after an update, commands whose file is gone, a drive that is never told which space is free, settings files that cannot be read, drives that Windows has not optimised for weeks, and updates that wait for a restart.
 
 - "fine" means that the check found nothing. "not known" means that it could not tell, never that something is wrong.
 - A check that gets no answer ends after 10 seconds, and the others do not wait for it.
+- **The program that renews the list of file types also deletes**: each `.xml` file below `~/.local/share/mime` that no file of its folder `packages` explains. When there is such a file, the task names it, is not selected, and asks for the key `y`.
 - The file types are looked for in `~/.local/share` only, also when `XDG_DATA_HOME` leads elsewhere.
 - On Linux, services and the drive are checked with systemd. Another weekly task for the drive, as with `cron`, is not seen.
 
@@ -456,7 +456,7 @@ deepwash docker --all --apply --confirm default
 
 `--json` prints one document on standard output, also after an error. It has a `schema_version`, the `items` with their `id`, `size`, `risk` and `ticked`, what was `skipped`, the `totals` and the `errors`. `incomplete` is `true` when something may be missing from the list, for example a folder that could not be read. `last_changed` is the date of the newest file of a folder, `last_used` the one that an engine gives for an object. `ticked` means selected, and `risk` is `safe`, `costly` or `data`, which the interface shows in words. An item of `clean` also has its `rule`, its `family` and the `method` of its removal, or the `command` that cleans it as a list of words, which `deepwash rules --json` explains. Sizes are in bytes and say how certain they are: `exact`, `at_least`, `estimated` or `unknown`. Dates are seconds since 1970. Messages go to standard error.
 
-An item of `deepwash optimize` has its `kind` (`task` or `report`), its `need` (`needed`, `unknown`, `on_request` or `not_needed`), the `answer` of the check with what it `found`, `why` it is useful, what it `changes`, and for a report `shows_more`, the command that shows more. Reports and tasks that are not needed are in `skipped`.
+An item of `deepwash optimize` has its `kind` (`task` or `report`), its `need` (`needed`, `unknown`, `on_request` or `not_needed`), the `answer` of the check with what it `found`, `why` it is useful, what it `changes`, and for a report `shows_more`, the command that shows more. `deletes` names the files that a task would delete. Reports are in `skipped`, and so are the tasks that are not needed, and those that are needed but cannot run, for example without the rights of the administrator: `reason` says why.
 
 `deepwash analyze --json` has a `tree` instead of a list of items. Each folder has its `size`, its number of `files`, the date of its `newest` file and its `state`: `read`, `partly_read`, `unreadable`, `mounted`, `network`, or `not_read` when it was made after the walk. `folders` and `files_listed` hold what is directly inside, and are `null` below the last level, which `--depth` chooses. `largest` and `old` hold 200 files each at most. `complete` is `false` when a part could not be read.
 

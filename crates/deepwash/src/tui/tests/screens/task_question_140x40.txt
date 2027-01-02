@@ -2,7 +2,7 @@
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ ! 1 of these tasks was not selected by default.
   2 Clean               │ ! Runs: /usr/bin/update-mime-database /home/zoe/.local/share/mime
-  3 Docker              │ ! Runs: sudo /usr/bin/resolvectl flush-caches
+  3 Docker              │ ! Runs: sudo /usr/bin/killall -HUP mDNSResponder
   4 Purge               │ ! Commands that run as the administrator, after sudo asks for your password: 1
 › 5 Optimize   2 to see │
   6 Analyze             │ Do 2 tasks now?

@@ -11,9 +11,9 @@
                         │      Writes the files of ~/.local/share/mime again, from the types that
                         │      you or your programs added there
                         │      Runs: /usr/bin/update-mime-database /home/zoe/.local/share/mime
-                        │ [x]  Forget stored addresses of web sites                  if you need it
+                        │ [x]  Forget stored addresses of web sites   if you need it, administrator
                         │      The computer asks again for the address of each site that you open
-                        │      Runs: sudo /usr/bin/resolvectl flush-caches
+                        │      Runs: sudo /usr/bin/killall -HUP mDNSResponder
                         │      although only useful when a site does not open (1 more)
                         │
                         │

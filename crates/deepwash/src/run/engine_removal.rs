@@ -33,7 +33,7 @@ pub fn remove_from_engines(
         let next = match &before.report.journal_failure {
             Some(failure) => {
                 let reason = format!(
-                    "it was not started, because {failure}. To remove all the same, without writing what was removed, add --no-journal"
+                    "it was not started, because {failure}. To go on without writing this run down, add --no-journal"
                 );
                 removal.leave_alone(&plan, &selection, &reason)
             }

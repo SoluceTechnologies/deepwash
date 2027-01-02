@@ -31,6 +31,10 @@ pub fn write_command(item: &Item) -> Option<String> {
     Some(write_with_variables(words, passed_on))
 }
 
+pub fn say_what_runs(item: &Item) -> Option<String> {
+    write_command(item).map(|command| format!("Runs: {command}"))
+}
+
 pub fn say_what_else_changes(item: &Item) -> Option<String> {
     Some(format!(
         "{ALSO_CHANGES}: {}",

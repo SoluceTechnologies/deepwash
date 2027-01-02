@@ -8,13 +8,34 @@ pub const WHY: &str = "Why";
 pub const CHANGES: &str = "What it does";
 pub const SHOWS_MORE: &str = "To see more, run";
 pub const SOURCE: &str = "Source";
+pub const DELETES: &str = "It would delete";
 const NEED: &str = "Need";
 
-const NEEDED: &str = "needed";
-const ON_REQUEST: &str = "on_request";
-const UNKNOWN: &str = "unknown";
-const NOT_NEEDED: &str = "not_needed";
-const ORDER_OF_NEEDS: [&str; 4] = [NEEDED, UNKNOWN, ON_REQUEST, NOT_NEEDED];
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Usefulness {
+    Needed,
+    Unknown,
+    OnRequest,
+    NotNeeded,
+}
+
+impl Usefulness {
+    const ALL: [Self; 4] = [
+        Self::Needed,
+        Self::Unknown,
+        Self::OnRequest,
+        Self::NotNeeded,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Needed => "needed",
+            Self::Unknown => "unknown",
+            Self::OnRequest => "on_request",
+            Self::NotNeeded => "not_needed",
+        }
+    }
+}
 
 const DONE_BY_DEEPWASH: &str = "Deepwash can do this";
 const DONE_BY_THE_PERSON: &str = "Only you can decide about this";
@@ -26,16 +47,16 @@ pub(super) type Offered = Result<OwnerOffer, NotOffered>;
 
 pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<Item> {
     let (need, answer) = match &finding.need {
-        Need::Needed(answer) => (NEEDED, answer.as_str()),
-        Need::NotNeeded(answer) => (NOT_NEEDED, answer.as_str()),
-        Need::Unknown(answer) => (UNKNOWN, answer.as_str()),
-        Need::OnRequest => (ON_REQUEST, NOTHING_TELLS),
+        Need::Needed(answer) => (Usefulness::Needed, answer.as_str()),
+        Need::NotNeeded(answer) => (Usefulness::NotNeeded, answer.as_str()),
+        Need::Unknown(answer) => (Usefulness::Unknown, answer.as_str()),
+        Need::OnRequest => (Usefulness::OnRequest, NOTHING_TELLS),
         Need::DoesNotApply(_) => return None,
     };
     let task = finding.task;
-    let shows_more = match task.action {
-        UpkeepAction::Command(_) => None,
-        UpkeepAction::Report { shows_more } => Some(shows_more),
+    let (changes, shows_more) = match task.action {
+        UpkeepAction::Command { changes, .. } => (Some(changes), None),
+        UpkeepAction::Report { shows_more } => (None, Some(shows_more)),
     };
     let report = Target::Report {
         shows_more: shows_more.unwrap_or_default().to_string(),
@@ -46,10 +67,10 @@ pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<It
         Some(Err(problem)) => (report, State::Skipped(explain(problem))),
         None => (report, State::Skipped(answer.to_string())),
     };
-    let changes = shows_more.is_none().then_some(task.changes);
+    let deletes = write_what_it_deletes(&finding.deletes);
     let found = finding.details.join(", ");
     let details = [
-        (NEED, Some(need)),
+        (NEED, Some(need.name())),
         (ANSWER, Some(answer)),
         (
             FOUND,
@@ -57,6 +78,7 @@ pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<It
         ),
         (WHY, Some(task.why)),
         (CHANGES, changes),
+        (DELETES, deletes.as_deref()),
         (SHOWS_MORE, shows_more),
         (SOURCE, Some(task.source)),
     ];
@@ -71,11 +93,18 @@ pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<It
         details: details
             .filter_map(|(name, value)| Some((name.to_string(), value?.to_string())))
             .collect(),
-        reasons_not_ticked: list_reasons(need, task.why, needs_administrator),
-        preselected: need == NEEDED && !needs_administrator && state == State::Available,
+        reasons_not_ticked: list_reasons(need, task.why, needs_administrator, deletes.as_deref()),
+        preselected: need == Usefulness::Needed
+            && !needs_administrator
+            && deletes.is_none()
+            && state == State::Available,
         target,
         size: Size::Exact(0),
-        risk: Risk::Safe,
+        risk: if deletes.is_some() {
+            Risk::Data
+        } else {
+            Risk::Safe
+        },
         state,
         last_used: None,
         blocked_by: Vec::new(),
@@ -96,15 +125,33 @@ fn explain(problem: NotOffered) -> String {
     }
 }
 
-fn list_reasons(need: &str, why: &str, needs_administrator: bool) -> Vec<WhyNotTicked> {
+pub(super) fn write_what_it_deletes(names: &[String]) -> Option<String> {
+    (!names.is_empty()).then(|| names.join(", "))
+}
+
+fn list_reasons(
+    need: Usefulness,
+    why: &str,
+    needs_administrator: bool,
+    deletes: Option<&str>,
+) -> Vec<WhyNotTicked> {
     let about_the_need = match need {
-        UNKNOWN => Some(WhyNotTicked::new(WHY_UNKNOWN, Weight::Passing)),
-        ON_REQUEST => Some(WhyNotTicked::new(start_small(why), Weight::Lasting)),
-        _ => None,
+        Usefulness::Unknown => Some(WhyNotTicked::new(WHY_UNKNOWN, Weight::Passing)),
+        Usefulness::OnRequest => Some(WhyNotTicked::new(start_small(why), Weight::Lasting)),
+        Usefulness::Needed | Usefulness::NotNeeded => None,
     };
+    let deletes = deletes.map(|names| {
+        let text =
+            format!("its command would delete {names}, because nothing in 'packages' explains it");
+        WhyNotTicked::new(text, Weight::OnlyCopy)
+    });
     let administrator =
         needs_administrator.then(|| WhyNotTicked::new(WHY_ADMINISTRATOR, Weight::Passing));
-    about_the_need.into_iter().chain(administrator).collect()
+    deletes
+        .into_iter()
+        .chain(about_the_need)
+        .chain(administrator)
+        .collect()
 }
 
 fn start_small(sentence: &str) -> String {
@@ -122,16 +169,20 @@ pub fn find_upkeep_detail<'item>(item: &'item Item, wanted: &str) -> Option<&'it
     Some(value)
 }
 
-pub fn read_need(item: &Item) -> Option<&str> {
-    find_upkeep_detail(item, NEED)
+pub fn read_need(item: &Item) -> Option<Usefulness> {
+    let name = find_upkeep_detail(item, NEED)?;
+    let mut known = Usefulness::ALL.into_iter();
+    known.find(|need| need.name() == name)
 }
 
 pub fn is_upkeep_report(item: &Item) -> bool {
     find_upkeep_detail(item, SHOWS_MORE).is_some()
 }
 
-pub fn rank_upkeep(item: &Item) -> (bool, Option<usize>, Option<usize>) {
-    let need = read_need(item);
-    let need = ORDER_OF_NEEDS.iter().position(|known| Some(*known) == need);
-    (is_upkeep_report(item), need, find_position(&item.id))
+pub fn rank_upkeep(item: &Item) -> (bool, Option<Usefulness>, Option<usize>) {
+    (
+        is_upkeep_report(item),
+        read_need(item),
+        find_position(&item.id),
+    )
 }

@@ -107,3 +107,66 @@ fn what_the_list_leaves_out_by_rule_is_not_missing() {
     );
     assert_not_needed(&computer.check(desktop_entries::check));
 }
+
+#[test]
+fn every_file_that_the_command_would_delete_is_named() {
+    let namespace = "xmlns='http://www.freedesktop.org/standards/shared-mime-info'";
+    let explain = |types: &str| format!("<mime-info {namespace}>{types}</mime-info>");
+    let acme = "<mime-type type='application/x-acme'><comment>a &lt; b</comment></mime-type>";
+    for (package, is_explained) in [
+        (explain(acme), true),
+        (explain("<mime-type type='Application/X-Acme'/>"), true),
+        (
+            format!("<?xml version='1.0'?>\n<!-- made up -->\n{}", explain(acme)),
+            true,
+        ),
+        (explain(&format!("<!-- {acme} -->")), false),
+        (explain(&format!("<other>{acme}</other>")), false),
+        (explain("<mime-type type='application/x-other'/>"), false),
+        (format!("<mime-info>{acme}</mime-info>"), false),
+        (
+            format!("<mime-info><mime-type {namespace} type='application/x-acme'/></mime-info>"),
+            false,
+        ),
+        (format!("<mime-info {namespace}>{acme}"), false),
+        (format!("{}<mime-info/>", explain(acme)), false),
+        (format!("{} and more", explain(acme)), false),
+        (explain(&format!("{acme}<comment>a & b</comment>")), false),
+        (
+            explain(&format!("{acme}<comment>&unknown;</comment>")),
+            false,
+        ),
+        ("not xml".into(), false),
+    ] {
+        let computer = TestComputer::new();
+        add_types(&computer, 3, None);
+        computer.write(&format!("{MIME}/packages/acme.xml"), &package);
+        computer.write(&format!("{MIME}/application/x-acme.xml"), "<mime-type/>");
+        computer.write(&format!("{MIME}/application/notes.txt"), "mine");
+        computer.write(&format!("{MIME}/elsewhere/mine.xml"), "mine");
+        let answer = computer.check(mime_types::check);
+        assert_needed(&answer, &[]);
+        let expected: &[&str] = if is_explained {
+            &[]
+        } else {
+            &["application/x-acme.xml"]
+        };
+        assert_eq!(answer.deletes, expected, "{package}");
+    }
+}
+
+#[test]
+fn a_folder_of_types_that_cannot_be_read_is_named_as_well() {
+    let computer = TestComputer::new();
+    add_types(&computer, 3, None);
+    computer.write(&format!("{MIME}/image/mine.xml"), "mine");
+    if !computer.close(&format!("{MIME}/image")) {
+        return;
+    }
+    let answer = computer.check(mime_types::check);
+    computer.open_again(&format!("{MIME}/image"));
+    assert!(
+        answer.deletes[0].contains("what 'image' holds"),
+        "{answer:?}"
+    );
+}

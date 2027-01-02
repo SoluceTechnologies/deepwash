@@ -1,7 +1,7 @@
 use deepwash_core::exec::list_commands_at_work;
 use deepwash_core::sanitize::clean_text;
 
-pub const LEFT_AT_ONCE: &str = "Stopped at once. 'deepwash history' shows what was being removed.";
+pub const LEFT_AT_ONCE: &str = "Stopped at once. 'deepwash history' shows what was not finished.";
 
 pub fn say_what_goes_on() -> String {
     let commands = list_commands_at_work().into_iter();

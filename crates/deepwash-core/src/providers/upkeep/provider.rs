@@ -45,7 +45,7 @@ impl Provider for Upkeep {
 
 impl Upkeep {
     fn offer(&self, finding: &Finding, cancel: &CancelToken) -> Option<Offered> {
-        let UpkeepAction::Command(command) = finding.task.action else {
+        let UpkeepAction::Command { command, .. } = finding.task.action else {
             return None;
         };
         let may_be_needed = match finding.need {

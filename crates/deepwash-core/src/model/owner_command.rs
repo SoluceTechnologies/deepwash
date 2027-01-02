@@ -20,11 +20,10 @@ pub enum OwnerCommand {
     ForgetNames,
     UpdateFileTypes,
     UpdateApplicationsOfFileTypes,
-    OptimizeDrives,
 }
 
 impl OwnerCommand {
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 18] = [
         Self::AptClean,
         Self::DnfClean,
         Self::ZypperClean,
@@ -43,7 +42,6 @@ impl OwnerCommand {
         Self::ForgetNames,
         Self::UpdateFileTypes,
         Self::UpdateApplicationsOfFileTypes,
-        Self::OptimizeDrives,
     ];
 
     pub fn name(self) -> &'static str {
@@ -66,7 +64,6 @@ impl OwnerCommand {
             Self::ForgetNames => "forget-names",
             Self::UpdateFileTypes => "update-file-types",
             Self::UpdateApplicationsOfFileTypes => "update-applications-of-file-types",
-            Self::OptimizeDrives => "optimize-drives",
         }
     }
 
@@ -87,10 +84,9 @@ impl OwnerCommand {
             | Self::PnpmStorePrune
             | Self::ComponentStore
             | Self::RecycleBin => Tool::Clean,
-            Self::ForgetNames
-            | Self::UpdateFileTypes
-            | Self::UpdateApplicationsOfFileTypes
-            | Self::OptimizeDrives => Tool::Optimize,
+            Self::ForgetNames | Self::UpdateFileTypes | Self::UpdateApplicationsOfFileTypes => {
+                Tool::Optimize
+            }
         }
     }
 

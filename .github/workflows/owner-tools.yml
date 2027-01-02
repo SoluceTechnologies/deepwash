@@ -194,8 +194,6 @@ jobs:
             os: macos-latest
           - task: dns-cache
             os: windows-latest
-          - task: drive-optimization
-            os: windows-latest
     env:
       DEEPWASH_REAL_OWNER_RULE: task:${{ matrix.task }}
       THIS: ${{ matrix.task }} ${{ matrix.os }}
@@ -253,9 +251,6 @@ jobs:
               MSYS_NO_PATHCONV=1 ipconfig /displaydns > "$RUNNER_TEMP/before.txt"
               grep --ignore-case "$SITE" "$RUNNER_TEMP/before.txt"
               ;;
-            "drive-optimization windows"*)
-              MSYS_NO_PATHCONV=1 wevtutil gli Application
-              ;;
           esac
       - name: Run the real task
         run: |
@@ -284,15 +279,16 @@ jobs:
               MSYS_NO_PATHCONV=1 ipconfig /displaydns > "$RUNNER_TEMP/after.txt" || true
               ! grep --ignore-case "$SITE" "$RUNNER_TEMP/after.txt"
               ;;
-            "drive-optimization windows"*)
-              MSYS_NO_PATHCONV=1 wevtutil qe Application \
-                "/q:*[System[Provider[@Name='Microsoft-Windows-Defrag']]]" /c:5 /rd:true /f:xml \
-                | tee "$RUNNER_TEMP/after.txt"
-              grep "EventID" "$RUNNER_TEMP/after.txt"
-              cargo run --locked -p deepwash -- optimize --json \
-                | jq '.items + .skipped | .[] | select(.id == "drive-optimization") | {need, answer}'
-              ;;
           esac
+      - name: Show what Windows answers to an account without the rights of the administrator
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $answer = "$env:RUNNER_TEMP\ordinary.txt"
+          runas /trustlevel:0x20000 "cmd /c (ipconfig /flushdns & whoami /groups) > $answer 2>&1"
+          Start-Sleep -Seconds 5
+          Get-Content $answer
 
   in-a-container:
     name: ${{ matrix.rule }} (container)

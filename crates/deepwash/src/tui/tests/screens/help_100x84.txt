@@ -33,13 +33,17 @@
                         │                    last question is answered
                         │   →                why it is useful, what it does, and the command
                         │   a                select every task, also those that are not known to
-                        │                    be needed
+                        │                    be needed or that need the administrator, but none
+                        │                    that would delete a file of yours
                         │   r                check again
                         │   useful now       a check found that the task is needed
                         │   look at this     a check found something that only you can decide about
                         │   if you need it   nothing tells whether it is needed. Its details say
                         │                    when it helps
                         │   not known        the check could not tell
+                        │   deletes files    the command would delete a file that may exist
+                        │                    nowhere else. The details name it
+                        │   administrator    the task needs the rights of the administrator
                         │   fine             nothing to do
                         │
                         │ In the explorer
@@ -65,10 +69,10 @@
                         │                    is not available, also with Enter
                         │   ↑↓               scroll, when the page is longer than the window
                         │
-                        │ To remove
+                        │ To remove, or to do a task
                         │   Enter            from the list: review what is selected. From the
-                        │                    review: go on to the last question. Nothing is
-                        │                    removed before that question is answered
+                        │                    review: go on to the last question. Nothing happens
+                        │                    before that question is answered
                         │   y                answers the last question. It is the only key that
                         │                    does when a selected item may exist nowhere else
                         │   Esc              one page back. During a removal: stop after the items
@@ -76,9 +80,5 @@
                         │   Ctrl-C           during a removal: the same, and a second one leaves
                         │                    at once. Elsewhere: quit
                         │   q                quit. During a removal: the same as Esc
-                        │
-                        │ Marks
-                        │   [x]              selected, removed when you confirm
-                        │   [ ]              not selected, stays
-                        ├─────────────────────────────────────────────────────────── 17 more below ─
+                        ├─────────────────────────────────────────────────────────── 21 more below ─
                         │ Esc close  ↑↓ scroll  q quit

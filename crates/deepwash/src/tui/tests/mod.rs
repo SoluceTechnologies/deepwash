@@ -39,6 +39,8 @@ mod sizes;
 mod speed;
 mod state_screens;
 mod strange_names;
+mod task_items;
+mod task_screens;
 mod tasks;
 mod trashing;
 mod unoffered;

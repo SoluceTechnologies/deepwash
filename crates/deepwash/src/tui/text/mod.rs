@@ -46,6 +46,8 @@ pub const STAYS: &str = "stays";
 pub const STAYS_UNDONE: &str = "left alone";
 pub const FINE: &str = "fine";
 pub const LOOK_AT_THIS: &str = "look at this";
+pub const DELETES_FILES: &str = "deletes files";
+pub const ADMINISTRATOR: &str = "administrator";
 pub const USEFUL_NOW: &str = "useful now";
 pub const IF_YOU_NEED_IT: &str = "if you need it";
 pub const NEED_NOT_KNOWN: &str = "not known";
@@ -65,7 +67,7 @@ pub const PRESS_ONLY_Y: &str = "Press y to remove, Esc to go back. Enter does no
 pub const LONGEST_WAITS: &str =
     "An engine can take up to 5 minutes for one object, and up to 30 minutes for its build cache.";
 pub const ENDED_FROM_OUTSIDE: &str =
-    "Deepwash was asked to end. 'deepwash history' shows whether something was being removed.";
+    "Deepwash was asked to end. 'deepwash history' shows whether something was not finished.";
 pub const HOW_TO_EMPTY_AN_ENGINE: &str =
     "To empty a whole engine, running containers included, quit and run 'deepwash docker --all'.";
 

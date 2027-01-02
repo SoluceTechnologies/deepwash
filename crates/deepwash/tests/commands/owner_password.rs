@@ -10,7 +10,6 @@ use crate::support::{is_there, report_not_run};
 fn run_in_a_terminal(system: &MadeUpSystem, password: &str) -> Option<Answered> {
     let settings = Settings {
         variables: &[("DEEPWASH_TEST_SYSTEM", system.write_root())],
-        is_in_sandbox: false,
         ..Settings::default()
     };
     let command = format!("cd /; \"$DEEPWASH\" clean --apply --select {APT} --select {NIX}");
@@ -82,7 +81,6 @@ fn a_request_to_end_at_the_password_starts_nothing_and_gives_the_echo_back() {
     system.add_program("usr/bin/sudo", silent);
     let settings = Settings {
         variables: &[("DEEPWASH_TEST_SYSTEM", system.write_root())],
-        is_in_sandbox: false,
         ..Settings::default()
     };
     let command = format!(

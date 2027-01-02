@@ -10,7 +10,6 @@ const REPORT: UpkeepTask = UpkeepTask {
     id: "",
     name: "",
     system: System::Linux,
-    changes: "Nothing. This is a report",
     why: "",
     source: "",
     action: UpkeepAction::Report { shows_more: "" },
@@ -22,10 +21,12 @@ pub(super) const ROWS: &[Row] = &[
         task: UpkeepTask {
             id: "file-types",
             name: "Renew the list of file types",
-            changes: "Writes the files of ~/.local/share/mime again, from the types that you or your programs added there",
             why: "A file type was added. Programs do not know it before this list is written again",
             source: "https://manpages.debian.org/unstable/shared-mime-info/update-mime-database.1.en.html",
-            action: UpkeepAction::Command(OwnerCommand::UpdateFileTypes),
+            action: UpkeepAction::Command {
+                command: OwnerCommand::UpdateFileTypes,
+                changes: "Writes the files of ~/.local/share/mime again, from the types that you or your programs added there. It deletes each .xml file below that folder that none of them explains",
+            },
             ..REPORT
         },
     },
@@ -34,10 +35,12 @@ pub(super) const ROWS: &[Row] = &[
         task: UpkeepTask {
             id: "applications-for-file-types",
             name: "Renew the list of apps for file types",
-            changes: "Writes the file mimeinfo.cache again in ~/.local/share/applications. Your default applications stay as they are",
             why: "An application that is not in this list is not offered when you open a file that it can read",
             source: "https://manpages.debian.org/unstable/desktop-file-utils/update-desktop-database.1.en.html",
-            action: UpkeepAction::Command(OwnerCommand::UpdateApplicationsOfFileTypes),
+            action: UpkeepAction::Command {
+                command: OwnerCommand::UpdateApplicationsOfFileTypes,
+                changes: "Writes the file mimeinfo.cache again in ~/.local/share/applications. Your default applications stay as they are",
+            },
             ..REPORT
         },
     },
@@ -46,10 +49,12 @@ pub(super) const ROWS: &[Row] = &[
         task: UpkeepTask {
             id: "dns-cache",
             name: "Forget stored addresses of web sites",
-            changes: "The computer asks again for the address of each site that you open",
             why: "Only useful when a site does not open, or opens the wrong page, since its address changed",
             source: "https://www.freedesktop.org/software/systemd/man/latest/resolvectl.html",
-            action: UpkeepAction::Command(OwnerCommand::ForgetNames),
+            action: UpkeepAction::Command {
+                command: OwnerCommand::ForgetNames,
+                changes: "The computer asks again for the address of each site that you open",
+            },
             ..REPORT
         },
     },

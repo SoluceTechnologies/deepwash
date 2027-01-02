@@ -3,7 +3,7 @@ use deepwash_core::sanitize::clean_text;
 
 use super::{EngineSummary, Fates, Findings, WHEN_THE_TRASH_FREES, find_kind, is_at};
 use crate::out::text::{
-    Painter, describe_stakes, name_engine, say_what_else_changes, write_command,
+    Painter, describe_stakes, name_engine, say_what_else_changes, say_what_runs,
 };
 use crate::out::words::say_count;
 
@@ -65,9 +65,7 @@ pub fn describe_question(
     let fates = Fates::read(findings);
     let mut question = String::new();
     if let Some(problem) = journal_problem {
-        question.push_str(&format!(
-            "What is removed will not be written down: {problem}.\n"
-        ));
+        question.push_str(&format!("This run will not be written down: {problem}.\n"));
     }
     question.push_str(&count_from_each_engine(findings, painter));
     question.push_str(&list_commands(findings));
@@ -107,10 +105,7 @@ fn list_commands(findings: &Findings) -> String {
     let ticked = findings.iterate_ticked();
     let commands = ticked.filter(|item| item.target.find_command_line().is_some());
     let lines = commands.flat_map(|item| {
-        let runs = write_command(item).map_or_else(
-            || format!("Empties: {}", item.label),
-            |command| format!("Runs: {command}"),
-        );
+        let runs = say_what_runs(item).unwrap_or_else(|| format!("Empties: {}", item.label));
         [Some(runs), say_what_else_changes(item)]
     });
     lines

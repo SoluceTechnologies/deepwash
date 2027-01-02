@@ -4,7 +4,7 @@
  ! 1 of these tasks was not selected by default.
  ! Runs: /usr/bin/update-mime-database
    /home/zoe/.local/share/mime
- ! Runs: sudo /usr/bin/resolvectl flush-caches
+ ! Runs: sudo /usr/bin/killall -HUP mDNSResponder
  ! Commands that run as the administrator, after sudo asks
    for your password: 1
 

@@ -1,7 +1,5 @@
 use std::fs;
 use std::io::{Read, Write};
-use std::thread;
-use std::time::Duration;
 
 use crate::guarded_script::{GuardedScript, Settings, send_signal, wait_until_gone};
 use crate::made_up_system::MadeUpSystem;
@@ -10,7 +8,6 @@ use crate::support::report_not_run;
 const TELLS_ITS_NUMBER: &str = "trap : INT; cd /; \
     sh -c 'echo $$ > \"$PID_FILE\"; exec \"$DEEPWASH\" clean --apply --yes --select owner:nix-garbage'";
 const CTRL_C: &str = "\u{3}";
-const TIME_TO_REACT: Duration = Duration::from_millis(500);
 
 struct Running {
     system: MadeUpSystem,
@@ -23,7 +20,6 @@ impl Running {
         system.add_lasting_nix();
         let settings = Settings {
             variables: &[("DEEPWASH_TEST_SYSTEM", system.write_root())],
-            is_in_sandbox: false,
             ..Settings::default()
         };
         let Some(script) = GuardedScript::start(&system.home, TELLS_ITS_NUMBER, &settings) else {
@@ -38,6 +34,16 @@ impl Running {
         let keyboard = self.script.program.stdin.as_mut().unwrap();
         keyboard.write_all(CTRL_C.as_bytes()).unwrap();
         keyboard.flush().unwrap();
+    }
+
+    fn wait_for(&mut self, expected: &str) {
+        let output = self.script.program.stdout.as_mut().unwrap();
+        let (mut text, mut byte) = (Vec::new(), [0]);
+        while !text.ends_with(expected.as_bytes()) {
+            let count = output.read(&mut byte).unwrap();
+            assert!(count > 0, "{}", String::from_utf8_lossy(&text));
+            text.push(byte[0]);
+        }
     }
 
     fn read_number(&self) -> String {
@@ -56,7 +62,7 @@ fn a_command_ends_by_itself_after_a_second_ctrl_c_and_is_named() {
         return;
     };
     running.press_ctrl_c();
-    thread::sleep(TIME_TO_REACT);
+    running.wait_for("Cancelling.");
     running.press_ctrl_c();
     running.script.wait_for_the_end().unwrap();
     let mut text = String::new();

@@ -34,10 +34,10 @@ pub enum OwnerError {
         code: Option<i32>,
         last_words: LastWords,
     },
-    #[error("{program} could not be followed to its end: {cause}. What it removed is not known")]
+    #[error("{program} could not be followed to its end: {cause}. What it did is not known")]
     Lost { program: String, cause: String },
     #[error(
-        "{program} did not end within {} s, so Deepwash waits no longer. It goes on without Deepwash, and what it removes is not known",
+        "{program} did not end within {} s, so Deepwash waits no longer. It goes on without Deepwash, and how it ends is not known",
         .limit.as_secs()
     )]
     TooSlow { program: String, limit: Duration },

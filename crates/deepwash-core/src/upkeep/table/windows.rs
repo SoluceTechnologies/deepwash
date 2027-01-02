@@ -8,7 +8,6 @@ const REPORT: UpkeepTask = UpkeepTask {
     id: "",
     name: "",
     system: System::Windows,
-    changes: "Nothing. This is a report",
     why: "",
     source: "",
     action: UpkeepAction::Report { shows_more: "" },
@@ -19,11 +18,12 @@ pub(super) const ROWS: &[Row] = &[
         check: optimization::check,
         task: UpkeepTask {
             id: "drive-optimization",
-            name: "Let Windows optimise the drives",
-            changes: "Windows chooses for each drive. It tells a solid-state drive which space is free, and puts the pieces of files together on a hard disk",
-            why: "Windows does this by itself while the computer is not in use. A computer that runs on battery or is rarely idle can miss it",
+            name: "Drives that Windows has not optimised",
+            why: "Windows does this by itself while the computer is not in use. A computer that runs on battery or is rarely idle can miss it. It tells a solid-state drive which space is free, and puts the pieces of files together on a hard disk. It can take hours",
             source: "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/defrag",
-            action: UpkeepAction::Command(OwnerCommand::OptimizeDrives),
+            action: UpkeepAction::Report {
+                shows_more: "dfrgui",
+            },
             ..REPORT
         },
     },
@@ -32,10 +32,12 @@ pub(super) const ROWS: &[Row] = &[
         task: UpkeepTask {
             id: "dns-cache",
             name: "Forget stored addresses of web sites",
-            changes: "The computer asks again for the address of each site that you open",
             why: "Only useful when a site does not open, or opens the wrong page, since its address changed",
             source: "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig",
-            action: UpkeepAction::Command(OwnerCommand::ForgetNames),
+            action: UpkeepAction::Command {
+                command: OwnerCommand::ForgetNames,
+                changes: "The computer asks again for the address of each site that you open",
+            },
             ..REPORT
         },
     },

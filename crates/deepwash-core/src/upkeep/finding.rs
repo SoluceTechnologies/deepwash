@@ -14,4 +14,5 @@ pub struct Finding {
     pub task: &'static UpkeepTask,
     pub need: Need,
     pub details: Vec<String>,
+    pub deletes: Vec<String>,
 }

@@ -8,7 +8,6 @@ pub struct UpkeepTask {
     pub id: &'static str,
     pub name: &'static str,
     pub system: System,
-    pub changes: &'static str,
     pub why: &'static str,
     pub source: &'static str,
     pub action: UpkeepAction,
@@ -16,8 +15,13 @@ pub struct UpkeepTask {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpkeepAction {
-    Command(OwnerCommand),
-    Report { shows_more: &'static str },
+    Command {
+        command: OwnerCommand,
+        changes: &'static str,
+    },
+    Report {
+        shows_more: &'static str,
+    },
 }
 
 pub(super) type Check = fn(&Computer) -> Answer;

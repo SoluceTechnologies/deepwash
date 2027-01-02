@@ -3,10 +3,13 @@ use std::time::SystemTime;
 
 use deepwash_core::model::{Filters, Item, Plan, Selection, SelectionError, Weight, WhyNotTicked};
 
+use deepwash_core::providers::is_upkeep_report;
+
 use super::names::ItemNames;
 use super::{Age, EngineSummary, Findings, RefusedChoice};
 use crate::cli::ItemChoice;
 use crate::exit::Failure;
+use crate::out::text::has_nothing_to_say;
 
 const HIDDEN: &str = "it does not pass --min-size or --older-than";
 const EXCLUDED: &str = "excluded by --exclude";
@@ -40,6 +43,13 @@ pub fn choose(
         .into_iter()
         .filter(|id| !excluded.contains(id))
         .partition(|id| visible.contains(id));
+    let needless = plan.items.iter().filter(|item| has_nothing_to_say(item));
+    let needless = needless.filter(|item| !is_upkeep_report(item) && named.contains(&item.id));
+    findings.needless_choices = needless.map(|item| item.id.clone()).collect();
+    let named: Vec<String> = named
+        .into_iter()
+        .filter(|id| !findings.needless_choices.contains(id))
+        .collect();
     let refused = selection.tick_what_may_go(plan, &named);
     let refused = refused.into_iter().map(report_refusal);
     findings.refused_choices = hidden

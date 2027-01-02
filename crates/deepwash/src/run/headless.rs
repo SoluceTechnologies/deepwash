@@ -4,6 +4,7 @@ use std::time::Instant;
 use deepwash_core::exec::OwnerTools;
 use deepwash_core::model::{CancelToken, Filters, Provider, Tool};
 use deepwash_core::providers::docker::Engine;
+use deepwash_core::providers::{ANSWER, find_upkeep_detail};
 
 use super::confirmation::{ask, show_list};
 use super::engines::EngineSearch;
@@ -79,7 +80,7 @@ pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut
         (Ok(()), _) => judged,
     };
     if let Err(failure) = &outcome {
-        console.report(failure);
+        console.report(failure, findings.wording);
     }
     if !console.writes_json {
         return exit;
@@ -229,6 +230,12 @@ fn find_items(
             "'{}' is not selected: {}",
             refused.id, refused.reason
         ));
+    }
+    let needless = findings.plan.items.iter();
+    let needless = needless.filter(|item| findings.needless_choices.contains(&item.id));
+    for item in needless {
+        let answer = find_upkeep_detail(item, ANSWER).unwrap_or_default();
+        console.tell(&format!("'{}': nothing to do. {answer}.\n", item.id));
     }
     console.detail(&format!(
         "{} items found in {:.3} s",

@@ -112,7 +112,7 @@ fn a_rule_can_only_name_a_row() {
         ("'apt-get'", "is not an owner command"),
         ("'uv cache clean'", "is not an owner command"),
         ("''", "is not an owner command"),
-        ("'optimize-drives'", "is not an owner command"),
+        ("'forget-names'", "is not an owner command"),
         ("['uv', 'cache', 'clean']", "invalid type"),
     ] {
         refuse(&[("owner", owner)], problem);

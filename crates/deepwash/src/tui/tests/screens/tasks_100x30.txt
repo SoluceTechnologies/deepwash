@@ -2,7 +2,7 @@
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ Deepwash can do this
   2 Clean               │›[x]  Renew the list of file types  File types were added afte… useful now
-  3 Docker              │ [ ]  Forget stored addresses of web sites                  if you need it
+  3 Docker              │ [ ]  Forget stored addresses of web sites   if you need it, administrator
   4 Purge               │ [-]  Renew the list of apps for file types                           fine
 › 5 Optimize   2 to see │ Only you can decide about this
   6 Analyze             │      Background services that failed  2 services have failed look at this

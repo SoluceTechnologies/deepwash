@@ -1,22 +1,22 @@
 use deepwash_core::model::{Item, State};
 use deepwash_core::providers::{
-    ANSWER, CHANGES, FOUND, SHOWS_MORE, WHY, find_upkeep_detail, is_upkeep_report, read_need,
+    ANSWER, CHANGES, FOUND, SHOWS_MORE, Usefulness, WHY, find_upkeep_detail, is_upkeep_report,
+    read_need,
 };
 use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
-use super::facts::write_command;
+use super::facts::say_what_runs;
 use super::painter::Colour;
 use super::plan::{describe_mark, describe_notes, explain_mark};
 use crate::out::words::say_count;
 use crate::run::Findings;
 
-const LEGEND: &str = "[x] selected   [ ] not selected   [-] nothing to do\n";
+const LEGEND: &str = "[x] selected   [ ] not selected   [-] nothing to do, or not available\n";
 const NOTHING_TO_LIST: &str = "Deepwash has no check for this computer.\n";
 const HOW_TO_CHOOSE: &str = "To change what is selected, give the last line below a task, its name, to --select or --exclude.\n";
 const MARK_OF_A_REPORT: &str = "   ";
 const INDENT: &str = "        ";
-const ON_REQUEST: &str = "on_request";
 
 pub(super) fn describe_upkeep(findings: &Findings, painter: Painter) -> String {
     let items = &findings.plan.items;
@@ -75,7 +75,7 @@ fn describe(item: &Item, findings: &Findings, painter: Painter) -> String {
 }
 
 pub fn has_nothing_to_say(item: &Item) -> bool {
-    read_need(item) == Some("not_needed")
+    read_need(item) == Some(Usefulness::NotNeeded)
 }
 
 pub fn list_sentences(item: &Item, is_ticked: bool) -> Vec<String> {
@@ -99,8 +99,8 @@ pub fn list_sentences(item: &Item, is_ticked: bool) -> Vec<String> {
     } else {
         Vec::new()
     };
-    let why = named(WHY).filter(|_| read_need(item) != Some(ON_REQUEST));
-    let command = write_command(item).map(|command| format!("Runs: {command}"));
+    let why = named(WHY).filter(|_| read_need(item) != Some(Usefulness::OnRequest));
+    let command = say_what_runs(item);
     let sentences = [
         Some(answer),
         why,

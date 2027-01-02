@@ -3,7 +3,7 @@
 ────────────────────────────────────────────────────────────
  Deepwash can do this
 ›[x]  Renew the list of file types               useful now
- [ ]  Forget stored addresses of web sites   if you need it
+ [ ]  Forget stored addresses of web sites    administrator
  [-]  Renew the list of apps for file types            fine
  Only you can decide about this
       Background services that failed          look at this

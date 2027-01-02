@@ -1,5 +1,7 @@
-use deepwash_core::model::State;
-use deepwash_core::providers::{ANSWER, find_upkeep_detail, is_upkeep_report, read_need};
+use deepwash_core::model::{Risk, State};
+use deepwash_core::providers::{
+    ANSWER, Usefulness, find_upkeep_detail, is_upkeep_report, read_need,
+};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
@@ -31,9 +33,11 @@ impl ItemRow<'_> {
             self.write_mark(app)
         });
         line.push(Span::raw("  "));
-        let hint = self.write_need(app);
+        let label = app.write_label(&self.item.label);
+        let room_beside = line.room.saturating_sub(measure(&label) + 2);
+        let hint = self.write_hint_of_a_task(app, room_beside);
         let room = line.room.saturating_sub(measure(&hint.content) + 2);
-        let label = cut_middle(&app.write_label(&self.item.label), room, symbols);
+        let label = cut_middle(&label, room, symbols);
         let left = room.saturating_sub(measure(&label) + 2);
         let style = if has_nothing_to_say(self.item) {
             palette.faint
@@ -59,6 +63,20 @@ impl ItemRow<'_> {
         Line::from(spans)
     }
 
+    fn write_hint_of_a_task(&self, app: &App, room: usize) -> Span<'static> {
+        let need = self.write_need(app);
+        let is_excluded = self.findings.selection.excludes(self.item);
+        if is_excluded || !self.item.target.needs_a_password() {
+            return need;
+        }
+        let both = format!("{}, {}", need.content, text::ADMINISTRATOR);
+        if measure(&both) <= room {
+            Span::styled(both, need.style)
+        } else {
+            Span::styled(text::ADMINISTRATOR, need.style)
+        }
+    }
+
     fn write_need(&self, app: &App) -> Span<'static> {
         let palette = &app.theme.palette;
         if self.findings.selection.excludes(self.item) {
@@ -67,11 +85,12 @@ impl ItemRow<'_> {
         let is_report = is_upkeep_report(self.item);
         let is_available = self.item.state == State::Available;
         match read_need(self.item) {
-            Some("not_needed") => Span::styled(text::FINE, palette.faint),
+            Some(Usefulness::NotNeeded) => Span::styled(text::FINE, palette.faint),
             _ if !is_report && !is_available => Span::styled(text::NOT_AVAILABLE, palette.faint),
-            Some("needed") if is_report => Span::styled(text::LOOK_AT_THIS, palette.size),
-            Some("needed") => Span::styled(text::USEFUL_NOW, palette.size),
-            Some("on_request") => Span::styled(text::IF_YOU_NEED_IT, palette.faint),
+            _ if self.item.risk == Risk::Data => Span::styled(text::DELETES_FILES, palette.danger),
+            Some(Usefulness::Needed) if is_report => Span::styled(text::LOOK_AT_THIS, palette.size),
+            Some(Usefulness::Needed) => Span::styled(text::USEFUL_NOW, palette.size),
+            Some(Usefulness::OnRequest) => Span::styled(text::IF_YOU_NEED_IT, palette.faint),
             _ => Span::styled(text::NEED_NOT_KNOWN, palette.faint),
         }
     }

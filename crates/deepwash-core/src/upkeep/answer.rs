@@ -12,12 +12,16 @@ const LONGEST_NAME: usize = 200;
 pub(super) struct Answer {
     pub need: Need,
     pub details: Vec<String>,
+    pub deletes: Vec<String>,
 }
 
 impl Answer {
     fn without_details(need: Need) -> Self {
-        let details = Vec::new();
-        Self { need, details }
+        Self {
+            need,
+            details: Vec::new(),
+            deletes: Vec::new(),
+        }
     }
 
     pub fn needed(why: impl Into<String>) -> Self {
@@ -38,6 +42,13 @@ impl Answer {
 
     pub fn on_request() -> Self {
         Self::without_details(Need::OnRequest)
+    }
+
+    pub fn and_deletes(self, names: &[String]) -> Self {
+        Self {
+            deletes: list_some(names, MOST_NAMES, "others"),
+            ..self
+        }
     }
 }
 
@@ -76,7 +87,10 @@ impl Search {
             "other places that were not judged",
         );
         details.extend(doubts.into_iter().chain(self.notes));
-        Answer { need, details }
+        Answer {
+            details,
+            ..Answer::without_details(need)
+        }
     }
 }
 

@@ -37,6 +37,7 @@ windows = "0.101"
 objc2 = { version = "0.6.4", default-features = false }
 objc2-foundation = { version = "0.3.2", default-features = false }
 plist = "1"
+quick-xml = "0.43"
 thiserror = "2"
 
 insta = "1"

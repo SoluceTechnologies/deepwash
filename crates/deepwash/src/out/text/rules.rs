@@ -140,7 +140,7 @@ fn describe_command(row: &OwnerRow) -> String {
         Emptied::Whole(_) if row.empties_a_folder() => "It empties",
         Emptied::Whole(_) => "It removes",
         Emptied::Part(_) => "It removes a part of",
-        Emptied::OnlyWritesIn(_) => "It writes files again in",
+        Emptied::WritesIn(_) => "It writes files again in",
         Emptied::Nothing => "It changes no folder",
     };
     let also = row.write_what_else_changes();
