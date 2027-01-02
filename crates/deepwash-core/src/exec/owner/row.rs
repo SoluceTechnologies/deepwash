@@ -38,7 +38,7 @@ pub struct OwnerRow {
     pub question: Option<OwnerQuestion>,
     pub kept_variables: &'static [&'static str],
     pub longest_time: Duration,
-    pub source: &'static str,
+    pub sources: &'static [&'static str],
 }
 
 impl Emptied {

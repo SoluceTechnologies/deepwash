@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::{normalize_for_comparison, simplify_verbatim_prefix};
 use crate::platform::mounts::Mounts;
@@ -29,7 +29,8 @@ fn comparison_ignores_letter_case_and_prefix() {
 
 #[test]
 fn mounted_folder_is_found_whatever_the_spelling() {
-    let mounts = Mounts::from_entries(vec![r"C:\".into(), r"C:\Work\Data\".into()]).unwrap();
+    let mounts =
+        Mounts::from_entries([r"C:\", r"C:\Work\Data\"].map(PathBuf::from).into()).unwrap();
     for path in [r"C:\Work", r"c:\work\data", r"\\?\C:\WORK"] {
         assert_eq!(
             mounts.at_or_below(Path::new(path)),

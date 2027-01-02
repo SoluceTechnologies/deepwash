@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::Mounts;
+use super::{MountedThere, Mounts};
 
 fn mounts(entries: &[&str]) -> Mounts {
     Mounts::from_entries(entries.iter().map(PathBuf::from).collect()).unwrap()
@@ -67,7 +67,7 @@ fn only_the_exact_path_of_a_mount_is_a_mount_point() {
 
 #[test]
 fn empty_table_is_refused() {
-    assert!(Mounts::from_entries(Vec::new()).is_err());
+    assert!(Mounts::from_entries(Vec::<PathBuf>::new()).is_err());
 }
 
 #[test]
@@ -75,4 +75,16 @@ fn load_finds_mounts_of_this_machine() {
     let temporary_folder = std::env::temp_dir();
     let root = temporary_folder.ancestors().last().unwrap();
     assert!(Mounts::load().unwrap().at_or_below(root).is_some());
+}
+
+#[test]
+fn a_system_that_does_not_tell_what_a_mount_shows_is_not_trusted() {
+    let mounts = mounts(&["/", "/work/data"]);
+    for (place, expected) in [
+        ("/work/data", MountedThere::Unknown),
+        ("/work", MountedThere::Nothing),
+    ] {
+        let found = mounts.find_what_is_mounted_at(Path::new(place));
+        assert_eq!(found, expected, "{place}");
+    }
 }

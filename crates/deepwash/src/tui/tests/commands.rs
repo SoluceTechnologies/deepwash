@@ -32,6 +32,7 @@ fn build_command(command: OwnerCommand, line: &str, place: &str, details: &[(&st
         target: Target::Owner {
             command,
             command_line: line.split(' ').map(str::to_string).collect(),
+            passed_on: Vec::new(),
             extra: Vec::new(),
             place: Some(PathBuf::from(place)),
             also_changes: Vec::new(),

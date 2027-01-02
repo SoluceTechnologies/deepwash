@@ -69,9 +69,11 @@ fn no_row_starts_a_shell_or_holds_an_argument_that_takes_more_than_a_cache() {
 }
 
 #[test]
-fn every_row_names_the_page_and_the_folder_that_it_empties() {
+fn every_row_names_its_pages_and_the_folder_that_it_empties() {
     for row in TABLE {
-        assert!(row.source.starts_with("https://"), "{row:?}");
+        assert!(!row.sources.is_empty(), "{row:?}");
+        let are_pages = row.sources.iter().all(|page| page.starts_with("https://"));
+        assert!(are_pages, "{row:?}");
         assert!(row.empties.write().len() > 1, "{row:?}");
         assert!(row.longest_time.as_secs() >= 300, "{row:?}");
     }
@@ -109,6 +111,7 @@ fn only_a_command_that_empties_its_place_or_answers_shows_what_goes() {
 #[test]
 fn every_command_names_its_folder_but_those_that_cannot() {
     let cannot = [
+        OwnerCommand::JournalVacuum,
         OwnerCommand::SnapOldRevisions,
         OwnerCommand::FlatpakUnused,
         OwnerCommand::NixGarbage,
@@ -137,4 +140,12 @@ fn a_row_reads_as_a_command_in_the_list_of_rules() {
     let words = ["snap", "remove", "--revision=REVISION", "NAME"];
     assert_eq!(row.list_words(), words);
     assert!(matches!(row.empties, Emptied::Whole(_)));
+}
+
+#[test]
+fn the_journal_of_another_computer_is_never_reached() {
+    let row = find_row(OwnerCommand::JournalVacuum, System::Linux).unwrap();
+    assert_eq!(row.arguments, ["--vacuum-time=14days"]);
+    assert_eq!(row.empties.write(), "/var/log/journal");
+    assert_eq!(row.also_changes, ["/run/log/journal"]);
 }

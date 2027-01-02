@@ -25,6 +25,7 @@ fn find_a_command(is_ticked: bool) -> Findings {
         target: Target::Owner {
             command: OwnerCommand::PnpmStorePrune,
             command_line: LINE.split(' ').map(str::to_string).collect(),
+            passed_on: Vec::new(),
             extra: Vec::new(),
             place: Some(PathBuf::from("/home/zoe/store")),
             also_changes: vec![PathBuf::from("/home/zoe/.cache/tool")],

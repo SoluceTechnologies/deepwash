@@ -28,6 +28,7 @@ pub struct ItemRecord {
     pub path: Option<PathBuf>,
     pub rule: Option<String>,
     pub command: Vec<String>,
+    pub variables_from_environment: Vec<String>,
     pub time: SystemTime,
     pub outcome: Option<Outcome>,
     pub freed: Size,

@@ -57,6 +57,8 @@ pub(super) struct Line {
     pub rule: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub command: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variables_from_environment: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<OutcomeName>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -85,6 +87,7 @@ impl Line {
             references: Vec::new(),
             rule: read_rule_id(item).map(str::to_string),
             command: Vec::new(),
+            variables_from_environment: Vec::new(),
             outcome: None,
             reason: None,
             bytes: None,
@@ -156,9 +159,12 @@ impl Line {
             Target::Owner {
                 command,
                 command_line,
+                passed_on,
                 ..
             } => {
                 self.command.clone_from(command_line);
+                let names = passed_on.iter().map(|variable| variable.name().to_string());
+                self.variables_from_environment = names.collect();
                 (COMMAND_KIND, command.name().to_string())
             }
         };

@@ -13,6 +13,7 @@ fn build_command() -> Item {
         target: Target::Owner {
             command: OwnerCommand::PnpmStorePrune,
             command_line: vec!["tool".into(), "prune".into()],
+            passed_on: Vec::new(),
             extra: Vec::new(),
             place: Some(STORE.iter().collect()),
             also_changes: vec![ALSO_CHANGED.iter().collect::<PathBuf>()],

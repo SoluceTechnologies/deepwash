@@ -12,7 +12,7 @@ id = "dnf-clean"
 name = "DNF packages and metadata"
 family = "system"
 risk = "safe"
-source = ["https://dnf5.readthedocs.io/en/latest/commands/clean.8.html", "https://dnf5.readthedocs.io/en/latest/dnf5.conf.5.html"]
+source = ["https://dnf5.readthedocs.io/en/latest/commands/clean.8.html", "https://dnf5.readthedocs.io/en/latest/dnf5.8.html", "https://dnf5.readthedocs.io/en/latest/dnf5.conf.5.html"]
 owner = "dnf-clean"
 skip_if_running = ["dnf", "dnf5", "rpm"]
 
@@ -39,7 +39,7 @@ id = "apk-cache-clean"
 name = "old apk packages"
 family = "system"
 risk = "safe"
-source = ["https://man.archlinux.org/man/extra/apk-tools/apk-cache.8.en", "https://man.archlinux.org/man/extra/apk-tools/apk-cache.5.en"]
+source = ["https://man.archlinux.org/man/extra/apk-tools/apk-cache.8.en", "https://man.archlinux.org/man/extra/apk-tools/apk-cache.5.en", "https://man.archlinux.org/man/extra/apk-tools/apk.8.en"]
 owner = "apk-cache-clean"
 skip_if_running = ["apk"]
 
@@ -48,7 +48,7 @@ id = "journal-vacuum"
 name = "system journal"
 family = "system"
 risk = "costly"
-caution = "what the system wrote down more than 14 days ago does not come back"
+caution = "only archived journal files of this computer go, but what it wrote down more than 14 days ago does not come back"
 source = "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
 owner = "journal-vacuum"
 

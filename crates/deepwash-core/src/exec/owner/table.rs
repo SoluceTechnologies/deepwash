@@ -20,7 +20,7 @@ const NO_ROW: OwnerRow = OwnerRow {
     question: None,
     kept_variables: &[],
     longest_time: USUAL_TIME,
-    source: "",
+    sources: &[],
 };
 
 const UV: OwnerRow = OwnerRow {
@@ -29,7 +29,7 @@ const UV: OwnerRow = OwnerRow {
     arguments: &["cache", "clean", "--cache-dir", "{place}"],
     empties: Emptied::Whole("~/.cache/uv"),
     longest_time: TIME_WITH_A_LOCK,
-    source: "https://docs.astral.sh/uv/reference/cli/",
+    sources: &["https://docs.astral.sh/uv/reference/cli/"],
     ..NO_ROW
 };
 
@@ -40,7 +40,7 @@ const PNPM: OwnerRow = OwnerRow {
     empties: Emptied::Part("~/.local/share/pnpm/store"),
     also_changes: &["~/.cache/pnpm", "~/.local/share/pnpm/package-manager-store"],
     longest_time: TIME_WITH_A_LOCK,
-    source: "https://pnpm.io/cli/store",
+    sources: &["https://pnpm.io/cli/store"],
     ..NO_ROW
 };
 
@@ -50,7 +50,7 @@ const NIX: OwnerRow = OwnerRow {
     empties: Emptied::Part("/nix/store"),
     kept_variables: &["NIX_CONFIG", "NIX_USER_CONF_FILES", "XDG_CONFIG_HOME"],
     longest_time: LONG_TIME,
-    source: "https://nix.dev/manual/nix/2.35/command-ref/nix-collect-garbage",
+    sources: &["https://nix.dev/manual/nix/2.35/command-ref/nix-collect-garbage"],
     ..NO_ROW
 };
 
@@ -61,7 +61,7 @@ const FLATPAK: OwnerRow = OwnerRow {
     needs_administrator: true,
     empties: Emptied::Part("/var/lib/flatpak"),
     longest_time: TIME_WITH_A_LOCK,
-    source: "https://docs.flatpak.org/en/latest/flatpak-command-reference.html",
+    sources: &["https://docs.flatpak.org/en/latest/flatpak-command-reference.html"],
     ..NO_ROW
 };
 
@@ -72,7 +72,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
         arguments: &["-o", "Dir::Cache::Archives={place}", "clean"],
         needs_administrator: true,
         empties: Emptied::Whole("/var/cache/apt/archives"),
-        source: "https://manpages.debian.org/unstable/apt/apt-get.8.en.html",
+        sources: &["https://manpages.debian.org/unstable/apt/apt-get.8.en.html"],
         ..NO_ROW
     },
     OwnerRow {
@@ -81,7 +81,10 @@ pub(super) const TABLE: &[OwnerRow] = &[
         arguments: &["--setopt=system_cachedir={place}", "clean", "all"],
         needs_administrator: true,
         empties: Emptied::Whole("/var/cache/libdnf5"),
-        source: "https://dnf5.readthedocs.io/en/latest/commands/clean.8.html",
+        sources: &[
+            "https://dnf5.readthedocs.io/en/latest/commands/clean.8.html",
+            "https://dnf5.readthedocs.io/en/latest/dnf5.8.html",
+        ],
         ..NO_ROW
     },
     OwnerRow {
@@ -90,7 +93,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
         arguments: &["--non-interactive", "--pkg-cache-dir", "{place}", "clean"],
         needs_administrator: true,
         empties: Emptied::Whole("/var/cache/zypp/packages"),
-        source: "https://raw.githubusercontent.com/openSUSE/zypper/master/doc/zypper.8.txt",
+        sources: &["https://raw.githubusercontent.com/openSUSE/zypper/master/doc/zypper.8.txt"],
         ..NO_ROW
     },
     OwnerRow {
@@ -109,7 +112,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
             ],
             reading: Reading::OldPackages,
         }),
-        source: "https://man.archlinux.org/man/paccache.8.en",
+        sources: &["https://man.archlinux.org/man/paccache.8.en"],
         ..NO_ROW
     },
     OwnerRow {
@@ -118,16 +121,20 @@ pub(super) const TABLE: &[OwnerRow] = &[
         arguments: &["--cache-dir", "{place}", "cache", "clean"],
         needs_administrator: true,
         empties: Emptied::Part("/var/cache/apk"),
-        source: "https://man.archlinux.org/man/extra/apk-tools/apk-cache.8.en",
+        sources: &[
+            "https://man.archlinux.org/man/extra/apk-tools/apk-cache.8.en",
+            "https://man.archlinux.org/man/extra/apk-tools/apk.8.en",
+        ],
         ..NO_ROW
     },
     OwnerRow {
         command: OwnerCommand::JournalVacuum,
         program: "journalctl",
-        arguments: &["--directory={place}", "--vacuum-time=14days"],
+        arguments: &["--vacuum-time=14days"],
         needs_administrator: true,
         empties: Emptied::Part("/var/log/journal"),
-        source: "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html",
+        also_changes: &["/run/log/journal"],
+        sources: &["https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"],
         ..NO_ROW
     },
     OwnerRow {
@@ -141,7 +148,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
             arguments: &["list", "--all", "--color=never", "--unicode=never"],
             reading: Reading::OldSnapRevisions,
         }),
-        source: "https://manpages.debian.org/unstable/snapd/snap.8.en.html",
+        sources: &["https://manpages.debian.org/unstable/snapd/snap.8.en.html"],
         ..NO_ROW
     },
     FLATPAK,
@@ -159,7 +166,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
         arguments: &["cleanup", "--repomd"],
         needs_administrator: true,
         empties: Emptied::Whole("/var/cache/rpm-ostree"),
-        source: "https://www.mankier.com/1/rpm-ostree",
+        sources: &["https://www.mankier.com/1/rpm-ostree"],
         ..NO_ROW
     },
     NIX,
@@ -204,7 +211,9 @@ pub(super) const TABLE: &[OwnerRow] = &[
         needs_administrator: true,
         empties: Emptied::Part("%SystemRoot%/WinSxS"),
         longest_time: LONG_TIME,
-        source: "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/clean-up-the-winsxs-folder?view=windows-11",
+        sources: &[
+            "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/clean-up-the-winsxs-folder?view=windows-11",
+        ],
         ..NO_ROW
     },
 ];

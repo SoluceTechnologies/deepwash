@@ -1,24 +1,26 @@
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use crate::scan::locking::lock;
 
-static COMMAND_AT_WORK: Mutex<Option<String>> = Mutex::new(None);
+static COMMANDS_AT_WORK: Mutex<Vec<Arc<String>>> = Mutex::new(Vec::new());
 
-pub struct AtWork;
+pub struct AtWork(Arc<String>);
 
 impl AtWork {
     pub fn note(command: String) -> Self {
-        *lock(&COMMAND_AT_WORK) = Some(command);
-        Self
+        let command = Arc::new(command);
+        lock(&COMMANDS_AT_WORK).push(Arc::clone(&command));
+        Self(command)
     }
 }
 
 impl Drop for AtWork {
     fn drop(&mut self) {
-        *lock(&COMMAND_AT_WORK) = None;
+        lock(&COMMANDS_AT_WORK).retain(|command| !Arc::ptr_eq(command, &self.0));
     }
 }
 
-pub fn find_command_at_work() -> Option<String> {
-    lock(&COMMAND_AT_WORK).clone()
+pub fn list_commands_at_work() -> Vec<String> {
+    let commands = lock(&COMMANDS_AT_WORK);
+    commands.iter().map(|command| (**command).clone()).collect()
 }

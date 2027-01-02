@@ -49,7 +49,10 @@ fn the_list_shows_the_whole_command_and_starts_nothing() {
         "sudo {root}/usr/bin/apt-get -o Dir::Cache::Archives={root}/var/cache/apt/archives clean",
         root = system.root.display()
     );
-    let nix = format!("{}/user-bin/nix-collect-garbage\n", system.root.display());
+    let nix = format!(
+        "{}/user-bin/nix-collect-garbage (with XDG_CONFIG_HOME from your environment)\n",
+        system.root.display()
+    );
     for text in [
         "apt packages (rule apt-clean)",
         &apt,
@@ -57,7 +60,6 @@ fn the_list_shows_the_whole_command_and_starts_nothing() {
         APT,
         "not selected: it needs the rights of the administrator",
         "the line that starts with 'owner:' below a command",
-        "XDG_CONFIG_HOME='",
     ] {
         assert!(ran.results.contains(text), "{text}:\n{}", ran.results);
     }
@@ -77,9 +79,9 @@ fn a_command_in_a_document_is_a_list_of_words() {
     assert_eq!(code, 0);
     let nix = find(&document, NIX);
     let program = format!("{}/user-bin/nix-collect-garbage", system.root.display());
-    let settings = system.home.locate(&[".own", "config"]);
-    let settings = format!("XDG_CONFIG_HOME={}", settings.display());
-    assert_eq!(nix["command"], serde_json::json!([settings, program]));
+    assert_eq!(nix["command"], serde_json::json!([program]));
+    let names = serde_json::json!(["XDG_CONFIG_HOME"]);
+    assert_eq!(nix["variables_from_environment"], names);
     assert_eq!(nix["path"], write(dead.parent().unwrap()));
     assert_eq!(nix["method"], Value::Null);
     assert_eq!(nix["rule"], "nix-garbage");
@@ -88,6 +90,7 @@ fn a_command_in_a_document_is_a_list_of_words() {
     assert_eq!(nix["last_used"], Value::Null);
     let apt = find(&document, APT);
     assert_eq!(apt["command"][0], "sudo");
+    assert_eq!(apt["variables_from_environment"], serde_json::json!([]));
     assert_eq!(apt["ticked"], false);
 }
 

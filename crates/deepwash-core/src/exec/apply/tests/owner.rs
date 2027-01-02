@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use super::cleaning::Cleaning;
 use crate::exec::apply::owner_items::explain;
-use crate::exec::owner::OwnerError;
+use crate::exec::owner::{LastWords, OwnerError};
 use crate::journal::Outcome;
 use crate::model::Size;
 
@@ -89,7 +89,14 @@ fn only_a_command_that_surely_did_not_start_left_everything() {
     let limit = Duration::from_secs(600);
     for (error, is_known) in [
         (OwnerError::Changed, true),
-        (OwnerError::from_end("uv", Some(2), "", ""), false),
+        (
+            OwnerError::Failed {
+                program: program(),
+                code: Some(2),
+                last_words: LastWords::NotKept,
+            },
+            false,
+        ),
         (
             OwnerError::TooSlow {
                 program: program(),

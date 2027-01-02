@@ -5,9 +5,33 @@ use std::path::{Path, PathBuf};
 
 use super::system::{normalize_for_comparison, read_mounts};
 
+mod mounted_there;
+
+pub(crate) use mounted_there::MountedThere;
+
+#[derive(Debug, Clone)]
+pub struct Mount {
+    pub point: PathBuf,
+    pub shown: Option<ShownFolder>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ShownFolder {
+    pub device: Vec<u8>,
+    pub folder: PathBuf,
+    pub is_a_top: bool,
+}
+
+impl From<PathBuf> for Mount {
+    fn from(point: PathBuf) -> Self {
+        Self { point, shown: None }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Mounts {
     by_normalized_path: BTreeMap<PathBuf, PathBuf>,
+    mounts: Vec<Mount>,
 }
 
 impl Mounts {
@@ -15,18 +39,21 @@ impl Mounts {
         Self::from_entries(read_mounts()?)
     }
 
-    pub(crate) fn from_entries(entries: Vec<PathBuf>) -> io::Result<Self> {
+    pub(crate) fn from_entries(entries: Vec<impl Into<Mount>>) -> io::Result<Self> {
         if entries.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "the system returned an empty list of mounted filesystems",
             ));
         }
-        let by_normalized_path = entries
-            .into_iter()
-            .map(|mount| (normalize_for_comparison(&mount), mount))
-            .collect();
-        Ok(Self { by_normalized_path })
+        let mounts: Vec<Mount> = entries.into_iter().map(Into::into).collect();
+        let points = mounts.iter().map(|mount| mount.point.clone());
+        Ok(Self {
+            by_normalized_path: points
+                .map(|point| (normalize_for_comparison(&point), point))
+                .collect(),
+            mounts,
+        })
     }
 
     pub fn at_or_below(&self, path: &Path) -> Option<&Path> {

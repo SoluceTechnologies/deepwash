@@ -2,11 +2,11 @@ use std::env;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use super::command_line::Variables;
 use super::row::OwnerRow;
 use super::system_program::SystemPrograms;
 use super::table::TABLE;
 use crate::exec::probe::{ProgramSurroundings, find_program};
+use crate::model::PassedOn;
 use crate::platform::is_elevated;
 use crate::safety::System;
 
@@ -22,7 +22,7 @@ pub struct OwnerTools {
     pub(super) search_path: OsString,
     pub(super) is_administrator: bool,
     pub(super) refused_rights: Option<String>,
-    pub(super) variables: Vec<(&'static str, OsString)>,
+    pub(super) variables: Vec<PassedOn>,
     is_closed: bool,
 }
 
@@ -83,10 +83,10 @@ impl OwnerTools {
             || (self.system_programs).is_changed_only_by_the_administrator(program)
     }
 
-    pub(super) fn list_kept_variables(&self, row: &OwnerRow) -> Result<Variables, &'static str> {
+    pub(super) fn list_passed_on(&self, row: &OwnerRow) -> Vec<PassedOn> {
         let kept = self.variables.iter();
-        let kept = kept.filter(|(name, _)| row.kept_variables.contains(name));
-        kept.map(|(name, value)| Ok((*name, value.to_str().ok_or(*name)?.to_string())))
+        kept.filter(|variable| row.kept_variables.contains(&variable.name()))
+            .cloned()
             .collect()
     }
 
@@ -102,7 +102,7 @@ impl OwnerTools {
     }
 
     pub(super) fn choose_search_path(&self, row: &OwnerRow) -> OsString {
-        if row.needs_administrator {
+        if row.needs_administrator || self.is_administrator {
             return self.system_programs.write_search_path();
         }
         let folders = env::split_paths(&self.search_path).filter(|folder| folder.is_absolute());
@@ -117,7 +117,7 @@ fn find_made_up_system() -> Option<PathBuf> {
     env::var_os(MADE_UP_SYSTEM).map(PathBuf::from)
 }
 
-fn read_kept_variables() -> Vec<(&'static str, OsString)> {
+fn read_kept_variables() -> Vec<PassedOn> {
     let mut names: Vec<&str> = TABLE
         .iter()
         .flat_map(|row| row.kept_variables)
@@ -127,6 +127,6 @@ fn read_kept_variables() -> Vec<(&'static str, OsString)> {
     names.dedup();
     let names = names.into_iter();
     names
-        .filter_map(|name| Some((name, env::var_os(name)?)))
+        .filter_map(|name| Some(PassedOn::new(name, env::var_os(name)?)))
         .collect()
 }

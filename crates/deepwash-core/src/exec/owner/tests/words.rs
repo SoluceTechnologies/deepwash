@@ -4,7 +4,7 @@ use crate::exec::owner::OwnerError;
 use crate::exec::owner::command_line::quote;
 #[cfg(unix)]
 use crate::exec::owner::command_line::write_for_a_person;
-use crate::exec::owner::error::cut_to_the_last_lines;
+use crate::exec::owner::last_words::cut;
 use crate::exec::owner::run::count_what_went;
 use crate::model::Size;
 use crate::safety::System;
@@ -49,14 +49,11 @@ fn what_went_is_the_difference_and_keeps_its_certainty() {
 fn the_last_words_of_a_program_are_cleaned_and_cut() {
     let lines: String = (0..20).map(|line| format!("line {line}\n")).collect();
     assert_eq!(
-        cut_to_the_last_lines(&lines),
+        cut(&lines),
         "line 15 / line 16 / line 17 / line 18 / line 19"
     );
-    assert_eq!(
-        cut_to_the_last_lines("bad\u{1b}[31m\n\n"),
-        "bad\u{fffd}[31m"
-    );
-    assert_eq!(cut_to_the_last_lines(&"x".repeat(9_000)).len(), 500);
+    assert_eq!(cut("bad\u{1b}[31m\n\n"), "bad\u{fffd}[31m");
+    assert_eq!(cut(&"x".repeat(9_000)).len(), 500);
 }
 
 #[test]

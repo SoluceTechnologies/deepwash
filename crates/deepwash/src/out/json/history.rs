@@ -20,6 +20,7 @@ pub struct RecordEntry {
     pub project: Option<String>,
     pub rule: Option<String>,
     pub command: Option<Vec<String>>,
+    pub variables_from_environment: Option<Vec<String>>,
     pub name: String,
     pub time: i64,
     pub outcome: &'static str,
@@ -50,6 +51,8 @@ fn describe_record(item: &ItemRecord) -> RecordEntry {
         project: (item.tool == Tool::Purge.name()).then(|| item.group.clone()),
         rule: item.rule.clone(),
         command: (!item.command.is_empty()).then(|| item.command.clone()),
+        variables_from_environment: (!item.command.is_empty())
+            .then(|| item.variables_from_environment.clone()),
         name: if item.tool == Tool::Clean.name() {
             item.group.clone()
         } else {

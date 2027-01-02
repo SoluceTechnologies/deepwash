@@ -6,7 +6,7 @@ use super::location::{Location, explain_read_error, locate};
 use super::{Cleared, Gate, Refusal};
 use crate::exec::opens_system_folder;
 use crate::model::{Item, Target};
-use crate::platform::resolve_path;
+use crate::platform::{MountedThere, resolve_path};
 
 impl Gate {
     pub(crate) fn check_owner(&self, item: &Item) -> Result<Cleared, Refusal> {
@@ -70,10 +70,15 @@ impl Gate {
             self.check_protected(&location)?;
         }
         let mounts = self.load_mounts_for(real)?;
-        let mount = if is_opened {
-            mounts.find_below(real)
-        } else {
-            mounts.at_or_below(real)
+        let mount = match mounts.find_what_is_mounted_at(real) {
+            MountedThere::AnotherFolder(folder) if is_opened => {
+                return Err(Refusal::ShowsAnotherFolder {
+                    path: real.to_path_buf(),
+                    folder,
+                });
+            }
+            MountedThere::ItsOwnFolder if is_opened => mounts.find_below(real),
+            _ => mounts.at_or_below(real),
         };
         match mount {
             Some(mount) => Err(Refusal::MountInside {

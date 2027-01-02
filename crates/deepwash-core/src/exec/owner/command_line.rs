@@ -1,23 +1,21 @@
 use super::row::{FIRST_VALUE, OwnerRow, PLACE, SECOND_VALUE};
-use crate::model::SUDO;
+use crate::model::{PassedOn, SUDO};
 use crate::safety::System;
 use crate::sanitize::clean_text;
 
 const PLAIN_IN_A_WORD: &str = "-_.:/=+,@%{}\\";
 
-pub(super) type Variables = Vec<(&'static str, String)>;
-
 pub(super) struct CommandLine {
-    pub variables: Variables,
+    pub variables: Vec<(&'static str, String)>,
     pub arguments: Vec<String>,
 }
 
 impl CommandLine {
-    pub fn fill(row: &OwnerRow, place: &str, extra: &[String], kept: Variables) -> Self {
-        let pinned = row.variables.iter();
-        let pinned = pinned.map(|(name, value)| (*name, fill(value, place, extra)));
+    pub fn fill(row: &OwnerRow, place: &str, extra: &[String]) -> Self {
+        let variables = row.variables.iter();
+        let variables = variables.map(|(name, value)| (*name, fill(value, place, extra)));
         Self {
-            variables: kept.into_iter().chain(pinned).collect(),
+            variables: variables.collect(),
             arguments: fill_all(row.arguments, place, extra),
         }
     }
@@ -49,7 +47,23 @@ pub(super) fn fill(text: &str, place: &str, extra: &[String]) -> String {
     filled.replace(PLACE, place)
 }
 
-pub fn write_for_a_person(words: &[String]) -> String {
+pub fn write_with_variables(words: &[String], passed_on: &[PassedOn]) -> String {
+    let command = write_for_a_person(words);
+    if passed_on.is_empty() {
+        return command;
+    }
+    format!(
+        "{command} (with {} from your environment)",
+        name_variables(passed_on)
+    )
+}
+
+pub(super) fn name_variables(passed_on: &[PassedOn]) -> String {
+    let names: Vec<&str> = passed_on.iter().map(PassedOn::name).collect();
+    names.join(", ")
+}
+
+pub(super) fn write_for_a_person(words: &[String]) -> String {
     let variables = words.iter().map_while(|word| split_variable(word));
     let variables: Vec<(&str, &str)> = variables.collect();
     let others = words.iter().skip(variables.len());

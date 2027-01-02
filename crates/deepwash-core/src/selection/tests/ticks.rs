@@ -30,6 +30,7 @@ fn turn_into_a_command(folder: Item, names: &[&str], random: &mut RandomNumbers)
         target: Target::Owner {
             command: OwnerCommand::PnpmStorePrune,
             command_line: vec!["tool".into(), "prune".into()],
+            passed_on: Vec::new(),
             extra: Vec::new(),
             also_changes: also_changes.collect(),
             place: Some(names.iter().collect()),

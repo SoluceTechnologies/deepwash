@@ -1,6 +1,6 @@
 use super::commands::CommandOffer;
 use super::item::{FAMILY, RULE, describe_state};
-use crate::exec::write_for_a_person;
+use crate::exec::write_with_variables;
 use crate::model::{Item, Size, Target, Tool};
 use crate::providers::folder_reasons::{describe_reasons, identify};
 use crate::units::format_size;
@@ -15,18 +15,19 @@ const ADMINISTRATOR: &str = "administrator";
 const START_OF_A_COMMAND: &str = "owner";
 
 pub fn describe_command(offer: &CommandOffer, folder_holds: Size) -> Item {
-    let words = offer.offer.target.find_command_line().unwrap_or_default();
+    let target = &offer.offer.target;
+    let words = target.find_command_line().unwrap_or_default();
     let details = list_details(offer, folder_holds).into_iter();
     Item {
-        id: identify_command(&offer.offer.target),
+        id: identify_command(target),
         tool: Tool::Clean,
         group: offer.rule.name.clone(),
-        label: write_for_a_person(words),
+        label: write_with_variables(words, target.list_variables_passed_on()),
         details: details
             .map(|(key, value)| (key.to_string(), value))
             .collect(),
         reasons_not_ticked: describe_reasons(&offer.doubts),
-        target: offer.offer.target.clone(),
+        target: target.clone(),
         size: Size::Unknown,
         risk: offer.risk,
         preselected: false,

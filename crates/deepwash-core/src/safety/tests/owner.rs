@@ -27,6 +27,7 @@ impl Command {
         describe_command(Target::Owner {
             command: OwnerCommand::UvCacheClean,
             command_line: vec!["/usr/bin/uv".into(), "cache".into(), "clean".into()],
+            passed_on: Vec::new(),
             extra: Vec::new(),
             place: Some(self.place.clone()),
             also_changes: vec![self.also.clone()],
@@ -132,6 +133,7 @@ fn a_command_without_a_folder_is_refused_for_every_row() {
         let item = describe_command(Target::Owner {
             command: owner_command,
             command_line: vec!["/usr/bin/tool".into()],
+            passed_on: Vec::new(),
             extra: Vec::new(),
             place: None,
             also_changes: Vec::new(),

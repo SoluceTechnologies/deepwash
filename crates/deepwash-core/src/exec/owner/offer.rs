@@ -74,14 +74,12 @@ impl OwnerTools {
             return Ok(None);
         };
         let also_changes = row.also_changes.iter().filter_map(|folder| locate(folder));
-        let kept = self.list_kept_variables(row).map_err(|name| {
-            NotOffered::Unknown(format!("the variable {name} holds no valid text"))
-        })?;
         let program = write_as_text(program)?;
-        let command_line = CommandLine::fill(row, &write_as_text(&place)?, &going.values, kept);
+        let command_line = CommandLine::fill(row, &write_as_text(&place)?, &going.values);
         Ok(Some(Target::Owner {
             command: row.command,
             command_line: command_line.list_words(&program, self.uses_sudo_for(row)),
+            passed_on: self.list_passed_on(row),
             extra: going.values.clone(),
             also_changes: also_changes.flat_map(add_its_end).collect(),
             place: Some(place),

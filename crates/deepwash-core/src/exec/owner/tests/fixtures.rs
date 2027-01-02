@@ -64,11 +64,15 @@ impl MadeUpSystem {
     }
 
     pub fn add_program(&self, folder: &str, name: &str, script: &str) -> PathBuf {
+        self.add_script(folder, name, &format!("#!/bin/sh\n{script}\n"))
+    }
+
+    pub fn add_script(&self, folder: &str, name: &str, script: &str) -> PathBuf {
         let program = self.root.join(folder).join(name);
         make_folder(&self.root.join("usr"));
         make_folder(program.parent().unwrap());
         let text = program.with_extension("text");
-        fs::write(&text, format!("#!/bin/sh\n{script}\n")).unwrap();
+        fs::write(&text, script).unwrap();
         for (tool, first) in [("/bin/cp", &text), ("/bin/chmod", &PathBuf::from("755"))] {
             let mut made = Command::new(tool);
             assert!(made.arg(first).arg(&program).status().unwrap().success());

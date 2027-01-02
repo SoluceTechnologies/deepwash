@@ -34,6 +34,8 @@ mod owner;
 mod owner_goes_on;
 #[cfg(target_os = "linux")]
 mod owner_password;
+#[cfg(target_os = "linux")]
+mod owner_secrets;
 mod purge;
 mod readme;
 mod refusals;

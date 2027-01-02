@@ -133,6 +133,7 @@ fn a_command_line_that_no_row_writes_never_runs() {
     item.target = Target::Owner {
         command: OwnerCommand::UvCacheClean,
         command_line: hostile.map(str::to_string).to_vec(),
+        passed_on: Vec::new(),
         extra: Vec::new(),
         place: Some(place.clone()),
         also_changes: Vec::new(),

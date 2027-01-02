@@ -50,7 +50,7 @@ fn without_a_terminal_a_refused_sudo_skips_the_item_and_prints_the_command() {
     let error = run(&system.tools(), &target).unwrap_err();
     assert!(matches!(error, OwnerError::NoRights { .. }), "{error}");
     let by_hand = format!(
-        "sudo: a password is required. To do it yourself, run: sudo {} -o Dir::Cache::Archives={} clean",
+        "the right to run it could not be tested: sudo: a password is required. To do it yourself, run: sudo {} -o Dir::Cache::Archives={} clean",
         system.in_root("usr/bin/apt-get").display(),
         system.in_root("var/cache/apt/archives").display()
     );
@@ -122,6 +122,7 @@ fn a_value_in_another_form_never_reaches_a_command() {
         let target = Target::Owner {
             command: OwnerCommand::SnapOldRevisions,
             command_line: words.map(str::to_string).to_vec(),
+            passed_on: Vec::new(),
             extra: vec![name.into(), revision.into()],
             place: Some(place.clone()),
             also_changes: Vec::new(),
@@ -177,4 +178,48 @@ fn a_root_login_starts_only_what_root_alone_can_change() {
         fs::set_permissions(changeable, Permissions::from_mode(0o755)).unwrap();
     }
     run(&tools, &target).unwrap();
+}
+
+#[test]
+fn a_root_login_gives_no_program_the_folders_of_path() {
+    let system = MadeUpSystem::new();
+    system.fill(&system.in_home(".cache/uv"), 10);
+    system.add_script("user-bin", "uv", "#!/usr/bin/env made-up-interpreter\n");
+    let mut tools = system.tools();
+    let folders = ["other-bin", "user-bin"].map(|folder| system.in_root(folder));
+    tools.search_path = std::env::join_paths(folders).unwrap();
+    let interpreter = |folder: &str, mark: &str| {
+        let script = format!("true > {mark}");
+        system.add_program(folder, "made-up-interpreter", &script);
+    };
+    interpreter("other-bin", "other-ran");
+    tools.is_administrator = true;
+    let mut offers = system
+        .offer_with(&tools, OwnerCommand::UvCacheClean)
+        .unwrap();
+    let target = offers.remove(0);
+    let error = run(&tools, &target).unwrap_err();
+    assert!(!system.root.join("other-ran").exists(), "{error}");
+    interpreter("usr/bin", "system-ran");
+    run(&tools, &target).unwrap();
+    assert!(system.root.join("system-ran").exists());
+    assert!(!system.root.join("other-ran").exists());
+    tools.is_administrator = false;
+    run(&tools, &target).unwrap();
+    assert!(system.root.join("other-ran").exists());
+}
+
+#[test]
+fn a_root_login_gives_only_folders_of_the_system_to_every_row() {
+    let system = MadeUpSystem::new();
+    let mut tools = system.tools();
+    tools.is_administrator = true;
+    for row in crate::exec::owner::table::TABLE {
+        let search_path = tools.choose_search_path(row);
+        for folder in std::env::split_paths(&search_path) {
+            let name = folder.strip_prefix(&system.root).unwrap();
+            let name = name.to_str().unwrap();
+            assert!(["usr/bin", "usr/sbin", "bin", "sbin"].contains(&name));
+        }
+    }
 }

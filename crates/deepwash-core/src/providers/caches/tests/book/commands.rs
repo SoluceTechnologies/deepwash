@@ -24,12 +24,14 @@ fn every_command_has_one_rule_of_its_name() {
 }
 
 #[test]
-fn the_source_of_a_rule_holds_the_page_of_its_row() {
+fn the_sources_of_a_rule_hold_the_pages_of_its_row() {
     for (rule, command) in list_rules_of_commands() {
         let rows = SYSTEMS.into_iter();
         for row in rows.filter_map(|system| find_owner_row(command, system)) {
-            let page = row.source.to_string();
-            assert!(rule.sources.contains(&page), "{}: {page}", rule.id);
+            for page in row.sources {
+                let is_named = rule.sources.iter().any(|source| source == page);
+                assert!(is_named, "{}: {page}", rule.id);
+            }
         }
     }
 }

@@ -5,8 +5,10 @@ mod command_line;
 mod environment;
 mod error;
 mod folders;
+mod last_words;
 mod offer;
 mod output;
+mod private_file;
 mod rights;
 mod row;
 mod run;
@@ -15,11 +17,13 @@ mod table;
 mod tools;
 mod wait;
 
-pub use at_work::find_command_at_work;
-pub use command_line::write_for_a_person;
+pub use at_work::list_commands_at_work;
+pub use command_line::write_with_variables;
 pub(super) use error::OwnerError;
 pub use error::RightsError;
 pub(crate) use folders::{OwnerFolders, opens_system_folder};
+#[cfg(all(test, target_os = "linux"))]
+pub(super) use last_words::LastWords;
 pub(crate) use offer::{NotOffered, OwnerOffer};
 pub use row::{Emptied, OwnerRow};
 pub(super) use run::run_owner_command;

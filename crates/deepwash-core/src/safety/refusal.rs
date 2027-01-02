@@ -72,6 +72,12 @@ pub enum Refusal {
     )]
     MountInside { path: PathBuf, mount: PathBuf },
     #[error(
+        "'{}' shows another folder, '{}', because that one is mounted there, so the command that cleans it was not run. Unmount it first",
+        show(.path),
+        show(.folder)
+    )]
+    ShowsAnotherFolder { path: PathBuf, folder: PathBuf },
+    #[error(
         "'{}' is another filesystem or a snapshot, so '{}' that holds it was left alone. Remove it with the program that made it, then scan again",
         show(.folder),
         show(.path)

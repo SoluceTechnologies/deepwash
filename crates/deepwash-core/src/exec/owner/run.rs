@@ -5,14 +5,14 @@ use std::time::Duration;
 
 use super::answer::accepts_values;
 use super::at_work::AtWork;
-use super::command_line::{CommandLine, write_for_a_person};
+use super::command_line::{CommandLine, write_for_a_person, write_with_variables};
 use super::environment::clear_environment;
-use super::error::cut_to_the_last_lines;
+use super::last_words::{self, LastWords};
 use super::row::OwnerRow;
 use super::table::find_row;
 use super::wait::run_to_its_end;
 use super::{OwnerError, OwnerTools};
-use crate::model::{CancelToken, SUDO, Size, Target};
+use crate::model::{CancelToken, PassedOn, SUDO, Size, Target};
 use crate::safety::{Cleared, System};
 use crate::scan::Walker;
 
@@ -30,17 +30,15 @@ pub fn run_owner_command(
     if tools.uses_sudo_for(row) {
         tools.check_the_right(&shown)?;
     }
-    let at_work = AtWork::note(write_for_a_person(shown.words));
-    let ended = run_to_its_end(&mut command, row.program, row.longest_time)?;
-    drop(at_work);
+    let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
+    let ended = run_to_its_end(&mut command, row.program, row.longest_time, Some(at_work))?;
     if !ended.status.success() {
-        let code = ended.status.code();
-        return Err(OwnerError::from_end(
-            row.program,
-            code,
-            &ended.output,
-            &ended.message,
-        ));
+        let (message, output) = (ended.message.as_deref(), ended.output.as_deref());
+        return Err(OwnerError::Failed {
+            program: row.program.to_string(),
+            code: ended.status.code(),
+            last_words: LastWords::read(message, output, shown.passed_on),
+        });
     }
     let went = count_what_went(before, measure(walker, shown.place));
     Ok(if row.also_changes.is_empty() {
@@ -53,6 +51,7 @@ pub fn run_owner_command(
 struct Shown<'target> {
     row: &'static OwnerRow,
     words: &'target [String],
+    passed_on: &'target [PassedOn],
     values: &'target [String],
     place: &'target Path,
 }
@@ -62,6 +61,7 @@ impl<'target> Shown<'target> {
         let Target::Owner {
             command,
             command_line,
+            passed_on,
             extra,
             place: Some(place),
             ..
@@ -74,6 +74,7 @@ impl<'target> Shown<'target> {
         Ok(Self {
             row: row.ok_or_else(|| OwnerError::WrongTarget(command.name().into()))?,
             words: command_line,
+            passed_on,
             values: extra,
             place,
         })
@@ -97,10 +98,11 @@ impl OwnerTools {
         }
         let program_as_text = program.to_str().ok_or(OwnerError::Changed)?;
         let place = shown.place.to_str().ok_or(OwnerError::Changed)?;
-        let kept = self.list_kept_variables(row);
-        let kept = kept.map_err(|_| OwnerError::Changed)?;
-        let command_line = CommandLine::fill(row, place, shown.values, kept);
-        if command_line.list_words(program_as_text, uses_sudo) != shown.words {
+        let command_line = CommandLine::fill(row, place, shown.values);
+        let passed_on = self.list_passed_on(row);
+        if command_line.list_words(program_as_text, uses_sudo) != shown.words
+            || passed_on != shown.passed_on
+        {
             return Err(OwnerError::Changed);
         }
         let mut command = if uses_sudo {
@@ -112,7 +114,9 @@ impl OwnerTools {
             clear_environment(&mut command, &self.choose_search_path(row));
             command
         };
+        let passed_on = passed_on.iter();
         command
+            .envs(passed_on.map(|variable| (variable.name(), variable.reveal())))
             .envs(command_line.variables)
             .args(&command_line.arguments)
             .current_dir(self.root());
@@ -134,11 +138,19 @@ impl OwnerTools {
     fn check_the_right(&self, shown: &Shown) -> Result<(), OwnerError> {
         let mut asked = self.start_sudo(shown)?;
         asked.arg("-v");
-        match run_to_its_end(&mut asked, SUDO, LONGEST_CHECK_OF_THE_RIGHT) {
-            Ok(ended) if ended.status.success() => Ok(()),
-            Ok(ended) => Err(shown.lack_rights(&cut_to_the_last_lines(&ended.message))),
-            Err(error) => Err(shown.lack_rights(&error.to_string())),
-        }
+        let answer = match run_to_its_end(&mut asked, SUDO, LONGEST_CHECK_OF_THE_RIGHT, None) {
+            Ok(ended) if ended.status.success() => return Ok(()),
+            Ok(ended) => last_words::cut(&ended.message.unwrap_or_default()),
+            Err(error) => error.to_string(),
+        };
+        let answer = if answer.is_empty() {
+            "sudo refused without a reason"
+        } else {
+            &answer
+        };
+        Err(shown.lack_rights(&format!(
+            "the right to run it could not be tested: {answer}"
+        )))
     }
 }
 

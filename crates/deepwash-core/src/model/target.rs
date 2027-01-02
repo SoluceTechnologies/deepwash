@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::{CacheLimit, ContainerConsent, InUse, Method, OwnerCommand};
+use super::{CacheLimit, ContainerConsent, InUse, Method, OwnerCommand, PassedOn};
 
 pub const SUDO: &str = "sudo";
 
@@ -57,6 +57,7 @@ pub enum Target {
     Owner {
         command: OwnerCommand,
         command_line: Vec<String>,
+        passed_on: Vec<PassedOn>,
         extra: Vec<String>,
         place: Option<PathBuf>,
         also_changes: Vec<PathBuf>,
@@ -107,6 +108,13 @@ impl Target {
         match self {
             Self::Owner { command_line, .. } => Some(command_line),
             Self::Path { .. } | Self::Docker { .. } => None,
+        }
+    }
+
+    pub fn list_variables_passed_on(&self) -> &[PassedOn] {
+        match self {
+            Self::Owner { passed_on, .. } => passed_on,
+            Self::Path { .. } | Self::Docker { .. } => &[],
         }
     }
 
