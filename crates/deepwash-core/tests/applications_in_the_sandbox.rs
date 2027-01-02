@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use deepwash_core::applications::{TraceKind, list_installed};
+use deepwash_core::applications::{TraceKind, list_installed_with_times};
 use deepwash_core::model::CancelToken;
 use deepwash_core::platform::Dirs;
 use tempfile::TempDir;
@@ -56,7 +56,7 @@ fn print_what_is_listed(is_cancelled: bool) {
     if is_cancelled {
         cancel.cancel();
     }
-    let installed = list_installed(&Dirs::from_env().unwrap(), &cancel);
+    let (installed, _) = list_installed_with_times(&Dirs::from_env().unwrap(), &cancel);
     for kind in [
         TraceKind::FlatpakData,
         TraceKind::SnapData,

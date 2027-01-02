@@ -34,10 +34,6 @@ impl OwnRemoval {
     pub fn has_nothing_to_remove(&self) -> bool {
         self.files.is_empty() && matches!(self.program, OwnProgram::ByHand { .. })
     }
-
-    pub fn leaves_a_program(&self) -> bool {
-        matches!(self.program, OwnProgram::ByHand { .. }) || !self.other_programs.is_empty()
-    }
 }
 
 pub fn plan_own_removal(

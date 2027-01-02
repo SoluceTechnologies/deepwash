@@ -1,10 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::Search;
-use super::places::tell_when_it_goes;
-use crate::applications::{Application, Identifier, Installed};
-use crate::platform::Dirs;
-use crate::safety::System;
+use crate::applications::Identifier;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LeftoverKind {
@@ -70,19 +66,6 @@ pub struct Remnant {
 pub struct Remnants {
     pub shown: Vec<Remnant>,
     pub left_alone: Vec<LeftAlone>,
-}
-
-pub fn find_leftovers(application: &Application, installed: &Installed, dirs: &Dirs) -> Leftovers {
-    match Search::new(installed, dirs) {
-        Ok(search) => search.find_left_by(application),
-        Err(problem) => {
-            let goes = tell_when_it_goes(System::CURRENT, application);
-            Leftovers {
-                left_alone: vec![problem.of_a_place_not_seen(goes)],
-                ..Leftovers::default()
-            }
-        }
-    }
 }
 
 impl WhenItGoes {

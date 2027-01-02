@@ -194,7 +194,6 @@ fn another_deepwash_keeps_the_settings_it_needs() {
         plan.other_programs,
         [installed.root.join("user-bin/deepwash")]
     );
-    assert!(plan.leaves_a_program());
     installed.remove(&plan).unwrap();
     assert!(!installed.program.exists());
     assert!(installed.has("own/config/deepwash/config.toml"));
@@ -208,7 +207,7 @@ fn a_link_to_the_program_is_no_other_program_and_is_named() {
     let link = installed.root.join("user-bin/deepwash");
     symlink(&installed.program, &link).unwrap();
     let plan = installed.plan();
-    assert!(!plan.leaves_a_program());
+    assert!(plan.other_programs.is_empty(), "{plan:?}");
     let told = plan.staying.iter().find(|staying| staying.path == link);
     let reason = &told.unwrap().reason;
     assert!(reason.contains("leads nowhere afterwards"), "{reason}");
@@ -227,7 +226,7 @@ fn a_program_reached_through_a_linked_folder_is_no_link() {
     symlink(folder, installed.home.path(".local/bin")).unwrap();
     let plan = installed.plan();
     assert!(
-        plan.staying.is_empty() && !plan.leaves_a_program(),
+        plan.staying.is_empty() && plan.other_programs.is_empty(),
         "{plan:?}"
     );
 }

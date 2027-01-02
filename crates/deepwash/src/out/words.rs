@@ -95,7 +95,6 @@ pub fn name_family(family: Family) -> &'static str {
         Family::Games => "Games",
         Family::Comms => "Communication",
         Family::Media => "Media",
-        Family::Leftovers => "Leftovers of removed applications",
         Family::Trash => "Trash",
     }
 }

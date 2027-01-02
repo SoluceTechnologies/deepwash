@@ -15,10 +15,6 @@ const NOT_IN_THE_SANDBOX: &str =
 
 pub(super) type List<'a> = (&'static str, &'a (dyn Fn() -> Installed + Sync));
 
-pub fn list_installed(dirs: &Dirs, cancel: &CancelToken) -> Installed {
-    list_installed_with_times(dirs, cancel).0
-}
-
 pub(crate) fn list_installed_and_tell(
     dirs: &Dirs,
     cancel: &CancelToken,

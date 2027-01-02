@@ -1,5 +1,5 @@
 use super::fixtures::{TestHome, list_one, make_bundle, make_snap};
-use crate::providers::uninstall::{LeftoverKind, find_leftovers};
+use crate::providers::uninstall::{LeftoverKind, Search};
 use crate::safety::System;
 
 #[test]
@@ -71,10 +71,11 @@ fn the_search_of_this_computer_reads_its_own_mounts() {
     let home = TestHome::with(&["snap/deepwash-made-up/file"]);
     let draw = make_snap("deepwash-made-up");
     let installed = list_one(&draw);
-    let leftovers = find_leftovers(&draw, &installed, &home.home.dirs);
+    let search = Search::new(&installed, &home.home.dirs).unwrap();
+    let leftovers = search.find_left_by(&draw);
     assert_eq!(leftovers.left_alone, []);
     let count = usize::from(System::CURRENT == System::Linux);
     assert_eq!(leftovers.found.len(), count);
-    let nothing = find_leftovers(&make_snap("deepwash-gone"), &installed, &home.home.dirs);
+    let nothing = search.find_left_by(&make_snap("deepwash-gone"));
     assert_eq!(nothing, Default::default());
 }

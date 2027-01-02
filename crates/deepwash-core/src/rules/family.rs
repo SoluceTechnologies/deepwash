@@ -11,7 +11,6 @@ pub enum Family {
     Games,
     Comms,
     Media,
-    Leftovers,
     Trash,
 }
 
@@ -26,7 +25,6 @@ impl Family {
             Self::Games => "games",
             Self::Comms => "comms",
             Self::Media => "media",
-            Self::Leftovers => "leftovers",
             Self::Trash => "trash",
         }
     }

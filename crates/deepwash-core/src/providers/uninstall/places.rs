@@ -1,6 +1,5 @@
-use super::shared::read_trace;
 use super::{LeftoverKind, Tie, WhenItGoes};
-use crate::applications::{Application, TraceKind};
+use crate::applications::TraceKind;
 use crate::safety::System;
 
 pub(super) const ROOT: &str = "";
@@ -37,18 +36,6 @@ pub fn list_places(system: System) -> &'static [Place] {
         System::MacOs => MACOS,
         System::Windows => WINDOWS,
     }
-}
-
-pub(super) fn tell_when_it_goes(system: System, application: &Application) -> WhenItGoes {
-    let traces = application.identifiers.iter().filter_map(read_trace);
-    let places = traces.flat_map(|(trace, _)| {
-        let places = list_places(system).iter();
-        places.filter(move |place| place.trace == trace)
-    });
-    let mut certain = places
-        .map(|place| place.goes)
-        .filter(|goes| goes.is_certain());
-    certain.next().unwrap_or(WhenItGoes::OnlyWhenChosen)
 }
 
 const LINUX: &[Place] = &[

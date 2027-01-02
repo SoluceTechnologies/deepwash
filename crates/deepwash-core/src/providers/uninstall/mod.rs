@@ -33,7 +33,6 @@ mod windows_applications;
 pub use guard::UninstallGuard;
 pub use leftovers::{
     LeftAlone, Leftover, LeftoverKind, Leftovers, Remnant, Remnants, ShownAgent, Tie, WhenItGoes,
-    find_leftovers,
 };
 pub use places::{Place, list_places};
 pub use provider::Uninstall;
