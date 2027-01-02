@@ -3,6 +3,7 @@ use super::item::{FAMILY, RULE, describe_state};
 use crate::exec::write_with_variables;
 use crate::model::{Item, Size, Target, Tool};
 use crate::providers::folder_reasons::{describe_reasons, identify};
+use crate::scan::Measured;
 use crate::units::format_size;
 
 const FOLDER: &str = "Folder";
@@ -10,14 +11,16 @@ const FILE: &str = "File";
 const FOLDER_HOLDS: &str = "The folder holds";
 pub const ALSO_CHANGES: &str = "May also change";
 pub const WHAT_GOES: &str = "What goes";
+pub const HELD_ELSEWHERE: &str = "Also held elsewhere";
+const STAYS_USED: &str = "which stay used until the other folder lets go of them";
 const RIGHTS: &str = "Rights";
 const ADMINISTRATOR: &str = "administrator";
 const START_OF_A_COMMAND: &str = "owner";
 
-pub fn describe_command(offer: &CommandOffer, folder_holds: Size) -> Item {
+pub fn describe_command(offer: &CommandOffer, measured: &Measured) -> Item {
     let target = &offer.offer.target;
     let words = target.find_command_line().unwrap_or_default();
-    let details = list_details(offer, folder_holds).into_iter();
+    let details = list_details(offer, measured).into_iter();
     Item {
         id: identify_command(target),
         tool: Tool::Clean,
@@ -41,7 +44,7 @@ pub fn describe_command(offer: &CommandOffer, folder_holds: Size) -> Item {
     }
 }
 
-fn list_details(offer: &CommandOffer, folder_holds: Size) -> Vec<(&'static str, String)> {
+fn list_details(offer: &CommandOffer, measured: &Measured) -> Vec<(&'static str, String)> {
     let CommandOffer { rule, offer, .. } = offer;
     let (row, target) = (offer.row, &offer.target);
     let place = target.find_path().map(identify).unwrap_or_default();
@@ -52,8 +55,12 @@ fn list_details(offer: &CommandOffer, folder_holds: Size) -> Vec<(&'static str, 
         (place_name, place),
     ];
     let holds_more = row.empties_a_folder() && !row.empties_its_whole_place();
-    if holds_more && folder_holds.tells_something() {
-        details.push((FOLDER_HOLDS, format_size(folder_holds)));
+    if holds_more && measured.size.tells_something() {
+        details.push((FOLDER_HOLDS, format_size(measured.size)));
+    }
+    if measured.shared_bytes > 0 {
+        let shared = format_size(Size::Exact(measured.shared_bytes));
+        details.push((HELD_ELSEWHERE, format!("{shared}, {STAYS_USED}")));
     }
     let also: Vec<String> = target.list_folders_changed_too().map(identify).collect();
     if !also.is_empty() {

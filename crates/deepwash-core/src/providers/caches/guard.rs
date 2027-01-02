@@ -81,13 +81,13 @@ impl CacheGuard {
         let rule = rule.ok_or(Objection::NotOffered)?;
         let offers = survey.find_commands(rule).map_err(|cause| match cause {
             NotOffered::NoProgram => Objection::NotOffered,
-            NotOffered::NothingToDo => Objection::CommandChanged,
+            NotOffered::NothingToDo | NotOffered::NoPlace(_) => Objection::CommandChanged,
             NotOffered::Unknown(reason) => Objection::CommandUnknown(reason),
         })?;
         if self.cancel.is_cancelled() {
             return Err(Objection::Stopped);
         }
-        let mut offers = offers.into_iter();
+        let mut offers = offers.offers.into_iter();
         let command = offers.find(|command| command.offer.target == item.target);
         let command = command.ok_or(Objection::CommandChanged)?;
         if let Some(objection) = command.objection {

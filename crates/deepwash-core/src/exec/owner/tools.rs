@@ -24,7 +24,7 @@ pub struct OwnerTools {
     pub(super) refused_rights: Option<String>,
     pub(super) variables: Vec<PassedOn>,
     pub(super) asks_the_system: bool,
-    is_closed: bool,
+    pub(super) is_closed: bool,
 }
 
 impl OwnerTools {
@@ -101,7 +101,7 @@ impl OwnerTools {
     }
 
     pub(super) fn uses_sudo_for(&self, row: &OwnerRow) -> bool {
-        row.needs_administrator && !self.is_administrator
+        row.needs_administrator && !self.is_administrator && row.system != System::Windows
     }
 
     pub(super) fn choose_search_path(&self, row: &OwnerRow) -> OsString {

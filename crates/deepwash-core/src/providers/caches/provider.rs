@@ -1,5 +1,5 @@
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::SystemTime;
@@ -21,7 +21,7 @@ use crate::providers::folder_reasons::{
     describe_reasons, explain_unreadable_folders, identify, stop_if_cancelled,
 };
 use crate::rules::{Rule, RuleBook};
-use crate::scan::Walker;
+use crate::scan::{Measured, Walker};
 
 const MEASURES_AT_ONCE: usize = 8;
 const MEASURE_THREAD: &str = "deepwash-sizes";
@@ -65,6 +65,9 @@ impl Caches {
                 by_command.push(rule);
                 continue;
             }
+            if let Some(reason) = survey.explain_unusable_program(rule) {
+                let _ = events.send(ScanEvent::Missed(format!("{}: {reason}.", rule.name)));
+            }
             let found = survey.search(rule);
             reached.extend(found.reached);
             in_use.extend(found.in_use);
@@ -103,8 +106,21 @@ impl Caches {
         let mut offers = Vec::new();
         for rule in rules {
             match survey.find_commands(rule) {
-                Ok(found) => offers.extend(found),
+                Ok(found) => {
+                    offers.extend(found.offers);
+                    for reason in found.left_alone {
+                        let _ = events.send(ScanEvent::Note(format!("{}, {reason}.", rule.name)));
+                    }
+                    for reason in found.missing {
+                        let _ = events.send(ScanEvent::Missed(format!("{}, {reason}.", rule.name)));
+                    }
+                }
                 Err(NotOffered::NoProgram | NotOffered::NothingToDo) => {}
+                Err(NotOffered::NoPlace(place)) => {
+                    let _ = events.send(ScanEvent::Missed(say_that_its_place_is_missing(
+                        rule, &place,
+                    )));
+                }
                 Err(NotOffered::Unknown(reason)) => {
                     let note = format!(
                         "{}: nothing is offered, because what would go is not known. {reason}",
@@ -128,17 +144,17 @@ impl Caches {
         events: &Sender<ScanEvent>,
     ) {
         if command.objection.is_some() {
-            let item = describe_command(command, Size::Unknown);
+            let item = describe_command(command, &Measured::told(Size::Unknown));
             let _ = events.send(ScanEvent::Item(item));
             return;
         }
         let Some(measured) = command.measure(&self.walker, cancel) else {
             return;
         };
-        if cancel.is_cancelled() || measured.size == Size::Exact(0) {
+        if cancel.is_cancelled() || self.holds_surely_nothing(command, &measured) {
             return;
         }
-        let item = describe_command(command, measured.size);
+        let item = describe_command(command, &measured);
         let id = item.id.clone();
         let _ = events.send(ScanEvent::Item(item));
         let doubts = command.list_doubts_from_contents(&measured);
@@ -152,6 +168,12 @@ impl Caches {
             preselected: may_be_preselected && doubts.is_empty(),
             added_reasons: describe_reasons(&doubts),
         });
+    }
+
+    fn holds_surely_nothing(&self, command: &CommandOffer, measured: &Measured) -> bool {
+        let place = command.offer.target.find_path();
+        let holds_a_mount = place.is_some_and(|place| self.walker.mounts().has_mount_below(place));
+        measured.size == Size::Exact(0) && measured.shared_bytes == 0 && !holds_a_mount
     }
 
     fn measure(&self, offer: &Offer, cancel: &CancelToken, events: &Sender<ScanEvent>) {
@@ -172,6 +194,14 @@ impl Caches {
             added_reasons: describe_reasons(&doubts),
         });
     }
+}
+
+fn say_that_its_place_is_missing(rule: &Rule, place: &Path) -> String {
+    format!(
+        "{}: its program is installed, but '{}' does not exist. If this program keeps its files elsewhere, Deepwash does not see them.",
+        rule.name,
+        place.display()
+    )
 }
 
 fn tell(remark: &Remark) -> ScanEvent {

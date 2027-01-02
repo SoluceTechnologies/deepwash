@@ -1,11 +1,13 @@
 use std::ffi::OsString;
+use std::io;
 use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
 
-use windows::Win32::Security::{TOKEN_ELEVATION, TokenElevation};
+use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TokenElevation};
 use windows::Win32::System::SystemInformation::GetSystemWindowsDirectoryW;
 
-use super::owner::{open_process_token, read_token_information};
+use super::handle::borrow_handle;
+use super::owner::open_process_token;
 
 const LONGEST_FOLDER: usize = 1_024;
 
@@ -18,13 +20,23 @@ pub fn is_elevated_by_sudo() -> bool {
 }
 
 pub fn is_elevated() -> bool {
-    let Some(token) = open_process_token() else {
-        return false;
-    };
-    read_token_information(&token, TokenElevation).is_some_and(|answer| {
-        let elevation = unsafe { answer.as_ptr().cast::<TOKEN_ELEVATION>().read() };
-        elevation.TokenIsElevated != 0
-    })
+    read_elevation().unwrap_or(false)
+}
+
+pub fn read_elevation() -> io::Result<bool> {
+    let token = open_process_token().ok_or_else(io::Error::last_os_error)?;
+    let mut elevation = TOKEN_ELEVATION::default();
+    let mut written_bytes = 0;
+    unsafe {
+        GetTokenInformation(
+            borrow_handle(&token),
+            TokenElevation,
+            Some((&raw mut elevation).cast()),
+            size_of::<TOKEN_ELEVATION>() as u32,
+            &raw mut written_bytes,
+        )
+    }?;
+    Ok(elevation.TokenIsElevated != 0)
 }
 
 pub fn find_system_folder() -> Option<PathBuf> {
@@ -34,3 +46,6 @@ pub fn find_system_folder() -> Option<PathBuf> {
     let folder = letters.get(..length).filter(|folder| !folder.is_empty())?;
     Some(OsString::from_wide(folder).into())
 }
+
+#[cfg(test)]
+mod tests;

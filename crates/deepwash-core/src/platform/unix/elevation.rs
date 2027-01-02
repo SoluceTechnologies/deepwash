@@ -1,5 +1,6 @@
 use std::env;
 use std::ffi::OsStr;
+use std::io;
 
 use rustix::process::geteuid;
 
@@ -11,6 +12,10 @@ pub fn is_root_user() -> bool {
 
 pub fn is_elevated() -> bool {
     is_root_user()
+}
+
+pub fn read_elevation() -> io::Result<bool> {
+    Ok(is_root_user())
 }
 
 pub fn is_elevated_by_sudo() -> bool {

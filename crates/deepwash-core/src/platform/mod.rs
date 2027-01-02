@@ -43,12 +43,12 @@ pub(crate) use system::{can_be_a_socket_address, normalize_for_comparison, resol
 #[cfg(unix)]
 pub use self::unix::{
     forget_typed_input, free_space, give_terminal_back, is_elevated, is_elevated_by_sudo,
-    is_root_user, is_terminal_gone, metadata, remember_terminal,
+    is_root_user, is_terminal_gone, metadata, read_elevation, remember_terminal,
 };
 #[cfg(windows)]
 pub use self::windows::{
     forget_typed_input, free_space, give_terminal_back, is_elevated, is_elevated_by_sudo,
-    is_root_user, is_terminal_gone, metadata, remember_terminal,
+    is_root_user, is_terminal_gone, metadata, read_elevation, remember_terminal,
 };
 
 #[cfg(unix)]

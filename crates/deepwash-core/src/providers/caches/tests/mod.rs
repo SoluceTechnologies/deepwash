@@ -16,6 +16,8 @@ mod programs;
 mod refused_commands;
 mod removal;
 mod scanning;
+#[cfg(target_os = "linux")]
+mod silent_commands;
 mod strange_variables;
 mod survey;
 mod trash;

@@ -231,3 +231,18 @@ fn a_command_as_the_administrator_gets_only_folders_of_the_system() {
         }
     }
 }
+
+#[test]
+fn no_command_of_windows_names_sudo() {
+    use crate::exec::owner::table::find_row;
+    use crate::safety::System;
+
+    let mut tools = MadeUpSystem::new().tools();
+    for is_administrator in [false, true] {
+        tools.is_administrator = is_administrator;
+        let row = find_row(OwnerCommand::ComponentStore, System::Windows).unwrap();
+        assert!(!tools.uses_sudo_for(row));
+        let row = find_row(OwnerCommand::AptClean, System::Linux).unwrap();
+        assert_eq!(tools.uses_sudo_for(row), !is_administrator);
+    }
+}

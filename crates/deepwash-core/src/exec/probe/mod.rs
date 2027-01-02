@@ -10,7 +10,6 @@ mod program;
 mod run;
 
 pub use error::ProbeError;
-#[cfg(unix)]
 pub(super) use find::is_executable;
 #[cfg(unix)]
 pub(crate) use find::is_ssh_trusted;

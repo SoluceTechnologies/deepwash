@@ -19,6 +19,12 @@ pub struct CommandOffer<'rules> {
     pub doubts: Vec<Doubt>,
 }
 
+pub struct FoundCommands<'rules> {
+    pub offers: Vec<CommandOffer<'rules>>,
+    pub left_alone: Vec<String>,
+    pub missing: Vec<String>,
+}
+
 impl CommandOffer<'_> {
     pub fn choose_size(&self, folder_holds: Size) -> Size {
         let row = self.offer.row;
@@ -59,20 +65,42 @@ impl Survey<'_> {
             .is_some_and(|command| tools.has_program(command, self.system()))
     }
 
+    pub fn explain_unusable_program(&self, rule: &Rule) -> Option<String> {
+        if rule
+            .places
+            .iter()
+            .any(|place| place.system == self.system())
+        {
+            return None;
+        }
+        let tools = &self.surroundings.owner_tools;
+        self.with_folders(|folders| {
+            tools.explain_unusable_program(rule.owner?, self.system(), folders)
+        })
+    }
+
     pub fn find_commands<'rules>(
         &self,
         rule: &'rules Rule,
-    ) -> Result<Vec<CommandOffer<'rules>>, NotOffered> {
+    ) -> Result<FoundCommands<'rules>, NotOffered> {
         let command = rule.owner.ok_or(NotOffered::NoProgram)?;
-        let folders = OwnerFolders {
+        let tools = &self.surroundings.owner_tools;
+        let offers = self
+            .with_folders(|folders| tools.search(command, self.system(), folders, self.cancel))?;
+        let running = self.find_running_owner(rule);
+        let judge = |offer| self.judge(rule, offer, running.clone());
+        Ok(FoundCommands {
+            offers: offers.found.into_iter().map(judge).collect(),
+            left_alone: offers.left_alone,
+            missing: offers.missing,
+        })
+    }
+
+    fn with_folders<Answer>(&self, ask: impl FnOnce(&OwnerFolders) -> Answer) -> Answer {
+        ask(&OwnerFolders {
             home: self.home(),
             local_data: &self.find_local_data(),
-        };
-        let offers =
-            (self.surroundings.owner_tools).offer(command, self.system(), &folders, self.cancel)?;
-        let running = self.find_running_owner(rule);
-        let describe = |offer| self.judge(rule, offer, running.clone());
-        Ok(offers.into_iter().map(describe).collect())
+        })
     }
 
     fn find_local_data(&self) -> PathBuf {

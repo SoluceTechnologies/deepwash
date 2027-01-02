@@ -140,3 +140,9 @@ pub fn plant_snap(system: &MadeUpSystem) -> PathBuf {
     fs::write(&snap, vec![1; 20_000]).unwrap();
     snap
 }
+
+pub fn keep_in_the_cache_of_snap(system: &MadeUpSystem, snap: &Path) {
+    let cache = system.in_root("var/lib/snapd/cache");
+    fs::create_dir_all(&cache).unwrap();
+    fs::hard_link(snap, cache.join("0123abcd")).unwrap();
+}

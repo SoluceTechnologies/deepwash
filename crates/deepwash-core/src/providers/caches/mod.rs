@@ -16,7 +16,7 @@ mod surroundings;
 mod survey;
 mod versions;
 
-pub use command_item::{ALSO_CHANGES, WHAT_GOES};
+pub use command_item::{ALSO_CHANGES, HELD_ELSEWHERE, WHAT_GOES};
 pub use guard::CacheGuard;
 pub use item::read_rule_id;
 #[cfg(target_os = "linux")]
