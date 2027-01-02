@@ -45,7 +45,7 @@ fn list_shown_texts(item: &Item) -> Vec<&str> {
         shown.extend([name.as_str(), value]);
     }
     if let State::Protected(reason) | State::Skipped(reason) = &item.state {
-        shown.push(reason);
+        shown.push(&reason.text);
     }
     shown
 }

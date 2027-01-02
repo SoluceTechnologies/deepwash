@@ -1,4 +1,5 @@
- ≈  1  2  3  4  5  6 [7 Status] 8
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall 7 Analyze
+ [8 Status] 9 Optimize 0 History
  Status  100 of 100  nothing costs points      started 4 days 1 h ago
 ──────────────────────────────────────────────────────────────────────
  Not checked: processor use
@@ -19,6 +20,5 @@
  Battery  discharging; 92 % of its first capacity  ██████████░░  81 %
 ─ Programs ───────────────────────────────────────────────────────────
  browser (12)                                                  4.1 GB
- editor (11)                                                     2 GB
-─────────────────────────────────────────────────────── 3 more below ─
+─────────────────────────────────────────────────────── 4 more below ─
  → details  ↑↓ scroll  ? help  q quit

@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Analyze › review                                                                          2 items selected, 30 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Selected: 2 items, 30 GB
+  2 Clean               │ What goes to the Trash frees its space only when the Trash is emptied.
+  3 Docker              │ ! 2 items may hold something that exists nowhere else.
+  4 Purge               │ ! Commits that were never pushed, stashes and files that Git ignores, such as .env, go along with a Git
+  5 Installer           │   repository.
+  6 Uninstall           │
+› 7 Analyze             │ Will be moved to the Trash
+  8 Status              │ ~
+  9 Optimize            │ [x]    18 GB   410 days ago  Music                               folder                             may be unique
+  0 History             │      Kind: folder; Files: 18,000
+                        │ [x]    12 GB  1204 days ago  old-laptop.img                      file                               may be unique
+                        │      Kind: file
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

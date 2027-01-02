@@ -45,11 +45,11 @@ impl Installed {
         reason = "the test starts the program that it installed in its own made-up home"
     )]
     fn run(&self, arguments: &[&str]) -> Ran {
-        let output = Command::new(&self.program)
+        let output = self
+            .home
+            .isolate(Command::new(&self.program))
             .args(arguments)
-            .envs(self.home.list_variables())
             .env("PATH", self.home.locate(&["no-programs"]))
-            .env_remove("SUDO_UID")
             .current_dir(&self.home.sandbox)
             .output()
             .unwrap();

@@ -20,6 +20,16 @@ fn failed_services_are_named() {
 }
 
 #[test]
+fn root_does_not_ask_about_the_services_of_a_person() {
+    let mut computer = TestComputer::with_systemd();
+    computer.is_administrator = true;
+    computer.answer(&FAILED_SERVICES, TWO_FAILED);
+    computer.answer(&FAILED_SERVICES_OF_THE_USER, TWO_FAILED);
+    assert_does_not_apply(&computer.check(check_user));
+    assert!(matches!(computer.check(check_system).need, Need::Needed(_)));
+}
+
+#[test]
 fn without_systemd_the_question_has_no_meaning() {
     let mut computer = TestComputer::new();
     computer.answer(&FAILED_SERVICES, TWO_FAILED);

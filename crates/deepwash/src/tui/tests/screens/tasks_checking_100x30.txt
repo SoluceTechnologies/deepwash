@@ -4,12 +4,12 @@
   2 Clean               │›     Background services that failed  2 services have failed look at this
   3 Docker              │      Renew the list of file types  File types were added afte… useful now
   4 Purge               │
-› 5 Optimize   scanning │
-  6 Analyze             │
-  7 Status              │
-  8 History             │
-                        │
-                        │
+  5 Installer           │
+  6 Uninstall           │
+  7 Analyze             │
+  8 Status              │
+› 9 Optimize   scanning │
+  0 History             │
                         │
                         │
                         │

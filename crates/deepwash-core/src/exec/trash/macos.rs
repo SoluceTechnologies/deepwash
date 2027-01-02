@@ -14,6 +14,12 @@ use crate::model::FileIdentity;
 use crate::platform::{Dirs, metadata};
 
 const TRASH: &str = ".Trash";
+const PERMISSION_REFUSED: [isize; 2] = [257, 513];
+
+struct Problem {
+    text: String,
+    is_a_missing_permission: bool,
+}
 
 pub(super) fn locate(dirs: &Dirs) -> Result<PathBuf, String> {
     Ok(find_home_of_the_account(dirs)?.join(TRASH))
@@ -57,11 +63,14 @@ pub(super) fn move_there(
     clippy::disallowed_methods,
     reason = "moves an item that the gate has cleared, compared right before with what was shown"
 )]
-fn give_to_macos(address: &NSURL) -> Result<Option<PathBuf>, String> {
+fn give_to_macos(address: &NSURL) -> Result<Option<PathBuf>, Problem> {
     let mut place = None;
     let moved = NSFileManager::defaultManager()
         .trashItemAtURL_resultingItemURL_error(address, Some(&mut place));
-    moved.map_err(|error| error.localizedDescription().to_string())?;
+    moved.map_err(|error| Problem {
+        text: error.localizedDescription().to_string(),
+        is_a_missing_permission: PERMISSION_REFUSED.contains(&error.code()),
+    })?;
     Ok(place.and_then(|place| place.to_file_path()))
 }
 
@@ -94,13 +103,19 @@ fn check_what_arrived(
     Err(say_unclear(path, reason))
 }
 
-fn explain_failure(path: &Path, identity: &FileIdentity, problem: String) -> TrashError {
+fn explain_failure(path: &Path, identity: &FileIdentity, problem: Problem) -> TrashError {
     let found = metadata(path).map(|found| found.identity);
     match Arrival::compare(found, *identity) {
-        Arrival::Same => TrashError::left_there(path, io::Error::other(problem)),
+        Arrival::Same if problem.is_a_missing_permission => TrashError::NeedsPermission {
+            item: path.to_path_buf(),
+        },
+        Arrival::Same => TrashError::left_there(path, io::Error::other(problem.text)),
         Arrival::Other | Arrival::Missing | Arrival::Unreadable(_) => say_unclear(
             path,
-            format!("macOS did not move it, and it is no longer where it was: {problem}"),
+            format!(
+                "macOS did not move it, and it is no longer where it was: {}",
+                problem.text
+            ),
         ),
     }
 }

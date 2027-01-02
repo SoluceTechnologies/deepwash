@@ -4,7 +4,7 @@ use super::ItemChoice;
 
 #[derive(Debug, Default, Clone, Args)]
 #[command(
-    after_help = "A cache of a program that runs is left alone: close the program first. A file that you put into a cache folder yourself goes with it, because nothing tells it from the rest. 'deepwash rules' lists every cache that Deepwash knows. The build output of your projects is the work of 'deepwash purge'."
+    after_help = "A cache of a program that runs is left alone: close the program first. A file that you put into a cache folder yourself goes with it, because nothing tells it from the rest. 'deepwash rules' lists every cache that Deepwash knows. The build output of your projects is the work of 'deepwash purge'. What applications left behind that are gone is listed by 'deepwash uninstall'."
 )]
 pub struct CleanArgs {
     #[command(flatten)]

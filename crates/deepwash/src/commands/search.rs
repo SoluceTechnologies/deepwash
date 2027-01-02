@@ -1,11 +1,15 @@
-use deepwash_core::model::{CancelToken, Filters, Tool};
+use deepwash_core::model::{CancelToken, Tool};
 use deepwash_core::providers::docker::Engine;
 
 use super::clean::open_cache_search;
 use super::docker::open_engine_search;
+use super::installer::open_installer_search;
 use super::optimize::open_upkeep_search;
 use super::purge::open_project_search;
-use crate::cli::{CleanArgs, DockerArgs, ItemChoice, PurgeArgs};
+use super::uninstall::open_application_search;
+use crate::cli::{
+    CleanArgs, DockerArgs, InstallerArgs, ItemChoice, OptimizeArgs, PurgeArgs, UninstallArgs,
+};
 use crate::exit::Failure;
 use crate::run::{Findings, Observer, Work, find_items};
 use crate::session::Session;
@@ -14,18 +18,22 @@ use crate::session::Session;
 pub struct SearchArguments {
     pub clean: CleanArgs,
     pub docker: DockerArgs,
+    pub installer: InstallerArgs,
     pub purge: PurgeArgs,
-    pub optimize: ItemChoice,
+    pub uninstall: UninstallArgs,
+    pub optimize: OptimizeArgs,
 }
 
 impl SearchArguments {
-    pub fn find_choice(&self, tool: Tool) -> Option<&ItemChoice> {
+    pub fn read_choice(&self, tool: Tool) -> ItemChoice {
         match tool {
-            Tool::Clean => Some(&self.clean.choice),
-            Tool::Docker => Some(&self.docker.choice),
-            Tool::Purge => Some(&self.purge.choice),
-            Tool::Optimize => Some(&self.optimize),
-            Tool::Installer | Tool::Analyze => None,
+            Tool::Clean => self.clean.choice.clone(),
+            Tool::Docker => self.docker.choice.clone(),
+            Tool::Purge => self.purge.choice.clone(),
+            Tool::Installer => self.installer.choice.clone(),
+            Tool::Uninstall => self.uninstall.read_choice(),
+            Tool::Optimize => self.optimize.read_choice(),
+            Tool::Analyze => ItemChoice::default(),
         }
     }
 
@@ -36,8 +44,7 @@ impl SearchArguments {
         observer: &mut dyn Observer,
         cancel: &CancelToken,
     ) -> Result<(Vec<Engine>, Findings), Failure> {
-        let filters = self.find_choice(tool).map(ItemChoice::read_filters);
-        let filters: Filters = filters.unwrap_or_default();
+        let filters = self.read_choice(tool).read_filters();
         self.open(tool, cancel, |session, work| {
             find_items(work, session, (choice, filters), observer, cancel)
         })?
@@ -66,13 +73,17 @@ impl SearchArguments {
                 let (session, search) = open_upkeep_search(cancel)?;
                 Ok(act(&session, &search.describe_work()))
             }
+            Tool::Installer => {
+                let (session, search) = open_installer_search(&self.installer, cancel)?;
+                Ok(act(&session, &search.describe_work()))
+            }
             Tool::Analyze => Err(Failure::refused(
                 "'analyze' finds nothing to remove by itself. Run 'deepwash analyze' to see where the space of a folder goes",
             )),
-            Tool::Installer => Err(Failure::refused(format!(
-                "this version of Deepwash has no '{}' yet. 'deepwash --help' lists what it can do",
-                tool.name()
-            ))),
+            Tool::Uninstall => {
+                let (session, search) = open_application_search(true, cancel)?;
+                Ok(act(&session, &search.describe_work()))
+            }
         }
     }
 }

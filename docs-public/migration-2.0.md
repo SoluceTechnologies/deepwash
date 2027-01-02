@@ -8,7 +8,7 @@
 2. Replace each form with the table below, first **without** `--apply`, and read the list that it prints.
 3. Add `--apply --yes` when the list is right.
 
-**In a terminal, `deepwash`, `deepwash clean`, `deepwash purge` and `deepwash docker` open the interface**, also with a path or a filter, and wait for a key. A script that somebody may start by hand needs `--json`, `--no-tui` or `--apply --yes`.
+**In a terminal, `deepwash`, `deepwash clean`, `deepwash purge`, `deepwash docker`, `deepwash installer` and `deepwash uninstall` open the interface**, also with a path or a filter, and wait for a key. A script that somebody may start by hand needs `--json`, `--no-tui` or `--apply --yes`.
 
 **Where no terminal can ask, `--apply` alone removes without a question.**
 
@@ -25,7 +25,7 @@
 | `deepwash clean PATH -e`, `--execute` | `deepwash purge PATH --apply` | Only selected items go. See below. `clean -e` without a path is refused as well: `deepwash clean --apply` removes caches, `deepwash purge PATH --apply` build output |
 | `deepwash clean PATH -n NAME`, `--name NAME` | `deepwash purge PATH --name NAME` | In a repository, only when Git ignores the folder. Without one it is listed, not selected, and marked `may be unique` |
 | `deepwash clean PATH -m SIZE`, `--min-size SIZE` | `deepwash purge PATH --min-size SIZE` | `--min-size` also works with `deepwash clean`, for caches |
-| `deepwash clean -s`, `--system` | `deepwash clean` | 1.x emptied the Trash and the whole of `~/.cache`. 2.0 takes only the folders that it knows, lists them first, and removes them with `--apply`. It does not empty the Trash |
+| `deepwash clean -s`, `--system` | `deepwash clean` | 1.x emptied the Trash and the whole of `~/.cache`. 2.0 takes only the folders that it knows, lists them first, and removes them with `--apply`. It lists the Trash, and empties it only when you select it |
 | Restart of Docker Desktop on macOS, with `--full` | None | Deepwash never starts nor stops an engine |
 
 The letters `-e`, `-f`, `-i`, `-v`, `-n`, `-m` and `-s` have no meaning any more. They will not get another one in 2.x.

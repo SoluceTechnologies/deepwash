@@ -17,6 +17,7 @@ pub(crate) struct StorePackage {
     pub version: Option<String>,
     pub place: Option<PathBuf>,
     pub is_an_application: bool,
+    pub has_an_entry_to_start_it: bool,
     pub is_signed_as_a_part_of_windows: Option<bool>,
 }
 
@@ -38,4 +39,12 @@ impl RegistrySubkey {
         let (_, number) = numbers.find(|(known, _)| known == name)?;
         Some(*number)
     }
+}
+
+#[cfg(any(test, windows))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct RunningProgram {
+    pub id: u32,
+    pub parent: Option<u32>,
+    pub started: u64,
 }

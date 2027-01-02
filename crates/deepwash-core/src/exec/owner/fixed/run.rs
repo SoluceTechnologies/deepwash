@@ -5,13 +5,11 @@ use std::time::Duration;
 use super::FixedCommand;
 use super::table::GIVEN;
 use crate::exec::owner::at_work::AtWork;
-use crate::exec::owner::command_line::write_for_a_person;
-use crate::exec::owner::environment::clear_environment;
+use crate::exec::owner::command_line::{HOME_OF_ROOT, SUDO_AS_SHOWN, write_for_a_person};
 use crate::exec::owner::last_words::LastWords;
 use crate::exec::owner::run::start_with;
 use crate::exec::owner::wait::run_to_its_end;
 use crate::exec::owner::{OwnerError, OwnerTools};
-use crate::model::SUDO;
 
 const LONGEST_TIME: Duration = Duration::from_secs(300);
 
@@ -20,11 +18,12 @@ impl OwnerTools {
         let program = self
             .find_fixed(fixed)
             .unwrap_or_else(|| PathBuf::from(fixed.program));
-        let sudo = self.needs_sudo_for(fixed).then(|| SUDO.to_string());
+        let sudo = self.needs_sudo_for(fixed).then_some(SUDO_AS_SHOWN);
+        let sudo = sudo.into_iter().flatten().map(str::to_string);
         let arguments = fill_fixed(fixed, given).into_iter();
         let words = [program.into_os_string()].into_iter().chain(arguments);
         let words = words.map(|word| word.to_string_lossy().into_owned());
-        write_for_a_person(&sudo.into_iter().chain(words).collect::<Vec<_>>())
+        write_for_a_person(&sudo.chain(words).collect::<Vec<_>>())
     }
 
     pub(in crate::exec) fn run_fixed(
@@ -38,8 +37,8 @@ impl OwnerTools {
                 program: fixed.program.into(),
                 cause: "it was not found, or other accounts may change it".into(),
             })?;
-        if !self.is_trusted(&program) {
-            return Err(OwnerError::NotTrusted(fixed.program.into()));
+        if self.leaves_fixed_to_its_account(fixed) {
+            return Err(OwnerError::LeftToItsAccount);
         }
         let text = self.write_fixed(fixed, given);
         let search_path = self.choose_search_path_for(fixed.needs_administrator);
@@ -49,11 +48,12 @@ impl OwnerTools {
                 cause,
                 command: text.clone(),
             })?;
-            command.arg("--").arg(&program);
+            command.args([HOME_OF_ROOT, "-n", "--"]).arg(&program);
             command
         } else {
             let mut command = start_with(&program);
-            clear_environment(&mut command, &search_path);
+            let environment = self.choose_environment_with(search_path)?;
+            environment.replace_that_of(&mut command);
             command
         };
         command
@@ -81,6 +81,10 @@ impl OwnerTools {
 
     pub(in crate::exec) fn needs_sudo_for(&self, fixed: &FixedCommand) -> bool {
         fixed.needs_administrator && !self.is_administrator
+    }
+
+    pub(in crate::exec) fn leaves_fixed_to_its_account(&self, fixed: &FixedCommand) -> bool {
+        self.acts_as_root() && !fixed.needs_administrator
     }
 }
 

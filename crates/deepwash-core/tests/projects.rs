@@ -64,7 +64,11 @@ fn scan(dirs: &Dirs) -> Plan {
                 item.preselected = preselected;
                 item.reasons_not_ticked.extend(added_reasons);
             }
-            ScanEvent::Progress { .. } | ScanEvent::Note(_) | ScanEvent::Missed(_) => {}
+            ScanEvent::Progress { .. }
+            | ScanEvent::Seen(_)
+            | ScanEvent::Waits(_)
+            | ScanEvent::Note(_)
+            | ScanEvent::Missed(_) => {}
         }
     }
     plan

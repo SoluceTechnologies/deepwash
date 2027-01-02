@@ -1,4 +1,4 @@
- ≈  1  2  3  4 [5 Optimize] 6  7  8
+ ≈  1  2  3  4  5  6  7  8 [9 Optimize] 0
  Optimize › result
 ────────────────────────────────────────────────────────────
  Done: 1 task. Skipped: 1. Failed: 0.

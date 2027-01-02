@@ -98,3 +98,37 @@ fn a_place_that_is_gone_forbids_nothing_and_one_on_a_server_does() {
     let why = judge(&home, &launcher, &installed, &[]);
     assert!(why.unwrap().contains("on a server"));
 }
+
+#[test]
+fn a_registered_place_around_the_home_or_a_protected_folder_forbids_the_removal() {
+    let home = TestHome::with(&["Documents/letter", "Apps/Launcher/file"]);
+    let folder_of_the_home = home.home.dirs.home.parent().unwrap().to_path_buf();
+    for (place, is_forbidden) in [
+        (home.home.dirs.home.clone(), true),
+        (folder_of_the_home, true),
+        (home.home.path("Documents"), true),
+        (home.home.path("Documents/Launcher"), false),
+        (home.home.path(PLACE), false),
+    ] {
+        std::fs::create_dir_all(&place).unwrap();
+        let launcher = Application {
+            place: Some(place.clone()),
+            ..install(&home, Source::Registered, "Launcher", PLACE)
+        };
+        let why = judge(&home, &launcher, &list_one(&launcher), &[]);
+        let why = why.unwrap_or_default();
+        assert_eq!(why.contains("never removes"), is_forbidden, "{place:?}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_registered_place_that_leads_to_the_home_forbids_the_removal() {
+    use crate::safety::tests::fixtures::link_to_folder;
+
+    let home = TestHome::with(&["Apps/other/file"]);
+    link_to_folder(&home.home.dirs.home, &home.home.path(PLACE));
+    let launcher = install(&home, Source::Registered, "Launcher", PLACE);
+    let why = judge(&home, &launcher, &list_one(&launcher), &[]);
+    assert!(why.unwrap().contains("never removes"));
+}

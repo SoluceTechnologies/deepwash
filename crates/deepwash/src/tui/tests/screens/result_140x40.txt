@@ -4,12 +4,12 @@
   2 Clean               │ Removed 2 items, ~642 MB. Skipped: 1. Failed: 0.
 › 3 Docker        ended │ The disk has 638 MB more free space than before, other programs included.
   4 Purge               │
-  5 Optimize            │ skipped records unused for 7 days or more  Build cache
-  6 Analyze             │         another engine answers at this address now, so nothing is removed from it. Scan again to see what it
-  7 Status              │         holds
-  8 History             │ removed shop-web-1  2.1 MB  Containers
-                        │ removed image without a name, 0ld0ld0ld0ld  ~640 MB  Images
-                        │
+  5 Installer           │ skipped records unused for 7 days or more  Build cache
+  6 Uninstall           │         another engine answers at this address now, so nothing is removed from it. Scan again to see what it
+  7 Analyze             │         holds
+  8 Status              │ removed shop-web-1  2.1 MB  Containers
+  9 Optimize            │ removed image without a name, 0ld0ld0ld0ld  ~640 MB  Images
+  0 History             │
                         │
                         │
                         │

@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::env;
 use std::path::{Path, PathBuf};
 
@@ -9,23 +9,23 @@ use super::places::{Place, list_places};
 use super::shared::{Claim, judge, read_trace};
 use super::{LeftAlone, Leftovers, Tie};
 use crate::applications::{Application, Identifier, Installed, TraceKind};
-use crate::platform::{Dirs, Mounts, VariableLookup};
-use crate::safety::{ProtectionForecast, System, find_protection};
+use crate::platform::{Dirs, Mounts, VariableLookup, open_ordinary_file};
+use crate::providers::privacy_of_macos::FILE_BEHIND_FULL_DISK_ACCESS;
+use crate::safety::{ProtectionForecast, Reach, System, find_protection};
 
 const VARIABLE_OF_LOCAL_DATA: &str = "LOCALAPPDATA";
-const ROOT_OF_THE_SYSTEM: &str = "/";
 const STILL_THERE: &str = "the application is still there";
 
 pub(super) struct Surroundings<'a> {
     pub system: System,
-    pub root: &'a Path,
+    pub reach: Reach,
     pub dirs: &'a Dirs,
     pub mounts: Mounts,
     pub find_variable: VariableLookup<'a>,
+    pub has_full_disk_access: bool,
 }
 
 pub(super) struct InstalledPlace<'a> {
-    pub spellings: Vec<PathBuf>,
     pub application: &'a Application,
     pub is_listed: bool,
 }
@@ -38,7 +38,8 @@ pub struct Search<'a> {
     pub(super) local_data: Option<PathBuf>,
     pub(super) protection: ProtectionForecast,
     pub(super) installed: &'a Installed,
-    pub(super) places_of_applications: Vec<InstalledPlace<'a>>,
+    pub(super) applications_below: HashMap<PathBuf, Vec<InstalledPlace<'a>>>,
+    pub(super) hides_other_applications: bool,
 }
 
 impl<'a> Search<'a> {
@@ -49,10 +50,12 @@ impl<'a> Search<'a> {
         })?;
         let surroundings = Surroundings {
             system: System::CURRENT,
-            root: Path::new(ROOT_OF_THE_SYSTEM),
+            reach: Reach::of_this_run(),
             dirs,
             mounts,
             find_variable: &|name| env::var_os(name),
+            has_full_disk_access: open_ordinary_file(&dirs.home.join(FILE_BEHIND_FULL_DISK_ACCESS))
+                .is_ok(),
         };
         Self::build(surroundings, installed)
     }
@@ -63,12 +66,13 @@ impl<'a> Search<'a> {
     ) -> Result<Self, LeftAlone> {
         let Surroundings {
             system,
-            root,
+            reach,
             dirs,
             mounts,
             find_variable,
+            has_full_disk_access,
         } = surroundings;
-        let disk = Disk::new(mounts, &dirs.home);
+        let disk = Disk::new(mounts, &dirs.home, reach.clone());
         let home = disk.resolve(&dirs.home)?;
         let local_data = find_variable(VARIABLE_OF_LOCAL_DATA).map(PathBuf::from);
         let dirs = Dirs {
@@ -78,19 +82,28 @@ impl<'a> Search<'a> {
         let mut search = Self {
             system,
             disk,
-            root: root.to_path_buf(),
+            root: reach.root,
             home,
             local_data: local_data.filter(|folder| folder.is_absolute()),
             protection: ProtectionForecast::new(system, &dirs, find_variable),
             installed,
-            places_of_applications: Vec::new(),
+            applications_below: HashMap::new(),
+            hides_other_applications: system == System::MacOs && !has_full_disk_access,
         };
-        search.places_of_applications = search.locate_applications();
+        search.applications_below = search.locate_applications();
         Ok(search)
     }
 
     pub fn find_left_by(&self, application: &Application) -> Leftovers {
-        let neighbours = Neighbours::of(application, self.list_entries());
+        self.find_left_when_all_go(application, &[application])
+    }
+
+    pub(super) fn find_left_when_all_go(
+        &self,
+        application: &Application,
+        owners: &[&Application],
+    ) -> Leftovers {
+        let neighbours = Neighbours::of(owners, self.list_entries());
         let stays =
             application.locked.is_some() || find_protection(self.system, application).is_some();
         let mut findings = Findings::default();
@@ -143,33 +156,39 @@ impl<'a> Search<'a> {
         installed.applications.iter().chain(&installed.others)
     }
 
-    fn locate_applications(&self) -> Vec<InstalledPlace<'a>> {
+    pub(super) fn list_applications_below(
+        &self,
+        spellings: &[PathBuf],
+    ) -> impl Iterator<Item = &InstalledPlace<'a>> {
+        let found = spellings.iter();
+        found
+            .filter_map(|folder| self.applications_below.get(folder))
+            .flatten()
+    }
+
+    fn locate_applications(&self) -> HashMap<PathBuf, Vec<InstalledPlace<'a>>> {
         let mut known = HashSet::new();
         let applications = self.installed.applications.iter().map(|one| (one, true));
         let others = self.installed.others.iter().map(|one| (one, false));
-        let mut places = Vec::new();
+        let mut below: HashMap<PathBuf, Vec<InstalledPlace>> = HashMap::new();
         for (application, is_listed) in applications.chain(others) {
             let Some(place) = application.place.as_deref() else {
                 continue;
             };
-            if known.insert(place) || is_listed {
+            if !known.insert(place) && !is_listed {
+                continue;
+            }
+            let spellings = self.disk.list_spellings_of_a_place(place);
+            let folders = spellings.iter().flat_map(|place| place.ancestors());
+            let folders: HashSet<&Path> = folders.collect();
+            for folder in folders {
+                let places = below.entry(folder.to_path_buf()).or_default();
                 places.push(InstalledPlace {
-                    spellings: self.disk.list_spellings_of_a_place(place),
                     application,
                     is_listed,
                 });
             }
         }
-        places
-    }
-}
-
-impl InstalledPlace<'_> {
-    pub fn is_at_or_below(&self, folder: &[PathBuf]) -> bool {
-        let mut pairs = self
-            .spellings
-            .iter()
-            .flat_map(|place| folder.iter().map(move |folder| (place, folder)));
-        pairs.any(|(place, folder)| place.starts_with(folder))
+        below
     }
 }

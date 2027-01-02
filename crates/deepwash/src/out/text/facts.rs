@@ -1,38 +1,39 @@
-use deepwash_core::exec::write_with_variables;
 use deepwash_core::model::Item;
-use deepwash_core::providers::{ALSO_CHANGES, HELD_ELSEWHERE, WHAT_GOES};
+use deepwash_core::providers::{ALSO_CHANGES, COMMAND, HELD_ELSEWHERE, PATH, WHAT_GOES};
 
 use crate::out::words::name_family;
 use crate::run::find_rule;
 
 pub(super) const KIND: &str = "Kind";
+pub const VERSION: &str = "Version";
+const STARTS: &str = "Starts";
 const NAME: &str = "Name";
 const FAMILY: &str = "Family";
 const STATE: &str = "State";
 pub const COMPOSE_PROJECT: &str = "Compose project";
 
-pub(super) fn find_fact<'item>(item: &'item Item, wanted: &str) -> Option<&'item str> {
+pub fn find_fact<'item>(item: &'item Item, wanted: &str) -> Option<&'item str> {
     let mut details = item.details.iter();
     let (_, value) = details.find(|(name, _)| name == wanted)?;
     Some(value)
 }
 
 pub fn list_facts_of_a_command(item: &Item) -> impl Iterator<Item = String> {
-    let facts = [WHAT_GOES, HELD_ELSEWHERE, ALSO_CHANGES].into_iter();
+    let facts = [COMMAND, WHAT_GOES, HELD_ELSEWHERE, ALSO_CHANGES].into_iter();
     facts.filter_map(|name| Some(format!("{name}: {}", find_fact(item, name)?)))
 }
 
-pub fn write_command(item: &Item) -> Option<String> {
-    let words = item.target.find_command_line()?;
-    if words.is_empty() {
-        return None;
-    }
-    let passed_on = item.target.list_variables_passed_on();
-    Some(write_with_variables(words, passed_on))
+pub fn removes_one_path(item: &Item) -> bool {
+    find_fact(item, PATH).is_some()
 }
 
 pub fn say_what_runs(item: &Item) -> Option<String> {
-    write_command(item).map(|command| format!("Runs: {command}"))
+    Some(format!("Runs: {}", find_fact(item, COMMAND)?))
+}
+
+pub fn find_command(item: &Item) -> &str {
+    let starts = find_fact(item, COMMAND).or_else(|| find_fact(item, STARTS));
+    starts.unwrap_or(&item.label)
 }
 
 pub fn say_what_else_changes(item: &Item) -> Option<String> {

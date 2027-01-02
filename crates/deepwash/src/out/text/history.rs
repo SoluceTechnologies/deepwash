@@ -8,7 +8,7 @@ use deepwash_core::units::format_date;
 use super::Painter;
 use super::painter::Colour;
 use super::removal::describe_result;
-use crate::out::wording::Wording;
+use crate::out::way_out::WayOut;
 use crate::out::words::say_count;
 use crate::run::ItemResult;
 
@@ -63,12 +63,14 @@ pub fn list_results_of_run(run: &RunRecord, painter: Painter) -> Vec<String> {
     let removed = count(|item| matches!(item.outcome, Some(Outcome::Removed)));
     let freed = run.items.iter().map(|item| item.freed);
     let freed = freed.fold(Size::Exact(0), Size::add);
-    let first = run.items.first();
-    let wording = first.map(|item| Wording::of_recorded(&item.tool));
-    let wording = wording.unwrap_or_default();
-    let mut totals = vec![match (removed, freed) {
-        (0, _) if wording.is_about_tasks() => "did nothing".into(),
-        _ if wording.is_about_tasks() => format!("did {}", wording.count(removed)),
+    let trashed = count(|item| matches!(item.outcome, Some(Outcome::Trashed)));
+    let is_about_the_removed = removed > 0 || trashed == 0 || freed != Size::Exact(0);
+    let way_out = run.items.first();
+    let way_out = way_out.map(|item| WayOut::of_recorded(&item.tool));
+    let way_out = way_out.unwrap_or_default();
+    let removed = match (removed, freed) {
+        (0, _) if way_out.is_about_tasks() => "did nothing".into(),
+        _ if way_out.is_about_tasks() => format!("did {}", way_out.count(removed)),
         (0, Size::Exact(0)) => "removed nothing".into(),
         (0, unsure) if unsure.known_bytes() == 0 => "removed: not known".into(),
         _ => format!(
@@ -76,12 +78,10 @@ pub fn list_results_of_run(run: &RunRecord, painter: Painter) -> Vec<String> {
             say_count(removed, "item"),
             painter.write_size(freed)
         ),
-    }];
+    };
+    let mut totals = Vec::from_iter(is_about_the_removed.then_some(removed));
     for (count, word) in [
-        (
-            count(|item| matches!(item.outcome, Some(Outcome::Trashed))),
-            "trashed",
-        ),
+        (trashed, "trashed"),
         (
             count(|item| matches!(item.outcome, Some(Outcome::Skipped(_)))),
             "skipped",
@@ -113,7 +113,7 @@ pub fn describe_record(item: &ItemRecord, painter: Painter) -> String {
         );
     };
     let freed = item.freed;
-    let wording = Wording::of_recorded(&item.tool);
+    let way_out = WayOut::of_recorded(&item.tool);
     let result = ItemResult { outcome, freed };
-    describe_result(&item.id, label, &result, (wording, painter))
+    describe_result(&item.id, label, &result, (way_out, painter))
 }

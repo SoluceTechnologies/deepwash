@@ -8,11 +8,14 @@ use super::LeftAlone;
 use crate::applications::{LocalPaths, NotLocal};
 use crate::model::FileIdentity;
 use crate::platform::{Kind, Meta, Mounts, metadata, normalize_for_comparison, resolve_path};
+use crate::providers::privacy_of_macos::is_refused_by_the_privacy_settings;
+use crate::safety::{Reach, System};
 use crate::scan::locking::lock;
 
 const ANOTHER_DISK: &str = "another disk is mounted there";
 const FOLDER_IS_A_LINK: &str = "it is a link, and what it leads to may belong to something else";
 const NOT_ORDINARY: &str = "it is neither a file, a folder nor a link";
+pub(super) const NEEDS_PERMISSION: &str = "it needs permission: allow Full Disk Access for this terminal in System Settings, Privacy & Security";
 const NOT_LISTED: &str = "its folder does not list it under this name";
 
 type Listing = Arc<Vec<OsString>>;
@@ -29,9 +32,9 @@ pub(super) struct Disk {
 }
 
 impl Disk {
-    pub fn new(mounts: Mounts, home: &Path) -> Self {
+    pub fn new(mounts: Mounts, home: &Path, reach: Reach) -> Self {
         Self {
-            local: LocalPaths::new(mounts.clone(), home),
+            local: LocalPaths::new(mounts.clone(), home, reach),
             mounts,
             listings: Mutex::default(),
         }
@@ -92,7 +95,11 @@ impl Disk {
         Ok(names)
     }
 
-    pub fn find_file_below(&self, folder: &Path) -> Result<Option<PathBuf>, LeftAlone> {
+    pub fn find_file_below(
+        &self,
+        folder: &Path,
+        says_nothing: impl Fn(&Path) -> bool,
+    ) -> Result<Option<PathBuf>, LeftAlone> {
         let mut folders = vec![folder.to_path_buf()];
         while let Some(folder) = folders.pop() {
             let entries = match self.local.list_folder(&folder) {
@@ -103,6 +110,7 @@ impl Disk {
             for entry in entries {
                 match look_at(&entry)?.map(|found| found.kind) {
                     None => {}
+                    Some(_) if says_nothing(&entry) => {}
                     Some(Kind::Dir) => folders.push(entry),
                     Some(Kind::File | Kind::Symlink | Kind::Other) => return Ok(Some(entry)),
                 }
@@ -161,5 +169,10 @@ fn explain(path: &Path, problem: &NotLocal) -> LeftAlone {
         NotLocal::OnServer(mount) => mount,
         _ => path,
     };
+    if let NotLocal::Unreadable(error) = problem
+        && is_refused_by_the_privacy_settings(error, System::CURRENT)
+    {
+        return LeftAlone::new(path, NEEDS_PERMISSION);
+    }
     LeftAlone::new(path, format!("it {problem}"))
 }

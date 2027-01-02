@@ -5,12 +5,17 @@ use std::sync::{Mutex, OnceLock};
 use super::blockers::Blockers;
 use super::gone::Gone;
 use super::panics::turn_panic_into_failure;
+use super::path_items::goes_to_the_trash;
 use super::report::NOTHING_FREED;
 use super::unfinished::Unfinished;
 use super::{ApplyEvent, Report};
 use crate::journal::{Journal, Outcome};
 use crate::model::{CancelToken, Item, Plan, Size};
+use crate::safety::SecondLook;
 use crate::scan::locking::lock;
+
+const GO_ON_WITHOUT_JOURNAL: &str = "To go on without writing this run down, add --no-journal";
+const FREE_SPACE_FIRST: &str = "If the disk is full, free some space first, then try again";
 
 pub struct Recorder<'run, 'lock> {
     journal: Mutex<&'run mut Journal<'lock>>,
@@ -41,6 +46,10 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         }
     }
 
+    pub fn cancel(&self) -> &CancelToken {
+        self.cancel
+    }
+
     pub fn has_removed(&self, id: &str) -> bool {
         self.blockers.has_removed(id)
     }
@@ -64,6 +73,10 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         let (outcome, size) = match turn_panic_into_failure(remove) {
             Ok(gone) => {
                 self.blockers.note_removed(&item.id);
+                if matches!(gone, Gone::AfterARestart(_)) {
+                    let label = item.label.clone();
+                    lock(&self.report).restart_needed_by.push(label);
+                }
                 gone.describe()
             }
             Err(unfinished) => (unfinished.outcome, unfinished.freed),
@@ -72,10 +85,21 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         self.finish(&item.id, outcome, size);
     }
 
+    pub fn look_again(&self, item: &Item, look: impl FnOnce() -> SecondLook) {
+        let seen = turn_panic_into_failure(|| Ok(look()));
+        let mut report = lock(&self.report);
+        let labels = match seen.unwrap_or(SecondLook::NotPossible) {
+            SecondLook::AsBefore => return,
+            SecondLook::Changed => &mut report.changed_on_the_way,
+            SecondLook::NotPossible => &mut report.not_looked_at_again,
+        };
+        labels.push(item.label.clone());
+    }
+
     fn write_begin(&self, item: &Item) -> Result<(), String> {
         let mut journal = lock(&self.journal);
         if let Some(failure) = self.journal_failure.get() {
-            return self.accept_loss(&format!("it was not started, because {failure}"));
+            return self.accept_loss(item, &format!("it was not started, because {failure}"));
         }
         let Err(error) = journal.begin(item) else {
             return Ok(());
@@ -83,16 +107,24 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         if self.goes_on_without_journal {
             let _ = self.journal_failure.set(error.to_string());
         }
-        self.accept_loss(&format!("nothing was removed, because {error}"))
+        let what = if goes_to_the_trash(item) {
+            "moved"
+        } else {
+            "removed"
+        };
+        self.accept_loss(item, &format!("nothing was {what}, because {error}"))
     }
 
-    fn accept_loss(&self, reason: &str) -> Result<(), String> {
+    fn accept_loss(&self, item: &Item, reason: &str) -> Result<(), String> {
         if self.goes_on_without_journal {
             return Ok(());
         }
-        Err(format!(
-            "{reason}. To go on without writing this run down, add --no-journal"
-        ))
+        let advice = if goes_to_the_trash(item) {
+            FREE_SPACE_FIRST
+        } else {
+            GO_ON_WITHOUT_JOURNAL
+        };
+        Err(format!("{reason}. {advice}"))
     }
 
     fn write_end(&self, item: &Item, outcome: &Outcome, freed: Size) {

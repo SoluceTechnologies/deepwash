@@ -8,6 +8,7 @@ use deepwash_core::providers::{ANSWER, find_upkeep_detail};
 
 use super::confirmation::{ask, show_list};
 use super::engines::EngineSearch;
+use super::fates::advise_to_apply;
 use super::journal::open_journal;
 use super::lock::take_lock;
 use super::make_guard::MakeGuard;
@@ -16,13 +17,13 @@ use super::question::write_question;
 use super::removal::{Removal, remove};
 use super::rights::{ask_for_rights_in_text, needs_a_password, say_why_a_password_is_asked};
 use super::verdict::judge;
-use super::{Agreement, Findings};
+use super::{Agreement, Fates, Findings};
 use crate::cli::{Global, ItemChoice};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::out::json::describe_run;
 use crate::out::text::{Painter, describe_plan, describe_report};
-use crate::out::wording::Wording;
+use crate::out::way_out::WayOut;
 use crate::session::Session;
 
 const ADVICE_ABOUT_THE_PATH: &str =
@@ -54,14 +55,14 @@ impl Work<'_> {
         }
     }
 
-    pub fn choose_wording(&self) -> Wording {
-        Wording::of(self.find_tool())
+    pub fn choose_way_out(&self) -> WayOut {
+        WayOut::of(self.find_tool())
     }
 }
 
 pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut Console) -> Exit {
     let mut findings = Findings {
-        wording: job.work.choose_wording(),
+        way_out: job.work.choose_way_out(),
         warnings: session.warnings.clone(),
         ..Findings::default()
     };
@@ -73,14 +74,14 @@ pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut
     let judged = judge(&findings, job.cancel.is_cancelled());
     let exit = match (&outcome, &findings.report) {
         (Err(failure), _) => failure.exit,
-        (Ok(()), Some(report)) if !console.writes_json => console.deliver(
-            &describe_report(report, findings.wording, console.painter),
-            judged,
-        ),
+        (Ok(()), Some(report)) if !console.writes_json => {
+            let way_out = Fates::read(&findings).choose_way_out();
+            console.deliver(&describe_report(report, way_out, console.painter), judged)
+        }
         (Ok(()), _) => judged,
     };
     if let Err(failure) = &outcome {
-        console.report(failure, findings.wording);
+        console.report(failure, findings.way_out);
     }
     if !console.writes_json {
         return exit;
@@ -100,18 +101,18 @@ fn show_what_would_go(
     if console.writes_json {
         return Ok(());
     }
-    let wording = findings.wording;
+    let way_out = findings.way_out;
     let mut text = describe_plan(findings, console.painter);
     let is_empty = findings.plan.items.is_empty() && findings.plan.hidden.is_empty();
     if is_empty && job.searches_a_given_path {
         text.push_str(ADVICE_ABOUT_THE_PATH);
     }
     text.push_str(if global.apply {
-        wording.say_that_a_dry_run_wins()
+        way_out.say_that_a_dry_run_wins()
     } else if findings.count_ticked() == 0 {
-        wording.say_that_nothing_is_ticked()
+        way_out.say_that_nothing_is_ticked()
     } else {
-        wording.say_how_to_apply()
+        advise_to_apply(findings)
     });
     match console.show(&text) {
         Err(error) if error.kind() != io::ErrorKind::BrokenPipe => Err(Failure::new(
@@ -154,10 +155,7 @@ fn remove_what_is_ticked(
             console.message_painter,
         );
         if !ask(console, read_answer, &question, &job.agreement)? {
-            console.tell(&format!(
-                "{}\n",
-                findings.wording.say_that_nothing_happened()
-            ));
+            console.tell(&format!("{}\n", findings.way_out.say_that_nothing_went()));
             return Ok(());
         }
     }
@@ -168,7 +166,11 @@ fn remove_what_is_ticked(
     let owner_tools = if is_somebody_there && needs_a_password(findings) {
         ask_for_rights_in_text(&say_why_a_password_is_asked(findings), job.cancel, console)
     } else {
-        OwnerTools::of_this_computer()
+        let mut tools = OwnerTools::of_this_computer();
+        if !is_somebody_there {
+            tools.expect_nobody();
+        }
+        tools
     };
     let removal = Removal {
         session,
@@ -198,7 +200,7 @@ fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> R
     let describe = |painter: Painter| {
         let mut text = describe_plan(findings, painter);
         if has_nothing_to_remove {
-            text.push_str(findings.wording.say_that_nothing_is_ticked());
+            text.push_str(findings.way_out.say_that_nothing_is_ticked());
         }
         text
     };

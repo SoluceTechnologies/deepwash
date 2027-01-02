@@ -4,15 +4,12 @@ use super::format::{WrittenRule, WrittenSources, WrittenVersions};
 use super::place::{read_places, read_single_places};
 use super::words::{is_id, is_plain_name, is_source};
 use super::{Place, Rule, RuleProblem, Versions};
-use crate::model::{OwnerCommand, Risk, Tool};
+use crate::model::{OwnerCommand, Risk};
 
 pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
     check_texts(&written)?;
     check_names(&written)?;
     let owner = written.owner.as_deref().map(read_owner).transpose()?;
-    if owner.is_some() && written.elevated {
-        return Err(RuleProblem::ElevatedOwner);
-    }
     let places = if owner.is_some() && written.names_no_place() {
         Vec::new()
     } else {
@@ -24,7 +21,7 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
         check_every_path_has_one_wildcard(&places)?;
     }
     let versions = written.versions.as_ref();
-    let versions = versions.map(|versions| read_versions(versions, &places, written.elevated));
+    let versions = versions.map(|versions| read_versions(versions, &places));
     Ok(Rule {
         versions: versions.transpose()?,
         places,
@@ -38,14 +35,12 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
         skip_if_running: written.skip_if_running,
         min_age_days: written.min_age_days,
         keep: written.keep,
-        is_elevated: written.elevated,
+        unless_it_holds: written.unless_it_holds,
     })
 }
 
 fn read_owner(name: &str) -> Result<OwnerCommand, RuleProblem> {
-    let command = OwnerCommand::find(name);
-    let command = command.filter(|command| command.belongs_to() == Tool::Clean);
-    command.ok_or_else(|| RuleProblem::UnknownOwner(name.to_string()))
+    OwnerCommand::find_cleaning(name).ok_or_else(|| RuleProblem::UnknownOwner(name.to_string()))
 }
 
 fn check_texts(written: &WrittenRule) -> Result<(), RuleProblem> {
@@ -101,6 +96,10 @@ fn check_names(written: &WrittenRule) -> Result<(), RuleProblem> {
             return Err(RuleProblem::NotAName { key, name });
         }
     }
+    let mut beginnings = written.unless_it_holds.iter();
+    if let Some(beginning) = beginnings.find(|beginning| !is_plain_name(beginning)) {
+        return Err(RuleProblem::NotABeginning(beginning.clone()));
+    }
     let mut programs = written.skip_if_running.iter();
     match programs.find(|name| name.to_ascii_lowercase().ends_with(".exe")) {
         Some(name) => Err(RuleProblem::ProgramWithExe(name.clone())),
@@ -126,18 +125,14 @@ fn check_every_path_has_one_wildcard(places: &[Place]) -> Result<(), RuleProblem
     Ok(())
 }
 
-fn read_versions(
-    written: &WrittenVersions,
-    places: &[Place],
-    is_elevated: bool,
-) -> Result<Versions, RuleProblem> {
+fn read_versions(written: &WrittenVersions, places: &[Place]) -> Result<Versions, RuleProblem> {
     check_every_path_has_matches("versions", places)?;
     let Some(links) = &written.current else {
         return Ok(Versions {
             current: Vec::new(),
         });
     };
-    let current = read_single_places("versions.current", links, is_elevated)?;
+    let current = read_single_places("versions.current", links)?;
     for (system, link) in &current {
         if places.iter().all(|place| place.system != *system) {
             return Err(RuleProblem::CurrentWithoutPath(link.to_string()));

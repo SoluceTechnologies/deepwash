@@ -6,6 +6,8 @@ use crate::journal::Outcome;
 use crate::model::{Method, Plan, Risk, Selection, Target, Ticks};
 use crate::rules::{Family, RuleBook};
 use crate::safety::System;
+#[cfg(unix)]
+use crate::safety::tests::fixtures::report_not_run;
 use crate::safety::tests::fixtures::with_method;
 
 const TRASH_OF_LINUX: &str = ".local/share/Trash";
@@ -156,4 +158,28 @@ fn an_emptied_trash_loses_its_files_and_notes_together() {
         assert!(!place.exists());
     }
     assert!(beside.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_trash_that_cannot_be_listed_is_not_shown_as_empty() {
+    use std::fs::{Permissions, set_permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    let workshop = open(System::Linux);
+    throw_away(&workshop, TRASH_OF_LINUX);
+    let files = workshop.path(&format!("{TRASH_OF_LINUX}/files"));
+    set_permissions(&files, Permissions::from_mode(0o000)).unwrap();
+    let can_read_anyway = std::fs::read_dir(&files).is_ok();
+    let item = workshop.find_only();
+    set_permissions(&files, Permissions::from_mode(0o700)).unwrap();
+    if can_read_anyway {
+        return report_not_run("this account reads every folder");
+    }
+    let shown = find_detail(&item, "In it").unwrap();
+    assert!(
+        shown.starts_with("things that cannot be counted, 1 note, "),
+        "{shown}"
+    );
+    workshop.refuse(&item, "was put in the Trash or taken out of it");
 }

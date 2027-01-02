@@ -14,11 +14,14 @@ const OPTIONS_OF_OTHER_PROGRAMS: [&str; 7] = [
     "--repo",
     "--tag",
 ];
-const PAGES: [&str; 4] = [
+const PAGES: [&str; 7] = [
     "README.md",
     "DISTRIBUTION.md",
     "docs-public/migration-2.0.md",
     "docs-public/release-notes/2.0.0-beta.1.md",
+    "docs-public/release-notes/2.0.0-beta.2.md",
+    "docs-public/release-notes/2.0.0-beta.3.md",
+    "docs-public/release-notes/2.0.0-beta.4.md",
 ];
 
 fn locate(page: &str) -> PathBuf {

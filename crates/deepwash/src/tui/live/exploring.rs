@@ -12,7 +12,7 @@ use deepwash_core::providers::analyze::Marked;
 use deepwash_core::scan::{BigFile, FolderEntry, Tree};
 
 use super::news::{News, start_task};
-use crate::commands::start_exploration;
+use crate::commands::{ask_whether_it_may_go, start_exploration};
 use crate::exit::Failure;
 use crate::session::Session;
 use crate::tui::explorer::{ExplorerNews, Listing, Walked};
@@ -20,6 +20,7 @@ use crate::tui::message::Message;
 
 const WALK_THREAD: &str = "deepwash-explore";
 const FOLDER_THREAD: &str = "deepwash-folder";
+const GATE_THREAD: &str = "deepwash-gate";
 const MANAGER_THREAD: &str = "deepwash-manager";
 const SHORTEST_PAUSE: Duration = Duration::from_millis(150);
 const PAUSE_FOR_EACH_WORK: u32 = 10;
@@ -82,6 +83,16 @@ impl Exploring {
             own.send(ExplorerNews::Revealed(outcome));
         };
         start_task(MANAGER_THREAD, self.sender.clone(), show).map(|_| ())
+    }
+
+    pub fn ask_the_gate(&self, root: PathBuf, mark: Box<Marked>) -> io::Result<()> {
+        let own = self.clone();
+        let ask = move || {
+            let say_that_it_waits = || own.send(ExplorerNews::GateWaits);
+            let answer = ask_whether_it_may_go(&root, &mark, say_that_it_waits);
+            own.send(ExplorerNews::Judged { mark, answer });
+        };
+        start_task(GATE_THREAD, self.sender.clone(), ask).map(|_| ())
     }
 
     fn read_every_folder(&self, walk: u64, marked: &[Marked]) -> Result<Walked, Failure> {

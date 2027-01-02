@@ -31,6 +31,20 @@ fn the_review_says_what_changes_and_shows_the_command() {
 }
 
 #[test]
+fn a_task_fills_no_trash_so_the_caches_are_not_scanned_again() {
+    let mut person = review_both_tasks();
+    person.finish_scan(Tool::Clean, list_caches());
+    person.press(KeyCode::Enter);
+    person.press(KeyCode::Enter);
+    person.app.update(Message::Applied(Ok(Report::default())));
+    let effects = person.press(KeyCode::Enter);
+    assert!(
+        matches!(effects[..], [Effect::StartScan(Tool::Optimize)]),
+        "{effects:?}"
+    );
+}
+
+#[test]
 fn a_question_about_tasks() {
     let mut person = review_both_tasks();
     person.press(KeyCode::Enter);

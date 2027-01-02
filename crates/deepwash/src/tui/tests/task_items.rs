@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use deepwash_core::model::{
     Item, OwnerCommand, Risk, Size, State, Target, Tool, Weight, WhyNotTicked,
 };
-use deepwash_core::providers::{ANSWER, CHANGES, FOUND, SHOWS_MORE, SOURCE, WHY};
+use deepwash_core::providers::{ANSWER, CHANGES, COMMAND, FOUND, SHOWS_MORE, SOURCE, WHY};
 use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
@@ -21,14 +21,23 @@ struct Told {
 fn describe(told: &Told, more: &[(&str, &str)], group: &str, target: Target) -> Item {
     let shared = [("Need", told.need), (ANSWER, told.answer), (WHY, told.why)];
     let source = (SOURCE, "https://docs.example/page");
-    let details = shared.iter().chain(more).chain([&source]);
+    let command = target
+        .find_command_line()
+        .map(|words| (COMMAND, words.join(" ")));
+    let command = command.iter().map(|(name, value)| (*name, value.as_str()));
+    let details = shared
+        .iter()
+        .chain(more)
+        .copied()
+        .chain(command)
+        .chain([source]);
     Item {
         id: told.id.into(),
         tool: Tool::Optimize,
         group: group.into(),
         label: told.name.into(),
         details: details
-            .map(|(name, value)| ((*name).to_string(), (*value).to_string()))
+            .map(|(name, value)| (name.to_string(), value.to_string()))
             .collect(),
         reasons_not_ticked: Vec::new(),
         target,
@@ -38,6 +47,7 @@ fn describe(told: &Told, more: &[(&str, &str)], group: &str, target: Target) -> 
         state: State::Available,
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 

@@ -91,7 +91,7 @@ fn google_chrome_gives_its_caches_in_every_channel_with_a_protected_row() {
 }
 
 #[test]
-fn slack_and_visual_studio_code_give_only_the_folders_of_electron() {
+fn slack_and_the_editors_give_only_the_folders_of_electron() {
     let slack = [
         "~/.config/Slack",
         "~/.var/app/com.slack.Slack/config/Slack",
@@ -109,6 +109,12 @@ fn slack_and_visual_studio_code_give_only_the_folders_of_electron() {
         "%APPDATA%/Code",
     ];
     expect_paths("vscode-cache", &[(&code, &ELECTRON_USER_DATA)]);
+    let codium = [
+        "~/.config/VSCodium",
+        "~/Library/Application Support/VSCodium",
+        "%APPDATA%/VSCodium",
+    ];
+    expect_paths("vscodium-cache", &[(&codium, &ELECTRON_USER_DATA)]);
 }
 
 fn list_places_below_home(rule: &Rule, system: System) -> BTreeSet<String> {
@@ -132,23 +138,34 @@ fn is_inside(path: &str, row: &str) -> bool {
 
 #[test]
 fn every_chromium_place_is_open_in_the_gate() {
-    let rule = find_rule("chrome-cache");
-    for system in SYSTEMS {
-        let places = list_places_below_home(rule, system);
-        let rows = list_protected_rows(system).into_iter();
-        let rows: Vec<&str> = rows
-            .filter(|row| places.iter().any(|place| is_inside(place, row)))
-            .collect();
-        let protected = places.iter().filter(|place| {
-            let mut rows = rows.iter();
-            rows.any(|row| is_inside(place, row))
-        });
-        let protected: BTreeSet<String> = protected.cloned().collect();
-        let openings = list_openings(system).filter(|(row, _)| rows.contains(&row.profiles));
-        let openings: BTreeSet<String> = openings.map(|(_, opening)| opening).collect();
-        assert!(rows.len() >= 4, "{system:?}: {rows:?}");
-        assert_eq!(protected, openings, "{system:?}");
+    for id in [
+        "brave-cache",
+        "chrome-cache",
+        "chromium-cache",
+        "edge-cache",
+        "vivaldi-cache",
+    ] {
+        for system in SYSTEMS {
+            check_that_the_rule_and_the_openings_agree(id, system);
+        }
     }
+}
+
+fn check_that_the_rule_and_the_openings_agree(id: &str, system: System) {
+    let places = list_places_below_home(find_rule(id), system);
+    let rows = list_protected_rows(system).into_iter();
+    let rows: Vec<&str> = rows
+        .filter(|row| places.iter().any(|place| is_inside(place, row)))
+        .collect();
+    let protected = places.iter().filter(|place| {
+        let mut rows = rows.iter();
+        rows.any(|row| is_inside(place, row))
+    });
+    let protected: BTreeSet<String> = protected.cloned().collect();
+    let openings = list_openings(system).filter(|(row, _)| rows.contains(&row.profiles));
+    let openings: BTreeSet<String> = openings.map(|(_, opening)| opening).collect();
+    assert!(!rows.is_empty(), "{system:?} {id}");
+    assert_eq!(protected, openings, "{system:?} {id}");
 }
 
 fn is_of_a_browser(place: &str) -> bool {

@@ -1,22 +1,22 @@
  ≈ deepwash VERSION     │ Overview  what each tool could free
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-› 1 Overview            │ Free space on the disk of your home folder: 118 GB
-  2 Clean       ~3.4 GB │
-  3 Docker      problem │› Clean  caches of your applications and developer tools
-  4 Purge      ≥ 2.2 GB │   could be freed   ~4.5 GB  6 items
-  5 Optimize            │   selected         ~3.4 GB  5 items
-  6 Analyze             │
-  7 Status              │  Docker: not running
-  8 History             │   no container engine was found. Start Docker or Podman, or give its address with 'deepwash docker --host
-                        │   ADDRESS'. Deepwash never starts an engine: start Docker with 'sudo systemctl start docker', or Podman with
-                        │   'systemctl --user start podman.socket'
-                        │
-                        │  Purge  build output of your projects
-                        │   could be freed  ≥ 3.6 GB  6 items
-                        │   selected        ≥ 2.2 GB  3 items
+› 1 Overview            │ Disk    ███████████████░░░░░  76 % used, 118 GB free, disk of your home folder
+  2 Clean       ~3.4 GB │ Total   ≥ 8.1 GB could be freed, ≥ 5.6 GB selected
+  3 Docker      problem │
+  4 Purge      ≥ 2.2 GB │                                      could be freed   selected
+  5 Installer  scanning │› Clean     ██████████████████████████████   ~4.5 GB    ~3.4 GB  5 of 6 items
+  6 Uninstall           │  Docker    not running
+  7 Analyze             │  Purge     ███████████████████████         ≥ 3.6 GB   ≥ 2.2 GB  3 of 6 items
+  8 Status              │  Installer ⠴ looking, 0 items    last time 3.4 GB, today
+  9 Optimize            │
+  0 History             │ Clean: caches of your applications and developer tools
+                        │ ! Docker: no container engine was found. Start Docker or Podman, or give its address with 'deepwash docker
+                        │   --host ADDRESS'. Deepwash never starts an engine: start Docker with 'sudo systemctl start docker', or Podman
+                        │   with 'systemctl --user start podman.socket'
                         │
                         │ Nothing is removed before you review and confirm it.
                         │ Enter opens the list of a tool, where you change what is selected.
+                        │
                         │
                         │
                         │

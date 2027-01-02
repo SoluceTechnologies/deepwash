@@ -1,4 +1,4 @@
- ≈  1 [2 Clean] 3  4  5  6  7  8
+ ≈  1 [2 Clean] 3  4  5  6  7  8  9  0
  Clean › review                    3 items selected, ≥ 3 GB
 ────────────────────────────────────────────────────────────
  ! 2 of these items were not selected by default.
@@ -10,7 +10,7 @@
  npm cache
  [x]   2.3 GB  ~/.npm/_cacache
       Last change: 3 days ago
- apt packages
- [x] ≥ 730 MB  sudo /usr/bin/apt-get…he/apt/archives clean
+ pnpm store
+ [x]  unknown  ~/.local/bin/p…e store prune slow to rebuild
 ──────────────────────────────────────────── 16 more below ─
  Enter go on  Esc back  ↑↓ scroll  ? help  q quit

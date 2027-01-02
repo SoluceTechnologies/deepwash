@@ -6,7 +6,7 @@ use ratatui::text::{Line, Span};
 use super::dashboard;
 use super::fitting::{cut_middle, measure};
 use super::page::Page;
-use crate::out::wording::Wording;
+use crate::out::way_out::WayOut;
 use crate::out::words::{describe_tool, say_count};
 use crate::tui::app::{App, OverlayKind};
 use crate::tui::explorer::Place;
@@ -50,7 +50,10 @@ fn write_place(app: &App, room: usize) -> Line<'static> {
         (None, Stage::List) => name_opened_place(app, room),
         (None, Stage::Review) => Some("review".into()),
         (None, Stage::Confirm) => Some("confirm".into()),
-        (None, Stage::Progress) => Some(app.choose_wording().name_the_progress().into()),
+        (None, Stage::Progress) => {
+            let removal = app.removal.as_ref();
+            removal.map(|removal| text::name_the_removal(removal.way_out).into())
+        }
         (None, Stage::Result) => Some("result".into()),
     };
     let crumb = app.theme.symbols.crumb;
@@ -85,6 +88,10 @@ fn write_marks_of_the_explorer(app: &App) -> Option<Line<'static>> {
 }
 
 fn say_what_is_ticked(app: &App, count: usize, total: Size) -> Line<'static> {
+    let way_out = app.choose_way_out();
+    if way_out.is_about_tasks() {
+        return Line::raw(format!("{} selected", way_out.count(count)));
+    }
     Line::from(vec![
         Span::raw(format!("{} selected, ", say_count(count, "item"))),
         Span::styled(app.theme.symbols.write_size(total), app.theme.palette.size),
@@ -93,24 +100,22 @@ fn say_what_is_ticked(app: &App, count: usize, total: Size) -> Line<'static> {
 
 fn write_state_of_the_list(app: &App) -> Option<Line<'static>> {
     let palette = &app.theme.palette;
+    if let Some(removal) = app.removal.as_ref().filter(|_| app.stage != Stage::List) {
+        let is_before_it = matches!(app.stage, Stage::Review | Stage::Confirm);
+        return is_before_it.then(|| say_what_is_ticked(app, removal.count, removal.total));
+    }
     let Some(list) = app.find_list() else {
         return write_marks_of_the_explorer(app);
     };
     if list.is_scanning() {
         let found = list.findings.plan.items.len();
-        let found = Wording::of(list.tool).count(found);
+        let found = WayOut::of(list.tool).count(found);
         let spinner = app.choose_frame_of_spinner();
         let scanning = format!("{spinner} {} {found}", text::LOOKING);
         return Some(Line::styled(scanning, palette.accent));
     }
-    let is_before_the_removal = matches!(app.stage, Stage::List | Stage::Review | Stage::Confirm);
-    if !list.is_ready() || !is_before_the_removal {
+    if !list.is_ready() {
         return None;
-    }
-    let wording = Wording::of(list.tool);
-    if wording.is_about_tasks() {
-        let count = wording.count(list.ticks.count());
-        return Some(Line::raw(format!("{count} selected")));
     }
     Some(say_what_is_ticked(app, list.ticks.count(), list.total))
 }
@@ -126,6 +131,8 @@ fn describe_screen(screen: Screen) -> &'static str {
             | Screen::Clean
             | Screen::Docker
             | Screen::Purge
+            | Screen::Installer
+            | Screen::Uninstall
             | Screen::Optimize => text::ABOUT_THE_OVERVIEW,
         },
     }

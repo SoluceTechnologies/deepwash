@@ -4,6 +4,7 @@ use super::package_rows::{DEBIAN, HOLDS_DEEPWASH, PACMAN, PackageRow, REGISTERED
 use crate::applications::{
     Application, Identifier, Installed, Marking, PackageName, Source, leave_out_architecture,
 };
+use crate::model::OwnerCommand;
 use crate::safety::comparable_path::ComparablePath;
 use crate::safety::system::System;
 
@@ -58,6 +59,17 @@ pub fn find_protected_package<'a>(
         }
         let mut reasons = found.iter().filter_map(|one| find_protection(system, one));
         reasons.next().map(|reason| (name, reason))
+    })
+}
+
+pub(in crate::safety) fn find_protected_name(
+    command: OwnerCommand,
+    names: &[String],
+) -> Option<(&str, &'static str)> {
+    let source = command.find_source()?;
+    names.iter().find_map(|name| {
+        let (_, reason) = find_row(source, name)?;
+        Some((name.as_str(), *reason))
     })
 }
 

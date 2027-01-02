@@ -7,7 +7,7 @@ const GREATEST_DEPTH: i64 = 20;
 
 #[derive(Debug, Default, Clone, Args)]
 #[command(
-    after_help = "It only looks: nothing is removed. Another disk or a network folder below PATH is named and not searched. Give its path to analyse it."
+    after_help = "In the interface, on Linux and macOS, what you select can be moved to the Trash, after a review and a question, and nothing is removed for good. As text or JSON, it only looks. Another disk or a network folder below PATH is named and not searched. Give its path to analyse it."
 )]
 pub struct AnalyzeArgs {
     #[arg(help = "Folder to analyse [default: your home folder]")]

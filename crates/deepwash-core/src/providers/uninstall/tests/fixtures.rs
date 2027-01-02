@@ -5,8 +5,8 @@ use crate::applications::{Application, Identifier, Installed, Source, TraceKind}
 use crate::platform::{Mount, Mounts};
 use crate::providers::uninstall::search::Surroundings;
 use crate::providers::uninstall::{LeftAlone, LeftoverKind, Leftovers, Search};
-use crate::safety::System;
 use crate::safety::tests::fixtures::{TemporaryHome, create_mount_table};
+use crate::safety::{Reach, System};
 
 pub const COMPUTER: &str = "computer";
 pub const LOCAL_DATA: &str = "AppData/Local";
@@ -15,6 +15,7 @@ pub struct TestHome {
     pub home: TemporaryHome,
     pub mounts: Arc<Mounts>,
     pub local_data: Option<PathBuf>,
+    pub has_full_disk_access: bool,
 }
 
 impl TestHome {
@@ -24,6 +25,7 @@ impl TestHome {
             local_data: Some(home.path(LOCAL_DATA)),
             home,
             mounts: create_mount_table(&[]),
+            has_full_disk_access: true,
         }
     }
 
@@ -72,13 +74,14 @@ impl TestHome {
     ) -> Result<Search<'a>, LeftAlone> {
         let surroundings = Surroundings {
             system,
-            root: &self.home.path(COMPUTER),
+            reach: Reach::everywhere_from(&self.home.path(COMPUTER)),
             dirs: &self.home.dirs,
             mounts: Mounts::clone(&self.mounts),
             find_variable: &|name| {
                 let local_data = self.local_data.clone().filter(|_| name == "LOCALAPPDATA");
                 local_data.map(Into::into)
             },
+            has_full_disk_access: self.has_full_disk_access,
         };
         Search::build(surroundings, installed)
     }

@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Uninstall › result
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Removed 1 item, ~1.9 GB. Skipped: 0. Failed: 1.
+  2 Clean               │ Moved to the Trash at ~/.local/share/Trash: 1 item, 3.4 GB. That space
+  3 Docker              │ is free when the Trash is emptied. Until then, your file manager can put
+  4 Purge               │ it back.
+  5 Installer           │ Still there, and not selected: /home/zoe/.config/made-up
+› 6 Uninstall     ended │ Still there: /home/zoe/.var/app/org.acme.Kept, because it is in the keep
+  7 Analyze             │ list
+  8 Status              │ Still there, and not in the list before:
+  9 Optimize            │ /home/zoe/.var/app/org.acme.New. Look at it before you remove it
+  0 History             │ To remove it later, move it to the Trash in 'deepwash analyze'.
+                        │
+                        │ failed  Office Suite  apt
+                        │         apt-get also removed what was not shown: office-fonts. To
+                        │         install it again, type 'sudo apt-get install office-fonts'
+                        │ removed Video Studio  ~1.9 GB  Flatpak, your account
+                        │ trashed Data of Video Studio  in the Trash  Flatpak, your account
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Enter back to the list, scanned again  ↑↓ scroll  ? help  q quit

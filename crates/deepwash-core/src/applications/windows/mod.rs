@@ -2,6 +2,9 @@ mod registered;
 mod shared;
 mod store;
 
+#[cfg(windows)]
+pub(crate) use registered::{find_registered, is_registered};
+
 use std::path::Path;
 
 use super::Installed;

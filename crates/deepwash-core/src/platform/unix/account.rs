@@ -7,20 +7,22 @@ use std::ptr;
 
 use rustix::process::geteuid;
 
+use crate::platform::AccountEntry;
+
 const FIRST_BUFFER_BYTES: usize = 1 << 12;
 const LARGEST_BUFFER_BYTES: usize = 1 << 20;
 
 const ADMINISTRATOR: libc::uid_t = 0;
-
-type Field = fn(&libc::passwd) -> *mut c_char;
-
-const HOME: Field = |entry| entry.pw_dir;
-const SHELL: Field = |entry| entry.pw_shell;
 const SHELL_WITHOUT_AN_ENTRY: &str = "/bin/sh";
 
+type Reader<T> = fn(&libc::passwd) -> Option<T>;
+
 pub fn read_account_home() -> io::Result<Option<PathBuf>> {
-    read_field_of(geteuid().as_raw(), FIRST_BUFFER_BYTES, HOME)
-        .map(|home| home.filter(|home| !home.as_os_str().is_empty()))
+    Ok(read_account_entry()?.map(|entry| entry.home))
+}
+
+pub fn read_account_entry() -> io::Result<Option<AccountEntry>> {
+    read_entry_of(geteuid().as_raw(), FIRST_BUFFER_BYTES, describe_entry)
 }
 
 pub fn read_login_shells() -> io::Result<Option<Vec<PathBuf>>> {
@@ -33,26 +35,42 @@ fn list_login_accounts(own: libc::uid_t) -> [libc::uid_t; 2] {
 }
 
 fn read_shell_of(user: libc::uid_t) -> io::Result<Option<PathBuf>> {
-    let shell = read_field_of(user, FIRST_BUFFER_BYTES, SHELL)?;
-    let shell = shell.map(|shell| {
-        if shell.as_os_str().is_empty() {
-            SHELL_WITHOUT_AN_ENTRY.into()
-        } else {
-            shell
-        }
-    });
+    let shell = read_entry_of(user, FIRST_BUFFER_BYTES, find_shell)?;
     Ok(shell.filter(|shell| shell.is_absolute()))
 }
 
-fn read_field_of(
+fn describe_entry(entry: &libc::passwd) -> Option<AccountEntry> {
+    let name = read_text(entry.pw_name)?;
+    let home = PathBuf::from(read_text(entry.pw_dir)?);
+    (!home.as_os_str().is_empty()).then_some(AccountEntry { name, home })
+}
+
+fn find_shell(entry: &libc::passwd) -> Option<PathBuf> {
+    let shell = read_text(entry.pw_shell)?;
+    Some(if shell.is_empty() {
+        SHELL_WITHOUT_AN_ENTRY.into()
+    } else {
+        shell.into()
+    })
+}
+
+fn read_text(text: *const c_char) -> Option<OsString> {
+    if text.is_null() {
+        return None;
+    }
+    let text = unsafe { CStr::from_ptr(text) };
+    Some(OsString::from_vec(text.to_bytes().to_vec()))
+}
+
+fn read_entry_of<T>(
     user: libc::uid_t,
     first_buffer_bytes: usize,
-    field: Field,
-) -> io::Result<Option<PathBuf>> {
+    read: Reader<T>,
+) -> io::Result<Option<T>> {
     let mut buffer_bytes = first_buffer_bytes;
     loop {
-        match look_up(user, buffer_bytes, field) {
-            Ok(found) => return Ok(found),
+        match look_up_entry(user, buffer_bytes, read) {
+            Ok(entry) => return Ok(entry),
             Err(libc::EINTR) => {}
             Err(libc::ERANGE) if buffer_bytes < LARGEST_BUFFER_BYTES => buffer_bytes *= 2,
             Err(code) if means_no_entry(code) => return Ok(None),
@@ -65,7 +83,11 @@ fn means_no_entry(code: i32) -> bool {
     matches!(code, libc::ENOENT | libc::ESRCH)
 }
 
-fn look_up(user: libc::uid_t, buffer_bytes: usize, field: Field) -> Result<Option<PathBuf>, i32> {
+fn look_up_entry<T>(
+    user: libc::uid_t,
+    buffer_bytes: usize,
+    read: Reader<T>,
+) -> Result<Option<T>, i32> {
     let mut buffer: Vec<c_char> = vec![0; buffer_bytes];
     let mut entry = MaybeUninit::<libc::passwd>::uninit();
     let mut found = ptr::null_mut();
@@ -84,12 +106,7 @@ fn look_up(user: libc::uid_t, buffer_bytes: usize, field: Field) -> Result<Optio
     if found.is_null() {
         return Ok(None);
     }
-    let text = field(unsafe { &*found });
-    if text.is_null() {
-        return Ok(None);
-    }
-    let text = unsafe { CStr::from_ptr(text) }.to_bytes().to_vec();
-    Ok(Some(OsString::from_vec(text).into()))
+    Ok(read(unsafe { &*found }))
 }
 
 #[cfg(test)]

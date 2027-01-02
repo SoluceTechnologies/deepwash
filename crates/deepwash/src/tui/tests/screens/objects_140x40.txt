@@ -2,14 +2,14 @@
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
   2 Clean               │ Containers
-› 3 Docker      ~1.8 GB │ [-]     3 MB                 shop-api-1                          running                            not available
+› 3 Docker      ~1.8 GB │ [-]     3 MB                 shop-api-1                                                                   running
   4 Purge               │ [x]   2.1 MB    41 days ago  shop-web-1                          stopped                          loses its files
-  5 Optimize            │ Images
-  6 Analyze             │ [x]  ~640 MB                 image without a name, 0ld0ld0ld0ld
-  7 Status              │ [ ]   ~90 MB                 shop/web:1                                                             may be unique
-  8 History             │ Named volumes
-                        │›[ ]   480 MB                 shop_data                                                              may be unique
-                        │ Build cache
+  5 Installer           │ Images
+  6 Uninstall           │ [x]  ~640 MB                 image without a name, 0ld0ld0ld0ld
+  7 Analyze             │ [ ]   ~90 MB                 shop/web:1                                                             may be unique
+  8 Status              │ Named volumes
+  9 Optimize            │›[ ]   480 MB                 shop_data                                                              may be unique
+  0 History             │ Build cache
                         │ [x]  ~1.2 GB                 records unused for 7 days or more
                         │
                         │

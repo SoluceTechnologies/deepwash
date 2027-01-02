@@ -42,6 +42,10 @@ fn describe(package: &Package) -> StorePackage {
             .SignatureKind()
             .ok()
             .map(|kind| kind == PackageSignatureKind::System),
+        has_an_entry_to_start_it: package
+            .GetAppListEntries()
+            .and_then(|entries| entries.Size())
+            .is_ok_and(|count| count > 0),
         is_an_application: is_something_else
             .iter()
             .all(|answer| matches!(answer, Ok(false))),

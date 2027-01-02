@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::{Gate, Refusal};
 use crate::model::Method;
@@ -16,6 +16,16 @@ impl Gate {
         let cleared = self.clear_place(&location, root, identity, Method::Delete)?;
         self.check_keep_list(&location)?;
         self.check_contents(&cleared, walker).map(drop)
+    }
+
+    pub fn check_that_no_file_is_kept(&self, files: &[PathBuf]) -> Result<(), Refusal> {
+        if !self.keeps_something() {
+            return Ok(());
+        }
+        files.iter().try_for_each(|file| match self.locate(file) {
+            Ok(location) => self.check_keep_list(&location),
+            Err(_) => self.check_keep_list_by_path(file),
+        })
     }
 
     pub fn check_that_nothing_kept_goes_with(&self, place: &Path) -> Result<(), Refusal> {

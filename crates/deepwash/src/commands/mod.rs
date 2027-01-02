@@ -3,7 +3,9 @@ mod clean;
 mod completion;
 mod config;
 mod docker;
+mod elevated;
 mod history;
+mod installer;
 mod nearest;
 mod optimize;
 mod overview;
@@ -16,6 +18,8 @@ mod search;
 mod start;
 mod status;
 mod touch_id;
+mod trashing;
+mod uninstall;
 mod update;
 mod walker;
 
@@ -27,6 +31,7 @@ pub use rules::RulesReport;
 pub use search::SearchArguments;
 pub use start::start;
 pub use status::{Sample, Watcher};
+pub use trashing::{Allowed, ask_whether_it_may_go, explain_why_nothing_may_go, open_trashing};
 pub use update::UpdateReport;
 
 #[cfg(test)]

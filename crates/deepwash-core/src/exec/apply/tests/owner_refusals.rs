@@ -2,8 +2,9 @@ use std::fs;
 use std::os::unix::fs::symlink;
 
 use super::cleaning::{Cleaning, GuardThatRefuses};
-use crate::model::{OwnerCommand, Selection, Tool};
-use crate::safety::tests::fixtures::AgreeingGuard;
+use crate::exec::apply::excluded::refuse_what_is_excluded;
+use crate::model::{Item, OwnerCommand, Plan, Selection, Target, Tool};
+use crate::safety::tests::fixtures::{AgreeingGuard, create_mount_table, describe_command};
 
 #[test]
 fn a_command_that_would_empty_a_kept_folder_is_refused() {
@@ -129,6 +130,17 @@ fn the_sandbox_refuses_every_command_whose_program_is_outside_of_it() {
 }
 
 #[test]
+fn a_sandbox_refuses_every_command_outside_it() {
+    let mut cleaning = Cleaning::with_uv_and_apt();
+    cleaning.workshop.sandbox = Some(cleaning.workshop.home.create_folder("sandbox"));
+    let applied = cleaning.workshop.apply_everything();
+    assert_eq!(applied.report.skipped, 2);
+    let reason = applied.explain_skip("owner:uv-cache-clean");
+    assert!(reason.contains("DEEPWASH_SANDBOX"), "{reason}");
+    assert_eq!(cleaning.system.read("order"), "");
+}
+
+#[test]
 fn a_command_without_a_guard_or_with_a_refusal_of_its_guard_does_not_run() {
     let mut cleaning = Cleaning::with_uv_and_apt();
     cleaning
@@ -155,4 +167,39 @@ fn a_program_that_is_gone_or_changed_its_place_is_not_run() {
         reason.contains("no longer the one that was shown"),
         "{reason}"
     );
+}
+
+#[test]
+fn a_removal_that_takes_an_excluded_application_is_refused_by_apply_too() {
+    let describe = |id: &str, packages: &[&str]| {
+        let target = Target::Owner {
+            command: OwnerCommand::AptRemove,
+            command_line: Vec::new(),
+            passed_on: Vec::new(),
+            extra: packages.iter().map(ToString::to_string).collect(),
+            place: None,
+            also_changes: Vec::new(),
+            shown: Some("made up".into()),
+        };
+        Item {
+            id: id.into(),
+            tool: Tool::Uninstall,
+            ..describe_command(target)
+        }
+    };
+    let mail = describe("mail", &["mail:native"]);
+    let server = describe("server", &["server:native", "mail:amd64"]);
+    let other = describe("other", &["other:native", "mail-data"]);
+    let plan = Plan {
+        items: vec![mail.clone()],
+        ..Plan::default()
+    };
+    let mut selection = Selection::default();
+    let excluded = ["mail".to_string()];
+    selection.apply_flags(&plan, &[], &excluded).unwrap();
+    let mounts = create_mount_table(&[]);
+    let sorted = refuse_what_is_excluded(vec![&server, &other], &selection, &mounts);
+    assert_eq!(sorted.accepted, [&other]);
+    assert_eq!(sorted.refused[0].0, "server");
+    assert!(sorted.refused[0].1.contains("'mail', which is excluded"));
 }

@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Clean › review                                                                           3 items selected, ≥ 3 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ! 2 of these items were not selected by default.
+› 2 Clean        ≥ 3 GB │ Selected: 3 items, ≥ 3 GB
+  3 Docker              │ ! Commands that run as the administrator, after sudo asks for your password: 1
+  4 Purge               │
+  5 Installer           │ Will be removed permanently
+  6 Uninstall           │ npm cache
+  7 Analyze             │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
+  8 Status              │ pnpm store
+  9 Optimize            │ [x]  unknown    unknown age  ~/.local/bin/pnpm --config.store-d…ocal/share/pnpm/store store prune slow to rebuild
+  0 History             │      ~/.local/bin/pnpm --config.store-dir=/home/zoe/.local/share/pnpm/store store prune
+                        │      Rule: pnpm-store-prune; Family: Developer tools; Folder: /home/zoe/.local/share/pnpm/store; The folder
+                        │      holds: 1.2 GB; May also change: /home/zoe/.cache/pnpm
+                        │      although pnpm decides what goes, and Deepwash cannot list it before
+                        │ apt packages
+                        │ [x] ≥ 730 MB    unknown age  sudo -H /usr/bin/apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean
+                        │      Rule: apt-clean; Family: System; Folder: /var/cache/apt/archives; Rights: administrator
+                        │      although it needs the rights of the administrator
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

@@ -2,13 +2,14 @@ use std::fs;
 use std::fs::Permissions;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::fixtures::Installed;
 use crate::exec::{OwnFile, OwnFileKind, OwnRemovalError, Program};
 use crate::model::CancelToken;
 use crate::safety::System;
 
+const LONGEST_START: Duration = Duration::from_secs(30);
 const REMOVES_THE_PROGRAM: &str = "find ../home/own -type f | sort > seen.log
 /bin/rm ../home/programs/deepwash";
 
@@ -171,7 +172,8 @@ fn a_cancel_after_the_program_is_gone_stops_nothing() {
     let (plan, cancel) = (installed.plan(), CancelToken::new());
     let (root, from_outside) = (installed.root.clone(), cancel.clone());
     let person = thread::spawn(move || {
-        while !root.join("started").exists() {
+        let beginning = Instant::now();
+        while !root.join("started").exists() && beginning.elapsed() < LONGEST_START {
             thread::sleep(Duration::from_millis(5));
         }
         from_outside.cancel();

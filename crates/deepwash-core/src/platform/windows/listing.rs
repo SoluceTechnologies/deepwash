@@ -7,8 +7,8 @@ use std::path::Path;
 
 use windows::Win32::Foundation::ERROR_NO_MORE_FILES;
 use windows::Win32::Storage::FileSystem::{
-    FILE_ID_EXTD_DIR_INFO, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FileIdExtdDirectoryInfo,
-    GetFileInformationByHandleEx,
+    FILE_ID_EXTD_DIR_INFO, FILE_INFO_BY_HANDLE_CLASS, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES,
+    FileIdExtdDirectoryInfo, FileIdExtdDirectoryRestartInfo, GetFileInformationByHandleEx,
 };
 
 use super::handle::{borrow_handle, open_without_following};
@@ -42,7 +42,9 @@ pub fn list_open_folder(
 ) -> io::Result<()> {
     let volume = read_identifiers(folder)?.VolumeSerialNumber;
     let mut buffer = Box::new(ListingBuffer([0; BUFFER_BYTES]));
-    while read_next_entries(folder, &mut buffer)? {
+    let mut from = FileIdExtdDirectoryRestartInfo;
+    while read_next_entries(folder, from, &mut buffer)? {
+        from = FileIdExtdDirectoryInfo;
         for entry in parse_entries(&buffer.0).ok_or_else(damaged_listing_error)? {
             if entry.name != "." && entry.name != ".." {
                 each(describe_entry(entry, volume));
@@ -62,11 +64,15 @@ fn open_folder(folder: &Path) -> io::Result<File> {
     }
 }
 
-fn read_next_entries(folder: &File, buffer: &mut ListingBuffer) -> io::Result<bool> {
+fn read_next_entries(
+    folder: &File,
+    from: FILE_INFO_BY_HANDLE_CLASS,
+    buffer: &mut ListingBuffer,
+) -> io::Result<bool> {
     let outcome = unsafe {
         GetFileInformationByHandleEx(
             borrow_handle(folder),
-            FileIdExtdDirectoryInfo,
+            from,
             (&raw mut *buffer).cast(),
             BUFFER_BYTES as u32,
         )
@@ -127,6 +133,7 @@ fn describe_entry(entry: ListedEntry, volume: u64) -> io::Result<DirEntryMeta> {
             len: details.EndOfFile.cast_unsigned(),
             links: None,
             modified: to_system_time(details.LastWriteTime),
+            status_changed: None,
             owner_is_me: None,
         },
     })

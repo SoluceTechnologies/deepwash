@@ -29,10 +29,11 @@ pub fn describe(
         risk: judge_risk(candidate, known_doubts),
         preselected: false,
         state: objection.map_or(State::Available, |objection| {
-            State::Skipped(objection.to_string())
+            State::Skipped(objection.describe())
         }),
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 

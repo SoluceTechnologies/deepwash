@@ -1,16 +1,16 @@
  ≈ deepwash VERSION     │ Clean › confirm                                  3 items selected, ≥ 3 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
-  1 Overview            │ ! 2 of these items were not selected by default.
-› 2 Clean        ≥ 3 GB │ ! Runs: sudo /usr/bin/apt-get -o
-  3 Docker              │   Dir::Cache::Archives=/var/cache/apt/archives clean
-  4 Purge               │ ! Runs: /home/zoe/.local/bin/pnpm
-  5 Optimize            │   --config.store-dir=/home/zoe/.local/share/pnpm/store store prune
-  6 Analyze             │ ! May also change: /home/zoe/.cache/pnpm
-  7 Status              │ ! Commands that run as the administrator, after sudo asks for your
-  8 History             │   password: 1
+  1 Overview            │
+› 2 Clean        ≥ 3 GB │ Permanently remove 3 items (≥ 3 GB)?
+  3 Docker              │ Press Enter or y to remove, Esc to go back.
+  4 Purge               │
+  5 Installer           │
+  6 Uninstall           │
+  7 Analyze             │
+  8 Status              │
+  9 Optimize            │
+  0 History             │
                         │
-                        │ Permanently remove 3 items (≥ 3 GB)?
-                        │ Press Enter or y to remove, Esc to go back.
                         │
                         │
                         │

@@ -51,6 +51,18 @@ impl EveryHome {
         self.compare(path, item, depth, open_home)
     }
 
+    pub fn find_what_it_is_or_holds(
+        &self,
+        place: &Path,
+        names: &ComparablePath,
+    ) -> Option<PathBuf> {
+        if self.folder_of_homes.count_names_below(names)? == 1 {
+            return Some(place.to_path_buf());
+        }
+        let (folder, overlap) = self.find_overlap_by_path(place, names, None)?;
+        matches!(overlap, Overlap::Same | Overlap::Holds).then_some(folder)
+    }
+
     pub fn find_overlap_on_disk(
         &self,
         path: &Path,

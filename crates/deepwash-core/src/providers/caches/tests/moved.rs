@@ -6,7 +6,7 @@ use crate::platform::resolve_path;
 use crate::safety::System;
 use crate::safety::tests::fixtures::link_to_folder;
 
-const UV: &str = "paths.linux = ['~/.cache/uv']
+const UV: &str = "paths.linux = ['~/.cache/uv/archive-v0']
 moved_by = { variable = 'UV_CACHE_DIR', replaces = { linux = '~/.cache/uv' } }
 proof = ['CACHEDIR.TAG', 'wheels']";
 const NPM: &str = "paths.linux = ['~/.npm/_cacache']
@@ -69,6 +69,7 @@ fn the_folders_of_windows_are_read_from_their_variables_and_at_their_usual_place
 fn a_moved_cache_without_its_proof_is_not_offered() {
     let mut workshop = Workshop::new(&[("uv", UV)]);
     workshop.write("Projects/work/letter");
+    workshop.write("Projects/archive-v0/entry");
     workshop.set_variable("UV_CACHE_DIR", workshop.path("Projects"));
     let refused = |workshop: &Workshop| {
         let plan = workshop.scan();
@@ -88,29 +89,22 @@ fn a_moved_cache_without_its_proof_is_not_offered() {
     fs::remove_dir_all(workshop.path("Projects")).unwrap();
     workshop.write("Projects/CACHEDIR.TAG");
     workshop.write("Projects/wheels/entry");
+    workshop.write("Projects/archive-v0/entry");
     let item = workshop.find_only();
-    assert_eq!(item.find_path().unwrap(), workshop.path("Projects"));
+    assert_eq!(
+        item.find_path().unwrap(),
+        workshop.path("Projects/archive-v0")
+    );
     workshop.ask_guard(&item).unwrap();
-}
-
-#[test]
-fn a_moved_folder_whose_contents_go_needs_its_proof_too() {
-    let rule = UV.replace("['~/.cache/uv']", "['~/.cache/uv/*']");
-    let mut workshop = Workshop::new(&[("uv", &rule)]);
-    workshop.write("Projects/work/letter");
-    workshop.set_variable("UV_CACHE_DIR", workshop.path("Projects"));
-    let plan = workshop.scan();
-    assert!(plan.items.is_empty(), "{plan:?}");
-    assert_eq!(plan.notes.len(), 1, "{:?}", plan.notes);
 }
 
 #[test]
 fn a_variable_that_names_the_usual_place_needs_no_proof() {
     let mut workshop = Workshop::new(&[("uv", UV)]);
-    workshop.write(".cache/uv/entry");
+    workshop.write(".cache/uv/archive-v0/entry");
     workshop.set_variable("UV_CACHE_DIR", workshop.path(".cache/uv"));
     let plan = workshop.scan();
-    assert_eq!(workshop.list_places(&plan), [".cache/uv"]);
+    assert_eq!(workshop.list_places(&plan), [".cache/uv/archive-v0"]);
     assert!(plan.notes.is_empty(), "{:?}", plan.notes);
 }
 
@@ -136,7 +130,7 @@ moved_by = { variable = 'TOOL_HOME', replaces = { linux = '~/.tool' } }";
 #[test]
 fn a_variable_that_is_empty_relative_or_leads_nowhere_is_ignored_without_a_note() {
     let mut workshop = Workshop::new(&[("uv", UV), ("npm", NPM), ("tool", TOOL)]);
-    workshop.write(".cache/uv/entry");
+    workshop.write(".cache/uv/archive-v0/entry");
     workshop.write(".npm/_cacache/entry");
     workshop.write(".cache/tool/entry");
     let missing = workshop.outside("missing").into_os_string();
@@ -145,14 +139,13 @@ fn a_variable_that_is_empty_relative_or_leads_nowhere_is_ignored_without_a_note(
         "0".into(),
         ".cache/uv".into(),
         "~/x".into(),
-        "/".into(),
         missing,
     ] {
         for variable in ["UV_CACHE_DIR", "npm_config_cache"] {
             workshop.set_variable(variable, value.clone());
         }
         let plan = workshop.scan();
-        let expected = [".cache/tool", ".cache/uv", ".npm/_cacache"];
+        let expected = [".cache/tool", ".cache/uv/archive-v0", ".npm/_cacache"];
         assert_eq!(workshop.list_places(&plan), expected, "{value:?}");
         assert!(plan.notes.is_empty(), "{value:?}: {:?}", plan.notes);
     }
@@ -162,9 +155,10 @@ fn a_variable_that_is_empty_relative_or_leads_nowhere_is_ignored_without_a_note(
 fn a_place_that_moved_by_leads_outside_the_home_is_listed_and_never_ticked() {
     for (rule, variable, folder, place) in [
         (NPM, "npm_config_cache", "disk/npm", "_cacache/entry"),
-        (UV, "UV_CACHE_DIR", "disk/uv", "wheels/entry"),
+        (UV, "UV_CACHE_DIR", "disk/uv", "archive-v0/entry"),
     ] {
         let mut workshop = Workshop::new(&[("moved", rule)]);
+        write_aged_file(&workshop.outside(folder).join("wheels/entry"), 30);
         write_aged_file(&workshop.outside(folder).join(place), 30);
         write_aged_file(&workshop.outside(folder).join("CACHEDIR.TAG"), 30);
         workshop.set_variable(variable, workshop.outside(folder));

@@ -9,9 +9,10 @@ use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::Guard;
 use deepwash_core::scan::forget_total;
 
+use super::applications::list_what_is_still_there;
 use super::engine_removal::remove_from_engines;
 use super::results::Results;
-use super::{Findings, Observer, Work};
+use super::{Findings, MakeGuard, Observer, Work};
 use crate::exit::Failure;
 use crate::session::Session;
 
@@ -38,17 +39,36 @@ pub fn remove(
     engines: &[Engine],
     mut removal: Removal,
 ) -> Result<Done, Failure> {
-    let tool = work.find_tool();
+    match work {
+        Work::Folders { provider, guards } => {
+            let cancel = removal.cancel;
+            let tool = provider.tool();
+            let mut done = remove_folders(tool, *guards, findings, &mut removal)?;
+            let heard = (&mut *removal.observer, cancel);
+            list_what_is_still_there(*provider, findings, &mut done, heard);
+            Ok(done)
+        }
+        Work::Engines(_) => {
+            let dirs = &removal.session.dirs;
+            let _ = forget_total(dirs, Tool::Docker);
+            let done = remove_from_engines(&mut removal, findings, engines);
+            let _ = forget_total(dirs, Tool::Docker);
+            done
+        }
+    }
+}
+
+pub fn remove_folders(
+    tool: Tool,
+    guards: &dyn MakeGuard,
+    findings: &Findings,
+    removal: &mut Removal,
+) -> Result<Done, Failure> {
     let dirs = &removal.session.dirs;
     let _ = forget_total(dirs, tool);
-    let done = match work {
-        Work::Folders { guards, .. } => {
-            let loaded = load(dirs);
-            let guards = vec![(tool, guards.make_guard(&loaded.config))];
-            removal.apply(&loaded, &findings.plan, &findings.selection, guards, None)
-        }
-        Work::Engines(_) => remove_from_engines(&mut removal, findings, engines),
-    };
+    let loaded = load(dirs);
+    let guards = vec![(tool, guards.make_guard(&loaded.config))];
+    let done = removal.apply(&loaded, &findings.plan, &findings.selection, guards, None);
     let _ = forget_total(dirs, tool);
     done
 }

@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use super::fixtures::{MadeUpSystem, read_words};
 use crate::exec::owner::{OwnerError, OwnerTools, run_owner_command};
-use crate::model::{OwnerCommand, Size, Target, Tool};
+use crate::model::{CancelToken, Item, OwnerCommand, Size, Target};
 use crate::safety::Cleared;
 use crate::safety::tests::fixtures::{
     AgreeingGuard, TemporaryHome, create_mount_table, describe_command,
@@ -12,15 +12,21 @@ use crate::scan::Walker;
 
 pub fn clear(target: &Target) -> Cleared {
     let home = TemporaryHome::new();
-    let gate = home
-        .open_gate()
-        .with_guard(Tool::Clean, Arc::new(AgreeingGuard));
-    gate.check_owner(&describe_command(target.clone())).unwrap()
+    let Target::Owner { command, .. } = target else {
+        panic!("{target:?}");
+    };
+    let item = Item {
+        tool: command.belongs_to(),
+        ..describe_command(target.clone())
+    };
+    let gate = home.open_gate();
+    let gate = gate.with_guard(item.tool, Arc::new(AgreeingGuard));
+    gate.check_owner(&item).unwrap()
 }
 
 pub fn run(tools: &OwnerTools, target: &Target) -> Result<Size, OwnerError> {
     let walker = Walker::new(Some(2), create_mount_table(&[])).unwrap();
-    run_owner_command(clear(target), tools, &walker)
+    run_owner_command(clear(target), tools, &walker, &CancelToken::new()).map(|ran| ran.freed)
 }
 
 pub fn prepare_uv(script: &str) -> MadeUpSystem {

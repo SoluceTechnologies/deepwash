@@ -1,4 +1,5 @@
- ≈  1  2  3  4  5 [6 Analyze] 7  8
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall
+ [7 Analyze] 8 Status 9 Optimize 0 History
  Analyze › ~
 ──────────────────────────────────────────────────────────────────────
  ≥ 105 GB in 105,000 files   a part could not be read
@@ -10,7 +11,6 @@
  [-]                           backup/                   another disk
  [-]                           new folder/               not read yet
 ›[-]                           office/                 network folder
-
 
 
 

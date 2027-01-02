@@ -6,7 +6,8 @@ use deepwash_core::model::Filters;
 
 use super::values::{read_folder_name, read_size};
 use super::{
-    AnalyzeArgs, CleanArgs, DockerArgs, OptimizeArgs, RemoveArgs, RulesAction, StatusArgs,
+    AnalyzeArgs, CleanArgs, DockerArgs, InstallerArgs, OptimizeArgs, RemoveArgs, RulesAction,
+    StatusArgs, UninstallArgs,
 };
 
 #[derive(Debug, Parser)]
@@ -14,7 +15,7 @@ use super::{
     name = "deepwash",
     version,
     about = "Free disk space by removing what can be rebuilt",
-    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'optimize', 'analyze' and 'status' do. The interface does only what was reviewed and confirmed there. As text, nothing is ever removed or changed without --apply. Ctrl-C stops after what is at work, and a second one leaves at once, without the JSON document."
+    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'installer', 'uninstall', 'analyze', 'status' and 'optimize' do. The interface does only what was reviewed and confirmed there. As text, nothing is ever removed or changed without --apply. Ctrl-C stops after what is at work, and a second one leaves at once, without the JSON document."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -35,6 +36,14 @@ pub enum Command {
         about = "List the unused containers, images and build cache of Docker and Podman, or remove them with --apply"
     )]
     Docker(DockerArgs),
+    #[command(
+        about = "List the old installers in your download folders, or move them to the Trash with --apply"
+    )]
+    Installer(InstallerArgs),
+    #[command(
+        about = "List your applications and what they leave behind, or uninstall the ones you name with --apply"
+    )]
+    Uninstall(UninstallArgs),
     #[command(
         about = "Check what this computer needs, and do the selected tasks with --apply",
         after_help = "A task is only offered when a check finds that it is needed, or when nothing can tell. Reports change nothing: they name what only you can decide about, and the command that shows more. Nothing here frees space."
@@ -71,6 +80,16 @@ pub enum Command {
     },
     #[command(about = "Show the config file, its problems and the values in use")]
     Config,
+    #[command(
+        hide = true,
+        about = "Remove one thing as the administrator. 'deepwash clean' starts this itself"
+    )]
+    Elevated {
+        #[arg(value_name = "RULE")]
+        rule: String,
+        #[arg(long, value_name = "FINGERPRINT")]
+        expect: String,
+    },
 }
 
 impl Command {
@@ -79,6 +98,8 @@ impl Command {
             Self::Clean(_) => "clean",
             Self::Purge(_) => "purge",
             Self::Docker(_) => "docker",
+            Self::Installer(_) => "installer",
+            Self::Uninstall(_) => "uninstall",
             Self::Optimize(_) => "optimize",
             Self::Analyze(_) => "analyze",
             Self::Status(_) => "status",
@@ -89,6 +110,7 @@ impl Command {
             Self::Update => "update",
             Self::Completion { .. } => "completion",
             Self::Config => "config",
+            Self::Elevated { .. } => "elevated",
         }
     }
 
@@ -97,6 +119,8 @@ impl Command {
             Self::Clean(_)
             | Self::Docker(_)
             | Self::Purge(_)
+            | Self::Installer(_)
+            | Self::Uninstall(_)
             | Self::Optimize(_)
             | Self::Remove(_) => true,
             Self::Analyze(_)
@@ -106,15 +130,13 @@ impl Command {
             | Self::History
             | Self::Update
             | Self::Completion { .. }
-            | Self::Config => false,
+            | Self::Config
+            | Self::Elevated { .. } => false,
         }
     }
 
     pub fn writes_the_journal(&self) -> bool {
-        matches!(
-            self,
-            Self::Clean(_) | Self::Docker(_) | Self::Purge(_) | Self::Optimize(_)
-        )
+        self.can_be_applied() && !matches!(self, Self::Remove(_))
     }
 }
 
@@ -165,6 +187,8 @@ pub struct ItemChoice {
         help = "Leave out items changed more recently than this"
     )]
     pub older_than: Option<u32>,
+    #[arg(skip)]
+    pub only: Vec<String>,
 }
 
 impl ItemChoice {

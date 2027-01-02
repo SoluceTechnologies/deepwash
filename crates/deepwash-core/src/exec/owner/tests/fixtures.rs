@@ -13,7 +13,7 @@ use crate::safety::System;
 pub const AGREEING_SUDO: &str = "printf '%s\\n' \"$*\" >> sudo.log
 [ \"$1\" = -v ] && exit 0
 [ \"$2\" = -v ] && exit 0
-shift 2
+shift 3
 exec \"$@\"";
 pub const REFUSING_SUDO: &str = "printf '%s\\n' \"$*\" >> sudo.log
 echo 'sudo: a password is required' >&2
@@ -55,6 +55,19 @@ impl MadeUpSystem {
         OwnerTools::in_folder(&self.root)
     }
 
+    pub fn add_rpm(&self, script: &str) {
+        self.add_system_program("rpm", script);
+        let packages = self.in_root("usr/lib/sysimage/rpm");
+        make_folder(&packages);
+        fs::write(packages.join("rpmdb.sqlite"), "").unwrap();
+    }
+
+    pub fn tools_of_root(&self) -> OwnerTools {
+        let mut tools = self.tools();
+        tools.is_administrator = true;
+        tools
+    }
+
     pub fn add_system_program(&self, name: &str, script: &str) -> PathBuf {
         self.add_program("usr/bin", name, script)
     }
@@ -69,8 +82,7 @@ impl MadeUpSystem {
 
     pub fn add_script(&self, folder: &str, name: &str, script: &str) -> PathBuf {
         let program = self.root.join(folder).join(name);
-        make_folder(&self.root.join("usr"));
-        make_folder(program.parent().unwrap());
+        self.make_way(program.parent().unwrap());
         let text = program.with_extension("text");
         fs::write(&text, script).unwrap();
         for (tool, first) in [("/bin/cp", &text), ("/bin/chmod", &PathBuf::from("755"))] {
@@ -80,8 +92,19 @@ impl MadeUpSystem {
         program
     }
 
+    pub fn make_way(&self, folder: &Path) {
+        fs::create_dir_all(folder).unwrap();
+        let way = folder.ancestors();
+        for folder in
+            way.take_while(|folder| *folder != self.root && folder.starts_with(&self.root))
+        {
+            make_folder(folder);
+        }
+    }
+
     pub fn fill(&self, place: &Path, bytes: usize) {
         fs::create_dir_all(place).unwrap();
+        self.make_way(place);
         fs::write(place.join("package"), vec![1; bytes]).unwrap();
     }
 
@@ -109,6 +132,7 @@ impl MadeUpSystem {
         let folders = OwnerFolders {
             home: &self.home,
             local_data: &self.home.join("AppData").join("Local"),
+            only_entry: None,
         };
         let offers = tools.offer(command, System::CURRENT, &folders, &CancelToken::new())?;
         Ok(offers.into_iter().map(|offer| offer.target).collect())

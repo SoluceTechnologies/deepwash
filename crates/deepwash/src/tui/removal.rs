@@ -1,29 +1,29 @@
+mod going;
+
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{Item, Size, Ticks};
+use deepwash_core::model::{Item, Size, Ticks, Tool};
+use deepwash_core::providers::analyze::Marked;
 use deepwash_core::sanitize::clean_text;
 
-use super::list::{Grouping, Row, ToolList, put_titles_between};
+pub use going::Going;
+use going::list_what_goes;
+
 use super::message::Approved;
-use super::text;
 use super::view::wrap;
 use crate::exit::Failure;
 use crate::out::text::{Painter, count_what_goes_and_stays, describe_stakes, name_outcome};
+use crate::out::way_out::WayOut;
 use crate::run::{
-    Fates, Findings, ItemResult, WHEN_THE_TRASH_FREES, describe_question, say_what_may_be_unique,
+    Fates, Findings, ItemResult, WHEN_THE_TRASH_FREES, describe_last_question,
+    say_what_may_be_unique,
 };
 
 pub const INDENT: usize = 9;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Going {
-    Along,
-    Group(usize),
-    Item(usize),
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReviewRow {
@@ -52,12 +52,13 @@ pub struct Removal {
     pub totals: Vec<String>,
     pub warnings: Vec<String>,
     pub question: Vec<String>,
-    pub what_happens: &'static str,
+    pub way_out: WayOut,
     pub going: Vec<Going>,
     pub review_rows: Vec<ReviewRow>,
     pub width_of_the_review: usize,
     pub first_row: usize,
     pub count: usize,
+    pub total: Size,
     pub left_by_the_scan: usize,
     pub started_at: Duration,
     pub last_event_at: Duration,
@@ -75,34 +76,44 @@ pub struct Removal {
 }
 
 impl Removal {
-    pub fn review(list: &ToolList, painter: Painter) -> Self {
-        let findings = Arc::clone(&list.findings);
+    pub fn review(
+        tool: Tool,
+        findings: Arc<Findings>,
+        marked: Arc<[Marked]>,
+        painter: Painter,
+    ) -> Self {
+        let ticks = Ticks::read(&findings.plan, &findings.selection);
         let stakes = describe_stakes(&findings, painter);
         let mut totals = count_what_goes_and_stays(&findings, painter);
         let fates = Fates::read(&findings);
-        let what_happens = match (fates.for_good.is_empty(), fates.to_the_trash.is_empty()) {
-            (_, true) => findings.wording.write_title_of_the_review(),
-            (true, false) => text::GOES_TO_THE_TRASH,
-            (false, false) => text::GOES_IN_TWO_WAYS,
-        };
+        let way_out = fates.choose_way_out();
         if !fates.to_the_trash.is_empty() {
             totals = format!("{}\n{WHEN_THE_TRASH_FREES}", totals.trim_end());
         }
         let unique = say_what_may_be_unique(&findings);
         let warnings = unique.into_iter().chain(stakes.lines().map(Into::into));
-        let left = findings.iterate_ticked().filter(|item| !item.preselected);
+        let left = findings.iterate_ticked().filter(|item| {
+            let chosen_by_the_scan = match item.tool {
+                Tool::Analyze | Tool::Uninstall => true,
+                Tool::Clean | Tool::Docker | Tool::Purge | Tool::Installer | Tool::Optimize => {
+                    item.preselected
+                }
+            };
+            !chosen_by_the_scan
+        });
         let left_by_the_scan = left.count();
         let holds_data = findings.selection.has_data(&findings.plan);
         Self {
             totals: totals.lines().map(Into::into).collect(),
             warnings: warnings.collect(),
             question: Vec::new(),
-            what_happens,
-            going: list_what_goes(&findings, &list.ticks),
+            way_out,
+            going: list_what_goes(&findings, &ticks),
             review_rows: Vec::new(),
             width_of_the_review: 0,
             first_row: 0,
-            count: list.ticks.count(),
+            count: ticks.count(),
+            total: ticks.total(&findings.plan),
             left_by_the_scan,
             started_at: Duration::ZERO,
             last_event_at: Duration::ZERO,
@@ -115,11 +126,12 @@ impl Removal {
             result_rows: Vec::new(),
             width_of_the_rows: 0,
             holds_data,
-            ticks: list.ticks.clone(),
+            ticks,
             painter,
             approved: Approved {
-                tool: list.tool,
+                tool,
                 findings,
+                marked,
                 goes_on_without_journal: false,
             },
         }
@@ -138,7 +150,7 @@ impl Removal {
     }
 
     pub fn prepare_question(&mut self) {
-        self.question = ask(&self.approved.findings, None, self.painter);
+        self.question = describe_last_question(&self.approved.findings, None, self.painter);
         self.approved.goes_on_without_journal = false;
         self.first_row = 0;
     }
@@ -151,8 +163,16 @@ impl Removal {
         removed.map(|done| done.id.as_str())
     }
 
+    pub fn iterate_removed_paths(&self) -> impl Iterator<Item = PathBuf> {
+        let items = self
+            .iterate_removed_ids()
+            .filter_map(|id| self.find_item(id));
+        items.filter_map(|item| item.find_path().map(Path::to_path_buf))
+    }
+
     pub fn ask_again_without_journal(&mut self, problem: String) {
-        self.question = ask(&self.approved.findings, Some(&problem), self.painter);
+        self.question =
+            describe_last_question(&self.approved.findings, Some(&problem), self.painter);
         self.approved.goes_on_without_journal = true;
         self.first_row = 0;
     }
@@ -194,7 +214,7 @@ impl Removal {
         self.result_rows.clear();
         for (index, done) in self.done.iter().enumerate() {
             self.result_rows.push(ResultRow::Item(index));
-            let (_, reason) = name_outcome(&done.result.outcome, self.approved.findings.wording);
+            let (_, reason) = name_outcome(&done.result.outcome, self.approved.findings.way_out);
             let reason = reason.map(|reason| clean_text(reason.as_ref()));
             let lines = reason.map(|reason| wrap(&reason, width.saturating_sub(INDENT + 1)));
             let lines = lines.into_iter().flatten();
@@ -215,29 +235,4 @@ impl Removal {
         let position = self.ticks.find(id)?;
         self.approved.findings.plan.items.get(position)
     }
-}
-
-fn ask(findings: &Findings, journal_problem: Option<&str>, painter: Painter) -> Vec<String> {
-    let question = describe_question(findings, journal_problem, painter);
-    question.lines().map(Into::into).collect()
-}
-
-fn list_what_goes(findings: &Findings, ticks: &Ticks) -> Vec<Going> {
-    let plan = &findings.plan;
-    let ticked = (0..plan.items.len()).filter(|position| ticks.holds(*position));
-    let (along, alone): (Vec<usize>, Vec<usize>) =
-        ticked.partition(|position| ticks.goes_with_another(*position));
-    let group = |positions: &[usize]| {
-        let rows = put_titles_between(plan, positions, Grouping::ByKind).into_iter();
-        rows.map(|row| match row {
-            Row::Title(position) => Going::Group(position),
-            Row::Item(position) => Going::Item(position),
-        })
-    };
-    let mut rows: Vec<Going> = group(&alone).collect();
-    if !along.is_empty() {
-        rows.push(Going::Along);
-        rows.extend(group(&along));
-    }
-    rows
 }

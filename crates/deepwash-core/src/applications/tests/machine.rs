@@ -8,8 +8,9 @@ use crate::applications::local_paths::LocalPaths;
 use crate::applications::machine::Machine;
 use crate::applications::times::Times;
 use crate::applications::{Application, Installed};
-use crate::exec::{ProbeError, Program, Question};
+use crate::exec::{ProbeError, Program, Question, RPM_PACKAGES};
 use crate::platform::{Mount, Mounts, resolve_path};
+use crate::safety::Reach;
 
 type Answer = Box<dyn Fn(&[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync>;
 
@@ -77,6 +78,7 @@ impl TestMachine {
     }
 
     pub fn answer(&mut self, question: &'static Question, text: &str) {
+        self.plant_what_is_asked_about(question);
         let text = text.replace("{root}", self.root.to_str().unwrap());
         self.answer_with(question, move |_| Ok(text.clone().into_bytes()));
     }
@@ -89,7 +91,14 @@ impl TestMachine {
         self.answers.push((question, Box::new(answer)));
     }
 
+    fn plant_what_is_asked_about(&self, question: &Question) {
+        if question.name() == RPM_PACKAGES.name() {
+            self.write("var/lib/rpm/Packages", "");
+        }
+    }
+
     pub fn fail(&mut self, question: &'static Question) {
+        self.plant_what_is_asked_about(question);
         self.answer_with(question, |_| {
             Err(ProbeError::Failed {
                 program: Program::Git,
@@ -120,6 +129,7 @@ impl TestMachine {
             local: LocalPaths::new(
                 Mounts::from_entries(self.mounts.clone()).unwrap(),
                 &self.home,
+                Reach::everywhere_from(&self.root),
             ),
             ask: &ask,
             times: &Times::default(),

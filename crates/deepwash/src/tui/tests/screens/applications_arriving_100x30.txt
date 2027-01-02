@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Uninstall  applications and what they leave behind     ⠸ looking, 2 items
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Waiting for Snap, Flatpak. The first list takes longer on a slow disk.
+  2 Clean               │›     ~1.9 GB                 Video Studio        Flatpak, your account
+  3 Docker              │        ~9 MB                 Files               apt
+  4 Purge               │
+  5 Installer           │
+› 6 Uninstall  scanning │
+  7 Analyze             │
+  8 Status              │
+  9 Optimize            │
+  0 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │ The scan is not complete yet. Items can be selected when their sizes are
+                        │ known.
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ ↑↓ move  ? help  q quit

@@ -6,8 +6,6 @@ use crate::applications::{Application, Identifier, Installed};
 use crate::platform::Dirs;
 use crate::safety::System;
 
-const PERHAPS_IN_USE: &str = "No listed application has this name. A command line tool, or an application on another disk, may still use it.";
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LeftoverKind {
     Cache,
@@ -68,9 +66,8 @@ pub struct Remnant {
     pub identifier: Identifier,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Remnants {
-    pub caution: &'static str,
     pub shown: Vec<Remnant>,
     pub left_alone: Vec<LeftAlone>,
 }
@@ -84,16 +81,6 @@ pub fn find_leftovers(application: &Application, installed: &Installed, dirs: &D
                 left_alone: vec![problem.of_a_place_not_seen(goes)],
                 ..Leftovers::default()
             }
-        }
-    }
-}
-
-impl Default for Remnants {
-    fn default() -> Self {
-        Self {
-            caution: PERHAPS_IN_USE,
-            shown: Vec::new(),
-            left_alone: Vec::new(),
         }
     }
 }

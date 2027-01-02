@@ -5,11 +5,8 @@ use serde_json::Value;
 use crate::support::{MadeUpHome, Ran, is_there};
 
 fn start(home: &MadeUpHome, engine: &str, arguments: &[&str]) -> Command {
-    let mut command = home.command();
-    command
-        .env("DOCKER_HOST", engine)
-        .env_remove("DEEPWASH_SANDBOX")
-        .args(arguments);
+    let mut command = home.command_for_an_engine();
+    command.env("DOCKER_HOST", engine).args(arguments);
     command
 }
 
@@ -73,10 +70,12 @@ fn the_summary_holds_the_numbers_of_the_commands() {
     assert_eq!(summary["command"], Value::Null);
     assert_eq!(summary["dry_run"], true);
     assert_eq!(summary["incomplete"], false);
-    assert!(summary["overview"]["free_space"].as_u64().unwrap() > 0);
+    let free_space = summary["overview"]["free_space"].as_u64().unwrap();
+    assert!(free_space > 0);
+    assert!(summary["overview"]["total_space"].as_u64().unwrap() > free_space);
     let tools = summary["overview"]["tools"].as_array().unwrap();
     let mut ticked = 0;
-    for (tool, name) in tools.iter().zip(["clean", "docker", "purge"]) {
+    for (tool, name) in tools.iter().zip(["clean", "docker", "purge", "installer"]) {
         let list = run_json(&home, &engine.host, &[name, "--json"]);
         let totals = &list["totals"];
         assert_eq!(tool["tool"], name);
@@ -87,7 +86,7 @@ fn the_summary_holds_the_numbers_of_the_commands() {
         assert_eq!(tool["ticked"]["size"], totals["ticked_size"]);
         ticked += totals["ticked"].as_u64().unwrap();
     }
-    assert_eq!(tools.len(), 3);
+    assert_eq!(tools.len(), 4);
     assert_eq!(summary["totals"]["ticked"], ticked);
     assert_eq!(summary["engines"][0]["name"], "default");
 }
@@ -168,11 +167,10 @@ mod interrupted {
         let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
         let too_late = Reply::Late(MUCH_LONGER_THAN_THE_TEST, Box::new(Reply::HangsUp));
         engine.reply("/system/df", too_late);
-        let mut program = Command::new(env!("CARGO_BIN_EXE_deepwash"))
+        let mut program = home
+            .isolate(Command::new(env!("CARGO_BIN_EXE_deepwash")))
             .arg("--json")
-            .envs(home.list_variables())
             .env("DOCKER_HOST", &engine.host)
-            .env_remove("SUDO_UID")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -242,7 +240,11 @@ fn nothing_is_ticked_or_promised_while_the_settings_cannot_be_used() {
     for tool in document["overview"]["tools"].as_array().unwrap() {
         assert_eq!(tool["ticked"]["items"], 0, "{tool}");
         assert_eq!(tool["could_be_freed"]["items"], 0, "{tool}");
-        assert!(tool["not_available"].as_u64().unwrap() > 0, "{tool}");
+        let holds_nothing = tool["tool"] == "installer";
+        assert!(
+            holds_nothing || tool["not_available"].as_u64().unwrap() > 0,
+            "{tool}"
+        );
     }
 }
 

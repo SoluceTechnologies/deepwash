@@ -24,6 +24,7 @@ const LIST_ONLY: FILE_ACCESS_RIGHTS =
     FILE_ACCESS_RIGHTS(FILE_LIST_DIRECTORY.0 | FILE_READ_ATTRIBUTES.0 | SYNCHRONIZE.0);
 const LIST_AND_DELETE: FILE_ACCESS_RIGHTS = FILE_ACCESS_RIGHTS(DELETE.0 | LIST_ONLY.0);
 const DELETE_ONLY: FILE_ACCESS_RIGHTS = FILE_ACCESS_RIGHTS(DELETE.0 | SYNCHRONIZE.0);
+const NOBODY_ELSE: FILE_SHARE_MODE = FILE_SHARE_MODE(0);
 const NOBODY_MAY_MOVE_IT: FILE_SHARE_MODE = FILE_SHARE_MODE(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0);
 const SHARED: FILE_SHARE_MODE = FILE_SHARE_MODE(NOBODY_MAY_MOVE_IT.0 | FILE_SHARE_DELETE.0);
 
@@ -35,15 +36,26 @@ pub struct OpenItem {
 impl OpenItem {
     pub fn open(path: &Path) -> Result<Self, Refusal> {
         retry_while(ERROR_SHARING_VIOLATION, || {
-            Self::open_without_following(path, LIST_AND_DELETE)
+            Self::open_without_following(path, LIST_AND_DELETE, NOBODY_MAY_MOVE_IT)
         })
         .map_err(|source| explain_read_error(path, source))
     }
 
-    fn open_without_following(path: &Path, access: FILE_ACCESS_RIGHTS) -> io::Result<Self> {
+    pub fn open_when_nobody_uses_it(path: &Path) -> Result<Self, Refusal> {
+        retry_while(ERROR_SHARING_VIOLATION, || {
+            Self::open_without_following(path, LIST_AND_DELETE, NOBODY_ELSE)
+        })
+        .map_err(|source| explain_read_error(path, source))
+    }
+
+    fn open_without_following(
+        path: &Path,
+        access: FILE_ACCESS_RIGHTS,
+        sharing: FILE_SHARE_MODE,
+    ) -> io::Result<Self> {
         let item = OpenOptions::new()
             .access_mode(access.0)
-            .share_mode(NOBODY_MAY_MOVE_IT.0)
+            .share_mode(sharing.0)
             .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).0)
             .open(path)?;
         Ok(Self {

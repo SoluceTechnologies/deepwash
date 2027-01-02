@@ -5,7 +5,7 @@ use deepwash_core::sanitize::clean_text;
 use crate::exit::{Exit, Failure};
 use crate::out::json::Document;
 use crate::out::text::Painter;
-use crate::out::wording::Wording;
+use crate::out::way_out::WayOut;
 
 pub type AnswerReader<'a> = &'a (dyn Fn() -> io::Result<String> + Sync);
 
@@ -46,9 +46,9 @@ impl Console<'_> {
         }
     }
 
-    pub fn report(&mut self, failure: &Failure, wording: Wording) {
+    pub fn report(&mut self, failure: &Failure, way_out: WayOut) {
         self.report_problem(failure);
-        self.tell(&format!("{}\n", wording.say_that_nothing_happened()));
+        self.tell(&format!("{}\n", way_out.say_that_nothing_went()));
     }
 
     pub fn report_problem(&mut self, failure: &Failure) {

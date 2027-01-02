@@ -11,7 +11,9 @@ use super::clean::clean;
 use super::completion::print_completion;
 use super::config::show_config;
 use super::docker::docker;
+use super::elevated::remove_one_entry;
 use super::history::show_history;
+use super::installer::installer;
 use super::optimize::optimize;
 use super::overview::show_overview;
 use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
@@ -20,6 +22,7 @@ use super::remove::remove;
 use super::rules::show_rules;
 use super::status::show_status;
 use super::touch_id::show_touch_id;
+use super::uninstall::uninstall;
 use super::update::show_update;
 use crate::cli::{
     Cli, Command, explain_misplaced_option, explain_missing_verb, explain_word_after_touchid,
@@ -30,23 +33,26 @@ use crate::exit::{Exit, Failure};
 use crate::interrupt::Interrupt;
 use crate::out::json::Document;
 use crate::out::text::{ColourClues, Painter};
-use crate::out::wording::Wording;
+use crate::out::way_out::WayOut;
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const COMMANDS: [&str; 13] = [
+const COMMANDS: [&str; 16] = [
     "analyze",
     "clean",
     "completion",
     "config",
     "docker",
+    "elevated",
     "history",
+    "installer",
     "optimize",
     "purge",
     "remove",
     "rules",
     "status",
     "touchid",
+    "uninstall",
     "update",
 ];
 
@@ -132,6 +138,14 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
             interrupt.listen();
             docker(arguments, global, &interrupt.cancel, console)
         }
+        Command::Installer(arguments) => {
+            interrupt.listen();
+            installer(arguments, global, &interrupt.cancel, console)
+        }
+        Command::Uninstall(arguments) => {
+            interrupt.listen();
+            uninstall(arguments, global, &interrupt.cancel, console)
+        }
         Command::Optimize(arguments) => {
             interrupt.listen();
             optimize(arguments, global, &interrupt.cancel, console)
@@ -157,14 +171,15 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
         }
         Command::Completion { shell } => Ok(print_completion(*shell, console)),
         Command::Config => show_config(console),
+        Command::Elevated { rule, expect } => Ok(remove_one_entry(rule, expect, console)),
     };
     let dry_run = !global.may_remove();
     outcome.unwrap_or_else(|failure| fail(console, name, dry_run, &failure))
 }
 
 fn fail(console: &mut Console, command: Option<&str>, dry_run: bool, failure: &Failure) -> Exit {
-    let wording = command.map_or(Wording::default(), Wording::of_recorded);
-    console.report(failure, wording);
+    let way_out = command.map_or(WayOut::default(), WayOut::of_recorded);
+    console.report(failure, way_out);
     if !console.writes_json {
         return failure.exit;
     }

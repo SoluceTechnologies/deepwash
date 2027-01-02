@@ -13,8 +13,8 @@ use crate::platform::{DirEntryMeta, Kind};
 use crate::scan::locking::lock;
 use crate::scan::{NextFolders, Walker};
 
-const BARE_REPOSITORY_FOLDERS: [&str; 2] = ["objects", "refs"];
-const BARE_REPOSITORY_FILE: &str = "HEAD";
+pub const BARE_REPOSITORY_FOLDERS: [&str; 2] = ["objects", "refs"];
+pub const BARE_REPOSITORY_FILE: &str = "HEAD";
 const NOT_READ_ENTIRELY: &str = "its contents were not read entirely";
 
 pub struct OpenCache {
@@ -115,7 +115,7 @@ pub fn refuse_work_at_any_depth(
     Ok(())
 }
 
-fn is_bare_repository(listing: &[DirEntryMeta]) -> bool {
+pub fn is_bare_repository(listing: &[DirEntryMeta]) -> bool {
     let holds = |name: &str, kind: Kind| {
         let mut entries = listing.iter();
         entries

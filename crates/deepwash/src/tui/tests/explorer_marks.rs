@@ -5,8 +5,8 @@ use deepwash_core::scan::{EntryKind, FolderEntry, FolderState};
 use ratatui::crossterm::event::KeyCode;
 
 use super::explorations::{
-    GB, ROOT, answer, build_entry, build_listing, build_walked, end_walk, go_to, list_home,
-    list_names, open_videos, read_request, refresh, see_home,
+    GB, ROOT, answer, build_entry, build_listing, build_walked, end_walk, go_to, judge, list_home,
+    list_names, open_videos, read_question, read_request, refresh, see_home, select,
 };
 use super::plans::tell_opening;
 use crate::tui::message::Effect;
@@ -15,7 +15,7 @@ use crate::tui::message::Effect;
 fn a_mark_survives_a_change_of_folder_and_is_counted_in_the_title() {
     let mut person = see_home();
     go_to(&mut person, "Music");
-    assert!(person.type_key(' ').is_empty());
+    select(&mut person);
     let screen = person.look();
     assert!(screen.contains("1 item selected, 18 GB"), "{screen}");
     assert!(screen.contains("[x]"), "{screen}");
@@ -23,11 +23,11 @@ fn a_mark_survives_a_change_of_folder_and_is_counted_in_the_title() {
     let screen = person.look();
     assert!(screen.contains("1 item selected, 18 GB"), "{screen}");
     assert!(!screen.contains("[x]"), "{screen}");
-    person.type_key(' ');
+    select(&mut person);
     assert!(person.look().contains("2 items selected, 168 GB"));
     let effects = person.press(KeyCode::Esc);
     answer(&mut person, &effects, Size::Exact(382 * GB), list_home(0));
-    person.type_key(' ');
+    select(&mut person);
     let screen = person.look();
     assert!(screen.contains("3 items selected, 230 GB"), "{screen}");
     person.type_key('n');
@@ -38,7 +38,7 @@ fn a_mark_survives_a_change_of_folder_and_is_counted_in_the_title() {
 #[test]
 fn what_is_inside_a_mark_says_so() {
     let mut person = see_home();
-    person.type_key(' ');
+    select(&mut person);
     open_videos(&mut person);
     let screen = person.look();
     assert!(screen.contains("It is inside '~/Videos', which is selected."));
@@ -55,7 +55,7 @@ fn a_mark_ends_by_name_when_what_was_shown_is_no_longer_true() {
     ];
     for change in changes {
         let mut person = see_home();
-        person.type_key(' ');
+        select(&mut person);
         refresh(&mut person, list_home(0));
         assert!(person.look().contains("1 item selected, 212 GB"));
         let mut entries = list_home(0);
@@ -71,7 +71,7 @@ fn a_mark_ends_by_name_when_what_was_shown_is_no_longer_true() {
 #[test]
 fn a_mark_that_the_new_walk_did_not_find_unchanged_is_named() {
     let mut person = see_home();
-    person.type_key(' ');
+    select(&mut person);
     let walked = build_walked();
     let effects = end_walk(&mut person, Ok(walked));
     assert_eq!(person.app.explorer.marks.count(), 0);
@@ -84,14 +84,14 @@ fn a_mark_that_the_new_walk_did_not_find_unchanged_is_named() {
 fn a_row_shows_as_selected_only_what_was_selected() {
     let mut person = see_home();
     go_to(&mut person, "old-laptop.img");
-    person.type_key(' ');
+    select(&mut person);
     person.type_key('t');
     assert!(person.look().contains("[x]"), "{}", person.look());
     person.type_key('t');
     person.type_key('n');
     person.type_key('t');
     person.press(KeyCode::Home);
-    person.type_key(' ');
+    select(&mut person);
     person.type_key('t');
     assert!(person.look().contains("[x]"), "{}", person.look());
     let mut replaced = list_home(0);
@@ -106,7 +106,7 @@ fn a_row_shows_as_selected_only_what_was_selected() {
 fn the_filter_hides_no_mark_without_saying_so() {
     let mut person = see_home();
     go_to(&mut person, "Music");
-    person.type_key(' ');
+    select(&mut person);
     for letter in "/PI".chars() {
         person.type_key(letter);
     }
@@ -132,7 +132,7 @@ fn a_mount_cannot_be_marked() {
         vec![build_entry("backup", kind, Size::Unknown, 1)],
     );
     assert!(person.look().contains("[-]"));
-    person.type_key(' ');
+    select(&mut person);
     assert_eq!(person.app.explorer.marks.count(), 0);
     assert!(person.read_notice().contains("network folder"));
 }
@@ -143,7 +143,8 @@ fn a_click_on_the_box_selects_and_a_click_on_the_name_opens() {
     let screen = person.look();
     let line = screen.lines().position(|line| line.contains("Pictures/"));
     let line = u16::try_from(line.unwrap()).unwrap();
-    assert!(person.click(28, line).is_empty());
+    let asked = person.click(28, line);
+    judge(&mut person, read_question(&asked), None);
     assert!(person.look().contains("1 item selected, 41 GB"));
     let effects = person.click(60, line);
     assert!(read_request(&effects).1.ends_with("Pictures"));
@@ -152,7 +153,7 @@ fn a_click_on_the_box_selects_and_a_click_on_the_name_opens() {
 #[test]
 fn no_key_of_the_explorer_removes_or_keeps_anything() {
     let mut person = see_home();
-    person.type_key(' ');
+    select(&mut person);
     for letter in "aynKgmtovcsjkhl r".chars() {
         for effect in person.type_key(letter) {
             assert!(matches!(effect, Effect::Explore(_)), "{effect:?}");
@@ -167,7 +168,7 @@ fn a_folder_without_known_facts_cannot_be_selected() {
     let new = build_entry("new", EntryKind::FolderNotWalked, Size::Unknown, 1);
     refresh(&mut person, vec![new]);
     assert!(person.look().contains("[-]"), "{}", person.look());
-    person.type_key(' ');
+    select(&mut person);
     assert_eq!(person.app.explorer.marks.count(), 0);
     let notice = person.read_notice();
     assert!(notice.contains("its size is not known"), "{notice}");

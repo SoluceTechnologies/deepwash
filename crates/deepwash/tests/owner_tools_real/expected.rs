@@ -12,7 +12,7 @@ pub struct Expected {
     watched: Option<&'static str>,
 }
 
-pub const EXPECTED: [Expected; 12] = [
+pub const EXPECTED: [Expected; 14] = [
     Expected {
         rule: "apt-clean",
         program: "apt-get",
@@ -119,9 +119,33 @@ pub const EXPECTED: [Expected; 12] = [
         place: r"C:\Windows\WinSxS",
         watched: None,
     },
+    Expected {
+        rule: "system-caches",
+        program: "deepwash",
+        arguments: &["elevated", "system-caches", "--expect", "{revision}"],
+        place: "/Library/Caches/com.example.deepwash-throwaway",
+        watched: None,
+    },
+    Expected {
+        rule: "windows-temp",
+        program: "",
+        arguments: &[],
+        place: r"C:\Windows\Temp\deepwash-throwaway.log",
+        watched: None,
+    },
 ];
+const RULES_OF_ONE_ENTRY: [&str; 2] = ["system-caches", "windows-temp"];
 
 impl Expected {
+    pub fn write_start_of_id(&self) -> String {
+        let start = format!("owner:{}", self.rule);
+        if !RULES_OF_ONE_ENTRY.contains(&self.rule) {
+            return start;
+        }
+        let name = self.place.rsplit(['/', '\\']).next().unwrap();
+        format!("{start}:{name}:")
+    }
+
     pub fn is_program(&self, word: &str) -> bool {
         let name = Path::new(word).file_name();
         !word.contains('=') && name.is_some_and(|name| name == self.program)

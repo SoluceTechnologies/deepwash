@@ -65,14 +65,12 @@ fn a_tool_without_a_search_is_never_answered_by_another_one() {
     };
     create_project(&home);
     let arguments = SearchArguments::default();
-    for tool in [Tool::Installer, Tool::Analyze] {
-        assert!(!Tool::IN_THE_OVERVIEW.contains(&tool));
-        assert!(arguments.find_choice(tool).is_none());
-        let choice = ItemChoice::default();
-        let found = arguments.search(tool, &choice, &mut Deaf, &CancelToken::new());
-        let failure = found.map(|_| ()).unwrap_err();
-        assert!(failure.message.contains(tool.name()), "{}", failure.message);
-    }
+    let tool = Tool::Analyze;
+    assert!(!Tool::IN_THE_OVERVIEW.contains(&tool));
+    let choice = ItemChoice::default();
+    let found = arguments.search(tool, &choice, &mut Deaf, &CancelToken::new());
+    let failure = found.map(|_| ()).unwrap_err();
+    assert!(failure.message.contains(tool.name()), "{}", failure.message);
 }
 
 #[test]

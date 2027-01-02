@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Uninstall › review                                4 items selected, ~6 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Selected: 4 items, ~6 GB
+  2 Clean               │ Not selected: 3 items, ~774 MB
+  3 Docker              │ Not available: 2 items
+  4 Purge               │ What goes to the Trash frees its space only when the Trash is emptied.
+  5 Installer           │ ! 1 application may take more than itself: read what goes with it. 1
+› 6 Uninstall     ~6 GB │   item may hold something that exists nowhere else.
+  7 Analyze             │ ! Commands that run as the administrator, after sudo asks for your
+  8 Status              │   password: 1
+  9 Optimize            │
+  0 History             │ Will be removed permanently, except what goes to the Trash
+                        │ Uninstall for good
+                        │ [x]  ~1.9 GB                 Video Studio
+                        │      Package: org.acme.VideoStudio/x86_64/stable
+                        │      What goes: org.acme.VideoStudio/x86_64/stable
+                        │      May go too: a runtime that is out of support, when nothing needs it
+                        │      any more
+                        │      Starts: /usr/bin/flatpak uninstall --noninteractive --no-related
+                        │      --user app/org.acme.VideoStudio/x86_64/stable
+                        │ [x]  ~720 MB                 Office Suite                   may take more
+                        │      Package: office-suite
+                        │      Version: 7.2
+                        │      What goes: office-suite 7.2, office-draw 7.2, office-help-en 7.2,
+                        │      office-writer 7.2
+                        │      What stays: its settings in /etc, its files in your home folder,
+                        │      and the packages that only it needed
+                        │      Rights: administrator
+                        ├─────────────────────────────────────────────────────────── 27 more below ─
+                        │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

@@ -141,6 +141,11 @@ impl ForbiddenFolder {
             .find_map(|place| self.compare(place, spelling))
     }
 
+    pub fn is_at_or_below(&self, place: &ComparablePath) -> bool {
+        let mut places = self.places.iter();
+        places.any(|own| place.is_same_or_above(own))
+    }
+
     pub fn find_overlap_on_disk(
         &self,
         item: &ComparablePath,

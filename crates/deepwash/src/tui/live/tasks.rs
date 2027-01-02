@@ -6,16 +6,16 @@ use deepwash_core::config::{add_keep, locate_config_file};
 use deepwash_core::exec::{OwnerTools, Report};
 use deepwash_core::journal::history;
 use deepwash_core::model::{CancelToken, Size, Tool};
-use deepwash_core::platform::{Dirs, free_space};
+use deepwash_core::platform::{Dirs, free_space, total_space};
 use deepwash_core::providers::docker::Engine;
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::scan::{LastTotals, load_totals, remember_total};
 
 use super::reporter::Reporter;
 use crate::cli::ItemChoice;
-use crate::commands::SearchArguments;
+use crate::commands::{SearchArguments, open_trashing};
 use crate::exit::Failure;
-use crate::run::{Removal, Work, open_journal, remove, take_lock};
+use crate::run::{Done, Removal, Work, open_journal, remove, remove_folders, take_lock};
 use crate::session::Session;
 use crate::tui::history::ReadHistory;
 use crate::tui::message::{Approved, NotStarted, Scanned};
@@ -36,10 +36,7 @@ impl Tasks {
     ) -> Result<Scanned, Failure> {
         let tool = reporter.tool;
         let choice = if is_first {
-            self.arguments
-                .find_choice(tool)
-                .cloned()
-                .unwrap_or_default()
+            self.arguments.read_choice(tool)
         } else {
             ItemChoice::default()
         };
@@ -61,6 +58,7 @@ impl Tasks {
                 Vec::new()
             },
             free_space: free_space(&dirs.home).ok(),
+            total_space: total_space(&dirs.home).ok(),
         }
     }
 
@@ -81,58 +79,56 @@ impl Tasks {
         reporter: &mut Reporter,
         cancel: &CancelToken,
     ) -> Result<Report, NotStarted> {
-        let remove = |session: &Session, work: &Work| match work {
-            Work::Engines(_) => {
-                let engines = self.engines.lock().unwrap_or_else(PoisonError::into_inner);
-                remove_approved(
-                    work,
-                    session,
-                    &engines,
-                    (approved, owner_tools),
-                    reporter,
-                    cancel,
-                )
+        let tools = (owner_tools, cancel);
+        let findings = &approved.findings;
+        match approved.tool {
+            Tool::Analyze => {
+                let (session, guard) = open_trashing(&approved.marked, cancel)?;
+                remove_approved(approved, &session, tools, reporter, |mut removal| {
+                    remove_folders(Tool::Analyze, &guard, findings, &mut removal)
+                })
             }
-            Work::Folders { .. } => remove_approved(
-                work,
-                session,
-                &[],
-                (approved, owner_tools),
-                reporter,
-                cancel,
-            ),
-        };
-        let opened = self.arguments.open(approved.tool, cancel, remove);
-        opened.map_err(NotStarted::Refused)?
+            Tool::Clean
+            | Tool::Docker
+            | Tool::Purge
+            | Tool::Installer
+            | Tool::Uninstall
+            | Tool::Optimize => {
+                let engines = self.engines.lock().unwrap_or_else(PoisonError::into_inner);
+                let start = |session: &Session, work: &Work| {
+                    remove_approved(approved, session, tools, reporter, |removal| {
+                        remove(work, findings, &engines, removal)
+                    })
+                };
+                self.arguments.open(approved.tool, cancel, start)?
+            }
+        }
     }
 }
 
 fn remove_approved(
-    work: &Work,
+    approved: &Approved,
     session: &Session,
-    engines: &[Engine],
-    (approved, owner_tools): (&Approved, &OwnerTools),
+    (owner_tools, cancel): (&OwnerTools, &CancelToken),
     reporter: &mut Reporter,
-    cancel: &CancelToken,
+    remove: impl FnOnce(Removal) -> Result<Done, Failure>,
 ) -> Result<Report, NotStarted> {
-    let taken = take_lock(&session.dirs, true).map_err(NotStarted::Refused)?;
-    let mut opened =
-        open_journal(&session.dirs, &taken, true, true).map_err(NotStarted::Refused)?;
+    let taken = take_lock(&session.dirs, true)?;
+    let mut opened = open_journal(&session.dirs, &taken, true, true)?;
     if let Some(problem) = opened.problem.take()
         && !approved.goes_on_without_journal
     {
         return Err(NotStarted::WouldNotBeWrittenDown(problem));
     }
-    let removal = Removal {
+    let done = remove(Removal {
         session,
         cancel,
         journal: &mut opened.journal,
         goes_on_without_journal: approved.goes_on_without_journal,
         observer: reporter,
         owner_tools,
-    };
-    let done = remove(work, &approved.findings, engines, removal);
-    done.map(|done| done.report).map_err(NotStarted::Refused)
+    })?;
+    Ok(done.report)
 }
 
 pub fn read_history() -> Result<ReadHistory, String> {

@@ -4,12 +4,12 @@
   2 Clean               │ costs 40 points: the disk '/home/zoe/Videos' has only 700 MB free
   3 Docker              │ costs 25 points: the sensor 'processor' is at 104 degrees, above its
   4 Purge               │ limit of 100
-  5 Optimize            │ costs 10 points: 12 % of the memory is available
-  6 Analyze             │
-› 7 Status              │ Everything that was read
-  8 History             │ Model of the processor: Made-up Processor 7 with 8 cores
-                        │ Started 4 days 1 h ago
-                        │ Processor: 23 %; 8 cores, the busiest at 87 %; load 1.18, 2.82, 4.07
+  5 Installer           │ costs 10 points: 12 % of the memory is available
+  6 Uninstall           │
+  7 Analyze             │ Everything that was read
+› 8 Status              │ Model of the processor: Made-up Processor 7 with 8 cores
+  9 Optimize            │ Started 4 days 1 h ago
+  0 History             │ Processor: 23 %; 8 cores, the busiest at 87 %; load 1.18, 2.82, 4.07
                         │ Graphics: 12 %; made-up card; 1.2 GB used of 8 GB
                         │ Memory: 88 %; 4 GB available of 32 GB
                         │ Swap: 15 %; 1.2 GB used of 8 GB

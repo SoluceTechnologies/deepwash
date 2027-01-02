@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::mem;
 
 use super::{Item, Risk, ScanEvent, Weight, WhyNotTicked};
@@ -24,12 +24,36 @@ impl Plan {
 #[derive(Debug, Default)]
 pub struct PlanRecorder {
     latest_by_id: HashMap<String, usize>,
+    only_seen: Option<HashSet<String>>,
 }
 
 impl PlanRecorder {
+    pub fn for_a_page() -> Self {
+        Self {
+            only_seen: Some(HashSet::new()),
+            ..Self::default()
+        }
+    }
+
     pub fn record(&mut self, plan: &mut Plan, event: ScanEvent) {
         match event {
+            ScanEvent::Seen(item) => {
+                let is_new = !self.latest_by_id.contains_key(&item.id);
+                if let Some(only_seen) = self.only_seen.as_mut().filter(|_| is_new) {
+                    only_seen.insert(item.id.clone());
+                    self.latest_by_id.insert(item.id.clone(), plan.items.len());
+                    plan.items.push(item);
+                }
+            }
             ScanEvent::Item(item) => {
+                let only_seen = self.only_seen.as_mut();
+                let was_only_seen = only_seen.is_some_and(|seen| seen.remove(&item.id));
+                let position = self.latest_by_id.get(&item.id).filter(|_| was_only_seen);
+                let seen = position.and_then(|position| plan.items.get_mut(*position));
+                if let Some(seen) = seen {
+                    *seen = item;
+                    return;
+                }
                 let position = plan.items.len();
                 self.latest_by_id.insert(item.id.clone(), position);
                 plan.items.push(item);
@@ -39,7 +63,7 @@ impl PlanRecorder {
                 plan.notes.push(note);
                 plan.is_incomplete = true;
             }
-            ScanEvent::Progress { .. } => {}
+            ScanEvent::Progress { .. } | ScanEvent::Waits(_) => {}
             ScanEvent::Sized {
                 id,
                 size,

@@ -13,6 +13,8 @@ use crate::safety::{Gate, Refusal, System};
 
 const ON_WINDOWS: &str =
     "Windows does not remove a program that runs, so wait until this command has ended";
+const LEFT_TO_ITS_ACCOUNT: &str =
+    "Deepwash runs as root, and does not start a program of a person with these rights";
 const WITH_HOMEBREW: &str = "Deepwash does not start it, because Homebrew may then also remove other formulas that nothing needs any more";
 
 pub(super) struct Search<'a> {
@@ -100,6 +102,9 @@ impl Search<'_> {
                 fixed.program
             );
             return Err(Advice::run(&command, why));
+        }
+        if self.tools.leaves_fixed_to_its_account(fixed) {
+            return Err(Advice::run(&command, LEFT_TO_ITS_ACCOUNT));
         }
         self.check_keep_list(file)
             .map_err(|refusal| Advice::run(&command, refusal.to_string()))?;

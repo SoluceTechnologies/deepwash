@@ -1,7 +1,11 @@
-use crate::exec::owner::answer::{Answer, is_snap_name, read_answer, read_revision};
+use crate::exec::owner::answer::{self, Answer, is_snap_name, read_revision};
 use crate::exec::owner::row::Reading;
 
 const TITLE: &str = "Name  Version  Rev  Tracking  Publisher  Notes\n";
+
+fn read_answer(reading: Reading, answer: &[u8]) -> Result<Answer, &'static str> {
+    answer::read_answer(reading, answer, "")
+}
 
 fn list_old_snaps(lines: &[&str]) -> Vec<Vec<String>> {
     let answer = format!("{TITLE}{}\n", lines.join("\n"));

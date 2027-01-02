@@ -4,7 +4,7 @@ use std::path::Path;
 
 pub(crate) fn open_ordinary_file(path: &Path) -> io::Result<File> {
     #[cfg(test)]
-    super::questions::note_question(path);
+    super::questions::note_opening(path);
     check_is_ordinary(&fs::metadata(path)?)?;
     let mut options = OpenOptions::new();
     options.read(true);

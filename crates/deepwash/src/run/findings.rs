@@ -5,7 +5,7 @@ use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Filters, Item, Plan, Selection, Size};
 
 use super::EngineSummary;
-use crate::out::wording::Wording;
+use crate::out::way_out::WayOut;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RefusedChoice {
@@ -21,11 +21,12 @@ pub struct ItemResult {
 
 #[derive(Debug, Clone, Default)]
 pub struct Findings {
-    pub wording: Wording,
+    pub way_out: WayOut,
     pub warnings: Vec<String>,
     pub engines: Vec<EngineSummary>,
     pub filters: Filters,
     pub takes_everything: bool,
+    pub is_about_named_ones: bool,
     pub is_nothing_removable: bool,
     pub plan: Plan,
     pub selection: Selection,

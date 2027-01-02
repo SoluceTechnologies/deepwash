@@ -1,4 +1,13 @@
-use super::row::{OwnerQuestion, Reading};
+use std::path::Path;
+
+use super::entries::{is_fingerprint, is_plain_name};
+use super::removal_answers::read_removal;
+use super::row::{OwnerRow, Reading, RemovalForm};
+use crate::applications::{
+    RegistryKey, Source, is_package_name, is_product_code, is_service_label, is_store_package,
+};
+use crate::model::OwnerCommand;
+use crate::sanitize::clean_text;
 
 const COLUMNS_OF_SNAPS: [&str; 6] = ["Name", "Version", "Rev", "Tracking", "Publisher", "Notes"];
 const NOT_ACTIVE: &str = "disabled";
@@ -11,6 +20,10 @@ const START_OF_THE_COUNT: &str = "==> finished dry run: ";
 const END_OF_THE_COUNT: &str = " candidates (";
 const MARK_OF_A_PACKAGE: &str = ".pkg.tar";
 const END_OF_A_SIGNATURE: &str = ".sig";
+
+pub(super) const SESSION_OF_A_PERSON: &str = "gui";
+const MARK_OF_AN_ARCHITECTURE: char = ':';
+const START_OF_A_MARK: char = '{';
 
 const ANOTHER_FORM: &str = "its answer has another form than expected";
 const NOTHING_IN_USE: &str =
@@ -33,27 +46,86 @@ pub(super) struct Answer {
     pub left_alone: Vec<String>,
 }
 
-pub(super) fn read_answer(reading: Reading, answer: &[u8]) -> Result<Answer, &'static str> {
+pub(super) fn read_answer(
+    reading: Reading,
+    answer: &[u8],
+    wanted: &str,
+) -> Result<Answer, &'static str> {
     let text = str::from_utf8(answer).map_err(|_| "its answer is not valid text")?;
-    if !text.ends_with('\n') {
+    let is_checked_by_its_form = reading == Reading::Removal(RemovalForm::Dnf);
+    if !text.ends_with('\n') && !is_checked_by_its_form {
         return Err(CUT);
     }
     match reading {
-        Reading::OldPackages => read_old_packages(text).map(|going| Answer {
-            going,
-            left_alone: Vec::new(),
-        }),
+        Reading::OldPackages => read_old_packages(text).map(Answer::of),
         Reading::OldSnapRevisions => read_old_snap_revisions(text),
+        Reading::EntriesOfTheAdministrator => Err(ANOTHER_FORM),
+        Reading::Removal(form) => read_removal(form, text, wanted).map(Answer::of),
     }
 }
 
-pub(super) fn accepts_values(question: Option<&OwnerQuestion>, values: &[String]) -> bool {
-    match (question.map(|question| question.reading), values) {
+impl Answer {
+    pub fn of(going: Vec<Going>) -> Self {
+        Self {
+            going,
+            left_alone: Vec::new(),
+        }
+    }
+}
+
+pub(super) fn accepts_values(row: &OwnerRow, values: &[String]) -> bool {
+    if row.command == OwnerCommand::MsiRemove {
+        return matches!(values, [key, product] if is_product_code(product)
+            && RegistryKey::read(key).is_some_and(|key| key.name == *product));
+    }
+    if let Some(source) = row.command.find_source() {
+        return names_what_goes(source, values);
+    }
+    match (
+        row.question.as_ref().map(|question| question.reading),
+        values,
+    ) {
         (Some(Reading::OldSnapRevisions), [name, revision]) => {
             is_snap_name(name) && read_revision(revision).is_some()
         }
-        (Some(Reading::OldSnapRevisions), _) => false,
+        (Some(Reading::EntriesOfTheAdministrator), [name, fingerprint]) => {
+            is_plain_name(name) && is_fingerprint(fingerprint)
+        }
+        (Some(Reading::OldSnapRevisions | Reading::EntriesOfTheAdministrator), _) => false,
         (Some(Reading::OldPackages) | None, values) => values.is_empty(),
+        (Some(Reading::Removal(_)), _) => false,
+    }
+}
+
+fn is_service_of_a_person(service: &str) -> bool {
+    let parts: Vec<&str> = service.split('/').collect();
+    matches!(parts[..], [SESSION_OF_A_PERSON, account, label]
+        if account.parse::<u32>().is_ok() && is_service_label(label))
+}
+
+fn names_what_goes(source: Source, values: &[String]) -> bool {
+    let is_name = |name: &String| is_package_name(source, name);
+    match (source, values) {
+        (Source::Flatpak { user: true }, [reference, folder]) => {
+            let is_written_plainly =
+                clean_text(folder.as_ref()) == *folder && !folder.contains(START_OF_A_MARK);
+            is_name(reference) && Path::new(folder).is_absolute() && is_written_plainly
+        }
+        (Source::Flatpak { user: false }, [reference]) => is_name(reference),
+        (Source::Snap, [snap]) => is_snap_name(snap),
+        (Source::Bundle, [service]) => is_service_of_a_person(service),
+        (Source::Registered, [key]) => RegistryKey::read(key).is_some(),
+        (Source::Store, [package]) => is_store_package(package),
+        (
+            Source::Flatpak { .. }
+            | Source::Snap
+            | Source::Bundle
+            | Source::Registered
+            | Source::Store,
+            _,
+        ) => false,
+        (Source::Apt, [wanted, ..]) if !wanted.contains(MARK_OF_AN_ARCHITECTURE) => false,
+        (_, names) => !names.is_empty() && names.iter().all(is_name),
     }
 }
 
@@ -95,16 +167,33 @@ struct SnapRevision<'answer> {
     is_active: bool,
 }
 
-fn read_old_snap_revisions(text: &str) -> Result<Answer, &'static str> {
+pub(super) fn list_lines_of_snap<'answer>(
+    text: &'answer str,
+    wanted: &str,
+) -> Result<(Vec<&'answer str>, Vec<String>), &'static str> {
+    let revisions = read_snap_revisions(text)?.into_iter();
+    let of_the_snap = revisions.filter(|revision| revision.name == wanted);
+    Ok(of_the_snap
+        .map(|revision| {
+            let told = format!("{} {}", revision.name, revision.version);
+            (revision.line, told)
+        })
+        .unzip())
+}
+
+fn read_snap_revisions(text: &str) -> Result<Vec<SnapRevision<'_>>, &'static str> {
     let mut lines = text.lines();
     let title = lines.next().unwrap_or_default();
     if !title.split_whitespace().eq(COLUMNS_OF_SNAPS) {
         return Err(ANOTHER_FORM);
     }
     let revisions: Option<Vec<SnapRevision>> = lines.map(read_snap_revision).collect();
-    let revisions = revisions
-        .filter(|revisions| !revisions.is_empty())
-        .ok_or(ANOTHER_FORM)?;
+    let revisions = revisions.filter(|revisions| !revisions.is_empty());
+    revisions.ok_or(ANOTHER_FORM)
+}
+
+fn read_old_snap_revisions(text: &str) -> Result<Answer, &'static str> {
+    let revisions = read_snap_revisions(text)?;
     let find_active = |name: &str| {
         let of_the_snap = |other: &&SnapRevision| other.is_active && other.name == name;
         let mut active = revisions.iter().filter(of_the_snap);

@@ -82,9 +82,7 @@ fn every_command_of_a_task_is_a_row_of_its_system_that_frees_nothing() {
         assert_eq!(command.belongs_to(), Tool::Optimize);
         named.insert(command);
     }
-    let of_upkeep = OwnerCommand::ALL.into_iter();
-    let of_upkeep = of_upkeep.filter(|command| command.belongs_to() == Tool::Optimize);
-    assert_eq!(of_upkeep.collect::<HashSet<_>>(), named);
+    assert_eq!(HashSet::from(OwnerCommand::UPKEEP), named);
 }
 
 #[test]

@@ -27,11 +27,9 @@ const FIELDS: [&str; 13] = [
     reason = "the test starts the program, reads what it writes and interrupts it"
 )]
 fn watch(home: &MadeUpHome, arguments: &[&str]) -> Child {
-    Command::new(env!("CARGO_BIN_EXE_deepwash"))
+    home.isolate(Command::new(env!("CARGO_BIN_EXE_deepwash")))
         .args(["status", "--watch"])
         .args(arguments)
-        .envs(home.list_variables())
-        .env_remove("SUDO_UID")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

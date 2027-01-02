@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use super::fixtures::{
     AgreeingGuard, GateOptions, TemporaryHome, describe_command, describe_engine_object,
+    link_to_folder,
 };
 use crate::exec::{Emptied, find_owner_row};
 use crate::model::{DockerKind, Item, OwnerCommand, State, Target, Tool};
@@ -151,18 +152,111 @@ fn in_the_sandbox_a_link_to_a_real_program_is_refused() {
 }
 
 #[test]
-fn a_command_is_refused_in_the_sandbox_and_without_its_folder() {
+fn a_command_goes_in_the_sandbox_only_with_its_program_and_all_its_folders() {
     let command = Command::new();
     let sandbox = command.home.outer_folder().to_path_buf();
     let gate = command.open_gate(GateOptions {
         sandbox: Some(sandbox.as_os_str()),
         ..GateOptions::default()
     });
-    let refusal = gate.check_owner(&command.describe()).unwrap_err();
-    assert!(
-        matches!(refusal, Refusal::OutsideSandbox { .. }),
-        "{refusal}"
-    );
+    let inside = command.home.create_file("bin/uv").display().to_string();
+    let with = |words: &[&str]| {
+        let mut item = command.describe();
+        if let Target::Owner { command_line, .. } = &mut item.target {
+            *command_line = words.iter().map(ToString::to_string).collect();
+        }
+        item
+    };
+    for words in [&[inside.as_str(), "clean"][..], &["sudo", "-H", &inside]] {
+        gate.check_owner(&with(words)).map(|_| ()).unwrap();
+    }
+    let outside = std::env::temp_dir();
+    let elsewhere = outside.join("uv").display().to_string();
+    for words in [&["uv"][..], &[]] {
+        let refusal = gate.check_owner(&with(words)).unwrap_err();
+        assert!(matches!(refusal, Refusal::WrongTarget { .. }), "{refusal}");
+    }
+    for words in [&[elsewhere.as_str(), &inside][..], &["sudo", &elsewhere]] {
+        let refusal = gate.check_owner(&with(words)).unwrap_err();
+        assert!(
+            matches!(refusal, Refusal::OutsideSandbox { .. }),
+            "{refusal}"
+        );
+    }
+    for is_place in [true, false] {
+        let mut item = with(&[&inside]);
+        if let Target::Owner {
+            place,
+            also_changes,
+            ..
+        } = &mut item.target
+        {
+            if is_place {
+                *place = Some(outside.clone());
+            } else {
+                also_changes.push(outside.clone());
+            }
+        }
+        let refusal = gate.check_owner(&item).unwrap_err();
+        assert!(
+            matches!(refusal, Refusal::OutsideSandbox { .. }),
+            "{refusal}"
+        );
+    }
+}
+
+#[test]
+fn a_link_in_the_sandbox_to_a_program_or_a_folder_outside_is_refused() {
+    let (command, computer) = (Command::new(), TemporaryHome::new());
+    let sandbox = command.home.outer_folder().to_path_buf();
+    let gate = command.open_gate(GateOptions {
+        sandbox: Some(sandbox.as_os_str()),
+        ..GateOptions::default()
+    });
+    computer.create_file("bin/uv");
+    let inside = command.home.create_file("own/uv");
+    let link = command.home.path("linked");
+    link_to_folder(&computer.path("bin"), &link);
+    let describe = |program: &Path, changed: &Path| {
+        let mut item = command.describe();
+        if let Target::Owner {
+            command_line,
+            also_changes,
+            ..
+        } = &mut item.target
+        {
+            *command_line = vec![program.display().to_string()];
+            *also_changes = vec![changed.to_path_buf()];
+        }
+        item
+    };
+    let accepted = gate.check_owner(&describe(&inside, &command.also));
+    accepted.map(|_| ()).unwrap();
+    for item in [
+        describe(&link.join("uv"), &command.also),
+        describe(&inside, &link),
+        describe(&inside, &link.join("missing")),
+    ] {
+        let refusal = gate.check_owner(&item).unwrap_err();
+        assert!(
+            matches!(refusal, Refusal::OutsideSandbox { .. }),
+            "{refusal}"
+        );
+    }
+    std::fs::remove_file(computer.path("bin/uv")).unwrap();
+    std::fs::remove_dir(computer.path("bin")).unwrap();
+    for folder in [link.clone(), link.join("missing"), link.join("a/b")] {
+        let refusal = gate.check_owner(&describe(&inside, &folder)).unwrap_err();
+        assert!(
+            matches!(&refusal, Refusal::Gone { path } if *path == link),
+            "{refusal}"
+        );
+    }
+}
+
+#[test]
+fn a_command_is_refused_without_its_folder() {
+    let command = Command::new();
     std::fs::remove_dir(&command.place).unwrap();
     let gate = command.open_gate(GateOptions::default());
     let refusal = gate.check_owner(&command.describe()).unwrap_err();
@@ -203,9 +297,13 @@ fn a_command_and_another_item_are_never_cleared_by_the_check_of_the_other() {
 fn only_a_row_that_is_about_no_folder_passes_without_one() {
     let command = Command::new();
     let gate = command.home.build_gate(GateOptions::default());
-    let gate = gate.with_guard(Tool::Clean, Arc::new(AgreeingGuard));
-    let gate = gate.with_guard(Tool::Optimize, Arc::new(AgreeingGuard));
-    for owner_command in OwnerCommand::ALL {
+    let tools = [Tool::Clean, Tool::Uninstall, Tool::Optimize];
+    let gate = tools.into_iter().fold(gate, |gate, tool| {
+        gate.with_guard(tool, Arc::new(AgreeingGuard))
+    });
+    let commands = OwnerCommand::CLEANING.into_iter();
+    let commands = commands.chain(OwnerCommand::UPKEEP);
+    for owner_command in commands.chain(OwnerCommand::UNINSTALLING) {
         let describe = |also_changes| Item {
             tool: owner_command.belongs_to(),
             ..describe_command(Target::Owner {
@@ -219,12 +317,16 @@ fn only_a_row_that_is_about_no_folder_passes_without_one() {
             })
         };
         let row = find_owner_row(owner_command, System::CURRENT);
-        let is_about_none = row.is_some_and(|row| row.empties == Emptied::Nothing);
+        let is_a_task = owner_command.belongs_to() == Tool::Optimize;
+        let is_about_none = is_a_task && row.is_some_and(|row| row.empties == Emptied::Nothing);
         let answer = gate.check_owner(&describe(Vec::new()));
         assert_eq!(answer.is_ok(), is_about_none, "{owner_command:?}");
         let answer = gate.check_owner(&describe(vec![command.also.clone()]));
         assert!(
-            matches!(answer, Err(Refusal::NoFolder { .. })),
+            matches!(
+                answer,
+                Err(Refusal::NoFolder { .. } | Refusal::WrongTarget { .. })
+            ),
             "{answer:?}"
         );
     }

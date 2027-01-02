@@ -1,30 +1,34 @@
 use super::{
-    ADMINISTRATOR, FIRST_BUFFER_BYTES, HOME, list_login_accounts, look_up, means_no_entry,
-    read_field_of, read_login_shells, read_shell_of,
+    ADMINISTRATOR, FIRST_BUFFER_BYTES, describe_entry, list_login_accounts, look_up_entry,
+    means_no_entry, read_entry_of, read_login_shells, read_shell_of,
 };
 
 const NOBODY_HAS_THIS_NUMBER: libc::uid_t = 3_999_999_123;
 
 #[test]
-fn the_home_of_the_administrator_is_a_full_path() {
-    let home = read_field_of(ADMINISTRATOR, FIRST_BUFFER_BYTES, HOME)
-        .unwrap()
-        .unwrap();
-    assert!(home.is_absolute(), "{}", home.display());
+fn the_entry_of_the_administrator_has_a_name_and_a_full_path() {
+    let entry = read_entry_of(ADMINISTRATOR, FIRST_BUFFER_BYTES, describe_entry);
+    let entry = entry.unwrap().unwrap();
+    assert_eq!(entry.name, "root");
+    assert!(entry.home.is_absolute(), "{entry:?}");
 }
 
 #[test]
 fn a_user_without_an_entry_has_no_home() {
     assert_eq!(
-        read_field_of(NOBODY_HAS_THIS_NUMBER, FIRST_BUFFER_BYTES, HOME).unwrap(),
+        read_entry_of(NOBODY_HAS_THIS_NUMBER, FIRST_BUFFER_BYTES, describe_entry).unwrap(),
         None
     );
 }
 
 #[test]
 fn a_buffer_that_is_too_small_grows() {
-    assert_eq!(look_up(ADMINISTRATOR, 1, HOME), Err(libc::ERANGE));
-    assert!(read_field_of(ADMINISTRATOR, 1, HOME).unwrap().is_some());
+    assert_eq!(
+        look_up_entry(ADMINISTRATOR, 1, describe_entry),
+        Err(libc::ERANGE)
+    );
+    let entry = read_entry_of(ADMINISTRATOR, 1, describe_entry).unwrap();
+    assert!(entry.is_some());
 }
 
 #[test]

@@ -78,5 +78,5 @@ fn remove_contents(item: &OpenItem, cleared: &Cleared) -> Result<bool, Obstacle>
     let folders = item
         .open_folders()
         .map_err(|source| Obstacle::at_the_item(source, false))?;
-    empty_folder(folders, &|name| cleared.protects(name))
+    empty_folder(folders, cleared)
 }

@@ -85,8 +85,12 @@ impl Done {
             freed,
             in_trash,
             in_trash_at: _,
+            changed_on_the_way,
+            not_looked_at_again,
             free_space_gain: _,
             cancelled,
+            restart_needed_by,
+            still_there,
             journal_failure,
             journal_turned_off,
         } = next.report;
@@ -97,7 +101,11 @@ impl Done {
         report.failed += failed;
         report.freed = report.freed + freed;
         report.in_trash = report.in_trash + in_trash;
+        report.changed_on_the_way.extend(changed_on_the_way);
+        report.not_looked_at_again.extend(not_looked_at_again);
         report.cancelled |= cancelled;
+        report.restart_needed_by.extend(restart_needed_by);
+        report.still_there.extend(still_there);
         report.journal_failure = report.journal_failure.take().or(journal_failure);
         report.journal_turned_off = report.journal_turned_off.take().or(journal_turned_off);
         self.results.extend(next.results);

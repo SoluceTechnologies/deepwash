@@ -1,7 +1,6 @@
 use std::fmt;
 
 use super::PathProblem;
-use super::elevated_places::is_inside_an_elevated_place;
 use super::path_reach::{check_first_names, check_reach};
 use super::words::is_plain_name;
 use crate::safety::System;
@@ -13,8 +12,6 @@ pub enum Start {
     Home,
     LocalAppData,
     RoamingAppData,
-    FilesystemRoot,
-    SystemRoot,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,21 +28,14 @@ pub struct PathPattern {
 }
 
 impl PathPattern {
-    pub(super) fn read_place(
-        system: System,
-        text: &str,
-        is_elevated: bool,
-    ) -> Result<Self, PathProblem> {
-        let pattern = Self::read(system, text, is_elevated)?;
+    pub(super) fn read_place(system: System, text: &str) -> Result<Self, PathProblem> {
+        let pattern = Self::read(system, text)?;
         check_reach(system, &pattern)?;
         Ok(pattern)
     }
 
-    pub(super) fn read(system: System, text: &str, is_elevated: bool) -> Result<Self, PathProblem> {
-        if is_elevated && !is_inside_an_elevated_place(system, text) {
-            return Err(PathProblem::OutsideElevatedPlaces(system));
-        }
-        let split = split_start(system, text, is_elevated);
+    pub(super) fn read(system: System, text: &str) -> Result<Self, PathProblem> {
+        let split = split_start(system, text);
         let (start, below) = split.ok_or(PathProblem::UnknownStart(system))?;
         let components = below.split('/').map(Component::read);
         let components = components.collect::<Result<_, _>>()?;
@@ -106,16 +96,14 @@ impl Component {
     }
 }
 
-fn split_start(system: System, text: &str, is_elevated: bool) -> Option<(Start, &str)> {
-    let starts: &[(&str, Start)] = match (system, is_elevated) {
-        (System::Windows, false) => &[
+fn split_start(system: System, text: &str) -> Option<(Start, &str)> {
+    let starts: &[(&str, Start)] = match system {
+        System::Windows => &[
             ("~/", Start::Home),
             ("%LOCALAPPDATA%/", Start::LocalAppData),
             ("%APPDATA%/", Start::RoamingAppData),
         ],
-        (System::Windows, true) => &[("%SystemRoot%/", Start::SystemRoot)],
-        (_, false) => &[("~/", Start::Home)],
-        (_, true) => &[("/", Start::FilesystemRoot)],
+        System::Linux | System::MacOs => &[("~/", Start::Home)],
     };
     let mut starts = starts.iter();
     starts.find_map(|(written, start)| Some((*start, text.strip_prefix(written)?)))

@@ -17,6 +17,9 @@ pub fn refuse_to_empty_a_trash_that_fills<'plan>(
     let is_filling = items.iter().any(|item| goes_to_the_trash(item));
     let place = trash.find_place().filter(|_| is_filling);
     let empties_it = |item: &&Item| {
+        if item.find_path().is_none() {
+            return false;
+        }
         let found = locate_item(item, mounts);
         !goes_to_the_trash(item)
             && place

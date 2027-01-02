@@ -67,6 +67,7 @@ pub fn ask_for_the_newest_version(
         time: LONGEST_WAIT,
         output_bytes: LARGEST_ANSWER,
         accepts_code: &|_| false,
+        answers_with_messages: false,
     };
     run_within(Program::Curl, command, Vec::new(), &limits, cancel).map_err(explain)
 }

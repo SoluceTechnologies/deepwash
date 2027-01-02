@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::listing::Problem;
 use super::survey::Survey;
 use crate::model::Item;
 use crate::rules::{Family, Rule};
@@ -39,12 +40,22 @@ impl Survey<'_> {
         })
     }
 
-    fn count_entries(&self, folder: &Path) -> usize {
-        self.list(folder).map_or(0, |listing| listing.entries.len())
+    fn count_entries(&self, folder: &Path) -> Option<usize> {
+        match self.list(folder) {
+            Ok(listing) if listing.unreadable_entry.is_some() => None,
+            Ok(listing) => Some(listing.entries.len()),
+            Err(Problem::Missing) => Some(0),
+            Err(Problem::NeedsPermission | Problem::OnARemoteMount(_) | Problem::Unreadable(_)) => {
+                None
+            }
+        }
     }
 }
 
-fn say_count((count, things): (usize, &str)) -> String {
+fn say_count((count, things): (Option<usize>, &str)) -> String {
+    let Some(count) = count else {
+        return format!("{things} that cannot be counted");
+    };
     let things = if count == 1 {
         things.trim_end_matches('s')
     } else {

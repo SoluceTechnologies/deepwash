@@ -47,8 +47,16 @@ impl Opening {
                 arguments.docker = docker.clone();
                 Screen::Docker
             }
+            Some(Command::Installer(installer)) => {
+                arguments.installer = installer.clone();
+                Screen::Installer
+            }
+            Some(Command::Uninstall(uninstall)) => {
+                arguments.uninstall = uninstall.clone();
+                Screen::Uninstall
+            }
             Some(Command::Optimize(optimize)) => {
-                arguments.optimize = optimize.read_choice();
+                arguments.optimize = optimize.clone();
                 Screen::Optimize
             }
             Some(Command::Analyze(analyze)) if analyze.depth.is_none() => {

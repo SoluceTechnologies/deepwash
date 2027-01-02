@@ -5,11 +5,17 @@ use crate::upkeep::computer::Computer;
 pub(super) const WITHOUT_SYSTEMD: &str =
     "This computer does not use systemd, the only manager of services that Deepwash asks";
 
+const SERVICES_OF_A_PERSON: &str =
+    "Deepwash runs as root, and looks at the services of a person only from their own account";
+
 pub(in crate::upkeep) fn check_system(computer: &Computer) -> Answer {
     check(computer, &FAILED_SERVICES)
 }
 
 pub(in crate::upkeep) fn check_user(computer: &Computer) -> Answer {
+    if computer.is_administrator {
+        return Answer::does_not_apply(SERVICES_OF_A_PERSON);
+    }
     check(computer, &FAILED_SERVICES_OF_THE_USER)
 }
 

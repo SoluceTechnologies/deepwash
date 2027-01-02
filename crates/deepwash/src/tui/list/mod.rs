@@ -16,7 +16,7 @@ pub use view::View;
 
 use super::message::Scanned;
 use crate::exit::Failure;
-use crate::run::{Counted, Findings};
+use crate::run::{Findings, Reclaimable};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Phase {
@@ -44,7 +44,7 @@ pub struct ToolList {
     pub findings: Arc<Findings>,
     pub ticks: Ticks,
     pub total: Size,
-    pub could_be_freed: Counted,
+    pub could_be_freed: Reclaimable,
     pub view: View,
     touches: Vec<Touch>,
     earlier: Option<Earlier>,
@@ -60,12 +60,12 @@ impl ToolList {
             findings: Arc::default(),
             ticks: Ticks::default(),
             total: Size::Exact(0),
-            could_be_freed: Counted::default(),
-            view: View::default(),
+            could_be_freed: Reclaimable::default(),
+            view: View::sorted_by(Sort::choose_first(tool)),
             touches: Vec::new(),
             earlier: None,
             absent: ChoicesOfAbsentItems::default(),
-            recorder: PlanRecorder::default(),
+            recorder: PlanRecorder::for_a_page(),
         }
     }
 
@@ -93,7 +93,7 @@ impl ToolList {
             });
         }
         self.view.remember_item(&self.findings.plan);
-        self.recorder = PlanRecorder::default();
+        self.recorder = PlanRecorder::for_a_page();
         self.findings = Arc::default();
         self.ticks = Ticks::default();
         self.total = Size::Exact(0);
@@ -121,10 +121,10 @@ impl ToolList {
         if !self.is_scanning() {
             return;
         }
-        let is_item = matches!(event, ScanEvent::Item(_));
         let plan = &mut Arc::make_mut(&mut self.findings).plan;
+        let count = plan.items.len();
         self.recorder.record(plan, event);
-        if is_item {
+        if plan.items.len() > count {
             self.view.append_last(plan);
         }
     }
@@ -133,6 +133,7 @@ impl ToolList {
         if !self.is_scanning() {
             return ChangedTicks::default();
         }
+        self.view.remember_item(&self.findings.plan);
         let mut scanned = match result {
             Ok(scanned) => scanned,
             Err(failure) => {
@@ -151,7 +152,7 @@ impl ToolList {
         self.ticks = scanned.ticks;
         self.total = self.ticks.total(&self.findings.plan);
         self.could_be_freed = if self.findings.selection.has_exclusions() {
-            Counted::count_what_could_be_freed(&self.findings, &self.ticks)
+            Reclaimable::read(&self.findings, &self.ticks)
         } else {
             scanned.could_be_freed
         };

@@ -157,6 +157,7 @@ fn write_package(name: &str, is_an_application: bool) -> StorePackage {
         full_name: format!("{name}_2.1.0.0_x64__0a1b2c3d4e5f6"),
         display_name: Some(format!("{name} shown")),
         is_an_application,
+        has_an_entry_to_start_it: true,
         is_signed_as_a_part_of_windows: Some(false),
         ..StorePackage::default()
     }
@@ -260,4 +261,17 @@ fn the_32_bit_and_the_user_view_are_read_too() {
     let installed = list_with(&read, Ok(SharedProducts::find(&[])));
     assert_eq!(list_names(&installed.applications), ["Machine32", "User"]);
     assert_eq!(installed.unreadable.len(), 1);
+}
+
+#[test]
+fn a_store_package_without_an_entry_to_start_it_is_counted_and_not_offered() {
+    let hidden = StorePackage {
+        has_an_entry_to_start_it: false,
+        ..write_package("Acme.Helper", true)
+    };
+    let installed = describe_packages(vec![hidden, write_package("Acme.Draw", true)]);
+    assert_eq!(list_names(&installed.applications), ["Acme.Draw shown"]);
+    assert_eq!(list_names(&installed.others), ["Acme.Helper shown"]);
+    assert_eq!(installed.unreadable, []);
+    assert!(installed.notes[0].contains("Start menu: 1."));
 }

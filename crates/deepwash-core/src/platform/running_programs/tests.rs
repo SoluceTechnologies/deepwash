@@ -5,10 +5,13 @@ use std::fs;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use tempfile::TempDir;
 
 use super::names::ProgramNames;
+use super::places::Places;
 use super::{ProgramMounts, RunningProgram, RunningPrograms};
 use crate::platform::resolve_path;
 use crate::safety::tests::fixtures::report_not_run;
@@ -22,6 +25,7 @@ const NAME_OF_TEST_STARTED_INSIDE: &str =
     "platform::running_programs::tests::deepwash_and_the_programs_that_wait_for_it_do_not_count";
 const NOTHING_MORE_TO_START: &str = "nothing";
 const NAME_OF_THE_COPY: &str = "waiting";
+const LONGEST_WAIT: Duration = Duration::from_secs(30);
 const WAITS_FOR_INPUT: &str = "DEEPWASH_TEST_WAITS_FOR_INPUT";
 const NAME_OF_TEST_THAT_WAITS: &str =
     "platform::running_programs::tests::a_copy_of_the_tests_waits_for_its_input_to_end";
@@ -111,9 +115,15 @@ fn start_copy_that_waits(file: &Path, working_folder: &Path) -> (Child, BufReade
 }
 
 fn start_when_written(command: &mut Command) -> Child {
+    let begun = Instant::now();
     loop {
         match command.spawn() {
-            Err(error) if error.kind() == io::ErrorKind::ExecutableFileBusy => {}
+            Err(error)
+                if error.kind() == io::ErrorKind::ExecutableFileBusy
+                    && begun.elapsed() < LONGEST_WAIT =>
+            {
+                thread::sleep(Duration::from_millis(1));
+            }
             started => return started.unwrap(),
         }
     }
@@ -168,8 +178,16 @@ fn look_for_the_program_that_waits() {
     let wanted = [NAME_OF_THE_COPY.to_string()];
     let is_found = waiting
         .iter()
-        .any(|names| names.find_one_of(&wanted).is_some());
-    assert!(is_found, "{NAME_OF_THE_COPY} is not among {waiting:?}");
+        .any(|program| program.names.find_one_of(&wanted).is_some());
+    assert!(
+        is_found,
+        "{NAME_OF_THE_COPY} does not wait for this program"
+    );
+    let found = programs.find_waiting_inside(&own_folder).unwrap();
+    assert!(found.works_there);
+    let own_file = env::current_exe().unwrap();
+    let found = programs.find_waiting_inside(&own_file).unwrap();
+    assert!(!found.works_there);
 }
 
 fn wait_for_the_tests(program: &Path, next: impl AsRef<OsStr>) {
@@ -198,8 +216,8 @@ fn describe_program(id: u32, parent_id: u32, start_time: u64) -> RunningProgram 
         parent_id: Some(parent_id),
         start_time,
         names: ProgramNames::read(OsStr::new(&id.to_string()), None),
-        normalized_places: Vec::new(),
-        places_on_devices: Vec::new(),
+        working_folder: Places::default(),
+        file: Places::default(),
     }
 }
 

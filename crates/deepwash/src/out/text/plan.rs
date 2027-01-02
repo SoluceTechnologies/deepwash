@@ -6,6 +6,7 @@ use deepwash_core::providers::read_rule_id;
 use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
+use super::applications::describe_applications;
 use super::engines::describe_engines;
 use super::mark::Mark;
 use super::painter::Colour;
@@ -13,7 +14,7 @@ use super::stakes::describe_stakes;
 use super::table::Table;
 use super::upkeep::{count_tasks, describe_upkeep};
 use crate::out::words::{find_width, name_family, say_count, say_size};
-use crate::run::{Age, Findings, find_rule};
+use crate::run::{Age, Findings, find_rule, goes_to_the_trash, hold_applications};
 
 pub(super) const LEGEND: &str = "[x] selected   [ ] not selected   [-] not available\n";
 pub const NOTHING_FOUND: &str = "Nothing that can be removed was found.\n";
@@ -22,10 +23,13 @@ pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
     if !findings.engines.is_empty() {
         return describe_engines(findings, painter);
     }
-    if findings.wording.is_about_tasks() {
+    if findings.way_out.is_about_tasks() {
         return describe_upkeep(findings, painter);
     }
     let items = &findings.plan.items;
+    if hold_applications(items) {
+        return describe_applications(findings, painter);
+    }
     let mut text = String::new();
     if items.is_empty() {
         text.push_str(NOTHING_FOUND);
@@ -94,14 +98,19 @@ pub(super) fn explain(item: &Item, findings: &Findings) -> Vec<String> {
     let is_ticked = findings.selection.holds(item);
     let mut reasons = explain_mark(item, is_ticked);
     if !is_ticked && reasons.is_empty() {
-        reasons.push("not selected: name it with --select to remove it".into());
+        let does = if goes_to_the_trash(item) {
+            "move it to the Trash"
+        } else {
+            "remove it"
+        };
+        reasons.push(format!("not selected: name it with --select to {does}"));
     }
     reasons
 }
 
 pub fn explain_mark(item: &Item, is_ticked: bool) -> Vec<String> {
     if let State::Protected(reason) | State::Skipped(reason) = &item.state {
-        return vec![format!("not available: {reason}")];
+        return vec![format!("not available: {}", reason.text)];
     }
     let start = if is_ticked {
         "selected, although"
@@ -118,7 +127,7 @@ pub(super) fn describe_totals(findings: &Findings, painter: Painter) -> String {
 }
 
 pub fn count_what_goes_and_stays(findings: &Findings, painter: Painter) -> String {
-    if findings.wording.is_about_tasks() {
+    if findings.way_out.is_about_tasks() {
         return count_tasks(findings);
     }
     let (available, unavailable): (Vec<&Item>, Vec<&Item>) = findings
@@ -150,6 +159,9 @@ pub fn say_hidden(findings: &Findings) -> Option<String> {
     let hidden = findings.plan.hidden.len();
     let count = say_count(hidden, "item");
     let explain = || {
+        if findings.is_about_named_ones {
+            return format!("Not shown, because you named others: {count}");
+        }
         let reasons = explain_hidden(findings);
         format!("Hidden by the filters: {count}{reasons}")
     };

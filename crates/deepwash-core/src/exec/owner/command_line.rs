@@ -3,6 +3,8 @@ use crate::model::{PassedOn, SUDO};
 use crate::safety::System;
 use crate::sanitize::clean_text;
 
+pub(super) const HOME_OF_ROOT: &str = "-H";
+pub(super) const SUDO_AS_SHOWN: [&str; 2] = [SUDO, HOME_OF_ROOT];
 const PLAIN_IN_A_WORD: &str = "-_.:/=+,@%{}\\";
 
 pub(super) struct CommandLine {
@@ -23,9 +25,9 @@ impl CommandLine {
     pub fn list_words(&self, program: &str, uses_sudo: bool) -> Vec<String> {
         let variables = self.variables.iter();
         let variables = variables.map(|(name, value)| format!("{name}={value}"));
-        let sudo = uses_sudo.then(|| SUDO.to_string());
+        let sudo = uses_sudo.then_some(SUDO_AS_SHOWN).into_iter().flatten();
         variables
-            .chain(sudo)
+            .chain(sudo.map(str::to_string))
             .chain([program.to_string()])
             .chain(self.arguments.iter().cloned())
             .collect()
@@ -61,6 +63,15 @@ pub fn write_with_variables(words: &[String], passed_on: &[PassedOn]) -> String 
 pub(super) fn name_variables(passed_on: &[PassedOn]) -> String {
     let names: Vec<&str> = passed_on.iter().map(PassedOn::name).collect();
     names.join(", ")
+}
+
+pub fn write_an_uninstaller(words: &[String]) -> String {
+    let Some((program, arguments)) = words.split_first() else {
+        return String::new();
+    };
+    let quoted = [format!("\"{program}\"")].into_iter();
+    let words: Vec<String> = quoted.chain(arguments.iter().cloned()).collect();
+    clean_text(words.join(" ").as_ref())
 }
 
 pub(super) fn write_for_a_person(words: &[String]) -> String {

@@ -153,7 +153,7 @@ pub fn merge(events: impl Iterator<Item = ScanEvent>) -> Found {
                 found.notes.push(note);
                 found.is_incomplete = true;
             }
-            ScanEvent::Progress { .. } => {}
+            ScanEvent::Progress { .. } | ScanEvent::Seen(_) | ScanEvent::Waits(_) => {}
         }
     }
     found
@@ -185,7 +185,7 @@ impl Found {
 
     pub fn explain_skip(&self, workshop: &Workshop, relative: &str) -> &str {
         match &self.get(workshop, relative).state {
-            State::Skipped(reason) => reason,
+            State::Skipped(reason) => &reason.text,
             state => panic!("{relative} is {state:?}"),
         }
     }

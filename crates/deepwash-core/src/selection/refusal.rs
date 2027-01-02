@@ -70,7 +70,7 @@ impl Obstacles<'_> {
     pub(super) fn explain(self, item: &Item) -> SelectionError {
         let label = clean_text(item.label.as_ref());
         if let State::Protected(reason) | State::Skipped(reason) = &item.state {
-            let reason = clean_text(reason.as_ref());
+            let reason = clean_text(reason.text.as_ref());
             return SelectionError::Unavailable { label, reason };
         }
         if self.exclusions.name(item) {
@@ -80,7 +80,8 @@ impl Obstacles<'_> {
             let outer = clean_text(outer.as_ref());
             return SelectionError::InsideExcluded { label, outer };
         }
-        if let Some(inner) = self.exclusions.find_folder_inside(item) {
+        let goes_too = self.exclusions.find_application_that_goes_too(item);
+        if let Some(inner) = goes_too.or_else(|| self.exclusions.find_folder_inside(item)) {
             let inner = clean_text(inner.as_ref());
             return SelectionError::HoldsExcluded { label, inner };
         }
@@ -88,7 +89,8 @@ impl Obstacles<'_> {
             let inner = clean_text(inner.as_ref());
             return SelectionError::ChangesExcluded { label, inner };
         }
-        if let Some(staying) = self.what_stays_inside {
+        let waits = !self.unticked_blockers.is_empty();
+        if let Some(staying) = self.what_stays_inside.filter(|_| !waits) {
             return staying.refuse(label);
         }
         let blockers = self.unticked_blockers.into_iter();

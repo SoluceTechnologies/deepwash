@@ -207,25 +207,28 @@ fn the_menu_shows_every_name_while_they_fit_and_numbers_otherwise() {
         "Status",
         "History",
     ];
-    let measure = |entries: &[String]| -> usize { entries.iter().map(String::len).sum() };
+    let measure = |(start, entries): &(String, Vec<String>)| -> usize {
+        start.len() + entries.iter().map(String::len).sum::<usize>()
+    };
     for open in 0..names.len() {
-        let whole = lay_out_menu(&names, open, 87);
-        assert!(
-            names
-                .iter()
-                .zip(&whole)
-                .all(|(name, entry)| entry.contains(name))
-        );
-        for room in [57, 67, measure(&whole) - 1] {
-            let short = lay_out_menu(&names, open, room);
-            assert!(measure(&short) <= room, "{short:?}");
-            assert!(short[open].contains(names[open]));
-            let others = short.iter().enumerate().filter(|(index, _)| *index != open);
-            for (index, entry) in others {
+        for (room, start) in [(88, " ~ "), (87, ""), (80, ""), (79, "")] {
+            let menu = lay_out_menu(" ~ ", &names, open, room);
+            assert!(measure(&menu) <= room, "{menu:?}");
+            assert_eq!(menu.0, start);
+            let mut entries = names.iter().zip(&menu.1);
+            assert!(entries.all(|(name, entry)| entry.contains(name)));
+        }
+        for room in [60, 70, 78] {
+            let (start, entries) = lay_out_menu(" ~ ", &names, open, room);
+            assert_eq!(start, " ~ ");
+            assert!(entries[open].contains(names[open]));
+            let others = entries.iter().enumerate();
+            for (index, entry) in others.filter(|(index, _)| *index != open) {
                 assert_eq!(*entry, format!(" {} ", index + 1));
             }
+            assert!(measure(&(start, entries)) <= room);
         }
     }
-    let menu = lay_out_menu(&names[..6], 4, 57).concat();
-    assert_eq!(menu, " 1  2  3  4 [5 Installer] 6 ");
+    let (_, menu) = lay_out_menu(" ~ ", &names[..6], 4, 50);
+    assert_eq!(menu.concat(), " 1  2  3  4 [5 Installer] 6 ");
 }

@@ -1,5 +1,5 @@
 use super::computer::{ONE_FAILED, TYPES, TestComputer};
-use crate::model::{Selection, State, Target};
+use crate::model::{ScanEvent, Selection, State, Target};
 use crate::providers::{
     ANSWER, CHANGES, FOUND, SHOWS_MORE, Usefulness, find_upkeep_detail, is_upkeep_report, read_need,
 };
@@ -18,6 +18,19 @@ fn what_is_needed_and_asks_no_password_is_ticked() {
     assert_eq!(words[1], computer.find_types().to_str().unwrap());
     assert_eq!(words.len(), 2);
     assert_eq!(item.find_path(), Some(computer.find_types().as_path()));
+}
+
+#[test]
+fn a_slow_check_is_told_once_and_the_others_do_not_wait_for_it() {
+    let computer = TestComputer::with_a_new_file_type();
+    (computer.system).add_system_program("systemctl", "exec /bin/sleep 2.5");
+    let events = computer.list_events();
+    let is_waiting = |event: &ScanEvent| matches!(event, ScanEvent::Waits(_));
+    assert_eq!(events.iter().filter(|event| is_waiting(event)).count(), 1);
+    let is_about_types =
+        |event: &ScanEvent| matches!(event, ScanEvent::Item(item) if item.id == "file-types");
+    let waits = events.iter().position(is_waiting).unwrap();
+    assert!(events.iter().position(is_about_types).unwrap() < waits);
 }
 
 #[test]
@@ -49,7 +62,7 @@ fn what_is_not_needed_is_listed_with_its_reason_and_cannot_be_ticked() {
     let State::Skipped(reason) = &item.state else {
         panic!("{item:?}");
     };
-    assert_eq!(Some(reason.as_str()), find_upkeep_detail(item, ANSWER));
+    assert_eq!(Some(reason.text.as_str()), find_upkeep_detail(item, ANSWER));
     assert_eq!(read_need(item), Some(Usefulness::NotNeeded));
     assert!(find_upkeep_detail(item, CHANGES).is_some());
     let mut selection = Selection::default();
@@ -106,7 +119,7 @@ fn a_task_without_its_program_says_so() {
     std::fs::remove_file(computer.system.in_root(program)).unwrap();
     computer.scan();
     let item = computer.find("file-types");
-    assert!(matches!(&item.state, State::Skipped(why) if why.contains("not installed")));
+    assert!(matches!(&item.state, State::Skipped(why) if why.text.contains("not installed")));
     assert!(!item.preselected);
 }
 
@@ -147,6 +160,7 @@ fn administrator_tasks_are_never_preselected() {
     let folders = OwnerFolders {
         home,
         local_data: home,
+        only_entry: None,
     };
     let offers = computer.system.tools().search(
         OwnerCommand::ForgetNames,

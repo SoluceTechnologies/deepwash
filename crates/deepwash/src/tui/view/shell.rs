@@ -10,7 +10,7 @@ use super::footer::write_footer;
 use super::menu;
 use super::page::Page;
 use super::title::draw_title;
-use crate::out::wording::Wording;
+use crate::out::way_out::WayOut;
 use crate::run::Findings;
 use crate::tui::app::{App, Focus};
 use crate::tui::explorer::Walk;
@@ -67,7 +67,7 @@ fn draw_sidebar(app: &App, page: &mut Page, area: Rect) {
             " "
         };
         let status = say_status(app, screen);
-        let start = format!("{pointer} {} {}", index + 1, screen.name());
+        let start = format!("{pointer} {} {}", Screen::number_at(index), screen.name());
         let room = usize::from(inside.width).saturating_sub(measure(&start) + 1);
         let status = fit_status(status, room);
         let status = format!(" {status:>room$}");
@@ -132,7 +132,7 @@ fn say_status(app: &App, screen: Screen) -> String {
         Phase::NotStarted => String::new(),
         Phase::Scanning { .. } => "scanning".into(),
         Phase::Failed(_) => "problem".into(),
-        Phase::Ready if findings.wording.is_about_tasks() => say_what_is_needed(findings),
+        Phase::Ready if findings.way_out.is_about_tasks() => say_what_is_needed(findings),
         Phase::Ready => app.theme.symbols.write_short_size(list.total),
     }
 }
@@ -162,7 +162,7 @@ fn say_status_of_a_removal(app: &App, tool: Tool) -> Option<&'static str> {
         return None;
     }
     match app.stage {
-        Stage::Progress => Some(Wording::of(tool).name_the_progress()),
+        Stage::Progress => Some(text::name_the_removal(WayOut::of(tool))),
         Stage::Result => Some(text::REMOVAL_ENDED),
         Stage::List | Stage::Review | Stage::Confirm => None,
     }

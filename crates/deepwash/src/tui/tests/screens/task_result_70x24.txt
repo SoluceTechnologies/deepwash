@@ -1,4 +1,5 @@
- ≈  1  2  3  4 [5 Optimize] 6  7  8
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall 7 Analyze
+ 8 Status [9 Optimize] 0 History
  Optimize › result
 ──────────────────────────────────────────────────────────────────────
  Done: 1 task. Skipped: 1. Failed: 0.
@@ -6,7 +7,6 @@
  skipped Forget stored addresses of web sites  Deepwash can do this
          sudo refused
  done    Renew the list of file types  Deepwash can do this
-
 
 
 

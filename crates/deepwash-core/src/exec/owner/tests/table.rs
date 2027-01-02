@@ -36,7 +36,7 @@ const NEVER: [&str; 16] = [
 
 #[test]
 fn every_command_has_one_row_for_each_of_its_systems() {
-    for command in OwnerCommand::ALL {
+    for command in OwnerCommand::CLEANING {
         let count = |system| {
             let rows = list_rows();
             rows.filter(|row| row.command == command && row.system == system)
@@ -45,9 +45,9 @@ fn every_command_has_one_row_for_each_of_its_systems() {
         let counts = SYSTEMS.map(count);
         assert!(counts.iter().all(|count| *count <= 1), "{command:?}");
         assert!(counts.contains(&1), "{command:?}");
-        assert_eq!(OwnerCommand::find(command.name()), Some(command));
+        assert_eq!(OwnerCommand::find_cleaning(command.name()), Some(command));
     }
-    assert_eq!(OwnerCommand::find("apt-get"), None);
+    assert_eq!(OwnerCommand::find_cleaning("apt-get"), None);
 }
 
 #[test]
@@ -55,7 +55,10 @@ fn no_row_starts_a_shell_or_holds_an_argument_that_takes_more_than_a_cache() {
     for row in list_rows() {
         assert!(!SHELLS.contains(&row.program), "{row:?}");
         let is_plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
-        let needs_no_program = row.command == OwnerCommand::RecycleBin;
+        let needs_no_program = matches!(
+            row.command,
+            OwnerCommand::RecycleBin | OwnerCommand::WindowsTemp
+        );
         assert_eq!(row.starts_a_program(), !needs_no_program, "{row:?}");
         assert!(row.program.chars().all(is_plain));
         let question = row.question.iter().flat_map(|question| question.arguments);
@@ -122,6 +125,8 @@ fn every_command_names_its_folder_but_those_that_cannot() {
         OwnerCommand::RpmOstreeClean,
         OwnerCommand::ComponentStore,
         OwnerCommand::RecycleBin,
+        OwnerCommand::SystemCaches,
+        OwnerCommand::WindowsTemp,
         OwnerCommand::ForgetNames,
     ];
     for row in list_rows() {
@@ -141,6 +146,29 @@ fn a_command_frees_space_when_it_belongs_to_the_caches_and_only_then() {
             assert!(row.also_changes.is_empty() && row.question.is_none());
             assert!(row.variables.is_empty() && row.kept_variables.is_empty());
         }
+    }
+}
+
+#[test]
+fn the_administrator_never_reads_or_writes_what_the_account_can_change() {
+    const OF_THE_ACCOUNT: [&str; 6] =
+        ["~", "%LOCALAPPDATA%", "/tmp", "/var/tmp", "/home", "/Users"];
+    for row in list_rows().filter(|row| row.needs_administrator) {
+        let question = row.question.iter().flat_map(|question| question.arguments);
+        let given = row.arguments.iter().chain(question).copied();
+        let mut given = given.chain([row.empties.write()]);
+        let of_the_account = |text: &&str| OF_THE_ACCOUNT.iter().any(|place| text.contains(place));
+        assert_eq!(given.find(of_the_account), None, "{row:?}");
+    }
+}
+
+#[test]
+fn a_command_as_the_administrator_names_its_folder_only_where_its_way_is_checked() {
+    for row in list_rows().filter(|row| row.needs_administrator) {
+        assert!(
+            row.system == System::Linux || !row.names_its_place(),
+            "{row:?}"
+        );
     }
 }
 

@@ -10,6 +10,10 @@ pub fn is_root_user() -> bool {
     geteuid().as_raw() == ADMINISTRATOR
 }
 
+pub(crate) fn find_account_number() -> Option<u32> {
+    Some(geteuid().as_raw())
+}
+
 pub fn is_elevated() -> bool {
     is_root_user()
 }

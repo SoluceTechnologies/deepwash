@@ -6,7 +6,7 @@ use crate::applications::fields::{Entries, clean_field, split_columns};
 use crate::applications::machine::Machine;
 use crate::applications::names::is_rpm_package;
 use crate::applications::{Installed, Marking, Source, leave_out_architecture};
-use crate::exec::{RPM_OWNERS, RPM_PACKAGES};
+use crate::exec::{RPM_OWNERS, RPM_PACKAGES, has_packages_of_rpm};
 use crate::model::Size;
 
 const ZYPPER: &str = "usr/bin/zypper";
@@ -19,6 +19,9 @@ pub(super) const RPM: PackageManager = PackageManager {
 };
 
 pub(super) fn list(machine: &Machine, survey: &Survey) -> Installed {
+    if !has_packages_of_rpm(machine.root) {
+        return Installed::default();
+    }
     let uses_zypper = machine.local.resolve(&machine.root.join(ZYPPER)).is_ok();
     let source = if uses_zypper {
         Source::Zypper

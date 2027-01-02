@@ -73,7 +73,10 @@ pub fn list_openings(system: System) -> impl Iterator<Item = (&'static ProfileCa
 }
 
 pub fn choose_profiles(opening: &str) -> &'static [&'static str] {
-    if opening.contains("/mozilla/") || opening.contains("/Mozilla/") {
+    if ["/mozilla/", "/Mozilla/", "/librewolf/"]
+        .iter()
+        .any(|folder| opening.contains(folder))
+    {
         &[
             "a1b2c3d4.default",
             "zzzzzzzz.default-release",

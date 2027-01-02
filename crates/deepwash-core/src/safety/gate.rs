@@ -6,24 +6,24 @@ use super::checks::{
     check_is_available, check_is_inside_root, check_kind, check_owner, is_strictly_inside,
     refuse_target,
 };
-use super::comparable_path::ComparablePath;
 use super::environment::{Environment, MountsLoader, read_system_environment};
-use super::forbidden_folder::{ForbiddenFolder, Reach};
+use super::forbidden_folder::ForbiddenFolder;
 use super::homes::find_homes;
+use super::keep_list::keep;
 use super::link_names::LinkNames;
 use super::location::{Location, locate, locate_root};
 use super::protected::ProtectedPaths;
 use super::sandbox::locate_sandbox;
 use super::system::System;
 use super::unasked_mount::ServedMounts;
-use super::{Cleared, GateError, Guard, Refusal};
+use super::{Cleared, GateError, Guard, Refusal, SecondLook};
 use crate::config::Loaded;
 use crate::model::{FileIdentity, Item, Method, Target, Tool};
 use crate::platform::{Dirs, Mounts};
 
 pub struct Gate {
     protected: ProtectedPaths,
-    kept: Vec<ForbiddenFolder>,
+    pub(super) kept: Vec<ForbiddenFolder>,
     load_mounts: MountsLoader,
     sandbox: Option<PathBuf>,
     link_names: LinkNames,
@@ -102,9 +102,9 @@ impl Gate {
             return Err(refuse_target(item));
         };
         let cleared = self.clear_place(&location, root, *identity, *method)?;
-        self.check_path_guards(item, cleared.target(), &location.path)?;
+        let beginnings = self.check_path_guards(item, cleared.target(), &location.path)?;
         self.check_keep_list(&location)?;
-        Ok(cleared)
+        Ok(cleared.with_only_copies(beginnings))
     }
 
     pub(super) fn clear_place(
@@ -170,6 +170,10 @@ impl Gate {
         self.protected.check(location, Method::Delete).map(|_| ())
     }
 
+    pub(super) fn check_names(&self, path: &Path) -> Result<(), Refusal> {
+        self.protected.check_names(path)
+    }
+
     pub(super) fn check_protected_path(&self, path: &Path) -> Result<(), Refusal> {
         self.protected.check_path(path)
     }
@@ -212,12 +216,16 @@ impl Gate {
         item: &Item,
         real_target: &Target,
         path: &Path,
-    ) -> Result<(), Refusal> {
+    ) -> Result<Vec<String>, Refusal> {
         self.check_has_a_guard(item, path)?;
-        self.ask_guards(&Item {
+        let item = Item {
             target: real_target.clone(),
             ..item.clone()
-        })
+        };
+        self.ask_guards(&item)?;
+        let guards = self.guards.iter().filter(|(tool, _)| *tool == item.tool);
+        let beginnings = guards.flat_map(|(_, guard)| guard.list_beginnings_of_only_copies(&item));
+        Ok(beginnings.collect())
     }
 
     pub(super) fn check_has_a_guard(&self, item: &Item, path: &Path) -> Result<(), Refusal> {
@@ -242,29 +250,10 @@ impl Gate {
         Ok(())
     }
 
-    pub(super) fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
-        let compare = |path: &PathBuf| ComparablePath::new(System::CURRENT, path);
-        let item = compare(&location.path);
-        let spellings: Vec<_> = location.spellings.iter().map(compare).collect();
-        for kept in &self.kept {
-            let overlap = spellings
-                .iter()
-                .find_map(|spelling| kept.find_overlap_by_path(spelling, &item))
-                .or_else(|| kept.find_overlap_on_disk(&item, &location.place));
-            if let Some(overlap) = overlap {
-                return Err(Refusal::Kept {
-                    path: location.path.clone(),
-                    folder: kept.path().to_path_buf(),
-                    overlap,
-                });
-            }
-        }
-        Ok(())
+    pub fn look_where_it_arrived(&self, item: &Item, place: &Path) -> SecondLook {
+        let guards = self.guards.iter().filter(|(tool, _)| *tool == item.tool);
+        let mut looks = guards.map(|(_, guard)| guard.look_where_it_arrived(item, place));
+        let unlike_before = looks.find(|look| *look != SecondLook::AsBefore);
+        unlike_before.unwrap_or(SecondLook::AsBefore)
     }
-}
-
-fn keep(path: &Path, served: &ServedMounts) -> ForbiddenFolder {
-    let mut kept = ForbiddenFolder::new(System::CURRENT, path.to_path_buf(), Reach::Subtree);
-    kept.learn_without_asking(served);
-    kept
 }

@@ -5,9 +5,14 @@ use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
 use super::fitting::cut_end;
+use super::gauge::write_gauge;
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use super::result::write_done;
-use crate::run::{PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited, say_what_still_runs};
+use crate::out::way_out::WayOut;
+use crate::run::{
+    PATIENCE, PROTECTED_FOLDERS_AWAITED, WHAT_IS_STILL_THERE, say_what_an_uninstallation_does,
+    say_what_is_awaited, say_what_still_runs,
+};
 use crate::tui::app::App;
 use crate::tui::removal::Removal;
 use crate::tui::text;
@@ -45,11 +50,15 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
 
 fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
     let palette = &app.theme.palette;
-    let mut lines = vec![write_gauge(app, removal)];
+    let mut lines = vec![write_progress(app, removal)];
     lines.push(name_what_is_being_removed(app, removal, width));
-    let stopping = removal.approved.findings.wording.say_that_it_stops();
     if removal.is_stopping {
-        lines.extend(wrap_with_mark(" ! ", stopping, width, palette.danger));
+        lines.extend(wrap_with_mark(
+            " ! ",
+            text::say_how_it_stops(removal.way_out),
+            width,
+            palette.danger,
+        ));
     }
     let waited = app.now.saturating_sub(removal.last_event_at);
     if waited >= PATIENCE
@@ -66,6 +75,11 @@ fn say_what_takes_long(removal: &Removal) -> Option<String> {
     }
     let at_work = removal.at_work.first();
     let label = at_work.map(|id| removal.find_label(id));
+    if removal.approved.tool == Tool::Uninstall {
+        let is_over = removal.done.len() >= removal.count;
+        let looks = is_over.then(|| WHAT_IS_STILL_THERE.to_string());
+        return label.map(say_what_an_uninstallation_does).or(looks);
+    }
     if at_work.is_some_and(|id| removal.is_command(id)) {
         return label.map(say_what_still_runs);
     }
@@ -73,40 +87,36 @@ fn say_what_takes_long(removal: &Removal) -> Option<String> {
     is_about_an_engine.then(|| format!("{} {}", say_what_is_awaited(label), text::LONGEST_WAITS))
 }
 
-fn write_gauge(app: &App, removal: &Removal) -> Line<'static> {
+fn write_progress(app: &App, removal: &Removal) -> Line<'static> {
     let palette = &app.theme.palette;
     let symbols = &app.theme.symbols;
     let done = removal.done.len();
     let full = WIDTH_OF_THE_GAUGE * done.min(removal.count) / removal.count.max(1);
     let seconds = app.now.saturating_sub(removal.started_at).as_secs();
-    let mut gauge = vec![
-        Span::styled(format!(" {}", symbols.full.repeat(full)), palette.accent),
-        Span::styled(
-            symbols.empty.repeat(WIDTH_OF_THE_GAUGE - full),
-            palette.faint,
-        ),
+    let [done_part, rest] = write_gauge(app, full, WIDTH_OF_THE_GAUGE);
+    let mut spans = vec![
+        Span::raw(" "),
+        done_part,
+        rest,
         Span::raw(format!(" {done} of {} done, ", removal.count)),
     ];
-    if removal.approved.findings.wording.is_about_tasks() {
-        gauge.push(Span::raw(format!("{seconds} s")));
-    } else {
-        gauge.push(Span::styled(
-            symbols.write_size(removal.freed),
-            palette.size,
-        ));
-        gauge.push(Span::raw(format!(" freed, {seconds} s")));
+    if matches!(removal.way_out, WayOut::ForGood | WayOut::InTwoWays) {
+        let freed = symbols.write_size(removal.freed);
+        spans.push(Span::styled(freed, palette.size));
+        spans.push(Span::raw(" freed, "));
     }
-    Line::from(gauge)
+    spans.push(Span::raw(format!("{seconds} s")));
+    Line::from(spans)
 }
 
 fn name_what_is_being_removed(app: &App, removal: &Removal, width: usize) -> Line<'static> {
     let labels = removal.at_work.iter().map(|id| removal.find_label(id));
     let labels: Vec<String> = labels.map(|label| app.write_label(label)).collect();
-    let wording = removal.approved.findings.wording;
     let now = if labels.is_empty() {
         text::CHECKING.to_string()
     } else {
-        format!("{} {}", wording.say_what_is_at_work(), labels.join(", "))
+        let happens = text::say_what_happens_now(removal.way_out);
+        format!("{happens} {}", labels.join(", "))
     };
     let room = width.saturating_sub(15);
     Line::from(vec![

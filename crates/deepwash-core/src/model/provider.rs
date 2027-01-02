@@ -1,7 +1,8 @@
+use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 use std::time::SystemTime;
 
-use super::{CancelToken, Item, Size, Tool, WhyNotTicked};
+use super::{CancelToken, Item, Plan, Size, Tool, WhyNotTicked};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[allow(
@@ -9,6 +10,8 @@ use super::{CancelToken, Item, Size, Tool, WhyNotTicked};
     reason = "items are moved once through a channel, boxing them would buy nothing"
 )]
 pub enum ScanEvent {
+    Seen(Item),
+    Waits(String),
     Item(Item),
     Sized {
         id: String,
@@ -40,4 +43,13 @@ pub enum ProviderError {
 pub trait Provider {
     fn tool(&self) -> Tool;
     fn scan(&self, cancel: &CancelToken, events: &Sender<ScanEvent>) -> Result<(), ProviderError>;
+
+    fn list_what_was_not_shown(
+        &self,
+        _plan: &Plan,
+        _gone: &[String],
+        _cancel: &CancelToken,
+    ) -> Result<Vec<PathBuf>, String> {
+        Ok(Vec::new())
+    }
 }

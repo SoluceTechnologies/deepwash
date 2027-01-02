@@ -90,7 +90,7 @@ pub fn list_sentences(item: &Item, is_ticked: bool) -> Vec<String> {
         State::Skipped(reason) | State::Protected(reason)
             if !is_upkeep_report(item) && !has_nothing_to_say(item) =>
         {
-            Some(format!("not available: {reason}"))
+            Some(format!("not available: {}", reason.text))
         }
         _ => None,
     };

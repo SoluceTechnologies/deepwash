@@ -95,6 +95,9 @@ impl Search<'_> {
         let is_list_whole = self.installed.can_tell_what_is_gone(trace);
         match judge(trace, text, &neighbours, is_list_whole) {
             Claim::Unclear(why) | Claim::Refused(why) => Some(why),
+            Claim::Alone if neighbours.find_one_that_begins_with(trace, text).is_some() => {
+                Some("the identifier of an installed application begins with this one".into())
+            }
             Claim::Alone => neighbours.find_part_of(trace, text).map(|other| {
                 let name = &other.name;
                 format!("its name holds the identifier of '{name}', which is installed")

@@ -30,9 +30,7 @@ impl Search<'_> {
     }
 
     pub(super) fn mention_group_containers(&self, identifier: &str, findings: &mut Findings) {
-        let folder = self
-            .disk
-            .enter(&self.home, &GROUP_CONTAINERS.map(str::to_string));
+        let folder = self.enter(&self.home, &GROUP_CONTAINERS.map(str::to_string));
         let listing = folder.and_then(|folder| {
             let listed = folder.map(|folder| Ok((self.disk.list(&folder)?, folder)));
             listed.transpose()

@@ -1,14 +1,18 @@
-use deepwash_core::model::{DockerKind, Item, Risk, Weight};
+use deepwash_core::model::{DockerKind, Item, Risk, State, Tool};
+use deepwash_core::providers::PATH;
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
 use super::fitting::{cut_end, cut_middle, measure};
 use super::line_writer::LineWriter;
-use crate::out::text::{Mark, find_short_fact, has_a_size, name_section};
-use crate::out::wording::Wording;
-use crate::out::words::say_age;
-use crate::run::{Age, Findings, find_kind};
+use crate::out::text::{Mark, find_fact, find_short_fact, has_a_size, name_section};
+use crate::out::way_out::WayOut;
+use crate::out::words::{name_source_of_applications, say_age};
+use crate::run::{
+    Age, Findings, find_kind, is_an_application, is_left_behind, may_be_the_only_copy,
+    say_what_it_takes, tell_namesakes_apart,
+};
 use crate::tui::app::App;
 use crate::tui::text;
 
@@ -33,7 +37,7 @@ pub struct ItemRow<'draw> {
 
 impl ItemRow<'_> {
     pub fn write(&self, app: &App, area: Rect) -> Line<'static> {
-        if Wording::of(self.item.tool).is_about_tasks() {
+        if WayOut::of(self.item.tool).is_about_tasks() {
             return self.write_task(app, area);
         }
         let palette = &app.theme.palette;
@@ -99,13 +103,24 @@ impl ItemRow<'_> {
 
     fn write_hint(&self, app: &App) -> Span<'static> {
         let palette = &app.theme.palette;
-        if self.mark == Some(Mark::NotAvailable) {
-            return Span::styled(text::NOT_AVAILABLE, palette.faint);
+        if self.mark.is_some()
+            && let Some(why) = self.say_why_not_available()
+        {
+            return Span::styled(why, palette.faint);
         }
         if self.findings.selection.excludes(self.item) {
             return Span::styled(text::STAYS, palette.accent);
         }
+        if is_an_application(self.item) {
+            let style = if may_be_the_only_copy(self.item) {
+                palette.danger
+            } else {
+                palette.size
+            };
+            return Span::styled(say_what_it_takes(self.item).unwrap_or_default(), style);
+        }
         match self.item.risk {
+            Risk::Costly if is_left_behind(self.item) => Span::raw(""),
             Risk::Data if may_be_the_only_copy(self.item) => {
                 Span::styled(text::MAY_BE_UNIQUE, palette.danger)
             }
@@ -115,14 +130,40 @@ impl ItemRow<'_> {
         }
     }
 
+    fn say_why_not_available(&self) -> Option<&'static str> {
+        match &self.item.state {
+            State::Available => None,
+            State::Protected(why) | State::Skipped(why) => Some(why.in_short),
+        }
+    }
+
     fn write_name(&self, app: &App, room: usize, has_a_hint: bool, line: &mut LineWriter) {
         let label = app.write_label(&self.item.label);
-        let fact = find_short_fact(self.item).map(|fact| clean_text(fact.as_ref()));
+        let is_below =
+            !self.item.blocked_by.is_empty() && is_left_behind(self.item) && self.mark.is_some();
+        let label = if is_below {
+            format!("  {label}")
+        } else {
+            label
+        };
+        let fact = find_short_fact(self.item)
+            .filter(|fact| self.mark.is_none() || self.say_why_not_available() != Some(*fact));
+        let fact = fact.map(|fact| clean_text(fact.as_ref()));
         let beside = if self.names_its_group {
             let group = self.item.group.as_str();
+            let group = if is_an_application(self.item) {
+                name_source_of_applications(group)
+            } else {
+                group
+            };
+            let namesake = tell_namesakes_apart(self.item, &self.findings.plan.items);
+            let group = namesake.as_deref().unwrap_or(group);
             let engine = self.findings.find_only_engine();
             let group = engine.map_or(group, |engine| name_section(group, engine));
             Some(clean_text(app.shorten_home(group).as_ref()))
+        } else if is_left_behind(self.item) {
+            let path = find_fact(self.item, PATH).unwrap_or_default();
+            Some(clean_text(app.shorten_home(path).as_ref()))
         } else {
             fact
         };
@@ -150,7 +191,7 @@ impl ItemRow<'_> {
         let gap = column
             .saturating_sub(measure(&label))
             .min(beside_room - needed);
-        let beside = if self.names_its_group {
+        let beside = if self.names_its_group || is_left_behind(self.item) {
             cut_middle(&beside, beside_room - gap, symbols)
         } else {
             cut_end(&beside, beside_room - gap, symbols)
@@ -160,13 +201,9 @@ impl ItemRow<'_> {
     }
 }
 
-fn may_be_the_only_copy(item: &Item) -> bool {
-    let mut reasons = item.reasons_not_ticked.iter();
-    reasons.any(|reason| reason.weight == Weight::OnlyCopy)
-}
-
 fn say_what_it_costs(item: &Item) -> &'static str {
     match find_kind(item) {
+        _ if item.tool == Tool::Installer => text::DOWNLOADED_AGAIN,
         Some(DockerKind::Container) => text::LOSES_FILES,
         Some(DockerKind::Network) => text::LOSES_SETTINGS,
         _ => text::COSTLY,
@@ -174,6 +211,9 @@ fn say_what_it_costs(item: &Item) -> &'static str {
 }
 
 pub fn say_item_age(app: &App, item: &Item, findings: &Findings) -> String {
+    if is_an_application(item) && item.last_used.is_none() {
+        return String::new();
+    }
     if findings.engines.is_empty() {
         return say_age(item.last_used, app.tell_time());
     }

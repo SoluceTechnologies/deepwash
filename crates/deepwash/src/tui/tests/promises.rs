@@ -27,10 +27,10 @@ fn a_folder_around_a_kept_one_is_not_promised() {
     }
     folders.push(inner);
     let mut person = Person::see(Tool::Purge, folders);
-    let before = person.list().could_be_freed;
+    let before = person.list().could_be_freed.clone();
     person.go_to("shop-api/target/gen");
     person.type_key('K');
-    let after = person.list().could_be_freed;
+    let after = &person.list().could_be_freed;
     assert_eq!(after.items, before.items - 2);
     assert_eq!(
         after.size.known_bytes(),

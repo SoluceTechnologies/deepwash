@@ -16,8 +16,9 @@ use crate::safety::System;
 use crate::safety::tests::fixtures::{GateOptions, TemporaryHome};
 
 pub const SUDO: &str = "printf '%s\\n' \"$*\" >> sudo.log
-[ \"$2\" = -v ] && exit 0
-shift 2
+case \"$*\" in *' -v') exit 0;; esac
+while [ $# -gt 0 ] && [ \"$1\" != -- ]; do shift; done
+shift
 exec \"$@\"";
 
 pub struct Installed {
@@ -26,6 +27,7 @@ pub struct Installed {
     pub program: PathBuf,
     pub keep: Vec<PathBuf>,
     pub system: System,
+    pub is_root: bool,
     answers: Vec<(Program, Result<String, String>)>,
 }
 
@@ -40,6 +42,7 @@ impl Installed {
             program,
             keep: Vec::new(),
             system: System::Linux,
+            is_root: false,
             answers: Vec::new(),
         };
         for folder in ["", "usr", "usr/bin", "user-bin"] {
@@ -105,11 +108,13 @@ impl Installed {
                 None => Err(ProbeError::NotInstalled { program }),
             }
         };
+        let mut tools = OwnerTools::in_folder(&self.root);
+        tools.act_as_the_administrator(self.is_root);
         work(&Search {
             running: Ok::<_, io::Error>(self.program.clone()),
             system: self.system,
             gate: &gate,
-            tools: &OwnerTools::in_folder(&self.root),
+            tools: &tools,
             ask: &ask,
         })
     }

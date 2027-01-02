@@ -6,6 +6,7 @@ use std::io::{self, ErrorKind, Read};
 use std::path::{Component, Path, PathBuf};
 
 use crate::platform::{Mounts, is_root_on_a_server, normalize_for_comparison};
+use crate::safety::Reach;
 use crate::sanitize::clean_text;
 
 const MOST_LINKS: usize = 64;
@@ -14,6 +15,7 @@ const FOLDER_ABOVE: &str = "..";
 pub(crate) struct LocalPaths {
     mounts: Mounts,
     home: PathBuf,
+    reach: Reach,
 }
 
 #[derive(Debug)]
@@ -25,10 +27,11 @@ pub(crate) enum NotLocal {
 }
 
 impl LocalPaths {
-    pub fn new(mounts: Mounts, home: &Path) -> Self {
+    pub fn new(mounts: Mounts, home: &Path, reach: Reach) -> Self {
         Self {
             mounts,
             home: normalize_for_comparison(home),
+            reach,
         }
     }
 
@@ -55,6 +58,9 @@ impl LocalPaths {
                 continue;
             }
             let entered = real.join(step);
+            if !self.reach.holds_or_leads_to(&entered) {
+                return Err(NotLocal::Missing);
+            }
             if self.is_on_a_server(&entered) {
                 return Err(NotLocal::OnServer(entered));
             }
@@ -74,6 +80,9 @@ impl LocalPaths {
                 steps.push_front(step);
             }
             last_link = entered;
+        }
+        if !self.reach.holds(&real) {
+            return Err(NotLocal::Missing);
         }
         Ok(real)
     }

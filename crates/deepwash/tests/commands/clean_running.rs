@@ -1,9 +1,13 @@
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{self, BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use crate::clean_document::find_entry;
 use crate::support::{MadeUpHome, create_file, is_there};
+
+const LONGEST_WAIT: Duration = Duration::from_secs(30);
 
 struct RunningProgram(Child);
 
@@ -21,18 +25,47 @@ impl Drop for RunningProgram {
 fn start_a_program_named(home: &MadeUpHome, name: &str) -> RunningProgram {
     let program = home.sandbox.join(name);
     fs::copy("/bin/sh", &program).unwrap();
-    let started = Command::new(&program)
+    let mut command = home.isolate(Command::new(&program));
+    command
         .args(["-c", "echo started; read line"])
-        .envs(home.list_variables())
         .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn();
-    let mut started = started.unwrap();
+        .stdout(Stdio::piped());
+    let mut started = start_when_written(|| command.spawn()).unwrap();
     let mut line = String::new();
     let output = started.stdout.take().unwrap();
     BufReader::new(output).read_line(&mut line).unwrap();
     assert_eq!(line, "started\n");
     RunningProgram(started)
+}
+
+fn start_when_written<T>(mut start: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    let begun = Instant::now();
+    loop {
+        match start() {
+            Err(error)
+                if error.kind() == io::ErrorKind::ExecutableFileBusy
+                    && begun.elapsed() < LONGEST_WAIT =>
+            {
+                thread::sleep(Duration::from_millis(1));
+            }
+            started => return started,
+        }
+    }
+}
+
+#[test]
+fn a_program_that_is_still_being_written_is_started_again() {
+    let mut tries = 0;
+    let started = start_when_written(|| {
+        tries += 1;
+        if tries < 3 {
+            return Err(io::ErrorKind::ExecutableFileBusy.into());
+        }
+        Ok(tries)
+    });
+    assert_eq!(started.unwrap(), 3);
+    let refused = start_when_written(|| Err::<(), _>(io::ErrorKind::NotFound.into()));
+    assert_eq!(refused.unwrap_err().kind(), io::ErrorKind::NotFound);
 }
 
 #[test]

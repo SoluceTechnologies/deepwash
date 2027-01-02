@@ -6,14 +6,17 @@ mod information;
 mod last_use;
 mod nested;
 
-pub(crate) use self::agents::{find_agents, read_agent};
+pub(crate) use self::agents::{
+    find_agents, find_agents_without_their_program, list_labels, read_agent,
+};
+pub(crate) use self::information::find_main_program;
 use super::machine::Machine;
 use super::{Installed, TraceKind};
 use crate::safety::System;
 
 pub(super) fn list(machine: &Machine) -> Installed {
     let times = machine.times;
-    let mut installed = times.measure("bundles", || bundles::list(machine));
+    let mut installed = times.measure_source("bundles", || bundles::list(machine));
     times.measure("casks", || casks::name_casks(machine, &mut installed));
     let mut installed = installed.tell_when_whole(TraceKind::BundleIdentifier);
     times.measure("last uses", || {

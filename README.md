@@ -1,35 +1,37 @@
 # Deepwash
 
-Deepwash frees disk space on a developer's computer. It finds three things that grow without anybody noticing:
+Deepwash frees disk space on a developer's computer. It finds four things that grow without anybody noticing:
 
 - the caches of browsers, package managers and other applications;
 - the build output of your projects: `node_modules`, `target`, `.venv`, `build` and similar folders;
-- what Docker and Podman leave behind: stopped containers, unused images, old build cache.
+- what Docker and Podman leave behind: stopped containers, unused images, old build cache;
+- old installers in your downloads.
 
-It also shows [where the space of a folder goes](#where-the-space-goes), whatever is in it, and [how the computer is doing](#the-state-of-the-computer).
+It also [uninstalls applications](#applications) with what they leave behind, and shows [where the space of a folder goes](#where-the-space-goes), whatever is in it, and [how the computer is doing](#the-state-of-the-computer).
 
 It shows what it found, how much space each item takes and how old it is, and removes only what you confirm. It works in an interactive terminal interface or from scripts, on Linux, macOS and Windows.
 
-![The overview: Docker could free 6.7 GB, of which 4.7 GB is selected, and the projects 2.1 GB, of which 1.2 GB is selected](docs-public/pictures/overview.svg)
+![The overview: a disk that is 76 % full, the total that could be freed, and a line for Clean, Docker, Purge and Installer, each with the space that could be freed and the part that is selected](docs-public/pictures/overview.svg)
 
 > [!IMPORTANT]
 > This page describes **2.0, which is in beta**. Homebrew, apt and crates.io still install 1.4, whose commands do something else: there, `deepwash docker` removes every container at once, running ones included, without a preview. Check with `deepwash --version`. If you come from 1.x, read the [migration guide](docs-public/migration-2.0.md).
 
-**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Caches](#caches) · [Projects](#projects) · [Containers](#containers) · [Where the space goes](#where-the-space-goes) · [The state of the computer](#the-state-of-the-computer) · [Touch ID for sudo](#touch-id-for-sudo) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
+**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Caches](#caches) · [Projects](#projects) · [Containers](#containers) · [Old installers](#old-installers) · [Applications](#applications) · [Where the space goes](#where-the-space-goes) · [The state of the computer](#the-state-of-the-computer) · [What this computer needs](#what-this-computer-needs) · [Touch ID for sudo](#touch-id-for-sudo) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
 
 ## What it never does
 
-Deepwash deletes files, and **what it removes is gone for good: it does not use the Trash**. These rules hold everywhere:
+Deepwash deletes files, and **what `clean`, `docker` and `purge` remove is gone for good: they do not use the Trash**. Three commands work in another way: [`deepwash uninstall`](#applications) lets the program that installed an application remove it, which is for good on Linux and Windows, and moves what the application leaves behind to the Trash; [`deepwash installer`](#old-installers) moves old installers to the Trash, unless you add `--permanent`; and [`deepwash analyze`](#where-the-space-goes) moves what you choose there, and never removes anything for good. These rules hold everywhere, and some of them name the commands that they are about:
 
 - Nothing is removed until you ask for it. The interface shows a review and asks for a confirmation. The text commands only list, until you add `--apply`: then they show the list and ask in a terminal. In a script, `--apply` is your agreement.
-- A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused.
+- `clean`, `purge`, `docker` and `installer` offer something only when it is known what it is: a folder by the files beside or inside it, an installer by its name and its content. A folder that holds files tracked by Git, or that is a repository itself, is refused. In `analyze`, you choose yourself, also a whole repository.
 - Build output is selected only in a project that you have not changed for 7 days: see [What is selected](#what-is-selected). What may be the only copy of your work is never selected for you. While a program works in a project, its build output is left alone.
 - System folders, SSH, GPG and AWS keys, password stores, the profiles of the usual browsers, except the folders in them that hold only a cache, and the storage of container engines are refused, whatever you ask.
-- A cache of the system, such as the packages that apt keeps, goes only through the command of the program that owns it. Deepwash shows the whole command, never selects one that needs the administrator, and leaves the password to `sudo`.
+- A cache of the system, such as the packages that apt keeps, goes only through the command of the program that owns it. The two exceptions are single entries of `/Library/Caches` on macOS and of `C:\Windows\Temp`, which Deepwash removes itself. Deepwash shows the whole command, never selects one that needs the administrator, and leaves the password to `sudo`.
 - A cache is offered only when a rule inside Deepwash names its folder, with the page or the observation that the rule comes from. While the program of a cache runs, its cache is left alone.
 - Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder. It names the mounted folders that it left out: give one to `deepwash purge` to search it.
 - Running containers, named images and volumes are never selected for you. The one command that takes them all asks you to type the name of the engine.
-- Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. **A folder that you selected yourself goes with what it holds at that moment**, also files written after you saw the list. There is one exception: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
+- Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. In `clean` and `purge`, **a folder that you selected yourself goes with what it holds at that moment**, also files written after you saw the list. In `analyze` and `installer`, it stays when anything in it changed. There is one exception in `purge`: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
+- An application goes only when you choose it, and what it leaves behind, such as its settings and its data, only when you choose that too. **A snap and an application of the Microsoft Store are different: snap and Windows delete their data with them, whatever you choose**, and the list says so before. Everything that its package manager would remove with it is shown first, and the question is asked again right before the removal: another answer stops it. What the system needs cannot be chosen.
 - What cannot be read stays. What is not certain is never selected for you.
 - It sends nothing anywhere. It uses the network only for a container engine that you name yourself, and for `deepwash update`, which asks GitHub for the newest version when you type it. A command of another program does what that program does.
 
@@ -127,14 +129,16 @@ deepwash completion fish > ~/.config/fish/completions/deepwash.fish
 
 ## First use
 
-Type `deepwash`. It looks at the caches of your account, at your projects and at the container engines of this computer, and shows what each could free. Nothing goes from this page.
+Type `deepwash`. It looks at the caches of your account, at your projects, at the container engines of this computer and at old installers, and shows how full your disk is, what each could free, and a total. Installers go to the Trash, so they are not part of the total. Nothing goes from this page.
 
-1. Choose Clean, Docker or Purge with the arrows, then press `Enter`.
+To uninstall an application, press `6`: applications are not part of these totals, because nobody can rebuild them.
+
+1. Choose Clean, Docker, Purge or Installer with the arrows, then press `Enter`.
 2. Look through the list. `[x]` goes, `[ ]` stays, `[-]` cannot be removed. The lower part of the page says why.
 3. Select or unselect with `Space`, then press `Enter` to see the review: exactly what goes, and nothing else. When you selected something that Deepwash had left unselected, the review repeats why.
 4. Press `Enter` again for the last question, and answer it.
 
-![The review: four folders of three projects, 1.2 GB, under the title "Will be removed permanently"](docs-public/pictures/review.svg)
+![The review: three folders of two projects, 2.2 GB, under the title "Will be removed permanently"](docs-public/pictures/review.svg)
 
 If you would rather see text first, this only lists and removes nothing:
 
@@ -156,7 +160,7 @@ deepwash purge --no-tui
 | `s`, `g` | Change the order; group containers by Compose project |
 | `K` | Add a folder to the keep list, so that no run removes it |
 | `r`, `m` | Scan again; read the messages of the scan |
-| `Tab`, `1` to `8` | Go to another page |
+| `Tab`, `1` to `9`, `0` | Go to another page; `0` opens the last one |
 | `?`, `q` | Help; quit |
 
 During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
@@ -173,8 +177,8 @@ deepwash clean --min-size 100M
 `clean` lists the folders that programs fill with copies of what they can download or make again, one line for each folder, by application. It looks only at places that it knows, and never searches for folders that look like a cache.
 
 - **Selected**: a cache that its program makes again by itself, in the same version, such as the one of a browser or of npm.
-- **Only listed**: what needs a large download, such as the browsers of a test tool, or what may hold something of yours. The list says why. So is a cache in a folder outside your home, where one of your variables, such as `XDG_CACHE_HOME` or `npm_config_cache`, leads.
-- **Not available**: the cache of a program that runs. Close the program, then try again. When the running programs cannot be listed, nothing is selected.
+- **Only listed**: what needs a large download, such as the browsers of a test tool, or what may hold something of yours: the local Maven repository, the browsers of Playwright, the R packages of renv, the models of Ollama, LM Studio, Jan, llama.cpp and PyTorch. The list says why. A cache outside your home, where one of your variables such as `XDG_CACHE_HOME` or `npm_config_cache` leads, is only listed too.
+- **Not available**: the cache of a program that runs. Close the program, then try again. When the running programs cannot be listed, nothing is selected. The folder of pre-commit is left alone while it holds changes that were set aside, and the one of Playwright while it holds a browser profile.
 - **Never touched**: cookies, passwords, sessions, history, bookmarks, extensions and settings, also when they stand beside a cache. Your documents and downloads. A link in the place of a cache, and what it leads to.
 
 Good to know:
@@ -182,19 +186,43 @@ Good to know:
 - **A file that you put into a cache folder yourself goes with it.** Nothing tells it from the rest, so look at the path in the list, and give a folder that you use to the [keep list](#settings).
 - **The next start of a program can be slower**, and it may need the network: what was in its cache comes back little by little.
 - **On macOS**, the folders of some applications can only be read when your terminal has Full Disk Access. Deepwash does not ask for it: it lists what it could not look at and says where to allow it.
+- **A cache that one of your variables moved**, such as `GOPATH` or `CARGO_HOME`, is not offered, because other files of yours may stand there. npm is the exception.
+- **`deepwash clean` also lists your Trash.** It is never selected for you, and emptying it cannot be undone. When something was added or taken out since the list was shown, it is left alone. On macOS this needs Full Disk Access for your terminal. On Windows, only the Recycle Bin of the disk that holds your home is emptied.
 - `sudo deepwash clean` is refused, because the caches are those of your own account.
+
+What it knows today:
+
+- **Developer tools**: npm, pnpm, Yarn, Bun, Deno, Corepack, node-gyp, nvm, Electron, Prisma, Playwright, Puppeteer, Cypress, pip, uv, Poetry, pyenv, pre-commit, Cargo, rustup, Go, golangci-lint, sccache, ccache, Zig, Bazel, vcpkg, Arduino, Gradle, Maven, Coursier, Android Studio, CocoaPods, Xcode, Dart and Flutter packages, Expo, Bundler, RubyGems, rbenv, Composer, NuGet, Hex, opam, Cabal, Stack, CPAN, Julia, renv, JetBrains (logs), Visual Studio, Visual Studio Code, VSCodium, Zed, Sublime Text, Homebrew (downloads), mise, GitHub CLI, act, kubectl, Helm, Terraform and OpenTofu, minikube, Lima, Vagrant, Trivy, SonarScanner, Azure CLI and Google Cloud CLI (logs).
+- **AI tools**: the models of Hugging Face, Ollama, LM Studio, Jan, llama.cpp and PyTorch, the cache of OpenCode, and the logs of OpenCode, Claude Code, Codex and GitHub Copilot CLI.
+- **Browsers**: Chrome, Chromium, Brave, Edge, Vivaldi, Firefox, LibreWolf and GNOME Web, while they are closed. Not Safari, Opera nor Arc.
+- **Applications and games**: Slack, Discord, Teams, Telegram, Thunderbird, Obsidian, Spotify, OBS (logs), Blender, darktable, Kdenlive, Unity, Godot, Steam (shaders) and Minecraft (logs).
+- **The system**: thumbnails, shaders of Mesa and NVIDIA, the copies of yay and paru, and on Windows reports of crashes and temporary files.
+
+Songs kept for offline use, the files of Telegram, the messages in the cache of Thunderbird, the chat in the logs of Minecraft and the temporary files of Windows may be unique, so they are never selected for you. `deepwash rules` gives the whole list for your system.
+
+`clean` also names large cache folders that it does not know, and a few that another program must remove: the AI model of Chrome, the previous version of Windows, core dumps. It never removes them.
 
 ### Commands of other programs
 
-Some caches must be cleaned by the program that owns them: apt, DNF 5, Zypper, pacman, apk, the system journal, Snap, Flatpak, rpm-ostree, Nix, Homebrew, uv, pnpm, Conda and the component store of Windows. `clean` lists the command instead of a folder, when the program is installed and its folder exists.
+Some caches must be cleaned by the program that owns them: apt, DNF 5, Zypper, pacman, apk, the system journal, Snap, Flatpak, rpm-ostree, Nix, uv, pnpm and the component store of Windows. `clean` lists the command instead of a folder, when the program is installed and its folder exists.
 
-- The list, the review and the last question show the whole command. What you read is what runs.
+- The list and the review show the whole command, and the other folders that it may change, and so does the question of the command line. What you read is what runs.
 - None of them is selected by default, and the list says why. Some need the rights of the administrator. For others the program decides what goes, and Deepwash cannot show it before.
-- On Linux, Deepwash asks for the rights after you confirmed: `sudo` asks for your password, once. Without the password these commands are skipped, each with the line to run yourself, and the rest goes on. On Windows, open the terminal as administrator first.
-- A command is never cut in the middle. Ctrl-C waits for its end, and the next ones do not start.
+- On Linux and macOS, Deepwash asks for the rights after you confirmed: `sudo` asks for your password, once. Without the password these commands are skipped, each with the line to run yourself, and the rest goes on. If your `sudo` allows only one of these commands without a password, Deepwash cannot test that and skips it. On Windows, open the terminal as administrator first.
+- A command is never cut in the middle. Ctrl-C waits for its end, and the next ones do not start. When you leave at once with a second Ctrl-C, or close the terminal, the command goes on by itself, and the last message names it.
 - The space that it freed is measured in its folder, before and after.
-- An old revision of a Snap goes with the data that the program kept for that revision. Such a row is marked `may be unique`.
-- Deepwash looks at the usual folder of each program. A cache that you moved with a variable is not listed here.
+- A command stays when its folder, or one of the others that it may change, is in your keep list, is excluded, or leads to a protected folder, and when another folder is mounted there.
+- A cache of the system is emptied at its usual place only. When you moved it behind a link, or when another account can change a folder on the way, Deepwash leaves it to you.
+- In a session of root, only the commands for the administrator are offered. The caches of uv, pnpm, Flatpak and Nix are cleaned from your own account, and those in the home of root stay.
+- An old revision of a Snap goes with the data that the program kept for that revision, for every account of the computer. Such a row is marked `may be unique`. It may give its space back later only, because Snap keeps the last downloads in its own cache.
+- Nix gets your `NIX_CONFIG`, `NIX_USER_CONF_FILES` and `XDG_CONFIG_HOME`. Deepwash shows their names, never their values.
+- Of the system journal, only archived files of this computer that are older than 14 days go.
+- On Windows, `pnpm` and `uv` are found only as an `.exe` in `PATH`, not as a `.cmd`. DISM gets the temporary folder of your session (`TEMP` and `TMP`). Microsoft does not document whether it uses it. If it does, a program that runs in your account might be able to change files that DISM uses there.
+- On macOS, Deepwash can remove old entries of `/Library/Caches` that belong to root, with `sudo`. It must itself be installed in a folder that only root can change: a copy from Homebrew or `cargo install` is refused there, with the reason.
+- On Windows, in a terminal opened as administrator, it lists the files directly in `C:\Windows\Temp` that belong to the system and did not change for 7 days. Folders there are left alone.
+- Not tried yet on a real computer: the commands of rpm-ostree and of the Flatpak programs of the whole system, and a cleaning of the component store of Windows that Deepwash started.
+- Deepwash looks at the usual folder of each program. A cache that you moved with a variable is not listed here. When a program is installed but its folder of the system is missing, `clean` says so.
+- What applications left behind that are gone is not listed here, but by [`deepwash uninstall`](#applications).
 
 `deepwash rules` lists the caches that Deepwash knows on your system, and `deepwash rules explain ID` says for one of them which folders it looks at or which command it runs on each system, what keeps it from being selected, which program must be closed, and where this knowledge comes from. Neither looks at your files.
 
@@ -290,6 +318,57 @@ deepwash docker --all           # shows everything that would go
 deepwash docker --all --apply   # asks for the name of the engine
 ```
 
+## Old installers
+
+```bash
+deepwash installer
+deepwash installer --permanent
+```
+
+`installer` lists the installers that came at least 14 days ago, in your download folder and on your desktop: `.dmg`, `.pkg`, `.msi`, `.exe`, `.deb`, `.rpm`, `.AppImage`, `.iso` and the like, and an archive that holds nothing else but a readme or a licence. It looks inside each file, so a program that only ends in `.exe` is not one.
+
+- It selects nothing by itself. A disk image (`.dmg`, `.iso`) may be one that you made, and an AppImage may be the program that you use: both are marked `may be unique`. What you select goes to the Trash, and its space is free when you empty the Trash.
+- `--permanent` removes it at once. On Windows this is the only way, because Windows may destroy a file that it announced for the Recycle Bin.
+- An item on another disk than your Trash is left alone, without `--permanent`.
+- An AppImage that one of your own launchers starts, or that runs, is left alone. So is a file that is only in the cloud.
+- A download folder on a server is named, and not searched: it may not answer.
+
+## Applications
+
+```bash
+deepwash uninstall
+deepwash uninstall vlc --no-tui   # what would go, and why, without removing it
+deepwash uninstall vlc --apply
+```
+
+`uninstall` lists your applications with their source and their size, and with the date of their last use on macOS. Below each one stands what it would leave behind. Nothing is selected for you, and `a` selects nothing here.
+
+![Uninstall: applications with their size and source, what one of them leaves behind below it, and two that cannot be uninstalled with their reason](docs-public/pictures/uninstall.svg)
+
+- The package manager, or the uninstaller that belongs to the application, removes it. Deepwash shows the command, everything that goes with it, and what stays. Settings in `/etc`, and packages that only this application needed, stay.
+- A name can be the one of the application, of its package, or its identifier. When it fits several applications, they are listed and nothing is removed.
+- What an application leaves behind is known by the whole identifier of the application, never by a name that looks alike. It goes only with its application, only once that one is gone, and always to the Trash. In scripts, give its full path to `--select`.
+- The last group, "Left behind by applications that are gone", holds what applications left that you uninstalled before. It is never selected for you: a command line tool, or an application on another disk, may still use it. Name it by its identifier, such as `deepwash uninstall org.example.Paint`. What changed in the last 30 days stays, and when the list of applications is not complete, a note says so instead. On Windows it is only listed.
+- An application that runs cannot be uninstalled: close it first. Deepwash ends no program. On macOS, it stops the background services of a bundle before it moves it.
+- Data is chosen together with the cache inside it, because one folder holds both.
+- The result names what is still there and why, also files that appeared while the uninstaller worked. A package manager that says "done" while the application stays counts as failed.
+
+| | What can be uninstalled | What is only listed, with the reason |
+|---|---|---|
+| Linux | Applications of apt, DNF 5, Zypper, pacman, Snap and Flatpak | DNF 4, AppImages and everything on a system made from an image. A snap with files in `/var/snap` |
+| macOS | Applications in `/Applications` and `~/Applications` that belong to you. They go to the Trash | Casks of Homebrew, parts of macOS, and applications with a system extension or of another account |
+| Windows | Applications with an uninstaller in the registry, and the ones of the Microsoft Store | Uninstallers that are not a plain program with a full path. From a terminal of the administrator, everything of the registry |
+
+Good to know:
+
+- On Linux, a package manager asks for your password through `sudo`, which Deepwash never sees. Do not start `uninstall` itself with `sudo`.
+- `snap` and the Microsoft Store delete the data of an application with it. Snap keeps a copy for about 30 days, Windows keeps none. The list says so before.
+- On Windows, the window of the uninstaller opens and asks there. Deepwash waits until it has ended, and cannot know what it deletes. Without a terminal, such an application is refused. Nothing goes to the Trash there, so files that an application leaves in your folders are not offered.
+- An application that its own installer put somewhere, such as in `/opt`, is not listed on Linux: no package manager knows it.
+- Leftovers are found for Flatpak and for applications of macOS, the ones of snaps go with the snap. A package of Linux does not say where its program writes, so nothing is offered for it.
+- On macOS, allow Full Disk Access for your terminal to see the data of applications from the App Store, in `~/Library/Containers`. Without it, Deepwash does not look there, so that macOS does not ask you in the middle of a scan, and names the folder.
+- The first list can take many seconds on a slow disk. It then says what it waits for.
+
 ## Where the space goes
 
 ```bash
@@ -297,13 +376,16 @@ deepwash analyze
 deepwash analyze ~/Videos
 ```
 
-Without a path, it reads your home folder. The largest folders and files come first, and the sizes grow while it reads. **It only looks: nothing is removed.**
+Without a path, it reads your home folder. The largest folders and files come first, and the sizes grow while it reads. **Nothing is removed for good here**: what you select can be moved to the Trash, and its space is free once you empty the Trash. As text or JSON, `analyze` only looks.
+
+![Analyze: the folders of a home with their share, size and age, and one of them selected for the Trash](docs-public/pictures/analyze.svg)
 
 | Key | What it does |
 |---|---|
 | `Enter`, `→`, click | Open the folder |
 | `Esc`, `←` | Go back to the folder around |
-| `Space` | Select or unselect. The title adds up the sizes of what is selected |
+| `Space` | Select or unselect. Deepwash first checks whether it may go to the Trash, and says why when it may not. The title adds up the sizes |
+| `d`, Delete | Review what is selected, then move it to the Trash. The last question is answered with `y` only |
 | `n` | Unselect everything, also in the other folders |
 | `m` | More about it: why it is special, and its whole path |
 | `t`, `o` | The 200 largest files of every folder; the largest ones that did not change for a year |
@@ -315,6 +397,13 @@ Without a path, it reads your home folder. The largest folders and files come fi
 Good to know:
 
 - Nothing can be selected while the folders are read. `[+]` stands inside a folder that is selected. What changes is no longer selected, and is named.
+- What is selected is read once more right before it goes to the Trash. It stays when anything in it changed since you saw it, when a program runs in it, or when it holds a Git repository with files that Git neither tracks nor ignores, or with changes that are not committed. So do the folders directly in your home, such as `~/Documents`, and what you keep.
+- `in Purge`, `in Clean` or `in Installer` beside a name means that this list offers it too, and its details name the key that opens it. It is the better place for what can be built again. This needs a scan by that tool, which the overview starts.
+- Opening a file with some programs changes its details, and that counts as a change: press `r`, and select it again.
+- A folder that holds a bare Git repository cannot be selected, because nobody can say what still uses it. The stores of some package managers hold such repositories: empty them with the program that owns them.
+- With a Git repository go its commits that were never pushed, its stashes and the files that Git ignores, such as `.env`. A program counts as running in a folder only when it stands in it or was started from it: one that only has a file open there is not seen.
+- Until you empty the Trash, your file manager can put back what went there.
+- Nothing can be selected on Windows, because the Recycle Bin may destroy a large file, nor with `sudo`. The page says so at its top. On Linux and macOS, what is on another disk than your Trash stays too: use the file manager for it.
 - A size is the space taken on the disk. `≥` means that it is at least this much: a part is still being read, or cannot be read.
 - Another disk or a network folder inside the folder is named, and not counted. Give its path to look at it.
 - A file with several names counts once, in the first folder that was read. So these sizes say where the space is, not what a removal would free.
@@ -326,6 +415,8 @@ deepwash status
 ```
 
 The page shows the processor, memory, disks, network, graphics card, temperatures, fans, battery and the programs that use the most, and is renewed each second. **It only looks: no program is stopped and nothing is changed.** `→` shows everything that was read, and why something is not available.
+
+![Status: processor, memory, disks, network, sensors, battery and programs of a laptop, with a score of 100](docs-public/pictures/status.svg)
 
 The score starts at 100, and every point that it loses has its reason beside it:
 
@@ -387,6 +478,8 @@ On macOS 14 or newer, `sudo` can ask for your fingerprint before your password, 
 | `deepwash` | Overview of what each tool could free |
 | `deepwash clean` | Caches of your applications and developer tools |
 | `deepwash purge [PATH]` | Build output of projects |
+| `deepwash installer` | Old installers in your download folder and on your desktop, moved to the Trash |
+| `deepwash uninstall [NAME...]` | Your applications, and what they leave behind |
 | `deepwash docker` | Containers, images, networks, volumes and build cache |
 | `deepwash optimize` | What this computer needs, and the tasks that Deepwash can do |
 | `deepwash analyze [PATH]` | Where the space of a folder goes |
@@ -399,15 +492,15 @@ On macOS 14 or newer, `sudo` can ask for your fingerprint before your password, 
 | `deepwash remove` | Remove Deepwash itself, with its settings and its history |
 | `deepwash completion SHELL` | Completion script of a shell |
 
-| For `clean`, `purge` and `docker` | What it does |
+| For `clean`, `purge`, `docker`, `installer` and `uninstall` | What it does |
 |---|---|
-| `--apply` | Remove the selected items. In a terminal, it asks first. `remove` takes it too, with `--yes` and `--dry-run` |
+| `--apply` | Remove the selected items, or move them to the Trash with `installer`. In a terminal, it asks first. `optimize` takes it too, to do the selected tasks, and so does `remove`, with `--yes` and `--dry-run` |
 | `--yes`, `-y` | Do not ask. Only with `--apply` |
 | `--dry-run` | Only show, even with `--apply` |
 | `--select ID,...` | Select these items too. What is selected without it goes as well |
 | `--exclude ID,...` | Never remove these items. Wins over everything |
-| `--min-size SIZE` | Leave out what is smaller, such as `500M` or `1G` |
-| `--older-than DAYS` | Leave out what was used more recently. With `docker`, this hides images, volumes and networks, whose last use is not known |
+| `--min-size SIZE` | Leave out what is smaller, such as `500M` or `1G`. Not with `uninstall` |
+| `--older-than DAYS` | Leave out what was used more recently. With `docker`, this hides images, volumes and networks, whose last use is not known. Not with `uninstall` |
 | `--no-journal` | Go on when the history cannot be written, for example on a full disk |
 
 The identifier of a folder is its full path. The one of a container object is the last line below it in the text list, and the one of a command is the line below it that starts with `owner:`.
@@ -415,6 +508,7 @@ The identifier of a folder is its full path. The one of a container object is th
 | Only for one command | What it does |
 |---|---|
 | `purge --name NAME` | Also offer folders with this name. In a repository, only those that Git ignores |
+| `installer --permanent` | Remove the selected installers for good instead of moving them to the Trash. On Windows, this is the only way |
 | `docker --context NAME`, `docker --host ADDRESS` | Use this engine. An address starts with `unix://`, `npipe://`, `tcp://` or `ssh://` |
 | `docker --stopped-older-than DAYS` | Select containers stopped for this long |
 | `docker --cache-older-than DAYS` | Select build cache unused for this long |
@@ -436,7 +530,7 @@ The identifier of a folder is its full path. The one of a container object is th
 ## Scripts
 
 > [!WARNING]
-> In a terminal, `deepwash`, `deepwash clean`, `deepwash purge`, `deepwash docker`, `deepwash optimize`, `deepwash analyze` and `deepwash status` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
+> In a terminal, `deepwash`, `deepwash clean`, `deepwash purge`, `deepwash docker`, `deepwash installer`, `deepwash uninstall`, `deepwash optimize`, `deepwash analyze` and `deepwash status` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
 
 > [!WARNING]
 > Only a terminal can be asked. **Where there is none, such as in a scheduled task, `--apply` removes without a question**, with or without `--yes`. Run the same command without `--apply` first.
@@ -545,9 +639,10 @@ This takes the totals of the last scan, the program, the settings and the histor
 2.0 is a new program, not a newer 1.4. Beta means that the safety rules and the tests are in place, that the options and the JSON document may still change before 2.0.0, and that more people have to use it on more computers.
 
 - Tested by machines on Linux, macOS and Windows, and on Linux with Docker 23 and 29 and Podman 4 and 5. Not used yet by people on macOS and Windows, nor tried with Docker Desktop or Podman machines.
-- `deepwash clean` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta. `clean` knows few applications yet.
-- Not in it yet: old installers, and the Trash.
-- A server that does not answer any more can hold up `clean`, `purge` and `docker`, because Deepwash first looks at the folders that it must never remove. On Linux this happens when a link in your home, or a folder in `keep`, leads to a folder *inside* the server, such as `~/Music` to `/mnt/nas/Music`. On macOS and Windows, a server mounted directly in your home is enough. Deepwash then says what it waits for: connect the server, or unmount it.
+- `deepwash clean`, `deepwash installer` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta.
+- `deepwash uninstall` is newer still, and comes with the fourth beta. No person has used it yet: try it first on an application that you can install again.
+- `deepwash analyze` is newer than `2.0.0-beta.1` as well. Nothing can be selected in it on Windows: see [Where the space goes](#where-the-space-goes).
+- A server that does not answer any more can hold up `clean`, `purge`, `docker`, `installer`, `uninstall` and the selection in `analyze`, because Deepwash first looks at the folders that it must never remove. On Linux this happens when a link in your home, or a folder in `keep`, leads to a folder *inside* the server, such as `~/Music` to `/mnt/nas/Music`. On macOS and Windows, a server mounted directly in your home is enough. Deepwash then says what it waits for: connect the server, or unmount it.
 - A folder in `keep` that the system mounts only when it is needed is known by its path alone until then. Deepwash does not recognise it under another name, such as the same folder on a second mount.
 
 The [release notes](docs-public/release-notes/2.0.0-beta.1.md) list the known limits and say how to go back to 1.4.

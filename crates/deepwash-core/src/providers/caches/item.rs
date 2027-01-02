@@ -33,12 +33,13 @@ pub fn describe(offer: &Offer, system: System) -> Item {
         state: describe_state(offer.objection.as_ref()),
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 
 pub(super) fn describe_state(objection: Option<&Objection>) -> State {
     match objection {
-        Some(objection) => State::Skipped(objection.to_string()),
+        Some(objection) => State::Skipped(objection.describe()),
         None => State::Available,
     }
 }

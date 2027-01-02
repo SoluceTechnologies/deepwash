@@ -43,11 +43,24 @@ fn sudo_asks_once_after_the_answer_and_the_command_runs() {
     );
     let (before, after) = ran.text.split_once("[y/N]").unwrap();
     assert!(!before.contains(QUESTION_OF_SUDO) && after.contains(QUESTION_OF_SUDO));
-    for text in ["Runs: sudo /", "after sudo asks for your password: 1"] {
+    for text in ["Runs: sudo -H /", "after sudo asks for your password: 1"] {
         assert!(before.contains(text), "{text}: {before}");
     }
-    let expected = format!("-n -- {}/usr/bin/apt-get -o", system.root.display());
+    let expected = format!("-H -n -- {}/usr/bin/apt-get -o", system.root.display());
     assert!(system.read("sudo.log").starts_with(&expected));
+    let of_the_question = system.read("variables-of-the-question");
+    let mut lines = of_the_question.lines();
+    let has_its_terminal = lines.any(|line| line == "TERM=xterm-256color");
+    assert!(has_its_terminal, "{of_the_question}");
+    let variables = system.read("variables");
+    assert!(variables.contains("LC_ALL=C.UTF-8"), "{variables}");
+    for of_the_account in ["HOME=", "TMPDIR=", "USER=", "LOGNAME="] {
+        let mut lines = variables.lines();
+        assert!(
+            !lines.any(|line| line.starts_with(of_the_account)),
+            "{variables}"
+        );
+    }
 }
 
 #[test]
@@ -63,7 +76,7 @@ fn a_wrong_password_skips_what_needs_it_and_the_rest_goes_on() {
     };
     assert_eq!(ran.code, 0, "{}", ran.text);
     assert!(is_there(&system.package()) && !is_there(&dead));
-    let reason = "sudo gave no right of the administrator. To do it yourself, run: sudo /";
+    let reason = "sudo gave no right of the administrator. To do it yourself, run: sudo -H /";
     assert!(ran.text.contains(reason), "{}", ran.text);
     assert!(!system.has("sudo.log") && !system.has("apt.log"));
 }

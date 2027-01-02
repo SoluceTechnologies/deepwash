@@ -16,11 +16,11 @@ fn clean_lists_and_removes_nothing_by_itself() {
         found.unwrap_or_else(|| panic!("{text} in {}", ran.results))
     };
     let family = place("\nDeveloper tools\n");
-    let larger = place("\n  Playwright browsers (rule playwright-browsers)\n    [ ]");
+    let larger = place("\n  Cypress (rule cypress-browsers)\n    [ ]");
     let smaller = place("\n  pnpm cache (rule pnpm-cache)\n    [x]");
     assert!(family < larger && larger < smaller, "{}", ran.results);
     place(&home.identify_with("clean", &cache));
-    place("not selected: these browsers run the tests of your projects");
+    place("not selected: each project needs 'npx cypress install'");
     assert!(!ran.results.contains(target.to_str().unwrap()));
     for left in [&cache, &costly, &target] {
         assert!(is_there(left));

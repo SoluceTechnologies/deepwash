@@ -45,6 +45,7 @@ impl Tree {
                 newest: None,
                 state: FolderState::Unreadable,
                 holds_shared_files: false,
+                imprint: 0,
             },
             Node::read,
         )

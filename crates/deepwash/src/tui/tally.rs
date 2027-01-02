@@ -23,8 +23,10 @@ impl Tally {
                     ..Findings::default()
                 };
                 let exit = judge(&findings, removal.is_stopping);
-                let wording = removal.approved.findings.wording;
-                (exit, describe_report(report, wording, Painter::plain()))
+                (
+                    exit,
+                    describe_report(report, removal.way_out, Painter::plain()),
+                )
             }
             Some(Err(failure)) => (failure.exit, failure.message.clone()),
             None => return,

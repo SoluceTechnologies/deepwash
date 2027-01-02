@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use deepwash_core::model::Size;
 use deepwash_core::providers::analyze::Marked;
 use deepwash_core::sanitize::clean_text;
@@ -14,7 +16,8 @@ use super::page::{Page, wrap_styled, wrap_with_mark};
 use crate::out::text::{Mark, name_entry, say_state};
 use crate::out::words::{find_share, say_age, say_share, write_count};
 use crate::tui::app::{App, Focus};
-use crate::tui::explorer::{Place, Walk};
+use crate::tui::explorer::{Answer, Place, Walk};
+use crate::tui::message::Screen;
 use crate::tui::text;
 
 const WIDTH_OF_A_SIZE: usize = 9;
@@ -67,17 +70,7 @@ fn write_entry(app: &App, entry: &FolderEntry, is_at_cursor: bool, width: usize)
     let pointer = if is_at_cursor { symbols.pointer } else { " " };
     line.push(Span::styled(pointer, palette.title));
     let path = listing.locate(entry);
-    line.push(if app.explorer.marks.holds(&path, entry) {
-        Span::styled(Mark::Ticked.write(), palette.success)
-    } else if app.explorer.marks.find_around(&path).is_some() {
-        Span::styled(text::INSIDE_A_MARK, palette.success)
-    } else if app.explorer.is_walking() {
-        Span::raw("   ")
-    } else if Marked::describe(&path, entry).is_ok() {
-        Span::raw(Mark::NotTicked.write())
-    } else {
-        Span::styled(Mark::NotAvailable.write(), palette.faint)
-    });
+    line.push(write_box(app, &path, entry));
     line.push(Span::raw(" "));
     let share_of_the_bar = find_share(entry.size, listing.largest);
     let bar = draw_meter(
@@ -98,7 +91,7 @@ fn write_entry(app: &App, entry: &FolderEntry, is_at_cursor: bool, width: usize)
         format!(" {size:>WIDTH_OF_A_SIZE$}  "),
         palette.size,
     ));
-    let end = write_end(app, entry, width);
+    let end = write_end(app, &path, entry, width);
     let room = line.room.saturating_sub(measure(&end.content) + 3);
     let name = cut_middle(&name_entry(entry), room, symbols);
     line.push(if entry.kind.is_folder() {
@@ -119,6 +112,20 @@ fn write_entry(app: &App, entry: &FolderEntry, is_at_cursor: bool, width: usize)
     Line::from(spans)
 }
 
+fn write_box(app: &App, path: &Path, entry: &FolderEntry) -> Span<'static> {
+    let (explorer, palette) = (&app.explorer, &app.theme.palette);
+    match explorer.marks.find_answer(path, entry) {
+        Some(Answer::MayGo) => Span::styled(Mark::Ticked.write(), palette.success),
+        Some(Answer::Awaited) => Span::styled(text::BEING_CHECKED, palette.accent),
+        _ if explorer.marks.find_around(path).is_some() => {
+            Span::styled(text::INSIDE_A_MARK, palette.success)
+        }
+        _ if explorer.is_walking() || explorer.why_nothing_may_go.is_some() => Span::raw("   "),
+        None if Marked::describe(path, entry).is_ok() => Span::raw(Mark::NotTicked.write()),
+        Some(Answer::Refused(_)) | None => Span::styled(Mark::NotAvailable.write(), palette.faint),
+    }
+}
+
 fn choose_width_of_the_bar(place: Place, width: usize) -> usize {
     if width >= LEAST_WIDTH_WITH_A_LONG_BAR {
         WIDTH_OF_A_LONG_BAR
@@ -129,7 +136,7 @@ fn choose_width_of_the_bar(place: Place, width: usize) -> usize {
     }
 }
 
-fn write_end(app: &App, entry: &FolderEntry, width: usize) -> Span<'static> {
+fn write_end(app: &App, path: &Path, entry: &FolderEntry, width: usize) -> Span<'static> {
     let palette = &app.theme.palette;
     let is_being_read = app.explorer.is_walking() && entry.kind == EntryKind::FolderNotWalked;
     if let Some(state) = say_state(entry).filter(|_| !is_being_read) {
@@ -141,18 +148,26 @@ fn write_end(app: &App, entry: &FolderEntry, width: usize) -> Span<'static> {
         };
         return Span::styled(state, style);
     }
-    if shows_an_age(width) && entry.newest.is_some() {
-        return Span::styled(say_age(entry.newest, app.tell_time()), palette.faint);
-    }
-    Span::raw("")
+    let offer = app
+        .find_offer(path)
+        .and_then(|offer| Screen::of(offer.tool));
+    let offer = offer.map(|screen| format!("{} {}", text::IN_THE_LIST_OF, screen.name()));
+    let shows_age = shows_an_age(width) && entry.newest.is_some();
+    let age = shows_age.then(|| say_age(entry.newest, app.tell_time()));
+    let parts: Vec<String> = offer.into_iter().chain(age).collect();
+    Span::styled(parts.join("  "), palette.faint)
 }
 
 pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
     let explorer = &app.explorer;
-    if !explorer.has_a_folder() {
-        return Vec::new();
-    }
     let palette = &app.theme.palette;
+    let only_looks = explorer.why_nothing_may_go.as_deref().map(|reason| {
+        let sentence = text::say_nothing_may_go(&clean_text(reason.as_ref()));
+        wrap_styled(&sentence, width, palette.accent)
+    });
+    if !explorer.has_a_folder() {
+        return only_looks.unwrap_or_default();
+    }
     let page = explorer.page();
     let mut lines = match explorer.place {
         Place::Folder => vec![write_total(app)],
@@ -162,6 +177,7 @@ pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
             wrap_styled(&files, width, palette.accent)
         }
     };
+    lines.extend(only_looks.into_iter().flatten());
     let around = explorer.find_mark_around_the_folder();
     if let Some(folder) = around.filter(|_| explorer.place == Place::Folder) {
         let folder = app.shorten_home(&clean_text(folder.as_os_str()));

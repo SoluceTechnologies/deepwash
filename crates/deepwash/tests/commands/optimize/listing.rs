@@ -78,7 +78,7 @@ fn a_document_tells_tasks_from_reports() {
     let (_, overview) = run_json(&system, &[]);
     let tools = overview["overview"]["tools"].as_array().unwrap();
     let tools: Vec<&Value> = tools.iter().map(|tool| &tool["tool"]).collect();
-    assert_eq!(tools, ["clean", "docker", "purge"]);
+    assert_eq!(tools, ["clean", "docker", "purge", "installer"]);
     let (_, caches) = run_json(&system, &["clean"]);
     assert!(caches["items"][0].get("need").is_none(), "{caches:#}");
 }

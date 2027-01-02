@@ -26,10 +26,9 @@ impl BlockedRun {
         let targets = (0..PROJECTS)
             .map(|index| home.create_project(format!("{index}-{long_name}")))
             .collect();
-        let mut program = Command::new(env!("CARGO_BIN_EXE_deepwash"))
+        let mut program = home
+            .isolate(Command::new(env!("CARGO_BIN_EXE_deepwash")))
             .args(["purge", "--apply"])
-            .envs(home.list_variables())
-            .env_remove("SUDO_UID")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

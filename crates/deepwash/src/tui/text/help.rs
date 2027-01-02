@@ -1,7 +1,8 @@
 use super::{
-    ADMINISTRATOR, COSTLY, FINE, HOW_TO_EMPTY_AN_ENGINE, IF_YOU_NEED_IT, LOOK_AT_THIS, LOSES_FILES,
-    LOSES_SETTINGS, MAY_BE_UNIQUE, NEED_NOT_KNOWN, USEFUL_NOW,
+    ADMINISTRATOR, COSTLY, DOWNLOADED_AGAIN, FINE, HOW_TO_EMPTY_AN_ENGINE, IF_YOU_NEED_IT,
+    LOOK_AT_THIS, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE, NEED_NOT_KNOWN, USEFUL_NOW,
 };
+use crate::run::{LOSES_DATA, MAY_TAKE_MORE};
 use crate::tui::message::Screen;
 use crate::tui::theme::Symbols;
 
@@ -40,7 +41,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                 ),
                 (
                     "a",
-                    "select everything shown, except what may hold data that exists nowhere else",
+                    "select everything shown, except what may hold data that exists nowhere else. Not in Uninstall, where you choose each application yourself",
                 ),
                 ("n", "unselect everything shown"),
                 (right, "all details of the item, also with l"),
@@ -48,7 +49,10 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                     "/",
                     "show only the names that hold a text. Hidden items stay as they were, selected or not",
                 ),
-                ("s", "sort by group, size, age or name"),
+                (
+                    "s",
+                    "sort by group, size, age or name, and applications by size or name",
+                ),
                 ("g", "group containers by Compose project, or by kind again"),
                 (
                     "K",
@@ -61,10 +65,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                 ("m", "read the messages of the scan"),
                 (
                     "Tab",
-                    &format!(
-                        "go to the list of tools and back. 1 to {} open a page",
-                        Screen::ALL.len()
-                    ),
+                    "go to the list of tools and back. 1 to 9 open a page, and 0 opens the last one",
                 ),
             ]),
         ),
@@ -115,7 +116,11 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                 ),
                 (
                     "Space",
-                    "select or unselect it, also with a click on its box. The title adds up the sizes",
+                    "select or unselect it, also with a click on its box. Deepwash first checks whether it may go to the Trash",
+                ),
+                (
+                    "d",
+                    "review what is selected, and move it to the Trash once you confirm. Delete does the same",
                 ),
                 ("m", "more about it: why it is special, and its whole path"),
                 ("n", "unselect everything, also in the other folders"),
@@ -163,10 +168,14 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
         (
             "Marks",
             write(&[
-                ("[x]", "selected: goes, or is done, when you confirm"),
+                (
+                    "[x]",
+                    "selected, removed, moved to the Trash or done when you confirm",
+                ),
                 ("[ ]", "not selected, stays"),
                 ("[-]", "not available, with the reason in its details"),
                 ("[+]", "inside a folder that is selected, and goes with it"),
+                ("[?]", "being checked, not selected yet"),
                 (NOT_EXACT, "in front of a size: estimated"),
                 (symbols.at_least, "in front of a size: at least this much"),
                 (
@@ -181,7 +190,19 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                     LOSES_SETTINGS,
                     "a network: its settings may be saved nowhere else",
                 ),
+                (
+                    DOWNLOADED_AGAIN,
+                    "an installer: when you need it again, it has to be downloaded",
+                ),
                 (MAY_BE_UNIQUE, "may exist nowhere else"),
+                (
+                    LOSES_DATA,
+                    "an application: its own uninstaller deletes its data too",
+                ),
+                (
+                    MAY_TAKE_MORE,
+                    "an application: another one goes with it, or nobody knows what its uninstaller deletes",
+                ),
             ]),
         ),
         (
@@ -198,7 +219,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
     ];
     let shown_first = match screen {
         Screen::Overview | Screen::History => 0,
-        Screen::Clean | Screen::Docker | Screen::Purge => 1,
+        Screen::Clean | Screen::Docker | Screen::Purge | Screen::Installer | Screen::Uninstall => 1,
         Screen::Optimize => 2,
         Screen::Analyze => 3,
         Screen::Status => 4,

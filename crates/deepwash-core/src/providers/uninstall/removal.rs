@@ -1,10 +1,19 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::{Leftovers, Search};
 use crate::applications::{Application, Identifier, NotLocal, Source};
 use crate::safety::Gate;
 use crate::sanitize::clean_text;
 use crate::scan::Walker;
+
+const BROWSERS: [&str; 6] = [
+    "brave",
+    "chromium",
+    "firefox",
+    "opera",
+    "vivaldi",
+    "librewolf",
+];
 
 impl Search<'_> {
     pub fn find_what_forbids_the_removal(
@@ -30,28 +39,49 @@ impl Search<'_> {
         application: &Application,
         gate: &Gate,
     ) -> Option<String> {
-        let goes_whole = matches!(
-            application.source,
-            Source::Bundle | Source::Cask | Source::Registered
-        );
-        let place = application.place.as_deref().filter(|_| goes_whole)?;
+        let place = application.place.as_deref();
+        let place = match application.source {
+            Source::Bundle | Source::Cask | Source::Registered => place,
+            Source::Flatpak { .. } => place.and_then(Path::parent),
+            _ => None,
+        }?;
+        let explain = |place: &Path, why: &str| match application.source {
+            Source::Bundle => {
+                let shown = clean_text(place.as_os_str());
+                format!("'{shown}' holds what must stay: {why}")
+            }
+            _ => write_reason(place, why),
+        };
         let real = match self.disk.local.resolve(place) {
             Ok(real) => real,
             Err(NotLocal::Missing) => return None,
-            Err(problem) => return Some(write_reason(place, &format!("it {problem}"))),
+            Err(problem) => return Some(explain(place, &format!("it {problem}"))),
         };
+        if application.source == Source::Registered
+            && let Some(around) = self.find_what_it_is_around(place)
+        {
+            let shown = clean_text(around.as_os_str());
+            let why = format!("it is or holds '{shown}', which Deepwash never removes");
+            return Some(explain(place, &why));
+        }
         if let Some(other) = self.find_listed_inside(application, place) {
             let why = format!("'{}' is installed there", other.name);
-            return Some(write_reason(place, &why));
+            return Some(explain(place, &why));
         }
         let refusal = gate.check_that_nothing_kept_goes_with(&real).err();
-        refusal.map(|refusal| write_reason(place, &refusal.to_string()))
+        refusal.map(|refusal| explain(place, &refusal.to_string()))
+    }
+
+    fn find_what_it_is_around(&self, place: &Path) -> Option<PathBuf> {
+        let spellings = self.disk.list_spellings_of_a_place(place);
+        let mut spellings = spellings.iter();
+        spellings.find_map(|place| self.protection.find_what_it_is_or_holds(place))
     }
 
     fn find_listed_inside(&self, own: &Application, place: &Path) -> Option<&Application> {
         let folder = self.disk.list_spellings_of_a_place(place);
-        let listed = self.places_of_applications.iter();
-        let mut inside = listed.filter(|found| found.is_listed && found.is_at_or_below(&folder));
+        let below = self.list_applications_below(&folder);
+        let mut inside = below.filter(|found| found.is_listed);
         let found = inside.find(|found| !is_the_same_product(own, found.application))?;
         Some(found.application)
     }
@@ -100,7 +130,12 @@ fn read_snap_name(identifier: &Identifier) -> Option<&str> {
 }
 
 fn advise_about_a_snap(snap: &str) -> String {
+    let what = if BROWSERS.contains(&snap) {
+        "this data, the profile of the browser included,"
+    } else {
+        "this data"
+    };
     format!(
-        "To remove it all the same, type 'snap save {snap}' first: it keeps a copy, without what the snap leaves out and what is mounted there. Then 'snap remove {snap}' deletes this data, such as the profile of a browser, for every account"
+        "To remove it all the same, type 'snap save {snap}' first: it keeps a copy, without what the snap leaves out and what is mounted there. Then 'snap remove {snap}' deletes {what} for every account"
     )
 }

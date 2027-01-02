@@ -29,7 +29,7 @@ fn a_run_tells_what_went_what_stayed_and_why() {
     let mut person = see_history(build_history());
     let screen = person.look();
     for expected in [
-        "skipped 1, failed 1, not finished 1, removed",
+        "skipped 1, failed 1, not finished 1, ",
         "2 lines of the journal could not be read",
         "docker",
     ] {
@@ -188,5 +188,26 @@ fn a_run_without_a_removed_item_never_gives_a_size() {
         let screen = see_history(history).look();
         assert!(screen.contains(expected), "{screen}");
         assert!(!screen.contains("0 B"), "{screen}");
+    }
+}
+
+#[test]
+fn a_run_of_analyze_has_its_whole_name_and_no_word_about_a_removal() {
+    let trashed = Some(Outcome::Trashed);
+    let runs = ["analyze", "installer"].map(|tool| {
+        let record = build_record(tool, "old", trashed.clone(), Size::Exact(0));
+        build_run(1, vec![record])
+    });
+    let history = History {
+        runs: runs.into(),
+        ..History::default()
+    };
+    let mut person = see_history(history);
+    for (width, height) in [(140, 40), (60, 16)] {
+        person.resize(width, height);
+        let screen = person.look();
+        assert!(screen.contains("analyze    trashed 1"), "{screen}");
+        assert!(screen.contains("installer  trashed 1"), "{screen}");
+        assert!(!screen.contains("removed"), "{screen}");
     }
 }

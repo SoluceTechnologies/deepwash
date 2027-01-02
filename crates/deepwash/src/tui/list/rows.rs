@@ -1,14 +1,18 @@
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
-use deepwash_core::model::{DockerKind, Item, Plan, Target};
+use deepwash_core::model::{DockerKind, Item, Plan, Target, Tool};
 
-use crate::out::text::{COMPOSE_PROJECT, find_compose_project};
-use crate::run::{EngineSummary, is_at};
+use crate::out::text::{COMPOSE_PROJECT, find_compose_project, name_state_of_an_application};
+use crate::run::{
+    EngineSummary, compare_names, compare_sizes, find_rule, goes_to_the_trash, is_at,
+    put_leftovers_below,
+};
 use crate::tui::text;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Row {
+    Family(usize),
     Title(usize),
     Item(usize),
 }
@@ -23,8 +27,17 @@ pub enum Sort {
 }
 
 impl Sort {
-    pub fn choose_next(self) -> Self {
+    pub fn choose_first(tool: Tool) -> Self {
+        match tool {
+            Tool::Uninstall => Self::Biggest,
+            _ => Self::default(),
+        }
+    }
+
+    pub fn choose_next(self, tool: Tool) -> Self {
         match self {
+            Self::Biggest if tool == Tool::Uninstall => Self::Name,
+            Self::Name if tool == Tool::Uninstall => Self::Biggest,
             Self::Grouped => Self::Biggest,
             Self::Biggest => Self::Oldest,
             Self::Oldest => Self::Name,
@@ -70,6 +83,9 @@ enum Group<'plan> {
 
 impl<'plan> Group<'plan> {
     fn find(item: &'plan Item, grouping: Grouping) -> Self {
+        if item.tool == Tool::Uninstall {
+            return Self::Named(name_way_out(item));
+        }
         let Target::Docker {
             kind: DockerKind::Container,
             engine,
@@ -107,6 +123,14 @@ pub fn name_group(item: &Item, grouping: Grouping, engines: &[EngineSummary]) ->
     })
 }
 
+fn name_way_out(item: &Item) -> &'static str {
+    if goes_to_the_trash(item) {
+        text::GO_TO_THE_TRASH
+    } else {
+        text::GO_FOR_GOOD
+    }
+}
+
 pub fn is_matched(item: &Item, wanted: &str) -> bool {
     let holds = |text: &str| text.to_lowercase().contains(wanted);
     wanted.is_empty()
@@ -138,4 +162,46 @@ pub fn put_titles_between(plan: &Plan, positions: &[usize], grouping: Grouping) 
         rows.extend(members.into_iter().map(Row::Item));
     }
     rows
+}
+
+pub fn put_applications_in_rows(plan: &Plan, shown: &[usize], sort: Sort) -> Vec<Row> {
+    let compare = match sort {
+        Sort::Name => compare_names,
+        Sort::Grouped | Sort::Biggest | Sort::Oldest => compare_sizes,
+    };
+    let order = put_leftovers_below(&plan.items, shown.iter().copied(), compare);
+    let mut title = None;
+    let mut rows = Vec::with_capacity(order.len() + 2);
+    for position in order {
+        let item = plan
+            .items
+            .get(position)
+            .filter(|item| item.blocked_by.is_empty());
+        let new_title = item.map(name_state_of_an_application);
+        if new_title.is_some() && new_title != title {
+            title = new_title;
+            rows.push(Row::Title(position));
+        }
+        rows.push(Row::Item(position));
+    }
+    rows
+}
+
+pub fn put_families_above(plan: &Plan, rows: Vec<Row>) -> Vec<Row> {
+    let mut last = None;
+    let mut with_families = Vec::with_capacity(rows.len());
+    for row in rows {
+        if let Row::Title(position) = row
+            && let Some(item) = plan.items.get(position)
+            && item.tool == Tool::Clean
+        {
+            let family = Some(find_rule(item).map(|rule| rule.family));
+            if family != last {
+                with_families.push(Row::Family(position));
+                last = family;
+            }
+        }
+        with_families.push(row);
+    }
+    with_families
 }

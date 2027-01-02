@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 use std::path::Path;
 use std::time::SystemTime;
 
-use super::{Size, Target, WhyNotTicked};
+use super::{Size, Target, WhyNotAvailable, WhyNotTicked};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tool {
@@ -11,19 +11,22 @@ pub enum Tool {
     Purge,
     Installer,
     Analyze,
+    Uninstall,
     Optimize,
 }
 
 impl Tool {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Clean,
         Self::Docker,
         Self::Purge,
         Self::Installer,
         Self::Analyze,
+        Self::Uninstall,
         Self::Optimize,
     ];
-    pub const IN_THE_OVERVIEW: &'static [Self] = &[Self::Clean, Self::Docker, Self::Purge];
+    pub const IN_THE_OVERVIEW: &'static [Self] =
+        &[Self::Clean, Self::Docker, Self::Purge, Self::Installer];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -32,6 +35,7 @@ impl Tool {
             Self::Purge => "purge",
             Self::Installer => "installer",
             Self::Analyze => "analyze",
+            Self::Uninstall => "uninstall",
             Self::Optimize => "optimize",
         }
     }
@@ -47,8 +51,8 @@ pub enum Risk {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum State {
     Available,
-    Protected(String),
-    Skipped(String),
+    Protected(WhyNotAvailable),
+    Skipped(WhyNotAvailable),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +70,7 @@ pub struct Item {
     pub state: State,
     pub last_used: Option<SystemTime>,
     pub blocked_by: Vec<String>,
+    pub stops_first: Vec<Self>,
 }
 
 impl Item {

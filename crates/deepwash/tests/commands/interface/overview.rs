@@ -12,7 +12,15 @@ pub const AT_ONCE: Duration = Duration::from_secs(5);
 pub fn open(home: &MadeUpHome, engine: &str, command: &str) -> Option<LiveTerminal> {
     let settings = Settings {
         variables: &[("DOCKER_HOST", engine)],
-        is_in_sandbox: false,
+        ..Settings::default()
+    };
+    LiveTerminal::open_with(home, command, &settings)
+}
+
+pub fn open_to_remove_from(home: &MadeUpHome, engine: &str, command: &str) -> Option<LiveTerminal> {
+    let settings = Settings {
+        variables: &[("DOCKER_HOST", engine)],
+        is_for_an_engine: true,
         ..Settings::default()
     };
     LiveTerminal::open_with(home, command, &settings)
@@ -56,7 +64,7 @@ fn docker_down_does_not_hide_purge() {
     let Some(terminal) = open(&home, "", DEEPWASH) else {
         return;
     };
-    terminal.wait_for("Docker: not running");
+    terminal.wait_for("Docker    not running");
     terminal.wait_for("1 item");
     quit(terminal);
 }
@@ -83,7 +91,7 @@ fn full_flow_in_pseudo_terminal() {
     assert!(is_there(&target) && !is_there(&recent));
     terminal.read_then_type("Removed 1 item", "\r");
     terminal.wait_for("selected, ");
-    terminal.type_text("8");
+    terminal.type_text("0");
     terminal.wait_for("removed 1 item, ");
     terminal.type_text("\r");
     terminal.wait_for("removed  ");
@@ -98,7 +106,7 @@ fn ctrl_c_once_stops_after_current_item() {
     let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
     let slow = Reply::Late(Duration::from_secs(2), Box::new(Reply::Nothing(204)));
     engine.reply(&format!("DELETE /containers/{STOPPED}"), slow);
-    let Some(mut terminal) = open(&home, &engine.host, DEEPWASH) else {
+    let Some(mut terminal) = open_to_remove_from(&home, &engine.host, DEEPWASH) else {
         return;
     };
     terminal.wait_for("7 items");

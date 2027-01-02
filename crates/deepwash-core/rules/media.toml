@@ -1,0 +1,70 @@
+[[rule]]
+id = "spotify-cache"
+name = "Spotify"
+family = "media"
+risk = "data"
+caution = "songs and podcasts that were downloaded for offline use are in the same place"
+source = [
+  "https://support.spotify.com/us/article/storage-information/",
+  "https://community.spotify.com/t5/Desktop-Windows/Is-this-the-cache-folder/td-p/5402525",
+  "https://community.spotify.com/t5/Desktop-Windows/Changing-the-Cache-location/td-p/4758102",
+]
+skip_if_running = ["Spotify"]
+paths.windows = ["%LOCALAPPDATA%/Spotify/Data", "%LOCALAPPDATA%/Spotify/Storage"]
+
+[[rule]]
+id = "obs-logs"
+name = "logs of OBS Studio"
+family = "media"
+risk = "safe"
+source = [
+  "https://raw.githubusercontent.com/obsproject/obs-studio/master/frontend/OBSApp.cpp",
+  "https://raw.githubusercontent.com/obsproject/obs-studio/master/libobs/util/platform-nix.c",
+  "https://raw.githubusercontent.com/obsproject/obs-studio/master/libobs/util/platform-cocoa.m",
+  "https://raw.githubusercontent.com/obsproject/obs-studio/master/libobs/util/platform-windows.c",
+  "https://raw.githubusercontent.com/flathub/com.obsproject.Studio/master/com.obsproject.Studio.json",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+]
+min_age_days = 7
+paths.linux = [
+  "~/.config/obs-studio/logs/*",
+  "~/.config/obs-studio/crashes/*",
+  "~/.config/obs-studio/profiler_data/*",
+  "~/.var/app/com.obsproject.Studio/config/obs-studio/logs/*",
+  "~/.var/app/com.obsproject.Studio/config/obs-studio/crashes/*",
+  "~/.var/app/com.obsproject.Studio/config/obs-studio/profiler_data/*",
+]
+paths.macos = [
+  "~/Library/Application Support/obs-studio/logs/*",
+  "~/Library/Application Support/obs-studio/crashes/*",
+  "~/Library/Application Support/obs-studio/profiler_data/*",
+]
+paths.windows = [
+  "%APPDATA%/obs-studio/logs/*",
+  "%APPDATA%/obs-studio/crashes/*",
+  "%APPDATA%/obs-studio/profiler_data/*",
+]
+
+[[rule]]
+id = "kdenlive-cache"
+name = "Kdenlive"
+family = "media"
+risk = "costly"
+caution = "rendering the previews of a long project again can take hours"
+source = [
+  "https://raw.githubusercontent.com/KDE/kdenlive/master/src/doc/kdenlivedoc.cpp",
+  "https://raw.githubusercontent.com/KDE/kdenlive/master/src/project/dialogs/temporarydata.cpp",
+  "https://raw.githubusercontent.com/KDE/kdenlive/master/src/main.cpp",
+  "https://doc.qt.io/qt-6/qstandardpaths.html",
+  "https://raw.githubusercontent.com/flathub/org.kde.kdenlive/master/org.kde.kdenlive.json",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+]
+skip_if_running = ["kdenlive"]
+paths.linux = [
+  "~/.cache/kdenlive/*/preview",
+  "~/.cache/kdenlive/*/audiothumbs",
+  "~/.cache/kdenlive/*/videothumbs",
+  "~/.var/app/org.kde.kdenlive/cache/kdenlive/*/preview",
+  "~/.var/app/org.kde.kdenlive/cache/kdenlive/*/audiothumbs",
+  "~/.var/app/org.kde.kdenlive/cache/kdenlive/*/videothumbs",
+]

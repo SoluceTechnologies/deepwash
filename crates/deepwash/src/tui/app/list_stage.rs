@@ -4,7 +4,7 @@ use deepwash_core::sanitize::clean_text;
 
 use super::keys::Action;
 use super::{App, Focus, OverlayKind};
-use crate::out::wording::Wording;
+use crate::out::way_out::WayOut;
 use crate::tui::list::Phase;
 use crate::tui::message::{Effect, Screen};
 use crate::tui::{text, view};
@@ -39,6 +39,8 @@ impl App {
                 | Screen::Clean
                 | Screen::Docker
                 | Screen::Purge
+                | Screen::Installer
+                | Screen::Uninstall
                 | Screen::Optimize => self.look_at_every_tool(),
             },
         }
@@ -116,8 +118,8 @@ impl App {
             return Vec::new();
         };
         if list.is_scanning() {
-            let wording = Wording::of(list.tool);
-            self.tell(wording.say_to_wait_for_the_scan().into());
+            let way_out = WayOut::of(list.tool);
+            self.tell(way_out.say_to_wait_for_the_scan().into());
             return Vec::new();
         }
         if !list.is_ready() {
@@ -125,15 +127,18 @@ impl App {
         }
         match action {
             Action::Tick => self.toggle_at_cursor(),
+            Action::TickAll if list.tool == Tool::Uninstall => {
+                self.tell(text::NO_SELECT_ALL_FOR_APPLICATIONS.into());
+            }
             Action::TickAll => {
                 let ticked = self.find_list_mut().map(|list| list.tick_what_is_shown());
-                let said = ticked.map(|many| text::say_ticked_many(many, self.choose_wording()));
+                let said = ticked.map(|many| text::say_ticked_many(many, self.choose_way_out()));
                 self.tell(said.unwrap_or_default());
             }
             Action::TickNone => {
                 let count = self.find_list_mut().map(|list| list.untick_what_is_shown());
-                let wording = self.choose_wording();
-                self.tell(text::say_unticked_many(count.unwrap_or_default(), wording));
+                let way_out = self.choose_way_out();
+                self.tell(text::say_unticked_many(count.unwrap_or_default(), way_out));
             }
             Action::Keep => return self.keep_at_cursor(),
             _ => self.open_review(),
@@ -154,7 +159,13 @@ impl App {
         }
         match list.toggle(position) {
             Ok(changed) if changed.len() > 1 => {
-                self.tell(text::say_unticked_along(changed.len() - 1));
+                let others = changed.len() - 1;
+                let is_ticked = list.ticks.holds(position);
+                self.tell(if is_ticked {
+                    text::say_ticked_along(others)
+                } else {
+                    text::say_unticked_along(others)
+                });
             }
             Ok(_) => {}
             Err(refusal) => {
@@ -171,9 +182,15 @@ impl App {
         let Some((position, _)) = list.find_item_at_cursor() else {
             return Vec::new();
         };
+        let tool = list.tool;
         let Some((path, others)) = list.keep(position) else {
-            let wording = Wording::of(list.tool);
-            self.warn(wording.explain_what_cannot_be_kept().into());
+            self.warn(match tool {
+                Tool::Uninstall => text::NO_KEEP_LIST_FOR_APPLICATIONS.into(),
+                Tool::Optimize => text::NO_KEEP_LIST_FOR_TASKS.into(),
+                Tool::Clean | Tool::Docker | Tool::Purge | Tool::Installer | Tool::Analyze => {
+                    text::NO_KEEP_LIST_FOR_OBJECTS.into()
+                }
+            });
             return Vec::new();
         };
         let keeping = text::say_keeping(&clean_text(path.as_os_str()));

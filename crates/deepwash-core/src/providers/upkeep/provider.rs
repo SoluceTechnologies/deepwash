@@ -1,5 +1,6 @@
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::thread;
+use std::time::Duration;
 
 use super::item::{Offered, describe};
 use crate::exec::{NotOffered, OwnerFolders, OwnerTools};
@@ -9,6 +10,8 @@ use crate::providers::folder_reasons::stop_if_cancelled;
 use crate::safety::System;
 use crate::upkeep::{Finding, Need, UpkeepAction, check_upkeep};
 
+const PATIENCE: Duration = Duration::from_secs(2);
+const CHECKS_AWAITED: &str = "Some checks have not answered yet. Each of them has 10 seconds.";
 const CHECKS_THREAD: &str = "deepwash-checks";
 
 pub struct Upkeep {
@@ -32,10 +35,21 @@ impl Provider for Upkeep {
                 let problem = format!("a thread could not be started: {error}. Try again");
                 return Err(ProviderError::Other(problem));
             }
-            for finding in findings {
-                let offered = self.offer(&finding, cancel);
-                if let Some(item) = describe(&finding, offered) {
-                    let _ = events.send(ScanEvent::Item(item));
+            let mut may_tell = true;
+            loop {
+                match findings.recv_timeout(PATIENCE) {
+                    Ok(finding) => {
+                        let offered = self.offer(&finding, cancel);
+                        if let Some(item) = describe(&finding, offered) {
+                            let _ = events.send(ScanEvent::Item(item));
+                        }
+                    }
+                    Err(RecvTimeoutError::Timeout) if may_tell => {
+                        let _ = events.send(ScanEvent::Waits(CHECKS_AWAITED.into()));
+                        may_tell = false;
+                    }
+                    Err(RecvTimeoutError::Timeout) => {}
+                    Err(RecvTimeoutError::Disconnected) => break,
                 }
             }
             stop_if_cancelled(cancel)
@@ -65,6 +79,7 @@ pub(super) fn offer_command(
     let folders = OwnerFolders {
         home: &dirs.home,
         local_data: &dirs.home,
+        only_entry: None,
     };
     let offers = tools.search(command, System::CURRENT, &folders, cancel)?;
     offers

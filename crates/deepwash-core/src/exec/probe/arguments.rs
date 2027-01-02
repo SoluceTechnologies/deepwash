@@ -40,10 +40,13 @@ fn list_accepted_options(git_command: &str) -> Option<&'static [&'static str]> {
         "ls-files" => Some(&[
             "-z",
             "--cached",
+            "--debug",
             "--error-unmatch",
             "--exclude-standard",
             "--others",
+            "--stage",
         ]),
+        "ls-tree" => Some(&["-r", "-z"]),
         "rev-parse" => Some(&["--git-path", "--show-prefix", "--show-toplevel"]),
         _ => None,
     }

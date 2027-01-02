@@ -15,6 +15,7 @@ pub use drawing::Sight;
 use drawing::{Drawing, DrawnRow};
 pub use leaving::Arrival;
 pub use listing::Listing;
+pub use marks::Answer;
 use marks::Marks;
 pub use news::{ExplorerNews, ExplorerTask, Walked};
 pub use page::{Order, Page};
@@ -45,6 +46,7 @@ pub struct Explorer {
     pub place: Place,
     pub marks: Marks,
     pub can_reveal: bool,
+    pub why_nothing_may_go: Option<String>,
     pub knows_the_largest: bool,
     folder: Page,
     largest: Page,
@@ -68,6 +70,11 @@ impl Explorer {
 
     pub fn is_opening(&self) -> bool {
         self.opening.is_some()
+    }
+
+    #[cfg(test)]
+    pub fn find_request(&self) -> u64 {
+        self.request
     }
 
     pub fn is_about(&self, walk: u64) -> bool {
@@ -111,7 +118,7 @@ impl Explorer {
         self.walk_number += 1;
         ExplorerTask::Walk {
             walk: self.walk_number,
-            marked: self.marks.list(),
+            marked: self.marks.list_with_the_awaited(),
         }
     }
 
@@ -135,7 +142,10 @@ impl Explorer {
         Some(DrawnRow {
             row,
             path: page.listing.locate(entry),
-            identity: entry.shown.as_ref().map(|shown| shown.identity),
+            entry: FolderEntry {
+                id: None,
+                ..entry.clone()
+            },
         })
     }
 
@@ -145,15 +155,18 @@ impl Explorer {
         self.root = walked.root;
         self.largest.refresh(walked.largest);
         self.oldest.refresh(walked.oldest);
-        self.marks.replace(&self.root, walked.marked)
+        self.marks.replace(&self.root, &walked.marked)
     }
 
-    pub fn toggle_mark(&mut self) {
-        if let Some((path, entry)) = self.find_at_cursor() {
-            let entry = entry.clone();
-            self.marks.toggle(&self.root, path, &entry);
-            self.page_mut().pin_cursor();
-        }
+    pub fn toggle_mark(&mut self) -> Option<ExplorerTask> {
+        let (path, entry) = self.find_at_cursor()?;
+        let entry = entry.clone();
+        let mark = self.marks.toggle(&self.root, path, &entry);
+        self.page_mut().pin_cursor();
+        mark.map(|mark| ExplorerTask::AskTheGate {
+            root: self.root.clone(),
+            mark: Box::new(mark),
+        })
     }
 
     pub fn refresh_marks(&mut self) -> Vec<String> {

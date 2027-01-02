@@ -97,7 +97,7 @@ impl ExploreWalk<'_> {
                 Listed::Entry(entry) if entry.meta.kind == Kind::Dir => {
                     finds.entries += 1;
                     let bytes = self.enter(folder, id, &entry, scope);
-                    totals.bytes = totals.bytes.saturating_add(bytes);
+                    totals.count_entry(&entry, bytes);
                 }
                 Listed::Entry(entry) => {
                     finds.entries += 1;

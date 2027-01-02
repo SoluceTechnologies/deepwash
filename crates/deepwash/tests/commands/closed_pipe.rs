@@ -8,10 +8,8 @@ use crate::support::{MadeUpHome, is_there};
     reason = "the test starts the program with an output that it closes itself"
 )]
 fn start(home: &MadeUpHome, arguments: &[&str], output: PipeWriter) -> Child {
-    Command::new(env!("CARGO_BIN_EXE_deepwash"))
+    home.isolate(Command::new(env!("CARGO_BIN_EXE_deepwash")))
         .args(arguments)
-        .envs(home.list_variables())
-        .env_remove("SUDO_UID")
         .stdin(Stdio::null())
         .stdout(output)
         .stderr(Stdio::piped())

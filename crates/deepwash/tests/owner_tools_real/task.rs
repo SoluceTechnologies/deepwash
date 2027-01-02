@@ -72,7 +72,7 @@ fn a_real_task_runs_only_after_it_was_chosen() {
     let mut expected = EXPECTED.iter();
     let expected = expected.find(|task| task.id == id && task.system == std::env::consts::OS);
     let expected = expected.unwrap_or_else(|| panic!("'{id}' is not in the list"));
-    let preview = run("optimize", &[]);
+    let preview = run(None, "optimize", &[]);
     let task = find_item(&preview, "items", id);
     let task = task.unwrap_or_else(|| panic!("'{id}' cannot be chosen: {preview:#}"));
     assert_eq!(task["need"], expected.need);
@@ -93,7 +93,7 @@ fn a_real_task_runs_only_after_it_was_chosen() {
     let options = ["--apply", "--yes", "--select", id]
         .into_iter()
         .chain(others);
-    let document = run("optimize", &options.collect::<Vec<_>>());
+    let document = run(None, "optimize", &options.collect::<Vec<_>>());
     let result = find_item(&document, "items", id).unwrap()["result"].clone();
     assert_eq!(result["outcome"], "done", "{document:#}");
     assert_eq!(document["errors"], Value::Array(Vec::new()));

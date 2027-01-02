@@ -4,13 +4,14 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Item, Method, Risk, Size, Target, Tool};
 use deepwash_core::providers::read_rule_id;
+use deepwash_core::providers::uninstall::is_left_by_what_is_gone;
 use serde::Serialize;
 
 use super::engine::ObjectEntry;
 use super::upkeep::UpkeepEntry;
-use crate::out::text::find_compose_project;
-use crate::out::wording::Wording;
-use crate::run::{EngineSummary, ItemResult, find_rule};
+use crate::out::text::{VERSION, find_compose_project, find_fact};
+use crate::out::way_out::WayOut;
+use crate::run::{EngineSummary, ItemResult, find_rule, is_left_behind};
 
 #[derive(Debug, Serialize)]
 pub struct ItemEntry {
@@ -29,6 +30,7 @@ pub struct ItemEntry {
 pub struct SkippedEntry {
     #[serde(flatten)]
     pub identity: Identity,
+    pub size: SizeEntry,
     pub reason: String,
 }
 
@@ -48,7 +50,16 @@ pub struct Identity {
     pub command: Option<Vec<String>>,
     pub variables_from_environment: Option<Vec<String>>,
     pub name: String,
+    #[serde(flatten)]
+    pub application: Option<ApplicationEntry>,
     pub details: Vec<DetailEntry>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ApplicationEntry {
+    pub source: Option<String>,
+    pub version: Option<String>,
+    pub leftover_of: Option<Vec<String>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -106,10 +117,14 @@ impl Identity {
             variables_from_environment: list_variables_from_environment(&item.target),
             name: match item.tool {
                 Tool::Clean => item.group.clone(),
-                Tool::Docker | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Optimize => {
-                    item.label.clone()
-                }
+                Tool::Docker
+                | Tool::Purge
+                | Tool::Installer
+                | Tool::Analyze
+                | Tool::Uninstall
+                | Tool::Optimize => item.label.clone(),
             },
+            application: ApplicationEntry::describe(item),
             details: item
                 .details
                 .iter()
@@ -122,11 +137,22 @@ impl Identity {
     }
 }
 
+impl ApplicationEntry {
+    fn describe(item: &Item) -> Option<Self> {
+        let is_known = item.tool == Tool::Uninstall;
+        is_known.then(|| Self {
+            source: (!is_left_by_what_is_gone(item)).then(|| item.group.clone()),
+            version: find_fact(item, VERSION).map(str::to_string),
+            leftover_of: is_left_behind(item).then(|| item.blocked_by.clone()),
+        })
+    }
+}
+
 fn find_project(item: &Item) -> Option<String> {
     match item.tool {
         Tool::Purge => Some(item.group.clone()),
         Tool::Docker => find_compose_project(item).map(str::to_string),
-        Tool::Clean | Tool::Installer | Tool::Analyze | Tool::Optimize => None,
+        Tool::Clean | Tool::Installer | Tool::Analyze | Tool::Uninstall | Tool::Optimize => None,
     }
 }
 
@@ -174,14 +200,14 @@ impl From<Size> for FreedEntry {
         let SizeEntry { bytes, certainty } = size.into();
         Self {
             bytes,
-            certainty: Some(certainty).filter(|known| *known != Certainty::Exact),
+            certainty: (certainty != Certainty::Exact).then_some(certainty),
         }
     }
 }
 
 impl ResultEntry {
-    pub fn describe(result: &ItemResult, wording: Wording) -> Self {
-        let (outcome, reason) = name_outcome(Some(&result.outcome), wording);
+    pub fn describe(result: &ItemResult, way_out: WayOut) -> Self {
+        let (outcome, reason) = name_outcome(Some(&result.outcome), way_out);
         Self {
             outcome,
             reason,
@@ -190,10 +216,10 @@ impl ResultEntry {
     }
 }
 
-pub fn name_outcome(outcome: Option<&Outcome>, wording: Wording) -> (&'static str, Option<String>) {
+pub fn name_outcome(outcome: Option<&Outcome>, way_out: WayOut) -> (&'static str, Option<String>) {
     match outcome {
         None => ("not_finished", None),
-        Some(Outcome::Removed) => (wording.say_done(), None),
+        Some(Outcome::Removed) => (way_out.say_done(), None),
         Some(Outcome::Trashed) => ("trashed", None),
         Some(Outcome::Skipped(reason)) => ("skipped", Some(reason.clone())),
         Some(Outcome::Failed(reason)) => ("failed", Some(reason.clone())),

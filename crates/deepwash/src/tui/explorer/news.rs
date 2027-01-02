@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use deepwash_core::providers::analyze::Marked;
 
 use super::Listing;
+use crate::commands::Allowed;
 use crate::exit::Failure;
 
 #[derive(Debug)]
@@ -23,6 +24,11 @@ pub enum ExplorerNews {
         walk: u64,
         outcome: Result<Walked, Failure>,
     },
+    Judged {
+        mark: Box<Marked>,
+        answer: Result<Allowed, String>,
+    },
+    GateWaits,
     Revealed(Result<(), String>),
 }
 
@@ -30,6 +36,7 @@ pub enum ExplorerNews {
 pub enum ExplorerTask {
     Walk { walk: u64, marked: Vec<Marked> },
     Open { request: u64, folder: PathBuf },
+    AskTheGate { root: PathBuf, mark: Box<Marked> },
     Reveal(PathBuf),
     Copy(String),
 }

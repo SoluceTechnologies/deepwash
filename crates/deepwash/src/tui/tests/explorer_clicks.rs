@@ -3,7 +3,8 @@ use deepwash_core::scan::EntryKind;
 use ratatui::crossterm::event::{KeyCode, KeyModifiers, MouseEvent, MouseEventKind};
 
 use super::explorations::{
-    GB, answer, build_entry, finish_walk, list_home, refresh, see_home, start_exploring,
+    GB, answer, build_entry, finish_walk, judge, list_home, read_question, refresh, see_home,
+    start_exploring,
 };
 use super::person::Person;
 use crate::tui::message::Message;
@@ -29,7 +30,8 @@ fn assert_it_counts_only_when_drawn(mut person: Person, (column, line): (u16, u1
     assert_eq!(person.app.explorer.marks.count(), 0);
     let notice = person.read_notice();
     assert!(notice.contains("changed just before"), "{notice}");
-    assert!(person.click(column, line).is_empty());
+    let asked = person.click(column, line);
+    judge(&mut person, read_question(&asked), None);
     assert_eq!(person.app.explorer.marks.count(), 1);
 }
 

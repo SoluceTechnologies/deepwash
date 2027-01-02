@@ -2,9 +2,9 @@ use std::collections::{HashMap, HashSet};
 use std::time::SystemTime;
 
 use deepwash_core::model::{Filters, Item, Plan, Selection, SelectionError, Weight, WhyNotTicked};
-
 use deepwash_core::providers::is_upkeep_report;
 
+use super::applications::list_leftovers_inside;
 use super::names::ItemNames;
 use super::{Age, EngineSummary, Findings, RefusedChoice};
 use crate::cli::ItemChoice;
@@ -21,13 +21,21 @@ pub fn choose(
     takes_everything: bool,
 ) -> Result<(), Failure> {
     let names = ItemNames::read(&findings.plan.items);
-    let selected = names.find_ids(&choice.select)?;
+    let named = names.find_ids(&choice.only)?;
+    let selected: Vec<String> = names.find_ids(&choice.select)?;
+    let selected: Vec<String> = named.iter().cloned().chain(selected).collect();
+    let selected = add_what_is_inside(&findings.plan.items, selected);
     let excluded = names.find_ids(&choice.exclude)?;
     findings.filters = filters;
     findings.takes_everything = takes_everything;
     let plan = &mut findings.plan;
     let engines = &findings.engines;
     plan.hide_items(|item| !passes(&filters, item, engines));
+    findings.is_about_named_ones = !named.is_empty();
+    if findings.is_about_named_ones {
+        let is_shown = |id: &String| selected.contains(id);
+        plan.hide_items(|item| !is_shown(&item.id) && !item.blocked_by.iter().any(is_shown));
+    }
     let visible = list_ids(plan);
     let mut selection = Selection::preselected(plan);
     selection
@@ -59,6 +67,17 @@ pub fn choose(
         .collect();
     findings.selection = selection;
     Ok(())
+}
+
+fn add_what_is_inside(items: &[Item], mut selected: Vec<String>) -> Vec<String> {
+    let around = items.iter().filter(|item| selected.contains(&item.id));
+    let inside = around.flat_map(|item| list_leftovers_inside(items, item));
+    let inside: Vec<String> = inside
+        .map(|position| items[position].id.clone())
+        .filter(|id| !selected.contains(id))
+        .collect();
+    selected.extend(inside);
+    selected
 }
 
 fn passes(filters: &Filters, item: &Item, engines: &[EngineSummary]) -> bool {

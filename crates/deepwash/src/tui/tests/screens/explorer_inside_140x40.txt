@@ -4,12 +4,12 @@
   2 Clean               │ '~/Videos' is selected, with everything inside it.
   3 Docker              │›[+] ████████████████████  71 %    150 GB  2019/                                                     2000 days ago
   4 Purge               │ [+] ████████░░░░░░░░░░░░  29 %     62 GB  2024/                                                        3 days ago
-  5 Optimize            │
-› 6 Analyze             │
-  7 Status              │
-  8 History             │
-                        │
-                        │
+  5 Installer           │
+  6 Uninstall           │
+› 7 Analyze             │
+  8 Status              │
+  9 Optimize            │
+  0 History             │
                         │
                         │
                         │
@@ -37,4 +37,4 @@
                         │ /home/zoe/Videos/2019
                         │
                         ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-                        │ Enter open  Space select  Esc back  / filter  t largest  o old  s sort  c copy path  r read again  ? help  q quit
+                        │ Enter open  Space select  d trash  Esc back  / filter  t largest  o old  s sort  c copy path  ? help  q quit

@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use deepwash_core::exec::ApplyEvent;
 use deepwash_core::model::{CancelToken, Plan, ScanEvent, Tool};
-use deepwash_core::platform::{Dirs, free_space};
+use deepwash_core::platform::{Dirs, free_space, total_space};
 
 use super::search::SearchArguments;
 use crate::cli::ItemChoice;
@@ -22,6 +22,7 @@ pub struct ToolReport {
 pub struct OverviewReport {
     pub tools: Vec<ToolReport>,
     pub free_space: Option<u64>,
+    pub total_space: Option<u64>,
 }
 
 enum Heard {
@@ -57,6 +58,7 @@ pub fn show_overview(cancel: &CancelToken, console: &mut Console) -> Result<Exit
     let report = OverviewReport {
         tools: search_every_tool(cancel, console),
         free_space: free_space(&dirs.home).ok(),
+        total_space: total_space(&dirs.home).ok(),
     };
     if cancel.is_cancelled() {
         return Err(Failure::new(Exit::Cancelled, "cancelled"));

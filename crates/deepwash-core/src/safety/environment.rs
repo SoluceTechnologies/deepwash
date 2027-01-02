@@ -7,7 +7,7 @@ use std::sync::Arc;
 use super::unasked_mount::ServedMountsReader;
 use crate::platform::{Mounts, VariableLookup, read_account_home, read_served_mounts};
 
-const SANDBOX_VARIABLE: &str = "DEEPWASH_SANDBOX";
+pub(super) const SANDBOX_VARIABLE: &str = "DEEPWASH_SANDBOX";
 
 pub(super) type MountsLoader = Box<dyn Fn() -> io::Result<Arc<Mounts>> + Send + Sync>;
 pub(super) type AccountHomeLookup<'a> = &'a dyn Fn() -> io::Result<Option<PathBuf>>;

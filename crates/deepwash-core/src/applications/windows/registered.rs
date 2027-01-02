@@ -98,12 +98,26 @@ pub(super) fn describe_registered(
     installed
 }
 
+#[cfg(windows)]
+pub(crate) fn find_registered(key: &RegistryKey) -> io::Result<Option<Application>> {
+    let subkeys = read_registry(key.view, UNINSTALL, &VALUES)?;
+    let found = subkeys.into_iter().find(|subkey| subkey.name == key.name);
+    let readable = found.filter(|subkey| subkey.problem.is_none());
+    Ok(readable.map(|subkey| describe(key.view, &subkey)))
+}
+
+#[cfg(windows)]
+pub(crate) fn is_registered(key: &RegistryKey) -> io::Result<bool> {
+    let subkeys = read_registry(key.view, UNINSTALL, &[])?;
+    Ok(subkeys.iter().any(|subkey| subkey.name == key.name))
+}
+
 fn describe(view: RegistryView, subkey: &RegistrySubkey) -> Application {
     let name = subkey.find_text("DisplayName").and_then(clean_field);
     let name = name.unwrap_or_else(|| clean_text(subkey.name.as_ref()));
     let uses_windows_installer = subkey.find_number("WindowsInstaller") == Some(YES);
     let has_product_code = uses_windows_installer && is_product_code(&subkey.name);
-    let has_uninstaller = subkey.find_text("UninstallString").is_some();
+    let uninstaller = subkey.find_text("UninstallString").map(str::to_string);
     let key = RegistryKey {
         view,
         name: subkey.name.clone(),
@@ -121,7 +135,8 @@ fn describe(view: RegistryView, subkey: &RegistrySubkey) -> Application {
             .collect(),
         place: subkey.find_text("InstallLocation").and_then(read_folder),
         size: bytes.map_or(Size::Unknown, Size::Estimated),
-        locked: (!has_uninstaller && !has_product_code).then_some(Locked::NoUninstaller),
+        locked: (uninstaller.is_none() && !has_product_code).then_some(Locked::NoUninstaller),
+        uninstaller,
         ..Application::new(Source::Registered, name)
     }
 }

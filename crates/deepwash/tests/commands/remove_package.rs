@@ -50,7 +50,6 @@ impl Packaged {
                 ("DEEPWASH", program),
                 ("PATH", &search_path),
             ],
-            is_in_sandbox: true,
             ..Settings::default()
         };
         let command = "cd /; \"$DEEPWASH\" remove --apply";

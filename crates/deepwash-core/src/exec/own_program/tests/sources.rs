@@ -70,6 +70,22 @@ fn a_manager_that_is_not_there_gives_the_command_to_run() {
 }
 
 #[test]
+fn root_does_not_start_cargo_and_tells_the_command() {
+    let mut installed = Installed::at("tools/bin/deepwash");
+    let record = installed.home.create_file("tools/.crates.toml");
+    std::fs::write(record, RECORD).unwrap();
+    installed.add_program("user-bin/cargo", "exit 0");
+    assert!(matches!(
+        installed.find_program(),
+        OwnProgram::Package { .. }
+    ));
+    installed.is_root = true;
+    let advice = read_advice(&installed.find_program());
+    assert!(advice.contains("cargo uninstall --root"), "{advice}");
+    assert!(advice.contains("runs as root"), "{advice}");
+}
+
+#[test]
 fn a_package_of_debian_goes_through_dpkg_and_names_only_this_package() {
     let installed = Installed::with_apt("exit 0");
     let OwnProgram::Package {
@@ -83,7 +99,7 @@ fn a_package_of_debian_goes_through_dpkg_and_names_only_this_package() {
     let root = installed.root.display();
     assert_eq!(
         command,
-        format!("sudo {root}/usr/bin/dpkg --remove deepwash")
+        format!("sudo -H {root}/usr/bin/dpkg --remove deepwash")
     );
     assert!(needs_password);
 }

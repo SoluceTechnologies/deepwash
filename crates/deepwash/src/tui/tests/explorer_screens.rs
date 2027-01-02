@@ -6,7 +6,7 @@ use ratatui::crossterm::event::KeyCode;
 
 use super::explorations::{
     GB, MB, READ, ROOT, answer, build_entry, build_listing, finish_walk, list_home, open_videos,
-    read_request, see_home, see_home_as, start_exploring, start_exploring_as, tell,
+    read_request, see_home, see_home_as, select, start_exploring, start_exploring_as, tell,
 };
 use super::person::{Person, choose_theme};
 use super::recorded::compare;
@@ -52,7 +52,7 @@ fn an_explorer_three_levels_deep_with_something_selected() {
     let mut person = see_home();
     person.press(KeyCode::End);
     person.press(KeyCode::Up);
-    person.type_key(' ');
+    select(&mut person);
     person.press(KeyCode::Home);
     let folders = [
         ("2019", 150 * GB, 2_000),
@@ -74,7 +74,7 @@ fn an_explorer_three_levels_deep_with_something_selected() {
 #[test]
 fn the_inside_of_a_selected_folder() {
     let mut person = see_home();
-    person.type_key(' ');
+    select(&mut person);
     open_videos(&mut person);
     compare_every_size(person, "explorer_inside");
 }

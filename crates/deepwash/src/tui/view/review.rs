@@ -1,4 +1,4 @@
-use deepwash_core::model::{Item, Method, Risk, Target, Tool};
+use deepwash_core::model::{Item, Risk, Tool};
 use deepwash_core::providers::{CHANGES, find_upkeep_detail};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
@@ -11,8 +11,10 @@ use super::item_row::{ItemRow, shows_an_age};
 use super::list::clean_title;
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use crate::out::text::{Mark, say_what_runs};
-use crate::run::Findings;
+use crate::out::way_out::WayOut;
+use crate::run::{Findings, goes_to_the_trash};
 use crate::tui::app::App;
+use crate::tui::list::{Grouping, name_group};
 use crate::tui::removal::{Going, Removal, ReviewRow};
 use crate::tui::text;
 
@@ -41,7 +43,10 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
     let totals = removal.totals.iter();
     let totals = totals.flat_map(|line| wrap_styled(line, width, Style::new()));
     let blank = Line::raw("");
-    let title = Line::styled(format!(" {}", removal.what_happens), palette.title);
+    let title = Line::styled(
+        format!(" {}", text::say_what_will_happen(removal.way_out)),
+        palette.title,
+    );
     let left = write_what_was_left(app, removal, width);
     left.into_iter()
         .chain(totals)
@@ -50,12 +55,12 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
         .collect()
 }
 
-pub fn write_what_was_left(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
+fn write_what_was_left(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
     if removal.left_by_the_scan == 0 {
         return Vec::new();
     }
     let sentence =
-        text::say_left_by_the_scan(removal.left_by_the_scan, removal.approved.findings.wording);
+        text::say_left_by_the_scan(removal.left_by_the_scan, removal.approved.findings.way_out);
     wrap_with_mark(" ! ", &sentence, width, app.theme.palette.danger)
 }
 
@@ -68,8 +73,10 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
         match going {
             Going::Along => rows.push(ReviewRow::Title(text::GOES_ALONG.into())),
             Going::Group(position) => {
-                let title = items.get(*position).map_or("", |item| &item.group);
-                let title = clean_title(app, findings, title);
+                let title = items.get(*position).map_or(String::new(), |item| {
+                    name_group(item, Grouping::ByKind, &findings.engines)
+                });
+                let title = clean_title(app, findings, &title);
                 let lines = wrap(&title, width.saturating_sub(2)).into_iter();
                 rows.extend(lines.map(ReviewRow::Group));
             }
@@ -77,7 +84,9 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
                 rows.push(ReviewRow::Item(*position));
                 let item = items.get(*position);
                 let trashed = item.filter(|item| {
-                    removal.what_happens == text::GOES_IN_TWO_WAYS && goes_to_the_trash(item)
+                    item.tool != Tool::Uninstall
+                        && removal.way_out == WayOut::InTwoWays
+                        && goes_to_the_trash(item)
                 });
                 let trashed = trashed.map(|_| text::THIS_GOES_TO_THE_TRASH.to_string());
                 rows.extend(trashed.map(ReviewRow::Fact));
@@ -92,17 +101,16 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
     rows
 }
 
-fn goes_to_the_trash(item: &Item) -> bool {
-    matches!(
-        item.target,
-        Target::Path {
-            method: Method::Trash,
-            ..
-        }
-    )
-}
-
 fn say_why_it_was_left(item: &Item, width: usize) -> Vec<String> {
+    match item.tool {
+        Tool::Analyze => return Vec::new(),
+        Tool::Clean
+        | Tool::Docker
+        | Tool::Purge
+        | Tool::Installer
+        | Tool::Uninstall
+        | Tool::Optimize => {}
+    }
     let mut reasons: Vec<&str> = item.list_reasons_not_ticked().collect();
     let shown = if item.risk == Risk::Data {
         reasons.len()
@@ -126,30 +134,31 @@ fn list_what_the_row_leaves_out(
 ) -> Vec<String> {
     let width = usize::from(area.width);
     let room = width.saturating_sub(INDENT + 1);
-    if findings.wording.is_about_tasks() {
-        let sentences = list_what_a_task_does(item).into_iter();
-        return sentences
-            .flat_map(|sentence| wrap(&clean_text(sentence.as_ref()), room))
-            .collect();
-    }
     let label = app.write_label(&item.label);
     let is_label_cut = !describe_row(item, findings).shows_whole_label(app, area, &label);
     let is_command = item.target.find_command_line().is_some();
     let facts = match item.tool {
         Tool::Clean if is_command => list_facts_and_age(app, item, findings),
-        Tool::Docker => list_facts_and_age(app, item, findings),
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Optimize
-            if shows_an_age(width) =>
-        {
-            Vec::new()
+        Tool::Docker | Tool::Uninstall => list_facts_and_age(app, item, findings),
+        Tool::Analyze => {
+            let mut facts = list_facts_and_age(app, item, findings);
+            facts.drain(..usize::from(shows_an_age(width)).min(facts.len()));
+            facts
         }
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Optimize => {
+        Tool::Optimize => list_what_a_task_does(item),
+        Tool::Clean | Tool::Purge | Tool::Installer if shows_an_age(width) => Vec::new(),
+        Tool::Clean | Tool::Purge | Tool::Installer => {
             let mut facts = list_facts_and_age(app, item, findings);
             facts.truncate(1);
             facts
         }
     };
-    let facts = (!facts.is_empty()).then(|| clean_text(facts.join("; ").as_ref()));
+    let facts = match item.tool {
+        Tool::Uninstall | Tool::Optimize => facts,
+        _ if facts.is_empty() => Vec::new(),
+        _ => vec![facts.join("; ")],
+    };
+    let facts = facts.iter().map(|fact| clean_text(fact.as_ref()));
     let label = is_label_cut.then_some(label);
     let sentences = label.into_iter().chain(facts);
     sentences

@@ -1,21 +1,22 @@
-use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::mpsc;
 use std::thread;
 
 use deepwash_core::model::{
-    CancelToken, Filters, Plan, PlanRecorder, Provider, ProviderError, State, Tool,
+    CancelToken, Filters, Plan, PlanRecorder, Provider, ProviderError, ScanEvent, State, Tool,
 };
 use deepwash_core::providers::docker::Engine;
 use deepwash_core::providers::rank_upkeep;
 use deepwash_core::safety::{GateError, mark_refused_items};
 
+use super::applications::{hold_applications, put_applications_in_order};
 use super::choice::{choose, note_what_stays};
 use super::engines::EngineScan;
 use super::order::put_biggest_groups_first;
-use super::waiting::{CHECKS_AWAITED, PATIENCE, PROTECTED_FOLDERS_AWAITED, tell_when_slow};
+use super::waiting::{PROTECTED_FOLDERS_AWAITED, tell_when_slow};
 use super::{Findings, Job, Observer, Work};
 use crate::cli::{Global, ItemChoice};
 use crate::exit::{Exit, Failure};
-use crate::out::wording::Wording;
+use crate::out::way_out::WayOut;
 use crate::session::Session;
 
 const RECORDER_THREAD: &str = "deepwash-recorder";
@@ -50,25 +51,17 @@ fn scan_folders(
     observer: &mut dyn Observer,
 ) -> Result<Plan, Failure> {
     let (sender, events) = mpsc::channel();
-    let waits_for_programs = provider.tool() == Tool::Optimize;
     let record = move || {
         let mut plan = Plan::default();
         let mut recorder = PlanRecorder::default();
-        let mut may_tell = waits_for_programs;
-        loop {
-            match events.recv_timeout(PATIENCE) {
-                Ok(event) => {
-                    observer.note_found(&event);
-                    recorder.record(&mut plan, event);
-                }
-                Err(RecvTimeoutError::Timeout) if may_tell => {
-                    observer.note_waiting(CHECKS_AWAITED);
-                    may_tell = false;
-                }
-                Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => return plan,
+        for event in events {
+            if let ScanEvent::Waits(awaited) = &event {
+                observer.note_waiting(awaited);
             }
+            observer.note_found(&event);
+            recorder.record(&mut plan, event);
         }
+        plan
     };
     let mut plan = thread::scope(|scope| {
         let recorder = thread::Builder::new()
@@ -87,7 +80,7 @@ fn scan_folders(
     })?;
     if provider.tool() == Tool::Optimize {
         plan.items.sort_by_cached_key(rank_upkeep);
-    } else {
+    } else if !hold_applications(&plan.items) {
         put_biggest_groups_first(&mut plan.items);
     }
     Ok(plan)
@@ -114,6 +107,7 @@ pub fn prepare(
     };
     choose(findings, job.choice, job.filters, takes_everything)?;
     note_what_stays(findings);
+    put_applications_in_order(&mut findings.plan.items);
     Ok(())
 }
 
@@ -125,7 +119,7 @@ pub fn find_items(
     cancel: &CancelToken,
 ) -> Result<(Vec<Engine>, Findings), Failure> {
     let mut findings = Findings {
-        wording: work.choose_wording(),
+        way_out: work.choose_way_out(),
         warnings: session.warnings.clone(),
         ..Findings::default()
     };
@@ -133,16 +127,15 @@ pub fn find_items(
     if let Err(error) = ask_the_gate(&mut findings.plan, session, observer) {
         findings
             .warnings
-            .insert(0, explain_that_nothing_may_go(&error, findings.wording));
+            .insert(0, explain_that_nothing_may_go(&error, findings.way_out));
         findings.is_nothing_removable = true;
         for item in &mut findings.plan.items {
-            item.state = State::Protected(format!(
-                "{} for now",
-                findings.wording.say_what_is_impossible()
-            ));
+            let reason = format!("{} for now", findings.way_out.say_what_is_impossible());
+            item.state = State::Protected(reason.into());
         }
     }
     choose(&mut findings, choice, filters, false)?;
+    put_applications_in_order(&mut findings.plan.items);
     Ok((engines, findings))
 }
 
@@ -156,8 +149,8 @@ fn ask_the_gate(
     })
 }
 
-fn explain_that_nothing_may_go(error: &GateError, wording: Wording) -> String {
-    let nothing_may_go = wording.say_what_is_impossible();
+fn explain_that_nothing_may_go(error: &GateError, way_out: WayOut) -> String {
+    let nothing_may_go = way_out.say_what_is_impossible();
     match error {
         GateError::BrokenConfig { message } => {
             let first_line = message.lines().next().unwrap_or_default();
@@ -166,7 +159,7 @@ fn explain_that_nothing_may_go(error: &GateError, wording: Wording) -> String {
                 "the settings cannot be used, so {nothing_may_go}: {cause}. 'deepwash config' says more"
             )
         }
-        _ => format!("{error}. Until then, {nothing_may_go} for now"),
+        _ => format!("{error}. Until then, {nothing_may_go}"),
     }
 }
 

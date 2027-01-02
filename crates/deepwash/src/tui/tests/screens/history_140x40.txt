@@ -1,15 +1,15 @@
  ≈ deepwash VERSION     │ History  what the previous runs did, in UTC
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ ! 2 lines of the journal could not be read, so this history is incomplete.
-  2 Clean               │› 2027-01-15 08:00  purge   skipped 1, failed 1, not finished 1, removed 2 items, ≥ 1.9 GB
-  3 Docker              │  2027-01-03 08:00  docker  removed 1 item, 2.1 MB
-  4 Purge               │  2026-10-17 08:00  purge   removed 1 item, 310 MB
-  5 Optimize            │
-  6 Analyze             │
-  7 Status              │
-› 8 History             │
-                        │
-                        │
+  2 Clean               │› 2027-01-15 08:00  purge      skipped 1, failed 1, not finished 1, removed 2 items, ≥ 1.9 GB
+  3 Docker              │  2027-01-03 08:00  docker     removed 1 item, 2.1 MB
+  4 Purge               │  2026-10-17 08:00  purge      removed 1 item, 310 MB
+  5 Installer           │
+  6 Uninstall           │
+  7 Analyze             │
+  8 Status              │
+  9 Optimize            │
+› 0 History             │
                         │
                         │
                         │

@@ -8,6 +8,7 @@ use crate::exec::removal::race::{Step, interfere};
 use crate::journal::{Outcome, history};
 use crate::model::{Item, Method, Size};
 use crate::safety::tests::fixtures::with_method;
+use crate::safety::{Guard, SecondLook};
 
 const TRASH: &str = ".local/share/Trash";
 
@@ -65,6 +66,87 @@ fn the_journal_says_trashed() {
     let item = &history.runs[0].items[0];
     assert_eq!(item.outcome, Some(Outcome::Trashed));
     assert_eq!(item.freed, Size::Exact(0));
+}
+
+struct JournalAtArrival {
+    journal_file: PathBuf,
+    panics: bool,
+}
+
+impl Guard for JournalAtArrival {
+    fn still_ok(&self, _item: &Item) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn look_where_it_arrived(&self, _item: &Item, place: &Path) -> SecondLook {
+        assert!(place.exists());
+        let journal = fs::read_to_string(&self.journal_file).unwrap();
+        let last = journal.lines().last().unwrap();
+        assert!(last.contains("\"outcome\":\"trashed\""), "{last}");
+        assert!(!self.panics, "a second look that fails");
+        SecondLook::Changed
+    }
+}
+
+struct WatcherOfPatches;
+
+impl Guard for WatcherOfPatches {
+    fn still_ok(&self, _item: &Item) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn list_beginnings_of_only_copies(&self, _item: &Item) -> Vec<String> {
+        vec!["patch".into()]
+    }
+
+    fn look_where_it_arrived(&self, _item: &Item, _place: &Path) -> SecondLook {
+        SecondLook::Changed
+    }
+}
+
+#[test]
+fn what_may_be_the_only_copy_keeps_its_folder_out_of_the_trash() {
+    for (name, is_sent) in [("Patch1700", false), ("repository", true)] {
+        let mut workshop = Workshop::new();
+        let file = workshop.home.create_file(&format!("caches/hooks/{name}"));
+        let folder = workshop.home.path("caches/hooks");
+        add(&mut workshop, "hooks", &folder, Method::Trash);
+        workshop.guard_with(WatcherOfPatches);
+        let applied = workshop.apply_everything();
+        assert_eq!(file.exists(), !is_sent);
+        assert_eq!(
+            applied.report.changed_on_the_way.len(),
+            usize::from(is_sent)
+        );
+        if is_sent {
+            assert_eq!(*applied.outcome("hooks"), Outcome::Trashed);
+        } else {
+            let reason = applied.explain_skip("hooks");
+            assert!(reason.contains("which may exist nowhere else"), "{reason}");
+        }
+    }
+}
+
+#[test]
+fn the_last_line_is_written_before_the_second_look() {
+    for panics in [false, true] {
+        let mut workshop = Workshop::new();
+        add_installer(&mut workshop);
+        let journal_file = workshop.journal_file();
+        workshop.guard_with(JournalAtArrival {
+            journal_file,
+            panics,
+        });
+        let applied = workshop.apply_everything();
+        assert_eq!(*applied.outcome("installer"), Outcome::Trashed);
+        let report = applied.report;
+        let (told, other) = if panics {
+            (report.not_looked_at_again, report.changed_on_the_way)
+        } else {
+            (report.changed_on_the_way, report.not_looked_at_again)
+        };
+        assert_eq!((told.len(), other.len()), (1, 0));
+    }
 }
 
 #[test]

@@ -10,7 +10,7 @@ use super::item_row::say_item_age;
 use super::page::{Page, wrap_styled};
 use crate::out::text::{explain_mark, has_a_size, list_facts, list_sentences};
 use crate::out::words::say_source;
-use crate::run::{Findings, find_rule};
+use crate::run::{Findings, find_rule, is_an_application};
 use crate::tui::app::App;
 use crate::tui::text;
 
@@ -56,9 +56,13 @@ pub fn list_facts_and_age(app: &App, item: &Item, findings: &Findings) -> Vec<St
     };
     let date = match item.tool {
         Tool::Docker => text::LAST_USE,
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Optimize => {
-            text::LAST_CHANGE
-        }
+        Tool::Uninstall if is_an_application(item) => text::LAST_USE,
+        Tool::Clean
+        | Tool::Purge
+        | Tool::Installer
+        | Tool::Analyze
+        | Tool::Uninstall
+        | Tool::Optimize => text::LAST_CHANGE,
     };
     let age = (!age.is_empty()).then(|| format!("{date}: {age}"));
     age.into_iter().chain(list_facts(item)).collect()
@@ -84,7 +88,7 @@ pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<L
     };
     let palette = &app.theme.palette;
     let findings = &list.findings;
-    if findings.wording.is_about_tasks() {
+    if findings.way_out.is_about_tasks() {
         let sentences = describe_task(app, item, list.ticks.holds(position), width);
         let name = app.write_label(&item.label);
         let name = names_it.then(|| Line::styled(format!(" {name}"), palette.title));

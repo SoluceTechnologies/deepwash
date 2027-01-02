@@ -6,14 +6,13 @@ use crate::platform::normalize_for_comparison;
 
 fn list_resolved_places(working_folder: &str, file: &str) -> (Vec<PathBuf>, Vec<PathBuf>) {
     let mut asked = Vec::new();
-    let places = list_places(
-        Some(Path::new(working_folder)),
-        Some(Path::new(file)),
-        &mut |path| {
-            asked.push(path.to_path_buf());
-            Some(Path::new("real").join(asked.len().to_string()))
-        },
-    );
+    let mut resolve = |path: &Path| {
+        asked.push(path.to_path_buf());
+        Some(Path::new("real").join(asked.len().to_string()))
+    };
+    let given = [working_folder, file].map(Path::new);
+    let places = given.map(|path| list_places(Some(path), &mut resolve));
+    let places = places.concat();
     (places, asked)
 }
 

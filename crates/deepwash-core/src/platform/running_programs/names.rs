@@ -26,7 +26,10 @@ impl ProgramNames {
     }
 
     pub fn shown(&self) -> &str {
-        &self.process
+        let whole = self.file.as_deref().filter(|file| {
+            self.process.len() == LETTERS_KEPT_BY_LINUX && file.starts_with(&self.process)
+        });
+        whole.unwrap_or(&self.process)
     }
 
     pub fn find_one_of(&self, wanted: &[String]) -> Option<&str> {
@@ -34,7 +37,7 @@ impl ProgramNames {
             is_same_program(&self.process, name) || is_cut_by_linux(&self.process, name)
         };
         if wanted.iter().any(is_process) {
-            return Some(&self.process);
+            return Some(self.shown());
         }
         let file = self.file.as_deref()?;
         let is_file = |name: &String| is_same_program(file, name);

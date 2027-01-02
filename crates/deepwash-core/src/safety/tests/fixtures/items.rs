@@ -65,5 +65,6 @@ fn make_item(tool: Tool, target: Target) -> Item {
         state: State::Available,
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }

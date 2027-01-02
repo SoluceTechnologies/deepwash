@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 43;
+const VARIANTS: usize = 44;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -52,7 +52,8 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
             overlap: Overlap::MayBe,
             ..
         } => "Try again when it does",
-        Refusal::Protected { .. } | Refusal::LastRunUnknown { .. } => {
+        Refusal::Protected { .. } => "If it must go, use your file manager for it",
+        Refusal::LastRunUnknown { .. } | Refusal::NeededPackage { .. } => {
             "If it must go, remove it yourself"
         }
         Refusal::UnshownDigest { .. } => "remove that name with the program of the engine",
@@ -124,6 +125,11 @@ fn list_refusals_about_a_path() -> Vec<Refusal> {
         Refusal::UnknownMounts {
             path: path(),
             source: std::io::Error::other("busy"),
+        },
+        Refusal::NeededPackage {
+            label: "app".into(),
+            name: "base".into(),
+            reason: "the system needs it",
         },
         Refusal::NoGuard {
             path: path(),
@@ -223,8 +229,37 @@ fn a_refusal_is_a_readable_sentence() {
     assert_eq!(
         refusal.to_string(),
         "'/work/app/target' is inside '/work', which Deepwash never removes. \
-         If it must go, remove it yourself"
+         If it must go, use your file manager for it"
     );
+}
+
+#[test]
+fn a_folder_that_is_protected_or_kept_itself_is_named_once() {
+    let folder = || PathBuf::from("/home/zoe/Documents");
+    let overlap = Overlap::Same;
+    let protected = Refusal::Protected {
+        path: folder(),
+        folder: folder(),
+        overlap,
+    };
+    let kept = Refusal::Kept {
+        path: folder(),
+        folder: folder(),
+        overlap,
+    };
+    for (refusal, start) in [
+        (
+            protected,
+            "this is '/home/zoe/Documents', which Deepwash never removes.",
+        ),
+        (
+            kept,
+            "this is '/home/zoe/Documents', which is in your keep list.",
+        ),
+    ] {
+        let message = refusal.to_string();
+        assert!(message.starts_with(start), "{message}");
+    }
 }
 
 #[test]

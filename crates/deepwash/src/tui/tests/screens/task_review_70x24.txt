@@ -1,4 +1,5 @@
- ≈  1  2  3  4 [5 Optimize] 6  7  8
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall 7 Analyze
+ 8 Status [9 Optimize] 0 History
  Optimize › review                                   2 tasks selected
 ──────────────────────────────────────────────────────────────────────
  ! 1 of these tasks was not selected by default.
@@ -17,7 +18,6 @@
       open
       Runs: sudo /usr/bin/killall -HUP mDNSResponder
       although only useful when a site does not open (1 more)
-
 
 
 ──────────────────────────────────────────────────────────────────────

@@ -6,7 +6,7 @@ use ratatui::crossterm::event::KeyCode;
 
 use super::explorations::{
     GB, MB, ROOT, answer, build_entry, build_walked, end_walk, list_home, name_entry_at_cursor,
-    read_request, refresh, see_home, start_exploring, tell,
+    read_request, refresh, see_home, select, start_exploring, tell,
 };
 use super::person::{Person, write_separators_alike};
 use crate::exit::{Exit, Failure};
@@ -31,7 +31,7 @@ fn the_largest_and_the_old_files_open_their_folder() {
     person.type_key('t');
     assert!(person.look().contains("europe.pbf"), "{}", person.look());
     person.press(KeyCode::Down);
-    person.type_key(' ');
+    select(&mut person);
     assert!(person.look().contains("1 item selected, 9.4 GB"));
     let effects = person.press(KeyCode::Enter);
     let (_, folder) = read_request(&effects);

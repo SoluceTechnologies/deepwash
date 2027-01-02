@@ -1,0 +1,71 @@
+[[rule]]
+id = "thumbnails"
+name = "Thumbnails"
+family = "system"
+risk = "safe"
+source = "https://specifications.freedesktop.org/thumbnail/latest/directory.html"
+paths.linux = ["~/.cache/thumbnails"]
+
+[[rule]]
+id = "mesa-shader-cache"
+name = "Mesa shaders"
+family = "system"
+risk = "safe"
+source = "https://docs.mesa3d.org/envvars.html"
+paths.linux = ["~/.cache/mesa_shader_cache", "~/.cache/mesa_shader_cache_db", "~/.cache/mesa_shader_cache_sf"]
+
+[[rule]]
+id = "nvidia-shader-cache"
+name = "NVIDIA shaders"
+family = "system"
+risk = "safe"
+source = "https://download.nvidia.com/XFree86/Linux-x86_64/510.39.01/README/openglenvvariables.html"
+paths.linux = ["~/.cache/nvidia/GLCache", "~/.nv/GLCache"]
+
+[[rule]]
+id = "yay-cache"
+name = "yay cache"
+family = "system"
+risk = "costly"
+caution = "a recipe that you changed is lost, and packages are built again"
+source = [
+  "https://raw.githubusercontent.com/Jguer/yay/next/doc/yay.8",
+  "https://raw.githubusercontent.com/Jguer/yay/next/pkg/settings/dirs.go",
+  "https://raw.githubusercontent.com/Jguer/yay/next/pkg/settings/config.go",
+]
+skip_if_running = ["yay"]
+keep = ["vcs.json"]
+paths.linux = ["~/.cache/yay/*"]
+
+[[rule]]
+id = "paru-cache"
+name = "paru cache"
+family = "system"
+risk = "costly"
+caution = "a recipe that you changed is lost, and packages are built again"
+source = [
+  "https://raw.githubusercontent.com/Morganamilo/paru/master/man/paru.8",
+  "https://raw.githubusercontent.com/Morganamilo/paru/master/src/config.rs",
+]
+skip_if_running = ["paru"]
+paths.linux = ["~/.cache/paru/clone/*"]
+
+[[rule]]
+id = "error-reports"
+name = "Reports of crashed programs"
+family = "system"
+risk = "data"
+caution = "a report shows one crash and is never written again. Windows writes them only when somebody asked for it"
+source = "https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps"
+min_age_days = 7
+paths.windows = ["%LOCALAPPDATA%/CrashDumps/*"]
+
+[[rule]]
+id = "user-temp"
+name = "Temporary files"
+family = "system"
+risk = "data"
+caution = "programs run from there, and a file that you opened from an archive is edited there"
+source = "https://learn.microsoft.com/en-us/windows/deployment/usmt/usmt-recognized-environment-variables"
+min_age_days = 7
+paths.windows = ["%LOCALAPPDATA%/Temp/*"]

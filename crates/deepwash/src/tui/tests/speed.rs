@@ -1,11 +1,13 @@
 use std::env;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use deepwash_core::journal::{History, Outcome};
-use deepwash_core::model::{ScanEvent, Size, Tool};
+use deepwash_core::model::{ScanEvent, Size, Target, Tool};
 use deepwash_core::scan::EntryKind;
 use ratatui::crossterm::event::KeyCode;
 
+use super::caches::list_caches;
 use super::explorations::{build_entry, build_listing, read_request, start_walk, tell};
 use super::journals::{build_record, build_run};
 use super::person::Person;
@@ -167,7 +169,13 @@ fn a_folder_of_a_hundred_thousand_entries_stays_quick() {
         entries.collect::<Vec<_>>()
     };
     let size = Size::Exact(1_000_000_000_000);
-    let mut person = Person::open(Screen::Analyze);
+    let mut person = Person::open(Screen::Purge);
+    let offered = (0..count).map(|index| {
+        let project = format!("project-{index}");
+        build_folder(&project, "target", "build", Size::Exact(1), 30)
+    });
+    person.finish_scan(Tool::Purge, offered.collect());
+    person.open_page(Screen::Analyze);
     let effects = start_walk(&mut person);
     for (name, grown) in [("first listing", 0), ("grown listing", 1), ("once more", 2)] {
         let (request, folder) = read_request(&effects);
@@ -207,4 +215,44 @@ fn time_to_sort<Answer>(work: impl FnOnce() -> Answer) -> Answer {
         answer = Some(work())
     });
     answer.unwrap()
+}
+
+#[test]
+fn a_list_of_300_caches_answers_a_key_in_16_ms() {
+    let caches = list_caches().into_iter().cycle().take(300).enumerate();
+    let caches = caches.map(|(index, mut item)| {
+        item.id = format!("/home/zoe/.cache/made-up-{index}");
+        item.label.clone_from(&item.id);
+        if let Target::Path { path, .. } = &mut item.target {
+            *path = PathBuf::from(&item.id);
+        }
+        item
+    });
+    let caches: Vec<_> = caches.collect();
+    let mut person = Person::open(Screen::Overview);
+    for item in caches.clone() {
+        let found = ScanEvent::Item(item);
+        person.app.update(Message::Scan(Tool::Clean, found));
+    }
+    let measure = |person: &mut Person, stage: &str, keys: &[KeyCode]| {
+        for code in keys {
+            person.wait(Duration::from_secs(3));
+            let name = format!("{stage}, {code:?}");
+            time(&name, ONE_FRAME, || {
+                person.press_now(*code);
+                drop(person.draw());
+            });
+        }
+    };
+    let moves = [KeyCode::Down, KeyCode::Up, KeyCode::Enter, KeyCode::End];
+    measure(&mut person, "four scans", &moves);
+    person.press(KeyCode::Esc);
+    time("300 caches arrive", ONE_FRAME, || {
+        person.finish_scan(Tool::Clean, caches);
+        drop(person.draw());
+    });
+    let keys = ['a', 'n', 's', 's', 's', 's', '/', '-', '7'].map(KeyCode::Char);
+    measure(&mut person, "300 caches", &moves);
+    measure(&mut person, "300 caches", &keys);
+    assert!(person.look().contains("made-up-77"), "{}", person.look());
 }

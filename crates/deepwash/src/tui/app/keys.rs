@@ -29,6 +29,7 @@ pub enum Action {
     ShowOldest,
     Reveal,
     CopyPath,
+    MoveToTrash,
     Help,
     Back,
     Quit,
@@ -77,6 +78,7 @@ pub fn read_key(key: KeyEvent, is_typing: bool) -> Option<Action> {
         KeyCode::Enter => Action::Enter,
         KeyCode::Esc => Action::Back,
         KeyCode::Backspace => Action::Erase,
+        KeyCode::Delete if !is_typing => Action::MoveToTrash,
         _ => return None,
     };
     let counts = match key.kind {
@@ -120,12 +122,8 @@ fn read_letter(letter: char, modifiers: KeyModifiers, is_typing: bool) -> Option
         'o' => Action::ShowOldest,
         'v' => Action::Reveal,
         'c' => Action::CopyPath,
-        '1'..='9' => Action::Open(find_screen_of(letter)?),
+        'd' => Action::MoveToTrash,
+        '0'..='9' => Action::Open(Screen::find_by_digit(letter)?),
         _ => return None,
     })
-}
-
-fn find_screen_of(digit: char) -> Option<Screen> {
-    let place = usize::try_from(digit.to_digit(10)?).ok()?.checked_sub(1)?;
-    Screen::ALL.get(place).copied()
 }

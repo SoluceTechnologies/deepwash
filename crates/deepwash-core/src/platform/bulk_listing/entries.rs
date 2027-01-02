@@ -99,6 +99,7 @@ impl<'a> Fields<'a> {
             object_type: self.read_u32()?,
             created: self.read_moment()?,
             modified: self.read_moment()?,
+            status_changed: self.read_moment()?,
             owner: self.read_u32()?,
             flags: self.read_u32()?,
             file_number: self.read_u64()?,

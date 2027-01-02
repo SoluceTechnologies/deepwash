@@ -25,6 +25,7 @@ fn describe_file(file: u128, allocated: Option<u64>) -> Meta {
         len: SMALL,
         links: None,
         modified: UNIX_EPOCH,
+        status_changed: None,
         owner_is_me: None,
     }
 }

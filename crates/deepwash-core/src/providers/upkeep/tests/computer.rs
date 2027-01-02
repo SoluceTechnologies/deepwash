@@ -45,6 +45,17 @@ impl TestComputer {
     }
 
     pub fn scan(&mut self) -> &Plan {
+        let events = self.list_events().into_iter();
+        let items = events.filter_map(|event| match event {
+            ScanEvent::Item(item) => Some(item),
+            _ => None,
+        });
+        self.workshop.plan.items = items.collect();
+        self.workshop.plan.items.sort_by_key(rank_upkeep);
+        &self.workshop.plan
+    }
+
+    pub fn list_events(&self) -> Vec<ScanEvent> {
         let upkeep = Upkeep {
             dirs: self.workshop.home.dirs.clone(),
             tools: self.system.tools(),
@@ -52,13 +63,7 @@ impl TestComputer {
         let (sender, events) = mpsc::channel();
         upkeep.scan(&CancelToken::new(), &sender).unwrap();
         drop(sender);
-        let items = events.into_iter().filter_map(|event| match event {
-            ScanEvent::Item(item) => Some(item),
-            _ => None,
-        });
-        self.workshop.plan.items = items.collect();
-        self.workshop.plan.items.sort_by_key(rank_upkeep);
-        &self.workshop.plan
+        events.into_iter().collect()
     }
 
     pub fn make_guard(&self) -> UpkeepGuard {

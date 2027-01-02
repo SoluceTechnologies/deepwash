@@ -1,0 +1,21 @@
+[[rule]]
+id = "cargo-registry-cache"
+name = "Cargo downloads"
+family = "dev"
+risk = "safe"
+source = "https://doc.rust-lang.org/cargo/guide/cargo-home.html"
+skip_if_running = ["cargo", "rust-analyzer"]
+paths.linux = ["~/.cargo/registry/cache", "~/.cargo/registry/src", "~/.cargo/git/checkouts", "~/.cargo/git/db"]
+paths.macos = ["~/.cargo/registry/cache", "~/.cargo/registry/src", "~/.cargo/git/checkouts", "~/.cargo/git/db"]
+paths.windows = ["~/.cargo/registry/cache", "~/.cargo/registry/src", "~/.cargo/git/checkouts", "~/.cargo/git/db"]
+
+[[rule]]
+id = "rustup-downloads"
+name = "rustup downloads"
+family = "dev"
+risk = "safe"
+source = ["https://rust-lang.github.io/rustup/environment-variables.html", "https://raw.githubusercontent.com/rust-lang/rustup/main/src/config.rs", "https://raw.githubusercontent.com/rust-lang/rustup/main/src/dist/download.rs"]
+skip_if_running = ["rustup", "rustup-init"]
+paths.linux = ["~/.rustup/downloads"]
+paths.macos = ["~/.rustup/downloads"]
+paths.windows = ["~/.rustup/downloads"]

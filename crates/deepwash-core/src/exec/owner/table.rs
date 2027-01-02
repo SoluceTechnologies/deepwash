@@ -1,13 +1,15 @@
 use std::time::Duration;
 
-use super::row::{Emptied, OwnerQuestion, OwnerRow, Reading};
+use super::entries::{SYSTEM_CACHES, WINDOWS_TEMP};
+use super::removals::REMOVALS;
+use super::row::{AskedAgain, Emptied, OwnerQuestion, OwnerRow, Reading};
 use super::table_of_tasks::ROWS_OF_TASKS;
 use crate::model::OwnerCommand;
 use crate::safety::System;
 
 const USUAL_TIME: Duration = Duration::from_secs(300);
-const TIME_WITH_A_LOCK: Duration = Duration::from_secs(600);
-const LONG_TIME: Duration = Duration::from_secs(1_800);
+pub(super) const TIME_WITH_A_LOCK: Duration = Duration::from_secs(600);
+pub(super) const LONG_TIME: Duration = Duration::from_secs(1_800);
 
 pub(super) const NO_ROW: OwnerRow = OwnerRow {
     command: OwnerCommand::AptClean,
@@ -18,11 +20,22 @@ pub(super) const NO_ROW: OwnerRow = OwnerRow {
     needs_administrator: false,
     is_part_of_the_system: false,
     empties: Emptied::Part(""),
+    moved_by: &[],
     also_changes: &[],
     question: None,
     kept_variables: &[],
+    codes_when_nothing_is_left: &[],
     longest_time: USUAL_TIME,
     sources: &[],
+};
+
+pub(super) const NO_QUESTION: OwnerQuestion = OwnerQuestion {
+    arguments: &[],
+    ends_with_the_command: false,
+    asked_again: AskedAgain::ByTheGuardOnly,
+    answers_in_a_file: None,
+    settings: None,
+    reading: Reading::OldPackages,
 };
 
 const UV: OwnerRow = OwnerRow {
@@ -30,6 +43,7 @@ const UV: OwnerRow = OwnerRow {
     program: "uv",
     arguments: &["cache", "clean", "--cache-dir", "{place}"],
     empties: Emptied::Whole("~/.cache/uv"),
+    moved_by: &["UV_CACHE_DIR", "XDG_CACHE_HOME"],
     longest_time: TIME_WITH_A_LOCK,
     sources: &["https://docs.astral.sh/uv/reference/cli/"],
     ..NO_ROW
@@ -40,6 +54,12 @@ const PNPM: OwnerRow = OwnerRow {
     program: "pnpm",
     arguments: &["--config.store-dir={place}", "store", "prune"],
     empties: Emptied::Part("~/.local/share/pnpm/store"),
+    moved_by: &[
+        "PNPM_HOME",
+        "XDG_DATA_HOME",
+        "npm_config_store_dir",
+        "pnpm_config_store_dir",
+    ],
     also_changes: &["~/.cache/pnpm", "~/.local/share/pnpm/package-manager-store"],
     longest_time: TIME_WITH_A_LOCK,
     sources: &["https://pnpm.io/cli/store"],
@@ -67,7 +87,7 @@ const FLATPAK: OwnerRow = OwnerRow {
     ..NO_ROW
 };
 
-const ROWS_OF_CACHES: &[OwnerRow] = &[
+pub(super) const TABLE: &[OwnerRow] = &[
     OwnerRow {
         command: OwnerCommand::AptClean,
         program: "apt-get",
@@ -113,6 +133,7 @@ const ROWS_OF_CACHES: &[OwnerRow] = &[
                 "{place}",
             ],
             reading: Reading::OldPackages,
+            ..NO_QUESTION
         }),
         sources: &["https://man.archlinux.org/man/paccache.8.en"],
         ..NO_ROW
@@ -149,6 +170,7 @@ const ROWS_OF_CACHES: &[OwnerRow] = &[
         question: Some(OwnerQuestion {
             arguments: &["list", "--all", "--color=never", "--unicode=never"],
             reading: Reading::OldSnapRevisions,
+            ..NO_QUESTION
         }),
         sources: &["https://manpages.debian.org/unstable/snapd/snap.8.en.html"],
         ..NO_ROW
@@ -160,6 +182,7 @@ const ROWS_OF_CACHES: &[OwnerRow] = &[
         arguments: &["uninstall", "--unused", "--noninteractive", "--user"],
         needs_administrator: false,
         empties: Emptied::Part("~/.local/share/flatpak"),
+        moved_by: &["FLATPAK_USER_DIR", "XDG_DATA_HOME"],
         ..FLATPAK
     },
     OwnerRow {
@@ -228,12 +251,23 @@ const ROWS_OF_CACHES: &[OwnerRow] = &[
         ],
         ..NO_ROW
     },
+    SYSTEM_CACHES,
+    WINDOWS_TEMP,
 ];
 
 pub(super) fn list_rows() -> impl Iterator<Item = &'static OwnerRow> {
-    ROWS_OF_CACHES.iter().chain(ROWS_OF_TASKS)
+    TABLE.iter().chain(ROWS_OF_TASKS)
+}
+
+pub fn find_row_here(command: OwnerCommand) -> Option<&'static OwnerRow> {
+    let row = find_row(command, System::CURRENT);
+    #[cfg(test)]
+    let row = row.or_else(|| find_row(command, System::MacOs));
+    row
 }
 
 pub fn find_row(command: OwnerCommand, system: System) -> Option<&'static OwnerRow> {
-    list_rows().find(|row| row.command == command && row.system == system)
+    list_rows()
+        .chain(REMOVALS)
+        .find(|row| row.command == command && row.system == system)
 }

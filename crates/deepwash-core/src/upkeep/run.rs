@@ -1,6 +1,5 @@
 use std::env;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::Path;
 use std::sync::mpsc::{self, Sender};
 use std::time::SystemTime;
 
@@ -13,10 +12,9 @@ use crate::applications::{LocalPaths, RegistryView};
 use crate::exec::OwnerTools;
 use crate::model::CancelToken;
 use crate::parallel::share_between_threads;
-use crate::platform::{Dirs, Mounts, is_root_user, list_registry_values};
-use crate::safety::System;
+use crate::platform::{Dirs, Mounts, list_registry_values};
+use crate::safety::{Reach, System};
 
-const ROOT: &str = "/";
 const CANCELLED: &str = "The check was cancelled";
 const DEFECT: &str = "The check stopped. This is a defect in Deepwash, please report it";
 
@@ -82,12 +80,13 @@ fn check_some(
             Ok(None)
         }
     };
+    let reach = Reach::of_this_run();
     let computer = Computer {
-        root: tools.find_made_up_root().unwrap_or(Path::new(ROOT)),
+        root: tools.find_made_up_root().unwrap_or(&reach.root),
         home: &dirs.home,
-        local: LocalPaths::new(mounts, &dirs.home),
+        local: LocalPaths::new(mounts, &dirs.home, reach.clone()),
         now: SystemTime::now(),
-        is_administrator: is_root_user(),
+        is_administrator: tools.acts_as_root(),
         cancel,
         ask: &|question, files| tools.ask_about_upkeep(question, files, cancel),
         find_variable: &|name| env::var_os(name),

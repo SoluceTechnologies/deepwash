@@ -1,4 +1,4 @@
-use crate::applications::{find_row, is_debian_package, is_pacman_package};
+use crate::applications::{Source, find_row, is_package_name};
 use crate::exec::{
     UNNEEDED_DEBIAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,
     UNNEEDED_PACMAN_PACKAGES,
@@ -36,7 +36,7 @@ fn read_simulated_removals(answer: &str) -> Option<Vec<String>> {
     let names = removals.map(|line| {
         line.split(' ')
             .next()
-            .filter(|name| is_debian_package(name))
+            .filter(|name| is_package_name(Source::Apt, name))
     });
     let names: Option<Vec<String>> = names.map(|name| name.map(str::to_string)).collect();
     let names = names?;
@@ -63,7 +63,7 @@ pub(in crate::upkeep) fn check_pacman(computer: &Computer) -> Answer {
 }
 
 fn read_unneeded_package(block: &str) -> Option<Option<String>> {
-    let name = find_row(block, "Name").filter(|name| is_pacman_package(name))?;
+    let name = find_row(block, "Name").filter(|name| is_package_name(Source::Pacman, name))?;
     let is_needed = find_row(block, "Required By")? != "None";
     let is_optional = find_row(block, "Optional For")? != "None";
     let is_chosen = find_row(block, "Install Reason")? != INSTALLED_FOR_ANOTHER_ONE;

@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use crate::model::{Item, Target};
 use crate::platform::{free_space, metadata};
 
+const ROOT_OF_THE_SYSTEM: &str = "/";
+
 struct Volume {
     folder: PathBuf,
     free_before: Option<u64>,
@@ -21,6 +23,11 @@ impl TouchedVolumes {
             } => {
                 let volume = metadata(place).ok()?.identity.volume;
                 seen.insert(volume).then(|| place.parent()).flatten()
+            }
+            Target::Owner { place: None, .. } => {
+                let root = Path::new(ROOT_OF_THE_SYSTEM);
+                let volume = metadata(root).ok()?.identity.volume;
+                seen.insert(volume).then_some(root)
             }
             _ => None,
         });

@@ -3,7 +3,7 @@ use std::path::Path;
 
 use super::SelectionError;
 use super::containment::Containment;
-use super::exclusion::Exclusions;
+use super::exclusion::{Exclusions, find_excluded_application};
 use super::lookup::ItemIndex;
 use super::refusal::Refusals;
 use super::staying::StaysInside;
@@ -98,6 +98,10 @@ impl Selection {
         self.ticked_targets.keys().map(String::as_str)
     }
 
+    pub(crate) fn find_excluded_application_of(&self, item: &Item) -> Option<&str> {
+        find_excluded_application(&item.target, &self.excluded_targets)
+    }
+
     pub(crate) fn iterate_excluded_paths(&self) -> impl Iterator<Item = (&str, &Path)> {
         let targets = self.excluded_targets.iter();
         targets.filter_map(|(id, target)| Some((id.as_str(), target.find_path()?)))
@@ -119,7 +123,10 @@ impl Selection {
             let reason = if let Some(outer) = exclusions.find_folder_around(item) {
                 let outer = clean_text(outer.as_ref());
                 format!("it is inside '{outer}', which is excluded")
-            } else if let Some(inner) = exclusions.find_folder_inside(item) {
+            } else if let Some(inner) = exclusions
+                .find_application_that_goes_too(item)
+                .or_else(|| exclusions.find_folder_inside(item))
+            {
                 let inner = clean_text(inner.as_ref());
                 format!("removing it would also remove '{inner}', which is excluded")
             } else {

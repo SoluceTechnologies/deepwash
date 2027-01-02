@@ -1,5 +1,6 @@
-use crate::exec::{NotOffered, OwnerOffer};
-use crate::model::{Item, Risk, Size, State, Target, Tool, Weight, WhyNotTicked};
+use crate::exec::{NotOffered, OwnerOffer, write_with_variables};
+use crate::model::{Item, Risk, Size, State, Target, Tool, Weight, WhyNotAvailable, WhyNotTicked};
+use crate::providers::COMMAND;
 use crate::upkeep::{Finding, Need, UpkeepAction, find_position};
 
 pub const ANSWER: &str = "Answer";
@@ -39,6 +40,8 @@ impl Usefulness {
 const DONE_BY_DEEPWASH: &str = "Deepwash can do this";
 const DONE_BY_THE_PERSON: &str = "Only you can decide about this";
 const NOTHING_TELLS: &str = "Nothing on this computer tells whether it is needed";
+const ONLY_SHOWN: &str = "only shown";
+const NOT_NEEDED: &str = "not needed";
 const WHY_UNKNOWN: &str = "it is not known whether it is needed";
 const WHY_ADMINISTRATOR: &str = "it needs the rights of the administrator";
 
@@ -61,15 +64,24 @@ pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<It
         shows_more: shows_more.unwrap_or_default().to_string(),
     };
     let needs_administrator = (offered.iter().flatten()).any(|offer| offer.row.needs_administrator);
+    let in_short = match task.action {
+        UpkeepAction::Command { .. } => NOT_NEEDED,
+        UpkeepAction::Report { .. } => ONLY_SHOWN,
+    };
     let (target, state) = match offered {
         Some(Ok(offer)) => (
             offer.target,
             describe_state(finding.hindrance.clone().or(offer.why_it_cannot_run)),
         ),
-        Some(Err(problem)) => (report, State::Skipped(explain(problem))),
-        None => (report, State::Skipped(answer.to_string())),
+        Some(Err(problem)) => (report, State::Skipped(explain(problem).into())),
+        None => (
+            report,
+            State::Skipped(WhyNotAvailable::new(answer, in_short)),
+        ),
     };
     let found = finding.details.join(", ");
+    let command = target.find_command_line();
+    let command = command.map(|words| write_with_variables(words, &[]));
     let details = [
         (NEED, Some(need.name())),
         (ANSWER, Some(answer)),
@@ -79,6 +91,7 @@ pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<It
         ),
         (WHY, Some(task.why)),
         (CHANGES, changes),
+        (COMMAND, command.as_deref()),
         (SHOWS_MORE, shows_more),
         (SOURCE, Some(task.source)),
     ];
@@ -103,11 +116,12 @@ pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<It
         state,
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     })
 }
 
 fn describe_state(why_it_cannot_run: Option<String>) -> State {
-    why_it_cannot_run.map_or(State::Available, State::Skipped)
+    why_it_cannot_run.map_or(State::Available, |reason| State::Skipped(reason.into()))
 }
 
 fn explain(problem: NotOffered) -> String {
@@ -116,7 +130,7 @@ fn explain(problem: NotOffered) -> String {
         NotOffered::NothingToDo | NotOffered::NoPlace(_) => {
             "the folder that it is about is not there".into()
         }
-        NotOffered::Unknown(reason) => reason,
+        NotOffered::LeftToItsAccount(reason) | NotOffered::Unknown(reason) => reason,
     }
 }
 

@@ -82,6 +82,7 @@ pub(super) fn make_item(id: &str, target: Target) -> Item {
         state: State::Available,
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 

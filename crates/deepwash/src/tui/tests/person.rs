@@ -10,10 +10,11 @@ use ratatui::crossterm::event::{
 };
 
 use super::caches::list_caches;
+use super::installers::list_installers;
 use super::objects::{build_engine, list_objects};
 use super::plans::{finish, list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
-use crate::out::wording::Wording;
+use crate::out::way_out::WayOut;
 use crate::tui::app::App;
 use crate::tui::list::ToolList;
 use crate::tui::message::{Effect, Message, Screen};
@@ -76,7 +77,7 @@ impl Person {
             Vec::new()
         };
         let mut scanned = finish(items, engines);
-        scanned.findings.wording = Wording::of(tool);
+        scanned.findings.way_out = WayOut::of(tool);
         self.app.update(Message::ScanDone(tool, Ok(scanned)));
     }
 
@@ -84,6 +85,7 @@ impl Person {
         self.finish_scan(Tool::Clean, list_caches());
         self.finish_scan(Tool::Docker, list_objects());
         self.finish_scan(Tool::Purge, list_folders());
+        self.finish_scan(Tool::Installer, list_installers());
     }
 
     pub fn finish_every_scan_with_a_warning(&mut self) {
@@ -141,8 +143,7 @@ impl Person {
     }
 
     pub fn open_page(&mut self, screen: Screen) -> Vec<Effect> {
-        let place = Screen::ALL.iter().position(|page| *page == screen);
-        let number = u32::try_from(place.unwrap() + 1).unwrap();
+        let number = u32::try_from(screen.find_number().unwrap()).unwrap();
         self.type_key(char::from_digit(number, 10).unwrap())
     }
 

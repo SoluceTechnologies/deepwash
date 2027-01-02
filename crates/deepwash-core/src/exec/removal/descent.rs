@@ -1,10 +1,12 @@
 use std::ffi::{OsStr, OsString};
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[cfg(test)]
 use super::race::{Step, reach};
 use super::system::OpenFolders;
+use crate::safety::{Cleared, Refusal, explain_an_only_copy};
+use crate::sanitize::escape_text;
 
 pub struct Obstacle {
     pub place: PathBuf,
@@ -36,23 +38,20 @@ struct Level {
     last_files: Vec<OsString>,
 }
 
-type NameCheck<'a> = &'a dyn Fn(&OsStr) -> bool;
-
-pub fn empty_folder(folders: OpenFolders, is_protected: NameCheck) -> Result<bool, Obstacle> {
+pub fn empty_folder(folders: OpenFolders, cleared: &Cleared) -> Result<bool, Obstacle> {
     let mut descent = Descent {
         folders,
-        is_protected,
+        cleared,
         levels: Vec::new(),
-        is_a_trash: false,
+        may_be_a_trash: false,
         has_removed: false,
     };
     descent.empty()?;
     Ok(descent.has_removed)
 }
 
-fn is_a_trash(subfolders: &[OsString]) -> bool {
-    let holds = |wanted: &str| subfolders.iter().any(|name| name == wanted);
-    holds(FILES) && holds(NOTES)
+fn may_be_a_trash(subfolders: &[OsString], files: &[OsString]) -> bool {
+    subfolders.iter().any(|name| name == NOTES) && files.iter().all(|name| name != FILES)
 }
 
 fn order_in_a_trash(name: &OsStr) -> u8 {
@@ -65,9 +64,9 @@ fn order_in_a_trash(name: &OsStr) -> u8 {
 
 struct Descent<'a> {
     folders: OpenFolders,
-    is_protected: NameCheck<'a>,
+    cleared: &'a Cleared,
     levels: Vec<Level>,
-    is_a_trash: bool,
+    may_be_a_trash: bool,
     has_removed: bool,
 }
 
@@ -107,19 +106,20 @@ impl Descent<'_> {
         let entries = entries.map_err(|error| self.stop_at(OsStr::new(""), error))?;
         if let Some(entry) = entries
             .iter()
-            .find(|entry| (self.is_protected)(&entry.name))
+            .find(|entry| self.cleared.protects(&entry.name))
         {
             let reason = "it appeared during the removal and Deepwash never removes this name";
             return Err(self.stop_at(&entry.name, io::Error::other(reason)));
         }
+        self.check_only_copies(&entries)?;
         self.check_notes_may_go()?;
         let (subfolders, files): (Vec<_>, Vec<_>) =
             entries.into_iter().partition(|entry| entry.is_folder);
         let list_names = |entries: Vec<Entry>| entries.into_iter().map(|entry| entry.name);
         let mut subfolders: Vec<OsString> = list_names(subfolders).collect();
         let files: Vec<OsString> = list_names(files).collect();
-        if self.levels.len() == 1 && is_a_trash(&subfolders) {
-            self.is_a_trash = true;
+        if self.levels.len() == 1 && may_be_a_trash(&subfolders, &files) {
+            self.may_be_a_trash = true;
             subfolders.sort_by_key(|name| order_in_a_trash(name));
             if let Some(level) = self.levels.last_mut() {
                 level.remaining_subfolders = subfolders;
@@ -136,8 +136,36 @@ impl Descent<'_> {
         Ok(())
     }
 
+    fn check_only_copies(&self, entries: &[Entry]) -> Result<(), Obstacle> {
+        if self.levels.len() > 1 {
+            return Ok(());
+        }
+        let mut names = entries.iter().map(|entry| &entry.name);
+        let Some(name) = names.find(|name| self.cleared.may_be_an_only_copy(name)) else {
+            return Ok(());
+        };
+        let item = self.cleared.target().find_path().unwrap_or(Path::new(""));
+        let reason = explain_an_only_copy(name);
+        let source = if self.has_removed {
+            io::Error::other(reason)
+        } else {
+            let label = escape_text(item.as_os_str());
+            io::Error::other(Refusal::Guard { label, reason })
+        };
+        Err(self.stop_at(name, source))
+    }
+
+    fn look_again_at_the_item(&self) -> Result<(), Obstacle> {
+        if !self.cleared.watches_for_only_copies() {
+            return Ok(());
+        }
+        let entries = self.folders.list();
+        let entries = entries.map_err(|error| self.stop_at(OsStr::new(""), error))?;
+        self.check_only_copies(&entries)
+    }
+
     fn check_notes_may_go(&self) -> Result<(), Obstacle> {
-        let is_in_the_notes = self.is_a_trash
+        let is_in_the_notes = self.may_be_a_trash
             && self.levels.len() == 2
             && self.levels.last().is_some_and(|level| level.name == NOTES);
         if is_in_the_notes && self.folders.may_hold_beside(FILES.as_ref()) {
@@ -161,7 +189,7 @@ impl Descent<'_> {
             return Ok(());
         };
         if self.levels.is_empty() {
-            return Ok(());
+            return self.look_again_at_the_item();
         }
         #[cfg(test)]
         reach(Step::LeavingSubfolder);

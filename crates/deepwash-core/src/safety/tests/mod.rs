@@ -1,5 +1,6 @@
 mod aliases;
 mod allowed_openings;
+mod around_a_place;
 mod attacks;
 pub(crate) mod browser_caches;
 pub(crate) mod browser_names;
@@ -30,9 +31,11 @@ mod moved;
 pub(crate) mod open_caches;
 mod owner;
 mod owner_folders;
+mod owner_removals;
 mod packages;
 mod random_paths;
 mod random_trees;
+mod reach;
 mod replaced_user_data;
 mod sandbox;
 mod system_paths;

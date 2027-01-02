@@ -26,9 +26,9 @@ pub(super) struct WrittenRule {
     pub min_age_days: u32,
     #[serde(default)]
     pub keep: Vec<String>,
-    pub versions: Option<WrittenVersions>,
     #[serde(default)]
-    pub elevated: bool,
+    pub unless_it_holds: Vec<String>,
+    pub versions: Option<WrittenVersions>,
 }
 
 impl WrittenRule {
@@ -37,6 +37,7 @@ impl WrittenRule {
             && self.moved_by.is_none()
             && self.proof.is_empty()
             && self.keep.is_empty()
+            && self.unless_it_holds.is_empty()
             && self.versions.is_none()
             && self.min_age_days == 0
     }

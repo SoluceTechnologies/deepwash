@@ -87,7 +87,7 @@ fn an_application_becomes_one_rule_with_every_place() {
         ["https://example.org/editor", "https://example.org/shell"]
     );
     assert!(rule.caution.is_none() && rule.owner.is_none() && rule.versions.is_none());
-    assert!(rule.keep.is_empty() && !rule.is_elevated && rule.min_age_days == 0);
+    assert!(rule.keep.is_empty() && rule.min_age_days == 0);
     assert!(rule.places.iter().all(|place| place.moved_by.is_none()));
     assert_eq!(
         list_paths(&rule),

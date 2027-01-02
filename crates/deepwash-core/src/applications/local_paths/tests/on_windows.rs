@@ -6,11 +6,16 @@ use tempfile::TempDir;
 
 use crate::applications::local_paths::{LocalPaths, NotLocal};
 use crate::platform::{Mounts, normalize_for_comparison, resolve_path};
+use crate::safety::Reach;
 
 const SHARE: &str = r"\\localhost\deepwash-made-up";
 
 fn start(home: &Path) -> LocalPaths {
-    LocalPaths::new(Mounts::load().unwrap(), home)
+    LocalPaths::new(
+        Mounts::load().unwrap(),
+        home,
+        Reach::everywhere_from(Path::new("/")),
+    )
 }
 
 fn create_folder(sandbox: &TempDir) -> PathBuf {

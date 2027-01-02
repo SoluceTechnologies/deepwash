@@ -7,6 +7,7 @@ mod explorer;
 mod explorer_details;
 mod fitting;
 mod footer;
+mod gauge;
 mod history;
 mod item_row;
 mod line_writer;
@@ -39,7 +40,7 @@ pub use fitting::wrap;
 #[cfg(test)]
 pub use menu::lay_out_menu;
 use notice::wrap_notice;
-use out_of_sight::{count_lines_below, count_lines_of_a_removal, count_tools_above};
+use out_of_sight::{count_lines_below, count_lines_of_a_removal};
 use page::Page;
 pub use pointing::{
     find_entry_at, find_row_at, find_rows_in_sight, find_run_at, find_screen_at,
@@ -65,15 +66,6 @@ pub fn draw(app: &App, frame: &mut Frame) {
         page.cover(areas.notice);
         let (width, height) = (areas.notice.width, areas.notice.height);
         page.put_all(areas.notice, wrap_notice(app, width.into(), height.into()));
-        let above = count_tools_above(app, &areas);
-        if above > 0 {
-            let more = format!(" {above} more above ");
-            page.put_right(
-                areas.title,
-                1,
-                &Line::styled(more, app.theme.palette.accent),
-            );
-        }
         let hidden = count_lines_below(app, &areas);
         if hidden > 0 {
             let more = format!(" {hidden} more below ");
@@ -121,12 +113,14 @@ fn draw_body(app: &App, page: &mut Page, areas: &Areas) {
 fn draw_too_small(app: &App, page: &mut Page, whole: Rect) {
     let removal = app.removal.as_ref().filter(|_| app.is_removing());
     let sentences = match removal {
-        Some(removal) => text::say_too_small_while_removing(removal.done.len(), removal.count),
+        Some(removal) => {
+            text::say_too_small_while_removing(removal.way_out, removal.done.len(), removal.count)
+        }
         None => text::say_too_small(whole.width, whole.height, tell_least_size()),
     };
     let width = usize::from(whole.width);
-    let engines = app.find_list().map_or(Vec::new(), |list| {
-        banners::name_remote_engines(app, list, width, whole.height.into())
+    let engines = app.find_shown_findings().map_or(Vec::new(), |findings| {
+        banners::name_remote_engines(app, findings, width, whole.height.into())
     });
     let sentences = sentences.iter().flat_map(|text| fitting::wrap(text, width));
     page.put_all(whole, sentences.map(Line::raw).chain(engines));

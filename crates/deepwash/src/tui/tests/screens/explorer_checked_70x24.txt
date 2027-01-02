@@ -1,0 +1,24 @@
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall
+ [7 Analyze] 8 Status 9 Optimize 0 History
+ Analyze › ~                                  2 items selected, 30 GB
+──────────────────────────────────────────────────────────────────────
+ 382 GB in 382,200 files
+ [ ] ████████  55 %    212 GB  Videos/
+ [?] ████░░░░  25 %     96 GB  Projects/
+ [ ] ██░░░░░░  11 %     41 GB  Pictures/
+ [x] █░░░░░░░   5 %     18 GB  Music/
+ [x] ░░░░░░░░   3 %     12 GB  old-laptop.img
+›[-] ░░░░░░░░  <1 %    3.2 GB  Documents/
+ [ ] ░░░░░░░░  <1 %    4.1 KB  notes.txt
+
+
+
+
+
+─ Documents/ ─────────────────────────────────────────────────────────
+ this is '/home/zoe/Documents', which Deepwash never removes. If it
+ must go, use your file manager for it
+ 3.2 GB; 3,200 files; Last change: 1 day ago
+ /home/zoe/Documents
+──────────────────────────────────────────────────────────────────────
+ Enter open  Space select  d trash  / filter  ? help  q quit

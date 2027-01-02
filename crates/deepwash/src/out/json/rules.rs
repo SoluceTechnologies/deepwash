@@ -19,6 +19,7 @@ pub struct RuleEntry {
     pub caution: Option<String>,
     pub running: Vec<String>,
     pub min_age_days: u32,
+    pub unless_it_holds: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -65,6 +66,7 @@ impl From<&Rule> for RuleEntry {
             caution: rule.caution.clone(),
             running: rule.skip_if_running.clone(),
             min_age_days: rule.min_age_days,
+            unless_it_holds: rule.unless_it_holds.clone(),
         }
     }
 }

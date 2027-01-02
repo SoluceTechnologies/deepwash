@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use deepwash_fake_engine::{Reply, STOPPED, Stock};
 
-use super::overview::{AT_ONCE, DEEPWASH, hang, open, quit};
+use super::overview::{AT_ONCE, DEEPWASH, hang, open, open_to_remove_from, quit};
 use crate::support::{MadeUpHome, is_there};
 
 fn locate_totals(home: &MadeUpHome) -> PathBuf {
@@ -86,7 +86,7 @@ fn only_the_overview_writes_the_totals() {
         if !command.contains("--") {
             terminal.wait_for("selected, ");
             terminal.type_text("1");
-            terminal.wait_for("Free space on the disk");
+            terminal.wait_for(" % used, ");
             terminal.wait_for("1 item");
             terminal.wait_for("7 items");
             terminal.type_text("q");
@@ -122,7 +122,7 @@ fn a_removal_drops_the_last_total_of_its_tool_only() {
 fn a_removal_that_is_left_at_once_drops_the_last_total_too() {
     let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
     engine.reply(&format!("DELETE /containers/{STOPPED}"), Reply::Never);
-    let Some(mut terminal) = open(&home, &engine.host, DEEPWASH) else {
+    let Some(mut terminal) = open_to_remove_from(&home, &engine.host, DEEPWASH) else {
         return;
     };
     wait_for_totals(&home, "purge");
@@ -156,7 +156,7 @@ fn unusable_settings_are_named_first_and_leave_no_total() {
     terminal.type_text("4");
     terminal.wait_for("[-]");
     terminal.type_text("1");
-    terminal.wait_for("Free space");
+    terminal.wait_for(" % used, ");
     quit(terminal);
     assert!(!is_there(&locate_totals(&home)));
 }

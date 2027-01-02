@@ -42,6 +42,7 @@ pub fn build_object(kind: DockerKind, name: &str, size: Size) -> Item {
         state: State::Available,
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 
@@ -83,7 +84,7 @@ pub fn list_objects() -> Vec<Item> {
     );
     named.blocked_by = vec![stopped.id.clone()];
     vec![
-        protect(running, "it is running"),
+        protect(running, "it is running", "running"),
         stopped,
         build_object(
             DockerKind::Image,

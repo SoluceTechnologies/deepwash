@@ -97,6 +97,33 @@ fn a_program_that_others_may_change_says_why_it_is_not_started() {
 }
 
 #[test]
+fn root_is_told_that_a_command_of_a_person_belongs_to_their_account() {
+    let pnpm = ("pnpm", "owner = 'pnpm-store-prune'");
+    let with_paths = (
+        "uv-cache-clean",
+        "owner = 'uv-cache-clean'\npaths.linux = ['~/.cache/uv']",
+    );
+    for (rule, program, place) in [
+        (with_paths, "uv", ".cache/uv"),
+        (pnpm, "pnpm", ".local/share/pnpm/store"),
+    ] {
+        let (mut workshop, system) = prepare(&[rule]);
+        system.add_user_program(program, "true > ran");
+        let of_the_person = workshop.owner_tools.clone();
+        workshop.owner_tools = system.tools_of_root();
+        expect_silence(&workshop);
+        system.fill(&system.in_home(place), 20_000);
+        expect_a_note(&workshop, &[rule.0, "only from their own account"]);
+        workshop.owner_tools = of_the_person;
+        let item = workshop.find_only();
+        workshop.ask_guard(&item).unwrap();
+        workshop.owner_tools = system.tools_of_root();
+        workshop.refuse(&item, "only from their own account");
+        assert!(!system.root.join("ran").exists());
+    }
+}
+
+#[test]
 fn a_program_outside_the_folders_of_the_system_says_why_it_is_not_started() {
     let (workshop, system) = prepare(&[APT]);
     system.fill(&system.in_root("var/cache/apt/archives"), 20_000);

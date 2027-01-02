@@ -3,9 +3,10 @@ use std::process::Command;
 use std::time::Duration;
 
 use super::fixtures::LONG_ENOUGH;
+use crate::exec::owner::SystemPrograms;
 use crate::exec::probe::installed::{
-    DEBIAN_OWNERS, LAST_USE, PACMAN_OWNERS, PACMAN_PACKAGES, RPM_OWNERS, SNAPS,
-    isolate_package_program,
+    DEBIAN_FILES, DEBIAN_OWNERS, LAST_USE, PACMAN_FILES, PACMAN_OWNERS, PACMAN_PACKAGES, RPM_FILES,
+    RPM_OWNERS, SNAPS, choose_environment, isolate_package_program,
 };
 use crate::exec::probe::{
     DAMAGED_PROPERTY_LISTS, FAILED_SERVICES, FAILED_SERVICES_OF_THE_USER, LAST_OPTIMIZATIONS,
@@ -13,6 +14,7 @@ use crate::exec::probe::{
     UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR, UNNEEDED_PACMAN_PACKAGES, ask, probe,
 };
 use crate::model::CancelToken;
+use crate::platform::AccountEntry;
 
 #[test]
 fn a_package_program_answers_only_the_questions_of_the_list() {
@@ -27,6 +29,8 @@ fn a_package_program_answers_only_the_questions_of_the_list() {
         Program::Systemctl,
         Program::Plutil,
         Program::Wevtutil,
+        Program::Dnf,
+        Program::Zypper,
     ] {
         for arguments in [["list"].as_slice(), &["autoremove"], &["restart"], &[]] {
             let arguments: Vec<&OsStr> = arguments.iter().map(OsStr::new).collect();
@@ -75,12 +79,46 @@ fn files_stand_after_the_end_of_the_options() {
 fn a_package_program_gets_no_variable_that_leads_it_elsewhere() {
     let mut command = Command::new("program");
     command.env("DPKG_ADMINDIR", "/made/up");
-    isolate_package_program(&mut command);
+    isolate_package_program(Program::DpkgQuery, &mut command).unwrap();
     let variables: Vec<&OsStr> = command.get_envs().map(|(name, _)| name).collect();
     for name in ["DPKG_ADMINDIR", "LANGUAGE", "APT_CONFIG", "RPM_CONFIGDIR"] {
         assert!(!variables.contains(&OsStr::new(name)), "{name}");
     }
     assert!(variables.contains(&OsStr::new("LC_ALL")));
+}
+
+#[test]
+fn root_gets_its_own_home_and_nothing_else_of_the_account() {
+    let of_the_account = |name: &str| Some(format!("/home/zoe/{name}").into());
+    let list_what_is_given = |entry_of_root: Option<&Option<AccountEntry>>| {
+        let mut command = Command::new("program");
+        let environment = choose_environment(&of_the_account, entry_of_root)?;
+        environment.replace_that_of(&mut command);
+        let read = |text: &OsStr| text.to_str().unwrap().to_string();
+        let given = command.get_envs();
+        let given = given.map(|(name, value)| (read(name), read(value.unwrap())));
+        Some(given.collect::<Vec<_>>())
+    };
+    let entry = AccountEntry {
+        name: "toor".into(),
+        home: "/root".into(),
+    };
+    let search_path = SystemPrograms::of_this_computer().write_search_path();
+    let expected = [
+        ("HOME", "/root"),
+        ("LC_ALL", "C.UTF-8"),
+        ("LOGNAME", "toor"),
+        ("PATH", search_path.to_str().unwrap()),
+        ("USER", "toor"),
+    ];
+    let expected = expected.map(|(name, value)| (name.to_string(), value.to_string()));
+    assert_eq!(list_what_is_given(Some(&Some(entry))).unwrap(), expected);
+    assert_eq!(list_what_is_given(Some(&None)), None);
+    let own = list_what_is_given(None).unwrap();
+    for name in ["HOME", "TMPDIR", "USER", "PATH"] {
+        let value = own.iter().find(|(given, _)| given == name);
+        assert_eq!(value.unwrap().1, format!("/home/zoe/{name}"));
+    }
 }
 
 #[test]
@@ -162,5 +200,31 @@ fn plutil_only_looks_at_plain_files_and_may_find_a_damaged_one() {
             &CancelToken::new(),
         );
         assert!(matches!(refusal, Err(ProbeError::NotReadOnly { .. })));
+    }
+}
+
+#[test]
+fn only_plain_names_of_packages_are_asked_about() {
+    for question in [&DEBIAN_FILES, &RPM_FILES, &PACMAN_FILES] {
+        for name in [
+            "--admindir=/tmp",
+            "",
+            "-L",
+            "a b",
+            "dr*w",
+            "/usr/bin/draw",
+            "a\nb",
+        ] {
+            let refusal = ask(question, &[OsStr::new(name)], &CancelToken::new());
+            assert!(
+                matches!(refusal, Err(ProbeError::NotReadOnly { .. })),
+                "{question:?} {name}"
+            );
+        }
+        let refusal = ask(question, &[], &CancelToken::new());
+        assert!(matches!(refusal, Err(ProbeError::NotReadOnly { .. })));
+        let name = OsStr::new("lib-a++1.0:amd64");
+        let arguments = question.write_arguments(&[name]);
+        assert!(arguments.ends_with(&[OsStr::new("--"), name]));
     }
 }

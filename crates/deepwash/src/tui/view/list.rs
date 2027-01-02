@@ -1,12 +1,15 @@
+use deepwash_core::model::{Item, Tool};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
-use super::fitting::cut_middle;
+use super::fitting::{cut_middle, measure};
 use super::item_row::ItemRow;
 use super::page::{Page, wrap_styled, wrap_with_mark};
-use crate::out::text::{Mark, NOTHING_FOUND, NOTHING_PASSES, name_section};
-use crate::run::Findings;
+use crate::out::text::name_state_of_an_application;
+use crate::out::text::{COULD_BE_FREED, Mark, NOTHING_FOUND, NOTHING_PASSES, name_section};
+use crate::out::words::name_family;
+use crate::run::{Findings, find_rule, is_left_behind};
 use crate::tui::app::{App, Focus};
 use crate::tui::list::{Phase, Row, Sort, ToolList, name_group};
 use crate::tui::text;
@@ -43,7 +46,7 @@ fn describe_scan(app: &App, awaited: Option<&str>, width: usize) -> Vec<Line<'st
             format!(" {} ", app.choose_frame_of_spinner()),
             palette.title,
         ),
-        Span::raw(app.choose_wording().say_scanning()),
+        Span::raw(app.choose_way_out().say_scanning()),
     ]);
     let awaited = awaited.map(|awaited| {
         let is_remote = awaited.contains("REMOTE ");
@@ -95,12 +98,18 @@ fn write_row(
 ) -> Line<'static> {
     let items = &list.findings.plan.items;
     match row {
+        Row::Family(position) => items.get(position).map_or(Line::raw(""), |item| {
+            write_family(app, list, item, area.width.into())
+        }),
         Row::Title(position) => {
             let engines = &list.findings.engines;
-            let title = items.get(position).map_or(String::new(), |item| {
-                name_group(item, list.view.grouping, engines)
-            });
-            write_title(app, &list.findings, &title, area.width.into())
+            let title = items
+                .get(position)
+                .map_or(String::new(), |item| match item.tool {
+                    Tool::Uninstall => name_state_of_an_application(item).into(),
+                    _ => name_group(item, list.view.grouping, engines),
+                });
+            write_title(app, list, &title, area.width.into())
         }
         Row::Item(position) => {
             let Some(item) = items.get(position) else {
@@ -113,11 +122,28 @@ fn write_row(
                 findings: &list.findings,
                 mark: is_ready.then_some(mark),
                 is_at_cursor: is_at_cursor && app.focus == Focus::Panel,
-                names_its_group: !is_ready || list.view.sort != Sort::Grouped,
+                names_its_group: !is_left_behind(item)
+                    && (!is_ready || list.view.sort != Sort::Grouped),
             };
             row.write(app, area)
         }
     }
+}
+
+fn write_family(app: &App, list: &ToolList, item: &Item, width: usize) -> Line<'static> {
+    let palette = &app.theme.palette;
+    let Some(rule) = find_rule(item) else {
+        return Line::styled(format!(" {}", text::NEVER_REMOVED), palette.title);
+    };
+    let name = format!(" {}", name_family(rule.family));
+    let size = list.could_be_freed.find_family(rule.family);
+    let size = app.theme.symbols.write_size(size);
+    let sum = format!("{size} {COULD_BE_FREED} ");
+    let room = width.saturating_sub(measure(&name));
+    Line::from(vec![
+        Span::styled(name, palette.title),
+        Span::styled(format!("{sum:>room$}"), palette.size),
+    ])
 }
 
 pub fn clean_title(app: &App, findings: &Findings, title: &str) -> String {
@@ -126,8 +152,15 @@ pub fn clean_title(app: &App, findings: &Findings, title: &str) -> String {
     clean_text(app.shorten_home(title).as_ref())
 }
 
-fn write_title(app: &App, findings: &Findings, title: &str, width: usize) -> Line<'static> {
-    let title = clean_title(app, findings, title);
+fn write_title(app: &App, list: &ToolList, title: &str, width: usize) -> Line<'static> {
+    let palette = &app.theme.palette;
+    let stands_below_a_family = list.tool == Tool::Clean;
+    let style = if stands_below_a_family {
+        palette.accent
+    } else {
+        palette.title
+    };
+    let title = clean_title(app, &list.findings, title);
     let title = cut_middle(&title, width.saturating_sub(2), &app.theme.symbols);
-    Line::styled(format!(" {title}"), app.theme.palette.title)
+    Line::styled(format!(" {title}"), style)
 }

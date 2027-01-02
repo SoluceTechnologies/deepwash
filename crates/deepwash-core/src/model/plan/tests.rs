@@ -30,6 +30,7 @@ fn announce(id: &str) -> Item {
         state: State::Available,
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 
@@ -164,4 +165,36 @@ fn a_size_goes_to_the_latest_item_of_its_name() {
     let sizes = build_plan(events).items.into_iter().map(|item| item.size);
     let sizes: Vec<Size> = sizes.collect();
     assert_eq!(sizes, [Size::Unknown, Size::Exact(10)]);
+}
+
+#[test]
+fn what_is_only_seen_stands_on_a_page_until_its_item_comes_and_in_no_plan() {
+    let seen = |size| Item {
+        size: Size::Exact(size),
+        ..announce("draw")
+    };
+    let events = || {
+        [
+            ScanEvent::Seen(seen(0)),
+            ScanEvent::Waits("made-up".into()),
+            ScanEvent::Item(seen(5)),
+            ScanEvent::Seen(seen(0)),
+        ]
+    };
+    for (mut recorder, count_when_seen) in [
+        (PlanRecorder::default(), 0),
+        (PlanRecorder::for_a_page(), 1),
+    ] {
+        let mut plan = Plan::default();
+        for (event, count) in events()
+            .into_iter()
+            .zip([count_when_seen, count_when_seen, 1, 1])
+        {
+            recorder.record(&mut plan, event);
+            assert_eq!(plan.items.len(), count);
+        }
+        assert_eq!(plan.items[0].size, Size::Exact(5));
+        recorder.record(&mut plan, ScanEvent::Item(seen(7)));
+        assert_eq!(plan.items.len(), 2);
+    }
 }

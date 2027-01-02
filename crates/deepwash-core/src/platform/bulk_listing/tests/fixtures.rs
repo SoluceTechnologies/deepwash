@@ -18,6 +18,10 @@ pub const FILE: BulkAttributes = BulkAttributes {
         seconds: 1_700_000_002,
         nanoseconds: 22,
     },
+    status_changed: Moment {
+        seconds: 1_700_000_003,
+        nanoseconds: 33,
+    },
     owner: 501,
     flags: 0,
     file_number: 0x0123_4567_89ab_cdef,
@@ -71,6 +75,10 @@ fn encode_fields_after_name(returned: &Returned) -> Vec<u8> {
         ),
         (attribute::CREATION_TIME, encode_moment(FILE.created)),
         (attribute::MODIFICATION_TIME, encode_moment(FILE.modified)),
+        (
+            attribute::STATUS_CHANGE_TIME,
+            encode_moment(FILE.status_changed),
+        ),
         (attribute::OWNER, FILE.owner.to_ne_bytes().to_vec()),
         (attribute::FLAGS, FILE.flags.to_ne_bytes().to_vec()),
         (

@@ -9,7 +9,14 @@ mod clean_document;
 mod clean_running;
 mod closed_pipe;
 mod docker;
+#[cfg(unix)]
+mod elevated;
+#[cfg(target_os = "linux")]
+mod elevated_as_root;
+#[cfg(target_os = "macos")]
+mod elevated_on_macos;
 mod environment;
+mod families;
 mod filters;
 #[cfg(target_os = "linux")]
 mod full_disk;
@@ -17,6 +24,7 @@ mod full_disk;
 mod guarded_script;
 mod help;
 mod history;
+mod installer;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod interface;
 #[cfg(unix)]
@@ -30,6 +38,7 @@ mod names;
 mod nested;
 #[cfg(target_os = "linux")]
 mod optimize;
+mod overlaps;
 mod overview;
 #[cfg(target_os = "linux")]
 mod owner;
@@ -57,5 +66,7 @@ mod terminal;
 mod touch_id;
 mod touch_id_elsewhere;
 mod trash;
+#[cfg(target_os = "linux")]
+mod uninstall;
 #[cfg(target_os = "linux")]
 mod update;

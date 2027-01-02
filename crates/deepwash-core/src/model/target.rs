@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use super::{CacheLimit, ContainerConsent, InUse, Method, OwnerCommand, PassedOn};
+use crate::applications::{Source, leave_out_architecture};
 
 pub const SUDO: &str = "sudo";
 
@@ -111,6 +112,31 @@ impl Target {
         also.iter().map(PathBuf::as_path)
     }
 
+    pub fn uninstalls(&self) -> bool {
+        matches!(self, Self::Owner { command, .. } if command.uninstalls())
+    }
+
+    pub fn list_packages_that_go(&self) -> &[String] {
+        match self {
+            Self::Owner { command, extra, .. } if command.uninstalls() => extra,
+            Self::Path { .. } | Self::Docker { .. } | Self::Owner { .. } | Self::Report { .. } => {
+                &[]
+            }
+        }
+    }
+
+    pub fn takes_the_application_of(&self, other: &Self) -> bool {
+        let (Self::Owner { command, .. }, Self::Owner { command: same, .. }) = (self, other) else {
+            return false;
+        };
+        let wanted = other.list_packages_that_go().first();
+        let mut going = self.list_packages_that_go().iter();
+        command == same
+            && wanted.is_some_and(|wanted| {
+                going.any(|package| are_names_of_one_package(*command, package, wanted))
+            })
+    }
+
     pub fn list_changed_folders(&self) -> impl Iterator<Item = &Path> {
         let place = self.find_path().into_iter();
         place.chain(self.list_folders_changed_too())
@@ -134,4 +160,12 @@ impl Target {
         let words = self.find_command_line().unwrap_or_default();
         words.first().is_some_and(|word| word == SUDO)
     }
+}
+
+fn are_names_of_one_package(command: OwnerCommand, name: &str, other: &str) -> bool {
+    let without_architecture = |name| match command.find_source() {
+        Some(Source::Apt) => leave_out_architecture(Source::Apt, name),
+        _ => name,
+    };
+    without_architecture(name) == without_architecture(other)
 }

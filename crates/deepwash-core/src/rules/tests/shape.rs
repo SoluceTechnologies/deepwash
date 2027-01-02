@@ -28,7 +28,7 @@ fn a_complete_rule_is_read_whole() {
     assert_eq!(rule.skip_if_running, ["tool", "Tool Helper"]);
     assert_eq!(rule.min_age_days, 3);
     assert_eq!(rule.keep, ["settings"]);
-    assert!(rule.owner.is_none() && rule.versions.is_none() && !rule.is_elevated);
+    assert!(rule.owner.is_none() && rule.versions.is_none());
     let systems: Vec<System> = rule.places.iter().map(|place| place.system).collect();
     assert_eq!(systems, [System::Linux, System::Windows]);
     assert!(rule.places.iter().all(|place| place.proof == [".tool"]));
@@ -113,19 +113,13 @@ fn a_rule_can_only_name_a_row() {
         ("'uv cache clean'", "is not an owner command"),
         ("''", "is not an owner command"),
         ("'forget-names'", "is not an owner command"),
+        ("'apt-remove'", "is not an owner command"),
+        ("'snap-remove'", "is not an owner command"),
         ("['uv', 'cache', 'clean']", "invalid type"),
     ] {
         refuse(&[("owner", owner)], problem);
     }
-    refuse(
-        &[
-            ("owner", "'apt-clean'"),
-            ("elevated", "true"),
-            ("paths.linux", LEFT_OUT),
-            ("paths.macos", "['/Library/Caches/tool']"),
-        ],
-        "an elevated rule has no owner command",
-    );
+    refuse(&[("elevated", "true")], "unknown field `elevated`");
 }
 
 #[test]

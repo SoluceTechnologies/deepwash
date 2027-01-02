@@ -1,20 +1,21 @@
 use std::path::Path;
 
+use assert_cmd::Command;
 use assert_cmd::cargo::cargo_bin_cmd;
 use serde_json::Value;
 
-pub fn list() -> Value {
-    run("clean", &[])
+pub fn list(installed: Option<&Path>) -> Value {
+    run(installed, "clean", &[])
 }
 
-pub fn remove(id: &str, preview: &Value) -> Value {
+pub fn remove(installed: Option<&Path>, id: &str, preview: &Value) -> Value {
     let others = list_what_can_stay(id, preview).into_iter();
     let others = others.flat_map(|other| ["--exclude", other]);
     let arguments: Vec<&str> = ["--apply", "--yes", "--select", id]
         .into_iter()
         .chain(others)
         .collect();
-    run("clean", &arguments)
+    run(installed, "clean", &arguments)
 }
 
 fn list_what_can_stay<'preview>(id: &str, preview: &'preview Value) -> Vec<&'preview str> {
@@ -42,9 +43,10 @@ pub fn find_item(document: &Value, list: &str, start_of_id: &str) -> Option<Valu
     found.cloned()
 }
 
-pub fn run(command: &str, options: &[&str]) -> Value {
+pub fn run(installed: Option<&Path>, command: &str, options: &[&str]) -> Value {
     println!("$ deepwash {command} --json {}", options.join(" "));
-    let output = cargo_bin_cmd!("deepwash")
+    let mut program = installed.map_or_else(|| cargo_bin_cmd!("deepwash"), Command::new);
+    let output = program
         .args([command, "--json"])
         .args(options)
         .env_remove("DEEPWASH_SANDBOX")

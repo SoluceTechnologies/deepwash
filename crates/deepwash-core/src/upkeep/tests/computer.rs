@@ -11,6 +11,7 @@ use crate::applications::{LocalPaths, RegistryView};
 use crate::exec::{ProbeError, Program, Question};
 use crate::model::CancelToken;
 use crate::platform::{Mount, Mounts, RegistryValue, resolve_path};
+use crate::safety::Reach;
 use crate::upkeep::answer::Answer;
 use crate::upkeep::computer::Computer;
 use crate::upkeep::run::check_rows;
@@ -174,7 +175,7 @@ impl TestComputer {
         work(&Computer {
             root: &self.root,
             home: &self.home,
-            local: LocalPaths::new(mounts, &self.home),
+            local: LocalPaths::new(mounts, &self.home, Reach::everywhere_from(&self.root)),
             now: self.now,
             is_administrator: self.is_administrator,
             cancel: &self.cancel,

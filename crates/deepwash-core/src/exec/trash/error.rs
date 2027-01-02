@@ -10,7 +10,7 @@ pub enum TrashError {
     #[error(transparent)]
     Refused(#[from] Refusal),
     #[error(
-        "'{}' is on another disk or filesystem than your Trash at '{}', so it was left alone. Move it to the Trash in your file manager, or remove it yourself",
+        "'{}' is on another disk or filesystem than your Trash at '{}', so it was left alone. Use your file manager for it",
         show(.item),
         show(.trash)
     )]
@@ -24,6 +24,12 @@ pub enum TrashError {
     )]
     #[cfg(unix)]
     NotMoved { item: PathBuf, source: io::Error },
+    #[error(
+        "macOS did not let Deepwash move '{}' to the Trash, so it was left where it is. To allow it, open the settings of macOS, then 'Privacy & Security', and add your terminal under 'App Management' for an application, or under 'Full Disk Access' for its data. Or move it to the Trash in the Finder",
+        show(.item)
+    )]
+    #[cfg(target_os = "macos")]
+    NeedsPermission { item: PathBuf },
     #[error("'{}' is maybe no longer there: {reason}", show(.item))]
     #[cfg(unix)]
     Unclear { item: PathBuf, reason: String },
