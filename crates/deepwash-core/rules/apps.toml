@@ -20,10 +20,12 @@ user_data.windows = ["%APPDATA%/Obsidian"]
 id = "blender-cache"
 name = "Blender"
 family = "apps"
-risk = "safe"
+risk = "costly"
+caution = "online assets that Blender fetched go too and are downloaded again"
 source = [
   "https://docs.blender.org/manual/en/latest/advanced/blender_directory_layout.html",
   "https://raw.githubusercontent.com/blender/blender/main/source/blender/blenkernel/intern/appdir.cc",
+  "https://raw.githubusercontent.com/blender/blender/main/source/blender/asset_system/intern/library_types/remote_library.cc",
 ]
 skip_if_running = ["blender"]
 paths.linux = ["~/.cache/blender"]

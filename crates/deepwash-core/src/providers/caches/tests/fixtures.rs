@@ -54,6 +54,7 @@ pub struct Workshop {
     pub filters: Filters,
     pub owner_tools: OwnerTools,
     pub smallest_unknown_folder: u64,
+    pub mounts: Vec<PathBuf>,
 }
 
 impl Workshop {
@@ -83,6 +84,7 @@ impl Workshop {
             rules,
             filters: Filters::default(),
             smallest_unknown_folder: SMALLEST_UNKNOWN_FOLDER,
+            mounts: Vec::new(),
         }
     }
 
@@ -112,15 +114,15 @@ impl Workshop {
         }
     }
 
-    pub fn walker() -> Arc<Walker> {
-        Arc::new(Walker::new(Some(4), create_mount_table(&[])).unwrap())
+    pub fn walker(&self) -> Arc<Walker> {
+        Arc::new(Walker::new(Some(4), create_mount_table(&self.mounts)).unwrap())
     }
 
     pub fn caches(&self) -> Caches {
         Caches {
             rules: self.rules,
             dirs: self.dirs(),
-            walker: Self::walker(),
+            walker: self.walker(),
         }
     }
 
@@ -129,7 +131,7 @@ impl Workshop {
             rules: self.rules,
             dirs: self.dirs(),
             filters: self.filters,
-            walker: Self::walker(),
+            walker: self.walker(),
             cancel: CancelToken::new(),
         }
     }

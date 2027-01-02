@@ -73,17 +73,19 @@ fn what_stands_beside_the_caches_of_the_system_stays() {
 }
 
 #[test]
-fn thumbnails_and_old_logs_are_offered() {
+fn thumbnails_are_ticked_and_reports_of_crashes_are_not() {
     let home = open_home(System::Linux);
     home.write(".cache/thumbnails/normal/1a2b.png");
     assert!(home.find_only().preselected);
     let home = open_home(System::Windows);
     let report = home.write(CRASH);
-    assert!(home.find_only().preselected);
+    let old = home.find_only();
+    assert_eq!((old.risk, &old.state), (Risk::Data, &State::Available));
+    assert!(!old.preselected);
     set_age(&report, 6);
     let recent = home.find_only();
     assert!(!recent.preselected);
-    assert_eq!(list_reasons(&recent), ["it changed in the last 7 days"]);
+    assert!(list_reasons(&recent).contains(&"it changed in the last 7 days"));
 }
 
 #[test]
@@ -91,7 +93,7 @@ fn a_temporary_file_younger_than_7_days_is_not_ticked() {
     let home = open_home(System::Windows);
     let file = home.write(TEMPORARY);
     let old = home.find_only();
-    assert_eq!((old.risk, &old.state), (Risk::Costly, &State::Available));
+    assert_eq!((old.risk, &old.state), (Risk::Data, &State::Available));
     assert!(!old.preselected);
     assert_eq!(list_reasons(&old).len(), 1);
     set_age(&file, 6);

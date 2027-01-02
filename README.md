@@ -174,7 +174,13 @@ What it knows today:
 
 - **Developer tools**: npm, pnpm, Yarn, Bun, Deno, Corepack, node-gyp, nvm, Electron, Prisma, Playwright, Puppeteer, Cypress, pip, uv, Poetry, pyenv, pre-commit, Cargo, rustup, Go, golangci-lint, sccache, ccache, Zig, Bazel, vcpkg, Arduino, Gradle, Maven, Coursier, Android Studio, CocoaPods, Xcode, Dart and Flutter packages, Expo, Bundler, RubyGems, rbenv, Composer, NuGet, Hex, opam, Cabal, Stack, CPAN, Julia, renv, JetBrains (logs), Visual Studio, Visual Studio Code, VSCodium, Zed, Sublime Text, Homebrew (downloads), mise, GitHub CLI, act, kubectl, Helm, Terraform and OpenTofu, minikube, Lima, Vagrant, Trivy, SonarScanner, Azure CLI and Google Cloud CLI (logs).
 - **AI tools**: the models of Hugging Face, Ollama, LM Studio, Jan, llama.cpp and PyTorch, the cache of OpenCode, and the logs of OpenCode, Claude Code, Codex and GitHub Copilot CLI.
-- Browsers made from Chromium, and some applications. `deepwash rules` gives the whole list for your system.
+- **Browsers**: Chrome, Chromium, Brave, Edge, Vivaldi, Firefox, LibreWolf and GNOME Web, while they are closed. Not Safari, Opera nor Arc.
+- **Applications and games**: Slack, Discord, Teams, Telegram, Thunderbird, Obsidian, Spotify, OBS (logs), Blender, darktable, Kdenlive, Unity, Godot, Steam (shaders) and Minecraft (logs).
+- **The system**: thumbnails, shaders of Mesa and NVIDIA, the copies of yay and paru, and on Windows reports of crashes and temporary files.
+
+Songs kept for offline use, the files of Telegram, the messages in the cache of Thunderbird, the chat in the logs of Minecraft and the temporary files of Windows may be unique, so they are never selected for you. `deepwash rules` gives the whole list for your system.
+
+`clean` also names large cache folders that it does not know, and a few that another program must remove: the AI model of Chrome, the previous version of Windows, core dumps. It never removes them.
 
 ### Commands of other programs
 
@@ -412,7 +418,7 @@ To remove Deepwash, delete the program, these three folders, and the completion 
 2.0 is a new program, not a newer 1.4. Beta means that the safety rules and the tests are in place, that the options and the JSON document may still change before 2.0.0, and that more people have to use it on more computers.
 
 - Tested by machines on Linux, macOS and Windows, and on Linux with Docker 23 and 29 and Podman 4 and 5. Not used yet by people on macOS and Windows, nor tried with Docker Desktop or Podman machines.
-- `deepwash clean` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta. `clean` knows few browsers and applications yet.
+- `deepwash clean` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta.
 - Not in it yet: old installers, and moving anything to the Trash.
 
 The [release notes](docs-public/release-notes/2.0.0-beta.1.md) list the known limits and say how to go back to 1.4.

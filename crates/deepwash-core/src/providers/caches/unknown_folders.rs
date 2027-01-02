@@ -101,7 +101,7 @@ impl Survey<'_> {
         }
         found.retain(|(path, _)| {
             !self.is_cancelled()
-                && !mounts.is_mount_point(path)
+                && mounts.at_or_below(path).is_none()
                 && !self.is_around_what_must_stay(path)
                 && !self.may_hold_another_folder(path)
                 && !known.iter().any(|place| place.meets(path))

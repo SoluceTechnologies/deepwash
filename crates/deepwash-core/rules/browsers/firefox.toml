@@ -11,8 +11,9 @@ source = [
   "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/python/mozbuild/mozbuild/repackaging/flatpak.py",
   "https://raw.githubusercontent.com/canonical/firefox-snap/stable/snapcraft.yaml",
   "https://docs.flatpak.org/en/latest/conventions.html",
+  "https://manpages.debian.org/stable/firefox-esr/firefox-esr.1.en.html",
 ]
-skip_if_running = ["firefox", "firefox-bin"]
+skip_if_running = ["firefox", "firefox-bin", "firefox-esr"]
 paths.linux = [
   "~/.cache/mozilla/firefox/*/cache2",
   "~/.cache/mozilla/firefox/*/startupCache",

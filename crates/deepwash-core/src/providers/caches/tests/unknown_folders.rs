@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use super::fixtures::{TOOL, Workshop, explain_skip, find_detail};
 use crate::model::{CancelToken, Item, Plan, ProviderError, Risk, Selection, State};
 use crate::providers::caches::is_unknown_folder;
+use crate::providers::caches::unknown_folders::SMALLEST_UNKNOWN_FOLDER;
 use crate::rules::RuleBook;
 use crate::safety::System;
 use crate::safety::tests::fixtures::link_to_folder;
@@ -77,9 +78,19 @@ fn an_unknown_cache_folder_above_100_mb_is_reported_and_cannot_be_ticked() {
             ..item
         };
         home.refuse(&available, "no cleanup rule offers it");
-        home.smallest_unknown_folder = 100_000_000;
+        home.smallest_unknown_folder = SMALLEST_UNKNOWN_FOLDER;
         assert!(home.scan().items.is_empty(), "{folder}");
     }
+    assert_eq!(SMALLEST_UNKNOWN_FOLDER, 100_000_000);
+}
+
+#[test]
+fn a_folder_that_holds_a_mounted_one_is_not_reported() {
+    let mut home = open_home(System::Linux);
+    fill(&home, ".cache/strange");
+    assert_eq!(home.scan().items.len(), 1);
+    home.mounts = vec![home.path(".cache/strange/disk")];
+    check_that_nothing_is_reported(&home);
 }
 
 #[test]

@@ -4,6 +4,7 @@ mod overlap;
 mod places;
 mod places_checked_by_hand;
 mod planting;
+mod programs_of_each_rule;
 mod protected;
 mod risks;
 mod rules_without_a_program;

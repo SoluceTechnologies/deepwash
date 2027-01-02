@@ -8,7 +8,6 @@ const SAFE: &[&str] = &[
     "apt-clean",
     "arduino-cache",
     "azure-cli-logs",
-    "blender-cache",
     "brave-cache",
     "bundler-cache",
     "cargo-registry-cache",
@@ -24,7 +23,6 @@ const SAFE: &[&str] = &[
     "discord-cache",
     "dnf-clean",
     "edge-cache",
-    "error-reports",
     "expo-cache",
     "firefox-cache",
     "gcloud-logs",
@@ -79,6 +77,7 @@ const SAFE: &[&str] = &[
 const COSTLY: &[&str] = &[
     "act-cache",
     "bazel-cache",
+    "blender-cache",
     "bun-cache",
     "cabal-cache",
     "ccache-cache",
@@ -111,7 +110,6 @@ const COSTLY: &[&str] = &[
     "steam-shader-cache",
     "terraform-plugin-cache",
     "unity-cache",
-    "user-temp",
     "uv-cache-clean",
     "vcpkg-cache",
     "xcode-derived-data",
@@ -121,6 +119,7 @@ const COSTLY: &[&str] = &[
     "zig-cache",
 ];
 const DATA: &[&str] = &[
+    "error-reports",
     "jan-models",
     "llama-cpp-models",
     "lm-studio-models",
@@ -136,6 +135,7 @@ const DATA: &[&str] = &[
     "thunderbird-cache",
     "torch-models",
     "trash",
+    "user-temp",
 ];
 
 #[test]
