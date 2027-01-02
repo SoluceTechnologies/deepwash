@@ -3,9 +3,23 @@ param([string] $Kind)
 $ErrorActionPreference = 'Stop'
 $Shared = 'C:\MadeUp'
 
-function Install-Product([string] $Name) {
+function Show-WhereItIsRegistered([string] $Code) {
+    $Uninstall = 'Software\Microsoft\Windows\CurrentVersion\Uninstall'
+    $Places = "HKEY_CURRENT_USER\$Uninstall", "HKEY_LOCAL_MACHINE\$Uninstall",
+        'HKEY_LOCAL_MACHINE\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+    foreach ($Place in $Places) {
+        "registered in ${Place}: $(Test-Path "Registry::$Place\$Code")"
+    }
+}
+
+function Install-Product([string] $Name, [string] $Code, [string[]] $Scope) {
     $Package = Join-Path $Shared "$Name.msi"
-    $Installation = Start-Process msiexec -Wait -PassThru -ArgumentList '/i', "`"$Package`"", '/qn', '/norestart'
+    $Log = Join-Path $env:TEMP "$Name.log"
+    $Words = @('/i', "`"$Package`"", '/qn', '/norestart', '/l*v', "`"$Log`"") + $Scope
+    $Installation = Start-Process msiexec -Wait -PassThru -ArgumentList $Words
+    "msiexec installed $Name and ended with code $($Installation.ExitCode). The end of its log:"
+    if (Test-Path $Log) { Get-Content $Log -Tail 60 } else { 'there is no log' }
+    Show-WhereItIsRegistered $Code
     if ($Installation.ExitCode -ne 0) { throw "msiexec ended with $($Installation.ExitCode)" }
 }
 
@@ -25,10 +39,12 @@ function Register-Uninstaller([string] $Root, [string] $Arguments) {
 
 switch ($Kind) {
     'product-of-the-machine' {
-        Install-Product 'MadeUpDraw'
-        Install-Product 'MadeUpNotes'
+        Install-Product 'MadeUpDraw' '{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E01}' @()
+        Install-Product 'MadeUpNotes' '{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E02}' @()
     }
-    'product-of-the-account' { Install-Product 'MadeUpDraw' }
+    'product-of-the-account' {
+        Install-Product 'MadeUpDraw' '{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E03}' 'ALLUSERS=2', 'MSIINSTALLPERUSER=1'
+    }
     'uninstaller-of-the-machine' { Register-Uninstaller 'HKEY_LOCAL_MACHINE' '/first KEY' }
     'uninstaller-of-the-account' { Register-Uninstaller 'HKEY_CURRENT_USER' '/first KEY' }
     'uninstaller-that-is-closed' { Register-Uninstaller 'HKEY_CURRENT_USER' '/close' }
