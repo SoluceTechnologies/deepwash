@@ -68,8 +68,7 @@ impl Installers {
             format!("'{folder}' is another disk or a mounted folder, so it is not searched.")
         });
         let missing = search.left_out.into_iter().chain(mounted);
-        let unreadable = (search.unreadable > 0)
-            .then(|| explain_unreadable_folders(search.unreadable, "Installers"));
+        let unreadable = explain_unreadable_folders(&search.unreadable, "Installers");
         for note in missing.chain(unreadable) {
             let _ = events.send(ScanEvent::Missed(note));
         }

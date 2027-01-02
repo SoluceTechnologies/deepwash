@@ -212,10 +212,7 @@ fn a_folder_that_cannot_be_read_makes_the_total_a_lower_bound() {
     if !is_closed {
         return crate::support::report_not_run("this account can read every folder");
     }
-    assert!(
-        ran.results.contains("1 folder could not be read"),
-        "{ran:?}"
-    );
+    assert!(ran.results.contains("closed' could not be read"), "{ran:?}");
     let (_, purge) = ran.results.split_once("Purge  ").unwrap();
     let line = purge.lines().find(|line| line.contains("could be freed"));
     assert!(line.unwrap().contains("at least"), "{ran:?}");

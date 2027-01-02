@@ -27,7 +27,7 @@ pub struct Search {
     pub files: Vec<Place>,
     pub left_out: Vec<String>,
     pub mounted: Vec<String>,
-    pub unreadable: u64,
+    pub unreadable: Vec<PathBuf>,
 }
 
 pub fn list_download_folders(dirs: &Dirs) -> Vec<PathBuf> {
@@ -47,7 +47,7 @@ impl Search {
                 Ok(root) => root,
                 Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
                 Err(_) => {
-                    search.unreadable += 1;
+                    search.unreadable.push(folder.clone());
                     continue;
                 }
             };
@@ -99,7 +99,7 @@ impl Search {
             Ok(entries) => Some(entries),
             Err(error) if error.kind() == io::ErrorKind::NotFound => None,
             Err(_) => {
-                self.unreadable += 1;
+                self.unreadable.push(folder.to_path_buf());
                 None
             }
         }

@@ -9,11 +9,10 @@ use crate::run::WHEN_THE_TRASH_FREES;
 use crate::tui::app::App;
 use crate::tui::list::Phase;
 use crate::tui::text;
-use crate::tui::view::banners::count_messages;
+use crate::tui::view::banners::{MARK, count_messages, needs_attention};
 use crate::tui::view::fitting::{cut_end, measure};
 use crate::tui::view::page::{keep_first_lines, wrap_styled, wrap_with_mark};
 
-const MARK: &str = " ! ";
 const LEAST_LINES_OF_A_PROBLEM: usize = 2;
 const MOST_LINES_OF_A_PROBLEM: usize = 6;
 
@@ -102,9 +101,10 @@ fn tell_what_matters(app: &App, tool: Tool, width: usize, most: usize) -> Vec<Li
             let room = width.saturating_sub(measure(name) + 2);
             let messages = count_messages(app, list, room);
             let named = messages.map(|mut messages| {
-                let name = format!("{MARK}{name}:");
+                let mark = if needs_attention(list) { MARK } else { " " };
+                let name = format!("{mark}{name}:");
                 let count = messages.spans.first().map(|first| {
-                    let content = first.content.replacen(MARK, " ", 1);
+                    let content = first.content.replacen(mark, " ", 1);
                     Span::styled(format!("{name}{content}"), first.style)
                 });
                 messages.spans.splice(..1, count);

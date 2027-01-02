@@ -56,7 +56,7 @@ impl Reclaimable {
         let items = ticks.list_what_could_be_ticked(&findings.plan, &findings.selection);
         let count = |items: &[&Item]| {
             let counted = Counted::read(items);
-            if findings.plan.is_incomplete {
+            if findings.plan.is_incomplete && !items.is_empty() {
                 counted.as_lower_bound()
             } else {
                 counted

@@ -109,7 +109,7 @@ pub fn refuse_work_at_any_depth(
     if has_found_work.into_inner() {
         return Err(Objection::Work);
     }
-    if discovery.unreadable_folders > 0 || cancel.is_cancelled() {
+    if !discovery.unreadable_folders.is_empty() || cancel.is_cancelled() {
         return Err(Objection::Unreadable(NOT_READ_ENTIRELY.to_string()));
     }
     Ok(())

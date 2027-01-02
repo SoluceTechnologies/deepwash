@@ -98,11 +98,9 @@ impl Projects {
             discovery
         });
         stop_if_cancelled(cancel)?;
-        if discovery.unreadable_folders > 0 {
-            note_missed(explain_unreadable_folders(
-                discovery.unreadable_folders,
-                "Build output",
-            ));
+        let unreadable = &discovery.unreadable_folders;
+        if let Some(note) = explain_unreadable_folders(unreadable, "Build output") {
+            note_missed(note);
         }
         let mounts_left_out = self
             .mounts_left_out

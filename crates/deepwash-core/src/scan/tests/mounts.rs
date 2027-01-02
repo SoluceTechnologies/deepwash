@@ -72,7 +72,7 @@ fn a_server_is_never_asked_by_any_walk_and_a_disk_never_by_measure() {
     let walker = Walker::new(Some(4), mounts).unwrap();
     let (discovery, visited) = discover_everything(&walker, &[root.to_path_buf()]);
     watched.assert_never_asked();
-    assert_eq!(discovery.unreadable_folders, 0);
+    assert!(discovery.unreadable_folders.is_empty());
     assert_eq!(visited.len(), 3);
 }
 

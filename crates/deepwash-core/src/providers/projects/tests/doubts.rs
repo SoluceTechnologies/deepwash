@@ -179,9 +179,9 @@ fn a_partly_unreadable_item_is_unticked_and_a_closed_project_is_noted() {
     assert!(reasons[0].contains("could not be read"), "{reasons:?}");
     assert_eq!(found.get(&workshop, "app/target").risk, Risk::Data);
     assert!(
-        found.notes[0].starts_with("1 folder could not be read"),
+        found.notes[0].contains("could not be read. That is usual"),
         "{:?}",
         found.notes
     );
-    assert!(found.notes[0].contains("disappeared"), "{:?}", found.notes);
+    assert!(found.notes[0].contains("closed"), "{:?}", found.notes);
 }

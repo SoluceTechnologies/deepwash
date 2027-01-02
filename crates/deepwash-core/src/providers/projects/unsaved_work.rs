@@ -92,7 +92,7 @@ impl Question<'_> {
         if let Some(history) = history_apart.into_inner() {
             return Err(UnsavedWork::HistoryApart(history));
         }
-        if discovery.unreadable_folders > 0 || self.cancel.is_cancelled() {
+        if !discovery.unreadable_folders.is_empty() || self.cancel.is_cancelled() {
             return Err(UnsavedWork::NotRead);
         }
         let mut found = std::mem::take(&mut *lock(&found));

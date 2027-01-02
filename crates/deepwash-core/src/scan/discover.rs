@@ -2,7 +2,6 @@ use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use rayon::{Scope, ThreadPool};
 
@@ -32,7 +31,7 @@ pub type FolderChooser<'a, Context> =
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Discovery {
-    pub unreadable_folders: u64,
+    pub unreadable_folders: Vec<PathBuf>,
     pub mounts_left_out: Vec<PathBuf>,
 }
 
@@ -49,7 +48,7 @@ pub fn discover<Context: FolderContext>(
         mounts,
         cancel,
         choose_folders,
-        unreadable_folders: AtomicU64::new(0),
+        unreadable_folders: Mutex::default(),
         mounts_left_out: Mutex::default(),
     };
     let mut waiting = roots;
@@ -69,8 +68,10 @@ pub fn discover<Context: FolderContext>(
     let mut mounts_left_out = std::mem::take(&mut *lock(&walk.mounts_left_out));
     mounts_left_out.retain(|mount| !walk.roots.contains(mount));
     mounts_left_out.sort();
+    let mut unreadable_folders = std::mem::take(&mut *lock(&walk.unreadable_folders));
+    unreadable_folders.sort();
     Discovery {
-        unreadable_folders: walk.unreadable_folders.into_inner(),
+        unreadable_folders,
         mounts_left_out,
     }
 }
@@ -99,7 +100,7 @@ struct DiscoveryWalk<'a, Context> {
     mounts: &'a Mounts,
     cancel: &'a CancelToken,
     choose_folders: &'a FolderChooser<'a, Context>,
-    unreadable_folders: AtomicU64,
+    unreadable_folders: Mutex<Vec<PathBuf>>,
     mounts_left_out: Mutex<Vec<PathBuf>>,
 }
 
@@ -152,7 +153,7 @@ impl<Context: FolderContext> DiscoveryWalk<'_, Context> {
         });
         let is_whole = listing.is_ok() && !has_unreadable_entry;
         if !is_whole {
-            self.unreadable_folders.fetch_add(1, Ordering::Relaxed);
+            lock(&self.unreadable_folders).push(folder.path.clone());
         }
         listing.is_ok().then_some((entries, is_whole))
     }

@@ -12,6 +12,7 @@ use crate::tui::app::{App, Overlay, OverlayKind};
 use crate::tui::list::ToolList;
 use crate::tui::message::{Screen, Stage};
 
+pub const MARK: &str = " ! ";
 const ENGINES_SHOWN_AT_MOST: usize = 3;
 
 pub fn list_banners(app: &App, width: usize, most: usize) -> Vec<Line<'static>> {
@@ -136,14 +137,24 @@ pub fn list_messages(list: &ToolList) -> Vec<String> {
     all.map(|message| clean_text(message.as_ref())).collect()
 }
 
+pub fn needs_attention(list: &ToolList) -> bool {
+    let findings = &list.findings;
+    !findings.warnings.is_empty() || !findings.refused_choices.is_empty()
+}
+
 pub fn count_messages(app: &App, list: &ToolList, width: usize) -> Option<Line<'static>> {
     let messages = list_messages(list);
     let first = messages.first()?;
     let count = say_count(messages.len(), "message");
-    let start = format!(" ! {count}, m to read: ");
+    let (mark, style) = if needs_attention(list) {
+        (MARK, app.theme.palette.danger)
+    } else {
+        (" ", app.theme.palette.faint)
+    };
+    let start = format!("{mark}{count}, m to read: ");
     let room = width.saturating_sub(start.len() + 1);
     Some(Line::from(vec![
-        Span::styled(start, app.theme.palette.danger),
+        Span::styled(start, style),
         Span::raw(cut_end(first, room, &app.theme.symbols)),
     ]))
 }

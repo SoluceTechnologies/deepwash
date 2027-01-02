@@ -245,8 +245,7 @@ fn send_notes(
     remarks: Vec<Remark>,
     events: &Sender<ScanEvent>,
 ) {
-    if !unreadable.is_empty() {
-        let note = explain_unreadable_folders(unreadable.len() as u64, "Caches");
+    if let Some(note) = explain_unreadable_folders(unreadable, "Caches") {
         let _ = events.send(ScanEvent::Missed(note));
     }
     let mut told = HashSet::new();

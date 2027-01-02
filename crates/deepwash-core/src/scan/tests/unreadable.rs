@@ -69,6 +69,6 @@ fn discovery_counts_folders_that_cannot_be_read() {
 
     let (discovery, visited) = discover_everything(&start_walker(), std::slice::from_ref(&root));
 
-    assert_eq!(discovery.unreadable_folders, 2);
+    assert_eq!(discovery.unreadable_folders.len(), 2);
     assert_eq!(visited, [root.clone(), root.join("names-only")]);
 }

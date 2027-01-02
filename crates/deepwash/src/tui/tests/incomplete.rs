@@ -6,7 +6,7 @@ use super::plans::list_folders;
 use crate::run::Findings;
 use crate::tui::message::{Message, Scanned, Screen};
 
-const UNREADABLE: &str = "2 folders could not be read completely";
+const UNREADABLE: &str = "2 folders could not be read, such as '/srv/data'";
 const LEFT_OUT: &str = "one engine is left out: Podman does not run";
 
 fn see(change: impl FnOnce(&mut Findings)) -> Person {
@@ -64,4 +64,23 @@ fn the_overview_counts_the_messages_and_m_shows_them_all() {
     }
     person.press(KeyCode::Esc);
     assert!(person.look().contains("could be freed"));
+}
+
+#[test]
+fn a_folder_of_another_account_is_told_quietly_and_nothing_found_is_zero() {
+    let mut person = see(|findings| {
+        findings.plan.items.clear();
+        findings.plan.is_incomplete = true;
+        findings.plan.notes = vec![UNREADABLE.into()];
+    });
+    let screen = person.look();
+    assert!(
+        screen.contains(" Purge: 1 message, m to read: 2 folders"),
+        "{screen}"
+    );
+    assert!(!screen.contains("! Purge"), "{screen}");
+    assert!(!screen.contains("unknown"), "{screen}");
+    person.open_page(Screen::Purge);
+    let screen = person.look();
+    assert!(!screen.contains("! 1 message"), "{screen}");
 }

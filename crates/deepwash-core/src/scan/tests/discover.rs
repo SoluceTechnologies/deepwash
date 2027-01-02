@@ -36,7 +36,7 @@ fn only_chosen_folders_are_entered() {
 
     let expected = [(root.to_path_buf(), 4), (root.join("chosen"), 1)];
     assert_eq!(visited.into_inner().unwrap(), expected);
-    assert_eq!(discovery.unreadable_folders, 0);
+    assert!(discovery.unreadable_folders.is_empty());
 }
 
 #[test]
@@ -57,7 +57,7 @@ fn root_that_cannot_be_listed_is_counted_and_never_shown_as_empty() {
     let sandbox = TempDir::new().unwrap();
     let missing = sandbox.path().join("missing");
     let (discovery, visited) = discover_everything(&start_walker(), &[missing]);
-    assert_eq!(discovery.unreadable_folders, 1);
+    assert_eq!(discovery.unreadable_folders.len(), 1);
     assert!(visited.is_empty());
 }
 
