@@ -3,6 +3,7 @@ mod caches;
 pub mod docker;
 mod folder_reasons;
 mod installers;
+mod privacy_of_macos;
 mod projects;
 mod remote_way;
 pub mod uninstall;

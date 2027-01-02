@@ -15,6 +15,7 @@ pub struct TestHome {
     pub home: TemporaryHome,
     pub mounts: Arc<Mounts>,
     pub local_data: Option<PathBuf>,
+    pub has_full_disk_access: bool,
 }
 
 impl TestHome {
@@ -24,6 +25,7 @@ impl TestHome {
             local_data: Some(home.path(LOCAL_DATA)),
             home,
             mounts: create_mount_table(&[]),
+            has_full_disk_access: true,
         }
     }
 
@@ -79,6 +81,7 @@ impl TestHome {
                 let local_data = self.local_data.clone().filter(|_| name == "LOCALAPPDATA");
                 local_data.map(Into::into)
             },
+            has_full_disk_access: self.has_full_disk_access,
         };
         Search::build(surroundings, installed)
     }

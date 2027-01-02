@@ -9,7 +9,8 @@ use super::places::{Place, list_places};
 use super::shared::{Claim, judge, read_trace};
 use super::{LeftAlone, Leftovers, Tie};
 use crate::applications::{Application, Identifier, Installed, TraceKind};
-use crate::platform::{Dirs, Mounts, VariableLookup};
+use crate::platform::{Dirs, Mounts, VariableLookup, open_ordinary_file};
+use crate::providers::privacy_of_macos::FILE_BEHIND_FULL_DISK_ACCESS;
 use crate::safety::{ProtectionForecast, Reach, System, find_protection};
 
 const VARIABLE_OF_LOCAL_DATA: &str = "LOCALAPPDATA";
@@ -21,6 +22,7 @@ pub(super) struct Surroundings<'a> {
     pub dirs: &'a Dirs,
     pub mounts: Mounts,
     pub find_variable: VariableLookup<'a>,
+    pub has_full_disk_access: bool,
 }
 
 pub(super) struct InstalledPlace<'a> {
@@ -38,6 +40,7 @@ pub struct Search<'a> {
     pub(super) protection: ProtectionForecast,
     pub(super) installed: &'a Installed,
     pub(super) places_of_applications: Vec<InstalledPlace<'a>>,
+    pub(super) hides_other_applications: bool,
 }
 
 impl<'a> Search<'a> {
@@ -52,6 +55,8 @@ impl<'a> Search<'a> {
             dirs,
             mounts,
             find_variable: &|name| env::var_os(name),
+            has_full_disk_access: open_ordinary_file(&dirs.home.join(FILE_BEHIND_FULL_DISK_ACCESS))
+                .is_ok(),
         };
         Self::build(surroundings, installed)
     }
@@ -66,6 +71,7 @@ impl<'a> Search<'a> {
             dirs,
             mounts,
             find_variable,
+            has_full_disk_access,
         } = surroundings;
         let disk = Disk::new(mounts, &dirs.home, reach.clone());
         let home = disk.resolve(&dirs.home)?;
@@ -83,6 +89,7 @@ impl<'a> Search<'a> {
             protection: ProtectionForecast::new(system, &dirs, find_variable),
             installed,
             places_of_applications: Vec::new(),
+            hides_other_applications: system == System::MacOs && !has_full_disk_access,
         };
         search.places_of_applications = search.locate_applications();
         Ok(search)

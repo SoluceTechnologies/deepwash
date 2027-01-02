@@ -199,6 +199,7 @@ impl View {
                 let is_told = self.system == System::Windows && name == "LOCALAPPDATA";
                 is_told.then(|| self.dirs.home.join("AppData").join("Local").into())
             },
+            has_full_disk_access: true,
         };
         let search = Search::build(surroundings, &installed);
         let search = search.unwrap_or_else(|problem| panic!("{problem:?}"));

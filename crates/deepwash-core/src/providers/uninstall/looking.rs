@@ -1,6 +1,6 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use super::disk::Entry;
+use super::disk::{Entry, NEEDS_PERMISSION};
 use super::findings::Findings;
 use super::neighbours::{Neighbours, bears_identifier};
 use super::places::{HOME, LOCAL_DATA_OF_WINDOWS, Place, ROOT, WrittenPlace};
@@ -8,6 +8,7 @@ use super::shared::Claim;
 use super::{LeftAlone, Leftover, LeftoverKind, Search, ShownAgent};
 use crate::applications::{Application, TraceKind, find_agents, find_agents_without_their_program};
 use crate::platform::Kind;
+use crate::providers::privacy_of_macos::FOLDERS_OF_OTHER_APPLICATIONS;
 
 const LINK_THAT_GOES: &str =
     "it is a link, and nobody can tell what its own uninstaller does with the place behind it";
@@ -119,10 +120,27 @@ impl Search<'_> {
             },
             _ => return Ok(None),
         };
-        match self.disk.enter(&start, &place.folders)? {
+        match self.enter(&start, &place.folders)? {
             Some(folder) => self.disk.find(&folder, &place.name),
             None => Ok(None),
         }
+    }
+
+    pub(super) fn enter(
+        &self,
+        start: &Path,
+        names: &[String],
+    ) -> Result<Option<PathBuf>, LeftAlone> {
+        let is_of_another_application = FOLDERS_OF_OTHER_APPLICATIONS.iter().any(|folder| {
+            let wanted = folder.split('/');
+            wanted.eq(names.iter().take(2).map(String::as_str))
+        });
+        if self.hides_other_applications && is_of_another_application {
+            let folder = names.iter().take(2);
+            let folder = folder.fold(start.to_path_buf(), |way, name| way.join(name));
+            return Err(LeftAlone::new(&folder, NEEDS_PERMISSION));
+        }
+        self.disk.enter(start, names)
     }
 
     fn find_application_inside(&self, path: &Path) -> Option<String> {

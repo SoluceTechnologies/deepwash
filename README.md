@@ -348,6 +348,7 @@ Good to know:
 - `snap` and the Microsoft Store delete the data of an application with it. Snap keeps a copy for about 30 days, Windows keeps none. The list says so before.
 - On Windows, the window of the uninstaller opens and asks there. Deepwash waits until it has ended, and cannot know what it deletes. Without a terminal, such an application is refused. Nothing goes to the Trash there, so files that an application leaves in your folders are not offered.
 - Leftovers are found for Flatpak and for applications of macOS, the ones of snaps go with the snap. A package of Linux does not say where its program writes, so nothing is offered for it.
+- On macOS, allow Full Disk Access for your terminal to see the data of applications from the App Store, in `~/Library/Containers`. Without it, Deepwash does not look there, so that macOS does not ask you in the middle of a scan, and names the folder.
 - The first list can take many seconds on a slow disk. It then says what it waits for.
 
 ## Where the space goes

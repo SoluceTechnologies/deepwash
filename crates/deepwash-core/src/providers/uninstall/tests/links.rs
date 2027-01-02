@@ -2,8 +2,8 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
 use super::fixtures::{TestHome, list_one, make_bundle, make_flatpak, make_snap};
+use crate::providers::privacy_of_macos::is_refused_by_the_privacy_settings;
 use crate::providers::uninstall::LeftoverKind;
-use crate::providers::uninstall::disk::is_refused_by_the_privacy_settings;
 use crate::safety::System;
 use crate::safety::tests::fixtures::{link_to_folder, report_not_run};
 
@@ -70,6 +70,31 @@ fn a_folder_that_cannot_be_read_is_told_and_keeps_the_others() {
     let reasons = home.read_reasons(&leftovers);
     assert_eq!(reasons.len(), 1);
     assert!(reasons[0].1.contains("cannot be read"));
+}
+
+#[test]
+fn without_full_disk_access_the_folders_of_other_applications_are_named_and_never_entered() {
+    let mut home = TestHome::with(&[
+        "Library/Containers/com.acme.draw/Data/notes",
+        "Library/Group Containers/group.com.acme.draw/notes",
+        "Library/Caches/com.acme.draw/file",
+    ]);
+    let draw = make_bundle("Draw", "com.acme.draw");
+    let installed = list_one(&draw);
+    assert_eq!(home.list(System::MacOs, &draw, &installed).len(), 2);
+    home.has_full_disk_access = false;
+    let places = ["Library/Containers", "Library/Group Containers"];
+    let leftovers = home.find(System::MacOs, &draw, &installed);
+    let found = [("Library/Caches/com.acme.draw".into(), LeftoverKind::Cache)];
+    assert_eq!(home.shorten_all(&leftovers), found);
+    let reasons = home.read_reasons(&leftovers);
+    for place in places {
+        let reason = reasons.iter().find(|(path, _)| path == place);
+        assert!(
+            reason.unwrap().1.contains("Full Disk Access"),
+            "{reasons:?}"
+        );
+    }
 }
 
 #[test]

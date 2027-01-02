@@ -8,14 +8,14 @@ use super::LeftAlone;
 use crate::applications::{LocalPaths, NotLocal};
 use crate::model::FileIdentity;
 use crate::platform::{Kind, Meta, Mounts, metadata, normalize_for_comparison, resolve_path};
+use crate::providers::privacy_of_macos::is_refused_by_the_privacy_settings;
 use crate::safety::{Reach, System};
 use crate::scan::locking::lock;
 
 const ANOTHER_DISK: &str = "another disk is mounted there";
 const FOLDER_IS_A_LINK: &str = "it is a link, and what it leads to may belong to something else";
 const NOT_ORDINARY: &str = "it is neither a file, a folder nor a link";
-const NOT_PERMITTED: i32 = 1;
-const NEEDS_PERMISSION: &str = "it needs permission: allow Full Disk Access for this terminal in System Settings, Privacy & Security";
+pub(super) const NEEDS_PERMISSION: &str = "it needs permission: allow Full Disk Access for this terminal in System Settings, Privacy & Security";
 const NOT_LISTED: &str = "its folder does not list it under this name";
 
 type Listing = Arc<Vec<OsString>>;
@@ -162,10 +162,6 @@ fn find_listed_name<'a>(
     };
     let exact = listing.iter().find(|listed| *listed == name);
     exact.or_else(|| listing.iter().find(in_another_case))
-}
-
-pub(super) fn is_refused_by_the_privacy_settings(error: &io::Error, system: System) -> bool {
-    system == System::MacOs && error.raw_os_error() == Some(NOT_PERMITTED)
 }
 
 fn explain(path: &Path, problem: &NotLocal) -> LeftAlone {
