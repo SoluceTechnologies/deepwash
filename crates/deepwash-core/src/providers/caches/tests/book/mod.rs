@@ -4,6 +4,7 @@ mod overlap;
 mod places;
 mod planting;
 mod protected;
+mod risks;
 mod running;
 mod siblings;
 mod speed;

@@ -1,9 +1,10 @@
 mod credentials;
+mod logs;
+mod neighbours;
 mod programs;
-mod risks;
+mod running;
 mod variables;
 
-use crate::model::Item;
 use crate::providers::caches::tests::fixtures::Workshop;
 use crate::rules::RuleBook;
 use crate::safety::System;
@@ -31,10 +32,4 @@ fn check_that_only_the_caches_go(system: System, folder: &Folder) {
     let mut expected = folder.caches.to_vec();
     expected.sort_unstable();
     assert_eq!(home.list_found(), expected, "{system:?}");
-}
-
-fn find_alone(system: System, cache: &str) -> Item {
-    let home = open_home(system);
-    home.write(&format!("{cache}/entry"));
-    home.find(&home.scan(), cache)
 }

@@ -202,7 +202,13 @@ fn say_what_it_does_on(rule: &Rule, system: System) -> String {
             let reason = say_why_its_command_waits(rule, system);
             format!("Not selected by default: {}", reason.unwrap_or_default())
         }
-        (_, Risk::Safe) => format!("Selected by default{unless_recent}: {MADE_AGAIN}"),
+        (caution, Risk::Safe) => {
+            let although = caution
+                .iter()
+                .map(|caution| format!(", although {caution}"));
+            let although: String = although.collect();
+            format!("Selected by default{unless_recent}: {MADE_AGAIN}{although}")
+        }
         (Some(caution), _) => format!("Not selected by default: {caution}"),
         (None, _) => "Not selected by default".into(),
     }

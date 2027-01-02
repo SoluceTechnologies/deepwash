@@ -34,3 +34,13 @@ fn systems_that_agree_share_their_sentence() {
     let text = say_what_it_does_by_default(&find_rule("npm-cache"));
     assert_eq!(text.lines().count(), 1, "{text}");
 }
+
+#[test]
+fn a_rule_that_is_selected_tells_its_caution_too() {
+    let text = say_what_it_does_by_default(&find_rule("go-module-cache"));
+    let expected = "Selected by default: the program makes it again by itself, although ";
+    assert!(text.starts_with(expected), "{text}");
+    for named in ["GOPATH", "toolchains"] {
+        assert!(text.contains(named), "{text}");
+    }
+}

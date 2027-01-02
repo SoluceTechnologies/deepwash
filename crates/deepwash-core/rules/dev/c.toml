@@ -2,17 +2,20 @@
 id = "sccache-cache"
 name = "sccache"
 family = "dev"
-risk = "safe"
-source = ["https://raw.githubusercontent.com/mozilla/sccache/main/docs/Local.md", "https://raw.githubusercontent.com/mozilla/sccache/main/src/config.rs"]
+risk = "costly"
+caution = "everything that it holds is compiled again, which can take hours"
+source = ["https://raw.githubusercontent.com/mozilla/sccache/main/docs/Local.md", "https://raw.githubusercontent.com/mozilla/sccache/main/src/config.rs", "https://raw.githubusercontent.com/dirs-dev/directories-rs/master/src/win.rs"]
 skip_if_running = ["sccache"]
 paths.linux = ["~/.cache/sccache"]
 paths.macos = ["~/Library/Caches/Mozilla.sccache"]
+paths.windows = ["%LOCALAPPDATA%/Mozilla/sccache/cache"]
 
 [[rule]]
 id = "ccache-cache"
 name = "ccache"
 family = "dev"
-risk = "safe"
+risk = "costly"
+caution = "everything that it holds is compiled again, which can take hours"
 source = "https://ccache.dev/manual/latest.html"
 skip_if_running = ["ccache"]
 paths.linux = ["~/.ccache/*", "~/.cache/ccache/*"]
@@ -53,3 +56,14 @@ skip_if_running = ["arduino-cli"]
 paths.linux = ["~/.arduino15/staging", "~/.cache/arduino"]
 paths.macos = ["~/Library/Caches/arduino"]
 paths.windows = ["%LOCALAPPDATA%/Arduino15/staging", "%LOCALAPPDATA%/arduino"]
+
+[[rule]]
+id = "zig-cache"
+name = "Zig cache"
+family = "dev"
+risk = "costly"
+caution = "the packages of your projects are downloaded again, and what Zig compiled for all of them is compiled again"
+source = ["https://raw.githubusercontent.com/ziglang/zig/0.15.2/src/introspect.zig", "https://raw.githubusercontent.com/ziglang/zig/0.15.2/src/Compilation.zig", "https://raw.githubusercontent.com/ziglang/zig/0.15.2/src/Package/Fetch.zig"]
+skip_if_running = ["zig"]
+paths.linux = ["~/.cache/zig"]
+paths.macos = ["~/.cache/zig"]

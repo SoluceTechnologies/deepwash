@@ -162,10 +162,10 @@ fn a_rule_as_a_document_has_all_its_fields() {
     assert_eq!(rule["running"], serde_json::json!([]));
     assert_eq!(rule["min_age_days"], 0);
     assert_eq!(rule["unless_it_holds"], serde_json::json!(["mcp-"]));
-    let (_, document) = home.run_json(&["rules", "explain", "npm-cache"]);
+    let (_, document) = home.run_json(&["rules", "explain", "pnpm-cache"]);
     let rule = &document["rules"][0];
     assert_eq!(rule["caution"], Value::Null);
-    assert_eq!(rule["running"], serde_json::json!(["npm"]));
+    assert_eq!(rule["running"], serde_json::json!(["pnpm"]));
 }
 
 #[test]
