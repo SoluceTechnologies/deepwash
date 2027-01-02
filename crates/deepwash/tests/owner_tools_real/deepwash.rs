@@ -2,7 +2,7 @@ use assert_cmd::cargo::cargo_bin_cmd;
 use serde_json::Value;
 
 pub fn list() -> Value {
-    run(&[])
+    run("clean", &[])
 }
 
 pub fn remove(id: &str, preview: &Value) -> Value {
@@ -13,7 +13,7 @@ pub fn remove(id: &str, preview: &Value) -> Value {
         .into_iter()
         .chain(others)
         .collect();
-    run(&arguments)
+    run("clean", &arguments)
 }
 
 pub fn find_item(document: &Value, list: &str, start_of_id: &str) -> Value {
@@ -24,10 +24,10 @@ pub fn find_item(document: &Value, list: &str, start_of_id: &str) -> Value {
         .clone()
 }
 
-fn run(options: &[&str]) -> Value {
-    println!("$ deepwash clean --json {}", options.join(" "));
+pub fn run(command: &str, options: &[&str]) -> Value {
+    println!("$ deepwash {command} --json {}", options.join(" "));
     let output = cargo_bin_cmd!("deepwash")
-        .args(["clean", "--json"])
+        .args([command, "--json"])
         .args(options)
         .env_remove("DEEPWASH_SANDBOX")
         .env_remove("SUDO_UID")

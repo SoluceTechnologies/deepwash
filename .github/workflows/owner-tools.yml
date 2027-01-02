@@ -2,7 +2,7 @@ name: Owner tools
 
 on:
   push:
-    branches: [ v2, stage-2 ]
+    branches: [ v2, stage-2, stage-5 ]
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -159,6 +159,124 @@ jobs:
           cargo test --locked -p deepwash --test owner_tools_real -- --nocapture --test-threads=1 \
             | tee "$RUNNER_TEMP/output.txt"
           tr -d '\r' < "$RUNNER_TEMP/output.txt" | grep --fixed-strings --line-regexp "$LAST_LINE"
+
+  tasks-on-this-machine:
+    name: ${{ matrix.task }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - task: file-types
+            os: ubuntu-24.04
+          - task: applications-for-file-types
+            os: ubuntu-24.04
+          - task: dns-cache
+            os: ubuntu-24.04
+          - task: dns-cache
+            os: macos-latest
+          - task: dns-cache
+            os: windows-latest
+          - task: drive-optimization
+            os: windows-latest
+    env:
+      DEEPWASH_REAL_OWNER_RULE: task:${{ matrix.task }}
+      THIS: ${{ matrix.task }} ${{ matrix.os }}
+      SITE: example.com
+      TYPES: .local/share/mime
+      APPLICATIONS: .local/share/applications
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: Build the test
+        run: cargo test --locked -p deepwash --test owner_tools_real --no-run
+      - name: Mark this machine as a throwaway one
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            touch /c/this-machine-may-lose-everything
+          else
+            sudo touch /this-machine-may-lose-everything
+          fi
+      - name: Make the task useful, and write down the state before
+        run: |
+          case "$THIS" in
+            "file-types ubuntu"*)
+              sudo apt-get update
+              sudo apt-get install --yes shared-mime-info
+              mkdir -p "$HOME/$TYPES/packages"
+              echo '<?xml version="1.0"?><mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info"><mime-type type="application/x-made-up"><glob pattern="*.madeup"/></mime-type></mime-info>' \
+                > "$HOME/$TYPES/packages/made-up.xml"
+              test ! -e "$HOME/$TYPES/globs2"
+              ;;
+            "applications-for-file-types ubuntu"*)
+              sudo apt-get update
+              sudo apt-get install --yes desktop-file-utils
+              mkdir -p "$HOME/$APPLICATIONS"
+              printf '[Desktop Entry]\nType=Application\nName=Made up\nExec=true\nMimeType=text/plain;\n' \
+                > "$HOME/$APPLICATIONS/made-up.desktop"
+              test ! -e "$HOME/$APPLICATIONS/mimeinfo.cache"
+              ;;
+            "dns-cache ubuntu"*)
+              resolvectl query "$SITE"
+              resolvectl query "$SITE" | tee "$RUNNER_TEMP/before.txt"
+              grep "Data from: cache" "$RUNNER_TEMP/before.txt"
+              ;;
+            "dns-cache macos"*)
+              pgrep -x mDNSResponder > "$RUNNER_TEMP/before.txt"
+              dscacheutil -q host -a name "$SITE" | grep ip_address
+              ;;
+            "dns-cache windows"*)
+              powershell -Command "Resolve-DnsName $SITE" > "$RUNNER_TEMP/answer.txt"
+              MSYS_NO_PATHCONV=1 ipconfig /displaydns > "$RUNNER_TEMP/before.txt"
+              grep --ignore-case "$SITE" "$RUNNER_TEMP/before.txt"
+              ;;
+            "drive-optimization windows"*)
+              MSYS_NO_PATHCONV=1 wevtutil gli Application
+              ;;
+          esac
+      - name: Run the real task
+        run: |
+          cargo test --locked -p deepwash --test owner_tools_real -- --nocapture --test-threads=1 \
+            | tee "$RUNNER_TEMP/output.txt"
+          tr -d '\r' < "$RUNNER_TEMP/output.txt" | grep --fixed-strings --line-regexp "$LAST_LINE"
+      - name: Look at the state after
+        run: |
+          case "$THIS" in
+            "file-types ubuntu"*)
+              grep 'application/x-made-up' "$HOME/$TYPES/globs2"
+              test -e "$HOME/$TYPES/packages/made-up.xml"
+              ;;
+            "applications-for-file-types ubuntu"*)
+              grep '^text/plain=made-up.desktop;' "$HOME/$APPLICATIONS/mimeinfo.cache"
+              ;;
+            "dns-cache ubuntu"*)
+              resolvectl query "$SITE" | tee "$RUNNER_TEMP/after.txt"
+              grep "Data from: network" "$RUNNER_TEMP/after.txt"
+              ;;
+            "dns-cache macos"*)
+              pgrep -x mDNSResponder | diff - "$RUNNER_TEMP/before.txt"
+              dscacheutil -q host -a name "$SITE" | grep ip_address
+              ;;
+            "dns-cache windows"*)
+              MSYS_NO_PATHCONV=1 ipconfig /displaydns > "$RUNNER_TEMP/after.txt" || true
+              ! grep --ignore-case "$SITE" "$RUNNER_TEMP/after.txt"
+              ;;
+            "drive-optimization windows"*)
+              MSYS_NO_PATHCONV=1 wevtutil qe Application \
+                "/q:*[System[Provider[@Name='Microsoft-Windows-Defrag']]]" /c:5 /rd:true /f:xml \
+                | tee "$RUNNER_TEMP/after.txt"
+              grep "EventID" "$RUNNER_TEMP/after.txt"
+              cargo run --locked -p deepwash -- optimize --json \
+                | jq '.items + .skipped | .[] | select(.id == "drive-optimization") | {need, answer}'
+              ;;
+          esac
 
   in-a-container:
     name: ${{ matrix.rule }} (container)

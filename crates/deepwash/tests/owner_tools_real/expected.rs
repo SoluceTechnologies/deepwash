@@ -143,7 +143,7 @@ impl Expected {
     }
 }
 
-fn fill_home(text: &str) -> String {
+pub fn fill_home(text: &str) -> String {
     if !text.contains('~') {
         return text.into();
     }

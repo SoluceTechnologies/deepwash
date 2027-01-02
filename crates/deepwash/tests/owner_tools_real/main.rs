@@ -1,6 +1,7 @@
 mod deepwash;
 mod expected;
 mod folder;
+mod task;
 mod throwaway;
 
 use std::path::{Path, PathBuf};
@@ -9,6 +10,7 @@ use deepwash::{find_item, list, remove};
 use expected::{EXPECTED, Expected};
 use folder::{list_entries, measure};
 use serde_json::Value;
+use task::is_about_a_task;
 use throwaway::{Role, find_role};
 
 const LAST_LINE: &str = "THE REAL TOOL WAS CHECKED TO THE END";
@@ -16,7 +18,8 @@ const TOLERATED_BYTES: u64 = 1_000_000;
 
 #[test]
 fn a_real_tool_empties_what_it_showed_and_nothing_before() {
-    let Some(role) = find_role() else {
+    let role = find_role().filter(|role| !is_about_a_task(role));
+    let Some(role) = role else {
         return;
     };
     let expected = EXPECTED.iter().find(|expected| expected.rule == role.rule);
