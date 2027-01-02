@@ -34,7 +34,7 @@ pub fn say_enter_does_not_count(way_out: WayOut) -> String {
     )
 }
 
-fn name_the_act(way_out: WayOut) -> &'static str {
+pub fn name_the_act(way_out: WayOut) -> &'static str {
     match way_out {
         WayOut::ForGood => "remove",
         WayOut::ToTheTrash => "move to the Trash",

@@ -1,6 +1,6 @@
 use std::ops::Add;
 
-use deepwash_core::model::{Item, Size, State, Ticks, add_sizes};
+use deepwash_core::model::{Item, Size, State, Ticks, Tool, add_sizes};
 use deepwash_core::rules::Family;
 
 use super::{Findings, find_rule, goes_to_the_trash};
@@ -120,15 +120,17 @@ impl Summary {
 }
 
 impl Total {
-    pub fn add_up<'tool>(tools: impl Iterator<Item = Option<(&'tool Reclaimable, Size)>>) -> Self {
+    pub fn add_up<'tool>(
+        tools: impl Iterator<Item = (Tool, Option<(&'tool Reclaimable, Size)>)>,
+    ) -> Self {
         let mut total = Self {
             could_be_freed: Size::Exact(0),
             ticked: Size::Exact(0),
         };
         let mut is_complete = true;
-        for tool in tools {
-            let Some((reclaimable, ticked)) = tool else {
-                is_complete = false;
+        for (tool, answer) in tools {
+            let Some((reclaimable, ticked)) = answer else {
+                is_complete &= tool == Tool::Installer;
                 continue;
             };
             if !reclaimable.goes_to_the_trash {
@@ -140,5 +142,9 @@ impl Total {
             total.could_be_freed = total.could_be_freed.as_lower_bound();
         }
         total
+    }
+
+    pub fn is_nothing_known(&self) -> bool {
+        self.could_be_freed.known_bytes() == 0
     }
 }

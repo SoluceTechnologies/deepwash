@@ -1,8 +1,10 @@
 use deepwash_core::exec::{ApplyEvent, Report};
+use deepwash_core::model::Tool;
 
 use super::App;
 use super::keys::Action;
 use crate::exit::Failure;
+use crate::run::WayOut;
 use crate::tui::message::{Effect, NotStarted, Stage};
 use crate::tui::removal::Removal;
 use crate::tui::{text, view};
@@ -92,8 +94,13 @@ impl App {
         match action {
             Action::Enter if !self.pace.is_last_press_deliberate() => Vec::new(),
             Action::Enter | Action::Back | Action::ScanAgain => {
+                let fills_the_trash = self.fills_the_trash();
                 self.leave_removal();
-                self.start_scan()
+                let mut effects = self.start_scan();
+                if fills_the_trash && !self.is_new(Tool::Clean) {
+                    effects.extend(self.start_scan_of(Tool::Clean));
+                }
+                effects
             }
             _ => {
                 self.scroll_removal(action);
@@ -139,6 +146,13 @@ impl App {
         let list = self.lists.of_mut(removal.approved.tool);
         list.forget_removed(removal.iterate_removed_ids());
         self.go_to_stage(Stage::Result);
+    }
+
+    fn fills_the_trash(&self) -> bool {
+        let removal = self.removal.as_ref();
+        removal.is_some_and(|removal| {
+            removal.way_out != WayOut::ForGood && removal.approved.tool != Tool::Clean
+        })
     }
 
     fn leave_removal(&mut self) {

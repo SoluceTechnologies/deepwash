@@ -4,7 +4,7 @@ use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
 use super::plans::{build_folder, leave_unticked};
-use crate::tui::message::Message;
+use crate::tui::message::{Effect, Message};
 
 const WHEN_IT_IS_FREE: &str =
     "What goes to the Trash frees its space only when the Trash is emptied.";
@@ -49,6 +49,23 @@ fn a_review_of_both_says_it_at_each_item_of_the_trash() {
     );
     let after = page.find(" target ").unwrap();
     assert!(old < mark && (mark < after || after < old), "{page}");
+}
+
+#[test]
+fn clean_is_scanned_again_after_something_went_to_the_trash() {
+    for (method, expected) in [(Method::Trash, 2), (Method::Delete, 1)] {
+        let mut person = Person::see(Tool::Clean, Vec::new());
+        person.type_key('4');
+        person.finish_scan(Tool::Purge, vec![build("old", method)]);
+        person.press(KeyCode::Enter);
+        person.press(KeyCode::Enter);
+        person.press(KeyCode::Enter);
+        person.app.update(Message::Applied(Ok(Report::default())));
+        let effects = person.press(KeyCode::Enter);
+        assert_eq!(effects.len(), expected, "{method:?}");
+        let is_clean = |effect: &Effect| matches!(effect, Effect::StartScan(Tool::Clean));
+        assert_eq!(effects.iter().any(is_clean), method == Method::Trash);
+    }
 }
 
 #[test]

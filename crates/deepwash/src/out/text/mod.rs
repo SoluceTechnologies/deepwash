@@ -22,7 +22,9 @@ pub use history::{
     name_tool_of_run, say_unreadable_lines,
 };
 pub use mark::Mark;
-pub use overview::{COULD_BE_FREED, TICKED, TO_THE_TRASH, describe_overview};
+pub use overview::{
+    COULD_BE_FREED, NOTHING_COULD_BE_FREED, TICKED, TO_THE_TRASH, describe_overview,
+};
 pub use painter::{ColourClues, Painter};
 pub use plan::{NOTHING_FOUND, count_what_goes_and_stays, describe_plan, explain_mark, say_hidden};
 pub use removal::{describe_report, describe_result, name_outcome, say_what_it_freed};

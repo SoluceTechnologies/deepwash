@@ -1,10 +1,11 @@
 # Deepwash
 
-Deepwash frees disk space on a developer's computer. It finds three things that grow without anybody noticing:
+Deepwash frees disk space on a developer's computer. It finds four things that grow without anybody noticing:
 
 - the caches of browsers, package managers and other applications;
 - the build output of your projects: `node_modules`, `target`, `.venv`, `build` and similar folders;
-- what Docker and Podman leave behind: stopped containers, unused images, old build cache.
+- what Docker and Podman leave behind: stopped containers, unused images, old build cache;
+- old installers in your downloads.
 
 It shows what it found, how much space each item takes and how old it is, and removes only what you confirm. It works in an interactive terminal interface or from scripts, on Linux, macOS and Windows.
 

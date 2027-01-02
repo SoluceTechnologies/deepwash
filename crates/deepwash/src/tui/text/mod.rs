@@ -3,7 +3,8 @@ mod ways_out;
 
 pub use help::list_help;
 pub use ways_out::{
-    say_enter_does_not_count, say_what_happens_now, say_what_will_happen, say_which_keys,
+    name_the_act, say_enter_does_not_count, say_what_happens_now, say_what_will_happen,
+    say_which_keys,
 };
 
 use super::list::{ChangedTicks, Sort, TickedMany};

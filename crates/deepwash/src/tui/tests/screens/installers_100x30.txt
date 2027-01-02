@@ -1,4 +1,4 @@
- ≈ deepwash VERSION     │ Installer  old installers in your downloads         0 items selected, 0 B
+ ≈ deepwash VERSION     │ Installer  old installers you downloaded            0 items selected, 0 B
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ ~/Desktop
   2 Clean               │›[ ]   2.9 GB   400 days ago  rescue.iso          ISO image  may be unique

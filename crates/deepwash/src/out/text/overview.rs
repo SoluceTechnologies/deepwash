@@ -10,6 +10,7 @@ use crate::out::words::{describe_tool, find_width, name_tool, say_count, say_siz
 use crate::run::{Summary, Total, WHEN_THE_TRASH_FREES};
 
 pub const COULD_BE_FREED: &str = "could be freed";
+pub const NOTHING_COULD_BE_FREED: &str = "nothing that could be freed was found";
 pub const TICKED: &str = "selected";
 pub const TO_THE_TRASH: &str = "to the Trash";
 pub const FREE_SPACE: &str = "Free space on the disk of your home folder:";
@@ -26,12 +27,16 @@ pub fn describe_overview(report: &OverviewReport, painter: Painter) -> String {
         let summary = summary.as_ref()?;
         Some((&summary.could_be_freed, summary.ticked.size))
     });
-    let total = Total::add_up(answers);
-    text.push_str(&format!(
-        "Total: {} {COULD_BE_FREED}, {} {TICKED}\n",
-        say_size(total.could_be_freed),
-        say_size(total.ticked)
-    ));
+    let total = Total::add_up(report.tools.iter().map(|tool| tool.tool).zip(answers));
+    if total.is_nothing_known() {
+        text.push_str(&format!("Total: {NOTHING_COULD_BE_FREED}\n"));
+    } else {
+        text.push_str(&format!(
+            "Total: {} {COULD_BE_FREED}, {} {TICKED}\n",
+            say_size(total.could_be_freed),
+            say_size(total.ticked)
+        ));
+    }
     if let Some(free) = report.free_space {
         let free = say_size(Size::Exact(free));
         let total = report.total_space.filter(|total| *total > 0);

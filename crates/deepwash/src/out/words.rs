@@ -24,7 +24,7 @@ pub fn describe_tool(tool: Tool) -> &'static str {
         Tool::Clean => "caches of your applications and developer tools",
         Tool::Docker => "containers, images and caches",
         Tool::Purge => "build output of your projects",
-        Tool::Installer => "old installers in your downloads",
+        Tool::Installer => "old installers you downloaded",
     }
 }
 

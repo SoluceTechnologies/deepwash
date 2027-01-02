@@ -2,7 +2,7 @@ use deepwash_core::model::{Size, Tool};
 use ratatui::text::{Line, Span};
 
 use super::row::{WIDTH_OF_A_SIZE, WIDTH_OF_A_TICKED_SIZE, WIDTH_OF_THE_NAMES, choose_bar_width};
-use crate::out::text::{COULD_BE_FREED, TICKED};
+use crate::out::text::{COULD_BE_FREED, NOTHING_COULD_BE_FREED, TICKED};
 use crate::run::Total;
 use crate::tui::app::App;
 use crate::tui::list::{Phase, ToolList};
@@ -79,7 +79,11 @@ fn write_total(app: &App) -> Line<'static> {
         let is_ready = list.is_ready();
         is_ready.then_some((&list.could_be_freed, list.total))
     });
-    let total = Total::add_up(answers);
+    let total = Total::add_up(Tool::OFFERED.iter().copied().zip(answers));
+    if total.is_nothing_known() {
+        line.push_span(Span::raw(NOTHING_COULD_BE_FREED));
+        return line;
+    }
     let write = |size| Span::styled(app.theme.symbols.write_size(size), palette.size);
     line.push_span(write(total.could_be_freed));
     line.push_span(Span::raw(format!(" {COULD_BE_FREED}, ")));

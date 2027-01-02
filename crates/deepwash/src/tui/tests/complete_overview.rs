@@ -222,3 +222,28 @@ fn the_table_stays_where_it_is_while_the_cursor_moves() {
         assert_eq!(find(&person), first);
     }
 }
+
+#[test]
+fn installers_that_are_still_looked_for_leave_the_total_whole() {
+    let mut person = Person::open(Screen::Overview);
+    for tool in [Tool::Clean, Tool::Docker] {
+        finish_with(&mut person, tool, Size::Exact(1_000_000));
+    }
+    assert!(find_line(&person, "Total").contains("≥ 2 MB could be freed"));
+    finish_with(&mut person, Tool::Purge, Size::Exact(1_000_000));
+    assert!(find_line(&person, "Total").contains(" 3 MB could be freed"));
+    assert!(!find_line(&person, "Total").contains('≥'));
+}
+
+#[test]
+fn a_total_of_nothing_is_said_in_words() {
+    let mut person = Person::open(Screen::Overview);
+    for tool in [Tool::Clean, Tool::Purge, Tool::Installer] {
+        person.finish_scan(tool, Vec::new());
+    }
+    let line = find_line(&person, "Total");
+    assert!(
+        line.contains("nothing that could be freed was found"),
+        "{line}"
+    );
+}
