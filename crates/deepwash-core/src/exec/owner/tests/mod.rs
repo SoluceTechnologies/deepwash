@@ -1,4 +1,5 @@
 mod answers;
+mod fits;
 #[cfg(target_os = "linux")]
 pub mod fixtures;
 #[cfg(target_os = "linux")]

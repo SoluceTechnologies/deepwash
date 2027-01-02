@@ -81,7 +81,8 @@ fn orphans_stay_whatever_the_settings_say() {
         let row = find_row(command, System::Linux).unwrap();
         assert!(row.arguments.contains(&option), "{command:?}");
         if let Some(question) = &row.question {
-            assert!(question.arguments.contains(&option), "{command:?}");
+            let asks = question.arguments.contains(&option);
+            assert!(asks || question.ends_with_the_command, "{command:?}");
         }
     }
 }
@@ -100,6 +101,9 @@ fn a_question_has_every_option_of_its_removal_and_changes_nothing() {
         assert!(question.arguments.contains(&only_asks), "{command:?}");
         assert!(!row.arguments.contains(&only_asks));
         if command == OwnerCommand::SnapRemove {
+            continue;
+        }
+        if question.ends_with_the_command {
             continue;
         }
         let options = row.arguments.iter().filter(|option| **option != left_out);

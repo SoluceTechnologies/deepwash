@@ -4,10 +4,19 @@ mod pacman;
 mod snap;
 mod zypper;
 
+use std::env::consts::ARCH;
+
 use super::answer::Going;
 use super::row::RemovalForm;
-use crate::applications::{Source, leave_out_architecture};
+use crate::applications::Source;
 
+const NATIVE: &str = "native";
+const DEBIAN_NAMES: [(&str, &str); 4] = [
+    ("aarch64", "arm64"),
+    ("arm", "armhf"),
+    ("x86", "i386"),
+    ("x86_64", "amd64"),
+];
 const ANOTHER_FORM: &str = "its answer has another form than expected";
 const CHANGES_MORE: &str =
     "it would also install, update, set up or change something, and not only remove";
@@ -38,15 +47,22 @@ pub(super) fn read_removal(
     if removed.is_empty() {
         return Ok(Vec::new());
     }
-    let is_wanted = |one: &Removed| {
-        one.name == wanted
-            || source == Source::Apt && one.name == leave_out_architecture(source, wanted)
-    };
+    let short_name = (source == Source::Apt)
+        .then(|| find_short_name(wanted))
+        .flatten();
+    let is_wanted = |one: &Removed| one.name == wanted || Some(one.name.as_str()) == short_name;
     removed.sort_by_key(|one| (!is_wanted(one), one.clone()));
     if !removed.first().is_some_and(is_wanted) {
         return Err(ANOTHER_ONE);
     }
     Ok(vec![describe(wanted, &removed, is_wanted)])
+}
+
+fn find_short_name(wanted: &str) -> Option<&str> {
+    let (name, architecture) = wanted.split_once(':')?;
+    let is_of_this_computer =
+        architecture == NATIVE || DEBIAN_NAMES.contains(&(ARCH, architecture));
+    is_of_this_computer.then_some(name)
 }
 
 fn describe(wanted: &str, removed: &[Removed], is_wanted: impl Fn(&Removed) -> bool) -> Going {

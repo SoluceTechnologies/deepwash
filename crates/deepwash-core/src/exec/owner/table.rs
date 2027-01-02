@@ -26,8 +26,8 @@ pub(super) const NO_ROW: OwnerRow = OwnerRow {
 
 pub(super) const NO_QUESTION: OwnerQuestion = OwnerQuestion {
     variables: &[],
-    first_for_the_administrator: &[],
     arguments: &[],
+    ends_with_the_command: false,
     needs_administrator: false,
     is_asked_again_with_its_rights: false,
     code_of_an_answer: None,

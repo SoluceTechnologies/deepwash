@@ -119,7 +119,7 @@ impl Target {
         }
     }
 
-    pub(crate) fn takes_the_application_of(&self, other: &Self) -> bool {
+    pub fn takes_the_application_of(&self, other: &Self) -> bool {
         let (Self::Owner { command, .. }, Self::Owner { command: same, .. }) = (self, other) else {
             return false;
         };

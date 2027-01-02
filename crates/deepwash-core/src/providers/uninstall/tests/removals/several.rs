@@ -32,29 +32,40 @@ fn two_applications_go_one_after_the_other_and_the_second_is_simulated_again() {
 }
 
 #[test]
-fn what_the_first_removal_changed_keeps_the_second_application() {
+fn two_applications_that_share_a_package_go_in_one_run() {
     let mut removals = Removals::with_apt();
     removals.install("draw", "").install("paint", "");
     removals.install("both", "library");
     removals.needs("both", "draw").needs("both", "paint");
     let applied = removals.apply(&["draw", "paint"]);
-    assert_eq!(
-        *applied.outcome(&removals.identify("draw")),
-        Outcome::Removed
-    );
-    let why = applied.explain_skip(&removals.identify("paint"));
-    assert!(why.contains("no longer the ones"), "{why}");
-    assert_eq!(removals.system.read("order"), "draw\n");
+    for name in ["draw", "paint"] {
+        let id = removals.identify(name);
+        assert_eq!(*applied.outcome(&id), Outcome::Removed, "{name}");
+    }
+    assert_eq!(removals.system.read("installed"), "");
 }
 
 #[test]
-fn an_application_that_went_with_another_one_is_told_and_not_asked_again() {
+fn a_shorter_answer_about_what_is_still_installed_is_refused() {
+    let mut removals = Removals::with_apt();
+    removals.install("draw", "").install("tool", "library");
+    removals.needs("tool", "draw");
+    removals.workshop.plan = removals.scan();
+    std::fs::write(removals.system.root.join("goes/draw"), "draw 1.0\n").unwrap();
+    let applied = removals.apply_plan(&["draw"]);
+    let why = applied.explain_skip(&removals.identify("draw"));
+    assert!(why.contains("no longer the ones"), "{why}");
+    assert_eq!(removals.count_runs(), 0);
+}
+
+#[test]
+fn an_application_that_went_with_another_one_is_already_gone() {
     let mut removals = Removals::with_apt();
     removals.install("mail", "").install("server", "");
     removals.needs("server", "mail");
     let applied = removals.apply(&["mail", "server"]);
     let why = applied.explain_skip(&removals.identify("server"));
-    assert!(why.contains("not installed any more"), "{why}");
+    assert_eq!(why, "it is already gone with 'mail'");
     assert_eq!(removals.system.read("order"), "mail\n");
 }
 

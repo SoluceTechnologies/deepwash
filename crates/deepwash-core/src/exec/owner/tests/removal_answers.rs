@@ -56,6 +56,22 @@ Remv draw-data:i386 [2.1-1] []",
 }
 
 #[test]
+fn a_short_name_is_the_wanted_package_of_this_computer_only() {
+    let steps = "0 upgraded, 0 newly installed, 1 to remove and 0 not upgraded.\nRemv draw [1]";
+    let own = if cfg!(target_arch = "aarch64") {
+        "draw:arm64"
+    } else {
+        "draw:amd64"
+    };
+    for (wanted, is_it) in [("draw:native", true), (own, true), ("draw:i386", false)] {
+        assert_eq!(read_apt(steps, wanted).is_ok(), is_it, "{wanted}");
+    }
+    let foreign = steps.replace("draw", "draw:i386");
+    assert!(read_apt(&foreign, "draw:i386").is_ok());
+    assert!(read_apt(&foreign, "draw:native").is_err());
+}
+
+#[test]
 fn an_answer_of_apt_that_changes_more_or_has_another_form_is_refused() {
     let removes = "0 upgraded, 0 newly installed, 1 to remove and 0 not upgraded.";
     for steps in [

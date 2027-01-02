@@ -2,6 +2,7 @@ mod advice;
 mod choice;
 mod commands;
 mod fixtures;
+mod gone_with_another;
 mod lock;
 mod order;
 mod question;

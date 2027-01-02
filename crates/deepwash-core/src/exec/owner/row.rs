@@ -34,8 +34,8 @@ pub enum RemovalForm {
 #[derive(Debug, PartialEq, Eq)]
 pub struct OwnerQuestion {
     pub variables: &'static [(&'static str, &'static str)],
-    pub first_for_the_administrator: &'static [&'static str],
     pub arguments: &'static [&'static str],
+    pub ends_with_the_command: bool,
     pub needs_administrator: bool,
     pub is_asked_again_with_its_rights: bool,
     pub code_of_an_answer: Option<i32>,

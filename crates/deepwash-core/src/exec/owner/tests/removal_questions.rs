@@ -50,31 +50,43 @@ fn act_as_the_administrator(system: &MadeUpSystem) -> OwnerTools {
 }
 
 #[test]
-fn a_simulation_of_apt_writes_no_log_and_no_cache_for_the_administrator() {
+fn a_simulation_of_apt_knows_only_what_is_installed_and_writes_nothing() {
     let system = MadeUpSystem::new();
     system.add_system_program("apt-get", APT);
-    let caches = [
-        "--option=Dir::Cache::pkgcache=",
-        "--option=Dir::Cache::srcpkgcache=",
-    ];
-    for (tools, has_caches) in [
-        (system.tools(), true),
-        (act_as_the_administrator(&system), false),
-    ] {
-        ask(&system, &tools, OwnerCommand::AptRemove, "draw:native").unwrap();
+    for tools in [system.tools(), act_as_the_administrator(&system)] {
+        let offer = ask(&system, &tools, OwnerCommand::AptRemove, "draw:native");
+        let target = offer.unwrap().target;
         let asked = system.read("asked");
         let asked: Vec<&str> = asked.lines().collect();
         for option in [
             "--option=Dir::Log::Planner=/dev/null",
             "--option=Dir::Log::Solver=/dev/null",
-            "--option=APT::Solver=internal",
-            "--option=APT::Planner=internal",
             "--simulate",
         ] {
             assert!(asked.contains(&option), "{asked:?}");
         }
-        assert_eq!(!asked.starts_with(&caches), has_caches, "{asked:?}");
-        assert!(asked.ends_with(&["remove", "--", "draw:native"]));
+        let words = target.find_command_line().unwrap();
+        for option in [
+            "--option=Dir::Etc::SourceList=/dev/null",
+            "--option=Dir::Etc::SourceParts=/dev/null",
+            "--option=Dir::Cache::pkgcache=",
+            "--option=Dir::Cache::srcpkgcache=",
+            "--option=DPkg::Lock::Timeout=0",
+            "--option=APT::Solver=internal",
+            "--option=APT::Planner=internal",
+            "--option=APT::Get::allow-remove-essential=false",
+        ] {
+            assert!(words.iter().any(|word| word == option), "{words:?}");
+        }
+        let program = words.iter().position(|word| word.ends_with("apt-get"));
+        assert!(
+            asked.ends_with(
+                &words[program.unwrap() + 1..]
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+            )
+        );
     }
 }
 

@@ -1,14 +1,15 @@
 use std::path::Path;
 
 use super::answer::{Going, accepts_values, read_answer};
-use super::ask::{LONGEST_QUESTION, write_as_text};
+use super::ask::{Question, write_as_text};
 use super::command_line::fill_all;
-use super::environment::clear_environment;
+use super::fits::fits_what_was_shown;
 use super::private_folder::PrivateFolder;
 use super::removal_offer::NoRemoval;
 use super::row::{OwnerQuestion, OwnerRow, PRIVATE_FOLDER, Reading, RemovalForm};
+use super::still_installed::is_among;
 use super::{OwnerError, OwnerTools};
-use crate::exec::probe::{Program, start_question};
+use crate::exec::probe::Program;
 use crate::model::CancelToken;
 
 pub(super) struct Asked<'a> {
@@ -34,17 +35,17 @@ impl OwnerTools {
             return Err(NoRemoval::NotInstalled);
         };
         let folder = self.make_private_folder(question)?;
-        let arguments = list_arguments(asked, folder.as_ref(), is_administrator)?;
-        let limits = (LONGEST_QUESTION, question.code_of_an_answer);
+        let arguments = list_arguments(asked, folder.as_ref())?;
         let name = name_program(form);
-        let file = asked.sudo.unwrap_or(asked.program);
-        let answer = start_question(name, file, limits, cancel, |command| {
-            clear_environment(command, &self.choose_search_path(row));
-            command
-                .envs(question.variables.iter().copied())
-                .current_dir(self.root())
-                .args(arguments);
-        });
+        let own = Question {
+            name,
+            file: asked.sudo.unwrap_or(asked.program),
+            arguments,
+            variables: question.variables,
+            code_of_an_answer: question.code_of_an_answer,
+            search_path: self.choose_search_path(row),
+        };
+        let answer = self.ask(own, cancel);
         let answer = answer.map_err(|error| NoRemoval::Unknown(error.to_string()))?;
         let fail = |problem| NoRemoval::Unknown(format!("{name}: {problem}"));
         let going = read_answer(question.reading, &answer, asked.wanted).map_err(fail)?;
@@ -78,10 +79,24 @@ impl OwnerTools {
             sudo: Some(&sudo),
         };
         match self.ask_what_goes(&asked, &CancelToken::new()) {
-            Ok(going) if going.values == values && Some(going.compared.as_str()) == shown => Ok(()),
+            Ok(going) => self.compare_again(row, shown.unwrap_or_default(), &going),
             Err(NoRemoval::Unknown(cause)) => Err(OwnerError::NotAskedAgain(cause)),
-            Ok(_) | Err(_) => Err(OwnerError::Changed),
+            Err(_) => Err(OwnerError::Changed),
         }
+    }
+
+    fn compare_again(&self, row: &OwnerRow, shown: &str, going: &Going) -> Result<(), OwnerError> {
+        if going.compared == shown {
+            return Ok(());
+        }
+        let source = row.command.find_source().ok_or(OwnerError::Changed)?;
+        let installed = self.list_installed_packages(source, &CancelToken::new());
+        let installed = installed.map_err(OwnerError::NotAskedAgain)?;
+        let is_still_installed = |name: &str| is_among(&installed, source, name);
+        if fits_what_was_shown(shown, &going.compared, &is_still_installed) {
+            return Ok(());
+        }
+        Err(OwnerError::Changed)
     }
 
     fn make_private_folder(
@@ -101,16 +116,13 @@ impl OwnerTools {
     }
 }
 
-fn list_arguments(
-    asked: &Asked,
-    folder: Option<&PrivateFolder>,
-    is_administrator: bool,
-) -> Result<Vec<String>, NoRemoval> {
+fn list_arguments(asked: &Asked, folder: Option<&PrivateFolder>) -> Result<Vec<String>, NoRemoval> {
     let folder = folder.map(|folder| write_as_text(folder.path()));
     let folder = folder.transpose()?.unwrap_or_default();
-    let first = asked.question.first_for_the_administrator.iter();
-    let first = first.filter(|_| is_administrator);
-    let own: Vec<&str> = first.chain(asked.question.arguments).copied().collect();
+    let of_the_command = asked.row.arguments.iter();
+    let of_the_command = of_the_command.filter(|_| asked.question.ends_with_the_command);
+    let own = asked.question.arguments.iter().chain(of_the_command);
+    let own: Vec<&str> = own.copied().collect();
     let own = fill_all(&own, "", &[asked.wanted.to_string()]).into_iter();
     let own = own.map(|argument| argument.replace(PRIVATE_FOLDER, &folder));
     let mut arguments = Vec::new();

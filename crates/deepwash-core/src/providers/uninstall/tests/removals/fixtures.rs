@@ -34,6 +34,10 @@ case \" $* \" in
     done ;;
 esac";
 
+const DPKG_QUERY: &str = "while read -r name version marks; do
+  printf 'installed\\t%s\\n' \"$name\"
+done < installed
+printf 'config-files\\tgone\\n'";
 const INSTALLED: &str = "installed";
 
 pub struct Removals {
@@ -56,6 +60,7 @@ impl Removals {
     pub fn with_apt() -> Self {
         let removals = Self::of(Source::Apt);
         removals.system.add_system_program("apt-get", APT);
+        removals.system.add_system_program("dpkg-query", DPKG_QUERY);
         removals
     }
 

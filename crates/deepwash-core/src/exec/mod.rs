@@ -19,7 +19,8 @@ pub use owner::{
     write_with_variables,
 };
 pub(crate) use owner::{
-    NoRemoval, NotOffered, OwnerFolders, OwnerOffer, Wanted, accepts_values_of, opens_system_folder,
+    NoRemoval, NotOffered, OwnerFolders, OwnerOffer, Wanted, accepts_values_of,
+    fits_what_was_shown, opens_system_folder,
 };
 #[cfg(unix)]
 pub(crate) use probe::is_ssh_trusted;

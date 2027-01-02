@@ -27,11 +27,25 @@ pub fn run_owner_items(
         .map(|item| (locate_item(item, walker.mounts()), *item))
         .collect();
     for item in items {
-        match find_what_stayed(item, &places, walker.mounts(), recorder) {
+        let gone_with = find_what_took_it_along(item, items, recorder);
+        let reason =
+            gone_with.or_else(|| find_what_stayed(item, &places, walker.mounts(), recorder));
+        match reason {
             Some(reason) => recorder.skip(&item.id, &reason),
             None => recorder.process(item, || run_owner_item(item, gate, walker, tools)),
         }
     }
+}
+
+fn find_what_took_it_along(item: &Item, items: &[&Item], recorder: &Recorder) -> Option<String> {
+    let mut others = items.iter();
+    let other = others.find(|other| {
+        other.id != item.id
+            && recorder.has_removed(&other.id)
+            && other.target.takes_the_application_of(&item.target)
+    })?;
+    let label = clean_text(other.label.as_ref());
+    Some(format!("it is already gone with '{label}'"))
 }
 
 fn find_what_stayed(

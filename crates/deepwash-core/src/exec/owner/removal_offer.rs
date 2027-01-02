@@ -1,11 +1,9 @@
 use super::answer::{Going, accepts_values};
-use super::ask::write_as_text;
-use super::command_line::CommandLine;
-use super::folders::{OwnerFolders, add_its_end};
+use super::folders::OwnerFolders;
 use super::removal_question::Asked;
 use super::table::find_row;
 use super::{NotOffered, OwnerOffer, OwnerTools};
-use crate::model::{CancelToken, OwnerCommand, Target};
+use crate::model::{CancelToken, OwnerCommand};
 use crate::safety::System;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -78,19 +76,7 @@ impl OwnerTools {
             },
             (None, None) => return Err(NoRemoval::NotInstalled),
         };
-        let program_as_text = write_as_text(&program)?;
-        let command_line = CommandLine::fill(row, "", &going.values);
-        let also = row.also_changes.iter();
-        let also = also.filter_map(|folder| folders.locate(folder, self.root(), &going.values));
-        let target = Target::Owner {
-            command: row.command,
-            command_line: command_line.list_words(&program_as_text, self.uses_sudo_for(row)),
-            passed_on: self.list_passed_on(row),
-            also_changes: also.flat_map(add_its_end).collect(),
-            extra: going.values,
-            place: None,
-            shown: Some(going.compared),
-        };
+        let target = self.write_target(row, &program, folders, (None, &going))?;
         Ok(OwnerOffer {
             row,
             why_it_cannot_run: self.explain_why_it_cannot_run(row, &program, &target),
