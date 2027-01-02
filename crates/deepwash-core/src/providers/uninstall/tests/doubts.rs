@@ -26,7 +26,8 @@ fn what_another_copy_would_lose_is_said() {
     assert_eq!(cautions.collect::<Vec<_>>(), expected);
     let draw = make_snap("draw");
     let leftovers = home.find(System::Linux, &draw, &list_one(&draw));
-    assert_eq!(leftovers.found[0].caution, None);
+    let caution = leftovers.found[0].caution.unwrap();
+    assert!(caution.contains("every account"));
 }
 
 #[test]

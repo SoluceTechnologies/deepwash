@@ -6,8 +6,10 @@ mod looking;
 mod mentions;
 mod neighbours;
 mod places;
+mod removal;
 mod search;
 mod shared;
+mod system_data;
 
 pub use leftovers::{
     LeftAlone, Leftover, LeftoverKind, Leftovers, Remnant, Remnants, ShownAgent, Tie, WhenItGoes,

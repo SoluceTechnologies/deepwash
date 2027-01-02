@@ -18,7 +18,7 @@ use super::system::System;
 use super::unasked_mount::ServedMounts;
 use super::{Cleared, GateError, Guard, Refusal};
 use crate::config::Loaded;
-use crate::model::{Item, Target, Tool};
+use crate::model::{FileIdentity, Item, Method, Target, Tool};
 use crate::platform::{Dirs, Mounts};
 
 pub struct Gate {
@@ -80,7 +80,7 @@ impl Gate {
     pub fn check(&self, item: &Item) -> Result<Cleared, Refusal> {
         check_is_available(item)?;
         match &item.target {
-            Target::Path { path, .. } => self.check_location(item, locate(path, &self.link_names)?),
+            Target::Path { path, .. } => self.check_location(item, self.locate(path)?),
             Target::Docker { .. } => Err(refuse_target(item)),
         }
     }
@@ -99,16 +99,29 @@ impl Gate {
         else {
             return Err(refuse_target(item));
         };
+        let cleared = self.clear_place(&location, root, *identity, *method)?;
+        self.check_path_guards(item, cleared.target(), &location.path)?;
+        self.check_keep_list(&location)?;
+        Ok(cleared)
+    }
+
+    pub(super) fn clear_place(
+        &self,
+        location: &Location,
+        root: &Path,
+        identity: FileIdentity,
+        method: Method,
+    ) -> Result<Cleared, Refusal> {
         self.check_sandbox(&location.path)?;
-        let opened_row = self.protected.check(&location)?;
+        let opened_row = self.protected.check(location)?;
         let (real_root, root_spellings) = locate_root(root)?;
         for spelling in &root_spellings {
             self.protected.check_names(spelling)?;
         }
         check_is_inside_root(&location.path, &real_root)?;
-        if location.meta.identity != *identity {
+        if location.meta.identity != identity {
             return Err(Refusal::Replaced {
-                path: location.path,
+                path: location.path.clone(),
             });
         }
         self.check_mounts(&location.path, &real_root)?;
@@ -116,17 +129,19 @@ impl Gate {
             self.check_mounts(&location.path, opened_row)?;
         }
         check_owner(&location.path, &location.meta)?;
-        check_kind(&location, *method)?;
+        check_kind(location, method)?;
         let real_target = Target::Path {
             path: location.path.clone(),
             root: real_root,
-            identity: *identity,
-            method: *method,
+            identity,
+            method,
         };
-        self.check_path_guards(item, &real_target, &location.path)?;
-        self.check_keep_list(&location)?;
         let protected_names = self.protected.list_names_inside(&location.path);
         Ok(Cleared::new(real_target, protected_names))
+    }
+
+    pub(super) fn locate(&self, path: &Path) -> Result<Location, Refusal> {
+        locate(path, &self.link_names)
     }
 
     pub fn load_mounts(&self) -> io::Result<Arc<Mounts>> {
@@ -198,7 +213,7 @@ impl Gate {
         Ok(())
     }
 
-    fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
+    pub(super) fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
         let compare = |path: &PathBuf| ComparablePath::new(System::CURRENT, path);
         let item = compare(&location.path);
         let spellings: Vec<_> = location.spellings.iter().map(compare).collect();

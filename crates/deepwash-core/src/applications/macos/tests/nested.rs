@@ -132,3 +132,14 @@ fn a_framework_keeps_its_identifier_in_its_resources() {
     let identifier = Identifier::BundleId("com.acme.kit".into());
     assert_eq!(installed.others[0].identifiers, [identifier]);
 }
+
+#[test]
+fn a_damaged_framework_inside_a_bundle_is_no_doubt() {
+    let machine = TestMachine::new();
+    add_bundle(&machine, DRAW, "com.acme.draw");
+    let framework = format!("{DRAW}/Contents/Frameworks/Kit.framework");
+    machine.write(&format!("{framework}/Resources/Info.plist"), "nothing");
+    let installed = machine.list(list);
+    assert_eq!(installed.unreadable, []);
+    assert!(installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
+}

@@ -8,17 +8,21 @@ use crate::providers::uninstall::{LeftAlone, LeftoverKind, Leftovers, Search};
 use crate::safety::System;
 use crate::safety::tests::fixtures::{TemporaryHome, create_mount_table};
 
+pub const COMPUTER: &str = "computer";
 pub const LOCAL_DATA: &str = "AppData/Local";
 
 pub struct TestHome {
     pub home: TemporaryHome,
     pub mounts: Arc<Mounts>,
+    pub local_data: Option<PathBuf>,
 }
 
 impl TestHome {
     pub fn new() -> Self {
+        let home = TemporaryHome::new();
         Self {
-            home: TemporaryHome::new(),
+            local_data: Some(home.path(LOCAL_DATA)),
+            home,
             mounts: create_mount_table(&[]),
         }
     }
@@ -69,10 +73,12 @@ impl TestHome {
     ) -> Result<Search<'a>, LeftAlone> {
         let surroundings = Surroundings {
             system,
+            root: &self.home.path(COMPUTER),
             dirs: &self.home.dirs,
             mounts: Mounts::clone(&self.mounts),
             find_variable: &|name| {
-                (name == "LOCALAPPDATA").then(|| self.home.path(LOCAL_DATA).into())
+                let local_data = self.local_data.clone().filter(|_| name == "LOCALAPPDATA");
+                local_data.map(Into::into)
             },
         };
         Search::build(surroundings, installed)

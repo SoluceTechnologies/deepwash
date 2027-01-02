@@ -15,6 +15,7 @@ use crate::scan::locking::lock;
 
 pub(super) const FOLDER: &str = "Applications";
 const ENDING: &str = "app";
+const FRAMEWORK: &str = "framework";
 const DEEPEST_FOLDER: usize = 8;
 const BUNDLES_AT_ONCE: usize = 8;
 
@@ -139,6 +140,7 @@ fn add_nested(local: &LocalPaths, bundle: &Path, installed: &mut Installed) {
         let information = match read_of_bundle(local, &inside) {
             Ok(Some(information)) => information,
             Ok(None) => continue,
+            Err(_) if has_ending(&inside, &[FRAMEWORK]) => continue,
             Err(why) => {
                 add_problem(installed, &inside, &format!("cannot be described: {why}"));
                 continue;
