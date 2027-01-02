@@ -23,7 +23,7 @@ impl Search<'_> {
             name: name.into(),
         };
         match self.locate(&written) {
-            Ok(Some(path)) => findings.mention(LeftAlone::new(&path, TIED_BY_ITS_NAME)),
+            Ok(Some(entry)) => findings.mention(LeftAlone::new(&entry.path, TIED_BY_ITS_NAME)),
             Ok(None) => {}
             Err(problem) => findings.mention(problem),
         }

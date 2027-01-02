@@ -4,7 +4,7 @@ use std::sync::Arc;
 use crate::applications::{Application, Identifier, Installed, Source, TraceKind};
 use crate::platform::{Mount, Mounts};
 use crate::providers::uninstall::search::Surroundings;
-use crate::providers::uninstall::{LeftAlone, LeftoverKind, Leftovers, Search, SearchedElsewhere};
+use crate::providers::uninstall::{LeftAlone, LeftoverKind, Leftovers, Search};
 use crate::safety::System;
 use crate::safety::tests::fixtures::{TemporaryHome, create_mount_table};
 
@@ -48,18 +48,7 @@ impl TestHome {
         application: &Application,
         installed: &Installed,
     ) -> Leftovers {
-        let elsewhere = SearchedElsewhere::default();
-        self.find_with(system, application, installed, Some(&elsewhere))
-    }
-
-    pub fn find_with(
-        &self,
-        system: System,
-        application: &Application,
-        installed: &Installed,
-        elsewhere: Option<&SearchedElsewhere>,
-    ) -> Leftovers {
-        let leftovers = match self.start_search(system, installed, elsewhere) {
+        let leftovers = match self.start_search(system, installed) {
             Ok(search) => search.find_left_by(application),
             Err(problem) => Leftovers {
                 left_alone: vec![problem],
@@ -77,7 +66,6 @@ impl TestHome {
         &self,
         system: System,
         installed: &'a Installed,
-        elsewhere: Option<&'a SearchedElsewhere>,
     ) -> Result<Search<'a>, LeftAlone> {
         let surroundings = Surroundings {
             system,
@@ -87,7 +75,7 @@ impl TestHome {
                 (name == "LOCALAPPDATA").then(|| self.home.path(LOCAL_DATA).into())
             },
         };
-        Search::build(surroundings, installed, elsewhere)
+        Search::build(surroundings, installed)
     }
 
     pub fn list(

@@ -75,9 +75,9 @@ pub(crate) use system::{
 };
 
 #[cfg(windows)]
-pub(crate) use self::windows::{read_registry, read_store_packages};
+pub(crate) use self::windows::{is_root_on_a_server, read_registry, read_store_packages};
 #[cfg(not(windows))]
-pub(crate) use without_registry::{read_registry, read_store_packages};
+pub(crate) use without_registry::{is_root_on_a_server, read_registry, read_store_packages};
 
 #[cfg(unix)]
 pub use self::unix::{

@@ -5,7 +5,7 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read};
 use std::path::{Component, Path, PathBuf};
 
-use crate::platform::Mounts;
+use crate::platform::{Mounts, is_root_on_a_server, normalize_for_comparison};
 use crate::sanitize::clean_text;
 
 const MOST_LINKS: usize = 64;
@@ -13,6 +13,7 @@ const FOLDER_ABOVE: &str = "..";
 
 pub(crate) struct LocalPaths {
     mounts: Mounts,
+    home: PathBuf,
 }
 
 #[derive(Debug)]
@@ -24,8 +25,20 @@ pub(crate) enum NotLocal {
 }
 
 impl LocalPaths {
-    pub fn new(mounts: Mounts) -> Self {
-        Self { mounts }
+    pub fn new(mounts: Mounts, home: &Path) -> Self {
+        Self {
+            mounts,
+            home: normalize_for_comparison(home),
+        }
+    }
+
+    fn is_on_a_server(&self, entered: &Path) -> bool {
+        let is_a_remote_root = || {
+            entered.parent().is_none()
+                && is_root_on_a_server(entered)
+                && !self.home.starts_with(normalize_for_comparison(entered))
+        };
+        self.mounts.is_known_as_remote(entered) || is_a_remote_root()
     }
 
     pub fn resolve(&self, path: &Path) -> Result<PathBuf, NotLocal> {
@@ -42,11 +55,7 @@ impl LocalPaths {
                 continue;
             }
             let entered = real.join(step);
-            if is_a_drive_alone(&entered) {
-                real = entered;
-                continue;
-            }
-            if self.mounts.is_known_as_remote(&entered) {
+            if self.is_on_a_server(&entered) {
                 return Err(NotLocal::OnServer(entered));
             }
             let found = fs::symlink_metadata(&entered).map_err(|error| match error.into() {
@@ -104,15 +113,15 @@ impl LocalPaths {
     }
 }
 
-fn is_a_drive_alone(path: &Path) -> bool {
-    matches!(path.components().next_back(), Some(Component::Prefix(_)))
-}
-
 fn list_steps(path: &Path) -> VecDeque<OsString> {
-    let components = path.components();
-    components
-        .map(|component| component.as_os_str().into())
-        .collect()
+    let mut steps: VecDeque<OsString> = VecDeque::new();
+    for component in path.components() {
+        match (component, steps.back_mut()) {
+            (Component::RootDir, Some(drive)) => drive.push(component),
+            _ => steps.push_back(component.as_os_str().into()),
+        }
+    }
+    steps
 }
 
 impl NotLocal {
@@ -151,5 +160,9 @@ impl From<io::Error> for NotLocal {
     }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "only a system command can create a junction"
+)]
 mod tests;

@@ -9,6 +9,7 @@ fn offer(findings: &mut Findings) {
         kind: LeftoverKind::Data,
         tie: Tie::Identifier,
         goes: WhenItGoes::OnlyWhenChosen,
+        caution: None,
         agent: None,
     });
 }

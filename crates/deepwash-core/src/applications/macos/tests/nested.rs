@@ -108,3 +108,27 @@ fn a_folder_too_deep_to_be_read_is_told() {
     assert_eq!(installed.unreadable.len(), 1);
     assert!(!installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
 }
+
+#[test]
+fn a_framework_keeps_its_identifier_in_its_resources() {
+    let machine = TestMachine::new();
+    add_bundle(&machine, DRAW, "com.acme.draw");
+    let framework = format!("{DRAW}/Contents/Frameworks/Kit.framework");
+    machine.write(
+        &format!("{framework}/Versions/A/Resources/Info.plist"),
+        "<plist version=\"1.0\"><dict><key>CFBundleIdentifier</key>\
+         <string>com.acme.kit</string></dict></plist>",
+    );
+    machine.link(&format!("{framework}/Versions/Current"), "A");
+    machine.link(
+        &format!("{framework}/Resources"),
+        "Versions/Current/Resources",
+    );
+    let bare = format!("{DRAW}/Contents/Frameworks/Bare.framework/Bare");
+    machine.write(&bare, "");
+    let installed = machine.list(list);
+    assert_eq!(installed.unreadable, []);
+    assert_eq!(list_names(&installed.others), ["Kit"]);
+    let identifier = Identifier::BundleId("com.acme.kit".into());
+    assert_eq!(installed.others[0].identifiers, [identifier]);
+}

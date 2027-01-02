@@ -71,10 +71,10 @@ fn the_search_of_this_computer_reads_its_own_mounts() {
     let home = TestHome::with(&["snap/draw/file"]);
     let draw = make_snap("draw");
     let installed = list_one(&draw);
-    let leftovers = find_leftovers(&draw, &installed, None, &home.home.dirs);
+    let leftovers = find_leftovers(&draw, &installed, &home.home.dirs);
     assert_eq!(leftovers.left_alone, []);
     let count = usize::from(System::CURRENT == System::Linux);
     assert_eq!(leftovers.found.len(), count);
-    let nothing = find_leftovers(&make_snap("gone"), &installed, None, &home.home.dirs);
+    let nothing = find_leftovers(&make_snap("gone"), &installed, &home.home.dirs);
     assert_eq!(nothing, Default::default());
 }

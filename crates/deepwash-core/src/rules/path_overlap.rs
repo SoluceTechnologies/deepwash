@@ -1,4 +1,4 @@
-use super::{Component, PathPattern};
+use super::{Component, PathPattern, Start};
 use crate::safety::System;
 
 impl PathPattern {
@@ -19,6 +19,20 @@ impl PathPattern {
         self.list_fixed_components().len() == length
             && names_before_a_wildcard < length
             && length < longer.components().len()
+    }
+
+    pub(super) fn is_or_holds_or_is_inside(
+        &self,
+        system: System,
+        start: Start,
+        names: &[&str],
+    ) -> bool {
+        let mut pairs = self.components().iter().zip(names);
+        self.start() == start
+            && pairs.all(|(component, found)| match component {
+                Component::Name(name) => is_same(system, name, found),
+                Component::Wildcard => true,
+            })
     }
 
     pub(super) fn is_same_path(&self, other: &Self, system: System) -> bool {

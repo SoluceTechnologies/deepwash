@@ -28,6 +28,7 @@ mod volumes;
 pub(crate) use account::{read_account_home, read_login_shells};
 pub use battery::read_battery;
 pub use dirs::locate_dirs;
+pub(crate) use disks::is_root_on_a_server;
 pub use disks::read_disks;
 pub(crate) use elevation::has_administrator_rights;
 pub use elevation::{is_elevated_by_sudo, is_root_user};

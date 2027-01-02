@@ -1,5 +1,5 @@
 use std::io;
-use std::path::Path;
+use std::path::{Component, Path, Prefix};
 
 use windows::Win32::Storage::FileSystem::GetDriveTypeW;
 use windows::Win32::System::WindowsProgramming::{
@@ -27,6 +27,20 @@ fn describe_volume(name: &VolumeName) -> Volume {
     Volume {
         name: text.trim_end_matches('\0').into(),
         places: list_mount_folders(name).ok(),
+    }
+}
+
+pub(crate) fn is_root_on_a_server(root: &Path) -> bool {
+    let Some(Component::Prefix(prefix)) = root.components().next() else {
+        return false;
+    };
+    match prefix.kind() {
+        Prefix::UNC(..) | Prefix::VerbatimUNC(..) => true,
+        Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => {
+            let drive = format!(r"{}:\", char::from(letter));
+            judge_drive(ask_drive_type(Path::new(&drive))) == Some(true)
+        }
+        _ => false,
     }
 }
 

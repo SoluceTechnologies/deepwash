@@ -1,6 +1,7 @@
 mod appimages;
 mod containers;
 mod entries;
+mod flatpak_places;
 mod flatpaks;
 mod marks;
 mod needed_files;

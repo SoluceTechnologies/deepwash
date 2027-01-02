@@ -37,6 +37,13 @@ impl<'a> Neighbours<'a> {
         })
     }
 
+    pub fn find_part_of(&self, trace: TraceKind, text: &str) -> Option<&'a Application> {
+        self.find(|other| {
+            let mut identifiers = other.identifiers.iter().filter_map(read_trace);
+            identifiers.any(|found| found.0 == trace && holds_parts(text, found.1))
+        })
+    }
+
     pub fn find_owner_of_agent(&self, names: [&str; 2]) -> Option<&'a Application> {
         self.find(|other| names.into_iter().any(|name| bears_identifier(other, name)))
     }
@@ -49,6 +56,15 @@ impl<'a> Neighbours<'a> {
 pub(super) fn bears_identifier(application: &Application, name: &str) -> bool {
     list_bundle_identifiers(application)
         .any(|identifier| name.eq_ignore_ascii_case(identifier) || is_below(name, identifier))
+}
+
+pub(super) fn holds_parts(text: &str, wanted: &str) -> bool {
+    let text: Vec<&str> = text.split('.').collect();
+    let wanted: Vec<&str> = wanted.split('.').collect();
+    text.windows(wanted.len()).any(|parts| {
+        let mut pairs = parts.iter().zip(&wanted);
+        pairs.all(|(part, wanted)| part.eq_ignore_ascii_case(wanted))
+    })
 }
 
 fn is_below(text: &str, identifier: &str) -> bool {

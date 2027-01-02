@@ -1,12 +1,15 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+use super::disk::Entry;
 use super::findings::Findings;
 use super::neighbours::{Neighbours, bears_identifier};
 use super::places::{HOME, LOCAL_DATA_OF_WINDOWS, Place, WrittenPlace};
 use super::shared::Claim;
-use super::{LeftAlone, Leftover, Search, ShownAgent};
-use crate::applications::{Application, find_agents};
-use crate::platform::normalize_for_comparison;
+use super::{LeftAlone, Leftover, LeftoverKind, Search, ShownAgent};
+use crate::applications::{Application, TraceKind, find_agents};
+
+const ANOTHER_COPY: &str =
+    "another copy of this application, outside your Applications folders, would lose it too";
 
 impl Search<'_> {
     pub(super) fn look_at(
@@ -21,24 +24,35 @@ impl Search<'_> {
             return;
         };
         let path = match self.locate(&written) {
-            Ok(Some(path)) => path,
+            Ok(Some(entry)) => entry.path,
             Ok(None) => return,
-            Err(problem) => return findings.mention(problem),
+            Err(problem) => {
+                return findings.mention(problem.of_a_place_not_seen(place.goes));
+            }
         };
+        let obstacle = self.find_obstacle(&path);
+        let must_stay = obstacle.is_some();
         let objection = claim.find_objection(place.kind).map(str::to_string);
-        let objection = objection
-            .or_else(|| self.find_application_inside(&path))
-            .or_else(|| self.protection.find_refusal(&path));
-        match objection {
-            Some(why) => findings.refuse(LeftAlone::new(&path, why)),
+        match obstacle.or(objection) {
+            Some(why) => findings.refuse(LeftAlone {
+                goes: place.goes,
+                must_stay,
+                ..LeftAlone::new(&path, why)
+            }),
             None => findings.offer(Leftover {
                 path,
                 kind: place.kind,
                 tie: place.tie,
                 goes: place.goes,
+                caution: find_caution(place),
                 agent,
             }),
         }
+    }
+
+    pub(super) fn find_obstacle(&self, path: &Path) -> Option<String> {
+        let application = self.find_application_inside(path);
+        application.or_else(|| self.protection.find_refusal(path))
     }
 
     pub(super) fn look_at_agents(
@@ -57,7 +71,7 @@ impl Search<'_> {
             Ok(None) => return,
             Err(problem) => return findings.mention(problem),
         };
-        let agents = match find_agents(&self.disk.mounts, &folder, bundle) {
+        let agents = match find_agents(&self.disk.local, &folder, bundle) {
             Ok(agents) => agents,
             Err(why) => return findings.mention(LeftAlone::new(&folder, why)),
         };
@@ -80,7 +94,7 @@ impl Search<'_> {
         }
     }
 
-    pub(super) fn locate(&self, place: &WrittenPlace) -> Result<Option<PathBuf>, LeftAlone> {
+    pub(super) fn locate(&self, place: &WrittenPlace) -> Result<Option<Entry>, LeftAlone> {
         let start = match place.start {
             HOME => self.home.clone(),
             LOCAL_DATA_OF_WINDOWS => match &self.local_data {
@@ -96,9 +110,18 @@ impl Search<'_> {
     }
 
     fn find_application_inside(&self, path: &Path) -> Option<String> {
-        let path = normalize_for_comparison(path);
+        let spellings = self.disk.list_spellings_of_an_entry(path);
         let mut applications = self.places_of_applications.iter();
-        let (_, name) = applications.find(|(place, _)| place.starts_with(&path))?;
+        let (_, name) = applications.find(|(place, _)| {
+            let mut spellings = spellings.iter();
+            spellings.any(|spelling| place.starts_with(spelling))
+        })?;
         Some(format!("'{name}' is installed there"))
     }
+}
+
+fn find_caution(place: &Place) -> Option<&'static str> {
+    let is_of_a_bundle = place.trace == TraceKind::BundleIdentifier;
+    let may_be_unique = matches!(place.kind, LeftoverKind::Settings | LeftoverKind::Data);
+    (is_of_a_bundle && may_be_unique).then_some(ANOTHER_COPY)
 }

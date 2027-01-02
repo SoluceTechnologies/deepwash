@@ -10,6 +10,9 @@ use crate::applications::{Application, Identifier, Installed, Locked, Source, Tr
 use crate::sanitize::clean_text;
 
 const APPLICATIONS: &str = "app";
+const OWN_INSTALLATION: &str = ".local/share/flatpak";
+const SNAPS: &str = "snap";
+const LEVELS_OF_A_SNAP: [&str; 2] = ["name", "revision"];
 const REPOSITORY: &str = "repo";
 const NOTHING_INSIDE: &str =
     "is a named Flatpak installation that holds nothing, as when its disk is not connected";
@@ -98,7 +101,7 @@ fn list_installations(machine: &Machine, installed: &mut Installed) -> Vec<Insta
         false,
     );
     let usual_own = describe(
-        machine.home.join(".local/share/flatpak"),
+        machine.home.join(OWN_INSTALLATION),
         true,
         own.is_none() && data.is_none(),
         false,
@@ -118,6 +121,8 @@ fn list_installations(machine: &Machine, installed: &mut Installed) -> Vec<Insta
         ));
     }
     installations.extend([usual_system, usual_own]);
+    let inside_snaps = list_folders_of_data_inside_snaps(machine, installed).into_iter();
+    installations.extend(inside_snaps.map(|folder| describe(folder, true, false, false)));
     let settings = find("FLATPAK_CONFIG_DIR").unwrap_or_else(|| machine.root.join("etc/flatpak"));
     let settings = settings.join(OTHER_INSTALLATIONS);
     match read_settings(machine, &settings) {
@@ -129,6 +134,23 @@ fn list_installations(machine: &Machine, installed: &mut Installed) -> Vec<Insta
         Err(problem) => add_problem(installed, &settings, &problem.to_string()),
     }
     installations
+}
+
+fn list_folders_of_data_inside_snaps(machine: &Machine, installed: &mut Installed) -> Vec<PathBuf> {
+    let mut folders = vec![machine.home.join(SNAPS)];
+    for _ in LEVELS_OF_A_SNAP {
+        let mut inside = Vec::new();
+        for folder in folders {
+            match machine.local.list_folder(&folder) {
+                Ok(entries) => inside.extend(entries),
+                Err(NotLocal::Missing) => {}
+                Err(problem) => add_problem(installed, &folder, &problem.to_string()),
+            }
+        }
+        folders = inside;
+    }
+    let data = folders.into_iter();
+    data.map(|folder| folder.join(OWN_INSTALLATION)).collect()
 }
 
 fn read_settings(machine: &Machine, settings: &Path) -> Result<Vec<PathBuf>, NotLocal> {
@@ -174,11 +196,11 @@ fn add_deployed(
     installed: &mut Installed,
 ) {
     let deployed = branch.join(DEPLOYED);
-    match machine.local.resolve(&deployed) {
-        Ok(_) => {}
+    let place = match machine.local.resolve(&deployed) {
+        Ok(place) => place,
         Err(NotLocal::Missing) => return,
         Err(problem) => return add_problem(installed, &deployed, &problem.to_string()),
-    }
+    };
     let folder = installation.folder.join(APPLICATIONS);
     let reference = branch.strip_prefix(&folder).ok().and_then(Path::to_str);
     let Some(reference) = reference.filter(|reference| is_flatpak_reference(reference)) else {
@@ -197,6 +219,7 @@ fn add_deployed(
     installed.applications.push(Application {
         version: deployment.version,
         publisher: deployment.origin,
+        place: Some(place),
         size: deployment.size,
         identifiers: vec![
             Identifier::FlatpakId(identifier.to_string()),

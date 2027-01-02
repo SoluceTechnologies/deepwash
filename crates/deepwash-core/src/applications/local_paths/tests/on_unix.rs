@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
-use super::{LocalPaths, NotLocal};
+use crate::applications::local_paths::{LocalPaths, NotLocal};
 use crate::platform::{Mount, Mounts, resolve_path};
 
 struct Disk {
@@ -27,7 +27,7 @@ fn start_with_a_server() -> Disk {
     let mounts = Mounts::from_entries(vec![Mount::on_a_local_disk("/"), share]).unwrap();
     Disk {
         _sandbox: sandbox,
-        local: LocalPaths::new(mounts),
+        local: LocalPaths::new(mounts, &root),
         root,
     }
 }

@@ -2,11 +2,12 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-const ENDINGS: [&str; 8] = [
+const ENDINGS: [&str; 9] = [
     "app",
     "appex",
     "bundle",
     "dext",
+    "framework",
     "plugin",
     "prefPane",
     "systemextension",

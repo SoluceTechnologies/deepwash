@@ -9,10 +9,11 @@ use crate::applications::fields::clean_field;
 use crate::applications::local_paths::{LocalPaths, NotLocal};
 use crate::applications::names::is_bundle_identifier;
 
-const PLACES: [&str; 3] = [
+const PLACES: [&str; 4] = [
     "Contents/Info.plist",
     "WrappedBundle/Info.plist",
     "Info.plist",
+    "Resources/Info.plist",
 ];
 const KEYS: [&str; 4] = [
     "CFBundleIdentifier",

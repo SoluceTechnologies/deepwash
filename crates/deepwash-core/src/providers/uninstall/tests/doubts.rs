@@ -1,39 +1,32 @@
 use super::fixtures::{TestHome, list_one, make_bundle, make_snap};
-use crate::applications::SourceProblem;
-use crate::providers::uninstall::{LeftoverKind, SearchedElsewhere};
+use crate::providers::uninstall::LeftoverKind;
 use crate::safety::System;
 
-const CACHE: &str = "Library/Caches/com.acme.app";
-const DATA: &str = "Library/Application Support/com.acme.app";
-
 #[test]
-fn without_a_search_elsewhere_a_bundle_gives_caches_only() {
+fn what_another_copy_would_lose_is_said() {
     let app = make_bundle("App", "com.acme.app");
-    let home = TestHome::with(&[&format!("{CACHE}/file"), &format!("{DATA}/file")]);
-    let installed = list_one(&app);
-    let partly = SearchedElsewhere {
-        unreadable: vec![SourceProblem {
-            source: None,
-            why: "a disk".into(),
-        }],
-        ..SearchedElsewhere::default()
-    };
-    for elsewhere in [None, Some(&partly)] {
-        let leftovers = home.find_with(System::MacOs, &app, &installed, elsewhere);
-        let cache = (CACHE.to_string(), LeftoverKind::Cache);
-        assert_eq!(home.shorten_all(&leftovers), [cache]);
-        assert!(home.read_reasons(&leftovers)[0].1.contains("usual folders"));
-    }
-    let copy = SearchedElsewhere {
-        found: vec![make_bundle("Copy", "com.acme.App")],
-        ..SearchedElsewhere::default()
-    };
-    let leftovers = home.find_with(System::MacOs, &app, &installed, Some(&copy));
-    assert_eq!(leftovers.found, []);
-    let home = TestHome::with(&["snap/draw/file"]);
+    let home = TestHome::with(&[
+        "Library/Caches/com.acme.app/file",
+        "Library/Application Support/com.acme.app/file",
+        "Library/Preferences/com.acme.app.plist",
+        "snap/draw/file",
+    ]);
+    let leftovers = home.find(System::MacOs, &app, &list_one(&app));
+    let cautions = leftovers.found.iter().map(|found| {
+        let says_it = found
+            .caution
+            .is_some_and(|why| why.contains("another copy"));
+        (found.kind, says_it)
+    });
+    let expected = [
+        (LeftoverKind::Cache, false),
+        (LeftoverKind::Settings, true),
+        (LeftoverKind::Data, true),
+    ];
+    assert_eq!(cautions.collect::<Vec<_>>(), expected);
     let draw = make_snap("draw");
-    let leftovers = home.find_with(System::Linux, &draw, &list_one(&draw), None);
-    assert_eq!(leftovers.found.len(), 1);
+    let leftovers = home.find(System::Linux, &draw, &list_one(&draw));
+    assert_eq!(leftovers.found[0].caution, None);
 }
 
 #[test]

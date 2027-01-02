@@ -120,7 +120,10 @@ impl TestMachine {
                 .shell
                 .clone()
                 .map(|shell| vec![shell, self.administrator_shell.clone()]),
-            local: LocalPaths::new(Mounts::from_entries(self.mounts.clone()).unwrap()),
+            local: LocalPaths::new(
+                Mounts::from_entries(self.mounts.clone()).unwrap(),
+                &self.home,
+            ),
             ask: &ask,
             find_variable: &|name| {
                 let mut variables = self.variables.iter();

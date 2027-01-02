@@ -79,6 +79,6 @@ fn a_home_behind_a_link_to_a_server_is_never_asked() {
     home.home.dirs.home = link;
     let draw = make_snap("draw");
     let installed = list_one(&draw);
-    let problem = home.start_search(System::Linux, &installed, None).err();
+    let problem = home.start_search(System::Linux, &installed).err();
     assert!(problem.unwrap().why.contains("on a server"));
 }

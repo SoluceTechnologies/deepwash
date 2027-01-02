@@ -69,3 +69,36 @@ fn an_entry_that_leads_nowhere_is_no_problem() {
     assert_eq!(installed.applications, []);
     assert_eq!(list_names(&installed.others), ["Gone"]);
 }
+
+#[test]
+fn every_full_path_that_an_entry_starts_is_a_place() {
+    let machine = TestMachine::new();
+    let image = machine.write("opt/images/draw", IMAGE);
+    for (file, name, command) in [
+        (
+            "tool",
+            "Tool",
+            "env A=b /opt/run --now /home/x/snap/draw/tool",
+        ),
+        (
+            "draw",
+            "Draw",
+            &format!("{} /srv/drawings", image.display()),
+        ),
+    ] {
+        machine.add_entry(
+            &format!("home/lena/.local/share/applications/{file}.desktop"),
+            name,
+            &format!("Exec={command}"),
+        );
+    }
+    let installed = machine.list(list);
+    let places = |name: &str| -> Vec<&str> {
+        let entries = installed.others.iter().filter(|entry| entry.name == name);
+        let places = entries.filter_map(|entry| entry.place.as_deref()?.to_str());
+        places.collect()
+    };
+    assert_eq!(places("Tool"), ["/opt/run", "/home/x/snap/draw/tool"]);
+    assert_eq!(places("Draw"), ["/srv/drawings"]);
+    assert_eq!(list_names(&installed.applications), ["Draw"]);
+}

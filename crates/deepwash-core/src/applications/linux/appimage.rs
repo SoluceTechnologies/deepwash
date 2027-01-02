@@ -60,17 +60,29 @@ struct Search<'a> {
 
 impl Search<'_> {
     fn look_behind(&mut self, entry: &DesktopEntry) {
-        let mut programs = entry.programs.iter();
-        if programs.any(|program| self.is_an_image(program, entry.name.as_deref())) {
-            return;
+        let (images, mut places): (Vec<PathBuf>, Vec<PathBuf>) = entry
+            .programs
+            .iter()
+            .filter(|program| !program.ends_with(PROGRAM_THAT_STARTS_ANOTHER))
+            .cloned()
+            .partition(|program| self.is_an_image(program, entry.name.as_deref()));
+        let command = entry.command.as_deref();
+        if images.is_empty() && places.is_empty() {
+            match command.and_then(|command| self.find_command(command)) {
+                Some(program) => places.push(program),
+                None => self.add_entry(entry, None),
+            }
         }
-        let is_the_program = |program: &&PathBuf| !program.ends_with(PROGRAM_THAT_STARTS_ANOTHER);
-        let program = entry.programs.iter().find(is_the_program).cloned();
-        let program = program.or_else(|| self.find_command(entry.command.as_deref()?));
+        for place in places {
+            self.add_entry(entry, Some(place));
+        }
+    }
+
+    fn add_entry(&mut self, entry: &DesktopEntry, place: Option<PathBuf>) {
         let name = entry.name.clone();
         let name = name.unwrap_or_else(|| write_stem(&entry.file));
         self.installed.others.push(Application {
-            place: program,
+            place,
             locked: Some(Locked::NoUninstaller),
             ..Application::new(Source::DesktopEntry, name)
         });

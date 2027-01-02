@@ -1,4 +1,5 @@
 use std::io;
+use std::path::Path;
 
 use super::installed_programs::{RegistrySubkey, StorePackage};
 use crate::applications::RegistryView;
@@ -9,6 +10,10 @@ pub(crate) fn read_registry(
     _values: &[&str],
 ) -> io::Result<Vec<RegistrySubkey>> {
     Err(io::ErrorKind::Unsupported.into())
+}
+
+pub(crate) fn is_root_on_a_server(_root: &Path) -> bool {
+    false
 }
 
 pub(crate) fn read_store_packages() -> io::Result<Vec<StorePackage>> {

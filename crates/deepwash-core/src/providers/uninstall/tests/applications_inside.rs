@@ -1,6 +1,5 @@
 use super::fixtures::{TestHome, list_all, list_one, make_bundle, make_flatpak, make_snap};
 use crate::applications::{Application, Source};
-use crate::providers::uninstall::SearchedElsewhere;
 use crate::safety::System;
 
 const LAUNCHER: &str = "com.acme.launcher";
@@ -24,20 +23,11 @@ fn a_folder_that_is_or_holds_an_installed_application_stays() {
         let game = place_game(&home, &format!("{place}{game}"));
         let mut installed = list_one(&launcher);
         installed.others = vec![game.clone()];
-        let elsewhere = SearchedElsewhere {
-            found: vec![game.clone()],
-            ..SearchedElsewhere::default()
-        };
-        let alone = list_one(&launcher);
-        for leftovers in [
-            home.find(System::MacOs, &launcher, &installed),
-            home.find_with(System::MacOs, &launcher, &alone, Some(&elsewhere)),
-        ] {
-            assert_eq!(leftovers.found, []);
-            let reasons = home.read_reasons(&leftovers);
-            assert_eq!(reasons[0].0, place);
-            assert!(reasons[0].1.contains("'Game'"));
-        }
+        let leftovers = home.find(System::MacOs, &launcher, &installed);
+        assert_eq!(leftovers.found, []);
+        let reasons = home.read_reasons(&leftovers);
+        assert_eq!(reasons[0].0, place);
+        assert!(reasons[0].1.contains("'Game'"));
     }
 }
 

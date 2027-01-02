@@ -29,7 +29,7 @@ pub fn list_installed(dirs: &Dirs, cancel: &CancelToken) -> Installed {
         home: &dirs.home,
         own_program: own_program.as_deref(),
         shells: read_login_shells().ok().flatten(),
-        local: LocalPaths::new(mounts),
+        local: LocalPaths::new(mounts, &dirs.home),
         ask: &|question, files| ask(question, files, cancel),
         find_variable: &|name| env::var_os(name),
     };

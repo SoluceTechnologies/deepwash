@@ -5,7 +5,6 @@ use plist::Value;
 
 use super::binary_list::{TopDictionary, is_binary};
 use crate::applications::local_paths::LocalPaths;
-use crate::platform::Mounts;
 
 const ENDING: &str = "plist";
 const LABEL: &str = "Label";
@@ -21,11 +20,10 @@ pub(crate) struct Agent {
 }
 
 pub(crate) fn find_agents(
-    mounts: &Mounts,
+    local: &LocalPaths,
     folder: &Path,
     bundle: &Path,
 ) -> Result<Vec<Agent>, String> {
-    let local = LocalPaths::new(mounts.clone());
     let files = local.list_folder(folder);
     let files = files.map_err(|problem| format!("it {problem}"))?;
     let agents = files.iter().filter_map(|file| {

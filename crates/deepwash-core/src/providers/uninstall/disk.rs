@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use super::LeftAlone;
 use crate::applications::{LocalPaths, NotLocal};
 use crate::model::FileIdentity;
-use crate::platform::{Kind, Meta, Mounts, metadata, normalize_for_comparison};
+use crate::platform::{Kind, Meta, Mounts, metadata, normalize_for_comparison, resolve_path};
 use crate::scan::locking::lock;
 
 const ANOTHER_DISK: &str = "another disk is mounted there";
@@ -17,16 +17,21 @@ const NOT_LISTED: &str = "its folder does not list it under this name";
 
 type Listing = Arc<Vec<OsString>>;
 
+pub(super) struct Entry {
+    pub path: PathBuf,
+    pub kind: Kind,
+}
+
 pub(super) struct Disk {
-    pub mounts: Mounts,
-    local: LocalPaths,
+    pub local: LocalPaths,
+    mounts: Mounts,
     listings: Mutex<HashMap<PathBuf, Listing>>,
 }
 
 impl Disk {
-    pub fn new(mounts: Mounts) -> Self {
+    pub fn new(mounts: Mounts, home: &Path) -> Self {
         Self {
-            local: LocalPaths::new(mounts.clone()),
+            local: LocalPaths::new(mounts.clone(), home),
             mounts,
             listings: Mutex::default(),
         }
@@ -55,7 +60,7 @@ impl Disk {
         }
     }
 
-    pub fn find(&self, folder: &Path, name: &str) -> Result<Option<PathBuf>, LeftAlone> {
+    pub fn find(&self, folder: &Path, name: &str) -> Result<Option<Entry>, LeftAlone> {
         let path = folder.join(name);
         if self.mounts.at_or_below(&path).is_some() {
             return Err(LeftAlone::new(&path, ANOTHER_DISK));
@@ -67,7 +72,10 @@ impl Disk {
             return Err(LeftAlone::new(&path, NOT_ORDINARY));
         }
         match find_listed_name(&self.list(folder)?, folder, name, found.identity) {
-            Some(listed) => Ok(Some(folder.join(listed))),
+            Some(listed) => Ok(Some(Entry {
+                path: folder.join(listed),
+                kind: found.kind,
+            })),
             None => Err(LeftAlone::new(&path, NOT_LISTED)),
         }
     }
@@ -84,13 +92,23 @@ impl Disk {
         Ok(names)
     }
 
-    pub fn list_spellings(&self, place: &Path) -> Vec<PathBuf> {
+    pub fn list_spellings_of_a_place(&self, place: &Path) -> Vec<PathBuf> {
         let real = self.local.resolve(place).ok();
-        let spellings = [Some(place.to_path_buf()), real].into_iter().flatten();
-        spellings
-            .map(|place| normalize_for_comparison(&place))
-            .collect()
+        let whole = real.as_deref().and_then(|real| resolve_path(real).ok());
+        let spellings = [Some(place.to_path_buf()), real, whole];
+        normalize_all(spellings)
     }
+
+    pub fn list_spellings_of_an_entry(&self, entry: &Path) -> Vec<PathBuf> {
+        let folder = entry.parent().and_then(|folder| resolve_path(folder).ok());
+        let whole = folder.and_then(|folder| Some(folder.join(entry.file_name()?)));
+        normalize_all([Some(entry.to_path_buf()), whole])
+    }
+}
+
+fn normalize_all(paths: impl IntoIterator<Item = Option<PathBuf>>) -> Vec<PathBuf> {
+    let paths = paths.into_iter().flatten();
+    paths.map(|path| normalize_for_comparison(&path)).collect()
 }
 
 fn look_at(path: &Path) -> Result<Option<Meta>, LeftAlone> {

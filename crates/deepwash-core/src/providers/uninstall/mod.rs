@@ -1,5 +1,6 @@
 mod disk;
 mod findings;
+mod gone;
 mod leftovers;
 mod looking;
 mod mentions;
@@ -9,7 +10,7 @@ mod search;
 mod shared;
 
 pub use leftovers::{
-    LeftAlone, Leftover, LeftoverKind, Leftovers, SearchedElsewhere, ShownAgent, Tie, WhenItGoes,
+    LeftAlone, Leftover, LeftoverKind, Leftovers, Remnant, Remnants, ShownAgent, Tie, WhenItGoes,
     find_leftovers,
 };
 pub use places::{Place, list_places};

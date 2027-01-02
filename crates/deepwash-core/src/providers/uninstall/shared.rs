@@ -4,8 +4,6 @@ use crate::applications::{Identifier, TraceKind};
 
 const LIST_NOT_COMPLETE: &str =
     "the list of installed applications is not complete, so another one may use it";
-const NOT_SEARCHED_ELSEWHERE: &str =
-    "another copy of the application may stand outside the usual folders, and may use it";
 const DEFAULT_OF_A_PACKAGER: &str =
     "its identifier is the one that a packaging program gives to every application";
 const DEFAULT_IDENTIFIERS: [&str; 5] = [
@@ -31,18 +29,6 @@ impl Claim {
             Self::Unclear(why) | Self::Refused(why) => Some(why),
         }
     }
-
-    pub fn refuse_every_doubt(self) -> Self {
-        match self {
-            Self::Unclear(why) => Self::Refused(why),
-            claim => claim,
-        }
-    }
-}
-
-pub(super) struct WhatIsKnown {
-    pub is_list_whole: bool,
-    pub is_searched_elsewhere: bool,
 }
 
 pub(super) fn read_trace(identifier: &Identifier) -> Option<(TraceKind, &str)> {
@@ -59,7 +45,7 @@ pub(super) fn judge(
     trace: TraceKind,
     text: &str,
     neighbours: &Neighbours,
-    known: &WhatIsKnown,
+    is_list_whole: bool,
 ) -> Claim {
     if let Some(other) = neighbours.find_same(trace, text) {
         let name = &other.name;
@@ -71,11 +57,8 @@ pub(super) fn judge(
     if is_a_bundle && is_a_default(text) {
         return Claim::Refused(DEFAULT_OF_A_PACKAGER.into());
     }
-    if !known.is_list_whole {
+    if !is_list_whole {
         return Claim::Unclear(LIST_NOT_COMPLETE.into());
-    }
-    if is_a_bundle && !known.is_searched_elsewhere {
-        return Claim::Unclear(NOT_SEARCHED_ELSEWHERE.into());
     }
     let related = neighbours.find_related(text).filter(|_| is_a_bundle);
     related.map_or(Claim::Alone, |other| {

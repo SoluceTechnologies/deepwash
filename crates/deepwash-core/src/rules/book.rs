@@ -5,7 +5,7 @@ use super::format::WrittenApplication;
 use super::read_rule::read_rule;
 use super::rule_file::{APPLICATION, RULE, RuleFile, TEMPLATE, name_by_id};
 use super::template::{Template, read_template};
-use super::{Place, Rule, RuleError, RuleProblem};
+use super::{Place, Rule, RuleError, RuleProblem, Start};
 use crate::safety::System;
 
 static EMBEDDED: LazyLock<Result<RuleBook, RuleError>> = LazyLock::new(|| RuleBook::read(FILES));
@@ -69,6 +69,18 @@ impl RuleBook {
     pub(crate) fn split(&self, size: usize) -> Vec<Self> {
         let parts = self.rules.chunks(size).map(<[Rule]>::to_vec);
         parts.map(|rules| Self { rules }).collect()
+    }
+
+    pub(crate) fn find_around(
+        &self,
+        system: System,
+        start: Start,
+        names: &[&str],
+    ) -> Option<&Rule> {
+        let meets = |place: &Place| {
+            place.system == system && place.pattern.is_or_holds_or_is_inside(system, start, names)
+        };
+        self.iterate().find(|rule| rule.places.iter().any(meets))
     }
 
     pub fn find(&self, id: &str) -> Option<&Rule> {
