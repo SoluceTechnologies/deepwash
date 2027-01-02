@@ -122,3 +122,20 @@ fn the_workflow_puts_no_planted_path_into_the_environment() {
         assert!(value.starts_with("$RUNNER_TEMP/must-"), "{line}");
     }
 }
+
+#[test]
+fn the_workflow_starts_dism_only_on_a_machine_with_the_mark() {
+    let workflow = include_str!("../../../../.github/workflows/owner-tools.yml");
+    let (before, after) = workflow.split_once("Start-Process").unwrap();
+    assert!(!after.contains("Start-Process"));
+    let (_, step) = before.rsplit_once("- name: ").unwrap();
+    let refusal = step.find("-not (Test-Path -PathType Leaf $mark)").unwrap();
+    assert!(step[refusal..].contains("throw "), "{step}");
+    for condition in [
+        "if: matrix.rule == 'component-store'",
+        "$mark = 'C:\\this-machine-may-lose-everything'",
+        "$env:DEEPWASH_REAL_OWNER_TOOLS -ne '1'",
+    ] {
+        assert!(step.contains(condition), "{condition}: {step}");
+    }
+}
