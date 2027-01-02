@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use super::doubt::{Doubt, find_caution};
 use super::objection::Objection;
 use super::survey::Survey;
@@ -6,6 +8,8 @@ use crate::model::{Risk, Size};
 use crate::providers::folder_reasons::find_unreadable_part;
 use crate::rules::Rule;
 use crate::scan::Measured;
+
+const LOCAL_DATA: &str = "LOCALAPPDATA";
 
 pub struct CommandOffer<'rules> {
     pub rule: &'rules Rule,
@@ -40,7 +44,7 @@ impl CommandOffer<'_> {
 
 impl Survey<'_> {
     pub fn is_cleaned_by_a_command(&self, rule: &Rule) -> bool {
-        let tools = self.owner_tools();
+        let tools = &self.surroundings.owner_tools;
         rule.owner
             .is_some_and(|command| tools.has_program(command, self.system()))
     }
@@ -54,12 +58,17 @@ impl Survey<'_> {
             home: self.home(),
             local_data: &self.find_local_data(),
         };
-        let offers = self
-            .owner_tools()
-            .offer(command, self.system(), &folders, self.cancel())?;
+        let offers =
+            (self.surroundings.owner_tools).offer(command, self.system(), &folders, self.cancel)?;
         let running = self.find_running_owner(rule);
         let describe = |offer| self.judge(rule, offer, running.clone());
         Ok(offers.into_iter().map(describe).collect())
+    }
+
+    fn find_local_data(&self) -> PathBuf {
+        let moved = (self.surroundings.variables)(LOCAL_DATA).map(PathBuf::from);
+        let moved = moved.filter(|folder| folder.is_absolute());
+        moved.unwrap_or_else(|| self.home().join("AppData").join("Local"))
     }
 
     fn judge<'rules>(
@@ -78,10 +87,10 @@ impl Survey<'_> {
             doubts.push(Doubt::ProgramDecides(row.program));
             risk = risk.max(Risk::Costly);
         }
-        let missing_rights = offer.missing_rights.clone().map(Objection::NoRights);
+        let cannot_run = offer.why_it_cannot_run.clone().map(Objection::CannotRun);
         let place = offer.target.find_path();
         let place = place.filter(|_| row.empties_its_whole_place());
-        let objection = missing_rights
+        let objection = cannot_run
             .or(running)
             .or_else(|| self.find_program_inside(place?));
         if objection.is_none() && self.find_programs().is_none() {

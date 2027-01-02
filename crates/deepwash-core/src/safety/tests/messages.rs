@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 42;
+const VARIANTS: usize = 43;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -17,7 +17,9 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         | Refusal::BeingRemoved { .. }
         | Refusal::NotAvailable { .. }
         | Refusal::Guard { .. } => NOTHING_TO_DO,
-        Refusal::WrongTarget { .. } | Refusal::NoGuard { .. } => "please report it",
+        Refusal::WrongTarget { .. } | Refusal::NoGuard { .. } | Refusal::NoFolder { .. } => {
+            "please report it"
+        }
         Refusal::NotAbsolute { .. } => "Give its full path",
         Refusal::Traversal { .. } => "Give its full path without '..'",
         Refusal::ControlCharacter { .. } => "Rename it, then scan again",
@@ -152,6 +154,7 @@ fn list_refusals_about_a_label() -> Vec<Refusal> {
     let reason = || "a reason".to_string();
     vec![
         Refusal::EngineReplaced { label: label() },
+        Refusal::NoFolder { label: label() },
         Refusal::UnshownDigest {
             label: label(),
             digest: "other@sha256:1".into(),

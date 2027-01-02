@@ -4,9 +4,10 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::SystemTime;
 
+use super::command_item::describe_command;
 use super::commands::CommandOffer;
 use super::doubt::list_doubts_from_contents;
-use super::item::{describe, describe_command};
+use super::item::describe;
 use super::objection::Objection;
 use super::offer::Offer;
 use super::places::Remark;

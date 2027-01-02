@@ -12,10 +12,6 @@ pub(super) const FILES: &[(&str, &str)] = &[
         include_str!("../../rules/dev/electron.toml"),
     ),
     (
-        "rules/dev/homebrew.toml",
-        include_str!("../../rules/dev/homebrew.toml"),
-    ),
-    (
         "rules/dev/javascript.toml",
         include_str!("../../rules/dev/javascript.toml"),
     ),

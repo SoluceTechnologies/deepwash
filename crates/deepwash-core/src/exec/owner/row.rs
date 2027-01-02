@@ -4,7 +4,6 @@ use crate::model::OwnerCommand;
 use crate::safety::System;
 
 pub const PLACE: &str = "{place}";
-pub const PREFIX: &str = "{prefix}";
 pub const FIRST_VALUE: &str = "{0}";
 pub const SECOND_VALUE: &str = "{1}";
 
@@ -78,19 +77,20 @@ impl OwnerRow {
             .collect()
     }
 
-    pub fn write_pattern(&self) -> String {
+    pub fn list_words(&self) -> Vec<String> {
         let variables = self.variables.iter();
         let variables =
             variables.map(|(name, value)| format!("{name}={}", self.write_for_a_reader(value)));
         let arguments = self.arguments.iter();
         let arguments = arguments.map(|argument| self.write_for_a_reader(argument));
-        let words = variables.chain([self.program.to_string()]).chain(arguments);
-        words.collect::<Vec<_>>().join(" ")
+        variables
+            .chain([self.program.to_string()])
+            .chain(arguments)
+            .collect()
     }
 
     fn write_for_a_reader(&self, text: &str) -> String {
         text.replace(PLACE, self.empties.write())
-            .replace(PREFIX, "PREFIX")
             .replace(FIRST_VALUE, "NAME")
             .replace(SECOND_VALUE, "REVISION")
     }

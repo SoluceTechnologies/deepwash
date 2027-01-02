@@ -5,6 +5,8 @@ mod browser_profiles;
 mod cache;
 mod cancelling;
 mod choice;
+#[cfg(target_os = "linux")]
+mod cleaning;
 mod connected;
 mod connected_cache;
 mod connected_changes;
@@ -31,6 +33,8 @@ mod order;
 mod overlaps;
 #[cfg(target_os = "linux")]
 mod owner;
+#[cfg(target_os = "linux")]
+mod owner_refusals;
 mod panics;
 mod paths;
 mod replaced_engine;

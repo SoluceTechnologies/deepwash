@@ -2,6 +2,8 @@ use super::live_terminal::{LiveTerminal, Settings};
 use crate::made_up_system::{MadeUpSystem, PASSWORD, QUESTION_OF_SUDO};
 use crate::support::is_there;
 
+const TELLS_ITS_NUMBER: &str = "trap : INT; cd /; \
+    sh -c 'echo $$ > \"$PID_FILE\"; exec \"$DEEPWASH\" clean'";
 const LEAVES_THE_SCREEN: &str = "\u{1b}[?1049l";
 
 fn open(system: &MadeUpSystem) -> Option<LiveTerminal> {
@@ -10,11 +12,7 @@ fn open(system: &MadeUpSystem) -> Option<LiveTerminal> {
         is_in_sandbox: false,
         ..Settings::default()
     };
-    LiveTerminal::open_with(
-        &system.home,
-        "trap : INT; cd /; \"$DEEPWASH\" clean",
-        &settings,
-    )
+    LiveTerminal::open_with(&system.home, TELLS_ITS_NUMBER, &settings)
 }
 
 fn go_to_the_question_of_sudo(terminal: &mut LiveTerminal) {
@@ -98,4 +96,81 @@ fn ctrl_c_at_the_password_stops_the_run_and_brings_the_interface_back() {
     terminal.type_text("q");
     let ended = terminal.end();
     ended.read_what_follows_the_screen();
+}
+
+fn start_a_lasting_command() -> Option<(MadeUpSystem, LiveTerminal)> {
+    let system = MadeUpSystem::new();
+    system.add_lasting_nix();
+    let mut terminal = open(&system)?;
+    terminal.wait_for("0 items selected");
+    terminal.type_text("/nix\r ");
+    terminal.read_then_type("1 item selected", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
+    terminal.read_then_type("Press Enter or y to remove", "\r");
+    system.wait_until_it_has("started");
+    Some((system, terminal))
+}
+
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
+fn a_command_outlives_an_interface_that_is_left_at_once() {
+    let Some((system, mut terminal)) = start_a_lasting_command() else {
+        return;
+    };
+    terminal.type_text("\u{3}");
+    terminal.wait_for("Stopping");
+    terminal.type_text("\u{3}");
+    let ended = terminal.end();
+    assert_eq!(ended.code, 130, "{}", ended.text);
+    let after = ended.read_what_follows_the_screen();
+    assert!(after.contains("goes on without Deepwash: "), "{after}");
+    assert!(after.contains("user-bin/nix-collect-garbage"), "{after}");
+    system.let_it_finish();
+}
+
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
+fn a_command_outlives_an_interface_that_is_asked_to_end_or_loses_its_terminal() {
+    for signal in [Some("TERM"), Some("HUP"), None] {
+        let Some((system, mut terminal)) = start_a_lasting_command() else {
+            return;
+        };
+        match signal {
+            Some(signal) => {
+                assert!(terminal.signal(signal));
+                terminal.end();
+            }
+            None => {
+                terminal.close();
+                terminal.wait_for_the_end_after_closing();
+            }
+        }
+        system.let_it_finish();
+    }
+}
+
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
+fn nothing_starts_after_a_request_to_end_at_the_password() {
+    let system = MadeUpSystem::new();
+    let dead = system.add_nix();
+    let Some(mut terminal) = open(&system) else {
+        return;
+    };
+    go_to_the_question_of_sudo(&mut terminal);
+    assert!(terminal.signal("TERM"));
+    let ended = terminal.end();
+    assert_eq!(ended.code, 143, "{}", ended.text);
+    ended.read_what_follows_the_screen();
+    assert!(is_there(&system.package()) && is_there(&dead));
+    assert!(!system.has("apt.log") && !system.has("nix.log"));
 }

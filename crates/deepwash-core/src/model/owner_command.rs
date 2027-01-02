@@ -13,13 +13,11 @@ pub enum OwnerCommand {
     RpmOstreeClean,
     UvCacheClean,
     PnpmStorePrune,
-    CondaClean,
-    BrewCleanup,
     ComponentStore,
 }
 
 impl OwnerCommand {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 14] = [
         Self::AptClean,
         Self::DnfClean,
         Self::ZypperClean,
@@ -33,8 +31,6 @@ impl OwnerCommand {
         Self::RpmOstreeClean,
         Self::UvCacheClean,
         Self::PnpmStorePrune,
-        Self::CondaClean,
-        Self::BrewCleanup,
         Self::ComponentStore,
     ];
 
@@ -53,8 +49,6 @@ impl OwnerCommand {
             Self::RpmOstreeClean => "rpm-ostree-clean",
             Self::UvCacheClean => "uv-cache-clean",
             Self::PnpmStorePrune => "pnpm-store-prune",
-            Self::CondaClean => "conda-clean",
-            Self::BrewCleanup => "brew-cleanup",
             Self::ComponentStore => "component-store",
         }
     }

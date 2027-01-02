@@ -1,33 +1,22 @@
 use std::io;
 use std::path::Path;
-use std::process::{Command, ExitStatus};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::process::Command;
+use std::time::Duration;
 
 use super::answer::accepts_values;
+use super::at_work::AtWork;
 use super::command_line::{CommandLine, write_for_a_person};
 use super::environment::clear_environment;
 use super::error::cut_to_the_last_lines;
 use super::row::OwnerRow;
 use super::table::find_row;
-use super::tail::Tail;
+use super::wait::run_to_its_end;
 use super::{OwnerError, OwnerTools};
-use crate::exec::probe::RunningProgram;
-use crate::model::{CancelToken, Size, Target};
+use crate::model::{CancelToken, SUDO, Size, Target};
 use crate::safety::{Cleared, System};
 use crate::scan::Walker;
 
-const KEPT_OUTPUT: usize = 4_000;
-const PAUSE_BETWEEN_CHECKS: Duration = Duration::from_millis(5);
-const PATIENCE_AFTER_THE_END: Duration = Duration::from_secs(1);
-const CODE_OF_SUDO: i32 = 1;
-const STARTS_OF_A_REFUSAL: [&str; 2] = ["sudo: ", "sudo-rs: "];
-
-pub(super) struct Ended {
-    status: ExitStatus,
-    output: String,
-    message: String,
-}
+const LONGEST_CHECK_OF_THE_RIGHT: Duration = Duration::from_secs(60);
 
 pub fn run_owner_command(
     cleared: Cleared,
@@ -35,23 +24,30 @@ pub fn run_owner_command(
     walker: &Walker,
 ) -> Result<Size, OwnerError> {
     let shown = Shown::read(cleared.target())?;
+    let row = shown.row;
     let mut command = tools.prepare_command(&shown)?;
     let before = measure(walker, shown.place);
-    let row = shown.row;
-    let ended = wait_for_the_end(&mut command, row.program, row.longest_time)?;
-    if ended.status.success() {
-        return Ok(count_what_went(before, measure(walker, shown.place)));
+    if tools.uses_sudo_for(row) {
+        tools.check_the_right(&shown)?;
     }
-    if tools.uses_sudo_for(row) && ended.is_refused_by_sudo() {
-        return Err(shown.lack_rights(&cut_to_the_last_lines(&ended.message)));
+    let at_work = AtWork::note(write_for_a_person(shown.words));
+    let ended = run_to_its_end(&mut command, row.program, row.longest_time)?;
+    drop(at_work);
+    if !ended.status.success() {
+        let code = ended.status.code();
+        return Err(OwnerError::from_end(
+            row.program,
+            code,
+            &ended.output,
+            &ended.message,
+        ));
     }
-    let code = ended.status.code();
-    Err(OwnerError::from_end(
-        row.program,
-        code,
-        &ended.output,
-        &ended.message,
-    ))
+    let went = count_what_went(before, measure(walker, shown.place));
+    Ok(if row.also_changes.is_empty() {
+        went
+    } else {
+        went.as_lower_bound()
+    })
 }
 
 struct Shown<'target> {
@@ -67,7 +63,7 @@ impl<'target> Shown<'target> {
             command,
             command_line,
             extra,
-            place,
+            place: Some(place),
             ..
         } = target
         else {
@@ -96,31 +92,53 @@ impl OwnerTools {
         let row = shown.row;
         let uses_sudo = self.uses_sudo_for(row);
         let program = self.find_program(row).ok_or(OwnerError::Changed)?;
+        if !self.is_trusted(&program) {
+            return Err(OwnerError::NotTrusted(row.program.into()));
+        }
         let program_as_text = program.to_str().ok_or(OwnerError::Changed)?;
         let place = shown.place.to_str().ok_or(OwnerError::Changed)?;
-        let command_line = CommandLine::fill(row, place, shown.values);
+        let kept = self.list_kept_variables(row);
+        let kept = kept.map_err(|_| OwnerError::Changed)?;
+        let command_line = CommandLine::fill(row, place, shown.values, kept);
         if command_line.list_words(program_as_text, uses_sudo) != shown.words {
             return Err(OwnerError::Changed);
         }
         let mut command = if uses_sudo {
-            if let Some(cause) = &self.refused_rights {
-                return Err(shown.lack_rights(cause));
-            }
-            let sudo = self.find_sudo();
-            let sudo = sudo.ok_or_else(|| shown.lack_rights("sudo was not found"))?;
-            let mut command = start_with(&sudo);
-            command.args(["-n", "--"]).arg(&program);
+            let mut command = self.start_sudo(shown)?;
+            command.arg("--").arg(&program);
             command
         } else {
-            start_with(&program)
+            let mut command = start_with(&program);
+            clear_environment(&mut command, &self.choose_search_path(row));
+            command
         };
-        let search_path = self.choose_search_path(row);
-        clear_environment(&mut command, &search_path, row.kept_variables);
         command
             .envs(command_line.variables)
             .args(&command_line.arguments)
             .current_dir(self.root());
         Ok(command)
+    }
+
+    fn start_sudo(&self, shown: &Shown) -> Result<Command, OwnerError> {
+        if let Some(cause) = &self.refused_rights {
+            return Err(shown.lack_rights(cause));
+        }
+        let sudo = self.find_sudo();
+        let sudo = sudo.ok_or_else(|| shown.lack_rights("sudo was not found"))?;
+        let mut command = start_with(&sudo);
+        clear_environment(&mut command, &self.choose_search_path(shown.row));
+        command.arg("-n").current_dir(self.root());
+        Ok(command)
+    }
+
+    fn check_the_right(&self, shown: &Shown) -> Result<(), OwnerError> {
+        let mut asked = self.start_sudo(shown)?;
+        asked.arg("-v");
+        match run_to_its_end(&mut asked, SUDO, LONGEST_CHECK_OF_THE_RIGHT) {
+            Ok(ended) if ended.status.success() => Ok(()),
+            Ok(ended) => Err(shown.lack_rights(&cut_to_the_last_lines(&ended.message))),
+            Err(error) => Err(shown.lack_rights(&error.to_string())),
+        }
     }
 }
 
@@ -130,50 +148,6 @@ impl OwnerTools {
 )]
 fn start_with(program: &Path) -> Command {
     Command::new(program)
-}
-
-pub(super) fn wait_for_the_end(
-    command: &mut Command,
-    program: &str,
-    limit: Duration,
-) -> Result<Ended, OwnerError> {
-    let program = program.to_string();
-    let fail = |error: io::Error| OwnerError::NotStarted {
-        program: program.clone(),
-        cause: error.to_string(),
-    };
-    let mut running = RunningProgram::start(command, false).map_err(fail)?;
-    let started = Instant::now();
-    let output = Tail::follow(running.child.stdout.take(), KEPT_OUTPUT);
-    let message = Tail::follow(running.child.stderr.take(), KEPT_OUTPUT);
-    let lose = |error: io::Error| OwnerError::Lost {
-        program: program.clone(),
-        cause: error.to_string(),
-    };
-    loop {
-        if let Some(status) = running.find_end().map_err(lose)? {
-            return Ok(Ended {
-                status,
-                output: output.read(PATIENCE_AFTER_THE_END),
-                message: message.read(PATIENCE_AFTER_THE_END),
-            });
-        }
-        if started.elapsed() >= limit {
-            return Err(OwnerError::TooSlow { program, limit });
-        }
-        thread::sleep(PAUSE_BETWEEN_CHECKS);
-    }
-}
-
-impl Ended {
-    fn is_refused_by_sudo(&self) -> bool {
-        let message = self.message.trim_start();
-        self.status.code() == Some(CODE_OF_SUDO)
-            && self.output.is_empty()
-            && STARTS_OF_A_REFUSAL
-                .iter()
-                .any(|start| message.starts_with(start))
-    }
 }
 
 fn measure(walker: &Walker, place: &Path) -> Size {

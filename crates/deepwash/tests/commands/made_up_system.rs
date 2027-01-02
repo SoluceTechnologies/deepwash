@@ -1,11 +1,14 @@
 use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use crate::support::{MadeUpHome, create_file};
 
 pub const PASSWORD: &str = "open";
 pub const QUESTION_OF_SUDO: &str = "Made-up password:";
+const LONGEST_WAIT: Duration = Duration::from_secs(20);
 const SUDO: &str = "if [ \"$1\" = -v ]; then
     printf 'Made-up password: ' > /dev/tty
     read -r answer < /dev/tty
@@ -17,10 +20,17 @@ if [ ! -e \"$SYSTEM/granted\" ]; then
     echo 'sudo: a password is required' >&2
     exit 1
 fi
+[ \"$2\" = -v ] && exit 0
 echo \"$*\" > \"$SYSTEM/sudo.log\"
 shift 2
 exec \"$@\"";
 const APT: &str = "echo ran > \"$SYSTEM/apt.log\"; /bin/rm \"${2#*=}/package.deb\"";
+pub const LASTING: &str = "echo started > \"$SYSTEM/started\"
+i=0
+while [ ! -e \"$SYSTEM/go-on\" ] && [ $i -lt 1500 ]; do i=$((i+1)); /bin/sleep 0.02; done
+echo more
+echo more >&2
+echo finished > \"$SYSTEM/finished\"";
 const NIX: &str = "echo ran > \"$SYSTEM/nix.log\"; /bin/rm \"$SYSTEM/nix/store/dead\"";
 
 pub struct MadeUpSystem {
@@ -64,6 +74,25 @@ impl MadeUpSystem {
         )
         .unwrap();
         fs::set_permissions(&program, Permissions::from_mode(0o755)).unwrap();
+    }
+
+    pub fn add_lasting_nix(&self) {
+        self.add_nix();
+        self.add_program("user-bin/nix-collect-garbage", LASTING);
+    }
+
+    pub fn wait_until_it_has(&self, name: &str) {
+        let started = Instant::now();
+        while !self.has(name) {
+            assert!(started.elapsed() < LONGEST_WAIT, "no {name}");
+            thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    pub fn let_it_finish(&self) {
+        assert!(!self.has("finished"));
+        fs::write(self.root.join("go-on"), "").unwrap();
+        self.wait_until_it_has("finished");
     }
 
     pub fn has(&self, name: &str) -> bool {

@@ -1,3 +1,4 @@
+mod command_item;
 mod commands;
 mod doubt;
 mod guard;
@@ -15,6 +16,7 @@ mod surroundings;
 mod survey;
 mod versions;
 
+pub use command_item::{ALSO_CHANGES, WHAT_GOES};
 pub use guard::CacheGuard;
 pub use item::read_rule_id;
 pub use provider::Caches;

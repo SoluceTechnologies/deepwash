@@ -9,10 +9,13 @@ mod plan;
 mod removal;
 mod rules;
 mod stakes;
+mod table;
 
 pub use config::describe_config;
 pub use engines::{NOTHING_PASSES, has_a_size, name_engine, name_section};
-pub use facts::{COMPOSE_PROJECT, find_compose_project, find_short_fact, list_facts};
+pub use facts::{
+    COMPOSE_PROJECT, find_compose_project, find_short_fact, list_facts, say_what_else_changes,
+};
 pub use history::{
     NO_REMOVAL_YET, describe_history, describe_record, list_results_of_run, name_run,
     name_tool_of_run, say_unreadable_lines,

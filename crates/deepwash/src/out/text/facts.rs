@@ -1,4 +1,5 @@
 use deepwash_core::model::Item;
+use deepwash_core::providers::{ALSO_CHANGES, WHAT_GOES};
 
 use crate::out::words::name_family;
 use crate::run::find_rule;
@@ -8,6 +9,24 @@ const NAME: &str = "Name";
 const FAMILY: &str = "Family";
 const STATE: &str = "State";
 pub const COMPOSE_PROJECT: &str = "Compose project";
+
+pub(super) fn find_fact<'item>(item: &'item Item, wanted: &str) -> Option<&'item str> {
+    let mut details = item.details.iter();
+    let (_, value) = details.find(|(name, _)| name == wanted)?;
+    Some(value)
+}
+
+pub fn list_facts_of_a_command(item: &Item) -> impl Iterator<Item = String> {
+    let facts = [WHAT_GOES, ALSO_CHANGES].into_iter();
+    facts.filter_map(|name| Some(format!("{name}: {}", find_fact(item, name)?)))
+}
+
+pub fn say_what_else_changes(item: &Item) -> Option<String> {
+    Some(format!(
+        "{ALSO_CHANGES}: {}",
+        find_fact(item, ALSO_CHANGES)?
+    ))
+}
 
 pub fn find_short_fact(item: &Item) -> Option<&str> {
     let mut details = item.details.iter();

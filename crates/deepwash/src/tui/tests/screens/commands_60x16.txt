@@ -5,8 +5,8 @@
 ›[x]   2.3 GB  ~/.npm/_cacache
  apt packages
  [ ] ≥ 730 MB  sudo /usr/bin/apt-get…he/apt/archives clean
- Homebrew
- [ ]  unknown  /home/linuxbre…/brew cleanup slow to rebuild
+ pnpm store
+ [ ]  unknown  ~/.local/bin/p…e store prune slow to rebuild
 
 
 

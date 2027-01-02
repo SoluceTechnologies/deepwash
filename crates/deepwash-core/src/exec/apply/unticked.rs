@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use super::overlap::{locate_item, locate_path};
-use crate::model::{Item, Method, Plan, Selection, Target};
+use crate::model::{Item, Plan, Selection};
 use crate::sanitize::clean_text;
 
 pub struct SortedItems<'plan> {
@@ -92,14 +92,7 @@ fn list_holders<'plan, 'place>(
 }
 
 fn explain_objection(holder: &Item, held: &Item, is_same_place: bool) -> Option<&'static str> {
-    find_method(holder)?.explain_why_it_may_not_take(find_method(held)?, is_same_place)
-}
-
-fn find_method(item: &Item) -> Option<Method> {
-    match item.target {
-        Target::Path { method, .. } => Some(method),
-        Target::Docker { .. } | Target::Owner { .. } => None,
-    }
+    (holder.target).explain_why_it_may_not_take(&held.target, is_same_place)
 }
 
 fn explain(id: &str, reason: &str) -> String {

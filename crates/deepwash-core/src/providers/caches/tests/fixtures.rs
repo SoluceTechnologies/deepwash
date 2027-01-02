@@ -67,9 +67,8 @@ impl Workshop {
         let sandbox = TempDir::new().unwrap();
         let home = resolve_path(sandbox.path()).unwrap().join("home");
         fs::create_dir(&home).unwrap();
-        let owner_tools = OwnerTools::in_folder(&sandbox.path().join("system"));
         Self {
-            owner_tools,
+            owner_tools: OwnerTools::in_folder(&sandbox.path().join("system")),
             sandbox,
             shown_home: home.clone(),
             home,

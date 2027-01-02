@@ -1,9 +1,10 @@
 use std::fs::{self, Permissions};
 use std::os::unix::fs::{PermissionsExt, symlink};
 
-use super::fixtures::{MadeUpSystem, make_folder, read_words};
-use crate::exec::owner::NotOffered;
-use crate::model::OwnerCommand;
+use super::fixtures::{MadeUpSystem, OLD_PACKAGE, make_folder, plant_snap, read_words};
+use crate::exec::owner::{NotOffered, OwnerFolders, OwnerTools};
+use crate::model::{CancelToken, OwnerCommand};
+use crate::safety::System;
 
 const ARCHIVES: &str = "var/cache/apt/archives";
 
@@ -77,6 +78,7 @@ fn a_command_without_its_folder_has_nothing_to_do() {
 #[test]
 fn a_question_that_fails_is_not_an_empty_answer() {
     let system = MadeUpSystem::new();
+    plant_snap(&system);
     system.add_system_program("snap", "echo 'cannot talk to snapd' >&2; exit 1");
     let answer = system.offer(OwnerCommand::SnapOldRevisions);
     let Err(NotOffered::Unknown(reason)) = answer else {
@@ -92,7 +94,7 @@ fn a_question_has_fixed_arguments_and_a_clean_environment() {
     system.fill(&cache, 10);
     system.add_system_program(
         "paccache",
-        "echo \"$@\" > asked; /usr/bin/env > variables; echo a-1-1-any.pkg.tar.zst",
+        &format!("echo \"$@\" > asked; /usr/bin/env > variables; {OLD_PACKAGE}"),
     );
     let target = system.offer_only(OwnerCommand::PacmanCache);
     let expected = format!(
@@ -114,18 +116,42 @@ fn a_question_has_fixed_arguments_and_a_clean_environment() {
 }
 
 #[test]
-fn the_prefix_of_a_program_is_the_folder_above_its_own() {
+fn a_root_login_is_told_which_program_others_can_change() {
     let system = MadeUpSystem::new();
-    system.add_user_program("conda", "exit 0");
-    assert_eq!(
-        system.offer(OwnerCommand::CondaClean),
-        Err(NotOffered::NothingToDo)
-    );
-    let packages = system.in_root("pkgs");
-    system.fill(&packages, 10);
-    let target = system.offer_only(OwnerCommand::CondaClean);
-    assert_eq!(
-        read_words(&target)[0],
-        format!("CONDA_PKGS_DIRS={}", packages.display())
-    );
+    system.fill(&system.in_home(".cache/uv"), 10);
+    let program = system.add_user_program("uv", "exit 0");
+    let mut tools = system.tools();
+    tools.is_administrator = true;
+    let explain = |tools: &OwnerTools| {
+        let folders = OwnerFolders {
+            home: &system.home,
+            local_data: &system.home,
+        };
+        let command = OwnerCommand::UvCacheClean;
+        let offers = tools.offer(command, System::CURRENT, &folders, &CancelToken::new());
+        offers.unwrap().remove(0).why_it_cannot_run
+    };
+    assert_eq!(explain(&tools), None);
+    fs::set_permissions(&program, Permissions::from_mode(0o775)).unwrap();
+    let reason = explain(&tools).unwrap();
+    assert!(reason.contains(program.to_str().unwrap()), "{reason}");
+    tools.is_administrator = false;
+    assert_eq!(explain(&tools), None);
+}
+
+#[test]
+fn a_computer_without_a_snap_is_asked_nothing() {
+    let system = MadeUpSystem::new();
+    system.add_system_program("snap", "true > asked");
+    for make in [
+        |_: &MadeUpSystem| {},
+        |system: &MadeUpSystem| {
+            make_folder(&system.in_root("var/lib/snapd/snaps/partial"));
+        },
+    ] {
+        make(&system);
+        let answer = system.offer(OwnerCommand::SnapOldRevisions);
+        assert_eq!(answer, Err(NotOffered::NothingToDo));
+        assert!(!system.root.join("asked").exists());
+    }
 }

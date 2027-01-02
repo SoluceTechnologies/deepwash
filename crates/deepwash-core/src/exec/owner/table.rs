@@ -44,35 +44,11 @@ const PNPM: OwnerRow = OwnerRow {
     ..NO_ROW
 };
 
-const CONDA: OwnerRow = OwnerRow {
-    command: OwnerCommand::CondaClean,
-    program: "conda",
-    variables: &[("CONDA_PKGS_DIRS", "{place}")],
-    arguments: &["clean", "--tarballs", "--index-cache", "--yes"],
-    empties: Emptied::Part("{prefix}/pkgs"),
-    source: "https://docs.conda.io/projects/conda/en/stable/commands/clean.html",
-    ..NO_ROW
-};
-
-const BREW: OwnerRow = OwnerRow {
-    command: OwnerCommand::BrewCleanup,
-    program: "brew",
-    arguments: &["cleanup"],
-    empties: Emptied::Part("~/.cache/Homebrew"),
-    also_changes: &["{prefix}/Cellar", "{prefix}/Caskroom"],
-    kept_variables: &[
-        "HOMEBREW_CLEANUP_MAX_AGE_DAYS",
-        "HOMEBREW_NO_CLEANUP_FORMULAE",
-    ],
-    longest_time: TIME_WITH_A_LOCK,
-    source: "https://docs.brew.sh/Manpage",
-    ..NO_ROW
-};
-
 const NIX: OwnerRow = OwnerRow {
     command: OwnerCommand::NixGarbage,
     program: "nix-collect-garbage",
     empties: Emptied::Part("/nix/store"),
+    kept_variables: &["NIX_CONFIG", "NIX_USER_CONF_FILES", "XDG_CONFIG_HOME"],
     longest_time: LONG_TIME,
     source: "https://nix.dev/manual/nix/2.35/command-ref/nix-collect-garbage",
     ..NO_ROW
@@ -102,7 +78,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
     OwnerRow {
         command: OwnerCommand::DnfClean,
         program: "dnf5",
-        arguments: &["clean", "all"],
+        arguments: &["--setopt=system_cachedir={place}", "clean", "all"],
         needs_administrator: true,
         empties: Emptied::Whole("/var/cache/libdnf5"),
         source: "https://dnf5.readthedocs.io/en/latest/commands/clean.8.html",
@@ -139,16 +115,16 @@ pub(super) const TABLE: &[OwnerRow] = &[
     OwnerRow {
         command: OwnerCommand::ApkCacheClean,
         program: "apk",
-        arguments: &["cache", "clean"],
+        arguments: &["--cache-dir", "{place}", "cache", "clean"],
         needs_administrator: true,
-        empties: Emptied::Part("/etc/apk/cache"),
+        empties: Emptied::Part("/var/cache/apk"),
         source: "https://man.archlinux.org/man/extra/apk-tools/apk-cache.8.en",
         ..NO_ROW
     },
     OwnerRow {
         command: OwnerCommand::JournalVacuum,
         program: "journalctl",
-        arguments: &["--vacuum-time=14days"],
+        arguments: &["--directory={place}", "--vacuum-time=14days"],
         needs_administrator: true,
         empties: Emptied::Part("/var/log/journal"),
         source: "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html",
@@ -171,6 +147,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
     FLATPAK,
     OwnerRow {
         command: OwnerCommand::FlatpakUnusedOfTheUser,
+        variables: &[("FLATPAK_USER_DIR", "{place}")],
         arguments: &["uninstall", "--unused", "--noninteractive", "--user"],
         needs_administrator: false,
         empties: Emptied::Part("~/.local/share/flatpak"),
@@ -218,21 +195,6 @@ pub(super) const TABLE: &[OwnerRow] = &[
             "%LOCALAPPDATA%/pnpm/package-manager-store",
         ],
         ..PNPM
-    },
-    CONDA,
-    OwnerRow {
-        system: System::MacOs,
-        ..CONDA
-    },
-    OwnerRow {
-        system: System::Windows,
-        ..CONDA
-    },
-    BREW,
-    OwnerRow {
-        system: System::MacOs,
-        empties: Emptied::Part("~/Library/Caches/Homebrew"),
-        ..BREW
     },
     OwnerRow {
         command: OwnerCommand::ComponentStore,

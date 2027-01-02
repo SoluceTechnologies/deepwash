@@ -4,13 +4,13 @@
  ! 2 of these items were not selected by default.
  ! Runs: sudo /usr/bin/apt-get -o
    Dir::Cache::Archives=/var/cache/apt/archives clean
- ! Runs: /home/linuxbrew/.linuxbrew/bin/brew cleanup
+ ! Runs: /home/zoe/.local/bin/pnpm
+   --config.store-dir=/home/zoe/.local/share/pnpm/store
+   store prune
+ ! May also change: /home/zoe/.cache/pnpm
  ! Commands that run as the administrator, after sudo asks
-   for your password: 1
 
  Permanently remove 3 items (≥ 3 GB)?
  Press Enter or y to remove, Esc to go back.
-
-
-────────────────────────────────────────────────────────────
+───────────────────────────────────────────── 1 more below ─
  Enter remove  Esc back  ↑↓ scroll  ? help  q quit

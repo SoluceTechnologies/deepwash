@@ -100,15 +100,15 @@ impl Patience<'_> {
     }
 }
 
-pub(in crate::exec) struct RunningProgram {
-    pub child: Child,
+struct RunningProgram {
+    child: Child,
     #[cfg(windows)]
     job: Job,
     has_ended: bool,
 }
 
 impl RunningProgram {
-    pub fn start(command: &mut Command, has_input: bool) -> io::Result<Self> {
+    fn start(command: &mut Command, has_input: bool) -> io::Result<Self> {
         let input = if has_input {
             Stdio::piped()
         } else {
@@ -133,7 +133,7 @@ impl RunningProgram {
         })
     }
 
-    pub fn find_end(&mut self) -> io::Result<Option<ExitStatus>> {
+    fn find_end(&mut self) -> io::Result<Option<ExitStatus>> {
         let status = self.child.try_wait()?;
         self.has_ended = status.is_some();
         Ok(status)

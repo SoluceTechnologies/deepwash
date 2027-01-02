@@ -4,6 +4,7 @@ pub use help::list_help;
 
 use super::list::{ChangedTicks, Sort, TickedMany};
 use crate::out::words::say_count;
+pub use crate::run::LEFT_AT_ONCE;
 
 pub const NAME: &str = "deepwash";
 pub const WORKING: &str = "...";
@@ -62,7 +63,6 @@ pub const LONGEST_WAITS: &str =
     "An engine can take up to 5 minutes for one object, and up to 30 minutes for its build cache.";
 pub const ENDED_FROM_OUTSIDE: &str =
     "Deepwash was asked to end. 'deepwash history' shows whether something was being removed.";
-pub const LEFT_AT_ONCE: &str = "Stopped at once. 'deepwash history' shows what was being removed.";
 pub const HOW_TO_EMPTY_AN_ENGINE: &str =
     "To empty a whole engine, running containers included, quit and run 'deepwash docker --all'.";
 

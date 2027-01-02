@@ -23,6 +23,10 @@ pub enum OwnerError {
     WrongTarget(String),
     #[error("its command is no longer the one that was shown. Scan again")]
     Changed,
+    #[error(
+        "another account can change {0} or a folder on its way, so it was not started as the administrator"
+    )]
+    NotTrusted(String),
     #[error("{cause}. To do it yourself, run: {command}")]
     NoRights { cause: String, command: String },
     #[error("{program} could not be started: {cause}")]
@@ -36,7 +40,7 @@ pub enum OwnerError {
     #[error("{program} could not be followed to its end: {cause}. What it removed is not known")]
     Lost { program: String, cause: String },
     #[error(
-        "{program} did not end within {} s, so Deepwash waits no longer. What it removed is not known, and it may still be at work",
+        "{program} did not end within {} s, so Deepwash waits no longer. It goes on without Deepwash, and what it removes is not known",
         .limit.as_secs()
     )]
     TooSlow { program: String, limit: Duration },

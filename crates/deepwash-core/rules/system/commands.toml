@@ -57,7 +57,7 @@ id = "snap-old-revisions"
 name = "old Snap revisions"
 family = "system"
 risk = "data"
-caution = "the data that the program kept for this revision goes too, and there is no way back to it"
+caution = "the data that the program kept for this revision goes too, for every account of this computer, and there is no way back to it"
 source = ["https://manpages.debian.org/unstable/snapd/snap.8.en.html", "https://snapcraft.io/docs/reference/administration/data-locations/"]
 owner = "snap-old-revisions"
 
@@ -87,7 +87,7 @@ name = "Nix store"
 family = "system"
 risk = "costly"
 caution = "what no profile uses is downloaded or built again when you need it"
-source = ["https://nix.dev/manual/nix/2.35/command-ref/nix-collect-garbage", "https://nix.dev/manual/nix/2.35/command-ref/nix-store/gc"]
+source = ["https://nix.dev/manual/nix/2.35/command-ref/nix-collect-garbage", "https://nix.dev/manual/nix/2.35/command-ref/nix-store/gc", "https://nix.dev/manual/nix/2.35/command-ref/conf-file"]
 owner = "nix-garbage"
 
 [[rule]]

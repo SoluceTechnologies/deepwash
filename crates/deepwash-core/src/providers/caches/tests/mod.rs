@@ -12,6 +12,8 @@ mod made_up_disk;
 mod moved;
 mod permission;
 mod programs;
+#[cfg(target_os = "linux")]
+mod refused_commands;
 mod removal;
 mod scanning;
 mod strange_variables;

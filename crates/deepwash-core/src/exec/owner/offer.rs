@@ -1,23 +1,20 @@
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::path::Path;
 
 use super::OwnerTools;
-use super::answer::{Going, read_answer};
-use super::command_line::{CommandLine, fill_all, write_for_a_person};
-use super::environment::clear_environment;
-use super::folders::{FoldersOfAProgram, OwnerFolders, find_real_place};
-use super::row::{OwnerQuestion, OwnerRow, Reading};
+use super::answer::Going;
+use super::ask::{read_place, write_as_text};
+use super::command_line::{CommandLine, write_for_a_person};
+use super::folders::{OwnerFolders, add_its_end};
+use super::row::OwnerRow;
 use super::table::find_row;
-use crate::exec::probe::{Program, start_question};
 use crate::model::{CancelToken, OwnerCommand, Target};
 use crate::safety::System;
-
-const LONGEST_QUESTION: Duration = Duration::from_secs(60);
 
 pub(crate) struct OwnerOffer {
     pub row: &'static OwnerRow,
     pub target: Target,
-    pub missing_rights: Option<String>,
+    pub what_goes: Vec<String>,
+    pub why_it_cannot_run: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -41,26 +38,18 @@ impl OwnerTools {
     ) -> Result<Vec<OwnerOffer>, NotOffered> {
         let row = find_row(command, system).ok_or(NotOffered::NoProgram)?;
         let program = self.find_program(row).ok_or(NotOffered::NoProgram)?;
-        let folders = FoldersOfAProgram {
-            folders,
-            root: self.root(),
-            program: &program,
-        };
         let going = match &row.question {
-            Some(question) => self.ask(row, question, &folders, cancel)?,
-            None => vec![Going {
-                extra: Vec::new(),
-                shown: String::new(),
-            }],
+            Some(question) => self.ask(row, question, &program, folders, cancel)?,
+            None => vec![Going::default()],
         };
         let mut offers = Vec::new();
         for going in going {
-            if let Some(target) = self.describe(row, &folders, going)? {
-                let missing_rights = self.explain_missing_rights(row, &target);
+            if let Some(target) = self.describe(row, &program, folders, &going)? {
                 offers.push(OwnerOffer {
                     row,
+                    why_it_cannot_run: self.explain_why_it_cannot_run(row, &program, &target),
                     target,
-                    missing_rights,
+                    what_goes: going.told,
                 });
             }
         }
@@ -70,71 +59,48 @@ impl OwnerTools {
         Ok(offers)
     }
 
-    fn ask(
-        &self,
-        row: &OwnerRow,
-        question: &OwnerQuestion,
-        folders: &FoldersOfAProgram,
-        cancel: &CancelToken,
-    ) -> Result<Vec<Going>, NotOffered> {
-        let place = match folders.locate(row.empties.write(), &[]) {
-            Some(place) if row.empties_a_folder() => match read_place(&place)? {
-                Some(place) => write(&place)?,
-                None => return Err(NotOffered::NothingToDo),
-            },
-            _ => String::new(),
-        };
-        let arguments = fill_all(question.arguments, &place, &[]);
-        let program = match question.reading {
-            Reading::OldSnapRevisions => Program::Snap,
-            Reading::OldPackages => Program::Paccache,
-        };
-        let answer = start_question(
-            program,
-            folders.program,
-            LONGEST_QUESTION,
-            cancel,
-            |asked| {
-                clear_environment(asked, &self.choose_search_path(row), &[]);
-                asked.current_dir(self.root()).args(&arguments);
-            },
-        );
-        let answer = answer.map_err(|error| NotOffered::Unknown(error.to_string()))?;
-        read_answer(question.reading, &answer)
-            .map_err(|problem| NotOffered::Unknown(format!("{program}: {problem}")))
-    }
-
     fn describe(
         &self,
         row: &OwnerRow,
-        folders: &FoldersOfAProgram,
-        going: Going,
+        program: &Path,
+        folders: &OwnerFolders,
+        going: &Going,
     ) -> Result<Option<Target>, NotOffered> {
-        let Going { extra, shown } = going;
-        let Some(place) = folders.locate(row.empties.write(), &extra) else {
+        let locate = |pattern: &str| folders.locate(pattern, self.root(), &going.values);
+        let Some(place) = locate(row.empties.write()) else {
             return Ok(None);
         };
         let Some(place) = read_place(&place)? else {
             return Ok(None);
         };
-        let also_changes = row.also_changes.iter();
-        let also_changes = also_changes
-            .filter_map(|folder| folders.locate(folder, &extra))
-            .collect();
-        let program = write(folders.program)?;
-        let uses_sudo = self.uses_sudo_for(row);
-        let command_line = CommandLine::fill(row, &write(&place)?, &extra);
+        let also_changes = row.also_changes.iter().filter_map(|folder| locate(folder));
+        let kept = self.list_kept_variables(row).map_err(|name| {
+            NotOffered::Unknown(format!("the variable {name} holds no valid text"))
+        })?;
+        let program = write_as_text(program)?;
+        let command_line = CommandLine::fill(row, &write_as_text(&place)?, &going.values, kept);
         Ok(Some(Target::Owner {
             command: row.command,
-            command_line: command_line.list_words(&program, uses_sudo),
-            extra,
-            also_changes,
-            place,
-            shown: row.question.as_ref().map(|_| shown),
+            command_line: command_line.list_words(&program, self.uses_sudo_for(row)),
+            extra: going.values.clone(),
+            also_changes: also_changes.flat_map(add_its_end).collect(),
+            place: Some(place),
+            shown: row.question.as_ref().map(|_| going.compared.clone()),
         }))
     }
 
-    fn explain_missing_rights(&self, row: &OwnerRow, target: &Target) -> Option<String> {
+    fn explain_why_it_cannot_run(
+        &self,
+        row: &OwnerRow,
+        program: &Path,
+        target: &Target,
+    ) -> Option<String> {
+        if !self.is_trusted(program) {
+            return Some(format!(
+                "another account than the one of the administrator can change {}, or a folder or a link on its way, so Deepwash does not start it as the administrator. Run it from your own account",
+                program.display()
+            ));
+        }
         if !self.uses_sudo_for(row) {
             return None;
         }
@@ -150,19 +116,4 @@ impl OwnerTools {
             "it needs the rights of the administrator, and no sudo that only the administrator can change was found. As the administrator, run: {command}"
         ))
     }
-}
-
-fn read_place(place: &Path) -> Result<Option<PathBuf>, NotOffered> {
-    find_real_place(place).map_err(|error| {
-        NotOffered::Unknown(format!("'{}' cannot be read: {error}", place.display()))
-    })
-}
-
-fn write(path: &Path) -> Result<String, NotOffered> {
-    path.to_str().map(str::to_string).ok_or_else(|| {
-        NotOffered::Unknown(format!(
-            "'{}' is not valid text, so no command can name it",
-            path.display()
-        ))
-    })
 }

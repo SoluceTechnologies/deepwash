@@ -2,8 +2,10 @@ use std::env;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use super::command_line::Variables;
 use super::row::OwnerRow;
 use super::system_program::SystemPrograms;
+use super::table::TABLE;
 use crate::exec::probe::{ProgramSurroundings, find_program};
 use crate::platform::is_elevated;
 use crate::safety::System;
@@ -20,13 +22,17 @@ pub struct OwnerTools {
     pub(super) search_path: OsString,
     pub(super) is_administrator: bool,
     pub(super) refused_rights: Option<String>,
+    pub(super) variables: Vec<(&'static str, OsString)>,
     is_closed: bool,
 }
 
 impl OwnerTools {
     pub fn of_this_computer() -> Self {
         if let Some(root) = find_made_up_system() {
-            return Self::in_folder(&root);
+            return Self {
+                variables: read_kept_variables(),
+                ..Self::in_folder(&root)
+            };
         }
         let is_closed = [NO_PROGRAMS, SANDBOX]
             .iter()
@@ -36,6 +42,7 @@ impl OwnerTools {
             search_path: env::var_os("PATH").unwrap_or_default(),
             is_administrator: is_elevated(),
             refused_rights: None,
+            variables: read_kept_variables(),
             is_closed,
         }
     }
@@ -46,6 +53,7 @@ impl OwnerTools {
             search_path: root.join(PROGRAMS_OF_THE_USER).into(),
             is_administrator: false,
             refused_rights: None,
+            variables: Vec::new(),
             is_closed: false,
         }
     }
@@ -68,6 +76,18 @@ impl OwnerTools {
         let here = env::current_dir().ok();
         let surroundings = ProgramSurroundings::new(None, here.as_deref());
         find_program(&file_name, &self.search_path, &surroundings)
+    }
+
+    pub(super) fn is_trusted(&self, program: &Path) -> bool {
+        !self.is_administrator
+            || (self.system_programs).is_changed_only_by_the_administrator(program)
+    }
+
+    pub(super) fn list_kept_variables(&self, row: &OwnerRow) -> Result<Variables, &'static str> {
+        let kept = self.variables.iter();
+        let kept = kept.filter(|(name, _)| row.kept_variables.contains(name));
+        kept.map(|(name, value)| Ok((*name, value.to_str().ok_or(*name)?.to_string())))
+            .collect()
     }
 
     pub(super) fn find_sudo(&self) -> Option<PathBuf> {
@@ -95,4 +115,18 @@ fn find_made_up_system() -> Option<PathBuf> {
         return None;
     }
     env::var_os(MADE_UP_SYSTEM).map(PathBuf::from)
+}
+
+fn read_kept_variables() -> Vec<(&'static str, OsString)> {
+    let mut names: Vec<&str> = TABLE
+        .iter()
+        .flat_map(|row| row.kept_variables)
+        .copied()
+        .collect();
+    names.sort_unstable();
+    names.dedup();
+    let names = names.into_iter();
+    names
+        .filter_map(|name| Some((name, env::var_os(name)?)))
+        .collect()
 }

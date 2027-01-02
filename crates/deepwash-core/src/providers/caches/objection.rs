@@ -19,7 +19,7 @@ pub enum Objection {
     #[error("the link to the version in use could not be followed, so this may be that one: {0}")]
     CurrentUnknown(String),
     #[error("{0}")]
-    NoRights(String),
+    CannotRun(String),
     #[error("the command, or what it would remove, is no longer what was shown. Scan again")]
     CommandChanged,
     #[error("what its command would remove is not known: {0}. Scan again")]

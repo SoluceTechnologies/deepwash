@@ -138,11 +138,20 @@ fn describe_command(row: &OwnerRow) -> String {
     let also = row.write_what_else_changes();
     let also = (!also.is_empty()).then(|| format!("  It may also change {}\n", also.join(", ")));
     format!(
-        "Runs on {system}{rights}:\n  {}\n  {what_it_does} {}\n{}",
-        row.write_pattern(),
+        "Runs on {system}{rights}:\n  {}\n  {what_it_does} {}\n{}{}",
+        row.list_words().join(" "),
         row.write_folder(),
-        also.unwrap_or_default()
+        also.unwrap_or_default(),
+        say_which_file_is_started(row).unwrap_or_default()
     )
+}
+
+fn say_which_file_is_started(row: &OwnerRow) -> Option<String> {
+    let is_found_in_path = row.system == System::Windows && !row.needs_administrator;
+    let program = row.program;
+    is_found_in_path.then(|| {
+        format!("  Only a {program}.exe in PATH is started. A {program}.cmd is not, and then nothing is offered\n")
+    })
 }
 
 fn say_why_its_command_waits(rule: &Rule, system: System) -> Option<String> {

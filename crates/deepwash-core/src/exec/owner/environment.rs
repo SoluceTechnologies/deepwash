@@ -20,13 +20,13 @@ const KEPT_ON_WINDOWS: &[&str] = &[
     "USERPROFILE",
 ];
 
-pub(super) fn clear_environment(command: &mut Command, search_path: &OsStr, also_kept: &[&str]) {
+pub(super) fn clear_environment(command: &mut Command, search_path: &OsStr) {
     let kept = match System::CURRENT {
         System::Windows => KEPT_ON_WINDOWS,
         System::Linux | System::MacOs => KEPT_ON_UNIX,
     };
     command.env_clear();
-    for name in kept.iter().chain(also_kept) {
+    for name in kept {
         if let Some(value) = env::var_os(name) {
             command.env(name, value);
         }

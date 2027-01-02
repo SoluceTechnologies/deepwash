@@ -134,6 +134,21 @@ impl Gate {
         self.sandbox.as_deref()
     }
 
+    pub(super) fn check_protected(&self, location: &Location) -> Result<(), Refusal> {
+        self.protected.check(location).map(|_| ())
+    }
+
+    pub(super) fn check_protected_path(&self, path: &Path) -> Result<(), Refusal> {
+        self.protected.check_path(path)
+    }
+
+    pub(super) fn load_mounts_for(&self, path: &Path) -> Result<Arc<Mounts>, Refusal> {
+        self.load_mounts().map_err(|source| Refusal::UnknownMounts {
+            path: path.to_path_buf(),
+            source,
+        })
+    }
+
     pub(super) fn link_names(&self) -> &LinkNames {
         &self.link_names
     }
@@ -149,12 +164,7 @@ impl Gate {
     }
 
     fn check_mounts(&self, path: &Path, folder_above: &Path) -> Result<(), Refusal> {
-        let mounts = self
-            .load_mounts()
-            .map_err(|source| Refusal::UnknownMounts {
-                path: path.to_path_buf(),
-                source,
-            })?;
+        let mounts = self.load_mounts_for(path)?;
         let mount_around = path
             .ancestors()
             .skip(1)

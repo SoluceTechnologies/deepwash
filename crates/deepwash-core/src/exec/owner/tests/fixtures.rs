@@ -12,11 +12,17 @@ use crate::safety::System;
 
 pub const AGREEING_SUDO: &str = "printf '%s\\n' \"$*\" >> sudo.log
 [ \"$1\" = -v ] && exit 0
+[ \"$2\" = -v ] && exit 0
 shift 2
 exec \"$@\"";
 pub const REFUSING_SUDO: &str = "printf '%s\\n' \"$*\" >> sudo.log
 echo 'sudo: a password is required' >&2
 exit 1";
+
+pub const OLD_PACKAGE: &str = "echo '==> Candidate packages:'
+echo a-1-1-any.pkg.tar.zst
+echo
+echo '==> finished dry run: 1 candidates (disk space saved: 1 MiB)'";
 
 pub struct MadeUpSystem {
     _sandbox: Option<TempDir>,
@@ -122,4 +128,11 @@ pub fn make_folder(folder: &Path) {
 
 pub fn read_words(target: &Target) -> &[String] {
     target.find_command_line().unwrap()
+}
+
+pub fn plant_snap(system: &MadeUpSystem) -> PathBuf {
+    let snap = system.in_root("var/lib/snapd/snaps/vlc_200.snap");
+    fs::create_dir_all(snap.parent().unwrap()).unwrap();
+    fs::write(&snap, vec![1; 20_000]).unwrap();
+    snap
 }

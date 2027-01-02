@@ -16,10 +16,10 @@ pub(super) use find::is_executable;
 pub(crate) use find::is_ssh_trusted;
 pub(crate) use find::{REPOSITORY_MARK, find_repository};
 pub(super) use find::{Surroundings as ProgramSurroundings, find_program};
+pub(super) use own_programs::OWN_PROGRAMS;
 pub(crate) use own_programs::read_other_programs;
 pub(super) use program::start_question;
 pub use program::{Program, probe, probe_with_input};
-pub(super) use run::RunningProgram;
 
 #[cfg(test)]
 #[allow(

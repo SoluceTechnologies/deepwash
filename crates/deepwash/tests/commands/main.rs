@@ -30,6 +30,10 @@ mod nested;
 mod overview;
 #[cfg(target_os = "linux")]
 mod owner;
+#[cfg(target_os = "linux")]
+mod owner_goes_on;
+#[cfg(target_os = "linux")]
+mod owner_password;
 mod purge;
 mod readme;
 mod refusals;

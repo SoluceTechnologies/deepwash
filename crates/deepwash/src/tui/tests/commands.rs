@@ -14,7 +14,8 @@ use crate::tui::message::{Effect, Message};
 
 const SIZES: [(u16, u16); 2] = [(100, 30), (60, 16)];
 const APT: &str = "sudo /usr/bin/apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean";
-const BREW: &str = "/home/linuxbrew/.linuxbrew/bin/brew cleanup";
+const PNPM: &str =
+    "/home/zoe/.local/bin/pnpm --config.store-dir=/home/zoe/.local/share/pnpm/store store prune";
 
 fn build_command(command: OwnerCommand, line: &str, place: &str, details: &[(&str, &str)]) -> Item {
     let rule = RuleBook::load().unwrap().find(command.name()).unwrap();
@@ -32,7 +33,7 @@ fn build_command(command: OwnerCommand, line: &str, place: &str, details: &[(&st
             command,
             command_line: line.split(' ').map(str::to_string).collect(),
             extra: Vec::new(),
-            place: PathBuf::from(place),
+            place: Some(PathBuf::from(place)),
             also_changes: Vec::new(),
             shown: None,
         },
@@ -52,21 +53,21 @@ fn list_commands() -> Vec<Item> {
     );
     apt.size = Size::AtLeast(730_000_000);
     let apt = leave_unticked(apt, Risk::Safe, "it needs the rights of the administrator");
-    let downloads = "/home/zoe/.cache/Homebrew";
-    let mut brew = build_command(
-        OwnerCommand::BrewCleanup,
-        BREW,
-        downloads,
+    let store = "/home/zoe/.local/share/pnpm/store";
+    let mut pnpm = build_command(
+        OwnerCommand::PnpmStorePrune,
+        PNPM,
+        store,
         &[
-            ("Folder", downloads),
+            ("Folder", store),
             ("The folder holds", "1.2 GB"),
-            ("May also change", "/home/linuxbrew/.linuxbrew/Cellar"),
+            ("May also change", "/home/zoe/.cache/pnpm"),
         ],
     );
-    brew.size = Size::Unknown;
-    let caution = RuleBook::load().unwrap().find("brew-cleanup").unwrap();
-    let brew = leave_unticked(brew, Risk::Costly, &caution.caution.clone().unwrap());
-    vec![list_caches().remove(0), apt, brew]
+    pnpm.size = Size::Unknown;
+    let reason = "pnpm decides what goes, and Deepwash cannot list it before";
+    let pnpm = leave_unticked(pnpm, Risk::Costly, reason);
+    vec![list_caches().remove(0), apt, pnpm]
 }
 
 fn compare_every_size(mut person: Person, name: &str) {
@@ -77,7 +78,7 @@ fn compare_every_size(mut person: Person, name: &str) {
 
 fn see_the_commands_ticked() -> Person {
     let mut person = Person::see(Tool::Clean, list_commands());
-    for name in ["apt-clean", "brew-cleanup"] {
+    for name in ["apt-clean", "pnpm-store-prune"] {
         person.go_to(name);
         person.type_key(' ');
     }
@@ -136,7 +137,7 @@ fn a_command_that_lasts_is_named_while_it_runs() {
     person.press(KeyCode::Enter);
     person.wait(Duration::from_secs(2));
     person.press(KeyCode::Enter);
-    let started = ApplyEvent::Started("owner:brew-cleanup".into());
+    let started = ApplyEvent::Started("owner:pnpm-store-prune".into());
     person.app.update(Message::Apply(started));
     person.wait(Duration::from_secs(3));
     let screen = person.look();

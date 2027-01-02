@@ -24,7 +24,7 @@ pub(crate) use elevation::find_system_folder;
 pub use elevation::{is_elevated, is_elevated_by_sudo, is_root_user};
 pub(crate) use handle::{open_inside, reopen};
 pub(crate) use job::Job;
-pub use keyboard::{forget_typed_input, is_terminal_gone};
+pub use keyboard::{forget_typed_input, give_terminal_back, is_terminal_gone, remember_terminal};
 pub(crate) use listing::list_open_folder;
 pub use listing::read_dir_meta;
 pub use metadata::metadata;

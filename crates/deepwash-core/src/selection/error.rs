@@ -26,6 +26,8 @@ pub enum SelectionError {
     Excluded { label: String },
     #[error("{label} cannot be selected: it is inside '{outer}', which is excluded")]
     InsideExcluded { label: String, outer: String },
+    #[error("{label} cannot be selected: it also changes '{inner}', which is excluded")]
+    ChangesExcluded { label: String, inner: String },
     #[error("{label} cannot be selected before {}", .blockers.join(", "))]
     Blocked {
         label: String,
@@ -59,6 +61,7 @@ impl SelectionError {
             | Self::HoldsAnotherMethod { label, .. }
             | Self::Excluded { label }
             | Self::InsideExcluded { label, .. }
+            | Self::ChangesExcluded { label, .. }
             | Self::Blocked { label, .. } => Some(label),
         }
     }

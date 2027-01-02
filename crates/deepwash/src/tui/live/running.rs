@@ -15,7 +15,9 @@ use super::screen::LiveScreen;
 use super::signals::{CODE_AFTER_A_CLOSED_TERMINAL, Signals};
 use super::workshop::Workshop;
 use crate::exit::Exit;
-use crate::run::{Findings, ask_for_rights, needs_a_password, say_why_a_password_is_asked};
+use crate::run::{
+    Findings, ask_for_rights, needs_a_password, say_what_goes_on, say_why_a_password_is_asked,
+};
 use crate::tui::app::App;
 use crate::tui::message::{Effect, Message};
 use crate::tui::text;
@@ -131,23 +133,28 @@ impl Running<'_> {
             return Ok(OwnerTools::of_this_computer());
         }
         let count_before = self.signals.count_interrupts();
-        let screen = &mut *self.screen;
+        let (screen, signals) = (&mut *self.screen, self.signals);
+        let must_stop = || signals.find_code_of_the_end().is_some();
         let (tools, opened) = self.gate.let_another_read(|| {
             screen.leave();
             let _ = io::stderr().write_all(say_why_a_password_is_asked(findings).as_bytes());
-            let tools = ask_for_rights(cancel);
-            (tools, screen.open_again())
+            let tools = ask_for_rights(cancel, &must_stop);
+            let opened = (!must_stop()).then(|| screen.open_again());
+            (tools, opened)
         });
+        if let Some(code) = signals.find_code_of_the_end() {
+            self.leave(text::ENDED_FROM_OUTSIDE, code);
+        }
         if self.signals.count_interrupts() != count_before {
             cancel.cancel();
         }
-        opened.map(|()| tools)
+        opened.transpose().map(|_| tools)
     }
 
     fn leave(&mut self, farewell: &str, code: i32) -> ! {
         self.screen.leave();
         self.log.print();
-        let _ = writeln!(io::stderr(), "{farewell}");
+        let _ = write!(io::stderr(), "{farewell}\n{}", say_what_goes_on());
         process::exit(code);
     }
 }

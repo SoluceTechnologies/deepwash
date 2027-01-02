@@ -111,6 +111,11 @@ pub enum Refusal {
         show(.path)
     )]
     NoGuard { path: PathBuf, tool: Tool },
+    #[error(
+        "'{}' names no folder that could be compared with your keep list, so it was not run. This is a defect in Deepwash, please report it",
+        clean(.label)
+    )]
+    NoFolder { label: String },
     #[error("'{}' was left alone: {}", clean(.label), clean(.reason))]
     Guard { label: String, reason: String },
     #[error(

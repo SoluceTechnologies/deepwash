@@ -1,12 +1,10 @@
 use serde_json::Value;
 
-use crate::answering::{Answered, answer};
-use crate::guarded_script::{GuardedScript, Settings};
-use crate::made_up_system::{MadeUpSystem, PASSWORD, QUESTION_OF_SUDO, write};
-use crate::support::{Ran, is_there, report_not_run};
+use crate::made_up_system::{MadeUpSystem, write};
+use crate::support::{Ran, is_there};
 
-const APT: &str = "owner:apt-clean";
-const NIX: &str = "owner:nix-garbage";
+pub const APT: &str = "owner:apt-clean";
+pub const NIX: &str = "owner:nix-garbage";
 
 fn run(system: &MadeUpSystem, arguments: &[&str]) -> Ran {
     let mut command = system.home.command();
@@ -59,6 +57,7 @@ fn the_list_shows_the_whole_command_and_starts_nothing() {
         APT,
         "not selected: it needs the rights of the administrator",
         "the line that starts with 'owner:' below a command",
+        "XDG_CONFIG_HOME='",
     ] {
         assert!(ran.results.contains(text), "{text}:\n{}", ran.results);
     }
@@ -78,7 +77,9 @@ fn a_command_in_a_document_is_a_list_of_words() {
     assert_eq!(code, 0);
     let nix = find(&document, NIX);
     let program = format!("{}/user-bin/nix-collect-garbage", system.root.display());
-    assert_eq!(nix["command"], serde_json::json!([program]));
+    let settings = system.home.locate(&[".own", "config"]);
+    let settings = format!("XDG_CONFIG_HOME={}", settings.display());
+    assert_eq!(nix["command"], serde_json::json!([settings, program]));
     assert_eq!(nix["path"], write(dead.parent().unwrap()));
     assert_eq!(nix["method"], Value::Null);
     assert_eq!(nix["rule"], "nix-garbage");
@@ -152,66 +153,4 @@ fn the_sandbox_lists_no_command() {
     let (code, document) = system.home.run_json(&["clean"]);
     assert_eq!(code, 0);
     assert_eq!(document["items"], serde_json::json!([]));
-}
-
-fn run_in_a_terminal(system: &MadeUpSystem, password: &str) -> Option<Answered> {
-    let settings = Settings {
-        variables: &[("DEEPWASH_TEST_SYSTEM", system.write_root())],
-        is_in_sandbox: false,
-        ..Settings::default()
-    };
-    let command = format!("cd /; \"$DEEPWASH\" clean --apply --select {APT} --select {NIX}");
-    let Some(script) = GuardedScript::start(&system.home, &command, &settings) else {
-        report_not_run("the program 'script' is not installed");
-        return None;
-    };
-    let is_asked = |text: &[u8]| text.ends_with(b"[y/N] ");
-    let typed = format!("y\n{password}");
-    Some(answer(script, "", is_asked, &typed))
-}
-
-#[test]
-#[cfg_attr(
-    not(debug_assertions),
-    ignore = "only a debug build takes its programs from a made-up system"
-)]
-fn sudo_asks_once_after_the_answer_and_the_command_runs() {
-    let system = MadeUpSystem::new();
-    let dead = system.add_nix();
-    let Some(ran) = run_in_a_terminal(&system, &format!("{PASSWORD}\n")) else {
-        return;
-    };
-    assert_eq!(ran.code, 0, "{}", ran.text);
-    assert!(!is_there(&system.package()) && !is_there(&dead));
-    assert_eq!(
-        ran.text.matches(QUESTION_OF_SUDO).count(),
-        1,
-        "{}",
-        ran.text
-    );
-    let (before, after) = ran.text.split_once("[y/N]").unwrap();
-    assert!(!before.contains(QUESTION_OF_SUDO) && after.contains(QUESTION_OF_SUDO));
-    for text in ["Runs: sudo /", "after sudo asks for your password: 1"] {
-        assert!(before.contains(text), "{text}: {before}");
-    }
-    let expected = format!("-n -- {}/usr/bin/apt-get -o", system.root.display());
-    assert!(system.read("sudo.log").starts_with(&expected));
-}
-
-#[test]
-#[cfg_attr(
-    not(debug_assertions),
-    ignore = "only a debug build takes its programs from a made-up system"
-)]
-fn a_wrong_password_skips_what_needs_it_and_the_rest_goes_on() {
-    let system = MadeUpSystem::new();
-    let dead = system.add_nix();
-    let Some(ran) = run_in_a_terminal(&system, "wrong\n") else {
-        return;
-    };
-    assert_eq!(ran.code, 0, "{}", ran.text);
-    assert!(is_there(&system.package()) && !is_there(&dead));
-    let reason = "sudo gave no right of the administrator. To do it yourself, run: sudo /";
-    assert!(ran.text.contains(reason), "{}", ran.text);
-    assert!(!system.has("sudo.log") && !system.has("apt.log"));
 }

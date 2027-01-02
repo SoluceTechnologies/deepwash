@@ -44,7 +44,7 @@ impl SystemPrograms {
         })
     }
 
-    fn is_changed_only_by_the_administrator(&self, file: &Path) -> bool {
+    pub fn is_changed_only_by_the_administrator(&self, file: &Path) -> bool {
         use std::fs;
         use std::io;
         use std::os::unix::fs::MetadataExt;
@@ -85,6 +85,14 @@ impl SystemPrograms {
     pub fn write_search_path(&self) -> OsString {
         let folders = [self.root.join("System32"), self.root.clone()];
         env::join_paths(folders).unwrap_or_default()
+    }
+
+    #[allow(
+        clippy::unused_self,
+        reason = "the owner of a program is compared on the other systems"
+    )]
+    pub fn is_changed_only_by_the_administrator(&self, _file: &Path) -> bool {
+        true
     }
 
     pub fn find(&self, name: &str) -> Option<PathBuf> {

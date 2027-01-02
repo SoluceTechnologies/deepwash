@@ -45,12 +45,15 @@ impl Mounts {
     }
 
     pub(crate) fn has_mount_below(&self, folder: &Path) -> bool {
+        self.find_below(folder).is_some()
+    }
+
+    pub(crate) fn find_below(&self, folder: &Path) -> Option<&Path> {
         let folder = normalize_for_comparison(folder);
         let below_folder = (Bound::Excluded(folder.as_path()), Bound::Unbounded);
-        self.by_normalized_path
-            .range::<Path, _>(below_folder)
-            .next()
-            .is_some_and(|(candidate, _)| candidate.starts_with(&folder))
+        let mut mounts = self.by_normalized_path.range::<Path, _>(below_folder);
+        let (candidate, mount) = mounts.next()?;
+        candidate.starts_with(&folder).then_some(mount.as_path())
     }
 }
 

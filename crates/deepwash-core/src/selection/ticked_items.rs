@@ -119,10 +119,13 @@ impl Selection {
             let reason = if let Some(outer) = exclusions.find_folder_around(item) {
                 let outer = clean_text(outer.as_ref());
                 format!("it is inside '{outer}', which is excluded")
-            } else {
-                let inner = exclusions.find_folder_inside(item)?;
+            } else if let Some(inner) = exclusions.find_folder_inside(item) {
                 let inner = clean_text(inner.as_ref());
                 format!("removing it would also remove '{inner}', which is excluded")
+            } else {
+                let changed = exclusions.find_folder_changed_too(item)?;
+                let changed = clean_text(changed.as_ref());
+                format!("it also changes '{changed}', which is excluded")
             };
             Some((item.id.clone(), reason))
         };

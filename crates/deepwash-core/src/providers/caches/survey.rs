@@ -8,23 +8,21 @@ use super::listing::{Listing, Problem};
 use super::moved_folders::{FolderVariables, is_at_or_below, read_folder_variables};
 use super::spots::Starts;
 use super::surroundings::Surroundings;
-use crate::exec::OwnerTools;
 use crate::model::CancelToken;
 use crate::platform::{DirEntryMeta, Dirs, Kind, Meta, RunningPrograms, normalize_for_comparison};
 use crate::rules::Rule;
 use crate::safety::{System, resolve_existing_part, walk_through_links};
 
 const NOT_PERMITTED: i32 = 1;
-const LOCAL_DATA: &str = "LOCALAPPDATA";
 const FILE_BEHIND_FULL_DISK_ACCESS: &str = "Library/Application Support/com.apple.TCC/TCC.db";
 const FOLDERS_OF_OTHER_APPLICATIONS: [&str; 2] = ["Library/Containers", "Library/Group Containers"];
 
 pub struct Survey<'a> {
-    surroundings: &'a Surroundings<'a>,
+    pub(super) surroundings: &'a Surroundings<'a>,
     home: PathBuf,
     own_folders: Vec<PathBuf>,
     folder_variables: FolderVariables,
-    cancel: &'a CancelToken,
+    pub(super) cancel: &'a CancelToken,
     wanted: Option<PathBuf>,
     real_folders: RefCell<HashMap<PathBuf, Result<PathBuf, Problem>>>,
     listings: RefCell<HashMap<PathBuf, Result<Rc<Listing>, Problem>>>,
@@ -70,20 +68,6 @@ impl<'a> Survey<'a> {
 
     pub fn home(&self) -> &Path {
         &self.home
-    }
-
-    pub fn cancel(&self) -> &CancelToken {
-        self.cancel
-    }
-
-    pub fn owner_tools(&self) -> &OwnerTools {
-        &self.surroundings.owner_tools
-    }
-
-    pub fn find_local_data(&self) -> PathBuf {
-        let moved = (self.surroundings.variables)(LOCAL_DATA).map(PathBuf::from);
-        let moved = moved.filter(|folder| folder.is_absolute());
-        moved.unwrap_or_else(|| self.home.join("AppData").join("Local"))
     }
 
     pub fn starts(&self) -> Starts<'_> {

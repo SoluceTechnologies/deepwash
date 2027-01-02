@@ -2,6 +2,8 @@ use std::time::Duration;
 
 use crate::exec::owner::OwnerError;
 use crate::exec::owner::command_line::quote;
+#[cfg(unix)]
+use crate::exec::owner::command_line::write_for_a_person;
 use crate::exec::owner::error::cut_to_the_last_lines;
 use crate::exec::owner::run::count_what_went;
 use crate::model::Size;
@@ -65,6 +67,17 @@ fn a_program_that_is_too_slow_is_not_known() {
     };
     assert_eq!(
         error.to_string(),
-        "apt-get did not end within 300 s, so Deepwash waits no longer. What it removed is not known, and it may still be at work"
+        "apt-get did not end within 300 s, so Deepwash waits no longer. It goes on without Deepwash, and what it removes is not known"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_variable_before_a_program_stays_one_for_a_shell() {
+    let words = ["NIX_CONFIG=a = b", "/usr/bin/tool", "KEEP=a b", "--dir=x y"];
+    let words = words.map(str::to_string);
+    assert_eq!(
+        write_for_a_person(&words),
+        "NIX_CONFIG='a = b' /usr/bin/tool 'KEEP=a b' '--dir=x y'"
     );
 }

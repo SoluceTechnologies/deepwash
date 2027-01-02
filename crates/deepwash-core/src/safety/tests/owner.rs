@@ -7,14 +7,14 @@ use super::fixtures::{
 use crate::model::{DockerKind, Item, OwnerCommand, State, Target, Tool};
 use crate::safety::{Gate, Refusal};
 
-struct Command {
-    home: TemporaryHome,
-    place: PathBuf,
-    also: PathBuf,
+pub struct Command {
+    pub home: TemporaryHome,
+    pub place: PathBuf,
+    pub also: PathBuf,
 }
 
 impl Command {
-    fn new() -> Self {
+    pub fn new() -> Self {
         let home = TemporaryHome::new();
         Self {
             place: home.create_folder(".cache/uv"),
@@ -23,23 +23,23 @@ impl Command {
         }
     }
 
-    fn describe(&self) -> Item {
+    pub fn describe(&self) -> Item {
         describe_command(Target::Owner {
             command: OwnerCommand::UvCacheClean,
             command_line: vec!["/usr/bin/uv".into(), "cache".into(), "clean".into()],
             extra: Vec::new(),
-            place: self.place.clone(),
+            place: Some(self.place.clone()),
             also_changes: vec![self.also.clone()],
             shown: None,
         })
     }
 
-    fn open_gate(&self, options: GateOptions) -> Gate {
+    pub fn open_gate(&self, options: GateOptions) -> Gate {
         let gate = self.home.build_gate(options);
         gate.with_guard(Tool::Clean, Arc::new(AgreeingGuard))
     }
 
-    fn check_keeping(&self, kept: &Path) -> Result<(), Refusal> {
+    pub fn check_keeping(&self, kept: &Path) -> Result<(), Refusal> {
         let gate = self.open_gate(GateOptions {
             keep: vec![kept.to_path_buf()],
             ..GateOptions::default()
@@ -121,5 +121,23 @@ fn a_command_and_another_item_are_never_cleared_by_the_check_of_the_other() {
     ] {
         let refusal = gate.check_owner(&other).unwrap_err();
         assert!(matches!(refusal, Refusal::WrongTarget { .. }), "{refusal}");
+    }
+}
+
+#[test]
+fn a_command_without_a_folder_is_refused_for_every_row() {
+    let command = Command::new();
+    let gate = command.open_gate(GateOptions::default());
+    for owner_command in OwnerCommand::ALL {
+        let item = describe_command(Target::Owner {
+            command: owner_command,
+            command_line: vec!["/usr/bin/tool".into()],
+            extra: Vec::new(),
+            place: None,
+            also_changes: Vec::new(),
+            shown: None,
+        });
+        let refusal = gate.check_owner(&item).unwrap_err();
+        assert!(matches!(refusal, Refusal::NoFolder { .. }), "{refusal}");
     }
 }

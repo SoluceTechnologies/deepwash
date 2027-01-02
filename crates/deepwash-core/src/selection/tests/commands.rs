@@ -14,7 +14,7 @@ fn build_command() -> Item {
             command: OwnerCommand::PnpmStorePrune,
             command_line: vec!["tool".into(), "prune".into()],
             extra: Vec::new(),
-            place: STORE.iter().collect(),
+            place: Some(STORE.iter().collect()),
             also_changes: vec![ALSO_CHANGED.iter().collect::<PathBuf>()],
             shown: None,
         },
@@ -42,9 +42,15 @@ fn a_command_cannot_be_ticked_when_what_it_changes_is_excluded() {
         selection.apply_flags(&plan, &[], &to_ids(&[&id])).unwrap();
         assert!(!holds_the_command(&plan, &selection), "{id}");
         let error = selection.toggle(&plan, "owner:command").unwrap_err();
+        if excluded.first() == Some(&"cache") {
+            let expected = format!("it also changes '{id}', which is excluded");
+            assert_eq!(error.explain("tool prune"), expected);
+        }
         let is_about_the_exclusion = matches!(
             error,
-            SelectionError::HoldsExcluded { .. } | SelectionError::InsideExcluded { .. }
+            SelectionError::HoldsExcluded { .. }
+                | SelectionError::InsideExcluded { .. }
+                | SelectionError::ChangesExcluded { .. }
         );
         assert!(is_about_the_exclusion, "{id}: {error}");
         let by_hand = Selection::preselected(&plan);
@@ -76,4 +82,21 @@ fn a_command_never_takes_a_folder_in_its_place_that_is_not_ticked() {
     inside.preselected = false;
     let plan = build_plan([build_command(), inside]);
     assert!(!holds_the_command(&plan, &Selection::preselected(&plan)));
+}
+
+#[test]
+fn a_folder_never_goes_with_what_only_a_program_may_clean() {
+    for names in [&["tool"][..], &STORE] {
+        let plan = build_plan([build_command(), build_folder(names, 1)]);
+        let mut selection = Selection::preselected(&plan);
+        assert!(!selection.holds(&plan.items[1]), "{names:?}");
+        let error = selection.toggle(&plan, &names.join(">")).unwrap_err();
+        let error = error.to_string();
+        assert!(
+            error.ends_with("which only its own program may clean"),
+            "{error}"
+        );
+        let is_same_place = names == STORE;
+        assert_eq!(!holds_the_command(&plan, &selection), is_same_place);
+    }
 }

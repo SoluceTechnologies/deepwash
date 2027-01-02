@@ -1,21 +1,25 @@
 mod answer;
+mod ask;
+mod at_work;
 mod command_line;
 mod environment;
 mod error;
 mod folders;
 mod offer;
+mod output;
 mod rights;
 mod row;
 mod run;
 mod system_program;
 mod table;
-mod tail;
 mod tools;
+mod wait;
 
+pub use at_work::find_command_at_work;
 pub use command_line::write_for_a_person;
 pub(super) use error::OwnerError;
 pub use error::RightsError;
-pub(crate) use folders::OwnerFolders;
+pub(crate) use folders::{OwnerFolders, opens_system_folder};
 pub(crate) use offer::{NotOffered, OwnerOffer};
 pub use row::{Emptied, OwnerRow};
 pub(super) use run::run_owner_command;

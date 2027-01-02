@@ -37,7 +37,7 @@ fn explain_exclusion(item: &Item, id_at: &HashMap<PathBuf, &str>) -> Option<Stri
         let outer = clean_text(outer.as_ref());
         return Some(format!("it is inside '{outer}', which is excluded"));
     }
-    let also = item.target.list_changed_folders().skip(1).map(locate_path);
+    let also = item.target.list_folders_changed_too().map(locate_path);
     let also: Vec<PathBuf> = also.collect();
     let touches = |kept: &PathBuf| {
         also.iter()

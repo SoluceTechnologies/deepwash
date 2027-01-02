@@ -58,7 +58,7 @@ pub enum Target {
         command: OwnerCommand,
         command_line: Vec<String>,
         extra: Vec<String>,
-        place: PathBuf,
+        place: Option<PathBuf>,
         also_changes: Vec<PathBuf>,
         shown: Option<String>,
     },
@@ -67,19 +67,40 @@ pub enum Target {
 impl Target {
     pub fn find_path(&self) -> Option<&Path> {
         match self {
-            Self::Path { path, .. } | Self::Owner { place: path, .. } => Some(path),
+            Self::Path { path, .. } => Some(path),
+            Self::Owner { place, .. } => place.as_deref(),
             Self::Docker { .. } => None,
         }
     }
 
-    pub fn list_changed_folders(&self) -> impl Iterator<Item = &Path> {
+    pub(crate) fn explain_why_it_may_not_take(
+        &self,
+        held: &Self,
+        is_same_place: bool,
+    ) -> Option<&'static str> {
+        match (self, held) {
+            (Self::Path { method, .. }, Self::Path { method: other, .. }) => {
+                method.explain_why_it_may_not_take(*other, is_same_place)
+            }
+            (Self::Path { .. }, Self::Owner { .. }) => Some("which only its own program may clean"),
+            (Self::Owner { .. }, Self::Path { .. } | Self::Owner { .. }) => {
+                is_same_place.then_some("which is cleaned in another way")
+            }
+            (Self::Docker { .. }, _) | (_, Self::Docker { .. }) => None,
+        }
+    }
+
+    pub fn list_folders_changed_too(&self) -> impl Iterator<Item = &Path> {
         let also = match self {
             Self::Owner { also_changes, .. } => also_changes.as_slice(),
             Self::Path { .. } | Self::Docker { .. } => &[],
         };
-        self.find_path()
-            .into_iter()
-            .chain(also.iter().map(PathBuf::as_path))
+        also.iter().map(PathBuf::as_path)
+    }
+
+    pub fn list_changed_folders(&self) -> impl Iterator<Item = &Path> {
+        let place = self.find_path().into_iter();
+        place.chain(self.list_folders_changed_too())
     }
 
     pub fn find_command_line(&self) -> Option<&[String]> {

@@ -16,7 +16,9 @@ impl TouchedVolumes {
         let mut seen = HashSet::new();
         let folders = items.iter().filter_map(|item| match &item.target {
             Target::Path { path, identity, .. } if seen.insert(identity.volume) => path.parent(),
-            Target::Owner { place, .. } => {
+            Target::Owner {
+                place: Some(place), ..
+            } => {
                 let volume = metadata(place).ok()?.identity.volume;
                 seen.insert(volume).then(|| place.parent()).flatten()
             }

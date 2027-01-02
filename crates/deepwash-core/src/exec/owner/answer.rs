@@ -2,20 +2,33 @@ use super::row::{OwnerQuestion, Reading};
 
 const COLUMNS_OF_SNAPS: [&str; 6] = ["Name", "Version", "Rev", "Tracking", "Publisher", "Notes"];
 const NOT_ACTIVE: &str = "disabled";
-const MARK_OF_A_PACKAGE: &str = ".pkg.tar";
+const MARK_OF_A_LOCAL_REVISION: char = 'x';
 const LONGEST_SNAP_NAME: usize = 51;
 const MOST_DIGITS: usize = 9;
+const NO_PACKAGES: &str = "==> no candidate packages found for pruning";
+const TITLE_OF_PACKAGES: &str = "==> Candidate packages:";
+const START_OF_THE_COUNT: &str = "==> finished dry run: ";
+const END_OF_THE_COUNT: &str = " candidates (";
+const MARK_OF_A_PACKAGE: &str = ".pkg.tar";
+const END_OF_A_SIGNATURE: &str = ".sig";
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+const ANOTHER_FORM: &str = "its answer has another form than expected";
+const CUT: &str = "its answer is empty or was cut";
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct Going {
-    pub extra: Vec<String>,
-    pub shown: String,
+    pub values: Vec<String>,
+    pub compared: String,
+    pub told: Vec<String>,
 }
 
 pub(super) fn read_answer(reading: Reading, answer: &[u8]) -> Result<Vec<Going>, &'static str> {
     let text = str::from_utf8(answer).map_err(|_| "its answer is not valid text")?;
+    if !text.ends_with('\n') {
+        return Err(CUT);
+    }
     match reading {
-        Reading::OldPackages => Ok(read_old_packages(text)),
+        Reading::OldPackages => read_old_packages(text),
         Reading::OldSnapRevisions => read_old_snap_revisions(text),
     }
 }
@@ -30,48 +43,66 @@ pub(super) fn accepts_values(question: Option<&OwnerQuestion>, values: &[String]
     }
 }
 
-fn read_old_packages(text: &str) -> Vec<Going> {
-    let lines = text.lines().map(str::trim);
-    let packages: Vec<&str> = lines
-        .filter(|line| line.contains(MARK_OF_A_PACKAGE))
-        .collect();
-    if packages.is_empty() {
-        return Vec::new();
+fn read_old_packages(text: &str) -> Result<Vec<Going>, &'static str> {
+    let lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
+    let lines: Vec<&str> = lines.collect();
+    let (packages, end) = match lines[..] {
+        [NO_PACKAGES] => return Ok(Vec::new()),
+        [TITLE_OF_PACKAGES, ref packages @ .., end] => (packages, end),
+        _ => return Err(ANOTHER_FORM),
+    };
+    let count = end.strip_prefix(START_OF_THE_COUNT);
+    let count = count.and_then(|rest| rest.split_once(END_OF_THE_COUNT));
+    let signed = packages
+        .iter()
+        .filter(|name| !name.ends_with(END_OF_A_SIGNATURE));
+    let is_complete = count.is_some_and(|(count, _)| count == signed.count().to_string());
+    let are_packages = packages.iter().all(|name| is_package(name));
+    if packages.is_empty() || !is_complete || !are_packages {
+        return Err(ANOTHER_FORM);
     }
-    vec![Going {
-        extra: Vec::new(),
-        shown: packages.join("\n"),
-    }]
+    Ok(vec![Going {
+        values: Vec::new(),
+        compared: packages.join("\n"),
+        told: packages.iter().map(|name| (*name).to_string()).collect(),
+    }])
+}
+
+fn is_package(name: &str) -> bool {
+    name.contains(MARK_OF_A_PACKAGE) && !name.contains([' ', '/'])
 }
 
 struct SnapRevision<'answer> {
     line: &'answer str,
     name: &'answer str,
-    revision: u32,
+    version: &'answer str,
+    revision: Option<u32>,
     is_active: bool,
 }
 
 fn read_old_snap_revisions(text: &str) -> Result<Vec<Going>, &'static str> {
-    let mut lines = text.lines().filter(|line| !line.trim().is_empty());
-    let Some(title) = lines.next() else {
-        return Ok(Vec::new());
-    };
+    let mut lines = text.lines();
+    let title = lines.next().unwrap_or_default();
     if !title.split_whitespace().eq(COLUMNS_OF_SNAPS) {
-        return Err("its answer has other columns than expected");
+        return Err(ANOTHER_FORM);
     }
-    let revisions: Vec<SnapRevision> = lines.filter_map(read_snap_revision).collect();
+    let revisions: Option<Vec<SnapRevision>> = lines.map(read_snap_revision).collect();
+    let revisions = revisions
+        .filter(|revisions| !revisions.is_empty())
+        .ok_or(ANOTHER_FORM)?;
     let find_active = |name: &str| {
-        let mut active = revisions
-            .iter()
-            .filter(|other| other.is_active && other.name == name);
+        let of_the_snap = |other: &&SnapRevision| other.is_active && other.name == name;
+        let mut active = revisions.iter().filter(of_the_snap);
         active.next().filter(|_| active.next().is_none())
     };
     let old = revisions.iter().filter(|revision| !revision.is_active);
     let old = old.filter_map(|old| {
-        let active = find_active(old.name).filter(|active| old.revision < active.revision)?;
-        Some(Going {
-            extra: vec![old.name.to_string(), old.revision.to_string()],
-            shown: format!("{}\n{}", old.line, active.line),
+        let active = find_active(old.name)?;
+        let revision = old.revision?;
+        (revision < active.revision?).then(|| Going {
+            values: vec![old.name.to_string(), revision.to_string()],
+            compared: format!("{}\n{}", old.line, active.line),
+            told: vec![format!("{} {}, revision {revision}", old.name, old.version)],
         })
     });
     Ok(old.collect())
@@ -79,13 +110,21 @@ fn read_old_snap_revisions(text: &str) -> Result<Vec<Going>, &'static str> {
 
 fn read_snap_revision(line: &str) -> Option<SnapRevision<'_>> {
     let columns: Vec<&str> = line.split_whitespace().collect();
-    let [name, _, revision, _, _, notes] = columns[..] else {
+    let [name, version, revision, _, _, notes] = columns[..] else {
         return None;
     };
+    let is_local = revision
+        .strip_prefix(MARK_OF_A_LOCAL_REVISION)
+        .is_some_and(|number| read_revision(number).is_some());
+    let number = read_revision(revision);
+    if !is_snap_name(name) || number.is_none() && !is_local {
+        return None;
+    }
     Some(SnapRevision {
         line,
-        name: Some(name).filter(|name| is_snap_name(name))?,
-        revision: read_revision(revision)?,
+        name,
+        version,
+        revision: number,
         is_active: !notes.split(',').any(|note| note == NOT_ACTIVE),
     })
 }

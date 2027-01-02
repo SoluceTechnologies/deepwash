@@ -24,7 +24,7 @@ fn a_command_as_the_administrator_runs_through_sudo_without_a_question() {
         program.display(),
         archives.display()
     );
-    assert_eq!(system.read("sudo.log"), expected);
+    assert_eq!(system.read("sudo.log"), format!("-n -v\n{expected}"));
     assert_eq!(read_words(&target)[0], "sudo");
     assert!(target.needs_a_password());
 }
@@ -37,7 +37,7 @@ fn the_administrator_runs_the_command_without_sudo() {
     let mut offers = system.offer_with(&tools, OwnerCommand::AptClean).unwrap();
     let target = offers.remove(0);
     assert!(!target.needs_a_password());
-    tools.ask_for_administrator_rights().unwrap();
+    tools.ask_for_administrator_rights(&|| false).unwrap();
     run(&tools, &target).unwrap();
     assert!(system.root.join("started").exists());
     assert_eq!(system.read("sudo.log"), "");
@@ -65,7 +65,7 @@ fn a_refused_password_starts_nothing_afterwards() {
     );
     let target = system.offer_only(OwnerCommand::AptClean);
     let mut tools = system.tools();
-    let refused = tools.ask_for_administrator_rights();
+    let refused = tools.ask_for_administrator_rights(&|| false);
     assert!(matches!(refused, Err(RightsError::Refused)));
     let error = run(&tools, &target).unwrap_err();
     assert!(matches!(error, OwnerError::NoRights { .. }), "{error}");
@@ -74,11 +74,21 @@ fn a_refused_password_starts_nothing_afterwards() {
 }
 
 #[test]
-fn a_program_that_fails_as_sudo_would_but_wrote_something_is_no_refusal() {
-    let system = prepare("echo working; echo 'sudo: but failed' >&2; exit 1");
-    let target = system.offer_only(OwnerCommand::AptClean);
-    let error = run(&system.tools(), &target).unwrap_err();
-    assert!(matches!(error, OwnerError::Failed { .. }), "{error}");
+fn a_question_of_sudo_can_be_left() {
+    use std::cell::Cell;
+    use std::time::{Duration, Instant};
+
+    let system = prepare("exec /bin/sleep 30");
+    let started = Instant::now();
+    let looks = Cell::new(0);
+    let must_stop = || {
+        looks.set(looks.get() + 1);
+        looks.get() > 3
+    };
+    let mut tools = system.tools();
+    let asked = tools.ask_for_administrator_rights(&must_stop);
+    assert!(matches!(asked, Err(RightsError::Interrupted)));
+    assert!(started.elapsed() < Duration::from_secs(20));
 }
 
 #[test]
@@ -89,7 +99,7 @@ fn a_sudo_that_others_may_change_is_not_used() {
     let system = prepare(AGREEING_SUDO);
     let sudo = system.in_root("usr/bin/sudo");
     fs::set_permissions(&sudo, Permissions::from_mode(0o777)).unwrap();
-    let asked = system.tools().ask_for_administrator_rights();
+    let asked = system.tools().ask_for_administrator_rights(&|| false);
     assert!(matches!(asked, Err(RightsError::NoSudo)));
     assert_eq!(system.read("sudo.log"), "");
 }
@@ -113,7 +123,7 @@ fn a_value_in_another_form_never_reaches_a_command() {
             command: OwnerCommand::SnapOldRevisions,
             command_line: words.map(str::to_string).to_vec(),
             extra: vec![name.into(), revision.into()],
-            place: place.clone(),
+            place: Some(place.clone()),
             also_changes: Vec::new(),
             shown: None,
         };
@@ -131,4 +141,40 @@ fn a_value_in_another_form_never_reaches_a_command() {
     }
     run_with("vlc", "200").unwrap();
     assert!(system.root.join("started").exists());
+}
+
+#[test]
+fn a_command_that_ran_and_failed_is_never_said_to_have_been_left_out() {
+    let system = prepare(AGREEING_SUDO);
+    system.add_system_program(
+        "apt-get",
+        "true > started; echo 'sudo: unable to resolve host here' >&2; exit 1",
+    );
+    let target = system.offer_only(OwnerCommand::AptClean);
+    let error = run(&system.tools(), &target).unwrap_err();
+    assert!(system.root.join("started").exists());
+    assert!(matches!(error, OwnerError::Failed { .. }), "{error}");
+}
+
+#[test]
+fn a_root_login_starts_only_what_root_alone_can_change() {
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    let system = MadeUpSystem::new();
+    system.fill(&system.in_home(".cache/uv"), 10);
+    let program = system.add_user_program("uv", "true > started");
+    let mut tools = system.tools();
+    tools.is_administrator = true;
+    let mut offers = system
+        .offer_with(&tools, OwnerCommand::UvCacheClean)
+        .unwrap();
+    let target = offers.remove(0);
+    for changeable in [program.as_path(), program.parent().unwrap()] {
+        fs::set_permissions(changeable, Permissions::from_mode(0o777)).unwrap();
+        run(&tools, &target).unwrap_err();
+        assert!(!system.root.join("started").exists(), "{changeable:?}");
+        fs::set_permissions(changeable, Permissions::from_mode(0o755)).unwrap();
+    }
+    run(&tools, &target).unwrap();
 }

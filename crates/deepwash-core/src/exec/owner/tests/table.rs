@@ -99,9 +99,7 @@ fn only_a_command_that_empties_its_place_or_answers_shows_what_goes() {
         OwnerCommand::JournalVacuum,
         OwnerCommand::FlatpakUnused,
         OwnerCommand::NixGarbage,
-        OwnerCommand::BrewCleanup,
         OwnerCommand::PnpmStorePrune,
-        OwnerCommand::CondaClean,
         OwnerCommand::ApkCacheClean,
     ] {
         assert!(!shows(command), "{command:?}");
@@ -109,30 +107,34 @@ fn only_a_command_that_empties_its_place_or_answers_shows_what_goes() {
 }
 
 #[test]
-fn a_command_that_can_be_told_which_folder_to_empty_is_told() {
-    for command in [
-        OwnerCommand::AptClean,
-        OwnerCommand::ZypperClean,
-        OwnerCommand::PacmanCache,
-        OwnerCommand::UvCacheClean,
-        OwnerCommand::PnpmStorePrune,
-        OwnerCommand::CondaClean,
-    ] {
-        let row = find_row(command, System::Linux).unwrap();
+fn every_command_names_its_folder_but_those_that_cannot() {
+    let cannot = [
+        OwnerCommand::SnapOldRevisions,
+        OwnerCommand::FlatpakUnused,
+        OwnerCommand::NixGarbage,
+        OwnerCommand::RpmOstreeClean,
+        OwnerCommand::ComponentStore,
+    ];
+    for row in TABLE {
         let variables = row.variables.iter().map(|(_, value)| value);
         let mut texts = row.arguments.iter().chain(variables);
-        assert!(texts.any(|text| text.contains(PLACE)), "{row:?}");
+        let names_it = texts.any(|text| text.contains(PLACE));
+        assert_eq!(names_it, !cannot.contains(&row.command), "{row:?}");
     }
 }
 
 #[test]
 fn a_row_reads_as_a_command_in_the_list_of_rules() {
     let row = find_row(OwnerCommand::AptClean, System::Linux).unwrap();
-    assert_eq!(
-        row.write_pattern(),
-        "apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean"
-    );
+    let words = [
+        "apt-get",
+        "-o",
+        "Dir::Cache::Archives=/var/cache/apt/archives",
+        "clean",
+    ];
+    assert_eq!(row.list_words(), words);
     let row = find_row(OwnerCommand::SnapOldRevisions, System::Linux).unwrap();
-    assert_eq!(row.write_pattern(), "snap remove --revision=REVISION NAME");
+    let words = ["snap", "remove", "--revision=REVISION", "NAME"];
+    assert_eq!(row.list_words(), words);
     assert!(matches!(row.empties, Emptied::Whole(_)));
 }

@@ -134,7 +134,7 @@ fn a_command_line_that_no_row_writes_never_runs() {
         command: OwnerCommand::UvCacheClean,
         command_line: hostile.map(str::to_string).to_vec(),
         extra: Vec::new(),
-        place: place.clone(),
+        place: Some(place.clone()),
         also_changes: Vec::new(),
         shown: None,
     };

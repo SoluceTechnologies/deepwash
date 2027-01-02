@@ -30,7 +30,7 @@ pub struct PlaceEntry {
 #[derive(Debug, Serialize)]
 pub struct CommandEntry {
     pub system: String,
-    pub command: String,
+    pub command: Vec<String>,
     pub folder: String,
     pub also_changes: Vec<String>,
     pub administrator: bool,
@@ -40,7 +40,7 @@ impl From<&OwnerRow> for CommandEntry {
     fn from(row: &OwnerRow) -> Self {
         Self {
             system: write_system(row.system),
-            command: row.write_pattern(),
+            command: row.list_words(),
             folder: row.write_folder(),
             also_changes: row.write_what_else_changes(),
             administrator: row.needs_administrator,

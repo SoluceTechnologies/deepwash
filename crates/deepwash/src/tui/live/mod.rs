@@ -28,6 +28,7 @@ use super::opening::Opening;
 use super::text;
 use super::theme::ThemeClues;
 use crate::exit::{Exit, Failure};
+use crate::run::say_what_goes_on;
 use crate::session::Session;
 
 pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
@@ -74,7 +75,8 @@ pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
         Ok(Ending::Quit) => Ok(app.conclude()),
         Ok(Ending::Panicked(panic)) => resume_unwind(panic),
         Err(error) if app.has_started_a_removal() => {
-            let _ = writeln!(io::stderr(), "error: {error}\n{}", text::LEFT_AT_ONCE);
+            let farewell = format!("{}\n{}", text::LEFT_AT_ONCE, say_what_goes_on());
+            let _ = write!(io::stderr(), "error: {error}\n{farewell}");
             Ok(Exit::SomeFailed)
         }
         Err(error) => Err(explain(error)),

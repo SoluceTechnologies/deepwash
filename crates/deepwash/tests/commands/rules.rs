@@ -209,18 +209,18 @@ fn a_rule_with_a_command_shows_it_on_every_system() {
     let ran = home.run(&["rules", "explain", "snap-old-revisions"]);
     let snap = "  snap remove --revision=REVISION NAME\n  It removes /var/lib/snapd/snaps/NAME_REVISION.snap\n  It may also change /var/snap/NAME/REVISION, ~/snap/NAME/REVISION\n";
     assert!(ran.results.contains(snap), "{}", ran.results);
-    let (_, document) = home.run_json(&["rules", "explain", "conda-clean"]);
-    let commands = document["rules"][0]["commands"].as_array().unwrap();
-    assert_eq!(commands.len(), 3);
+    let ran = home.run(&["rules", "explain", "pnpm-store-prune"]);
+    assert!(ran.results.contains("A pnpm.cmd is not"), "{}", ran.results);
+    let (_, document) = home.run_json(&["rules", "explain", "apk-cache-clean"]);
     assert_eq!(
-        commands[0],
-        serde_json::json!({
+        document["rules"][0]["commands"],
+        serde_json::json!([{
             "system": "linux",
-            "command": "CONDA_PKGS_DIRS=PREFIX/pkgs conda clean --tarballs --index-cache --yes",
-            "folder": "PREFIX/pkgs",
+            "command": ["apk", "--cache-dir", "/var/cache/apk", "cache", "clean"],
+            "folder": "/var/cache/apk",
             "also_changes": [],
-            "administrator": false,
-        })
+            "administrator": true,
+        }])
     );
     assert_eq!(document["rules"][0]["paths"], serde_json::json!([]));
 }

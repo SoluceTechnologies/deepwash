@@ -69,9 +69,10 @@ fn run_owner_item(
 pub fn explain(error: OwnerError) -> Unfinished {
     let reason = error.to_string();
     match error {
-        OwnerError::WrongTarget(_) | OwnerError::Changed | OwnerError::NoRights { .. } => {
-            Unfinished::left_whole(Outcome::Skipped(reason))
-        }
+        OwnerError::WrongTarget(_)
+        | OwnerError::Changed
+        | OwnerError::NotTrusted(_)
+        | OwnerError::NoRights { .. } => Unfinished::left_whole(Outcome::Skipped(reason)),
         OwnerError::NotStarted { .. } => Unfinished::left_whole(Outcome::Failed(reason)),
         OwnerError::Failed { .. } | OwnerError::Lost { .. } | OwnerError::TooSlow { .. } => {
             Unfinished::maybe_partly_gone(reason)
