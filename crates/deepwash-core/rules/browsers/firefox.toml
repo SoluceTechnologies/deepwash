@@ -1,0 +1,62 @@
+[[rule]]
+id = "firefox-cache"
+name = "Firefox"
+family = "browsers"
+risk = "safe"
+source = [
+  "https://firefox-source-docs.mozilla.org/toolkit/profile/index.html",
+  "https://firefox-source-docs.mozilla.org/networking/cache2/doc.html",
+  "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/toolkit/xre/nsXREDirProvider.cpp",
+  "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/startupcache/StartupCache.cpp",
+  "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/python/mozbuild/mozbuild/repackaging/flatpak.py",
+  "https://raw.githubusercontent.com/canonical/firefox-snap/stable/snapcraft.yaml",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+]
+skip_if_running = ["firefox", "firefox-bin"]
+paths.linux = [
+  "~/.cache/mozilla/firefox/*/cache2",
+  "~/.cache/mozilla/firefox/*/startupCache",
+  "~/.var/app/org.mozilla.firefox/cache/mozilla/firefox/*/cache2",
+  "~/.var/app/org.mozilla.firefox/cache/mozilla/firefox/*/startupCache",
+  "~/snap/firefox/common/.cache/mozilla/firefox/*/cache2",
+  "~/snap/firefox/common/.cache/mozilla/firefox/*/startupCache",
+]
+paths.macos = [
+  "~/Library/Caches/Firefox/Profiles/*/cache2",
+  "~/Library/Caches/Firefox/Profiles/*/startupCache",
+]
+paths.windows = [
+  "%LOCALAPPDATA%/Mozilla/Firefox/Profiles/*/cache2",
+  "%LOCALAPPDATA%/Mozilla/Firefox/Profiles/*/startupCache",
+]
+
+[[rule]]
+id = "librewolf-cache"
+name = "LibreWolf"
+family = "browsers"
+risk = "safe"
+source = [
+  "https://librewolf.net/docs/faq/",
+  "https://codeberg.org/librewolf/source/raw/branch/main/patches/moz-configure.patch",
+  "https://firefox-source-docs.mozilla.org/toolkit/profile/index.html",
+  "https://firefox-source-docs.mozilla.org/networking/cache2/doc.html",
+  "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/toolkit/xre/nsXREDirProvider.cpp",
+  "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/startupcache/StartupCache.cpp",
+  "https://raw.githubusercontent.com/flathub/io.gitlab.librewolf-community/master/io.gitlab.librewolf-community.json",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+]
+skip_if_running = ["librewolf", "librewolf-bin"]
+paths.linux = [
+  "~/.cache/librewolf/*/cache2",
+  "~/.cache/librewolf/*/startupCache",
+  "~/.var/app/io.gitlab.librewolf-community/cache/librewolf/*/cache2",
+  "~/.var/app/io.gitlab.librewolf-community/cache/librewolf/*/startupCache",
+]
+paths.macos = [
+  "~/Library/Caches/librewolf/Profiles/*/cache2",
+  "~/Library/Caches/librewolf/Profiles/*/startupCache",
+]
+paths.windows = [
+  "%LOCALAPPDATA%/librewolf/Profiles/*/cache2",
+  "%LOCALAPPDATA%/librewolf/Profiles/*/startupCache",
+]

@@ -40,6 +40,7 @@ const LINUX: &[AllowedOpening] = &[
     (".config/google-chrome-unstable", "", CHROMIUM),
     (".config/microsoft-edge", "", CHROMIUM),
     (".config/microsoft-edge-beta", "", CHROMIUM),
+    (".config/microsoft-edge-canary", "", CHROMIUM),
     (".config/microsoft-edge-dev", "", CHROMIUM),
     (".config/vivaldi", "", CHROMIUM),
     (".config/vivaldi-snapshot", "", CHROMIUM),
@@ -64,6 +65,13 @@ const LINUX: &[AllowedOpening] = &[
         ".var/app/com.microsoft.Edge",
         "config/microsoft-edge",
         CHROMIUM,
+    ),
+    (".var/app/com.vivaldi.Vivaldi", "cache/vivaldi", PAGES),
+    (".var/app/com.vivaldi.Vivaldi", "config/vivaldi", CHROMIUM),
+    (
+        ".var/app/io.gitlab.librewolf-community",
+        "cache/librewolf",
+        FIREFOX,
     ),
     (".var/app/org.chromium.Chromium", "cache/chromium", PAGES),
     (
@@ -155,6 +163,7 @@ const MACOS: &[AllowedOpening] = &[
         CHROMIUM,
     ),
     ("Library/Application Support/Vivaldi", "", CHROMIUM),
+    ("Library/Application Support/Vivaldi Snapshot", "", CHROMIUM),
     (
         "Library/Containers/com.apple.Safari",
         "Data/Library/Caches",

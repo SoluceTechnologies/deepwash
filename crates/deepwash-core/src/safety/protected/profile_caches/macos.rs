@@ -37,5 +37,6 @@ pub(super) const MACOS: &[ProfileCaches] = &[
     chromium("Library/Application Support/Microsoft Edge Canary", ""),
     chromium("Library/Application Support/Microsoft Edge Dev", ""),
     chromium("Library/Application Support/Vivaldi", ""),
+    chromium("Library/Application Support/Vivaldi Snapshot", ""),
     safari("Library/Containers/com.apple.Safari", "Data/Library/Caches"),
 ];

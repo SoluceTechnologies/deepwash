@@ -1,3 +1,4 @@
+mod apps;
 mod book;
 mod careful;
 #[cfg(target_os = "linux")]

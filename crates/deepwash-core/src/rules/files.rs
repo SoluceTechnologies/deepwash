@@ -5,6 +5,14 @@ pub(super) const FILES: &[(&str, &str)] = &[
         include_str!("../../rules/browsers/chromium.toml"),
     ),
     (
+        "rules/browsers/firefox.toml",
+        include_str!("../../rules/browsers/firefox.toml"),
+    ),
+    (
+        "rules/browsers/webkit.toml",
+        include_str!("../../rules/browsers/webkit.toml"),
+    ),
+    (
         "rules/comms/electron.toml",
         include_str!("../../rules/comms/electron.toml"),
     ),
