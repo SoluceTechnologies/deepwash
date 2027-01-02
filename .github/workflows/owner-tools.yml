@@ -245,7 +245,7 @@ jobs:
           cat /etc/pam.d/sudo /etc/pam.d/sudo_local.template
       - name: Mark this machine as a throwaway one and add an account that needs a password
         run: |
-          sudo touch /this-machine-may-lose-everything
+          sudo touch /private/var/db/this-machine-may-lose-everything
           PASSWORD="throwaway-$RANDOM-$RANDOM"
           sudo sysadminctl -addUser throwaway -password "$PASSWORD" -admin
           echo "DEEPWASH_REAL_TOUCH_ID_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"

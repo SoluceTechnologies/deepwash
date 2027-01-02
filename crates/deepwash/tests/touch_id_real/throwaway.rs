@@ -2,7 +2,7 @@ use std::env;
 use std::path::Path;
 
 const PASSWORD: &str = "DEEPWASH_REAL_TOUCH_ID_PASSWORD";
-const MARK: &str = "/this-machine-may-lose-everything";
+const MARK: &str = "/private/var/db/this-machine-may-lose-everything";
 
 pub fn find_password() -> Option<String> {
     choose_password(env::var(PASSWORD).ok(), Path::new(MARK).is_file())
