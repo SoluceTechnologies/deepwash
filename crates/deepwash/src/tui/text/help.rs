@@ -1,4 +1,6 @@
-use super::{COSTLY, HOW_TO_EMPTY_AN_ENGINE, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE};
+use super::{
+    COSTLY, DOWNLOADED_AGAIN, HOW_TO_EMPTY_AN_ENGINE, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE,
+};
 use crate::tui::theme::Symbols;
 
 const NOT_EXACT: &str = "~";
@@ -57,7 +59,7 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
                 ("m", "read the messages of the scan"),
                 (
                     "Tab",
-                    "go to the list of tools and back. 1 to 5 open a page",
+                    "go to the list of tools and back. 1 to 6 open a page",
                 ),
             ]),
         ),
@@ -102,6 +104,10 @@ pub fn list_help(symbols: &Symbols, is_in_a_list: bool) -> Vec<HelpSection> {
                 (
                     LOSES_SETTINGS,
                     "a network: its settings may be saved nowhere else",
+                ),
+                (
+                    DOWNLOADED_AGAIN,
+                    "an installer: when you need it again, it has to be downloaded",
                 ),
                 (MAY_BE_UNIQUE, "may exist nowhere else"),
             ]),

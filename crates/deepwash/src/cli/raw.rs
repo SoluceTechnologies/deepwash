@@ -60,7 +60,7 @@ pub fn explain_misplaced_option(arguments: &[OsString]) -> Option<String> {
         options.find(|option| is_option(&text, option))
     })?;
     let command = find_command(arguments);
-    let command = command.filter(|name| ["clean", "docker"].contains(&name.as_str()));
+    let command = command.filter(|name| ["clean", "docker", "installer"].contains(&name.as_str()));
     let command = command.as_deref().unwrap_or("purge");
     Some(format!(
         "{option} goes after the command, such as 'deepwash {command} {option} ...'"

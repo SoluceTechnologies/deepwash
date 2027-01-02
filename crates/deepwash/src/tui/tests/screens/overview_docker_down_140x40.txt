@@ -4,8 +4,8 @@
   2 Clean       ~3.4 GB │
   3 Docker      problem │› Clean  caches of your applications and developer tools
   4 Purge      ≥ 2.2 GB │   could be freed   ~4.5 GB  6 items
-  5 History             │   selected         ~3.4 GB  5 items
-                        │
+  5 Installer  scanning │   selected         ~3.4 GB  5 items
+  6 History             │
                         │  Docker: not running
                         │   no container engine was found. Start Docker or Podman, or give its address with 'deepwash docker --host
                         │   ADDRESS'. Deepwash never starts an engine: start Docker with 'sudo systemctl start docker', or Podman with
@@ -15,12 +15,12 @@
                         │   could be freed  ≥ 3.6 GB  6 items
                         │   selected        ≥ 2.2 GB  3 items
                         │
+                        │  Installer  old installers in your downloads
+                        │   ⠴ looking, 0 items
+                        │   last time         3.4 GB  today
+                        │
                         │ Nothing is removed before you review and confirm it.
                         │ Enter opens the list of a tool, where you change what is selected.
-                        │
-                        │
-                        │
-                        │
                         │
                         │
                         │

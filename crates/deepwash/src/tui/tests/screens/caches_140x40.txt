@@ -4,8 +4,8 @@
 › 2 Clean       ~3.4 GB │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
   3 Docker              │ Puppeteer browsers
   4 Purge               │ [ ]   1.1 GB    60 days ago  ~/.cache/puppeteer                                                   slow to rebuild
-  5 History             │ pnpm cache
-                        │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
+  5 Installer           │ pnpm cache
+  6 History             │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
                         │ Google Chrome
                         │ [x]   620 MB          today  ~/.cache/google-chrome/Default/Cache
                         │ [x]    88 MB          today  ~/.cache/google-chrome/Profile 1/Code Cache

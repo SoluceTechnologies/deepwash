@@ -10,6 +10,7 @@ use ratatui::crossterm::event::{
 };
 
 use super::caches::list_caches;
+use super::installers::list_installers;
 use super::objects::{build_engine, list_objects};
 use super::plans::{finish, list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
@@ -82,6 +83,7 @@ impl Person {
         self.finish_scan(Tool::Clean, list_caches());
         self.finish_scan(Tool::Docker, list_objects());
         self.finish_scan(Tool::Purge, list_folders());
+        self.finish_scan(Tool::Installer, list_installers());
     }
 
     pub fn finish_every_scan_with_a_warning(&mut self) {

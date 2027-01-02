@@ -4,8 +4,8 @@
   2 Clean               │ ████████████████░░░░░░░░ 2 of 3 done, ~642 MB freed, 12 s
 › 3 Docker     removing │ ⠴ Removing records unused for 7 days or more
   4 Purge               │ Waiting for the engine: still removing records unused for 7 days or more. An engine can take up to 5 minutes for
-  5 History             │ one object, and up to 30 minutes for its build cache.
-                        │
+  5 Installer           │ one object, and up to 30 minutes for its build cache.
+  6 History             │
                         │ removed image without a name, 0ld0ld0ld0ld  ~640 MB  Images
                         │ removed shop-web-1  2.1 MB  Containers
                         │

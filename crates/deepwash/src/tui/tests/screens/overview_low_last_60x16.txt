@@ -1,12 +1,12 @@
- ≈ [1 Overview]  2 Clean   3 Docker   4 Purge   5 History
+ [1 Overview] 2 Clean 3 Docker 4 Purge 5 Installer 6 History
  Overview  what each tool could free
-───────────────────────────────────────────── 1 more above ─
+───────────────────────────────────────────── 2 more above ─
  Free space on the disk of your home folder: ...
-  Docker  containers, images and caches
+  Purge  build output of your projects
    could be freed  ≥ 3.6 GB  6 items
    selected        ≥ 2.2 GB  3 items
    ! 1 message, m to read: something to read
-› Purge  build output of your projects
+› Installer  old installers in your downloads
    could be freed  ≥ 3.6 GB  6 items
    selected        ≥ 2.2 GB  3 items
    ! 1 message, m to read: something to read

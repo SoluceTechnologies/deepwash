@@ -4,8 +4,8 @@
   2 Clean      scanning │
   3 Docker     scanning │› Clean  caches of your applications and developer tools
   4 Purge      scanning │   ⠋ looking, 0 items
-  5 History             │   last time         3.3 GB  1 day ago
-                        │
+  5 Installer  scanning │   last time         3.3 GB  1 day ago
+  6 History             │
                         │  Docker  containers, images and caches
                         │   ⠋ looking, 0 items  Waiting for the Docker engine 'default' at unix:///var/run/made-up.sock to list what it ho…
                         │   last time        ~7.1 GB  3 days ago
@@ -14,12 +14,12 @@
                         │   ⠋ looking, 7 items
                         │   last time       ≥ 5.1 GB  today
                         │
+                        │  Installer  old installers in your downloads
+                        │   ⠋ looking, 0 items
+                        │   last time         640 MB  2 days ago
+                        │
                         │ Nothing is removed before you review and confirm it.
                         │ Enter opens the list of a tool, where you change what is selected.
-                        │
-                        │
-                        │
-                        │
                         │
                         │
                         │

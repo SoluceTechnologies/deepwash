@@ -35,7 +35,7 @@ struct Block {
 
 pub fn draw(app: &App, page: &mut Page, area: Rect) {
     page.put(area, 0, &write_free_space(app));
-    let blocks = place_blocks(app, area);
+    let blocks = place_blocks_in_sight(app, area);
     let last = blocks.last();
     let end = last.map_or(0, |(first_line, block)| first_line + block.lines.len());
     let height = usize::from(area.height);
@@ -64,9 +64,19 @@ fn explain_ticks(app: &App, width: usize, room: usize) -> Vec<Line<'static>> {
 
 pub fn find_tool_at(app: &App, area: Rect, line: u16) -> Option<Tool> {
     let line = usize::from(line - area.y);
-    let mut blocks = place_blocks(app, area).into_iter();
+    let mut blocks = place_blocks_in_sight(app, area).into_iter();
     let block = blocks.find(|(first, block)| (*first..first + block.lines.len()).contains(&line));
     block.map(|(_, block)| block.tool)
+}
+
+fn place_blocks_in_sight(app: &App, area: Rect) -> Vec<(usize, Block)> {
+    let last_line = usize::from(area.height).saturating_sub(1);
+    let mut blocks = place_blocks(app, area);
+    blocks.retain(|(first, block)| {
+        let shows_only_its_title = *first >= last_line && block.lines.len() > 1;
+        block.tool == app.overview.pointed || !shows_only_its_title
+    });
+    blocks
 }
 
 fn place_blocks(app: &App, area: Rect) -> Vec<(usize, Block)> {

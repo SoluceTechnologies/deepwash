@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Installer › review                               2 items selected, 3.3 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ! 2 of these items were not selected by default.
+  2 Clean               │ Selected: 2 items, 3.3 GB
+  3 Docker              │ Not selected: 1 item, 38 MB
+  4 Purge               │ Not available: 1 item
+› 5 Installer    3.3 GB │ What goes to the Trash frees its space only when the Trash is emptied.
+  6 History             │ ! 1 item may hold something that exists nowhere else.
+                        │
+                        │ Will be moved to the Trash
+                        │ ~/Desktop
+                        │ [x]   2.9 GB   400 days ago  rescue.iso          ISO image  may be unique
+                        │      although an ISO image may be one that you made yourself, or the
+                        │      only copy that you have
+                        │ ~/Downloads
+                        │ [x]   412 MB    48 days ago  Editor-4.2.dmg             to download again
+                        │      although it has to be downloaded again when you need it, and may no
+                        │      longer be offered in this version
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

@@ -4,8 +4,8 @@
 › 2 Clean       ~4.5 GB │ Selected: 6 items, ~4.5 GB
   3 Docker              │ Not available: 1 item
   4 Purge               │
-  5 History             │ Will be removed permanently
-                        │ npm cache
+  5 Installer           │ Will be removed permanently
+  6 History             │ npm cache
                         │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
                         │ Puppeteer browsers
                         │ [x]   1.1 GB    60 days ago  ~/.cache/puppeteer                                                   slow to rebuild

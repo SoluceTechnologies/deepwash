@@ -4,8 +4,8 @@
 › 2 Clean        ≥ 3 GB │ Selected: 3 items, ≥ 3 GB
   3 Docker              │ ! Commands that run as the administrator, after sudo asks for your
   4 Purge               │   password: 1
-  5 History             │
-                        │ Will be removed permanently
+  5 Installer           │
+  6 History             │ Will be removed permanently
                         │ npm cache
                         │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
                         │ apt packages

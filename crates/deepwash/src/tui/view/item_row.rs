@@ -1,4 +1,4 @@
-use deepwash_core::model::{DockerKind, Item, Risk, Weight};
+use deepwash_core::model::{DockerKind, Item, Risk, Tool, Weight};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
@@ -162,6 +162,7 @@ fn may_be_the_only_copy(item: &Item) -> bool {
 
 fn say_what_it_costs(item: &Item) -> &'static str {
     match find_kind(item) {
+        _ if item.tool == Tool::Installer => text::DOWNLOADED_AGAIN,
         Some(DockerKind::Container) => text::LOSES_FILES,
         Some(DockerKind::Network) => text::LOSES_SETTINGS,
         _ => text::COSTLY,

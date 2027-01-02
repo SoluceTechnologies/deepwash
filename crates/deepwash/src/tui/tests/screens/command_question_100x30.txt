@@ -4,8 +4,8 @@
 › 2 Clean        ≥ 3 GB │ ! Runs: sudo -H /usr/bin/apt-get -o
   3 Docker              │   Dir::Cache::Archives=/var/cache/apt/archives clean
   4 Purge               │ ! Runs: /home/zoe/.local/bin/pnpm
-  5 History             │   --config.store-dir=/home/zoe/.local/share/pnpm/store store prune
-                        │ ! May also change: /home/zoe/.cache/pnpm
+  5 Installer           │   --config.store-dir=/home/zoe/.local/share/pnpm/store store prune
+  6 History             │ ! May also change: /home/zoe/.cache/pnpm
                         │ ! Commands that run as the administrator, after sudo asks for your
                         │   password: 1
                         │

@@ -9,6 +9,7 @@ mod grouping;
 mod histories;
 mod home_screens;
 mod incomplete;
+mod installers;
 mod journals;
 mod narrow;
 mod objects;

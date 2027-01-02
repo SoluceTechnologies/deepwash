@@ -3,6 +3,7 @@ mod completion;
 mod config;
 mod docker;
 mod history;
+mod installer;
 mod nearest;
 mod overview;
 mod parsing;

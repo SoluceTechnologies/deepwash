@@ -1,4 +1,4 @@
- ≈ [1 Overview]  2 Clean   3 Docker   4 Purge   5 History
+ [1 Overview] 2 Clean 3 Docker 4 Purge 5 Installer 6 History
  Overview  what each tool could free
 ────────────────────────────────────────────────────────────
  Free space on the disk of your home folder: 118 GB
@@ -12,5 +12,5 @@
    ⠋ looking, 7 items
    last time       ≥ 5.1 GB  today
  Nothing is removed before you review and confirm it.
-────────────────────────────────────────────────────────────
+───────────────────────────────────────────── 1 more below ─
  Enter open  ↑↓ choose  r scan again  ? help  q quit

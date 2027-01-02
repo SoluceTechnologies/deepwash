@@ -4,8 +4,8 @@
 › 2 Clean       ~3.4 GB │ and each project needs 'npx puppeteer browsers install' to download them
   3 Docker              │ again
   4 Purge               │ 1.1 GB; Last change: 60 days ago; Rule: puppeteer-browsers; Family:
-  5 History             │ Developer tools
-                        │ /home/zoe/.cache/puppeteer
+  5 Installer           │ Developer tools
+  6 History             │ /home/zoe/.cache/puppeteer
                         │ Sources:
                         │ https://pptr.dev/guides/configuration
                         │ https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/puppe

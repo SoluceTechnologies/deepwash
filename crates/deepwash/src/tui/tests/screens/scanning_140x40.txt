@@ -4,8 +4,8 @@
   2 Clean               │      unknown    unknown age  .next                               ~/Projects/shop-front
   3 Docker              │      unknown    unknown age  target                              ~/Projects/shop-api
 › 4 Purge      scanning │      unknown    unknown age  target                              ~/Projects/old-game
-  5 History             │
-                        │
+  5 Installer           │
+  6 History             │
                         │
                         │
                         │

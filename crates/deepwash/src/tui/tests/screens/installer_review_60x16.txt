@@ -1,0 +1,16 @@
+ 1 Overview 2 Clean 3 Docker 4 Purge [5 Installer] 6 History
+ Installer › review                2 items selected, 3.3 GB
+────────────────────────────────────────────────────────────
+ ! 2 of these items were not selected by default.
+ Selected: 2 items, 3.3 GB
+ Not selected: 1 item, 38 MB
+ Not available: 1 item
+ What goes to the Trash frees its space only when the
+ Trash is emptied.
+ ! 1 item may hold something that exists nowhere else.
+
+ Will be moved to the Trash
+ ~/Desktop
+ [x]   2.9 GB  rescue.iso          ISO image  may be unique
+───────────────────────────────────────────── 8 more below ─
+ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

@@ -5,6 +5,8 @@ mod choosing_text;
 mod commands;
 mod engines;
 mod folders;
+#[cfg(target_os = "linux")]
+mod installers;
 mod last_totals;
 mod leftovers;
 mod live_terminal;

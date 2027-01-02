@@ -73,7 +73,7 @@ fn the_summary_holds_the_numbers_of_the_commands() {
     assert!(summary["overview"]["free_space"].as_u64().unwrap() > 0);
     let tools = summary["overview"]["tools"].as_array().unwrap();
     let mut ticked = 0;
-    for (tool, name) in tools.iter().zip(["clean", "docker", "purge"]) {
+    for (tool, name) in tools.iter().zip(["clean", "docker", "purge", "installer"]) {
         let list = run_json(&home, &engine.host, &[name, "--json"]);
         let totals = &list["totals"];
         assert_eq!(tool["tool"], name);
@@ -84,7 +84,7 @@ fn the_summary_holds_the_numbers_of_the_commands() {
         assert_eq!(tool["ticked"]["size"], totals["ticked_size"]);
         ticked += totals["ticked"].as_u64().unwrap();
     }
-    assert_eq!(tools.len(), 3);
+    assert_eq!(tools.len(), 4);
     assert_eq!(summary["totals"]["ticked"], ticked);
     assert_eq!(summary["engines"][0]["name"], "default");
 }
@@ -238,7 +238,11 @@ fn nothing_is_ticked_or_promised_while_the_settings_cannot_be_used() {
     for tool in document["overview"]["tools"].as_array().unwrap() {
         assert_eq!(tool["ticked"]["items"], 0, "{tool}");
         assert_eq!(tool["could_be_freed"]["items"], 0, "{tool}");
-        assert!(tool["not_available"].as_u64().unwrap() > 0, "{tool}");
+        let holds_nothing = tool["tool"] == "installer";
+        assert!(
+            holds_nothing || tool["not_available"].as_u64().unwrap() > 0,
+            "{tool}"
+        );
     }
 }
 

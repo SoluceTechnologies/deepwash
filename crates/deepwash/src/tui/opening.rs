@@ -40,6 +40,10 @@ impl Opening {
                 arguments.docker = docker.clone();
                 Screen::Docker
             }
+            Some(Command::Installer(installer)) => {
+                arguments.installer = installer.clone();
+                Screen::Installer
+            }
             Some(_) => return None,
         };
         Some(Self {

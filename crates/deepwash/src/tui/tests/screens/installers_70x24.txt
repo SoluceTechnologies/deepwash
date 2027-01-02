@@ -1,0 +1,24 @@
+ 1 Overview 2 Clean 3 Docker 4 Purge [5 Installer] 6 History
+ Installer  old installers in your downloads    0 items selected, 0 B
+──────────────────────────────────────────────────────────────────────
+ ~/Desktop
+›[ ]   2.9 GB  rescue.iso              ISO image        may be unique
+ ~/Downloads
+ [ ]   412 MB  Editor-4.2.dmg   disk image of macOS to download again
+ [-]    97 MB  Painter.AppImage        AppImage         not available
+ [ ]    38 MB  printer_2.1_amd64.deb  Debian packa… to download again
+
+
+
+
+
+
+
+─ rescue.iso ─────────────────────────────────────────────────────────
+ not selected: an ISO image may be one that you made yourself, or
+ the only copy that you have
+ 2.9 GB; Last change: 400 days ago; Kind: ISO image
+ /home/zoe/Desktop/rescue.iso
+
+──────────────────────────────────────────────────────────────────────
+ Space select  Enter review  / filter  s sort  ? help  q quit

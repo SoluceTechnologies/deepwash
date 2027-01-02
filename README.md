@@ -302,13 +302,14 @@ deepwash docker --all --apply   # asks for the name of the engine
 | `deepwash` | Overview of what each tool could free |
 | `deepwash clean` | Caches of your applications and developer tools |
 | `deepwash purge [PATH]` | Build output of projects |
+| `deepwash installer` | Old installers in your download folder and on your desktop, moved to the Trash |
 | `deepwash docker` | Containers, images, networks, volumes and build cache |
 | `deepwash rules`, `deepwash rules explain ID` | The caches that `clean` knows, and why |
 | `deepwash history` | What the previous runs removed |
 | `deepwash config` | Settings in use, and what is wrong with them |
 | `deepwash completion SHELL` | Completion script of a shell |
 
-| For `clean`, `purge` and `docker` | What it does |
+| For `clean`, `purge`, `docker` and `installer` | What it does |
 |---|---|
 | `--apply` | Remove the selected items. In a terminal, it asks first |
 | `--yes`, `-y` | Do not ask. Only with `--apply` |
@@ -324,6 +325,7 @@ The identifier of a folder is its full path. The one of a container object is th
 | Only for one command | What it does |
 |---|---|
 | `purge --name NAME` | Also offer folders with this name. In a repository, only those that Git ignores |
+| `installer --permanent` | Remove the selected installers for good instead of moving them to the Trash. On Windows, this is the only way |
 | `docker --context NAME`, `docker --host ADDRESS` | Use this engine. An address starts with `unix://`, `npipe://`, `tcp://` or `ssh://` |
 | `docker --stopped-older-than DAYS` | Select containers stopped for this long |
 | `docker --cache-older-than DAYS` | Select build cache unused for this long |

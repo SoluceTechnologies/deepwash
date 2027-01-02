@@ -16,6 +16,7 @@ mod full_disk;
 mod guarded_script;
 mod help;
 mod history;
+mod installer;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod interface;
 #[cfg(unix)]

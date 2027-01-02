@@ -58,23 +58,6 @@ fn settings_changed_before_the_removal_reach_the_guard() {
 }
 
 #[test]
-fn a_tool_without_a_search_is_never_answered_by_another_one() {
-    let name = "commands::tests::tools::a_tool_without_a_search_is_never_answered_by_another_one";
-    let Some(home) = find_made_up_home(name) else {
-        return;
-    };
-    create_project(&home);
-    let arguments = SearchArguments::default();
-    let tool = Tool::Installer;
-    assert!(!Tool::OFFERED.contains(&tool));
-    assert!(arguments.find_choice(tool).is_none());
-    let choice = ItemChoice::default();
-    let found = arguments.search(tool, &choice, &mut Deaf, &CancelToken::new());
-    let failure = found.map(|_| ()).unwrap_err();
-    assert!(failure.message.contains(tool.name()), "{}", failure.message);
-}
-
-#[test]
 fn each_offered_folder_tool_finds_its_own_items_only() {
     let name = "commands::tests::tools::each_offered_folder_tool_finds_its_own_items_only";
     let Some(home) = find_made_up_home(name) else {

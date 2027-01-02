@@ -4,8 +4,8 @@
   2 Clean               │›[x]   1.2 GB    41 days ago  node_modules                        npm packages
   3 Docker              │ [x]   310 MB    41 days ago  .next                               Next.js build output
 › 4 Purge      ≥ 2.2 GB │ ~/Projects/shop-api
-  5 History             │ [ ]   980 MB          today  target                              Rust build output
-                        │ ~/Projects/old-game
+  5 Installer           │ [ ]   980 MB          today  target                              Rust build output
+  6 History             │ ~/Projects/old-game
                         │ [x] ≥ 640 MB   400 days ago  target                              Rust build output
                         │ [-]    52 MB   380 days ago  assets/node_modules                 npm packages                       not available
                         │ ~/Projects/data-lab

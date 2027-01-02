@@ -142,17 +142,21 @@ fn say_status_of_a_removal(app: &App, tool: Tool) -> Option<&'static str> {
 
 fn draw_menu(app: &App, page: &mut Page, area: Rect) {
     let palette = &app.theme.palette;
-    let mut spans = vec![Span::styled(
-        format!(" {}", app.theme.symbols.wave),
-        palette.title,
-    )];
+    let names = Screen::ALL.into_iter().map(|screen| measure(screen.name()));
+    let has_room = names.map(|name| name + 5).sum::<usize>() + 2 <= area.width.into();
+    let (wave, space) = if has_room {
+        (format!(" {}", app.theme.symbols.wave), " ")
+    } else {
+        (String::new(), "")
+    };
+    let mut spans = vec![Span::styled(wave, palette.title)];
     for (index, screen) in Screen::ALL.into_iter().enumerate() {
         let is_open = app.screen == screen;
         let is_pointed = app.focus == Focus::Sidebar && app.pointed == screen;
         let entry = if is_open {
             format!("[{} {}]", index + 1, screen.name())
         } else {
-            format!(" {} {} ", index + 1, screen.name())
+            format!("{space}{} {}{space}", index + 1, screen.name())
         };
         let style = if is_pointed {
             palette.cursor

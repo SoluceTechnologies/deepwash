@@ -5,14 +5,14 @@ use clap_complete::Shell;
 use deepwash_core::model::Filters;
 
 use super::values::{read_folder_name, read_size};
-use super::{CleanArgs, DockerArgs, RulesAction};
+use super::{CleanArgs, DockerArgs, InstallerArgs, RulesAction};
 
 #[derive(Debug, Parser)]
 #[command(
     name = "deepwash",
     version,
     about = "Free disk space by removing what can be rebuilt",
-    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker' and 'purge' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document."
+    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'installer' and 'purge' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -33,6 +33,10 @@ pub enum Command {
         about = "List the unused containers, images and build cache of Docker and Podman, or remove them with --apply"
     )]
     Docker(DockerArgs),
+    #[command(
+        about = "List the old installers in your download folders, or move them to the Trash with --apply"
+    )]
+    Installer(InstallerArgs),
     #[command(about = "List the caches that Deepwash knows, or explain one of its rules")]
     Rules {
         #[command(subcommand)]
@@ -55,6 +59,7 @@ impl Command {
             Self::Clean(_) => "clean",
             Self::Purge(_) => "purge",
             Self::Docker(_) => "docker",
+            Self::Installer(_) => "installer",
             Self::Rules { .. } => "rules",
             Self::History => "history",
             Self::Completion { .. } => "completion",

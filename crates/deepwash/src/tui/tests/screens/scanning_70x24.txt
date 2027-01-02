@@ -1,4 +1,4 @@
- ≈  1 Overview   2 Clean   3 Docker  [4 Purge]  5 History
+ 1 Overview 2 Clean 3 Docker [4 Purge] 5 Installer 6 History
  Purge  build output of your projects              ⠋ looking, 4 items
 ──────────────────────────────────────────────────────────────────────
 ›      1.2 GB  node_modules            ~/Projects/shop-front

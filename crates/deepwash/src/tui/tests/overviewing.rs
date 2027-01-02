@@ -24,6 +24,7 @@ pub fn tell_last_time(person: &mut Person) {
             total(Tool::Clean, Size::Exact(3_300_000_000), 1),
             total(Tool::Docker, Size::Estimated(7_100_000_000), 3),
             total(Tool::Purge, Size::AtLeast(5_100_000_000), 0),
+            total(Tool::Installer, Size::Exact(640_000_000), 2),
         ],
     }));
 }
@@ -55,6 +56,7 @@ fn the_overview_scans_every_tool_at_once_and_only_once() {
         [
             Effect::StartScan(Tool::Clean),
             Effect::StartScan(Tool::Docker),
+            Effect::StartScan(Tool::Installer),
             Effect::ReadDisk
         ]
     ));
@@ -83,7 +85,7 @@ fn overview_shows_last_known_then_replaces_it() {
     person.finish_scan(Tool::Docker, list_objects());
     let screen = person.look();
     assert!(!screen.contains("7.1 GB"), "{screen}");
-    assert_eq!(screen.matches("last time").count(), 2, "{screen}");
+    assert_eq!(screen.matches("last time").count(), 3, "{screen}");
     let list = person.app.list_of(Tool::Docker);
     assert_eq!(list.could_be_freed.items, 5);
     assert!(find_line(&person, "could be freed  ").contains("5 items"));
@@ -108,7 +110,7 @@ fn overview_shows_last_known_then_replaces_it() {
 fn cached_totals_never_create_items() {
     let mut person = Person::open(Screen::Overview);
     tell_last_time(&mut person);
-    for key in ['2', '3', '4'] {
+    for key in ['2', '3', '4', '5'] {
         person.type_key(key);
         assert!(person.list().findings.plan.items.is_empty());
         assert_eq!(person.list().ticks.count(), 0);
