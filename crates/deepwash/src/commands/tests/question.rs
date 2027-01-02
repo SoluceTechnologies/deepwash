@@ -1,26 +1,23 @@
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use deepwash_core::model::CancelToken;
+use deepwash_core::platform::Dirs;
 
 use super::fixtures::{Conversation, answer, create_project, find_made_up_home, talk};
 use crate::exit::Exit;
 
 const QUESTION: &str = "[y/N]";
 
-fn list_journals(home: &Path) -> [PathBuf; 3] {
-    let on_macos = home.join("Library").join("Logs").join("deepwash");
-    let on_linux = home.join("own").join("deepwash");
-    let on_windows = on_linux.join("log");
-    [on_macos, on_linux, on_windows].map(|state| state.join("journal.jsonl"))
+fn locate_journal() -> PathBuf {
+    let dirs = Dirs::from_env().unwrap();
+    dirs.state.join("journal.jsonl")
 }
 
-fn break_journal(home: &Path) {
-    for journal in list_journals(home) {
-        fs::create_dir_all(journal).unwrap();
-    }
+fn break_journal() {
+    fs::create_dir_all(locate_journal()).unwrap();
 }
 
 fn is_asked(conversation: &Conversation) -> bool {
@@ -93,7 +90,7 @@ fn a_journal_that_cannot_be_written_is_part_of_the_question() {
         return;
     };
     let target = create_project(&home);
-    break_journal(&home);
+    break_journal();
     let refused = answer(&["--apply", "--yes"], "y");
     assert_eq!(refused.exit, Exit::Refused);
     assert!(target.exists());
@@ -130,11 +127,10 @@ fn a_journal_that_fails_after_the_question_follows_the_option() {
         return;
     };
     let target = create_project(&home);
-    let journals = list_journals(&home);
+    let journal = locate_journal();
     let break_then_accept = || {
-        let opened = journals.iter().find(|journal| journal.is_file());
-        fs::remove_file(opened.unwrap()).unwrap();
-        break_journal(&home);
+        fs::remove_file(&journal).unwrap();
+        break_journal();
         Ok("y".to_string())
     };
     let run = |arguments: &[&str]| talk(arguments, &CancelToken::new(), &break_then_accept);
@@ -143,9 +139,7 @@ fn a_journal_that_fails_after_the_question_follows_the_option() {
     assert!(strict.results.contains("--no-journal"));
     assert!(target.join("app").exists());
 
-    for journal in list_journals(&home) {
-        fs::remove_dir(journal).unwrap();
-    }
+    fs::remove_dir(&journal).unwrap();
     let lenient = run(&["--apply", "--no-journal"]);
     assert_eq!(lenient.exit, Exit::Success, "{}", lenient.results);
     assert_eq!(lenient.messages.matches("warning:").count(), 1);

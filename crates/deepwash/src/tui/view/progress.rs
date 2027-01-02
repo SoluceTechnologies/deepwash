@@ -1,7 +1,6 @@
 use std::iter;
 
 use deepwash_core::model::Tool;
-use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
@@ -80,7 +79,7 @@ fn write_gauge(app: &App, removal: &Removal) -> Line<'static> {
 
 fn name_what_is_being_removed(app: &App, removal: &Removal, width: usize) -> Line<'static> {
     let labels = removal.at_work.iter().map(|id| removal.find_label(id));
-    let labels: Vec<String> = labels.map(|label| clean_text(label.as_ref())).collect();
+    let labels: Vec<String> = labels.map(|label| app.write_label(label)).collect();
     let now = if labels.is_empty() {
         text::CHECKING.to_string()
     } else {

@@ -1,21 +1,21 @@
  ≈ deepwash VERSION     │ Overview  what each tool could free
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 › 1 Overview            │ Free space on the disk of your home folder: 118 GB
-  2 Docker      ~1.8 GB │
-  3 Purge      ≥ 2.2 GB │› Docker  containers, images and caches
-  4 Analyze             │   could be freed   ~2.4 GB  5 items
-  5 Status              │   selected         ~1.8 GB  3 items
-  6 History             │
+  2 Clean       ~3.4 GB │
+  3 Docker      ~1.8 GB │› Clean  caches of your applications and developer tools
+  4 Purge      ≥ 2.2 GB │   could be freed   ~4.5 GB  6 items
+  5 Analyze             │   selected         ~3.4 GB  5 items
+  6 Status              │
+  7 History             │  Docker  containers, images and caches
+                        │   could be freed   ~2.4 GB  5 items
+                        │   selected         ~1.8 GB  3 items
+                        │
                         │  Purge  build output of your projects
                         │   could be freed  ≥ 3.6 GB  6 items
                         │   selected        ≥ 2.2 GB  3 items
                         │
                         │ Nothing is removed before you review and confirm it.
                         │ Enter opens the list of a tool, where you change what is selected.
-                        │
-                        │
-                        │
-                        │
                         │
                         │
                         │

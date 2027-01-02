@@ -17,20 +17,20 @@ use crate::tui::message::{Effect, Screen};
 fn messages_of_the_explorer_wait_for_its_page() {
     let mut person = see_home();
     person.type_key('r');
-    person.type_key('2');
+    person.open_page(Screen::Docker);
     person.finish_scan(Tool::Docker, list_objects());
     let failure = Failure::usage("the folder went away");
     end_walk(&mut person, Err(failure));
     let problem = Err("the file manager did not answer".into());
     tell(&mut person, ExplorerNews::Revealed(problem));
     assert_eq!(person.read_notice(), "");
-    person.type_key('4');
+    person.open_page(Screen::Analyze);
     let notice = person.read_notice();
     assert!(notice.contains("the folder went away"), "{notice}");
     assert!(notice.contains("did not answer"), "{notice}");
     person.press(KeyCode::Down);
-    person.type_key('2');
-    person.type_key('4');
+    person.open_page(Screen::Docker);
+    person.open_page(Screen::Analyze);
     assert_eq!(person.read_notice(), "");
 }
 

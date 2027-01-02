@@ -1,12 +1,12 @@
  ≈ deepwash VERSION     │ Docker  containers, images and caches                                                   3 items selected, ~1.8 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
-› 2 Docker      ~1.8 GB │ Containers
-  3 Purge               │ [-]     3 MB                 shop-api-1                          running                            not available
-  4 Analyze             │ [x]   2.1 MB    41 days ago  shop-web-1                          stopped                          loses its files
-  5 Status              │ Images
-  6 History             │ [x]  ~640 MB                 image without a name, 0ld0ld0ld0ld
-                        │ [ ]   ~90 MB                 shop/web:1                                                             may be unique
+  2 Clean               │ Containers
+› 3 Docker      ~1.8 GB │ [-]     3 MB                 shop-api-1                          running                            not available
+  4 Purge               │ [x]   2.1 MB    41 days ago  shop-web-1                          stopped                          loses its files
+  5 Analyze             │ Images
+  6 Status              │ [x]  ~640 MB                 image without a name, 0ld0ld0ld0ld
+  7 History             │ [ ]   ~90 MB                 shop/web:1                                                             may be unique
                         │ Named volumes
                         │›[ ]   480 MB                 shop_data                                                              may be unique
                         │ Build cache

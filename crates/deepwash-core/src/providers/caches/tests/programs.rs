@@ -16,7 +16,7 @@ fn a_running_owner_skips_its_cache() {
     let plan = workshop.scan();
     for place in [".cache/chrome", ".chrome/Default/Cache"] {
         let item = workshop.find(&plan, place);
-        let expected = "Google Chrome is running. Close it, then scan again";
+        let expected = "Google Chrome is running. Close it, then try again";
         assert_eq!(explain_skip(&item), expected);
         assert!(!item.preselected);
     }
@@ -44,7 +44,7 @@ fn a_cache_in_which_a_program_runs_is_skipped() {
     workshop.programs = vec![program];
     let plan = workshop.scan();
     let used = workshop.find(&plan, ".cache/browsers/one");
-    let expected = "chrome runs in this folder. Close it, then scan again";
+    let expected = "chrome runs in this folder. Close it, then try again";
     assert_eq!(explain_skip(&used), expected);
     let idle = workshop.find(&plan, ".cache/browsers/two");
     assert_eq!(idle.state, State::Available);

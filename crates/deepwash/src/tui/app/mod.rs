@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use deepwash_core::model::Tool;
+use deepwash_core::sanitize::clean_text;
 use ratatui::Frame;
 
 use mouse::Click;
@@ -118,6 +119,10 @@ impl App {
 
     pub fn shorten_home(&self, place: &str) -> String {
         self.home.shorten(place)
+    }
+
+    pub fn write_label(&self, label: &str) -> String {
+        clean_text(self.shorten_home(label).as_ref())
     }
 
     pub fn open(&mut self) -> Vec<Effect> {

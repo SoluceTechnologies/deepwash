@@ -1,4 +1,4 @@
- ≈  1  2  3 [4 Analyze] 5  6
+ ≈  1  2  3  4 [5 Analyze] 6  7
  Analyze › ~/Videos                 1 item selected, 212 GB
 ────────────────────────────────────────────────────────────
  212 GB in 212,000 files

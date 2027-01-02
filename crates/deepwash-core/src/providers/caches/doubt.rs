@@ -12,7 +12,7 @@ pub enum Doubt {
     #[error("{text}")]
     Caution { text: String, risk: Risk },
     #[error("{0} leads outside your home folder, so this may be more than a cache")]
-    MovedOutside(&'static str),
+    MovedOutside(String),
     #[error("{0} leads into the folder around it, so settings or data may be there")]
     SharedWith(&'static str),
     #[error("the running programs could not be listed, so a program may be using it")]

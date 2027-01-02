@@ -2,11 +2,15 @@ use super::{refuse_sudo, warn_about_administrator};
 use crate::exit::Exit;
 
 #[test]
-fn sudo_is_refused_for_purge() {
-    let failure = refuse_sudo(true).unwrap_err();
-    assert_eq!(failure.exit, Exit::Refused);
-    assert!(failure.message.contains("without sudo"));
-    assert_eq!(refuse_sudo(false), Ok(()));
+fn sudo_is_refused_with_the_words_of_the_command() {
+    for (command, what_it_cleans) in [("purge", "projects"), ("clean", "caches")] {
+        let failure = refuse_sudo(command, what_it_cleans, true).unwrap_err();
+        assert_eq!(failure.exit, Exit::Refused);
+        for expected in [command, what_it_cleans, "without sudo"] {
+            assert!(failure.message.contains(expected), "{}", failure.message);
+        }
+        assert_eq!(refuse_sudo(command, what_it_cleans, false), Ok(()));
+    }
 }
 
 #[test]

@@ -10,6 +10,7 @@ use deepwash_core::model::CancelToken;
 use tempfile::TempDir;
 
 use crate::cli::{Cli, Command as DeepwashCommand};
+use crate::commands::clean::clean;
 use crate::commands::purge::purge;
 use crate::console::{AnswerReader, Console};
 use crate::exit::Exit;
@@ -46,8 +47,20 @@ fn find_home_with(test_name: &str, sandbox: Sandbox) -> Option<PathBuf> {
     let program = env::current_exe().unwrap();
     let folder = TempDir::new_in(program.parent().unwrap()).unwrap();
     let home = folder.path().join("home");
-    let own = home.join("own");
+    let own = home.join(".own");
     fs::create_dir_all(&own).unwrap();
+    if cfg!(target_os = "macos") {
+        let access = "Library/Application Support/com.apple.TCC/TCC.db";
+        create_old_file(&home.join(access));
+    }
+    let variables = [
+        ("APPDATA", "config"),
+        ("LOCALAPPDATA", "local"),
+        ("XDG_CONFIG_HOME", "config"),
+        ("XDG_STATE_HOME", "state"),
+        ("XDG_CACHE_HOME", "cache"),
+        ("XDG_DATA_HOME", "data"),
+    ];
     let mut command = Command::new(&program);
     command.env_remove("DEEPWASH_SANDBOX");
     if sandbox == Sandbox::AroundTheHome {
@@ -57,8 +70,7 @@ fn find_home_with(test_name: &str, sandbox: Sandbox) -> Option<PathBuf> {
         .args(["--exact", "--nocapture", test_name])
         .env(MADE_UP_HOME, &home)
         .envs(["HOME", "USERPROFILE"].map(|name| (name, &home)))
-        .envs(["APPDATA", "LOCALAPPDATA"].map(|name| (name, &own)))
-        .envs(["XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"].map(|name| (name, &own)))
+        .envs(variables.map(|(name, folder)| (name, own.join(folder))))
         .env("DEEPWASH_NO_USUAL_ENGINES", "1")
         .env("DOCKER_HOST", NO_ENGINE)
         .env("DOCKER_CONFIG", own.join("docker"))
@@ -92,20 +104,50 @@ pub fn create_project(home: &Path) -> PathBuf {
     target
 }
 
+pub fn create_cache(home: &Path) -> PathBuf {
+    let place: &[&str] = if cfg!(windows) {
+        &[".own", "local", "pnpm-cache"]
+    } else if cfg!(target_os = "macos") {
+        &["Library", "Caches", "pnpm"]
+    } else {
+        &[".cache", "pnpm"]
+    };
+    let cache = home.join(place.iter().collect::<PathBuf>());
+    create_old_file(&cache.join("entry"));
+    cache
+}
+
 pub struct Streams<'a> {
     pub results: &'a mut (dyn Write + Send),
     pub messages: &'a mut (dyn Write + Send),
     pub are_results_on_screen: bool,
 }
 
+pub fn talk_to_clean(
+    arguments: &[&str],
+    cancel: &CancelToken,
+    read_answer: AnswerReader,
+) -> Conversation {
+    converse("clean", arguments, cancel, read_answer)
+}
+
 pub fn talk(arguments: &[&str], cancel: &CancelToken, read_answer: AnswerReader) -> Conversation {
+    converse("purge", arguments, cancel, read_answer)
+}
+
+fn converse(
+    command: &str,
+    arguments: &[&str],
+    cancel: &CancelToken,
+    read_answer: AnswerReader,
+) -> Conversation {
     let (mut results, mut messages) = (Vec::new(), Vec::new());
     let streams = Streams {
         results: &mut results,
         messages: &mut messages,
         are_results_on_screen: true,
     };
-    let exit = talk_through(streams, arguments, cancel, read_answer);
+    let exit = run(streams, command, arguments, cancel, read_answer);
     Conversation {
         exit,
         results: String::from_utf8(results).unwrap(),
@@ -119,12 +161,24 @@ pub fn talk_through<'a>(
     cancel: &CancelToken,
     read_answer: AnswerReader<'a>,
 ) -> Exit {
-    let cli = Cli::parse_from(["deepwash", "purge"].iter().chain(arguments));
-    let Some(DeepwashCommand::Purge(purge_arguments)) = &cli.command else {
-        panic!("these tests only run 'purge'");
-    };
+    run(streams, "purge", arguments, cancel, read_answer)
+}
+
+fn run<'a>(
+    streams: Streams<'a>,
+    command: &str,
+    arguments: &[&str],
+    cancel: &CancelToken,
+    read_answer: AnswerReader<'a>,
+) -> Exit {
+    let cli = Cli::parse_from(["deepwash", command].iter().chain(arguments));
     let mut console = open_console(streams, cli.global.json, Some(read_answer));
-    purge(purge_arguments, &cli.global, cancel, &mut console).unwrap()
+    let exit = match &cli.command {
+        Some(DeepwashCommand::Clean(given)) => clean(given, &cli.global, cancel, &mut console),
+        Some(DeepwashCommand::Purge(given)) => purge(given, &cli.global, cancel, &mut console),
+        _ => panic!("these tests only run 'clean' and 'purge'"),
+    };
+    exit.unwrap()
 }
 
 pub fn open_console<'a>(

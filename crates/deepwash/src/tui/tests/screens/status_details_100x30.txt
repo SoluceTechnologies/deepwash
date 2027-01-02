@@ -1,12 +1,12 @@
  ≈ deepwash VERSION     │ Status › details
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ 25 of 100
-  2 Docker              │ costs 40 points: the disk '/home/zoe/Videos' has only 700 MB free
-  3 Purge               │ costs 25 points: the sensor 'processor' is at 104 degrees, above its
-  4 Analyze             │ limit of 100
-› 5 Status              │ costs 10 points: 12 % of the memory is available
-  6 History             │
-                        │ Everything that was read
+  2 Clean               │ costs 40 points: the disk '/home/zoe/Videos' has only 700 MB free
+  3 Docker              │ costs 25 points: the sensor 'processor' is at 104 degrees, above its
+  4 Purge               │ limit of 100
+  5 Analyze             │ costs 10 points: 12 % of the memory is available
+› 6 Status              │
+  7 History             │ Everything that was read
                         │ Model of the processor: Made-up Processor 7 with 8 cores
                         │ Started 4 days 1 h ago
                         │ Processor: 23 %; 8 cores, the busiest at 87 %; load 1.18, 2.82, 4.07

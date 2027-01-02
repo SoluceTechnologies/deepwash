@@ -17,14 +17,14 @@ use crate::tui::message::{Effect, Screen};
 #[test]
 fn the_page_reads_the_folders_once_and_again_only_when_asked() {
     let mut person = Person::open(Screen::Overview);
-    let effects = person.type_key('4');
+    let effects = person.open_page(Screen::Analyze);
     assert!(matches!(
         effects[..],
         [Effect::Explore(ExplorerTask::Walk { .. })]
     ));
     assert!(person.look().contains("Reading the folders"));
-    person.type_key('1');
-    assert!(person.type_key('4').is_empty());
+    person.open_page(Screen::Overview);
+    assert!(person.open_page(Screen::Analyze).is_empty());
     let effects = start_walk(&mut person);
     assert_eq!(read_request(&effects).1, Path::new(ROOT));
 }

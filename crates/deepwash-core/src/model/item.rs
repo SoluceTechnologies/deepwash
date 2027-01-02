@@ -21,7 +21,7 @@ impl Tool {
         Self::Installer,
         Self::Analyze,
     ];
-    pub const OFFERED: &'static [Self] = &[Self::Docker, Self::Purge];
+    pub const OFFERED: &'static [Self] = &[Self::Clean, Self::Docker, Self::Purge];
 
     pub fn name(self) -> &'static str {
         match self {

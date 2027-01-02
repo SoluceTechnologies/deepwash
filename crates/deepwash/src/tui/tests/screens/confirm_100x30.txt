@@ -1,12 +1,12 @@
  ≈ deepwash VERSION     │ Docker › confirm                                4 items selected, ~2.3 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
-› 2 Docker      ~2.3 GB │ ! 1 of these items was not selected by default.
-  3 Purge               │ 1 container, 1 image, 1 volume, 1 build cache row
-  4 Analyze             │ ! 1 item may hold something that exists nowhere else.
-  5 Status              │ ! Volumes, which hold data that may exist nowhere else: 1
-  6 History             │ ! Own files of the selected containers, lost for good: 2.1 MB
-                        │
+  2 Clean               │ ! 1 of these items was not selected by default.
+› 3 Docker      ~2.3 GB │ 1 container, 1 image, 1 volume, 1 build cache row
+  4 Purge               │ ! 1 item may hold something that exists nowhere else.
+  5 Analyze             │ ! Volumes, which hold data that may exist nowhere else: 1
+  6 Status              │ ! Own files of the selected containers, lost for good: 2.1 MB
+  7 History             │
                         │ Permanently remove 4 items (~2.3 GB)?
                         │ Press y to remove, Esc to go back. Enter does not count here, because a
                         │ selected item may exist nowhere else.

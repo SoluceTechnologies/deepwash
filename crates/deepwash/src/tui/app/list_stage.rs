@@ -33,7 +33,9 @@ impl App {
                     self.start_exploring()
                 }
                 Screen::Status => vec![Effect::StartWatching],
-                Screen::Overview | Screen::Docker | Screen::Purge => self.look_at_every_tool(),
+                Screen::Overview | Screen::Clean | Screen::Docker | Screen::Purge => {
+                    self.look_at_every_tool()
+                }
             },
         }
     }
@@ -144,7 +146,10 @@ impl App {
                 self.tell(text::say_unticked_along(changed.len() - 1));
             }
             Ok(_) => {}
-            Err(refusal) => self.warn(refusal.to_string()),
+            Err(refusal) => {
+                let refusal = self.shorten_home(&refusal.to_string());
+                self.warn(refusal);
+            }
         }
     }
 

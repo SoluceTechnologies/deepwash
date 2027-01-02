@@ -9,7 +9,7 @@ use deepwash_core::safety::{GateError, mark_refused_items};
 
 use super::choice::{choose, note_what_stays};
 use super::engines::EngineScan;
-use super::order::put_biggest_projects_first;
+use super::order::put_biggest_groups_first;
 use super::{Findings, Job, Observer, Work};
 use crate::cli::{Global, ItemChoice};
 use crate::exit::{Exit, Failure};
@@ -72,7 +72,7 @@ fn scan_folders(
             .map_err(|_| Failure::new(Exit::SomeFailed, "the list could not be made. Try again"))?;
         outcome.map(|()| plan).map_err(explain)
     })?;
-    put_biggest_projects_first(&mut plan.items);
+    put_biggest_groups_first(&mut plan.items);
     Ok(plan)
 }
 

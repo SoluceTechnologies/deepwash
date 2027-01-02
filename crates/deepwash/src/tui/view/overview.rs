@@ -38,10 +38,11 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
     let blocks = place_blocks(app, area);
     let last = blocks.last();
     let end = last.map_or(0, |(first_line, block)| first_line + block.lines.len());
-    let room = usize::from(area.height).saturating_sub(end + 1);
-    let explanation = explain_ticks(app, area.width.into(), room);
+    let height = usize::from(area.height);
+    let start = if end + 1 < height { end + 1 } else { end };
+    let explanation = explain_ticks(app, area.width.into(), height.saturating_sub(start));
     for (index, line) in explanation.iter().enumerate() {
-        page.put(area, end + 1 + index, line);
+        page.put(area, start + index, line);
     }
     for (first_line, block) in blocks {
         for (index, line) in block.lines.iter().enumerate() {
@@ -75,13 +76,39 @@ fn place_blocks(app: &App, area: Rect) -> Vec<(usize, Block)> {
     let space = usize::from(needed < area.height.into());
     let mut line = 1;
     let mut placed = Vec::new();
-    for block in blocks {
+    for block in leave_out_what_is_above(blocks, app.overview.pointed, area) {
         line += space;
         let height = block.lines.len();
         placed.push((line, block));
         line += height;
     }
     placed
+}
+
+fn leave_out_what_is_above(mut blocks: Vec<Block>, pointed: Tool, area: Rect) -> Vec<Block> {
+    let room = usize::from(area.height).saturating_sub(1);
+    while let Some(place) = blocks.iter().position(|block| block.tool == pointed)
+        && place > 0
+        && blocks[..=place]
+            .iter()
+            .map(|block| block.lines.len())
+            .sum::<usize>()
+            > room
+    {
+        blocks.remove(0);
+    }
+    blocks
+}
+
+pub fn count_tools_above(app: &App, area: Rect) -> usize {
+    Tool::OFFERED.len() - place_blocks(app, area).len()
+}
+
+pub fn count_tools_below(app: &App, area: Rect) -> usize {
+    let height = usize::from(area.height);
+    let blocks = place_blocks(app, area).into_iter();
+    let is_cut = |(first, block): &(usize, Block)| first + block.lines.len() > height;
+    blocks.filter(is_cut).count()
 }
 
 fn write_free_space(app: &App) -> Line<'static> {

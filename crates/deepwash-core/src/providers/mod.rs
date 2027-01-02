@@ -5,5 +5,5 @@ mod folder_reasons;
 mod projects;
 mod remote_way;
 
-pub use caches::{CacheGuard, Caches};
+pub use caches::{CacheGuard, Caches, read_rule_id};
 pub use projects::{DefaultRoots, ProjectGuard, Projects, find_default_roots};

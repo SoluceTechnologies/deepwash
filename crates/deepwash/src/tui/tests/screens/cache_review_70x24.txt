@@ -1,0 +1,24 @@
+ ≈  1 [2 Clean] 3  4  5  6  7
+ Clean › review                             6 items selected, ~4.5 GB
+──────────────────────────────────────────────────────────────────────
+ ! 1 of these items was not selected by default.
+ Selected: 6 items, ~4.5 GB
+ Not available: 1 item
+
+ Will be removed permanently
+ npm cache
+ [x]   2.3 GB  ~/.npm/_cacache
+      Last change: 3 days ago
+ Playwright browsers
+ [x]   1.1 GB  ~/.cache/ms-playwright                 slow to rebuild
+      Last change: 60 days ago
+      although these browsers run the tests of your projects, and
+      'npx playwright install' downloads several hundred megabytes
+      to get them back
+ pnpm cache
+ [x]  ~410 MB  ~/.cache/pnpm
+      Last change: 12 days ago
+ Google Chrome
+ [x]   620 MB  ~/.cache/google-chrome/Default/Cache
+─────────────────────────────────────────────────────── 7 more below ─
+ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

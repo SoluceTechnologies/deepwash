@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Clean                                           5 items selected, ~3.4 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ npm cache
+› 2 Clean       ~3.4 GB │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
+  3 Docker              │ Playwright browsers
+  4 Purge               │ [ ]   1.1 GB    60 days ago  ~/.cache/ms-playwright       slow to rebuild
+  5 Analyze             │ pnpm cache
+  6 Status              │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
+  7 History             │ Google Chrome
+                        │ [x]   620 MB          today  ~/.cache/google-chrome/Default/Cache
+                        │ [x]    88 MB          today  ~/.cache/google-chrome/Profile 1/Code Cache
+                        │ [x]     4 MB          today  ~/.var/app/com.google…e 1/DawnGraphiteCache
+                        │ Slack
+                        │ [-]  unknown          today  ~/.config/Slack/Cache          not available
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ ~/.npm/_cacache ─────────────────────────────────────────────────────────
+                        │ 2.3 GB; Last change: 3 days ago; Rule: npm-cache; Family: Developer tools
+                        │ /home/zoe/.npm/_cacache
+                        │ Sources:
+                        │ https://docs.npmjs.com/cli/v11/commands/npm-cache
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Space select  Enter review  / filter  s sort  a/n all/none  ? help  q quit

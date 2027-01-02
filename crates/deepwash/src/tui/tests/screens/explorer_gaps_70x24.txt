@@ -1,4 +1,4 @@
- ≈  1 Overview  2 Docker  3 Purge [4 Analyze] 5 Status  6 History
+ ≈  1  2  3  4 [5 Analyze] 6  7
  Analyze › ~
 ──────────────────────────────────────────────────────────────────────
  ≥ 105 GB in 105,000 files   a part could not be read

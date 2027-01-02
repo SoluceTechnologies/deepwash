@@ -18,7 +18,7 @@ pub struct Located {
     pub meta: Meta,
     pub stays: Option<Stays>,
     pub is_named_by_its_own_path: bool,
-    pub moved_outside_by: Option<&'static str>,
+    pub moved_outside_by: Option<String>,
 }
 
 impl Located {

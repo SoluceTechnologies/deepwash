@@ -13,7 +13,7 @@ fn a_terminal_opens_the_interface_and_q_gives_it_back() {
         return;
     };
     let screen = terminal.wait_for("1 item selected");
-    assert!(screen.contains("› 3 Purge"), "{screen}");
+    assert!(screen.contains("› 4 Purge"), "{screen}");
     terminal.type_text("q");
     let ended = terminal.end();
     assert_eq!(ended.code, 0, "{}", ended.text);

@@ -11,6 +11,8 @@ use tempfile::TempDir;
 
 pub const NOTHING_REMOVED: &str = "Nothing was removed. Use --apply to remove.";
 pub const NO_ENGINE: &str = "tcp://a-test-forgot-its-engine.invalid:1";
+pub const FILE_BEHIND_FULL_DISK_ACCESS: [&str; 4] =
+    ["Library", "Application Support", "com.apple.TCC", "TCC.db"];
 const ONE_DAY: Duration = Duration::from_secs(24 * 60 * 60);
 const OLD: u32 = 30;
 
@@ -33,11 +35,15 @@ impl MadeUpHome {
         let sandbox = folder.path().to_path_buf();
         let home = sandbox.join("Zoé Martin");
         fs::create_dir(&home).unwrap();
-        Self {
+        let home = Self {
             _folder: folder,
             sandbox,
             home,
+        };
+        if cfg!(target_os = "macos") {
+            create_file(&home.locate(&FILE_BEHIND_FULL_DISK_ACCESS), OLD, 1);
         }
+        home
     }
 
     pub fn locate(&self, names: &[&str]) -> PathBuf {
@@ -59,6 +65,29 @@ impl MadeUpHome {
         target
     }
 
+    pub fn locate_cache_folder(&self) -> PathBuf {
+        if cfg!(windows) {
+            self.locate(&[".own", "local"])
+        } else if cfg!(target_os = "macos") {
+            self.locate(&["Library", "Caches"])
+        } else {
+            self.locate(&[".own", "cache"])
+        }
+    }
+
+    pub fn create_cache(&self) -> PathBuf {
+        let name = if cfg!(windows) { "pnpm-cache" } else { "pnpm" };
+        let cache = self.locate_cache_folder().join(name);
+        create_file(&cache.join("metadata").join("entry"), OLD, 50_000);
+        cache
+    }
+
+    pub fn create_costly_cache(&self) -> PathBuf {
+        let cache = self.locate_cache_folder().join("ms-playwright");
+        create_file(&cache.join("chromium").join("program"), OLD, 90_000);
+        cache
+    }
+
     pub fn create_refused_project(&self, name: &str) -> PathBuf {
         let target = self.create_project(name);
         fs::create_dir(target.join(".git")).unwrap();
@@ -68,9 +97,9 @@ impl MadeUpHome {
     pub fn locate_dirs(&self) -> Dirs {
         let own = |folder: &[&str]| self.locate(folder).join("deepwash");
         let (config, state, cache) = if cfg!(windows) {
-            let local = own(&["own", "local"]);
+            let local = own(&[".own", "local"]);
             (
-                own(&["own", "config"]),
+                own(&[".own", "config"]),
                 local.join("log"),
                 local.join("cache"),
             )
@@ -78,8 +107,8 @@ impl MadeUpHome {
             let logs = own(&["Library", "Logs"]);
             (own(&[".config"]), logs, own(&["Library", "Caches"]))
         } else {
-            let state = own(&["own", "state"]);
-            (own(&["own", "config"]), state, own(&["own", "cache"]))
+            let state = own(&[".own", "state"]);
+            (own(&[".own", "config"]), state, own(&[".own", "cache"]))
         };
         Dirs {
             home: self.home.clone(),
@@ -100,15 +129,15 @@ impl MadeUpHome {
             ("DEEPWASH_SANDBOX", self.sandbox.clone()),
             ("HOME", self.home.clone()),
             ("USERPROFILE", self.home.clone()),
-            ("APPDATA", self.locate(&["own", "config"])),
-            ("LOCALAPPDATA", self.locate(&["own", "local"])),
-            ("XDG_CONFIG_HOME", self.locate(&["own", "config"])),
-            ("XDG_STATE_HOME", self.locate(&["own", "state"])),
-            ("XDG_CACHE_HOME", self.locate(&["own", "cache"])),
-            ("XDG_DATA_HOME", self.locate(&["own", "data"])),
+            ("APPDATA", self.locate(&[".own", "config"])),
+            ("LOCALAPPDATA", self.locate(&[".own", "local"])),
+            ("XDG_CONFIG_HOME", self.locate(&[".own", "config"])),
+            ("XDG_STATE_HOME", self.locate(&[".own", "state"])),
+            ("XDG_CACHE_HOME", self.locate(&[".own", "cache"])),
+            ("XDG_DATA_HOME", self.locate(&[".own", "data"])),
             ("DEEPWASH_NO_USUAL_ENGINES", "1".into()),
             ("DOCKER_HOST", NO_ENGINE.into()),
-            ("DOCKER_CONFIG", self.locate(&["own", "docker"])),
+            ("DOCKER_CONFIG", self.locate(&[".own", "docker"])),
             ("DOCKER_CONTEXT", PathBuf::new()),
             ("DOCKER_CERT_PATH", PathBuf::new()),
             ("DOCKER_TLS", PathBuf::new()),
@@ -141,7 +170,11 @@ impl MadeUpHome {
     }
 
     pub fn identify(&self, target: &Path) -> String {
-        let (_, document) = self.run_json(&["purge"]);
+        self.identify_with("purge", target)
+    }
+
+    pub fn identify_with(&self, command: &str, target: &Path) -> String {
+        let (_, document) = self.run_json(&[command]);
         let lists = [&document["items"], &document["skipped"]];
         let mut entries = lists.iter().flat_map(|list| list.as_array().unwrap());
         let wanted = fs::canonicalize(target).unwrap();

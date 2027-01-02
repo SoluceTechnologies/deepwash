@@ -1,12 +1,12 @@
  ≈ deepwash VERSION     │ Status  25 of 100  the disk '~/Videos' has only 700 MB free                                started 4 days 1 h ago
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ 2 more reasons, → tells all
-  2 Docker              │─ Processor ───────────────────────────────────────────── ─ Network ───────────────────────────────────────────────
-  3 Purge               │ In use                               ███░░░░░░░░░  23 %   Received                                       1.2 MB/s
-  4 Analyze             │   8 cores, the busiest at 87 %                            Sent                                            90 KB/s
-› 5 Status              │   load 1.18, 2.82, 4.07                                  ─ Sensors and battery ───────────────────────────────────
-  6 History             │ Graphics                             █░░░░░░░░░░░  12 %   Hottest                                     104 degrees
-                        │   made-up card                                              processor
+  2 Clean               │─ Processor ───────────────────────────────────────────── ─ Network ───────────────────────────────────────────────
+  3 Docker              │ In use                               ███░░░░░░░░░  23 %   Received                                       1.2 MB/s
+  4 Purge               │   8 cores, the busiest at 87 %                            Sent                                            90 KB/s
+  5 Analyze             │   load 1.18, 2.82, 4.07                                  ─ Sensors and battery ───────────────────────────────────
+› 6 Status              │ Graphics                             █░░░░░░░░░░░  12 %   Hottest                                     104 degrees
+  7 History             │   made-up card                                              processor
                         │   1.2 GB used of 8 GB                                       its limit is 100 degrees
                         │─ Memory ────────────────────────────────────────────────    ! costs 25 points
                         │ In use                               ███████████░  88 %   Fans                               2,400 turns a minute

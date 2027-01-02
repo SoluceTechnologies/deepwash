@@ -1,6 +1,8 @@
 use std::fs;
 
 use super::fixtures::{TOOL, Workshop, write_aged_file};
+use crate::model::Weight;
+use crate::platform::resolve_path;
 use crate::safety::System;
 use crate::safety::tests::fixtures::link_to_folder;
 
@@ -73,6 +75,7 @@ fn a_moved_cache_without_its_proof_is_not_offered() {
         assert!(plan.items.is_empty(), "{plan:?}");
         assert_eq!(plan.notes.len(), 1, "{:?}", plan.notes);
         assert!(plan.notes[0].contains("UV_CACHE_DIR"), "{:?}", plan.notes);
+        assert!(plan.is_incomplete);
     };
     refused(&workshop);
     workshop.write("Projects/CACHEDIR.TAG");
@@ -153,4 +156,40 @@ fn a_variable_that_is_empty_relative_or_leads_nowhere_is_ignored_without_a_note(
         assert_eq!(workshop.list_places(&plan), expected, "{value:?}");
         assert!(plan.notes.is_empty(), "{value:?}: {:?}", plan.notes);
     }
+}
+
+#[test]
+fn a_place_that_moved_by_leads_outside_the_home_is_listed_and_never_ticked() {
+    for (rule, variable, folder, place) in [
+        (NPM, "npm_config_cache", "disk/npm", "_cacache/entry"),
+        (UV, "UV_CACHE_DIR", "disk/uv", "wheels/entry"),
+    ] {
+        let mut workshop = Workshop::new(&[("moved", rule)]);
+        write_aged_file(&workshop.outside(folder).join(place), 30);
+        write_aged_file(&workshop.outside(folder).join("CACHEDIR.TAG"), 30);
+        workshop.set_variable(variable, workshop.outside(folder));
+        let mut item = workshop.find_only();
+        assert!(!item.preselected, "{variable}");
+        assert_eq!(item.reasons_not_ticked.len(), 1);
+        assert!(item.reasons_not_ticked[0].text.contains(variable));
+        assert_eq!(item.reasons_not_ticked[0].weight, Weight::Lasting);
+        workshop.ask_guard(&item).unwrap();
+        item.preselected = true;
+        workshop.refuse(&item, variable);
+    }
+}
+
+#[test]
+fn a_moved_place_inside_the_home_and_a_usual_one_behind_a_link_stay_ticked() {
+    let mut workshop = Workshop::new(&[("npm", NPM)]);
+    workshop.write(".own/npm/_cacache/entry");
+    workshop.set_variable("npm_config_cache", workshop.path(".own/npm"));
+    assert!(workshop.find_only().preselected);
+
+    let mut workshop = Workshop::new(&[("npm", NPM)]);
+    write_aged_file(&workshop.outside("disk/npm/_cacache/entry"), 30);
+    let real = resolve_path(&workshop.outside("disk/npm")).unwrap();
+    link_to_folder(&real, &workshop.path(".npm"));
+    workshop.set_variable("npm_config_cache", &real);
+    assert!(workshop.find_only().preselected);
 }

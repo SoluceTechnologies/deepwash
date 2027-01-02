@@ -41,3 +41,17 @@ fn the_embedded_rules_load() {
     }
     assert!(std::ptr::eq(book, RuleBook::load().unwrap()));
 }
+
+#[test]
+fn a_caution_continues_the_sentence_that_shows_it() {
+    for rule in RuleBook::load().unwrap().iterate() {
+        let Some(caution) = &rule.caution else {
+            continue;
+        };
+        let first_word = caution.split(' ').next().unwrap();
+        let is_a_name = rule.name.split(' ').any(|word| word == first_word);
+        let is_small = first_word.starts_with(char::is_lowercase);
+        assert!(is_small || is_a_name, "{}: {caution}", rule.id);
+        assert!(!caution.ends_with('.'), "{}: {caution}", rule.id);
+    }
+}

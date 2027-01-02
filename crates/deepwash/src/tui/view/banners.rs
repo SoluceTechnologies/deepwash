@@ -109,8 +109,10 @@ pub fn name_engines(app: &App, list: &ToolList, width: usize, most: usize) -> Ve
 pub fn list_messages(list: &ToolList) -> Vec<String> {
     let findings = &list.findings;
     let refused = findings.refused_choices.iter();
-    let refused =
-        refused.map(|refused| format!("'{}' is not selected: {}", refused.id, refused.reason));
+    let refused = refused.map(|refused| {
+        let id = list.view.home.shorten(&refused.id);
+        format!("'{id}' is not selected: {}", refused.reason)
+    });
     let written = findings.warnings.iter().chain(&findings.plan.notes);
     let all = written.cloned().chain(refused);
     all.map(|message| clean_text(message.as_ref())).collect()

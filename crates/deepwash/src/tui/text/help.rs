@@ -161,7 +161,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
     ];
     let shown_first = match screen {
         Screen::Overview | Screen::History => 0,
-        Screen::Docker | Screen::Purge => 1,
+        Screen::Clean | Screen::Docker | Screen::Purge => 1,
         Screen::Analyze => 2,
         Screen::Status => 3,
     };

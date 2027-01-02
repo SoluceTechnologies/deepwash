@@ -7,6 +7,7 @@ use clap::ColorChoice;
 use deepwash_core::platform::forget_typed_input;
 
 use super::analyze::analyze;
+use super::clean::clean;
 use super::completion::print_completion;
 use super::config::show_config;
 use super::docker::docker;
@@ -14,9 +15,11 @@ use super::history::show_history;
 use super::overview::show_overview;
 use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
+use super::rules::show_rules;
 use super::status::show_status;
 use crate::cli::{
-    Cli, Command, explain_misplaced_option, find_command, find_conflict, has_option, legacy_hint,
+    Cli, Command, explain_misplaced_option, explain_missing_verb, find_command, find_conflict,
+    has_option, legacy_hint,
 };
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -26,7 +29,7 @@ use crate::out::text::{ColourClues, Painter};
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const COMMANDS: [&str; 8] = [
+const COMMANDS: [&str; 9] = [
     "analyze",
     "clean",
     "completion",
@@ -34,6 +37,7 @@ const COMMANDS: [&str; 8] = [
     "docker",
     "history",
     "purge",
+    "rules",
     "status",
 ];
 
@@ -66,7 +70,9 @@ pub fn start(arguments: &[OsString]) -> Exit {
     };
     let command = find_command(arguments).filter(|name| COMMANDS.contains(&name.as_str()));
     let command = command.as_deref();
-    let refusal = legacy_hint(arguments).or_else(|| explain_misplaced_option(arguments));
+    let refusal = legacy_hint(arguments)
+        .or_else(|| explain_misplaced_option(arguments))
+        .or_else(|| explain_missing_verb(arguments));
     if let Some(hint) = refusal {
         return fail(&mut console, command, true, &Failure::usage(hint));
     }
@@ -104,6 +110,10 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
             .unwrap_or_else(|failure| fail(console, name, true, &failure));
     };
     let outcome = match command {
+        Command::Clean(arguments) => {
+            interrupt.listen();
+            clean(arguments, global, &interrupt.cancel, console)
+        }
         Command::Purge(arguments) => {
             interrupt.listen();
             purge(arguments, global, &interrupt.cancel, console)
@@ -120,6 +130,7 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
             interrupt.listen();
             show_status(arguments, &interrupt.cancel, console)
         }
+        Command::Rules { action } => show_rules(action.as_ref(), console),
         Command::History => show_history(console),
         Command::Completion { shell } => Ok(print_completion(*shell, console)),
         Command::Config => show_config(console),

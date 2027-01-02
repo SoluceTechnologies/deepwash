@@ -1,6 +1,6 @@
 # From 1.x to 2.0
 
-2.0 is a new program with the same name. No command of 1.x removes anything any more as it was written. `deepwash docker` without options only lists. Every other old form is refused: Deepwash removes nothing, prints the new form and gives exit code 2. So a forgotten scheduled task never cleans something else.
+2.0 is a new program with the same name. No command of 1.x removes anything any more as it was written. `deepwash docker` without options only lists, and so does `deepwash clean`, which now looks at the caches of your account and no longer at projects. Every other old form is refused: Deepwash removes nothing, prints the new form and gives exit code 2. So a forgotten scheduled task never cleans something else.
 
 ## Before you update
 
@@ -8,7 +8,7 @@
 2. Replace each form with the table below, first **without** `--apply`, and read the list that it prints.
 3. Add `--apply --yes` when the list is right.
 
-**In a terminal, `deepwash`, `deepwash purge` and `deepwash docker` open the interface**, also with a path or a filter, and wait for a key. A script that somebody may start by hand needs `--json`, `--no-tui` or `--apply --yes`.
+**In a terminal, `deepwash`, `deepwash clean`, `deepwash purge` and `deepwash docker` open the interface**, also with a path or a filter, and wait for a key. A script that somebody may start by hand needs `--json`, `--no-tui` or `--apply --yes`.
 
 **Where no terminal can ask, `--apply` alone removes without a question.**
 
@@ -20,12 +20,12 @@
 | `deepwash docker -f`, `--full` | `deepwash docker --all --apply` | Asks for the name of the engine. In a script, add `--confirm NAME`. It empties one engine, volumes included |
 | `deepwash docker -i`, `--images` | `deepwash docker --select ID --apply` | Name each image. `deepwash docker --no-tui` prints the identifiers. What is selected by default goes too: to keep something, give it to `--exclude` |
 | `deepwash docker -v`, `--volumes` | `deepwash docker --select ID --apply` | Name each volume. The same holds: what is selected by default goes too. A volume is never selected for you, except with `--all` |
-| `deepwash clean` | `deepwash purge .` | 1.x searched the current folder. `purge` without a path searches the project folders of your home. One that is on a network, or given by another program, is only named: give its path, or add it to `purge_paths` |
-| `deepwash clean PATH`, `deepwash c PATH` | `deepwash purge PATH` | |
-| `deepwash clean PATH -e`, `--execute` | `deepwash purge PATH --apply` | Only selected items go. See below |
+| `deepwash clean` | `deepwash purge .` | 1.x listed the build output below the current folder. `deepwash clean` still works, but means something else: it lists the [caches](../README.md#caches) of your applications and developer tools. `purge` without a path searches the project folders of your home. One that is on a network, or given by another program, is only named: give its path, or add it to `purge_paths` |
+| `deepwash clean PATH`, `deepwash c PATH` | `deepwash purge PATH` | `clean` takes no path any more, and `c` is refused, also alone |
+| `deepwash clean PATH -e`, `--execute` | `deepwash purge PATH --apply` | Only selected items go. See below. `clean -e` without a path is refused as well: `deepwash clean --apply` removes caches, `deepwash purge PATH --apply` build output |
 | `deepwash clean PATH -n NAME`, `--name NAME` | `deepwash purge PATH --name NAME` | In a repository, only when Git ignores the folder. Without one it is listed, not selected, and marked `may be unique` |
-| `deepwash clean PATH -m SIZE`, `--min-size SIZE` | `deepwash purge PATH --min-size SIZE` | |
-| `deepwash clean -s`, `--system` | None yet | 1.x emptied the Trash and `~/.cache`. In a later beta, `deepwash clean` will clean caches of the system |
+| `deepwash clean PATH -m SIZE`, `--min-size SIZE` | `deepwash purge PATH --min-size SIZE` | `--min-size` also works with `deepwash clean`, for caches |
+| `deepwash clean -s`, `--system` | `deepwash clean` | 1.x emptied the Trash and the whole of `~/.cache`. 2.0 takes only the folders that it knows, lists them first, and removes them with `--apply`. It does not empty the Trash |
 | Restart of Docker Desktop on macOS, with `--full` | None | Deepwash never starts nor stops an engine |
 
 The letters `-e`, `-f`, `-i`, `-v`, `-n`, `-m` and `-s` have no meaning any more. They will not get another one in 2.x.
@@ -40,6 +40,7 @@ The letters `-e`, `-f`, `-i`, `-v`, `-n`, `-m` and `-s` have no meaning any more
 | Project folders | Every folder with a known name | Only when a project file shows what it is, in a [project](../README.md#what-is-selected) that you have not changed for 7 days |
 | Folders with files tracked by Git | Removed | Refused |
 | `.cache` inside a project | Removed | Not offered. Use `--name .cache` |
+| `~/.cache`, with `-s` | Everything in it | Only what a [rule](../README.md#caches) names, and not while its program runs |
 | Engine on another computer | Used, when Docker pointed to it | Refused, unless you name it with `--host` or `--context` |
 
 2.0 also knows more kinds of folders. The [README](../README.md#projects) lists them.

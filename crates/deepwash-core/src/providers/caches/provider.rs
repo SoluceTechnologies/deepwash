@@ -111,10 +111,10 @@ impl Caches {
 fn tell(remark: &Remark) -> ScanEvent {
     let text = remark.to_string();
     match remark {
-        Remark::StrangeVariable { .. } | Remark::RemoteMount(_) => ScanEvent::Missed(text),
-        Remark::NoProof { .. } | Remark::Link(_) | Remark::AroundWhatMustStay(_) => {
-            ScanEvent::Note(text)
+        Remark::StrangeVariable { .. } | Remark::NoProof { .. } | Remark::RemoteMount(_) => {
+            ScanEvent::Missed(text)
         }
+        Remark::Link(_) | Remark::AroundWhatMustStay(_) => ScanEvent::Note(text),
     }
 }
 

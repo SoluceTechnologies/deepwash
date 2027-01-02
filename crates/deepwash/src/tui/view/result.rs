@@ -75,7 +75,7 @@ pub fn write_done(app: &App, removal: &Removal, done: &DoneItem, width: usize) -
     let item = done
         .position
         .and_then(|position| findings.plan.items.get(position));
-    let label = clean_text(removal.find_label(&done.id).as_ref());
+    let label = app.write_label(removal.find_label(&done.id));
     let group = item.map_or("", |item| item.group.as_str());
     let engine = findings.find_only_engine();
     let group = engine.map_or(group, |engine| name_section(group, engine));

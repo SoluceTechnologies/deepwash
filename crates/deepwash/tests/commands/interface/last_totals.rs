@@ -105,7 +105,7 @@ fn a_removal_drops_the_last_total_of_its_tool_only() {
     };
     wait_for_totals(&home, "purge");
     wait_for_totals(&home, "docker");
-    terminal.type_text("3");
+    terminal.type_text("4");
     terminal.read_then_type("1 item selected", "\r");
     terminal.read_then_type("Will be removed permanently", "\r");
     terminal.read_then_type("Press Enter or y to remove", "\r");
@@ -127,7 +127,7 @@ fn a_removal_that_is_left_at_once_drops_the_last_total_too() {
     };
     wait_for_totals(&home, "purge");
     wait_for_totals(&home, "docker");
-    terminal.type_text("2");
+    terminal.type_text("3");
     terminal.read_then_type("3 items selected", "\r");
     terminal.read_then_type("Will be removed permanently", "\r");
     terminal.read_then_type("Press Enter or y to remove", "\r");
@@ -153,7 +153,7 @@ fn unusable_settings_are_named_first_and_leave_no_total() {
     };
     let screen = terminal.wait_for("1 message, m to read: the settings cannot be used");
     assert!(screen.contains("0 items"), "{screen}");
-    terminal.type_text("3");
+    terminal.type_text("4");
     terminal.wait_for("[-]");
     terminal.type_text("1");
     terminal.wait_for("Free space");

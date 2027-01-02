@@ -1,5 +1,6 @@
 mod advice;
 mod ages;
+mod cache_rule;
 mod choice;
 mod engine_removal;
 mod engine_summary;
@@ -23,6 +24,7 @@ mod waiting;
 
 pub use advice::{NOT_RUNNING, advise_to_start_any};
 pub use ages::Age;
+pub use cache_rule::find_rule;
 pub use engine_summary::EngineSummary;
 pub use engines::EngineSearch;
 pub use findings::{Findings, ItemResult, RefusedChoice};

@@ -1,12 +1,16 @@
 use crate::exit::Failure;
 
-pub fn refuse_sudo(is_elevated_by_sudo: bool) -> Result<(), Failure> {
+pub fn refuse_sudo(
+    command: &str,
+    what_it_cleans: &str,
+    is_elevated_by_sudo: bool,
+) -> Result<(), Failure> {
     if !is_elevated_by_sudo {
         return Ok(());
     }
-    Err(Failure::refused(
-        "'purge' does not run with sudo, because it cleans the projects of your own account and administrator rights would let it remove the files of others. Run the same command without sudo",
-    )
+    Err(Failure::refused(format!(
+        "'{command}' does not run with sudo, because it cleans the {what_it_cleans} of your own account and administrator rights would let it remove the files of others. Run the same command without sudo"
+    ))
     .say_in_short("not with sudo"))
 }
 
