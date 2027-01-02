@@ -1,5 +1,4 @@
 use serde::Deserialize;
-use serde::de::IgnoredAny;
 
 use super::Family;
 use crate::model::Risk;
@@ -20,7 +19,7 @@ pub(super) struct WrittenRule {
     pub moved_by: Option<WrittenMove>,
     #[serde(default)]
     pub proof: Vec<String>,
-    pub owner: Option<IgnoredAny>,
+    pub owner: Option<String>,
     #[serde(default)]
     pub skip_if_running: Vec<String>,
     #[serde(default)]
@@ -30,6 +29,17 @@ pub(super) struct WrittenRule {
     pub versions: Option<WrittenVersions>,
     #[serde(default)]
     pub elevated: bool,
+}
+
+impl WrittenRule {
+    pub fn names_no_place(&self) -> bool {
+        self.paths.iterate().next().is_none()
+            && self.moved_by.is_none()
+            && self.proof.is_empty()
+            && self.keep.is_empty()
+            && self.versions.is_none()
+            && self.min_age_days == 0
+    }
 }
 
 #[derive(Deserialize)]

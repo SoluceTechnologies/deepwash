@@ -4,15 +4,18 @@ use std::process;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
+use deepwash_core::exec::OwnerTools;
+use deepwash_core::model::CancelToken;
 use deepwash_core::platform::is_terminal_gone;
 
 use super::debug_log::DebugLog;
-use super::news::News;
+use super::news::{InputGate, News};
 use super::panics::panic_when_a_test_asks;
 use super::screen::LiveScreen;
 use super::signals::{CODE_AFTER_A_CLOSED_TERMINAL, Signals};
 use super::workshop::Workshop;
 use crate::exit::Exit;
+use crate::run::{Findings, ask_for_rights, needs_a_password, say_why_a_password_is_asked};
 use crate::tui::app::App;
 use crate::tui::message::{Effect, Message};
 use crate::tui::text;
@@ -31,6 +34,7 @@ pub struct Running<'run> {
     pub workshop: &'run mut Workshop,
     pub news: &'run Receiver<News>,
     pub signals: &'run Signals,
+    pub gate: &'run InputGate,
     pub log: &'run mut DebugLog,
 }
 
@@ -102,7 +106,11 @@ impl Running<'_> {
                 Effect::ReadDisk => self.workshop.read_disk()?,
                 Effect::ReadHistory => self.workshop.read_history()?,
                 Effect::Forget(history) => self.workshop.forget(history)?,
-                Effect::Apply(approved) => self.workshop.start_removal(approved)?,
+                Effect::Apply(approved) => {
+                    let cancel = CancelToken::new();
+                    let tools = self.ask_for_rights(&approved.findings, &cancel)?;
+                    self.workshop.start_removal(approved, tools, cancel)?;
+                }
                 Effect::CancelApply => self.workshop.cancel_removal(),
                 Effect::Keep(path) => self.workshop.start_keeping(path)?,
                 Effect::LeaveAtOnce => {
@@ -112,6 +120,28 @@ impl Running<'_> {
             }
         }
         Ok(None)
+    }
+
+    fn ask_for_rights(
+        &mut self,
+        findings: &Findings,
+        cancel: &CancelToken,
+    ) -> io::Result<OwnerTools> {
+        if !needs_a_password(findings) {
+            return Ok(OwnerTools::of_this_computer());
+        }
+        let count_before = self.signals.count_interrupts();
+        let screen = &mut *self.screen;
+        let (tools, opened) = self.gate.let_another_read(|| {
+            screen.leave();
+            let _ = io::stderr().write_all(say_why_a_password_is_asked(findings).as_bytes());
+            let tools = ask_for_rights(cancel);
+            (tools, screen.open_again())
+        });
+        if self.signals.count_interrupts() != count_before {
+            cancel.cancel();
+        }
+        opened.map(|()| tools)
     }
 
     fn leave(&mut self, farewell: &str, code: i32) -> ! {

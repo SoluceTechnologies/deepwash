@@ -28,6 +28,8 @@ pub fn describe_tool(tool: Tool) -> &'static str {
     }
 }
 
+pub const SYSTEMS: [System; 3] = [System::Linux, System::MacOs, System::Windows];
+
 pub fn name_system(system: System) -> &'static str {
     match system {
         System::Linux => "Linux",

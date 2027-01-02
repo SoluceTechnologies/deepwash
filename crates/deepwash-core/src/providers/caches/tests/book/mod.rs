@@ -1,3 +1,4 @@
+mod commands;
 mod fake_home;
 mod overlap;
 mod places;

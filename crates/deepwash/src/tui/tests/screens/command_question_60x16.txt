@@ -1,0 +1,16 @@
+ ≈  1 Overview  [2 Clean]  3 Docker   4 Purge   5 History
+ Clean › confirm                   3 items selected, ≥ 3 GB
+────────────────────────────────────────────────────────────
+ ! 2 of these items were not selected by default.
+ ! Runs: sudo /usr/bin/apt-get -o
+   Dir::Cache::Archives=/var/cache/apt/archives clean
+ ! Runs: /home/linuxbrew/.linuxbrew/bin/brew cleanup
+ ! Commands that run as the administrator, after sudo asks
+   for your password: 1
+
+ Permanently remove 3 items (≥ 3 GB)?
+ Press Enter or y to remove, Esc to go back.
+
+
+────────────────────────────────────────────────────────────
+ Enter remove  Esc back  ↑↓ scroll  ? help  q quit

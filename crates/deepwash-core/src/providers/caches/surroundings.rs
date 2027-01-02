@@ -3,7 +3,7 @@ use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::exec::read_other_programs;
+use crate::exec::{OwnerTools, read_other_programs};
 use crate::platform::{
     DirEntryMeta, Meta, RunningPrograms, VariableLookup, metadata, read_dir_meta, resolve_path,
 };
@@ -49,6 +49,7 @@ pub struct Surroundings<'a> {
     pub variables: VariableLookup<'a>,
     pub disk: &'a dyn Disk,
     pub read_programs: ProgramsReader<'a>,
+    pub owner_tools: OwnerTools,
 }
 
 impl Surroundings<'static> {
@@ -58,6 +59,7 @@ impl Surroundings<'static> {
             variables: &|name| env::var_os(name),
             disk: &RealDisk,
             read_programs: &read_other_programs,
+            owner_tools: OwnerTools::of_this_computer(),
         }
     }
 }

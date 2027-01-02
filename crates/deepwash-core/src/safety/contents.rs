@@ -20,6 +20,11 @@ impl Gate {
                 ..
             } => (path, identity, method),
             Target::Docker { id, .. } => return Err(Refusal::WrongTarget { label: id.clone() }),
+            Target::Owner { command, .. } => {
+                return Err(Refusal::WrongTarget {
+                    label: command.name().into(),
+                });
+            }
         };
         let explain = |source| explain_read_error(path, source);
         let found = metadata(path).map_err(explain)?;

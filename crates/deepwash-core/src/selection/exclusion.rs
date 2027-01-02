@@ -48,11 +48,14 @@ impl<'run> Exclusions<'run> {
         if self.name(item) {
             return None;
         }
-        let mut folders = item.find_path()?.ancestors();
+        let folders = item.target.list_changed_folders();
+        let mut folders = folders.flat_map(Path::ancestors);
         folders.find_map(|folder| self.id_at.get(folder).copied())
     }
 
     pub(super) fn find_folder_inside(&self, item: &Item) -> Option<&'run str> {
-        self.id_inside.get(item.find_path()?).copied()
+        let mut folders = item.target.list_changed_folders();
+        let inside = |folder: &Path| self.id_inside.get(folder).copied();
+        folders.find_map(inside)
     }
 }

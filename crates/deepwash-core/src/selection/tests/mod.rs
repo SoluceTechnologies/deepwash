@@ -1,5 +1,6 @@
 mod bulk;
 mod by_hand;
+mod commands;
 mod exclusion;
 mod fixtures;
 mod flags;

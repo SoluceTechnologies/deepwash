@@ -2,7 +2,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::{CacheLimit, ContainerConsent, InUse, Method};
+use super::{CacheLimit, ContainerConsent, InUse, Method, OwnerCommand};
+
+pub const SUDO: &str = "sudo";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FileIdentity {
@@ -52,13 +54,43 @@ pub enum Target {
         consent: Option<ContainerConsent>,
         used_elsewhere: InUse,
     },
+    Owner {
+        command: OwnerCommand,
+        command_line: Vec<String>,
+        extra: Vec<String>,
+        place: PathBuf,
+        also_changes: Vec<PathBuf>,
+        shown: Option<String>,
+    },
 }
 
 impl Target {
     pub fn find_path(&self) -> Option<&Path> {
         match self {
-            Self::Path { path, .. } => Some(path),
+            Self::Path { path, .. } | Self::Owner { place: path, .. } => Some(path),
             Self::Docker { .. } => None,
         }
+    }
+
+    pub fn list_changed_folders(&self) -> impl Iterator<Item = &Path> {
+        let also = match self {
+            Self::Owner { also_changes, .. } => also_changes.as_slice(),
+            Self::Path { .. } | Self::Docker { .. } => &[],
+        };
+        self.find_path()
+            .into_iter()
+            .chain(also.iter().map(PathBuf::as_path))
+    }
+
+    pub fn find_command_line(&self) -> Option<&[String]> {
+        match self {
+            Self::Owner { command_line, .. } => Some(command_line),
+            Self::Path { .. } | Self::Docker { .. } => None,
+        }
+    }
+
+    pub fn needs_a_password(&self) -> bool {
+        let words = self.find_command_line().unwrap_or_default();
+        words.first().is_some_and(|word| word == SUDO)
     }
 }

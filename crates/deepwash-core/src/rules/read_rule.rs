@@ -4,15 +4,20 @@ use super::format::{WrittenRule, WrittenSources, WrittenVersions};
 use super::place::{read_places, read_single_places};
 use super::words::{is_id, is_plain_name, is_source};
 use super::{Place, Rule, RuleProblem, Versions};
-use crate::model::Risk;
+use crate::model::{OwnerCommand, Risk};
 
 pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
     check_texts(&written)?;
     check_names(&written)?;
-    if written.owner.is_some() {
-        return Err(RuleProblem::OwnerCommand);
+    let owner = written.owner.as_deref().map(read_owner).transpose()?;
+    if owner.is_some() && written.elevated {
+        return Err(RuleProblem::ElevatedOwner);
     }
-    let places = read_places(&written)?;
+    let places = if owner.is_some() && written.names_no_place() {
+        Vec::new()
+    } else {
+        read_places(&written)?
+    };
     let sources = read_sources(&written.source)?;
     if !written.keep.is_empty() {
         check_every_path_has_matches("keep", &places)?;
@@ -29,12 +34,16 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
         risk: written.risk,
         caution: written.caution,
         sources,
-        owner: None,
+        owner,
         skip_if_running: written.skip_if_running,
         min_age_days: written.min_age_days,
         keep: written.keep,
         is_elevated: written.elevated,
     })
+}
+
+fn read_owner(name: &str) -> Result<OwnerCommand, RuleProblem> {
+    OwnerCommand::find(name).ok_or_else(|| RuleProblem::UnknownOwner(name.to_string()))
 }
 
 fn check_texts(written: &WrittenRule) -> Result<(), RuleProblem> {

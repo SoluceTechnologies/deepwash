@@ -18,6 +18,12 @@ pub enum Objection {
     NeedsPermission,
     #[error("the link to the version in use could not be followed, so this may be that one: {0}")]
     CurrentUnknown(String),
+    #[error("{0}")]
+    NoRights(String),
+    #[error("the command, or what it would remove, is no longer what was shown. Scan again")]
+    CommandChanged,
+    #[error("what its command would remove is not known: {0}. Scan again")]
+    CommandUnknown(String),
     #[error("no cleanup rule offers it any more. Scan again")]
     NotOffered,
     #[error(

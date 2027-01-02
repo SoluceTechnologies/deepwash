@@ -1,3 +1,4 @@
+use deepwash_core::exec::{Emptied, OwnerRow};
 use deepwash_core::model::Risk;
 use deepwash_core::rules::{Place, Rule};
 use deepwash_core::safety::System;
@@ -6,7 +7,7 @@ use super::Painter;
 use super::mark::Mark;
 use super::painter::Colour;
 use crate::commands::RulesReport;
-use crate::out::words::{find_width, name_family, name_system, say_count, say_source};
+use crate::out::words::{SYSTEMS, find_width, name_family, name_system, say_count, say_source};
 
 const ADVICE: &str =
     "'deepwash rules explain ID' says what one rule offers and why, on every system.\n";
@@ -16,7 +17,7 @@ const KEPT_VERSIONS: &str = "Of several versions, the one in use and the newest 
 pub fn describe_rules(report: &RulesReport, painter: Painter) -> String {
     let system = name_system(report.system);
     let mut text = format!(
-        "Caches that 'deepwash clean' knows on {system}\n[x] selected by default   [ ] not selected by default: slow to rebuild, or may be unique\n"
+        "Caches that 'deepwash clean' knows on {system}\n[x] selected by default   [ ] not selected by default: 'rules explain' says why\n"
     );
     let width = find_width(report.rules.iter().map(|rule| rule.id.clone()));
     for family in report
@@ -26,9 +27,10 @@ pub fn describe_rules(report: &RulesReport, painter: Painter) -> String {
         let title = family.first().map_or("", |rule| name_family(rule.family));
         text.push_str(&format!("\n{}\n", painter.paint(Colour::Bold, title)));
         for rule in family {
-            let (colour, mark) = match rule.risk {
-                Risk::Safe => (Colour::Green, Mark::Ticked),
-                Risk::Costly | Risk::Data => (Colour::Yellow, Mark::NotTicked),
+            let (colour, mark) = if rule.is_ticked_by_default(report.system) {
+                (Colour::Green, Mark::Ticked)
+            } else {
+                (Colour::Yellow, Mark::NotTicked)
             };
             let mark = painter.paint(colour, mark.write());
             text.push_str(&format!("  {mark} {:<width$}  {}\n", rule.id, rule.name));
@@ -57,7 +59,7 @@ pub fn explain_rule(rule: &Rule, system: System, painter: Painter) -> String {
         "{title}  {}\nFamily: {}\n{}",
         rule.name,
         name_family(rule.family),
-        say_what_it_does_by_default(rule)
+        say_what_it_does_by_default(rule, system)
     );
     if !rule.keep.is_empty() {
         let names = rule.keep.join(", ");
@@ -77,6 +79,14 @@ pub fn explain_rule(rule: &Rule, system: System, painter: Painter) -> String {
     places.sort_by_key(|place| place.system != system);
     for places in places.chunk_by(|place, next| place.system == next.system) {
         text.push_str(&describe_places(places));
+    }
+    let mut systems = SYSTEMS;
+    systems.sort_by_key(|other| *other != system);
+    for row in systems
+        .iter()
+        .filter_map(|system| rule.find_owner_row(*system))
+    {
+        text.push_str(&describe_command(row));
     }
     text.push_str("\nSources:\n");
     for source in &rule.sources {
@@ -113,12 +123,48 @@ fn describe_places(places: &[&Place]) -> String {
     text
 }
 
-fn say_what_it_does_by_default(rule: &Rule) -> String {
+fn describe_command(row: &OwnerRow) -> String {
+    let system = name_system(row.system);
+    let rights = if row.needs_administrator {
+        ", as the administrator"
+    } else {
+        ""
+    };
+    let what_it_does = match row.empties {
+        Emptied::Whole(_) if row.empties_a_folder() => "It empties",
+        Emptied::Whole(_) => "It removes",
+        Emptied::Part(_) => "It removes a part of",
+    };
+    let also = row.write_what_else_changes();
+    let also = (!also.is_empty()).then(|| format!("  It may also change {}\n", also.join(", ")));
+    format!(
+        "Runs on {system}{rights}:\n  {}\n  {what_it_does} {}\n{}",
+        row.write_pattern(),
+        row.write_folder(),
+        also.unwrap_or_default()
+    )
+}
+
+fn say_why_its_command_waits(rule: &Rule, system: System) -> Option<String> {
+    let row = rule.find_owner_row(system)?;
+    let reason = if row.needs_administrator {
+        "its command needs the rights of the administrator".to_string()
+    } else {
+        format!("{} decides what goes", row.program)
+    };
+    (!row.may_be_preselected()).then_some(reason)
+}
+
+fn say_what_it_does_by_default(rule: &Rule, system: System) -> String {
     let unless_recent = match rule.min_age_days {
         0 => String::new(),
         days => format!(", unless it changed in the last {days} days"),
     };
     match (&rule.caution, rule.risk) {
+        (_, Risk::Safe) if !rule.is_ticked_by_default(system) => {
+            let reason = say_why_its_command_waits(rule, system);
+            format!("Not selected by default: {}\n", reason.unwrap_or_default())
+        }
         (_, Risk::Safe) => format!("Selected by default{unless_recent}: {MADE_AGAIN}\n"),
         (Some(caution), _) => format!("Not selected by default: {caution}\n"),
         (None, _) => "Not selected by default\n".into(),

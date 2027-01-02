@@ -4,6 +4,7 @@ use super::choice::Choice;
 use super::engine_items::remove_engine_items;
 use super::excluded::refuse_what_is_excluded;
 use super::free_space::TouchedVolumes;
+use super::owner_items::run_owner_items;
 use super::path_items::remove_path_items;
 use super::recorder::Recorder;
 use super::unticked::refuse_holders_of_what_stays;
@@ -33,13 +34,23 @@ pub(super) fn apply_through(
     let mounts = gate.load_mounts().map_err(ApplyError::UnknownMounts)?;
     let walker = Walker::new(context.loaded.config.threads, mounts)?;
     let choice = Choice::read(plan, selection);
-    let (path_items, engine_items): (Vec<&Item>, Vec<&Item>) = choice
+    let (folder_items, engine_items): (Vec<&Item>, Vec<&Item>) = choice
         .accepted
         .into_iter()
-        .partition(|item| matches!(item.target, Target::Path { .. }));
-    let not_excluded = refuse_what_is_excluded(path_items, selection);
-    let path_items = refuse_holders_of_what_stays(not_excluded.accepted, plan, selection);
-    let volumes = TouchedVolumes::observe(&path_items.accepted);
+        .partition(|item| item.find_path().is_some());
+    let ticked_paths: Vec<&Item> = folder_items
+        .iter()
+        .copied()
+        .filter(|item| is_path(item))
+        .collect();
+    let not_excluded = refuse_what_is_excluded(folder_items, selection);
+    let folder_items = refuse_holders_of_what_stays(not_excluded.accepted, plan, selection);
+    let volumes = TouchedVolumes::observe(&folder_items.accepted);
+    let (path_items, owner_items): (Vec<&Item>, Vec<&Item>) = folder_items
+        .accepted
+        .iter()
+        .copied()
+        .partition(|item| is_path(item));
     let recorder = Recorder::new(
         plan,
         context.journal,
@@ -50,10 +61,18 @@ pub(super) fn apply_through(
     for (id, reason) in choice.refused {
         recorder.skip(id, reason);
     }
-    for (id, reason) in not_excluded.refused.iter().chain(&path_items.refused) {
+    for (id, reason) in not_excluded.refused.iter().chain(&folder_items.refused) {
         recorder.skip(id, reason);
     }
-    remove_path_items(&path_items.accepted, gate, &walker, &recorder);
+    remove_path_items(&path_items, gate, &walker, &recorder);
+    run_owner_items(
+        &owner_items,
+        &ticked_paths,
+        gate,
+        &walker,
+        context.owner_tools,
+        &recorder,
+    );
     remove_engine_items(
         &engine_items,
         gate,
@@ -62,4 +81,8 @@ pub(super) fn apply_through(
         context.cancel,
     );
     Ok(recorder.conclude(volumes.measure_gain()))
+}
+
+fn is_path(item: &Item) -> bool {
+    matches!(item.target, Target::Path { .. })
 }

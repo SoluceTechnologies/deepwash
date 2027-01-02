@@ -16,7 +16,7 @@ use std::time::{Instant, SystemTime};
 use deepwash_core::platform::forget_typed_input;
 
 use debug_log::DebugLog;
-use news::read_input;
+use news::{InputGate, read_input};
 use panics::record_panics;
 use running::{Ending, Running};
 use screen::LiveScreen;
@@ -42,8 +42,9 @@ pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
     let mut screen = LiveScreen::enter().map_err(explain)?;
     let mut log = DebugLog::open(opening.writes_details, started);
     let mut workshop = Workshop::new(opening, sender.clone());
+    let gate = InputGate::default();
     let outcome = forget_typed_input()
-        .and_then(|()| read_input(sender))
+        .and_then(|()| read_input(sender, gate.clone()))
         .and_then(|()| {
             let running = Running {
                 app: &mut app,
@@ -51,6 +52,7 @@ pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
                 workshop: &mut workshop,
                 news: &news,
                 signals: &signals,
+                gate: &gate,
                 log: &mut log,
             };
             catch_unwind(AssertUnwindSafe(|| running.run()))

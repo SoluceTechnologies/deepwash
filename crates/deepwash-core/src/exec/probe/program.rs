@@ -19,6 +19,8 @@ const LARGEST_OUTPUT: u64 = 64_000_000;
 pub enum Program {
     Git,
     Docker,
+    Snap,
+    Paccache,
 }
 
 impl Program {
@@ -28,6 +30,8 @@ impl Program {
             Self::Git => "git",
             Self::Docker if cfg!(windows) => "docker.exe",
             Self::Docker => "docker",
+            Self::Snap => "snap",
+            Self::Paccache => "paccache",
         }
     }
 }
@@ -37,6 +41,8 @@ impl Display for Program {
         formatter.write_str(match self {
             Self::Git => "git",
             Self::Docker => "docker",
+            Self::Snap => "snap",
+            Self::Paccache => "paccache",
         })
     }
 }
@@ -79,6 +85,26 @@ pub fn probe_with_input(
 
 #[allow(
     clippy::disallowed_methods,
+    reason = "starts a program of the table of owner commands, for the question of its row"
+)]
+pub(in crate::exec) fn start_question(
+    program: Program,
+    file: &Path,
+    time: Duration,
+    cancel: &CancelToken,
+    prepare: impl FnOnce(&mut Command),
+) -> Result<Vec<u8>, ProbeError> {
+    let mut command = Command::new(file);
+    prepare(&mut command);
+    let limits = Limits {
+        time,
+        output_bytes: LARGEST_OUTPUT,
+    };
+    run_within(program, command, Vec::new(), &limits, cancel)
+}
+
+#[allow(
+    clippy::disallowed_methods,
     reason = "starts a program found by its full path, for a question that changes nothing"
 )]
 fn prepare(program: Program, file: &Path, arguments: &[&OsStr]) -> Command {
@@ -86,6 +112,7 @@ fn prepare(program: Program, file: &Path, arguments: &[&OsStr]) -> Command {
     match program {
         Program::Git => isolate_git(&mut command, arguments),
         Program::Docker => isolate_docker(&mut command),
+        Program::Snap | Program::Paccache => {}
     }
     command.args(arguments);
     command

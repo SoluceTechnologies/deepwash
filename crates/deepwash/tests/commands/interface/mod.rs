@@ -1,6 +1,8 @@
 mod active_projects;
 mod caches;
 mod choosing_text;
+#[cfg(target_os = "linux")]
+mod commands;
 mod engines;
 mod folders;
 mod last_totals;

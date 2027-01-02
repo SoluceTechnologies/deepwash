@@ -72,6 +72,7 @@ fn find_home_with(test_name: &str, sandbox: Sandbox) -> Option<PathBuf> {
         .envs(["HOME", "USERPROFILE"].map(|name| (name, &home)))
         .envs(variables.map(|(name, folder)| (name, own.join(folder))))
         .env("DEEPWASH_NO_USUAL_ENGINES", "1")
+        .env("DEEPWASH_NO_OWNER_PROGRAMS", "1")
         .env("DOCKER_HOST", NO_ENGINE)
         .env("DOCKER_CONFIG", own.join("docker"))
         .envs(["DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY"].map(|name| (name, "")))

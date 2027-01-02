@@ -4,20 +4,22 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::SystemTime;
 
+use super::commands::CommandOffer;
 use super::doubt::list_doubts_from_contents;
-use super::item::describe;
+use super::item::{describe, describe_command};
 use super::objection::Objection;
 use super::offer::Offer;
 use super::places::Remark;
 use super::surroundings::Surroundings;
 use super::survey::Survey;
-use crate::model::{CancelToken, Provider, ProviderError, ScanEvent, Tool};
+use crate::exec::NotOffered;
+use crate::model::{CancelToken, Provider, ProviderError, Risk, ScanEvent, Size, Tool};
 use crate::parallel::share_between_threads;
 use crate::platform::Dirs;
 use crate::providers::folder_reasons::{
     describe_reasons, explain_unreadable_folders, identify, stop_if_cancelled,
 };
-use crate::rules::RuleBook;
+use crate::rules::{Rule, RuleBook};
 use crate::scan::Walker;
 
 const MEASURES_AT_ONCE: usize = 8;
@@ -51,12 +53,17 @@ impl Caches {
         events: &Sender<ScanEvent>,
     ) -> Result<(), ProviderError> {
         let survey = Survey::new(&self.dirs, surroundings, cancel);
+        let mut by_command = Vec::new();
         let mut reached = Vec::new();
         let mut in_use = Vec::new();
         let mut unreadable = HashSet::new();
         let mut remarks = Vec::new();
         for rule in self.rules.iterate_for(surroundings.system) {
             stop_if_cancelled(cancel)?;
+            if survey.is_cleaned_by_a_command(rule) {
+                by_command.push(rule);
+                continue;
+            }
             let found = survey.search(rule);
             reached.extend(found.reached);
             in_use.extend(found.in_use);
@@ -76,12 +83,75 @@ impl Caches {
             self.measure(offer, cancel, events);
         });
         stop_if_cancelled(cancel)?;
+        self.offer_commands(&survey, &by_command, cancel, events)?;
         let needs_permission = |offer: &Offer| offer.objection == Some(Objection::NeedsPermission);
         if refused.iter().any(needs_permission) {
             let _ = events.send(ScanEvent::Missed(PERMISSION_MISSING.into()));
         }
         send_notes(&survey, &unreadable, remarks, events);
         Ok(())
+    }
+
+    fn offer_commands(
+        &self,
+        survey: &Survey,
+        rules: &[&Rule],
+        cancel: &CancelToken,
+        events: &Sender<ScanEvent>,
+    ) -> Result<(), ProviderError> {
+        let mut offers = Vec::new();
+        for rule in rules {
+            match survey.find_commands(rule) {
+                Ok(found) => offers.extend(found),
+                Err(NotOffered::NoProgram | NotOffered::NothingToDo) => {}
+                Err(NotOffered::Unknown(reason)) => {
+                    let note = format!(
+                        "{}: nothing is offered, because what would go is not known. {reason}",
+                        rule.name
+                    );
+                    let _ = events.send(ScanEvent::Missed(note));
+                }
+            }
+            stop_if_cancelled(cancel)?;
+        }
+        share_between_threads(&offers, MEASURES_AT_ONCE, MEASURE_THREAD, &|_, offer| {
+            self.measure_command(offer, cancel, events);
+        });
+        stop_if_cancelled(cancel)
+    }
+
+    fn measure_command(
+        &self,
+        command: &CommandOffer,
+        cancel: &CancelToken,
+        events: &Sender<ScanEvent>,
+    ) {
+        if command.objection.is_some() {
+            let item = describe_command(command, Size::Unknown);
+            let _ = events.send(ScanEvent::Item(item));
+            return;
+        }
+        let Some(place) = command.offer.target.find_path() else {
+            return;
+        };
+        let measured = self.walker.measure(place, cancel);
+        if cancel.is_cancelled() || measured.size == Size::Exact(0) {
+            return;
+        }
+        let item = describe_command(command, measured.size);
+        let id = item.id.clone();
+        let _ = events.send(ScanEvent::Item(item));
+        let doubts = command.list_doubts_from_contents(&measured);
+        let may_be_preselected = command.risk == Risk::Safe
+            && command.offer.row.may_be_preselected()
+            && command.doubts.is_empty();
+        let _ = events.send(ScanEvent::Sized {
+            id,
+            size: command.choose_size(measured.size),
+            last_used: None,
+            preselected: may_be_preselected && doubts.is_empty(),
+            added_reasons: describe_reasons(&doubts),
+        });
     }
 
     fn measure(&self, offer: &Offer, cancel: &CancelToken, events: &Sender<ScanEvent>) {

@@ -39,6 +39,10 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         }
     }
 
+    pub fn has_removed(&self, id: &str) -> bool {
+        self.blockers.has_removed(id)
+    }
+
     pub fn is_held_back(&self, item: &Item) -> bool {
         self.cancel.is_cancelled() || self.blockers.explain_what_blocks(item).is_some()
     }

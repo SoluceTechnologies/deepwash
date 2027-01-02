@@ -1,5 +1,6 @@
 use super::cache_names::find_database_beside;
 use super::{Family, PathPattern, Place};
+use crate::exec::{OwnerRow, find_owner_row};
 use crate::model::{OwnerCommand, Risk};
 use crate::safety::System;
 
@@ -21,6 +22,20 @@ pub struct Rule {
 }
 
 impl Rule {
+    pub fn is_for(&self, system: System) -> bool {
+        self.find_owner_row(system).is_some()
+            || self.places.iter().any(|place| place.system == system)
+    }
+
+    pub fn find_owner_row(&self, system: System) -> Option<&'static OwnerRow> {
+        find_owner_row(self.owner?, system)
+    }
+
+    pub fn is_ticked_by_default(&self, system: System) -> bool {
+        let owner = self.find_owner_row(system);
+        self.risk == Risk::Safe && owner.is_none_or(OwnerRow::may_be_preselected)
+    }
+
     pub(crate) fn keeps(&self, name: &str) -> bool {
         let name = name.to_ascii_lowercase();
         let database = find_database_beside(&name);

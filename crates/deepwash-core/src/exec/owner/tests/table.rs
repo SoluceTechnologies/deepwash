@@ -1,0 +1,138 @@
+use crate::exec::owner::row::{Emptied, PLACE};
+use crate::exec::owner::table::{TABLE, find_row};
+use crate::model::OwnerCommand;
+use crate::safety::System;
+
+const SYSTEMS: [System; 3] = [System::Linux, System::MacOs, System::Windows];
+const SHELLS: [&str; 8] = [
+    "sh",
+    "bash",
+    "zsh",
+    "cmd",
+    "powershell",
+    "pwsh",
+    "env",
+    "xargs",
+];
+const NEVER: [&str; 16] = [
+    "--delete-data",
+    "--force-pkgs-dirs",
+    "--packages",
+    "--all",
+    "-a",
+    "-d",
+    "--delete-old",
+    "--delete-older-than",
+    "--purge",
+    "--pending",
+    "--rollback",
+    "--force",
+    "--rotate",
+    "/ResetBase",
+    "/SPSuperseded",
+    "distclean",
+];
+
+#[test]
+fn every_command_has_one_row_for_each_of_its_systems() {
+    for command in OwnerCommand::ALL {
+        let count = |system| {
+            let rows = TABLE.iter();
+            rows.filter(|row| row.command == command && row.system == system)
+                .count()
+        };
+        let counts = SYSTEMS.map(count);
+        assert!(counts.iter().all(|count| *count <= 1), "{command:?}");
+        assert!(counts.contains(&1), "{command:?}");
+        assert_eq!(OwnerCommand::find(command.name()), Some(command));
+    }
+    assert_eq!(OwnerCommand::find("apt-get"), None);
+}
+
+#[test]
+fn no_row_starts_a_shell_or_holds_an_argument_that_takes_more_than_a_cache() {
+    for row in TABLE {
+        assert!(!SHELLS.contains(&row.program), "{row:?}");
+        let is_plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
+        assert!(!row.program.is_empty() && row.program.chars().all(is_plain));
+        let question = row.question.iter().flat_map(|question| question.arguments);
+        for argument in row.arguments {
+            assert!(!NEVER.contains(argument), "{row:?}");
+        }
+        for argument in row.arguments.iter().chain(question) {
+            assert!(
+                !argument.contains([' ', ';', '|', '&', '$', '`', '\n']),
+                "{row:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_row_names_the_page_and_the_folder_that_it_empties() {
+    for row in TABLE {
+        assert!(row.source.starts_with("https://"), "{row:?}");
+        assert!(row.empties.write().len() > 1, "{row:?}");
+        assert!(row.longest_time.as_secs() >= 300, "{row:?}");
+    }
+}
+
+#[test]
+fn a_command_as_the_administrator_has_no_variable_and_keeps_none_of_the_person() {
+    for row in TABLE.iter().filter(|row| row.needs_administrator) {
+        assert!(row.variables.is_empty(), "{row:?}");
+        assert!(row.kept_variables.is_empty(), "{row:?}");
+        assert!(!row.may_be_preselected(), "{row:?}");
+    }
+}
+
+#[test]
+fn only_a_command_that_empties_its_place_or_answers_shows_what_goes() {
+    let shows = |command| {
+        let row = find_row(command, System::Linux).unwrap();
+        row.shows_what_goes()
+    };
+    assert!(shows(OwnerCommand::UvCacheClean));
+    assert!(shows(OwnerCommand::PacmanCache));
+    assert!(shows(OwnerCommand::SnapOldRevisions));
+    for command in [
+        OwnerCommand::JournalVacuum,
+        OwnerCommand::FlatpakUnused,
+        OwnerCommand::NixGarbage,
+        OwnerCommand::BrewCleanup,
+        OwnerCommand::PnpmStorePrune,
+        OwnerCommand::CondaClean,
+        OwnerCommand::ApkCacheClean,
+    ] {
+        assert!(!shows(command), "{command:?}");
+    }
+}
+
+#[test]
+fn a_command_that_can_be_told_which_folder_to_empty_is_told() {
+    for command in [
+        OwnerCommand::AptClean,
+        OwnerCommand::ZypperClean,
+        OwnerCommand::PacmanCache,
+        OwnerCommand::UvCacheClean,
+        OwnerCommand::PnpmStorePrune,
+        OwnerCommand::CondaClean,
+    ] {
+        let row = find_row(command, System::Linux).unwrap();
+        let variables = row.variables.iter().map(|(_, value)| value);
+        let mut texts = row.arguments.iter().chain(variables);
+        assert!(texts.any(|text| text.contains(PLACE)), "{row:?}");
+    }
+}
+
+#[test]
+fn a_row_reads_as_a_command_in_the_list_of_rules() {
+    let row = find_row(OwnerCommand::AptClean, System::Linux).unwrap();
+    assert_eq!(
+        row.write_pattern(),
+        "apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean"
+    );
+    let row = find_row(OwnerCommand::SnapOldRevisions, System::Linux).unwrap();
+    assert_eq!(row.write_pattern(), "snap remove --revision=REVISION NAME");
+    assert!(matches!(row.empties, Emptied::Whole(_)));
+}

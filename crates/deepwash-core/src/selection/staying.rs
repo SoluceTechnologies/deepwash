@@ -48,6 +48,7 @@ fn compare_methods(holder: &Item, held: &Item) -> Option<&'static str> {
                 ..
             },
         ) => method.explain_why_it_may_not_take(*held_method, path == held_path),
-        (Target::Docker { .. }, _) | (_, Target::Docker { .. }) => None,
+        (Target::Docker { .. } | Target::Owner { .. }, _)
+        | (_, Target::Docker { .. } | Target::Owner { .. }) => None,
     }
 }

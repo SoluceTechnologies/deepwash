@@ -12,6 +12,10 @@ use crate::safety::{Cleared, Refusal};
 pub fn remove_path(cleared: Cleared) -> Result<(), RemovalError> {
     match cleared.target() {
         Target::Docker { id, .. } => Err(Refusal::WrongTarget { label: id.clone() }.into()),
+        Target::Owner { command, .. } => Err(Refusal::WrongTarget {
+            label: command.name().into(),
+        }
+        .into()),
         Target::Path {
             path,
             identity,

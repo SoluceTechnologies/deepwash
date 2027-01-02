@@ -98,7 +98,7 @@ fn explain_objection(holder: &Item, held: &Item, is_same_place: bool) -> Option<
 fn find_method(item: &Item) -> Option<Method> {
     match item.target {
         Target::Path { method, .. } => Some(method),
-        Target::Docker { .. } => None,
+        Target::Docker { .. } | Target::Owner { .. } => None,
     }
 }
 

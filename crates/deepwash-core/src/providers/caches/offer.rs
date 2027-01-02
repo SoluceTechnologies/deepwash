@@ -151,7 +151,7 @@ impl Survey<'_> {
         })
     }
 
-    fn find_running_owner(&self, rule: &Rule) -> Option<Objection> {
+    pub fn find_running_owner(&self, rule: &Rule) -> Option<Objection> {
         if rule.skip_if_running.is_empty() {
             return None;
         }
@@ -162,7 +162,7 @@ impl Survey<'_> {
         Some(Objection::Running(running.to_string()))
     }
 
-    fn find_program_inside(&self, path: &Path) -> Option<Objection> {
+    pub fn find_program_inside(&self, path: &Path) -> Option<Objection> {
         let inside = self.find_programs()?.find_inside(path)?;
         Some(Objection::RunsInside(inside.to_string()))
     }

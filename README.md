@@ -23,12 +23,13 @@ Deepwash deletes files, and **what it removes is gone for good: it does not use 
 - A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused.
 - Build output is selected only in a project that you have not changed for 7 days: see [What is selected](#what-is-selected). What may be the only copy of your work is never selected for you. While a program works in a project, its build output is left alone.
 - System folders, SSH, GPG and AWS keys, password stores, the profiles of the usual browsers, except the folders in them that hold only a cache, and the storage of container engines are refused, whatever you ask.
+- A cache of the system, such as the packages that apt keeps, goes only through the command of the program that owns it. Deepwash shows the whole command, never selects one that needs the administrator, and leaves the password to `sudo`.
 - A cache is offered only when a rule inside Deepwash names its folder, with the page or the observation that the rule comes from. While the program of a cache runs, its cache is left alone.
 - Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder. It names the mounted folders that it left out: give one to `deepwash purge` to search it.
 - Running containers, named images and volumes are never selected for you. The one command that takes them all asks you to type the name of the engine.
 - Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. **A folder that you selected yourself goes with what it holds at that moment**, also files written after you saw the list. There is one exception: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
 - What cannot be read stays. What is not certain is never selected for you.
-- It sends nothing anywhere. It uses the network only for a container engine that you name yourself.
+- It sends nothing anywhere. It uses the network only for a container engine that you name yourself. A command of another program does what that program does.
 
 A selected item can still be something that you wanted to keep, such as the packages of a project that you use without a network. Read the list before you confirm.
 
@@ -167,7 +168,19 @@ Good to know:
 - **On macOS**, the folders of some applications can only be read when your terminal has Full Disk Access. Deepwash does not ask for it: it lists what it could not look at and says where to allow it.
 - `sudo deepwash clean` is refused, because the caches are those of your own account.
 
-`deepwash rules` lists the caches that Deepwash knows on your system, and `deepwash rules explain ID` says for one of them which folders it looks at on each system, what keeps it from being selected, which program must be closed, and where this knowledge comes from. Neither looks at your files.
+### Commands of other programs
+
+Some caches must be cleaned by the program that owns them: apt, DNF 5, Zypper, pacman, apk, the system journal, Snap, Flatpak, rpm-ostree, Nix, Homebrew, uv, pnpm, Conda and the component store of Windows. `clean` lists the command instead of a folder, when the program is installed and its folder exists.
+
+- The list, the review and the last question show the whole command. What you read is what runs.
+- None of them is selected by default, and the list says why. Some need the rights of the administrator. For others the program decides what goes, and Deepwash cannot show it before.
+- On Linux, Deepwash asks for the rights after you confirmed: `sudo` asks for your password, once. Without the password these commands are skipped, each with the line to run yourself, and the rest goes on. On Windows, open the terminal as administrator first.
+- A command is never cut in the middle. Ctrl-C waits for its end, and the next ones do not start.
+- The space that it freed is measured in its folder, before and after.
+- An old revision of a Snap goes with the data that the program kept for that revision. Such a row is marked `may be unique`.
+- Deepwash looks at the usual folder of each program. A cache that you moved with a variable is not listed here.
+
+`deepwash rules` lists the caches that Deepwash knows on your system, and `deepwash rules explain ID` says for one of them which folders it looks at or which command it runs on each system, what keeps it from being selected, which program must be closed, and where this knowledge comes from. Neither looks at your files.
 
 ## Projects
 
@@ -285,7 +298,7 @@ deepwash docker --all --apply   # asks for the name of the engine
 | `--older-than DAYS` | Leave out what was used more recently. With `docker`, this hides images, volumes and networks, whose last use is not known |
 | `--no-journal` | Go on when the history cannot be written, for example on a full disk |
 
-The identifier of a folder is its full path. The one of a container object is the last line below it in the text list.
+The identifier of a folder is its full path. The one of a container object is the last line below it in the text list, and the one of a command is the line below it that starts with `owner:`.
 
 | Only for one command | What it does |
 |---|---|
@@ -325,7 +338,7 @@ Emptying an engine from a script needs its name, as the list shows it:
 deepwash docker --all --apply --confirm default
 ```
 
-`--json` prints one document on standard output, also after an error. It has a `schema_version`, the `items` with their `id`, `size`, `risk` and `ticked`, what was `skipped`, the `totals` and the `errors`. `incomplete` is `true` when something may be missing from the list, for example a folder that could not be read. `last_changed` is the date of the newest file of a folder, `last_used` the one that an engine gives for an object. `ticked` means selected, and `risk` is `safe`, `costly` or `data`, which the interface shows in words. An item of `clean` also has its `rule`, its `family` and the `method` of its removal, which `deepwash rules --json` explains. Sizes are in bytes and say how certain they are: `exact`, `at_least`, `estimated` or `unknown`. Dates are seconds since 1970. Messages go to standard error.
+`--json` prints one document on standard output, also after an error. It has a `schema_version`, the `items` with their `id`, `size`, `risk` and `ticked`, what was `skipped`, the `totals` and the `errors`. `incomplete` is `true` when something may be missing from the list, for example a folder that could not be read. `last_changed` is the date of the newest file of a folder, `last_used` the one that an engine gives for an object. `ticked` means selected, and `risk` is `safe`, `costly` or `data`, which the interface shows in words. An item of `clean` also has its `rule`, its `family` and the `method` of its removal, or the `command` that cleans it as a list of words, which `deepwash rules --json` explains. Sizes are in bytes and say how certain they are: `exact`, `at_least`, `estimated` or `unknown`. Dates are seconds since 1970. Messages go to standard error.
 
 | Exit code | Meaning |
 |---|---|

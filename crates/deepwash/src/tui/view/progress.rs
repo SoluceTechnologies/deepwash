@@ -7,7 +7,7 @@ use ratatui::text::{Line, Span};
 use super::fitting::cut_end;
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use super::result::write_done;
-use crate::run::{PATIENCE, say_what_is_awaited};
+use crate::run::{PATIENCE, say_what_is_awaited, say_what_still_runs};
 use crate::tui::app::App;
 use crate::tui::removal::Removal;
 use crate::tui::text;
@@ -51,12 +51,22 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
         lines.extend(wrap_with_mark(" ! ", text::STOPPING, width, palette.danger));
     }
     let waited = app.now.saturating_sub(removal.last_event_at);
-    if waited >= PATIENCE && removal.approved.tool == Tool::Docker {
-        let label = removal.at_work.first().map(|id| removal.find_label(id));
-        let awaited = format!("{} {}", say_what_is_awaited(label), text::LONGEST_WAITS);
+    if waited >= PATIENCE
+        && let Some(awaited) = say_what_takes_long(removal)
+    {
         lines.extend(wrap_styled(&awaited, width, palette.accent));
     }
     lines
+}
+
+fn say_what_takes_long(removal: &Removal) -> Option<String> {
+    let at_work = removal.at_work.first();
+    let label = at_work.map(|id| removal.find_label(id));
+    if at_work.is_some_and(|id| removal.is_command(id)) {
+        return label.map(say_what_still_runs);
+    }
+    let is_about_an_engine = removal.approved.tool == Tool::Docker;
+    is_about_an_engine.then(|| format!("{} {}", say_what_is_awaited(label), text::LONGEST_WAITS))
 }
 
 fn write_gauge(app: &App, removal: &Removal) -> Line<'static> {

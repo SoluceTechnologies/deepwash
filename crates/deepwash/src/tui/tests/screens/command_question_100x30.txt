@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Clean › confirm                                  3 items selected, ≥ 3 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ! 2 of these items were not selected by default.
+› 2 Clean        ≥ 3 GB │ ! Runs: sudo /usr/bin/apt-get -o
+  3 Docker              │   Dir::Cache::Archives=/var/cache/apt/archives clean
+  4 Purge               │ ! Runs: /home/linuxbrew/.linuxbrew/bin/brew cleanup
+  5 History             │ ! Commands that run as the administrator, after sudo asks for your
+                        │   password: 1
+                        │
+                        │ Permanently remove 3 items (≥ 3 GB)?
+                        │ Press Enter or y to remove, Esc to go back.
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Enter remove  Esc back  ↑↓ scroll  ? help  q quit

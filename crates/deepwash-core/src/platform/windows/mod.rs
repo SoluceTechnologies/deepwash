@@ -20,7 +20,8 @@ mod volumes;
 
 pub(crate) use account::read_account_home;
 pub use dirs::locate_dirs;
-pub use elevation::{is_elevated_by_sudo, is_root_user};
+pub(crate) use elevation::find_system_folder;
+pub use elevation::{is_elevated, is_elevated_by_sudo, is_root_user};
 pub(crate) use handle::{open_inside, reopen};
 pub(crate) use job::Job;
 pub use keyboard::{forget_typed_input, is_terminal_gone};

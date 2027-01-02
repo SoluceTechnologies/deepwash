@@ -76,7 +76,7 @@ fn is_used_by_containers(connected: &dyn EngineOps, target: &Target) -> bool {
                     DockerKind::Image | DockerKind::Network | DockerKind::Volume
                 )
         }
-        Target::Path { .. } => false,
+        Target::Path { .. } | Target::Owner { .. } => false,
     }
 }
 

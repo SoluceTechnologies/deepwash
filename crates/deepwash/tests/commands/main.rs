@@ -23,9 +23,13 @@ mod interruption;
 mod json;
 mod last_totals;
 mod legacy;
+#[cfg(target_os = "linux")]
+mod made_up_system;
 mod names;
 mod nested;
 mod overview;
+#[cfg(target_os = "linux")]
+mod owner;
 mod purge;
 mod readme;
 mod refusals;

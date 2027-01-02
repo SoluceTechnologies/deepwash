@@ -47,7 +47,12 @@ fn list_sources(item: &Item) -> impl Iterator<Item = String> {
 }
 
 pub fn list_facts_and_age(app: &App, item: &Item, findings: &Findings) -> Vec<String> {
-    let age = say_item_age(app, item, findings);
+    let is_command = item.target.find_command_line().is_some();
+    let age = if is_command {
+        String::new()
+    } else {
+        say_item_age(app, item, findings)
+    };
     let date = match item.tool {
         Tool::Docker => text::LAST_USE,
         Tool::Clean | Tool::Purge | Tool::Installer => text::LAST_CHANGE,
@@ -86,7 +91,9 @@ pub fn describe_item_at_cursor(app: &App, width: usize, names_it: bool) -> Vec<L
         .chain(list_facts_and_age(app, item, findings));
     let facts: Vec<String> = facts.collect();
     let plain = Style::new();
-    let label = (names_it && item.find_path().is_none()).then(|| (item.label.clone(), plain));
+    let is_command = item.target.find_command_line().is_some();
+    let says_more_than_the_path = is_command || item.find_path().is_none();
+    let label = (names_it && says_more_than_the_path).then(|| (item.label.clone(), plain));
     let sentences = label
         .into_iter()
         .chain(refusal)

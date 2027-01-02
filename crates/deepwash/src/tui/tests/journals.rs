@@ -21,6 +21,7 @@ pub fn build_record(tool: &str, name: &str, outcome: Option<Outcome>, freed: Siz
         kind: String::new(),
         path: None,
         rule: None,
+        command: Vec::new(),
         time: tell_opening(),
         outcome,
         freed,

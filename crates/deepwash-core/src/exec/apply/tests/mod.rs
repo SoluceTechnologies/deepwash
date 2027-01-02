@@ -29,6 +29,8 @@ mod moving_user_data;
 mod namespace;
 mod order;
 mod overlaps;
+#[cfg(target_os = "linux")]
+mod owner;
 mod panics;
 mod paths;
 mod replaced_engine;

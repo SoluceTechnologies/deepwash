@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use crate::model::{Item, Target};
-use crate::platform::free_space;
+use crate::platform::{free_space, metadata};
 
 struct Volume {
     folder: PathBuf,
@@ -16,6 +16,10 @@ impl TouchedVolumes {
         let mut seen = HashSet::new();
         let folders = items.iter().filter_map(|item| match &item.target {
             Target::Path { path, identity, .. } if seen.insert(identity.volume) => path.parent(),
+            Target::Owner { place, .. } => {
+                let volume = metadata(place).ok()?.identity.volume;
+                seen.insert(volume).then(|| place.parent()).flatten()
+            }
             _ => None,
         });
         let observe = |folder: &Path| Volume {

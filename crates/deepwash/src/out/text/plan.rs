@@ -73,6 +73,10 @@ pub(super) fn describe_notes(findings: &Findings) -> String {
         .collect()
 }
 
+fn is_command(item: &Item) -> bool {
+    item.target.find_command_line().is_some()
+}
+
 struct Table<'a> {
     findings: &'a Findings,
     painter: Painter,
@@ -110,6 +114,11 @@ impl Table<'_> {
         });
         let width = self.size_width;
         let mut row = format!("  {mark} {size:>width$}  {age:>13}  {label}{kind}\n");
+        if is_command(item) {
+            let id = clean_text(item.id.as_ref());
+            let id = self.painter.paint(Colour::Dim, &id);
+            row.push_str(&format!("{INDENT_OF_REASONS}{id}\n"));
+        }
         for reason in explain(item, self.findings) {
             let reason = self
                 .painter
@@ -204,6 +213,8 @@ pub(super) fn advise_to_choose(findings: &Findings) -> &'static str {
         ""
     } else if findings.takes_everything {
         "To keep something, give the last line below it, its identifier, to --exclude.\n"
+    } else if findings.plan.items.iter().any(is_command) {
+        "To change what is selected, give the full path of an item, or the line that starts with 'owner:' below a command, to --select or --exclude.\n"
     } else if findings.engines.is_empty() {
         "To change what is selected, give the full path of an item to --select or --exclude.\n"
     } else {

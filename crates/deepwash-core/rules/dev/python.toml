@@ -1,0 +1,18 @@
+[[rule]]
+id = "uv-cache-clean"
+name = "uv cache"
+family = "dev"
+risk = "costly"
+caution = "packages are downloaded again, and an environment made with the link mode 'symlink' breaks until it is made again"
+source = ["https://docs.astral.sh/uv/reference/cli/", "https://docs.astral.sh/uv/concepts/cache/", "https://docs.astral.sh/uv/reference/settings/"]
+owner = "uv-cache-clean"
+skip_if_running = ["uv", "uvx"]
+
+[[rule]]
+id = "conda-clean"
+name = "Conda downloads"
+family = "dev"
+risk = "safe"
+source = "https://docs.conda.io/projects/conda/en/stable/commands/clean.html"
+owner = "conda-clean"
+skip_if_running = ["conda"]

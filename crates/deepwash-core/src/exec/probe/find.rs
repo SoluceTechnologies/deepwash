@@ -7,7 +7,7 @@ use crate::platform::resolve_path;
 
 pub(crate) const REPOSITORY_MARK: &str = ".git";
 
-pub(super) struct Surroundings {
+pub(in crate::exec) struct Surroundings {
     examined: Option<PathBuf>,
     current: Option<PathBuf>,
 }
@@ -34,7 +34,7 @@ impl Surroundings {
     }
 }
 
-pub(super) fn find_program(
+pub(in crate::exec) fn find_program(
     file_name: &str,
     search_path: &OsStr,
     surroundings: &Surroundings,
@@ -88,7 +88,7 @@ pub(super) fn resolve(path: &Path) -> PathBuf {
     resolve_path(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
-pub(super) fn is_executable(file: &Path) -> bool {
+pub(in crate::exec) fn is_executable(file: &Path) -> bool {
     if !file.is_file() {
         return false;
     }

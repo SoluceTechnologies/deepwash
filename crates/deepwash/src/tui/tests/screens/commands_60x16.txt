@@ -1,0 +1,16 @@
+ ≈  1 Overview  [2 Clean]  3 Docker   4 Purge   5 History
+ Clean                              1 item selected, 2.3 GB
+────────────────────────────────────────────────────────────
+ npm cache
+›[x]   2.3 GB  ~/.npm/_cacache
+ apt packages
+ [ ] ≥ 730 MB  sudo /usr/bin/apt-get…he/apt/archives clean
+ Homebrew
+ [ ]  unknown  /home/linuxbre…/brew cleanup slow to rebuild
+
+
+
+
+
+────────────────────────────────────────────────────────────
+ Space select  Enter review  → details  ? help  q quit

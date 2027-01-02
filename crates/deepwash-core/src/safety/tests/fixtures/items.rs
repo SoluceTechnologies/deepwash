@@ -46,6 +46,10 @@ pub fn describe_engine_object(kind: DockerKind) -> Item {
     make_item(Tool::Docker, target)
 }
 
+pub fn describe_command(target: Target) -> Item {
+    make_item(Tool::Clean, target)
+}
+
 fn make_item(tool: Tool, target: Target) -> Item {
     Item {
         id: "item".into(),

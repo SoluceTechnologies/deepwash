@@ -1,0 +1,9 @@
+[[rule]]
+id = "brew-cleanup"
+name = "Homebrew"
+family = "dev"
+risk = "costly"
+caution = "old versions of installed programs go too, not only downloads"
+source = "https://docs.brew.sh/Manpage"
+owner = "brew-cleanup"
+skip_if_running = ["brew"]

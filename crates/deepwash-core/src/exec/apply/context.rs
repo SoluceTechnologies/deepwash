@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use crate::config::Loaded;
-use crate::exec::EngineOps;
+use crate::exec::{EngineOps, OwnerTools};
 use crate::journal::{Journal, Outcome};
 use crate::model::{CancelToken, Size, Tool};
 use crate::platform::Dirs;
@@ -16,6 +16,7 @@ pub struct ApplyContext<'run, 'lock> {
     pub goes_on_without_journal: bool,
     pub cancel: &'run CancelToken,
     pub engine: Option<&'run dyn EngineOps>,
+    pub owner_tools: &'run OwnerTools,
     pub events: Sender<ApplyEvent>,
 }
 

@@ -37,7 +37,7 @@ fn rules_list_names_every_rule_of_this_system() {
         expected
     };
     assert!(list.results.contains(&counts), "{}", list.results);
-    let legend = "[ ] not selected by default: slow to rebuild, or may be unique\n";
+    let legend = "[ ] not selected by default: 'rules explain' says why\n";
     assert!(list.results.contains(legend), "{}", list.results);
     assert!(document["notes"][0].as_str().unwrap().contains(&counts));
 }
@@ -194,4 +194,33 @@ fn rules_refuses_apply() {
         assert!(ran.messages.contains("error: "), "{}", ran.messages);
     }
     assert!(is_there(&cache));
+}
+
+#[test]
+fn a_rule_with_a_command_shows_it_on_every_system() {
+    let home = MadeUpHome::new();
+    let ran = home.run(&["rules", "explain", "apt-clean"]);
+    for text in [
+        "Not selected by default: its command needs the rights of the administrator\n",
+        "Runs on Linux, as the administrator:\n  apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean\n  It empties /var/cache/apt/archives\n",
+    ] {
+        assert!(ran.results.contains(text), "{text}\n{}", ran.results);
+    }
+    let ran = home.run(&["rules", "explain", "snap-old-revisions"]);
+    let snap = "  snap remove --revision=REVISION NAME\n  It removes /var/lib/snapd/snaps/NAME_REVISION.snap\n  It may also change /var/snap/NAME/REVISION, ~/snap/NAME/REVISION\n";
+    assert!(ran.results.contains(snap), "{}", ran.results);
+    let (_, document) = home.run_json(&["rules", "explain", "conda-clean"]);
+    let commands = document["rules"][0]["commands"].as_array().unwrap();
+    assert_eq!(commands.len(), 3);
+    assert_eq!(
+        commands[0],
+        serde_json::json!({
+            "system": "linux",
+            "command": "CONDA_PKGS_DIRS=PREFIX/pkgs conda clean --tarballs --index-cache --yes",
+            "folder": "PREFIX/pkgs",
+            "also_changes": [],
+            "administrator": false,
+        })
+    );
+    assert_eq!(document["rules"][0]["paths"], serde_json::json!([]));
 }

@@ -7,7 +7,7 @@ use std::sync::mpsc;
 use super::fake_engine::FakeEngine;
 use crate::config::{Config, Loaded};
 use crate::exec::apply::run::apply_through;
-use crate::exec::{ApplyContext, ApplyEvent, EngineOps, Report};
+use crate::exec::{ApplyContext, ApplyEvent, EngineOps, OwnerTools, Report};
 use crate::journal::{Journal, Outcome};
 use crate::model::{CancelToken, Item, Plan, Selection, Size, Tool};
 use crate::run_lock::lock;
@@ -22,6 +22,8 @@ pub struct Workshop {
     pub reads_real_mounts: bool,
     pub goes_on_without_journal: bool,
     pub sandbox: Option<PathBuf>,
+    pub keep: Vec<PathBuf>,
+    pub owner_tools: OwnerTools,
     guard: Option<(Tool, Arc<dyn Guard>)>,
 }
 
@@ -33,8 +35,11 @@ pub struct Applied {
 
 impl Workshop {
     pub fn new() -> Self {
+        let home = TemporaryHome::new();
         Self {
-            home: TemporaryHome::new(),
+            owner_tools: OwnerTools::in_folder(&home.outer_folder().join("system")),
+            keep: Vec::new(),
+            home,
             plan: Plan::default(),
             cancel: CancelToken::new(),
             loaded: Loaded {
@@ -102,6 +107,7 @@ impl Workshop {
         let gate = self.home.build_gate(GateOptions {
             reads_real_mounts: self.reads_real_mounts,
             sandbox: self.sandbox.as_deref().map(Path::as_os_str),
+            keep: self.keep.clone(),
             ..GateOptions::default()
         });
         match &self.guard {
@@ -147,6 +153,7 @@ impl Workshop {
             goes_on_without_journal: self.goes_on_without_journal,
             cancel: &self.cancel,
             engine,
+            owner_tools: &self.owner_tools,
             events: sender,
         };
         let report = apply_through(&self.open_gate(), &self.plan, selection, context).unwrap();

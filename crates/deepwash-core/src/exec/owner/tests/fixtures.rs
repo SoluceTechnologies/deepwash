@@ -1,0 +1,125 @@
+use std::fs::{self, Permissions};
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use tempfile::TempDir;
+
+use crate::exec::owner::{NotOffered, OwnerFolders, OwnerTools};
+use crate::model::{CancelToken, OwnerCommand, Target};
+use crate::platform::resolve_path;
+use crate::safety::System;
+
+pub const AGREEING_SUDO: &str = "printf '%s\\n' \"$*\" >> sudo.log
+[ \"$1\" = -v ] && exit 0
+shift 2
+exec \"$@\"";
+pub const REFUSING_SUDO: &str = "printf '%s\\n' \"$*\" >> sudo.log
+echo 'sudo: a password is required' >&2
+exit 1";
+
+pub struct MadeUpSystem {
+    _sandbox: Option<TempDir>,
+    pub root: PathBuf,
+    pub home: PathBuf,
+}
+
+impl MadeUpSystem {
+    pub fn new() -> Self {
+        let sandbox = TempDir::new().unwrap();
+        let outer = resolve_path(sandbox.path()).unwrap();
+        let home = outer.join("home");
+        fs::create_dir(&home).unwrap();
+        Self {
+            _sandbox: Some(sandbox),
+            ..Self::at(&outer.join("system"), &home)
+        }
+    }
+
+    pub fn at(root: &Path, home: &Path) -> Self {
+        make_folder(root);
+        Self {
+            _sandbox: None,
+            root: resolve_path(root).unwrap(),
+            home: home.to_path_buf(),
+        }
+    }
+
+    pub fn tools(&self) -> OwnerTools {
+        OwnerTools::in_folder(&self.root)
+    }
+
+    pub fn add_system_program(&self, name: &str, script: &str) -> PathBuf {
+        self.add_program("usr/bin", name, script)
+    }
+
+    pub fn add_user_program(&self, name: &str, script: &str) -> PathBuf {
+        self.add_program("user-bin", name, script)
+    }
+
+    pub fn add_program(&self, folder: &str, name: &str, script: &str) -> PathBuf {
+        let program = self.root.join(folder).join(name);
+        make_folder(&self.root.join("usr"));
+        make_folder(program.parent().unwrap());
+        let text = program.with_extension("text");
+        fs::write(&text, format!("#!/bin/sh\n{script}\n")).unwrap();
+        for (tool, first) in [("/bin/cp", &text), ("/bin/chmod", &PathBuf::from("755"))] {
+            let mut made = Command::new(tool);
+            assert!(made.arg(first).arg(&program).status().unwrap().success());
+        }
+        program
+    }
+
+    pub fn fill(&self, place: &Path, bytes: usize) {
+        fs::create_dir_all(place).unwrap();
+        fs::write(place.join("package"), vec![1; bytes]).unwrap();
+    }
+
+    pub fn in_root(&self, below: &str) -> PathBuf {
+        below
+            .split('/')
+            .fold(self.root.clone(), |folder, name| folder.join(name))
+    }
+
+    pub fn in_home(&self, below: &str) -> PathBuf {
+        below
+            .split('/')
+            .fold(self.home.clone(), |folder, name| folder.join(name))
+    }
+
+    pub fn offer(&self, command: OwnerCommand) -> Result<Vec<Target>, NotOffered> {
+        self.offer_with(&self.tools(), command)
+    }
+
+    pub fn offer_with(
+        &self,
+        tools: &OwnerTools,
+        command: OwnerCommand,
+    ) -> Result<Vec<Target>, NotOffered> {
+        let folders = OwnerFolders {
+            home: &self.home,
+            local_data: &self.home.join("AppData").join("Local"),
+        };
+        let offers = tools.offer(command, System::CURRENT, &folders, &CancelToken::new())?;
+        Ok(offers.into_iter().map(|offer| offer.target).collect())
+    }
+
+    pub fn offer_only(&self, command: OwnerCommand) -> Target {
+        let mut offers = self.offer(command).unwrap();
+        assert_eq!(offers.len(), 1, "{offers:?}");
+        offers.remove(0)
+    }
+
+    pub fn read(&self, name: &str) -> String {
+        fs::read_to_string(self.root.join(name)).unwrap_or_default()
+    }
+}
+
+pub fn make_folder(folder: &Path) {
+    fs::create_dir_all(folder).unwrap();
+    fs::set_permissions(folder, Permissions::from_mode(0o755)).unwrap();
+}
+
+pub fn read_words(target: &Target) -> &[String] {
+    target.find_command_line().unwrap()
+}

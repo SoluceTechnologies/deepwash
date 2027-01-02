@@ -136,6 +136,7 @@ impl MadeUpHome {
             ("XDG_CACHE_HOME", self.locate(&[".own", "cache"])),
             ("XDG_DATA_HOME", self.locate(&[".own", "data"])),
             ("DEEPWASH_NO_USUAL_ENGINES", "1".into()),
+            ("DEEPWASH_NO_OWNER_PROGRAMS", "1".into()),
             ("DOCKER_HOST", NO_ENGINE.into()),
             ("DOCKER_CONFIG", self.locate(&[".own", "docker"])),
             ("DOCKER_CONTEXT", PathBuf::new()),

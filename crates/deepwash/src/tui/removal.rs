@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{Size, Ticks};
+use deepwash_core::model::{Item, Size, Ticks};
 use deepwash_core::sanitize::clean_text;
 
 use super::list::{Grouping, Row, ToolList, put_titles_between};
@@ -184,9 +184,17 @@ impl Removal {
     }
 
     pub fn find_label<'removal>(&'removal self, id: &'removal str) -> &'removal str {
-        let position = self.ticks.find(id);
-        let item = position.and_then(|position| self.approved.findings.plan.items.get(position));
-        item.map_or(id, |item| &item.label)
+        self.find_item(id).map_or(id, |item| &item.label)
+    }
+
+    pub fn is_command(&self, id: &str) -> bool {
+        let item = self.find_item(id);
+        item.is_some_and(|item| item.target.find_command_line().is_some())
+    }
+
+    fn find_item(&self, id: &str) -> Option<&Item> {
+        let position = self.ticks.find(id)?;
+        self.approved.findings.plan.items.get(position)
     }
 }
 

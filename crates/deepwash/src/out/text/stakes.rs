@@ -23,6 +23,12 @@ pub fn describe_stakes(findings: &Findings, painter: Painter) -> String {
             stakes.volumes
         ));
     }
+    if stakes.with_a_password > 0 {
+        text.push_str(&format!(
+            "Commands that run as the administrator, after sudo asks for your password: {}\n",
+            stakes.with_a_password
+        ));
+    }
     if let Some(own_files) = stakes.own_files {
         text.push_str(&format!(
             "Own files of the selected containers, lost for good: {}\n",

@@ -1,6 +1,7 @@
 use std::io;
 use std::time::Instant;
 
+use deepwash_core::exec::OwnerTools;
 use deepwash_core::model::{CancelToken, Filters, Provider};
 use deepwash_core::providers::docker::Engine;
 
@@ -11,6 +12,7 @@ use super::make_guard::MakeGuard;
 use super::preparation::{prepare, scan};
 use super::question::write_question;
 use super::removal::{Removal, remove};
+use super::rights::{ask_for_rights, needs_a_password, say_why_a_password_is_asked};
 use super::verdict::judge;
 use super::{Agreement, Findings};
 use crate::cli::{Global, ItemChoice};
@@ -144,8 +146,16 @@ fn remove_what_is_ticked(
     if !console.writes_json {
         let _ = console.show("\n");
     }
+    let is_somebody_there = console.read_answer.is_some();
+    let owner_tools = if is_somebody_there && needs_a_password(findings) {
+        console.tell(&say_why_a_password_is_asked(findings));
+        ask_for_rights(job.cancel)
+    } else {
+        OwnerTools::of_this_computer()
+    };
     let removal = Removal {
         session,
+        owner_tools: &owner_tools,
         cancel: job.cancel,
         journal: &mut opened.journal,
         goes_on_without_journal: global.no_journal,

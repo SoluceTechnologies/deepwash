@@ -82,7 +82,7 @@ pub fn open_process_token() -> Option<OwnedHandle> {
     }
 }
 
-fn read_token_information(
+pub fn read_token_information(
     token: &OwnedHandle,
     class: TOKEN_INFORMATION_CLASS,
 ) -> Option<Box<TokenBuffer>> {
