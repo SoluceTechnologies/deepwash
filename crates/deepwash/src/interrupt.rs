@@ -5,8 +5,10 @@ use std::thread;
 use std::time::Duration;
 
 use deepwash_core::model::CancelToken;
+use deepwash_core::platform::give_terminal_back;
 
 use crate::exit::Exit;
+use crate::run::{LEFT_AT_ONCE, say_what_goes_on};
 
 const ANSWER_THREAD: &str = "deepwash-answer";
 const TIME_BETWEEN_LOOKS: Duration = Duration::from_millis(50);
@@ -57,7 +59,8 @@ impl Interrupt {
                 tell("\nCancelling. Press Ctrl-C again to leave at once.\n");
             }
             Reaction::Leave => {
-                tell("\nStopped at once. 'deepwash history' shows what was being removed.\n");
+                give_terminal_back();
+                tell(&format!("\n{LEFT_AT_ONCE}\n{}", say_what_goes_on()));
                 process::exit(Exit::Cancelled.code().into());
             }
         }

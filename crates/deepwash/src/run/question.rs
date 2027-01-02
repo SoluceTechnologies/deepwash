@@ -1,7 +1,8 @@
 use deepwash_core::model::{DockerKind, Risk};
+use deepwash_core::sanitize::clean_text;
 
 use super::{EngineSummary, Findings, find_kind, is_at};
-use crate::out::text::{Painter, describe_stakes, name_engine};
+use crate::out::text::{Painter, describe_stakes, name_engine, say_what_else_changes};
 use crate::out::words::say_count;
 
 const NAMED_KINDS: [(DockerKind, &str); 5] = [
@@ -68,6 +69,7 @@ pub fn describe_question(
         ));
     }
     question.push_str(&count_from_each_engine(findings, painter));
+    question.push_str(&list_commands(findings));
     if let Some(unique) = say_what_may_be_unique(findings) {
         question.push_str(&format!("{unique}\n"));
     }
@@ -75,6 +77,19 @@ pub fn describe_question(
     let items = say_count(ticked, "item");
     question.push_str(&format!("Permanently remove {items} ({size})?"));
     question
+}
+
+fn list_commands(findings: &Findings) -> String {
+    let ticked = findings.iterate_ticked();
+    let commands = ticked.filter(|item| item.target.find_command_line().is_some());
+    let lines = commands.flat_map(|item| {
+        let runs = format!("Runs: {}", item.label);
+        [Some(runs), say_what_else_changes(item)]
+    });
+    lines
+        .flatten()
+        .map(|line| format!("{}\n", clean_text(line.as_ref())))
+        .collect()
 }
 
 pub fn say_what_may_be_unique(findings: &Findings) -> Option<String> {

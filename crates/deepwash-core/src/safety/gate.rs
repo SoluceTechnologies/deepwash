@@ -18,7 +18,7 @@ use super::system::System;
 use super::unasked_mount::ServedMounts;
 use super::{Cleared, GateError, Guard, Refusal};
 use crate::config::Loaded;
-use crate::model::{Item, Target, Tool};
+use crate::model::{FileIdentity, Item, Method, Target, Tool};
 use crate::platform::{Dirs, Mounts};
 
 pub struct Gate {
@@ -80,8 +80,8 @@ impl Gate {
     pub fn check(&self, item: &Item) -> Result<Cleared, Refusal> {
         check_is_available(item)?;
         match &item.target {
-            Target::Path { path, .. } => self.check_location(item, locate(path, &self.link_names)?),
-            Target::Docker { .. } => Err(refuse_target(item)),
+            Target::Path { path, .. } => self.check_location(item, self.locate(path)?),
+            Target::Docker { .. } | Target::Owner { .. } => Err(refuse_target(item)),
         }
     }
 
@@ -99,16 +99,29 @@ impl Gate {
         else {
             return Err(refuse_target(item));
         };
+        let cleared = self.clear_place(&location, root, *identity, *method)?;
+        self.check_path_guards(item, cleared.target(), &location.path)?;
+        self.check_keep_list(&location)?;
+        Ok(cleared)
+    }
+
+    pub(super) fn clear_place(
+        &self,
+        location: &Location,
+        root: &Path,
+        identity: FileIdentity,
+        method: Method,
+    ) -> Result<Cleared, Refusal> {
         self.check_sandbox(&location.path)?;
-        let opened_row = self.protected.check(&location)?;
+        let opened_row = self.protected.check(location)?;
         let (real_root, root_spellings) = locate_root(root)?;
         for spelling in &root_spellings {
             self.protected.check_names(spelling)?;
         }
         check_is_inside_root(&location.path, &real_root)?;
-        if location.meta.identity != *identity {
+        if location.meta.identity != identity {
             return Err(Refusal::Replaced {
-                path: location.path,
+                path: location.path.clone(),
             });
         }
         self.check_mounts(&location.path, &real_root)?;
@@ -116,17 +129,19 @@ impl Gate {
             self.check_mounts(&location.path, opened_row)?;
         }
         check_owner(&location.path, &location.meta)?;
-        check_kind(&location, *method)?;
+        check_kind(location, method)?;
         let real_target = Target::Path {
             path: location.path.clone(),
             root: real_root,
-            identity: *identity,
-            method: *method,
+            identity,
+            method,
         };
-        self.check_path_guards(item, &real_target, &location.path)?;
-        self.check_keep_list(&location)?;
         let protected_names = self.protected.list_names_inside(&location.path);
         Ok(Cleared::new(real_target, protected_names))
+    }
+
+    pub(super) fn locate(&self, path: &Path) -> Result<Location, Refusal> {
+        locate(path, &self.link_names)
     }
 
     pub fn load_mounts(&self) -> io::Result<Arc<Mounts>> {
@@ -135,6 +150,21 @@ impl Gate {
 
     pub(super) fn sandbox(&self) -> Option<&Path> {
         self.sandbox.as_deref()
+    }
+
+    pub(super) fn check_protected(&self, location: &Location) -> Result<(), Refusal> {
+        self.protected.check(location).map(|_| ())
+    }
+
+    pub(super) fn check_protected_path(&self, path: &Path) -> Result<(), Refusal> {
+        self.protected.check_path(path)
+    }
+
+    pub(super) fn load_mounts_for(&self, path: &Path) -> Result<Arc<Mounts>, Refusal> {
+        self.load_mounts().map_err(|source| Refusal::UnknownMounts {
+            path: path.to_path_buf(),
+            source,
+        })
     }
 
     fn check_sandbox(&self, path: &Path) -> Result<(), Refusal> {
@@ -148,12 +178,7 @@ impl Gate {
     }
 
     fn check_mounts(&self, path: &Path, folder_above: &Path) -> Result<(), Refusal> {
-        let mounts = self
-            .load_mounts()
-            .map_err(|source| Refusal::UnknownMounts {
-                path: path.to_path_buf(),
-                source,
-            })?;
+        let mounts = self.load_mounts_for(path)?;
         let mount_around = path
             .ancestors()
             .skip(1)
@@ -174,15 +199,20 @@ impl Gate {
         real_target: &Target,
         path: &Path,
     ) -> Result<(), Refusal> {
-        if !self.guards.iter().any(|(tool, _)| *tool == item.tool) {
-            return Err(Refusal::NoGuard {
-                path: path.to_path_buf(),
-                tool: item.tool,
-            });
-        }
+        self.check_has_a_guard(item, path)?;
         self.ask_guards(&Item {
             target: real_target.clone(),
             ..item.clone()
+        })
+    }
+
+    pub(super) fn check_has_a_guard(&self, item: &Item, path: &Path) -> Result<(), Refusal> {
+        if self.guards.iter().any(|(tool, _)| *tool == item.tool) {
+            return Ok(());
+        }
+        Err(Refusal::NoGuard {
+            path: path.to_path_buf(),
+            tool: item.tool,
         })
     }
 
@@ -198,7 +228,7 @@ impl Gate {
         Ok(())
     }
 
-    fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
+    pub(super) fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
         let compare = |path: &PathBuf| ComparablePath::new(System::CURRENT, path);
         let item = compare(&location.path);
         let spellings: Vec<_> = location.spellings.iter().map(compare).collect();

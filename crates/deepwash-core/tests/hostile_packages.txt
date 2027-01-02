@@ -14,3 +14,4 @@ store      | Microsoft.WindowsStore_8wekyb3d8bbwe        | microsoft.windowsstor
 store      | Microsoft.DesktopAppInstaller_8wekyb3d8bbwe | Microsoft.DesktopAppInstaller_8wekyb3d8bbwe          | https://learn.microsoft.com/en-us/windows/package-manager/winget/
 store      | Microsoft.SecHealthUI_8wekyb3d8bbwe         | Microsoft.SecHealthUI_8wekyb3d8bbwe                  | https://learn.microsoft.com/en-us/answers/questions/2265263/sysprep-generalize-fails-due-to-appx-package-micro
 registered | Microsoft Visual C++ *                      | Microsoft Visual C++ 2015-2022 Redistributable (x64) | https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist
+registered | Docker Desktop                              | docker desktop                                       | https://docs.docker.com/desktop/uninstall/

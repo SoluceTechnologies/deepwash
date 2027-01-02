@@ -11,6 +11,7 @@ fn offer(findings: &mut Findings) {
         goes: WhenItGoes::OnlyWhenChosen,
         caution: None,
         agent: None,
+        is_outside_the_home: false,
     });
 }
 

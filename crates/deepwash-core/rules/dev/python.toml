@@ -1,0 +1,9 @@
+[[rule]]
+id = "uv-cache-clean"
+name = "uv cache"
+family = "dev"
+risk = "costly"
+caution = "packages are downloaded again, environments of scripts stand in this cache and go too, and an environment made with the link mode 'symlink' breaks until it is made again"
+source = ["https://docs.astral.sh/uv/reference/cli/", "https://docs.astral.sh/uv/concepts/cache/", "https://docs.astral.sh/uv/reference/settings/"]
+owner = "uv-cache-clean"
+skip_if_running = ["uv", "uvx"]

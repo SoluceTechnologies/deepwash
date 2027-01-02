@@ -7,6 +7,8 @@ const START: &str = "the computer needs it to start";
 const ROOT_DISK: &str = "it may open the disk that holds the system";
 const KERNEL: &str = "it holds the kernel that runs";
 const SECURITY: &str = "it shows whether the computer is protected";
+const DELETES_CONTAINERS: &str =
+    "its uninstaller also deletes every container, image and volume of Docker";
 const RUNTIME: &str = "programs made with it cannot start without it";
 const PERHAPS_KERNEL: &str = "it may hold the kernel that runs";
 const SHELL: &str = "it holds the shell of this account or of the administrator";
@@ -94,7 +96,10 @@ pub(in crate::safety) const STORE: &[PackageRow] = &[
     ("Microsoft.SecHealthUI_8wekyb3d8bbwe", SECURITY),
 ];
 
-pub(in crate::safety) const REGISTERED: &[PackageRow] = &[("Microsoft Visual C++ *", RUNTIME)];
+pub(in crate::safety) const REGISTERED: &[PackageRow] = &[
+    ("Docker Desktop", DELETES_CONTAINERS),
+    ("Microsoft Visual C++ *", RUNTIME),
+];
 
 pub(in crate::safety) const DEBIAN: &[PackageRow] = &[
     ("apt", PACKAGE_MANAGER),

@@ -1,6 +1,6 @@
 use super::fixtures::*;
 use crate::model::{
-    Item, Method, Plan, Risk, Selection, SelectionError, Size, State, Target, Ticks,
+    Item, Method, OwnerCommand, Plan, Risk, Selection, SelectionError, Size, State, Target, Ticks,
 };
 
 struct RandomNumbers(u64);
@@ -17,8 +17,30 @@ impl RandomNumbers {
     }
 }
 
+const NAMES: [&str; 3] = ["app", "target", "gen"];
+
+fn turn_into_a_command(folder: Item, names: &[&str], random: &mut RandomNumbers) -> Item {
+    let also_changes = (0..random.draw_below(3)).map(|_| {
+        let depth = 1 + random.draw_below(3);
+        let names = (0..depth).map(|_| NAMES[random.draw_below(NAMES.len())]);
+        names.collect()
+    });
+    Item {
+        id: format!("owner:{}", folder.id),
+        target: Target::Owner {
+            command: OwnerCommand::PnpmStorePrune,
+            command_line: vec!["tool".into(), "prune".into()],
+            passed_on: Vec::new(),
+            extra: Vec::new(),
+            also_changes: also_changes.collect(),
+            place: Some(names.iter().collect()),
+            shown: None,
+        },
+        ..folder
+    }
+}
+
 fn build_random_item(random: &mut RandomNumbers) -> Item {
-    const NAMES: [&str; 3] = ["app", "target", "gen"];
     let depth = 1 + random.draw_below(4);
     let names: Vec<&str> = (0..depth)
         .map(|_| NAMES[random.draw_below(NAMES.len())])
@@ -34,6 +56,9 @@ fn build_random_item(random: &mut RandomNumbers) -> Item {
             *method = *other;
             item.id.push_str(end);
         }
+    }
+    if random.is_one_in(4) {
+        item = turn_into_a_command(item, &names, random);
     }
     if random.is_one_in(3) {
         item = build_item(&format!("object-{}", random.draw_below(12)));
@@ -69,7 +94,7 @@ fn assert_nothing_goes_in_another_way(plan: &Plan, selection: &Selection) {
     let folders: Vec<_> = ticked
         .filter_map(|item| match &item.target {
             Target::Path { path, method, .. } => Some((path, *method)),
-            Target::Docker { .. } => None,
+            Target::Docker { .. } | Target::Owner { .. } => None,
         })
         .collect();
     for (holder, holder_method) in &folders {

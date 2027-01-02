@@ -1,0 +1,145 @@
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use super::fixtures::{
+    AgreeingGuard, GateOptions, TemporaryHome, describe_command, describe_engine_object,
+};
+use crate::model::{DockerKind, Item, OwnerCommand, State, Target, Tool};
+use crate::safety::{Gate, Refusal};
+
+pub struct Command {
+    pub home: TemporaryHome,
+    pub place: PathBuf,
+    pub also: PathBuf,
+}
+
+impl Command {
+    pub fn new() -> Self {
+        let home = TemporaryHome::new();
+        Self {
+            place: home.create_folder(".cache/uv"),
+            also: home.path(".local/also/changed"),
+            home,
+        }
+    }
+
+    pub fn describe(&self) -> Item {
+        describe_command(Target::Owner {
+            command: OwnerCommand::UvCacheClean,
+            command_line: vec!["/usr/bin/uv".into(), "cache".into(), "clean".into()],
+            passed_on: Vec::new(),
+            extra: Vec::new(),
+            place: Some(self.place.clone()),
+            also_changes: vec![self.also.clone()],
+            shown: None,
+        })
+    }
+
+    pub fn open_gate(&self, options: GateOptions) -> Gate {
+        let gate = self.home.build_gate(options);
+        gate.with_guard(Tool::Clean, Arc::new(AgreeingGuard))
+    }
+
+    pub fn check_keeping(&self, kept: &Path) -> Result<(), Refusal> {
+        let gate = self.open_gate(GateOptions {
+            keep: vec![kept.to_path_buf()],
+            ..GateOptions::default()
+        });
+        gate.check_owner(&self.describe()).map(|_| ())
+    }
+}
+
+#[test]
+fn a_command_is_cleared_with_its_own_target() {
+    let command = Command::new();
+    let gate = command.open_gate(GateOptions::default());
+    let item = command.describe();
+    assert_eq!(*gate.check_owner(&item).unwrap().target(), item.target);
+}
+
+#[test]
+fn a_kept_folder_stops_a_command_in_both_directions() {
+    let command = Command::new();
+    command.check_keeping(&command.home.path("other")).unwrap();
+    for folder in [&command.place, &command.also] {
+        let inside = folder.join("archive");
+        std::fs::create_dir_all(&inside).unwrap();
+        for kept in [folder.as_path(), folder.parent().unwrap(), &inside] {
+            let refusal = command.check_keeping(kept).unwrap_err();
+            assert!(matches!(refusal, Refusal::Kept { .. }), "{refusal}");
+        }
+    }
+}
+
+#[test]
+fn a_folder_that_a_command_may_also_change_need_not_exist() {
+    let command = Command::new();
+    assert!(!command.also.exists());
+    let kept = command.home.create_folder("kept");
+    command.check_keeping(&kept).unwrap();
+}
+
+#[test]
+fn a_command_is_refused_in_the_sandbox_and_without_its_folder() {
+    let command = Command::new();
+    let sandbox = command.home.outer_folder().to_path_buf();
+    let gate = command.open_gate(GateOptions {
+        sandbox: Some(sandbox.as_os_str()),
+        ..GateOptions::default()
+    });
+    let refusal = gate.check_owner(&command.describe()).unwrap_err();
+    assert!(matches!(refusal, Refusal::OutsideSandbox { .. }));
+    std::fs::remove_dir(&command.place).unwrap();
+    let gate = command.open_gate(GateOptions::default());
+    let refusal = gate.check_owner(&command.describe()).unwrap_err();
+    assert!(matches!(refusal, Refusal::Gone { .. }), "{refusal}");
+}
+
+#[test]
+fn a_command_needs_a_guard_and_must_be_available() {
+    let command = Command::new();
+    let gate = command.home.build_gate(GateOptions::default());
+    let refusal = gate.check_owner(&command.describe()).unwrap_err();
+    assert!(matches!(refusal, Refusal::NoGuard { .. }), "{refusal}");
+    let gate = command.open_gate(GateOptions::default());
+    let item = Item {
+        state: State::Skipped("uv is running".into()),
+        ..command.describe()
+    };
+    let refusal = gate.check_owner(&item).unwrap_err();
+    assert!(matches!(refusal, Refusal::NotAvailable { .. }), "{refusal}");
+}
+
+#[test]
+fn a_command_and_another_item_are_never_cleared_by_the_check_of_the_other() {
+    let command = Command::new();
+    let gate = command.open_gate(GateOptions::default());
+    let refusal = gate.check(&command.describe()).unwrap_err();
+    assert!(matches!(refusal, Refusal::WrongTarget { .. }), "{refusal}");
+    for other in [
+        command.home.describe(&command.place),
+        describe_engine_object(DockerKind::Volume),
+    ] {
+        let refusal = gate.check_owner(&other).unwrap_err();
+        assert!(matches!(refusal, Refusal::WrongTarget { .. }), "{refusal}");
+    }
+}
+
+#[test]
+fn a_command_without_a_folder_is_refused_for_every_row() {
+    let command = Command::new();
+    let gate = command.open_gate(GateOptions::default());
+    for owner_command in OwnerCommand::ALL {
+        let item = describe_command(Target::Owner {
+            command: owner_command,
+            command_line: vec!["/usr/bin/tool".into()],
+            passed_on: Vec::new(),
+            extra: Vec::new(),
+            place: None,
+            also_changes: Vec::new(),
+            shown: None,
+        });
+        let refusal = gate.check_owner(&item).unwrap_err();
+        assert!(matches!(refusal, Refusal::NoFolder { .. }), "{refusal}");
+    }
+}

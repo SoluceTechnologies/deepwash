@@ -23,6 +23,10 @@ pub enum Doubt {
     AgeUnknown,
     #[error("it changed in the last {0} days")]
     Recent(u32),
+    #[error("it needs the rights of the administrator")]
+    NeedsAdministrator,
+    #[error("{0} decides what goes, and Deepwash cannot list it before")]
+    ProgramDecides(&'static str),
 }
 
 impl From<DoubtAboutContents> for Doubt {
@@ -42,7 +46,11 @@ impl Reason for Doubt {
             | Self::Caution {
                 risk: Risk::Data, ..
             } => Weight::OnlyCopy,
-            Self::Caution { .. } | Self::MovedOutside(_) | Self::SharedWith(_) => Weight::Lasting,
+            Self::Caution { .. }
+            | Self::MovedOutside(_)
+            | Self::SharedWith(_)
+            | Self::NeedsAdministrator
+            | Self::ProgramDecides(_) => Weight::Lasting,
             Self::ProgramsUnknown | Self::AgeUnknown | Self::Recent(_) => Weight::Passing,
         }
     }

@@ -26,7 +26,8 @@ impl Search<'_> {
         };
         let doubt = self.find_doubt(identifier, trace, text);
         for place in self.list_places_of(trace) {
-            if place.tie != Tie::Identifier {
+            let is_of_the_system = place.path.starts_with('/');
+            if place.tie != Tie::Identifier || is_of_the_system {
                 continue;
             }
             match self.look_for_a_remnant(place, text, doubt.as_deref()) {

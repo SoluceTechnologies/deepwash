@@ -1,0 +1,16 @@
+ ≈  1 [2 Clean] 3  4  5  6  7
+ Clean › review                    3 items selected, ≥ 3 GB
+────────────────────────────────────────────────────────────
+ ! 2 of these items were not selected by default.
+ Selected: 3 items, ≥ 3 GB
+ ! Commands that run as the administrator, after sudo asks
+   for your password: 1
+
+ Will be removed permanently
+ npm cache
+ [x]   2.3 GB  ~/.npm/_cacache
+      Last change: 3 days ago
+ apt packages
+ [x] ≥ 730 MB  sudo /usr/bin/apt-get…he/apt/archives clean
+──────────────────────────────────────────── 16 more below ─
+ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

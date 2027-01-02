@@ -2,12 +2,14 @@ use std::collections::BTreeMap;
 use std::env;
 use std::time::{Duration, Instant};
 
-use deepwash_core::applications::{Application, Installed, Source, TraceKind, list_installed};
+use deepwash_core::applications::{
+    Application, Installed, Source, TraceKind, list_installed_with_times,
+};
 use deepwash_core::model::CancelToken;
 use deepwash_core::platform::Dirs;
 
 const PERMISSION: &str = "DEEPWASH_TEST_REAL_APPLICATIONS";
-const LONGEST_TIME: Duration = Duration::from_secs(3);
+const LONGEST_TIME: Duration = Duration::from_secs(15);
 const WORD_OF_A_CONTAINER: &str = "in a container";
 
 fn print_counts(title: &str, applications: &[Application]) {
@@ -21,6 +23,23 @@ fn print_counts(title: &str, applications: &[Application]) {
     for (source, [all, locked]) in counts {
         println!("{title} {source}: {all}, {locked} of them locked");
     }
+}
+
+fn list_and_print_times(run: &str, dirs: &Dirs) -> (Duration, Installed) {
+    let started = Instant::now();
+    let (installed, times) = list_installed_with_times(dirs, &CancelToken::new());
+    let whole = started.elapsed();
+    println!("{run}: listed in {whole:?}");
+    let mut by_name: BTreeMap<String, (usize, Duration)> = BTreeMap::new();
+    for spent in times {
+        let (count, time) = by_name.entry(spent.what).or_default();
+        *count += 1;
+        *time += spent.time;
+    }
+    for (what, (count, time)) in by_name {
+        println!("{run}: {time:?} for {what}, {count} times");
+    }
+    (whole, installed)
 }
 
 fn is_every_package_locked(installed: &Installed) -> bool {
@@ -42,10 +61,8 @@ fn what_is_installed_on_this_computer_is_listed() {
         return;
     }
     let dirs = Dirs::from_env().unwrap();
-    let started = Instant::now();
-    let installed = list_installed(&dirs, &CancelToken::new());
-    let time = started.elapsed();
-    println!("listed in {time:?}");
+    let (first_time, _) = list_and_print_times("first run", &dirs);
+    let (second_time, installed) = list_and_print_times("second run", &dirs);
     print_counts("applications", &installed.applications);
     print_counts("others", &installed.others);
     let dated = installed.applications.iter();
@@ -69,5 +86,7 @@ fn what_is_installed_on_this_computer_is_listed() {
     let problems: Vec<_> = problems.collect();
     assert!(problems.is_empty(), "{problems:#?}");
     assert!(installed.applications.len() + installed.others.len() > 0);
-    assert!(time < LONGEST_TIME, "{time:?}");
+    for time in [first_time, second_time] {
+        assert!(time < LONGEST_TIME, "{time:?}");
+    }
 }

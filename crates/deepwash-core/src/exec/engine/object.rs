@@ -22,6 +22,10 @@ pub fn remove_object(
             let label = path.display().to_string();
             return Err(Refusal::WrongTarget { label }.into());
         }
+        Target::Owner { command, .. } => {
+            let label = command.name().to_string();
+            return Err(Refusal::WrongTarget { label }.into());
+        }
     };
     let explain = |error| ObjectError::after_removing(id, error);
     match kind {

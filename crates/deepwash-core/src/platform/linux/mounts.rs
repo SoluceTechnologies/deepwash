@@ -2,11 +2,14 @@ use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::os::unix::ffi::OsStringExt;
+use std::path::{Path, PathBuf};
 
-use crate::platform::mounts::Mount;
+use crate::platform::mounts::{Mount, ShownFolder};
 
 pub(super) const MOUNT_TABLE: &str = "/proc/self/mountinfo";
-const MOUNT_POINT_FIELD: usize = 4;
+const DEVICE_FIELD: usize = 2;
+const BTRFS: &[u8] = b"btrfs";
+const SUBVOLUME: &[u8] = b",subvol=";
 const END_OF_OPTIONAL_FIELDS: &[u8] = b"-";
 const ESCAPE_LENGTH: usize = 4;
 
@@ -46,16 +49,30 @@ fn parse_mount_table(table: &[u8]) -> io::Result<Vec<Mount>> {
 
 fn parse_mount(line: &[u8]) -> Option<Mount> {
     let mut fields = line.split(|byte| *byte == b' ');
-    let mount_point = fields.nth(MOUNT_POINT_FIELD)?;
+    let device = fields.nth(DEVICE_FIELD)?;
+    let folder = fields.next()?;
+    let mount_point = fields.next()?;
     fields.find(|field| *field == END_OF_OPTIONAL_FIELDS)?;
     let filesystem = fields.next()?;
     let _source = fields.next()?;
-    let _filesystem_options = fields.next()?;
+    let filesystem_options = fields.next()?;
+    let is_a_subvolume =
+        filesystem == BTRFS && filesystem_options.ends_with(&[SUBVOLUME, folder].concat());
+    let shown = restore_path(folder);
     mount_point.starts_with(b"/").then(|| Mount {
-        path: OsString::from_vec(restore_escaped_bytes(mount_point)).into(),
+        path: restore_path(mount_point),
         is_known_as_remote: is_remote_filesystem(filesystem),
         is_automount: filesystem == AUTOMOUNT,
+        shown: Some(ShownFolder {
+            device: device.to_vec(),
+            is_a_top: shown == Path::new("/") || is_a_subvolume,
+            folder: shown,
+        }),
     })
+}
+
+fn restore_path(field: &[u8]) -> PathBuf {
+    OsString::from_vec(restore_escaped_bytes(field)).into()
 }
 
 fn unreadable_line_error(line: &[u8]) -> io::Error {

@@ -61,8 +61,7 @@ impl RuleBook {
     }
 
     pub fn iterate_for(&self, system: System) -> impl Iterator<Item = &Rule> {
-        self.iterate()
-            .filter(move |rule| rule.places.iter().any(|place| place.system == system))
+        self.iterate().filter(move |rule| rule.is_for(system))
     }
 
     #[cfg(test)]

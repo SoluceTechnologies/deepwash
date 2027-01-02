@@ -3,6 +3,7 @@ use super::{LeftoverKind, Tie, WhenItGoes};
 use crate::applications::{Application, TraceKind};
 use crate::safety::System;
 
+pub(super) const ROOT: &str = "";
 pub(super) const HOME: &str = "~";
 pub(super) const LOCAL_DATA_OF_WINDOWS: &str = "%LOCALAPPDATA%";
 pub(super) const FOLDERS_BY_NAME: [&str; 2] = ["Library", "Application Support"];
@@ -70,6 +71,16 @@ const LINUX: &[Place] = &[
     Place {
         trace: TraceKind::SnapData,
         path: "~/snap/{}",
+        kind: LeftoverKind::Data,
+        tie: Tie::Identifier,
+        goes: WhenItGoes::WithTheApplicationButASnapshotStays {
+            days: DAYS_OF_A_SNAPSHOT,
+        },
+        source: FOLDERS_OF_SNAP,
+    },
+    Place {
+        trace: TraceKind::SnapData,
+        path: "/var/snap/{}",
         kind: LeftoverKind::Data,
         tie: Tie::Identifier,
         goes: WhenItGoes::WithTheApplicationButASnapshotStays {

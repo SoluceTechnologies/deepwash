@@ -22,6 +22,15 @@ paths.macos = ["~/Library/Caches/pnpm"]
 paths.windows = ["%LOCALAPPDATA%/pnpm-cache"]
 
 [[rule]]
+id = "pnpm-store-prune"
+name = "pnpm store"
+family = "dev"
+risk = "safe"
+source = ["https://pnpm.io/cli/store", "https://pnpm.io/settings/store"]
+owner = "pnpm-store-prune"
+skip_if_running = ["pnpm"]
+
+[[rule]]
 id = "playwright-browsers"
 name = "Playwright browsers"
 family = "dev"

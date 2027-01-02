@@ -25,15 +25,31 @@ pub fn refuse_what_is_excluded<'plan>(
         return sorted;
     }
     for item in items {
-        let place = locate_item(item, mounts);
-        match place.ancestors().find_map(|folder| id_at.get(folder)) {
-            Some(outer) => {
-                let outer = clean_text(outer.as_ref());
-                let reason = format!("it is inside '{outer}', which is excluded");
-                sorted.refused.push((&item.id, reason));
-            }
+        match explain_exclusion(item, &id_at, mounts) {
+            Some(reason) => sorted.refused.push((&item.id, reason)),
             None => sorted.accepted.push(item),
         }
     }
     sorted
+}
+
+fn explain_exclusion(
+    item: &Item,
+    id_at: &HashMap<PathBuf, &str>,
+    mounts: &Mounts,
+) -> Option<String> {
+    let place = locate_item(item, mounts);
+    if let Some(outer) = place.ancestors().find_map(|folder| id_at.get(folder)) {
+        let outer = clean_text(outer.as_ref());
+        return Some(format!("it is inside '{outer}', which is excluded"));
+    }
+    let also = item.target.list_folders_changed_too();
+    let also: Vec<PathBuf> = also.map(|path| locate_path(path, mounts)).collect();
+    let touches = |kept: &PathBuf| {
+        also.iter()
+            .any(|also| also.starts_with(kept) || kept.starts_with(also))
+    };
+    let (_, kept) = id_at.iter().find(|(place, _)| touches(place))?;
+    let kept = clean_text(kept.as_ref());
+    Some(format!("it also changes '{kept}', which is excluded"))
 }

@@ -41,7 +41,7 @@ fn every_row_names_the_page_that_gives_its_place() {
             let is_known = |site: &&str| place.source.starts_with(*site);
             assert!(WHO_MAY_BE_ASKED.iter().any(is_known), "{place:?}");
             assert_eq!(place.path.matches("{}").count(), 1, "{place:?}");
-            let starts = ["~/", "%LOCALAPPDATA%/"];
+            let starts = ["~/", "%LOCALAPPDATA%/", "/var/"];
             assert!(starts.iter().any(|start| place.path.starts_with(start)));
             let is_an_agent = place.kind == LeftoverKind::Agent;
             assert_eq!(is_an_agent, place.tie == Tie::Program);
@@ -57,7 +57,12 @@ fn every_row_is_written_here_too() {
     });
     assert_eq!(
         rows[0],
-        ["~/.var/app/{}/cache", "~/.var/app/{}", "~/snap/{}"]
+        [
+            "~/.var/app/{}/cache",
+            "~/.var/app/{}",
+            "~/snap/{}",
+            "/var/snap/{}"
+        ]
     );
     assert_eq!(
         rows[1],

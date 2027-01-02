@@ -8,17 +8,21 @@ use crate::providers::uninstall::{LeftAlone, LeftoverKind, Leftovers, Search};
 use crate::safety::System;
 use crate::safety::tests::fixtures::{TemporaryHome, create_mount_table};
 
+pub const COMPUTER: &str = "computer";
 pub const LOCAL_DATA: &str = "AppData/Local";
 
 pub struct TestHome {
     pub home: TemporaryHome,
     pub mounts: Arc<Mounts>,
+    pub local_data: Option<PathBuf>,
 }
 
 impl TestHome {
     pub fn new() -> Self {
+        let home = TemporaryHome::new();
         Self {
-            home: TemporaryHome::new(),
+            local_data: Some(home.path(LOCAL_DATA)),
+            home,
             mounts: create_mount_table(&[]),
         }
     }
@@ -34,9 +38,8 @@ impl TestHome {
     pub fn mount(&mut self, place: &str, is_known_as_remote: bool) {
         let root = PathBuf::from(if cfg!(windows) { r"C:\" } else { "/" });
         let mount = Mount {
-            path: self.home.path(place),
             is_known_as_remote,
-            is_automount: false,
+            ..Mount::on_a_local_disk(self.home.path(place))
         };
         let mounts = Mounts::from_entries(vec![Mount::on_a_local_disk(root), mount]);
         self.mounts = Arc::new(mounts.unwrap());
@@ -69,10 +72,12 @@ impl TestHome {
     ) -> Result<Search<'a>, LeftAlone> {
         let surroundings = Surroundings {
             system,
+            root: &self.home.path(COMPUTER),
             dirs: &self.home.dirs,
             mounts: Mounts::clone(&self.mounts),
             find_variable: &|name| {
-                (name == "LOCALAPPDATA").then(|| self.home.path(LOCAL_DATA).into())
+                let local_data = self.local_data.clone().filter(|_| name == "LOCALAPPDATA");
+                local_data.map(Into::into)
             },
         };
         Search::build(surroundings, installed)

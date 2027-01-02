@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Clean                                             1 item selected, 2.3 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ npm cache
+› 2 Clean        2.3 GB │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
+  3 Docker              │ apt packages
+  4 Purge               │ [ ] ≥ 730 MB    unknown age  sudo /usr/bin/apt-get…he/apt/archives clean
+  5 Analyze             │ pnpm store
+  6 Status              │ [ ]  unknown    unknown age  ~/.local/bin/p…e store prune slow to rebuild
+  7 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ ~/.npm/_cacache ─────────────────────────────────────────────────────────
+                        │ 2.3 GB; Last change: 3 days ago; Rule: npm-cache; Family: Developer tools
+                        │ /home/zoe/.npm/_cacache
+                        │ Sources:
+                        │ https://docs.npmjs.com/cli/v11/commands/npm-cache
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Space select  Enter review  / filter  s sort  a/n all/none  ? help  q quit

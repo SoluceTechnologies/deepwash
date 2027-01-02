@@ -8,16 +8,17 @@ use crate::safety::tests::fixtures::{link_to_folder, report_not_run};
 
 #[test]
 fn a_link_among_the_leftovers_is_offered_as_a_link() {
-    let home = TestHome::with(&["Documents/drawings/file", "snap/other/file"]);
-    let target = home.home.path("Documents/drawings");
-    link_to_folder(&target, &home.home.path("snap/draw"));
-    let draw = make_snap("draw");
-    let found = home.list(System::Linux, &draw, &list_one(&draw));
-    assert_eq!(found, [("snap/draw".to_string(), LeftoverKind::Data)]);
-    link_to_folder(&home.home.path("gone"), &home.home.path("snap/broken"));
-    let broken = make_snap("broken");
-    let found = home.list(System::Linux, &broken, &list_one(&broken));
-    assert_eq!(found, [("snap/broken".to_string(), LeftoverKind::Data)]);
+    let home = TestHome::with(&["Documents/drawings/file", ".var/app/other/file"]);
+    for (identifier, target) in [
+        ("org.acme.Draw", "Documents/drawings"),
+        ("org.acme.Broken", "gone"),
+    ] {
+        let link = format!(".var/app/{identifier}");
+        link_to_folder(&home.home.path(target), &home.home.path(&link));
+        let application = make_flatpak(true, identifier);
+        let found = home.list(System::Linux, &application, &list_one(&application));
+        assert_eq!(found, [(link, LeftoverKind::Data)]);
+    }
 }
 
 #[test]
@@ -81,4 +82,15 @@ fn a_home_behind_a_link_to_a_server_is_never_asked() {
     let installed = list_one(&draw);
     let problem = home.start_search(System::Linux, &installed).err();
     assert!(problem.unwrap().why.contains("on a server"));
+}
+
+#[test]
+fn a_link_that_goes_with_its_application_is_never_offered() {
+    let home = TestHome::with(&["Documents/drawings/file", "snap/other/file"]);
+    let target = home.home.path("Documents/drawings");
+    link_to_folder(&target, &home.home.path("snap/draw"));
+    let draw = make_snap("draw");
+    let leftovers = home.find(System::Linux, &draw, &list_one(&draw));
+    assert_eq!(leftovers.found, []);
+    assert!(home.read_reasons(&leftovers)[0].1.contains("is a link"));
 }

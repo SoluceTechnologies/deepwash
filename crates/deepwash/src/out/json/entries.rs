@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use deepwash_core::journal::Outcome;
@@ -40,7 +41,8 @@ pub struct Identity {
     pub rule: Option<String>,
     pub family: Option<&'static str>,
     pub method: Option<&'static str>,
-    pub command: Option<String>,
+    pub command: Option<Vec<String>>,
+    pub variables_from_environment: Option<Vec<String>>,
     pub name: String,
     pub details: Vec<DetailEntry>,
 }
@@ -85,10 +87,7 @@ impl Identity {
     pub fn describe(item: &Item, engines: &[EngineSummary]) -> Self {
         Self {
             id: item.id.clone(),
-            path: match &item.target {
-                Target::Path { path, .. } => path.to_str().map(str::to_string),
-                Target::Docker { .. } => None,
-            },
+            path: item.find_path().and_then(Path::to_str).map(str::to_string),
             tool: item.tool.name(),
             object: ObjectEntry::describe(item, engines),
             project: find_project(item),
@@ -96,9 +95,10 @@ impl Identity {
             family: find_rule(item).map(|rule| rule.family.name()),
             method: match &item.target {
                 Target::Path { method, .. } => Some(name_method(*method)),
-                Target::Docker { .. } => None,
+                Target::Docker { .. } | Target::Owner { .. } => None,
             },
-            command: None,
+            command: item.target.find_command_line().map(<[String]>::to_vec),
+            variables_from_environment: list_variables_from_environment(&item.target),
             name: match item.tool {
                 Tool::Clean => item.group.clone(),
                 Tool::Docker | Tool::Purge | Tool::Installer | Tool::Analyze => item.label.clone(),
@@ -121,6 +121,12 @@ fn find_project(item: &Item) -> Option<String> {
         Tool::Docker => find_compose_project(item).map(str::to_string),
         Tool::Clean | Tool::Installer | Tool::Analyze => None,
     }
+}
+
+fn list_variables_from_environment(target: &Target) -> Option<Vec<String>> {
+    let variables = target.list_variables_passed_on().iter();
+    let names = variables.map(|variable| variable.name().to_string());
+    target.find_command_line().map(|_| names.collect())
 }
 
 fn name_method(method: Method) -> &'static str {

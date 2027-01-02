@@ -142,7 +142,10 @@ fn list_folders_of_data_inside_snaps(machine: &Machine, installed: &mut Installe
         let mut inside = Vec::new();
         for folder in folders {
             match machine.local.list_folder(&folder) {
-                Ok(entries) => inside.extend(entries),
+                Ok(entries) => {
+                    let real_entries = entries.into_iter().filter(|entry| !entry.is_symlink());
+                    inside.extend(real_entries);
+                }
                 Err(NotLocal::Missing) => {}
                 Err(problem) => add_problem(installed, &folder, &problem.to_string()),
             }

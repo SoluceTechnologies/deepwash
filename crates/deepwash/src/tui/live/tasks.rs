@@ -3,7 +3,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::SystemTime;
 
 use deepwash_core::config::{add_keep, locate_config_file};
-use deepwash_core::exec::Report;
+use deepwash_core::exec::{OwnerTools, Report};
 use deepwash_core::journal::history;
 use deepwash_core::model::{CancelToken, Size, Tool};
 use deepwash_core::platform::{Dirs, free_space};
@@ -77,15 +77,30 @@ impl Tasks {
     pub fn remove(
         &self,
         approved: &Approved,
+        owner_tools: &OwnerTools,
         reporter: &mut Reporter,
         cancel: &CancelToken,
     ) -> Result<Report, NotStarted> {
         let remove = |session: &Session, work: &Work| match work {
             Work::Engines(_) => {
                 let engines = self.engines.lock().unwrap_or_else(PoisonError::into_inner);
-                remove_approved(work, session, &engines, approved, reporter, cancel)
+                remove_approved(
+                    work,
+                    session,
+                    &engines,
+                    (approved, owner_tools),
+                    reporter,
+                    cancel,
+                )
             }
-            Work::Folders { .. } => remove_approved(work, session, &[], approved, reporter, cancel),
+            Work::Folders { .. } => remove_approved(
+                work,
+                session,
+                &[],
+                (approved, owner_tools),
+                reporter,
+                cancel,
+            ),
         };
         let opened = self.arguments.open(approved.tool, cancel, remove);
         opened.map_err(NotStarted::Refused)?
@@ -96,7 +111,7 @@ fn remove_approved(
     work: &Work,
     session: &Session,
     engines: &[Engine],
-    approved: &Approved,
+    (approved, owner_tools): (&Approved, &OwnerTools),
     reporter: &mut Reporter,
     cancel: &CancelToken,
 ) -> Result<Report, NotStarted> {
@@ -114,6 +129,7 @@ fn remove_approved(
         journal: &mut opened.journal,
         goes_on_without_journal: approved.goes_on_without_journal,
         observer: reporter,
+        owner_tools,
     };
     let done = remove(work, &approved.findings, engines, removal);
     done.map(|done| done.report).map_err(NotStarted::Refused)

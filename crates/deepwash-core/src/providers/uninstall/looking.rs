@@ -3,11 +3,16 @@ use std::path::Path;
 use super::disk::Entry;
 use super::findings::Findings;
 use super::neighbours::{Neighbours, bears_identifier};
-use super::places::{HOME, LOCAL_DATA_OF_WINDOWS, Place, WrittenPlace};
+use super::places::{HOME, LOCAL_DATA_OF_WINDOWS, Place, ROOT, WrittenPlace};
 use super::shared::Claim;
 use super::{LeftAlone, Leftover, LeftoverKind, Search, ShownAgent};
 use crate::applications::{Application, TraceKind, find_agents};
+use crate::platform::Kind;
 
+const LINK_THAT_GOES: &str =
+    "it is a link, and nobody can tell what its own uninstaller does with the place behind it";
+const NO_LOCAL_DATA: &str = "the folder of the data of applications is not known, because the variable LOCALAPPDATA is not a full path";
+const EVERY_ACCOUNT: &str = "snap deletes this data of every account of this computer";
 const ANOTHER_COPY: &str =
     "another copy of this application, outside your Applications folders, would lose it too";
 
@@ -23,14 +28,19 @@ impl Search<'_> {
         let Some(written) = place.write(text) else {
             return;
         };
-        let path = match self.locate(&written) {
-            Ok(Some(entry)) => entry.path,
+        if written.start == ROOT {
+            return self.look_at_system_data(place, &written, claim, findings);
+        }
+        let Entry { path, kind } = match self.locate(&written) {
+            Ok(Some(entry)) => entry,
             Ok(None) => return,
             Err(problem) => {
                 return findings.mention(problem.of_a_place_not_seen(place.goes));
             }
         };
-        let obstacle = self.find_obstacle(&path);
+        let is_a_link_that_goes = kind == Kind::Symlink && place.goes.is_certain();
+        let obstacle = is_a_link_that_goes.then(|| LINK_THAT_GOES.to_string());
+        let obstacle = obstacle.or_else(|| self.find_obstacle(&path));
         let must_stay = obstacle.is_some();
         let objection = claim.find_objection(place.kind).map(str::to_string);
         match obstacle.or(objection) {
@@ -46,6 +56,7 @@ impl Search<'_> {
                 goes: place.goes,
                 caution: find_caution(place),
                 agent,
+                is_outside_the_home: false,
             }),
         }
     }
@@ -99,7 +110,7 @@ impl Search<'_> {
             HOME => self.home.clone(),
             LOCAL_DATA_OF_WINDOWS => match &self.local_data {
                 Some(folder) => self.disk.resolve(folder)?,
-                None => return Ok(None),
+                None => return Err(LeftAlone::new(&self.home, NO_LOCAL_DATA)),
             },
             _ => return Ok(None),
         };
@@ -111,17 +122,18 @@ impl Search<'_> {
 
     fn find_application_inside(&self, path: &Path) -> Option<String> {
         let spellings = self.disk.list_spellings_of_an_entry(path);
-        let mut applications = self.places_of_applications.iter();
-        let (_, name) = applications.find(|(place, _)| {
-            let mut spellings = spellings.iter();
-            spellings.any(|spelling| place.starts_with(spelling))
-        })?;
+        let mut places = self.places_of_applications.iter();
+        let found = places.find(|found| found.is_at_or_below(&spellings))?;
+        let name = &found.application.name;
         Some(format!("'{name}' is installed there"))
     }
 }
 
-fn find_caution(place: &Place) -> Option<&'static str> {
-    let is_of_a_bundle = place.trace == TraceKind::BundleIdentifier;
+pub(super) fn find_caution(place: &Place) -> Option<&'static str> {
     let may_be_unique = matches!(place.kind, LeftoverKind::Settings | LeftoverKind::Data);
-    (is_of_a_bundle && may_be_unique).then_some(ANOTHER_COPY)
+    match place.trace {
+        TraceKind::SnapData => Some(EVERY_ACCOUNT),
+        TraceKind::BundleIdentifier if may_be_unique => Some(ANOTHER_COPY),
+        _ => None,
+    }
 }

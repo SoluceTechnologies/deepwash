@@ -39,3 +39,18 @@ fn an_installation_that_only_the_terminal_of_a_snap_sees_is_read_and_locked() {
     assert_eq!(own[0].place, Some(inside));
     assert_eq!(own[0].locked, Some(Locked::NoUninstaller));
 }
+
+#[test]
+fn a_link_to_a_revision_that_snap_removed_is_no_doubt() {
+    let machine = TestMachine::new();
+    deploy(&machine, "var/lib/flatpak");
+    machine.write("home/lena/snap/editor/common/file", "");
+    machine.link("home/lena/snap/editor/current", "97");
+    machine.link("home/lena/snap/gone", "/media/gone/snap");
+    let installed = machine.list(list);
+    assert!(
+        installed.can_tell_what_is_gone(TraceKind::FlatpakData),
+        "{:?}",
+        installed.unreadable
+    );
+}

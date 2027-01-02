@@ -15,6 +15,8 @@ mod homes;
 mod link_chain;
 mod link_names;
 mod location;
+mod other_uninstaller;
+mod owner;
 mod protected;
 mod protection_forecast;
 mod refusal;

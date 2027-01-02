@@ -1,0 +1,224 @@
+use std::time::Duration;
+
+use super::row::{Emptied, OwnerQuestion, OwnerRow, Reading};
+use crate::model::OwnerCommand;
+use crate::safety::System;
+
+const USUAL_TIME: Duration = Duration::from_secs(300);
+const TIME_WITH_A_LOCK: Duration = Duration::from_secs(600);
+const LONG_TIME: Duration = Duration::from_secs(1_800);
+
+const NO_ROW: OwnerRow = OwnerRow {
+    command: OwnerCommand::AptClean,
+    system: System::Linux,
+    program: "",
+    variables: &[],
+    arguments: &[],
+    needs_administrator: false,
+    empties: Emptied::Part(""),
+    also_changes: &[],
+    question: None,
+    kept_variables: &[],
+    longest_time: USUAL_TIME,
+    sources: &[],
+};
+
+const UV: OwnerRow = OwnerRow {
+    command: OwnerCommand::UvCacheClean,
+    program: "uv",
+    arguments: &["cache", "clean", "--cache-dir", "{place}"],
+    empties: Emptied::Whole("~/.cache/uv"),
+    longest_time: TIME_WITH_A_LOCK,
+    sources: &["https://docs.astral.sh/uv/reference/cli/"],
+    ..NO_ROW
+};
+
+const PNPM: OwnerRow = OwnerRow {
+    command: OwnerCommand::PnpmStorePrune,
+    program: "pnpm",
+    arguments: &["--config.store-dir={place}", "store", "prune"],
+    empties: Emptied::Part("~/.local/share/pnpm/store"),
+    also_changes: &["~/.cache/pnpm", "~/.local/share/pnpm/package-manager-store"],
+    longest_time: TIME_WITH_A_LOCK,
+    sources: &["https://pnpm.io/cli/store"],
+    ..NO_ROW
+};
+
+const NIX: OwnerRow = OwnerRow {
+    command: OwnerCommand::NixGarbage,
+    program: "nix-collect-garbage",
+    empties: Emptied::Part("/nix/store"),
+    kept_variables: &["NIX_CONFIG", "NIX_USER_CONF_FILES", "XDG_CONFIG_HOME"],
+    longest_time: LONG_TIME,
+    sources: &["https://nix.dev/manual/nix/2.35/command-ref/nix-collect-garbage"],
+    ..NO_ROW
+};
+
+const FLATPAK: OwnerRow = OwnerRow {
+    command: OwnerCommand::FlatpakUnused,
+    program: "flatpak",
+    arguments: &["uninstall", "--unused", "--noninteractive", "--system"],
+    needs_administrator: true,
+    empties: Emptied::Part("/var/lib/flatpak"),
+    longest_time: TIME_WITH_A_LOCK,
+    sources: &["https://docs.flatpak.org/en/latest/flatpak-command-reference.html"],
+    ..NO_ROW
+};
+
+pub(super) const TABLE: &[OwnerRow] = &[
+    OwnerRow {
+        command: OwnerCommand::AptClean,
+        program: "apt-get",
+        arguments: &["-o", "Dir::Cache::Archives={place}", "clean"],
+        needs_administrator: true,
+        empties: Emptied::Whole("/var/cache/apt/archives"),
+        sources: &["https://manpages.debian.org/unstable/apt/apt-get.8.en.html"],
+        ..NO_ROW
+    },
+    OwnerRow {
+        command: OwnerCommand::DnfClean,
+        program: "dnf5",
+        arguments: &["--setopt=system_cachedir={place}", "clean", "all"],
+        needs_administrator: true,
+        empties: Emptied::Whole("/var/cache/libdnf5"),
+        sources: &[
+            "https://dnf5.readthedocs.io/en/latest/commands/clean.8.html",
+            "https://dnf5.readthedocs.io/en/latest/dnf5.8.html",
+        ],
+        ..NO_ROW
+    },
+    OwnerRow {
+        command: OwnerCommand::ZypperClean,
+        program: "zypper",
+        arguments: &["--non-interactive", "--pkg-cache-dir", "{place}", "clean"],
+        needs_administrator: true,
+        empties: Emptied::Whole("/var/cache/zypp/packages"),
+        sources: &["https://raw.githubusercontent.com/openSUSE/zypper/master/doc/zypper.8.txt"],
+        ..NO_ROW
+    },
+    OwnerRow {
+        command: OwnerCommand::PacmanCache,
+        program: "paccache",
+        arguments: &["--remove", "--nocolor", "--cachedir", "{place}"],
+        needs_administrator: true,
+        empties: Emptied::Part("/var/cache/pacman/pkg"),
+        question: Some(OwnerQuestion {
+            arguments: &[
+                "--dryrun",
+                "--verbose",
+                "--nocolor",
+                "--cachedir",
+                "{place}",
+            ],
+            reading: Reading::OldPackages,
+        }),
+        sources: &["https://man.archlinux.org/man/paccache.8.en"],
+        ..NO_ROW
+    },
+    OwnerRow {
+        command: OwnerCommand::ApkCacheClean,
+        program: "apk",
+        arguments: &["--cache-dir", "{place}", "cache", "clean"],
+        needs_administrator: true,
+        empties: Emptied::Part("/var/cache/apk"),
+        sources: &[
+            "https://man.archlinux.org/man/extra/apk-tools/apk-cache.8.en",
+            "https://man.archlinux.org/man/extra/apk-tools/apk.8.en",
+        ],
+        ..NO_ROW
+    },
+    OwnerRow {
+        command: OwnerCommand::JournalVacuum,
+        program: "journalctl",
+        arguments: &["--vacuum-time=14days"],
+        needs_administrator: true,
+        empties: Emptied::Part("/var/log/journal"),
+        also_changes: &["/run/log/journal"],
+        sources: &["https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"],
+        ..NO_ROW
+    },
+    OwnerRow {
+        command: OwnerCommand::SnapOldRevisions,
+        program: "snap",
+        arguments: &["remove", "--revision={1}", "{0}"],
+        needs_administrator: true,
+        empties: Emptied::Whole("/var/lib/snapd/snaps/{0}_{1}.snap"),
+        also_changes: &["/var/snap/{0}/{1}", "~/snap/{0}/{1}"],
+        question: Some(OwnerQuestion {
+            arguments: &["list", "--all", "--color=never", "--unicode=never"],
+            reading: Reading::OldSnapRevisions,
+        }),
+        sources: &["https://manpages.debian.org/unstable/snapd/snap.8.en.html"],
+        ..NO_ROW
+    },
+    FLATPAK,
+    OwnerRow {
+        command: OwnerCommand::FlatpakUnusedOfTheUser,
+        variables: &[("FLATPAK_USER_DIR", "{place}")],
+        arguments: &["uninstall", "--unused", "--noninteractive", "--user"],
+        needs_administrator: false,
+        empties: Emptied::Part("~/.local/share/flatpak"),
+        ..FLATPAK
+    },
+    OwnerRow {
+        command: OwnerCommand::RpmOstreeClean,
+        program: "rpm-ostree",
+        arguments: &["cleanup", "--repomd"],
+        needs_administrator: true,
+        empties: Emptied::Whole("/var/cache/rpm-ostree"),
+        sources: &["https://www.mankier.com/1/rpm-ostree"],
+        ..NO_ROW
+    },
+    NIX,
+    OwnerRow {
+        system: System::MacOs,
+        ..NIX
+    },
+    UV,
+    OwnerRow {
+        system: System::MacOs,
+        ..UV
+    },
+    OwnerRow {
+        system: System::Windows,
+        empties: Emptied::Whole("%LOCALAPPDATA%/uv/cache"),
+        ..UV
+    },
+    PNPM,
+    OwnerRow {
+        system: System::MacOs,
+        empties: Emptied::Part("~/Library/pnpm/store"),
+        also_changes: &[
+            "~/Library/Caches/pnpm",
+            "~/Library/pnpm/package-manager-store",
+        ],
+        ..PNPM
+    },
+    OwnerRow {
+        system: System::Windows,
+        empties: Emptied::Part("%LOCALAPPDATA%/pnpm/store"),
+        also_changes: &[
+            "%LOCALAPPDATA%/pnpm-cache",
+            "%LOCALAPPDATA%/pnpm/package-manager-store",
+        ],
+        ..PNPM
+    },
+    OwnerRow {
+        command: OwnerCommand::ComponentStore,
+        system: System::Windows,
+        program: "Dism",
+        arguments: &["/Online", "/Cleanup-Image", "/StartComponentCleanup"],
+        needs_administrator: true,
+        empties: Emptied::Part("%SystemRoot%/WinSxS"),
+        longest_time: LONG_TIME,
+        sources: &[
+            "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/clean-up-the-winsxs-folder?view=windows-11",
+        ],
+        ..NO_ROW
+    },
+];
+
+pub fn find_row(command: OwnerCommand, system: System) -> Option<&'static OwnerRow> {
+    let mut rows = TABLE.iter();
+    rows.find(|row| row.command == command && row.system == system)
+}

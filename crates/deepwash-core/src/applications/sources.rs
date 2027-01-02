@@ -4,7 +4,8 @@ use std::thread;
 
 use super::local_paths::LocalPaths;
 use super::machine::Machine;
-use super::{Installed, linux, macos, windows};
+use super::times::Times;
+use super::{Installed, TimeSpent, linux, macos, windows};
 use crate::exec::ask;
 use crate::model::CancelToken;
 use crate::platform::{Dirs, Mounts, read_login_shells, resolve_path};
@@ -12,9 +13,19 @@ use crate::safety::System;
 
 const ROOT: &str = "/";
 
-pub(super) type List<'a> = &'a (dyn Fn() -> Installed + Sync);
+pub(super) type List<'a> = (&'static str, &'a (dyn Fn() -> Installed + Sync));
 
 pub fn list_installed(dirs: &Dirs, cancel: &CancelToken) -> Installed {
+    list_installed_with_times(dirs, cancel).0
+}
+
+pub fn list_installed_with_times(dirs: &Dirs, cancel: &CancelToken) -> (Installed, Vec<TimeSpent>) {
+    let times = Times::default();
+    let installed = list(dirs, cancel, &times);
+    (installed, times.take())
+}
+
+fn list(dirs: &Dirs, cancel: &CancelToken, times: &Times) -> Installed {
     let mounts = match Mounts::load() {
         Ok(mounts) => mounts,
         Err(error) => {
@@ -30,13 +41,17 @@ pub fn list_installed(dirs: &Dirs, cancel: &CancelToken) -> Installed {
         own_program: own_program.as_deref(),
         shells: read_login_shells().ok().flatten(),
         local: LocalPaths::new(mounts, &dirs.home),
-        ask: &|question, files| ask(question, files, cancel),
+        ask: &|question, files| {
+            let what = format!("question '{}' about {} files", question.name(), files.len());
+            times.measure(&what, || ask(question, files, cancel))
+        },
         find_variable: &|name| env::var_os(name),
+        times,
     };
     let mut installed = match System::CURRENT {
         System::Linux => linux::list(&machine),
         System::MacOs => macos::list(&machine),
-        System::Windows => windows::list(own_program.as_deref()),
+        System::Windows => windows::list(own_program.as_deref(), times),
     };
     if cancel.is_cancelled() {
         installed.tell_nothing("The search was cancelled");
@@ -44,10 +59,13 @@ pub fn list_installed(dirs: &Dirs, cancel: &CancelToken) -> Installed {
     installed
 }
 
-pub(super) fn gather(lists: &[List]) -> Installed {
+pub(super) fn gather(lists: &[List], times: &Times) -> Installed {
     let mut all = Installed::default();
     thread::scope(|scope| {
-        let searches: Vec<_> = lists.iter().map(|list| scope.spawn(list)).collect();
+        let searches: Vec<_> = lists
+            .iter()
+            .map(|(name, list)| scope.spawn(move || times.measure(name, list)))
+            .collect();
         for search in searches {
             all.merge(search.join().unwrap_or_else(|_| {
                 let why =

@@ -19,11 +19,7 @@ fn start_with_a_server() -> Disk {
     for folder in ["share/inside", "folder"] {
         fs::create_dir_all(root.join(folder)).unwrap();
     }
-    let share = Mount {
-        path: root.join("share"),
-        is_known_as_remote: true,
-        is_automount: false,
-    };
+    let share = Mount::on_a_server(root.join("share"));
     let mounts = Mounts::from_entries(vec![Mount::on_a_local_disk("/"), share]).unwrap();
     Disk {
         _sandbox: sandbox,

@@ -5,7 +5,8 @@ use super::places::tell_when_it_goes;
 use crate::applications::{Application, Identifier, Installed};
 use crate::platform::Dirs;
 use crate::safety::System;
-use crate::sanitize::clean_text;
+
+const PERHAPS_IN_USE: &str = "No listed application has this name. A command line tool, or an application on another disk, may still use it.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LeftoverKind {
@@ -36,6 +37,7 @@ pub struct Leftover {
     pub goes: WhenItGoes,
     pub caution: Option<&'static str>,
     pub agent: Option<ShownAgent>,
+    pub is_outside_the_home: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,6 +53,7 @@ pub struct LeftAlone {
     pub why: String,
     pub goes: WhenItGoes,
     pub(super) must_stay: bool,
+    pub(super) is_outside_the_home: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -65,8 +68,9 @@ pub struct Remnant {
     pub identifier: Identifier,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Remnants {
+    pub caution: &'static str,
     pub shown: Vec<Remnant>,
     pub left_alone: Vec<LeftAlone>,
 }
@@ -84,26 +88,13 @@ pub fn find_leftovers(application: &Application, installed: &Installed, dirs: &D
     }
 }
 
-impl Leftovers {
-    pub fn find_what_forbids_the_removal(
-        &self,
-        find_refusal: impl Fn(&Path) -> Option<String>,
-    ) -> Option<String> {
-        let found = self.found.iter().filter(|found| found.goes.is_certain());
-        let kept = found.filter_map(|found| Some((&found.path, find_refusal(&found.path)?)));
-        let left_alone = self
-            .left_alone
-            .iter()
-            .filter(|place| place.goes.is_certain());
-        let staying = left_alone.filter_map(|place| {
-            let why = place.must_stay.then(|| place.why.clone());
-            Some((&place.path, why.or_else(|| find_refusal(&place.path))?))
-        });
-        let (path, why) = staying.chain(kept).next()?;
-        let shown = clean_text(path.as_os_str());
-        Some(format!(
-            "its own uninstaller also deletes '{shown}', which must stay: {why}"
-        ))
+impl Default for Remnants {
+    fn default() -> Self {
+        Self {
+            caution: PERHAPS_IN_USE,
+            shown: Vec::new(),
+            left_alone: Vec::new(),
+        }
     }
 }
 
@@ -120,6 +111,7 @@ impl LeftAlone {
             why: why.into(),
             goes: WhenItGoes::OnlyWhenChosen,
             must_stay: false,
+            is_outside_the_home: false,
         }
     }
 

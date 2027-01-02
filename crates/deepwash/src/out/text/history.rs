@@ -94,7 +94,8 @@ pub fn list_results_of_run(run: &RunRecord, painter: Painter) -> Vec<String> {
 }
 
 pub fn describe_record(item: &ItemRecord, painter: Painter) -> String {
-    let label = (item.tool == CONTAINER_TOOL).then_some(item.label.as_str());
+    let has_a_name = item.tool == CONTAINER_TOOL || !item.command.is_empty();
+    let label = has_a_name.then_some(item.label.as_str());
     let Some(outcome) = item.outcome.clone() else {
         let word = painter.paint(Colour::Red, "not finished");
         let id = clean_text(item.id.as_ref());

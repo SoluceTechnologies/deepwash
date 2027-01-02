@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::disk::Disk;
 use super::findings::Findings;
@@ -13,23 +13,32 @@ use crate::platform::{Dirs, Mounts, VariableLookup};
 use crate::safety::{ProtectionForecast, System, find_protection};
 
 const VARIABLE_OF_LOCAL_DATA: &str = "LOCALAPPDATA";
+const ROOT_OF_THE_SYSTEM: &str = "/";
 const STILL_THERE: &str = "the application is still there";
 
 pub(super) struct Surroundings<'a> {
     pub system: System,
+    pub root: &'a Path,
     pub dirs: &'a Dirs,
     pub mounts: Mounts,
     pub find_variable: VariableLookup<'a>,
 }
 
+pub(super) struct InstalledPlace<'a> {
+    pub spellings: Vec<PathBuf>,
+    pub application: &'a Application,
+    pub is_listed: bool,
+}
+
 pub struct Search<'a> {
     pub(super) system: System,
     pub(super) disk: Disk,
+    pub(super) root: PathBuf,
     pub(super) home: PathBuf,
     pub(super) local_data: Option<PathBuf>,
     pub(super) protection: ProtectionForecast,
     pub(super) installed: &'a Installed,
-    pub(super) places_of_applications: Vec<(PathBuf, &'a str)>,
+    pub(super) places_of_applications: Vec<InstalledPlace<'a>>,
 }
 
 impl<'a> Search<'a> {
@@ -40,6 +49,7 @@ impl<'a> Search<'a> {
         })?;
         let surroundings = Surroundings {
             system: System::CURRENT,
+            root: Path::new(ROOT_OF_THE_SYSTEM),
             dirs,
             mounts,
             find_variable: &|name| env::var_os(name),
@@ -53,6 +63,7 @@ impl<'a> Search<'a> {
     ) -> Result<Self, LeftAlone> {
         let Surroundings {
             system,
+            root,
             dirs,
             mounts,
             find_variable,
@@ -67,6 +78,7 @@ impl<'a> Search<'a> {
         let mut search = Self {
             system,
             disk,
+            root: root.to_path_buf(),
             home,
             local_data: local_data.filter(|folder| folder.is_absolute()),
             protection: ProtectionForecast::new(system, &dirs, find_variable),
@@ -131,15 +143,33 @@ impl<'a> Search<'a> {
         installed.applications.iter().chain(&installed.others)
     }
 
-    fn locate_applications(&self) -> Vec<(PathBuf, &'a str)> {
+    fn locate_applications(&self) -> Vec<InstalledPlace<'a>> {
         let mut known = HashSet::new();
-        let entries = self.list_entries();
-        let places = entries.filter_map(|entry| Some((entry.place.as_deref()?, &entry.name)));
-        let places = places.filter(|(place, _)| known.insert(*place));
-        let spelled = places.flat_map(|(place, name)| {
-            let spellings = self.disk.list_spellings_of_a_place(place).into_iter();
-            spellings.map(move |spelling| (spelling, name.as_str()))
-        });
-        spelled.collect()
+        let applications = self.installed.applications.iter().map(|one| (one, true));
+        let others = self.installed.others.iter().map(|one| (one, false));
+        let mut places = Vec::new();
+        for (application, is_listed) in applications.chain(others) {
+            let Some(place) = application.place.as_deref() else {
+                continue;
+            };
+            if known.insert(place) || is_listed {
+                places.push(InstalledPlace {
+                    spellings: self.disk.list_spellings_of_a_place(place),
+                    application,
+                    is_listed,
+                });
+            }
+        }
+        places
+    }
+}
+
+impl InstalledPlace<'_> {
+    pub fn is_at_or_below(&self, folder: &[PathBuf]) -> bool {
+        let mut pairs = self
+            .spellings
+            .iter()
+            .flat_map(|place| folder.iter().map(move |folder| (place, folder)));
+        pairs.any(|(place, folder)| place.starts_with(folder))
     }
 }

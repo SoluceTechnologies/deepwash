@@ -178,3 +178,10 @@ fn a_place_that_is_a_whole_disk_is_refused_with_a_true_reason() {
     let reason = find_protection(System::Windows, &application).unwrap();
     assert!(reason.contains("whole disk"), "{reason}");
 }
+
+#[test]
+fn docker_desktop_is_protected_because_its_uninstaller_deletes_volumes() {
+    let docker = Application::new(Source::Registered, "Docker Desktop".into());
+    let why = find_protection(System::Windows, &docker);
+    assert!(why.is_some_and(|why| why.contains("volume")), "{why:?}");
+}

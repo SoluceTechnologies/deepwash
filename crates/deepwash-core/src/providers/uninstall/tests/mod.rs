@@ -10,9 +10,11 @@ mod links;
 mod names;
 mod ordinary_paths;
 mod other_applications;
+mod own_places;
 mod own_uninstallers;
 mod places;
 #[cfg(unix)]
 mod protected_places;
 mod protection;
 mod several_copies;
+mod system_data;

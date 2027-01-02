@@ -92,6 +92,25 @@ impl Disk {
         Ok(names)
     }
 
+    pub fn find_file_below(&self, folder: &Path) -> Result<Option<PathBuf>, LeftAlone> {
+        let mut folders = vec![folder.to_path_buf()];
+        while let Some(folder) = folders.pop() {
+            let entries = match self.local.list_folder(&folder) {
+                Ok(entries) => entries,
+                Err(NotLocal::Missing) => continue,
+                Err(problem) => return Err(explain(&folder, &problem)),
+            };
+            for entry in entries {
+                match look_at(&entry)?.map(|found| found.kind) {
+                    None => {}
+                    Some(Kind::Dir) => folders.push(entry),
+                    Some(Kind::File | Kind::Symlink | Kind::Other) => return Ok(Some(entry)),
+                }
+            }
+        }
+        Ok(None)
+    }
+
     pub fn list_spellings_of_a_place(&self, place: &Path) -> Vec<PathBuf> {
         let real = self.local.resolve(place).ok();
         let whole = real.as_deref().and_then(|real| resolve_path(real).ok());
