@@ -94,9 +94,9 @@ pub enum RuleProblem {
     )]
     ReplacesNothing(String),
     #[error(
-        "its variable can move the whole path '{0}' to any folder, so the rule needs 'proof'. Write there the names of files that only this tool writes in that folder"
+        "its variable can lead the path '{0}' to any folder, where files of a person may stand. Name below what the variable replaces a folder that only this tool makes, or remove 'moved_by'"
     )]
-    NoProof(String),
+    MovesAnyFolder(String),
     #[error(
         "'proof' has no effect, because no variable moves the place. Remove it, or write 'moved_by'"
     )]

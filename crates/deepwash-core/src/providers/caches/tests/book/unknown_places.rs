@@ -2,7 +2,7 @@ use super::places::{Part, list_places, split_below_home};
 use super::{SYSTEMS, load_book, read_wrong_rule};
 use crate::rules::RuleBook;
 
-const PLACES_CHECKED_BY_HAND: [(&str, &str); 32] = [
+const PLACES_CHECKED_BY_HAND: [(&str, &str); 34] = [
     (
         "%LOCALAPPDATA%/ms-playwright",
         "the browsers that Playwright downloads, one folder for each, and its list of links to them",
@@ -20,8 +20,8 @@ const PLACES_CHECKED_BY_HAND: [(&str, &str); 32] = [
         "the packages that Yarn 1 downloads, beside no program: 'yarn global' installs into 'Data'",
     ),
     (
-        "%LOCALAPPDATA%/node/corepack/*",
-        "the versions of pnpm and Yarn that Corepack downloads. The chosen versions are in lastKnownGood.json, which the rule keeps",
+        "%LOCALAPPDATA%/node/corepack/v1",
+        "the versions of pnpm and Yarn that Corepack downloads. The chosen versions are in lastKnownGood.json, beside it",
     ),
     (
         "~/.nvm/.cache/bin/*",
@@ -122,6 +122,14 @@ const PLACES_CHECKED_BY_HAND: [(&str, &str); 32] = [
     (
         "~/.expo/expo-go",
         "the answers of the servers that the Expo tool keeps. The session is in state.json, beside it",
+    ),
+    (
+        "~/.config/nvm/.cache/bin/*",
+        "the archives of Node.js that nvm downloads, where XDG_CONFIG_HOME was set when it was installed",
+    ),
+    (
+        "~/.config/nvm/.cache/src/*",
+        "the sources of Node.js that nvm downloads, where XDG_CONFIG_HOME was set when it was installed",
     ),
     (
         "~/.local/share/Trash",

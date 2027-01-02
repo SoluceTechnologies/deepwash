@@ -89,9 +89,8 @@ impl Place {
         let Some(below) = self.pattern.list_components_below(replaces) else {
             return Ok(false);
         };
-        let is_led_by_a_name = matches!(below.first(), Some(Component::Name(_)));
-        if !is_led_by_a_name && self.proof.is_empty() {
-            return Err(RuleProblem::NoProof(self.pattern.to_string()));
+        if !matches!(below.first(), Some(Component::Name(_))) {
+            return Err(RuleProblem::MovesAnyFolder(self.pattern.to_string()));
         }
         self.moved_by = Some(MovedBy {
             variable: variable.to_string(),

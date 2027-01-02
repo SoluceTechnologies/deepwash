@@ -38,8 +38,6 @@ risk = "safe"
 source = ["https://raw.githubusercontent.com/pyenv/pyenv/master/plugins/python-build/README.md", "https://raw.githubusercontent.com/pyenv/pyenv/master/plugins/python-build/bin/pyenv-install", "https://raw.githubusercontent.com/pyenv/pyenv/master/plugins/python-build/bin/python-build"]
 paths.linux = ["~/.pyenv/cache/*"]
 paths.macos = ["~/.pyenv/cache/*"]
-moved_by = { variable = "PYENV_ROOT", replaces = { linux = "~/.pyenv", macos = "~/.pyenv" } }
-proof = ["shims", "versions"]
 
 [[rule]]
 id = "pre-commit-cache"
@@ -52,5 +50,3 @@ skip_if_running = ["pre-commit"]
 paths.linux = ["~/.cache/pre-commit"]
 paths.macos = ["~/.cache/pre-commit"]
 paths.windows = ["~/.cache/pre-commit"]
-moved_by = { variable = "PRE_COMMIT_HOME", replaces = { linux = "~/.cache/pre-commit", macos = "~/.cache/pre-commit", windows = "~/.cache/pre-commit" } }
-proof = [".lock", "README", "db.db"]

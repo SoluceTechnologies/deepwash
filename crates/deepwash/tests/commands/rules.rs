@@ -82,7 +82,6 @@ fn rules_explain_says_what_and_why_then_the_places_then_the_sources() {
             "Family: Developer tools\n",
             "Not selected by default: these browsers run the tests of your projects",
             &first_places,
-            "and where PLAYWRIGHT_BROWSERS_PATH leads",
             "\nSources:\n  https://playwright.dev/docs/browsers\n  observed with Playwright",
         ],
     );
@@ -95,6 +94,11 @@ fn rules_explain_says_what_and_why_then_the_places_then_the_sources() {
     ] {
         assert!(ran.results.contains(path), "{path}\n{}", ran.results);
     }
+    let ran = home.run(&["rules", "explain", "npm-cache"]);
+    find_places(
+        &ran.results,
+        &[&first_places, "and where npm_config_cache leads"],
+    );
     let ran = home.run(&["rules", "explain", "chrome-cache"]);
     find_places(
         &ran.results,

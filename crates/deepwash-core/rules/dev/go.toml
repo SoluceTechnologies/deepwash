@@ -8,8 +8,6 @@ skip_if_running = ["go", "gopls"]
 paths.linux = ["~/.cache/go-build"]
 paths.macos = ["~/Library/Caches/go-build"]
 paths.windows = ["%LOCALAPPDATA%/go-build"]
-moved_by = { variable = "GOCACHE", replaces = { linux = "~/.cache/go-build", macos = "~/Library/Caches/go-build", windows = "%LOCALAPPDATA%/go-build" } }
-proof = ["README", "trim.txt"]
 
 [[rule]]
 id = "go-module-cache"
@@ -21,7 +19,6 @@ skip_if_running = ["go", "gopls"]
 paths.linux = ["~/go/pkg/mod"]
 paths.macos = ["~/go/pkg/mod"]
 paths.windows = ["~/go/pkg/mod"]
-moved_by = { variable = "GOPATH", replaces = { linux = "~/go", macos = "~/go", windows = "~/go" } }
 
 [[rule]]
 id = "golangci-lint-cache"
@@ -33,5 +30,3 @@ skip_if_running = ["golangci-lint"]
 paths.linux = ["~/.cache/golangci-lint"]
 paths.macos = ["~/Library/Caches/golangci-lint"]
 paths.windows = ["%LOCALAPPDATA%/golangci-lint"]
-moved_by = { variable = "GOLANGCI_LINT_CACHE", replaces = { linux = "~/.cache/golangci-lint", macos = "~/Library/Caches/golangci-lint", windows = "%LOCALAPPDATA%/golangci-lint" } }
-proof = ["README", "trim.txt"]

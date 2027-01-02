@@ -40,7 +40,6 @@ source = ["https://classic.yarnpkg.com/en/docs/cli/cache/", "https://classic.yar
 paths.linux = ["~/.cache/yarn/v6"]
 paths.macos = ["~/Library/Caches/Yarn/v6"]
 paths.windows = ["%LOCALAPPDATA%/Yarn/Cache/v6"]
-moved_by = { variable = "YARN_CACHE_FOLDER", replaces = { linux = "~/.cache/yarn", macos = "~/Library/Caches/Yarn", windows = "%LOCALAPPDATA%/Yarn/Cache" } }
 
 [[rule]]
 id = "yarn-berry-cache"
@@ -48,12 +47,10 @@ name = "Yarn cache"
 family = "dev"
 risk = "costly"
 caution = "packages are downloaded again, and a project that uses Plug'n'Play, the default since Yarn 2, runs from this cache and stops working until 'yarn install' runs again"
-source = ["https://v4.yarnpkg.com/configuration/yarnrc", "https://v4.yarnpkg.com/features/pnp", "https://raw.githubusercontent.com/yarnpkg/berry/master/packages/yarnpkg-core/sources/folderUtils.ts", "https://raw.githubusercontent.com/yarnpkg/berry/master/packages/yarnpkg-core/sources/Configuration.ts", "https://raw.githubusercontent.com/yarnpkg/berry/master/packages/plugin-npm/sources/npmHttpUtils.ts", "https://raw.githubusercontent.com/yarnpkg/berry/master/packages/yarnpkg-core/sources/TelemetryManager.ts"]
+source = ["https://v4.yarnpkg.com/configuration/yarnrc", "https://v4.yarnpkg.com/features/pnp", "https://raw.githubusercontent.com/yarnpkg/berry/master/packages/yarnpkg-core/sources/folderUtils.ts", "https://raw.githubusercontent.com/yarnpkg/berry/master/packages/yarnpkg-core/sources/Configuration.ts", "https://raw.githubusercontent.com/yarnpkg/berry/master/packages/plugin-npm/sources/npmHttpUtils.ts"]
 paths.linux = ["~/.yarn/berry/cache", "~/.yarn/berry/metadata/npm"]
 paths.macos = ["~/.yarn/berry/cache", "~/.yarn/berry/metadata/npm"]
 paths.windows = ["%LOCALAPPDATA%/Yarn/Berry/cache", "%LOCALAPPDATA%/Yarn/Berry/metadata/npm"]
-moved_by = { variable = "YARN_GLOBAL_FOLDER", replaces = { linux = "~/.yarn/berry", macos = "~/.yarn/berry", windows = "%LOCALAPPDATA%/Yarn/Berry" } }
-proof = ["cache", "metadata", "telemetry.json"]
 
 [[rule]]
 id = "bun-cache"
@@ -76,8 +73,6 @@ source = ["https://docs.deno.com/runtime/reference/cli/info/", "https://docs.den
 skip_if_running = ["deno"]
 paths.linux = ["~/.cache/deno/dl", "~/.cache/deno/gen", "~/.cache/deno/npm", "~/.cache/deno/registries", "~/.cache/deno/remote"]
 paths.macos = ["~/Library/Caches/deno/dl", "~/Library/Caches/deno/gen", "~/Library/Caches/deno/npm", "~/Library/Caches/deno/registries", "~/Library/Caches/deno/remote"]
-moved_by = { variable = "DENO_DIR", replaces = { linux = "~/.cache/deno", macos = "~/Library/Caches/deno" } }
-proof = ["dep_analysis_cache_v2"]
 
 [[rule]]
 id = "corepack-cache"
@@ -85,12 +80,9 @@ name = "Corepack cache"
 family = "dev"
 risk = "safe"
 source = ["https://raw.githubusercontent.com/nodejs/corepack/main/README.md", "https://raw.githubusercontent.com/nodejs/corepack/main/sources/folderUtils.ts", "https://raw.githubusercontent.com/nodejs/corepack/main/sources/Engine.ts"]
-paths.linux = ["~/.cache/node/corepack/*"]
-paths.macos = ["~/.cache/node/corepack/*"]
-paths.windows = ["%LOCALAPPDATA%/node/corepack/*"]
-keep = ["lastKnownGood.json"]
-moved_by = { variable = "COREPACK_HOME", replaces = { linux = "~/.cache/node/corepack", macos = "~/.cache/node/corepack", windows = "%LOCALAPPDATA%/node/corepack" } }
-proof = ["lastKnownGood.json", "v1"]
+paths.linux = ["~/.cache/node/corepack/v1"]
+paths.macos = ["~/.cache/node/corepack/v1"]
+paths.windows = ["%LOCALAPPDATA%/node/corepack/v1"]
 
 [[rule]]
 id = "node-gyp-cache"
@@ -108,10 +100,8 @@ name = "nvm downloads"
 family = "dev"
 risk = "safe"
 source = ["https://raw.githubusercontent.com/nvm-sh/nvm/master/README.md", "https://raw.githubusercontent.com/nvm-sh/nvm/master/nvm.sh"]
-paths.linux = ["~/.nvm/.cache/bin/*", "~/.nvm/.cache/src/*"]
-paths.macos = ["~/.nvm/.cache/bin/*", "~/.nvm/.cache/src/*"]
-moved_by = { variable = "NVM_DIR", replaces = { linux = "~/.nvm", macos = "~/.nvm" } }
-proof = ["nvm.sh"]
+paths.linux = ["~/.nvm/.cache/bin/*", "~/.nvm/.cache/src/*", "~/.config/nvm/.cache/bin/*", "~/.config/nvm/.cache/src/*"]
+paths.macos = ["~/.nvm/.cache/bin/*", "~/.nvm/.cache/src/*", "~/.config/nvm/.cache/bin/*", "~/.config/nvm/.cache/src/*"]
 
 [[rule]]
 id = "electron-downloads"
@@ -143,8 +133,6 @@ source = ["https://playwright.dev/docs/browsers", "observed: Playwright 1.66.0, 
 paths.linux = ["~/.cache/ms-playwright"]
 paths.macos = ["~/Library/Caches/ms-playwright"]
 paths.windows = ["%LOCALAPPDATA%/ms-playwright"]
-moved_by = { variable = "PLAYWRIGHT_BROWSERS_PATH", replaces = { linux = "~/.cache/ms-playwright", macos = "~/Library/Caches/ms-playwright", windows = "%LOCALAPPDATA%/ms-playwright" } }
-proof = [".links"]
 
 [[rule]]
 id = "puppeteer-browsers"
