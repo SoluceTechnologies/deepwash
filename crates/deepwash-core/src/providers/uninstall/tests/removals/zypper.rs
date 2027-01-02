@@ -9,7 +9,7 @@ const RPM: &str = "case \" $* \" in
   *) printf 'error: Failed dependencies:\\n\\tdraw is needed by (installed) tool-2-1.noarch\\n' >&2; exit 1;;
 esac";
 const ZYPPER: &str = "case \" $* \" in
-  *' --dry-run '*) /bin/cat answer;;
+  *' --dry-run '*) echo 'dry run' >> asked; /bin/cat answer;;
   *) printf '%s\\n' \"$*\" > order;;
 esac";
 
@@ -34,33 +34,49 @@ fn prepare(packages: &[(&str, &str, &str)]) -> Removals {
     removals
 }
 
+fn choose_account(removals: &mut Removals, is_administrator: bool) {
+    removals
+        .workshop
+        .owner_tools
+        .act_as_the_administrator(is_administrator);
+}
+
 #[test]
 fn zypper_removes_what_rpm_named_when_both_agree() {
-    let mut removals = prepare(&[("draw", "1-1", "x86_64"), ("tool", "2-1", "noarch")]);
-    let applied = removals.apply(&["draw.x86_64"]);
-    let id = removals.identify("draw.x86_64");
-    assert_eq!(*applied.outcome(&id), Outcome::Removed);
-    assert_eq!(
-        removals.system.read("order"),
-        "--non-interactive --disable-repositories remove --no-clean-deps --name draw.x86_64\n"
-    );
+    for is_administrator in [false, true] {
+        let mut removals = prepare(&[("draw", "1-1", "x86_64"), ("tool", "2-1", "noarch")]);
+        choose_account(&mut removals, is_administrator);
+        removals.workshop.plan = removals.scan();
+        assert_eq!(removals.system.read("asked"), "");
+        let applied = removals.apply_plan(&["draw.x86_64"]);
+        let id = removals.identify("draw.x86_64");
+        assert_eq!(*applied.outcome(&id), Outcome::Removed);
+        assert_eq!(removals.system.read("asked"), "dry run\n");
+        assert_eq!(
+            removals.system.read("order"),
+            "--non-interactive --disable-repositories remove --no-clean-deps --name draw.x86_64\n"
+        );
+    }
 }
 
 #[test]
 fn another_answer_of_zypper_than_the_one_of_rpm_refuses_the_item() {
-    for packages in [
-        [("draw", "1-1", "x86_64"), ("tool", "2-2", "noarch")].as_slice(),
-        &[("draw", "1-1", "x86_64")],
-        &[
-            ("draw", "1-1", "x86_64"),
-            ("more", "1-1", "noarch"),
-            ("tool", "2-1", "noarch"),
-        ],
-    ] {
-        let mut removals = prepare(packages);
-        let applied = removals.apply(&["draw.x86_64"]);
-        let why = applied.explain_skip(&removals.identify("draw.x86_64"));
-        assert!(why.contains("no longer the one"), "{why}");
-        assert_eq!(removals.system.read("order"), "");
+    for is_administrator in [false, true] {
+        for packages in [
+            [("draw", "1-1", "x86_64"), ("tool", "2-2", "noarch")].as_slice(),
+            &[("draw", "1-1", "x86_64")],
+            &[
+                ("draw", "1-1", "x86_64"),
+                ("more", "1-1", "noarch"),
+                ("tool", "2-1", "noarch"),
+            ],
+        ] {
+            let mut removals = prepare(packages);
+            choose_account(&mut removals, is_administrator);
+            let applied = removals.apply(&["draw.x86_64"]);
+            let why = applied.explain_skip(&removals.identify("draw.x86_64"));
+            assert!(why.contains("no longer the one"), "{why}");
+            assert_eq!(removals.system.read("order"), "");
+        }
     }
 }

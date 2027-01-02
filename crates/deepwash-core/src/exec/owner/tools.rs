@@ -58,6 +58,11 @@ impl OwnerTools {
         }
     }
 
+    #[cfg(all(test, target_os = "linux"))]
+    pub(crate) fn act_as_the_administrator(&mut self, is_administrator: bool) {
+        self.is_administrator = is_administrator;
+    }
+
     pub(crate) fn root(&self) -> &Path {
         &self.system_programs.root
     }

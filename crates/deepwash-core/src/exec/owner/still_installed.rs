@@ -47,7 +47,6 @@ impl OwnerTools {
             name: listing.name,
             file: &file,
             arguments: listing.arguments.iter().map(ToString::to_string).collect(),
-            variables: &[],
             answers_by_failing: false,
             search_path: self.system_programs.write_search_path(),
         };

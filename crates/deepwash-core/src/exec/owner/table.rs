@@ -19,17 +19,14 @@ pub(super) const NO_ROW: OwnerRow = OwnerRow {
     empties: Emptied::Part(""),
     also_changes: &[],
     question: None,
-    by_hand: &[],
     kept_variables: &[],
     longest_time: USUAL_TIME,
     sources: &[],
 };
 
 pub(super) const NO_QUESTION: OwnerQuestion = OwnerQuestion {
-    variables: &[],
     arguments: &[],
     ends_with_the_command: false,
-    needs_administrator: false,
     asked_again: AskedAgain::ByTheGuardOnly,
     answers_in_a_file: None,
     reading: Reading::OldPackages,

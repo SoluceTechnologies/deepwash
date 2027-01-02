@@ -65,11 +65,10 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
             "--setopt=clean_requirements_on_remove=False",
             "--disable-repo=*",
             "--assumeyes",
-            "replay",
-            "{private}",
+            "remove",
+            "{0}",
         ],
         needs_administrator: true,
-        by_hand: &["dnf5", "remove", "--no-autoremove", "{0}"],
         question: Some(OwnerQuestion {
             arguments: &[
                 "--setopt=logdir={private}/log",
@@ -83,17 +82,14 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
                 "--store={private}",
                 "{0}",
             ],
-            asked_again: AskedAgain::ForItsFolder,
             answers_in_a_file: Some("transaction.json"),
             reading: Reading::Removal(RemovalForm::Dnf),
             ..NO_QUESTION
         }),
         sources: &[
             "https://dnf5.readthedocs.io/en/latest/commands/remove.8.html",
-            "https://dnf5.readthedocs.io/en/latest/commands/replay.8.html",
             "https://dnf5.readthedocs.io/en/latest/dnf5.conf.5.html",
             "https://github.com/rpm-software-management/dnf5/blob/main/libdnf5/transaction/transaction_sr.cpp",
-            "https://github.com/rpm-software-management/dnf5/blob/main/libdnf5/base/transaction.cpp",
         ],
         ..NOTHING_EMPTIED
     },
@@ -110,7 +106,6 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
         ],
         needs_administrator: true,
         question: Some(OwnerQuestion {
-            variables: &[("ZYPP_LOGFILE", "/dev/null")],
             arguments: &[
                 "--xmlout",
                 "--non-interactive",
@@ -121,8 +116,7 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
                 "--name",
                 "{0}",
             ],
-            needs_administrator: true,
-            asked_again: AskedAgain::WithTheRightsOfTheCommand,
+            asked_again: AskedAgain::InPlaceOfRpm,
             reading: Reading::Removal(RemovalForm::Zypper),
             ..NO_QUESTION
         }),
@@ -130,7 +124,6 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
             "https://raw.githubusercontent.com/openSUSE/zypper/master/doc/zypper.8.txt",
             "https://github.com/openSUSE/zypper/blob/master/src/Summary.cc",
             "https://github.com/openSUSE/zypper/blob/master/src/commands/conditions.cc",
-            "https://github.com/openSUSE/zypper/blob/master/src/main.cc",
             "https://man7.org/linux/man-pages/man8/rpm.8.html",
             "https://github.com/rpm-software-management/rpm/blob/master/lib/rpmprob.cc",
         ],

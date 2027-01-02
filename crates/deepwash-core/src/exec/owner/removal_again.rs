@@ -2,7 +2,6 @@ use std::path::Path;
 
 use super::answer::Going;
 use super::fits::fits_what_was_shown;
-use super::private_folder::PrivateFolder;
 use super::removal_offer::NoRemoval;
 use super::removal_question::Asked;
 use super::row::{AskedAgain, OwnerRow};
@@ -16,32 +15,33 @@ impl OwnerTools {
         row: &OwnerRow,
         program: &Path,
         (values, shown): (&[String], Option<&str>),
-    ) -> Result<Option<PrivateFolder>, OwnerError> {
-        let Some((question, wanted)) = row.question.as_ref().zip(values.first()) else {
-            return Ok(None);
+    ) -> Result<(), OwnerError> {
+        let uses_sudo = self.uses_sudo_for(row);
+        let is_asked = |asked_again| match asked_again {
+            AskedAgain::ByTheGuardOnly => false,
+            AskedAgain::WithTheRightsOfTheCommand => uses_sudo,
+            AskedAgain::InPlaceOfRpm => true,
         };
-        let sudo = match question.asked_again {
-            AskedAgain::WithTheRightsOfTheCommand if self.uses_sudo_for(row) => {
-                Some(self.find_sudo().ok_or(OwnerError::Changed)?)
-            }
-            AskedAgain::ForItsFolder => None,
-            AskedAgain::WithTheRightsOfTheCommand | AskedAgain::ByTheGuardOnly => return Ok(None),
+        let question = row.question.as_ref();
+        let question = question.filter(|question| is_asked(question.asked_again));
+        let Some((question, wanted)) = question.zip(values.first()) else {
+            return Ok(());
         };
+        let sudo = uses_sudo.then(|| self.find_sudo().ok_or(OwnerError::Changed));
+        let sudo = sudo.transpose()?;
         let asked = Asked {
             row,
             question,
             program,
             wanted,
             sudo: sudo.as_deref(),
+            is_right_before: true,
         };
-        let (going, folder) =
-            self.ask_what_goes(&asked, &CancelToken::new())
-                .map_err(|problem| match problem {
-                    NoRemoval::Unknown(cause) => OwnerError::NotAskedAgain(cause),
-                    _ => OwnerError::Changed,
-                })?;
-        self.compare_again(row, shown.unwrap_or_default(), &going)?;
-        Ok(folder)
+        match self.ask_what_goes(&asked, &CancelToken::new()) {
+            Ok(going) => self.compare_again(row, shown.unwrap_or_default(), &going),
+            Err(NoRemoval::Unknown(cause)) => Err(OwnerError::NotAskedAgain(cause)),
+            Err(_) => Err(OwnerError::Changed),
+        }
     }
 
     fn compare_again(&self, row: &OwnerRow, shown: &str, going: &Going) -> Result<(), OwnerError> {

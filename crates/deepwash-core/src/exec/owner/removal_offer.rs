@@ -65,8 +65,9 @@ impl OwnerTools {
                     program: &program,
                     wanted: &wanted.name,
                     sudo: None,
+                    is_right_before: false,
                 };
-                self.ask_what_goes(&asked, cancel)?.0
+                self.ask_what_goes(&asked, cancel)?
             }
             (None, Some(known)) => Going {
                 values,

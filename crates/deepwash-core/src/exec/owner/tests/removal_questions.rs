@@ -25,9 +25,6 @@ case \" $* \" in
   *) needs='draw is needed by (installed) zoom-1-1.x86_64';;
 esac
 printf 'error: Failed dependencies:\\n\\t%s\\n' \"$needs\" >&2; exit 1";
-const ZYPPER: &str = "echo \"$ZYPP_LOGFILE\" > asked
-echo '<install-summary packages-to-change=\"1\"><to-remove><solvable type=\"package\" name=\"draw\" edition=\"1-1\" arch=\"x86_64\"/></to-remove></install-summary>'";
-
 fn ask(
     system: &MadeUpSystem,
     tools: &OwnerTools,
@@ -112,7 +109,7 @@ fn dnf_stores_its_transaction_in_a_private_folder_that_is_gone_afterwards() {
     assert_eq!(asked[1], format!("--setopt=cachedir={folder}/cache"));
     assert!(asked.contains(&"--no-plugins") && asked.contains(&"--setopt=tsflags=test"));
     let words = offer.target.find_command_line().unwrap();
-    let end = ["--disable-repo=*", "--assumeyes", "replay", "TRANSACTION"];
+    let end = ["--disable-repo=*", "--assumeyes", "remove", "draw.x86_64"];
     assert!(words.ends_with(&end.map(str::to_string)), "{words:?}");
 }
 
@@ -151,25 +148,21 @@ fn a_private_folder_belongs_to_this_account_only_and_goes_with_its_contents() {
 }
 
 #[test]
-fn zypper_is_asked_by_the_administrator_and_rpm_by_any_other_account() {
+fn the_list_of_opensuse_comes_from_rpm_for_every_account() {
     let system = MadeUpSystem::new();
-    system.add_system_program("zypper", ZYPPER);
+    system.add_system_program("zypper", "true > zypper-was-asked");
     system.add_system_program("rpm", RPM);
-    let ask_with = |tools: OwnerTools| {
+    for tools in [system.tools(), act_as_the_administrator(&system)] {
         let offer = ask(&system, &tools, OwnerCommand::ZypperRemove, "draw.x86_64");
-        offer.unwrap()
-    };
-    let offer = ask_with(system.tools());
-    let goes = ["draw.x86_64 1-1", "paint.x86_64 1-1", "zoom.x86_64 1-1"];
-    assert_eq!(offer.what_goes, goes);
+        let goes = ["draw.x86_64 1-1", "paint.x86_64 1-1", "zoom.x86_64 1-1"];
+        assert_eq!(offer.unwrap().what_goes, goes);
+    }
     let asked = system.read("asked");
     let only_reads = |line: &str| {
         line.starts_with("--erase --test -- ") || line.starts_with("--query --queryformat ")
     };
     assert!(asked.lines().all(only_reads), "{asked}");
-    let offer = ask_with(act_as_the_administrator(&system));
-    assert_eq!(offer.what_goes, ["draw.x86_64 1-1"]);
-    assert_eq!(system.read("asked"), "/dev/null\n");
+    assert!(!system.root.join("zypper-was-asked").exists());
 }
 
 #[test]
@@ -181,7 +174,7 @@ fn an_rpm_that_repeats_itself_or_says_something_else_offers_nothing() {
         "echo other.x86_64",
     ] {
         let system = MadeUpSystem::new();
-        system.add_system_program("zypper", ZYPPER);
+        system.add_system_program("zypper", "exit 1");
         system.add_system_program("rpm", script);
         let refused = ask(
             &system,

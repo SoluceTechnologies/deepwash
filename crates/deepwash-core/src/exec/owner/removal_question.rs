@@ -6,7 +6,7 @@ use super::ask::{Question, write_as_text};
 use super::command_line::fill_all;
 use super::private_folder::PrivateFolder;
 use super::removal_offer::NoRemoval;
-use super::row::{OwnerQuestion, OwnerRow, PRIVATE_FOLDER, Reading, RemovalForm};
+use super::row::{AskedAgain, OwnerQuestion, OwnerRow, PRIVATE_FOLDER, Reading, RemovalForm};
 use crate::exec::probe::Program;
 use crate::model::CancelToken;
 
@@ -18,6 +18,7 @@ pub(super) struct Asked<'a> {
     pub program: &'a Path,
     pub wanted: &'a str,
     pub sudo: Option<&'a Path>,
+    pub is_right_before: bool,
 }
 
 impl OwnerTools {
@@ -25,11 +26,10 @@ impl OwnerTools {
         &self,
         asked: &Asked,
         cancel: &CancelToken,
-    ) -> Result<(Going, Option<PrivateFolder>), NoRemoval> {
+    ) -> Result<Going, NoRemoval> {
         let Asked { row, question, .. } = *asked;
-        let is_administrator = self.is_administrator || asked.sudo.is_some();
-        if question.needs_administrator && !is_administrator {
-            return Ok((self.ask_rpm_what_goes(asked.wanted, cancel)?, None));
+        if question.asked_again == AskedAgain::InPlaceOfRpm && !asked.is_right_before {
+            return self.ask_rpm_what_goes(asked.wanted, cancel);
         }
         let Reading::Removal(form) = question.reading else {
             return Err(NoRemoval::NotInstalled);
@@ -41,7 +41,6 @@ impl OwnerTools {
             name,
             file: asked.sudo.unwrap_or(asked.program),
             arguments,
-            variables: question.variables,
             answers_by_failing: false,
             search_path: self.choose_search_path(row),
         };
@@ -49,7 +48,7 @@ impl OwnerTools {
         let answer = answer.map_err(|error| NoRemoval::Unknown(error.to_string()))?;
         let fail = |problem: String| NoRemoval::Unknown(format!("{name}: {problem}"));
         let answer = match (question.answers_in_a_file, &folder) {
-            (Some(file), Some(folder)) => match folder.read(file).map_err(&fail)? {
+            (Some(file), Some(folder)) => match folder.read(file).map_err(fail)? {
                 Some(answer) => answer,
                 None if says_nothing_to_do(&answer) => return Err(NoRemoval::NotInstalled),
                 None => return Err(fail("it stored no transaction".into())),
@@ -60,7 +59,7 @@ impl OwnerTools {
         let going = going.map_err(|problem| fail(problem.into()))?;
         let going = going.into_iter().next().ok_or(NoRemoval::NotInstalled)?;
         if accepts_values(row, &going.values) {
-            return Ok((going, folder));
+            return Ok(going);
         }
         Err(fail("its answer holds a name in a strange form".into()))
     }

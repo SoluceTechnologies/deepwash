@@ -20,7 +20,6 @@ pub(super) struct Question<'a> {
     pub name: Program,
     pub file: &'a Path,
     pub arguments: Vec<String>,
-    pub variables: &'a [(&'a str, &'a str)],
     pub answers_by_failing: bool,
     pub search_path: OsString,
 }
@@ -34,10 +33,7 @@ impl OwnerTools {
         let limits = (LONGEST_QUESTION, question.answers_by_failing);
         start_question(question.name, question.file, limits, cancel, |asked| {
             clear_environment(asked, &question.search_path);
-            asked
-                .envs(question.variables.iter().copied())
-                .current_dir(self.root())
-                .args(&question.arguments);
+            asked.current_dir(self.root()).args(&question.arguments);
         })
     }
 
@@ -65,7 +61,6 @@ impl OwnerTools {
             name,
             file: program,
             arguments: fill_all(question.arguments, &place, &[]),
-            variables: question.variables,
             answers_by_failing: false,
             search_path: self.choose_search_path(row),
         };

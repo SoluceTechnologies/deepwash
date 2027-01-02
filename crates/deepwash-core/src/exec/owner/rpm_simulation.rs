@@ -72,7 +72,6 @@ impl OwnerTools {
             name: Program::Rpm,
             file: rpm,
             arguments: question.chain(names.iter().cloned()).collect(),
-            variables: &[],
             answers_by_failing,
             search_path: self.system_programs.write_search_path(),
         };

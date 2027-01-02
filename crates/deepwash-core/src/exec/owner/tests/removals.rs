@@ -1,6 +1,6 @@
 use crate::exec::owner::answer::accepts_values;
 use crate::exec::owner::removals::REMOVALS;
-use crate::exec::owner::row::{Emptied, FIRST_VALUE};
+use crate::exec::owner::row::{AskedAgain, Emptied, FIRST_VALUE, PRIVATE_FOLDER};
 use crate::exec::owner::table::{TABLE, find_row};
 use crate::model::OwnerCommand;
 use crate::safety::System;
@@ -59,8 +59,7 @@ fn no_removal_takes_settings_orphans_or_data() {
         assert!(row.kept_variables.is_empty() && !row.sources.is_empty());
         assert!(row.variables.is_empty() || !row.needs_administrator);
         let named = row.arguments.last().unwrap();
-        let is_named = named.ends_with(FIRST_VALUE) || row.needs_a_private_folder();
-        assert!(is_named, "{row:?}");
+        assert!(named.ends_with(FIRST_VALUE), "{row:?}");
     }
 }
 
@@ -92,7 +91,11 @@ fn orphans_stay_whatever_the_settings_say() {
 fn a_question_has_every_option_of_its_removal_and_changes_nothing() {
     for (command, only_asks, left_out) in [
         (OwnerCommand::AptRemove, "--simulate", ""),
-        (OwnerCommand::DnfRemove, "--store={private}", ""),
+        (
+            OwnerCommand::DnfRemove,
+            "--store={private}",
+            "--disable-repo=*",
+        ),
         (OwnerCommand::ZypperRemove, "--dry-run", ""),
         (OwnerCommand::PacmanRemove, "--print", "--noconfirm"),
         (OwnerCommand::SnapRemove, "list", ""),
@@ -101,7 +104,7 @@ fn a_question_has_every_option_of_its_removal_and_changes_nothing() {
         let question = row.question.as_ref().unwrap();
         assert!(question.arguments.contains(&only_asks), "{command:?}");
         assert!(!row.arguments.contains(&only_asks));
-        if command == OwnerCommand::SnapRemove || row.needs_a_private_folder() {
+        if command == OwnerCommand::SnapRemove {
             continue;
         }
         if question.ends_with_the_command {
@@ -176,5 +179,27 @@ fn only_names_in_the_strict_form_of_their_source_are_accepted() {
         ),
     ] {
         assert!(!accepts(command, values), "{command:?} {values:?}");
+    }
+}
+
+#[test]
+fn the_administrator_never_reads_or_writes_what_the_account_can_change() {
+    const OF_THE_ACCOUNT: [&str; 5] = [PRIVATE_FOLDER, "~", "%LOCALAPPDATA%", "/tmp", "/home"];
+    for row in TABLE.iter().chain(REMOVALS) {
+        let question = row.question.iter();
+        let with_sudo =
+            question.filter(|question| question.asked_again != AskedAgain::ByTheGuardOnly);
+        let asked: Vec<&str> = with_sudo
+            .flat_map(|question| question.arguments)
+            .copied()
+            .collect();
+        let of_the_account = |text: &str| OF_THE_ACCOUNT.iter().any(|place| text.contains(place));
+        let given = row.arguments.iter().copied().chain(asked.iter().copied());
+        let given: Vec<&str> = given.chain([row.empties.write()]).collect();
+        let wrong = given.iter().find(|text| {
+            row.needs_administrator && of_the_account(text) || text.contains(PRIVATE_FOLDER)
+        });
+        assert_eq!(wrong, None, "{row:?}");
+        assert!(row.needs_administrator || asked.is_empty(), "{row:?}");
     }
 }
