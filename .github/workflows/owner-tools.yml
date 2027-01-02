@@ -280,15 +280,6 @@ jobs:
               ! grep --ignore-case "$SITE" "$RUNNER_TEMP/after.txt"
               ;;
           esac
-      - name: Show what Windows answers to an account without the rights of the administrator
-        if: runner.os == 'Windows'
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          $answer = "$env:RUNNER_TEMP\ordinary.txt"
-          runas /trustlevel:0x20000 "cmd /c (ipconfig /flushdns & whoami /groups) > $answer 2>&1"
-          Start-Sleep -Seconds 5
-          Get-Content $answer
 
   in-a-container:
     name: ${{ matrix.rule }} (container)

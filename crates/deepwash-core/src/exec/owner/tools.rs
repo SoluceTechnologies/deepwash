@@ -102,7 +102,8 @@ impl OwnerTools {
         if !row.starts_a_program() {
             return None;
         }
-        self.find_named_program(row.program, row.needs_administrator)
+        let must_be_of_the_system = row.needs_administrator || row.is_part_of_the_system;
+        self.find_named_program(row.program, must_be_of_the_system)
     }
 
     pub(in crate::exec) fn find_program_of_the_system(&self, name: &str) -> Option<PathBuf> {
@@ -112,12 +113,12 @@ impl OwnerTools {
     pub(super) fn find_named_program(
         &self,
         name: &str,
-        needs_administrator: bool,
+        must_be_of_the_system: bool,
     ) -> Option<PathBuf> {
         if self.is_closed {
             return None;
         }
-        if needs_administrator {
+        if must_be_of_the_system {
             return self.system_programs.find(name);
         }
         let file_name = match System::CURRENT {

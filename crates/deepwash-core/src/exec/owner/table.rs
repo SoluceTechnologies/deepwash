@@ -16,6 +16,7 @@ pub(super) const NO_ROW: OwnerRow = OwnerRow {
     variables: &[],
     arguments: &[],
     needs_administrator: false,
+    is_part_of_the_system: false,
     empties: Emptied::Part(""),
     also_changes: &[],
     question: None,

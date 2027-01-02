@@ -358,7 +358,7 @@ This page checks a few things that go wrong on many computers without a word, an
 | Task | System | Offered |
 |---|---|---|
 | Renew the list of file types, and the list of apps for file types | Linux | When something in your home is missing from the list |
-| Forget stored addresses of web sites | All, on Linux with `systemd-resolved` only | Always, never selected: nothing tells whether it is needed. It helps when a site opens the wrong page since its address changed |
+| Forget stored addresses of web sites | All, on Linux with `systemd-resolved` only | Always, never selected: nothing tells whether it is needed. It helps when a site opens the wrong page since its address changed. On macOS it asks for your password |
 
 **Everything else is a report.** It has no box, because only you can decide, and it names a command that shows more: services that failed, programs to start at login that are gone, packages that nothing needs any more, new settings beside yours after an update, commands whose file is gone, a drive that is never told which space is free, settings files that cannot be read, drives that Windows has not optimised for weeks, and updates that wait for a restart.
 

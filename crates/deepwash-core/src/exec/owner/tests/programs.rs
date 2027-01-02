@@ -28,6 +28,27 @@ fn an_administrator_program_is_never_taken_from_path() {
 }
 
 #[test]
+fn the_names_of_windows_need_no_rights_and_their_program_is_the_one_of_the_system() {
+    let system = MadeUpSystem::new();
+    let folders = OwnerFolders {
+        home: &system.home,
+        local_data: &system.home,
+    };
+    let search = || {
+        let (command, cancel) = (OwnerCommand::ForgetNames, CancelToken::new());
+        let tools = system.tools();
+        tools.search(command, System::Windows, &folders, &cancel)
+    };
+    system.add_user_program("ipconfig", "true > started");
+    assert!(matches!(search(), Err(NotOffered::NoProgram)));
+    let program = system.add_system_program("ipconfig", "exit 0");
+    let offer = search().ok().unwrap().found.remove(0);
+    assert_eq!(offer.why_it_cannot_run, None);
+    let expected = [program.to_str().unwrap(), "/flushdns"];
+    assert_eq!(read_words(&offer.target), expected);
+}
+
+#[test]
 fn an_administrator_program_that_others_may_change_is_not_used() {
     let system = prepare_apt();
     let program = system.add_system_program("apt-get", "exit 0");

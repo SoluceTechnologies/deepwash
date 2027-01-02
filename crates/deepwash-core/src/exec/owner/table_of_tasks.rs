@@ -31,7 +31,7 @@ pub(super) const ROWS_OF_TASKS: &[OwnerRow] = &[
         system: System::Windows,
         program: "ipconfig",
         arguments: &["/flushdns"],
-        needs_administrator: true,
+        is_part_of_the_system: true,
         sources: &[
             "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig",
         ],
