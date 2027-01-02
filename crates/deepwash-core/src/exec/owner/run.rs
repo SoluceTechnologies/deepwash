@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::io;
 use std::path::Path;
 use std::process::Command;
@@ -106,7 +107,8 @@ impl OwnerTools {
             return Err(OwnerError::Changed);
         }
         let mut command = if uses_sudo {
-            let mut command = self.start_sudo(shown)?;
+            let command = self.start_sudo(&self.choose_search_path(row));
+            let mut command = command.map_err(|cause| shown.lack_rights(&cause))?;
             command.arg("--").arg(&program);
             command
         } else {
@@ -123,20 +125,23 @@ impl OwnerTools {
         Ok(command)
     }
 
-    fn start_sudo(&self, shown: &Shown) -> Result<Command, OwnerError> {
+    pub(super) fn start_sudo(&self, search_path: &OsStr) -> Result<Command, String> {
         if let Some(cause) = &self.refused_rights {
-            return Err(shown.lack_rights(cause));
+            return Err(cause.clone());
         }
-        let sudo = self.find_sudo();
-        let sudo = sudo.ok_or_else(|| shown.lack_rights("sudo was not found"))?;
+        let sudo = self.find_sudo().ok_or("sudo was not found")?;
         let mut command = start_with(&sudo);
-        clear_environment(&mut command, &self.choose_search_path(shown.row));
+        clear_environment(&mut command, search_path);
         command.arg("-n").current_dir(self.root());
         Ok(command)
     }
 
     fn check_the_right(&self, shown: &Shown) -> Result<(), OwnerError> {
-        let mut asked = self.start_sudo(shown)?;
+        self.test_sudo().map_err(|cause| shown.lack_rights(&cause))
+    }
+
+    pub(in crate::exec) fn test_sudo(&self) -> Result<(), String> {
+        let mut asked = self.start_sudo(&self.choose_search_path_for(true))?;
         asked.arg("-v");
         let answer = match run_to_its_end(&mut asked, SUDO, LONGEST_CHECK_OF_THE_RIGHT, None) {
             Ok(ended) if ended.status.success() => return Ok(()),
@@ -148,17 +153,15 @@ impl OwnerTools {
         } else {
             &answer
         };
-        Err(shown.lack_rights(&format!(
-            "the right to run it could not be tested: {answer}"
-        )))
+        Err(format!("the right to run it could not be tested: {answer}"))
     }
 }
 
 #[allow(
     clippy::disallowed_methods,
-    reason = "starts a program of the table of owner commands, which the gate has cleared"
+    reason = "starts a program of the table of owner commands, which the gate has cleared, or of the table of fixed commands"
 )]
-fn start_with(program: &Path) -> Command {
+pub(super) fn start_with(program: &Path) -> Command {
     Command::new(program)
 }
 

@@ -5,6 +5,7 @@ mod owner;
 mod probe;
 mod removal;
 mod reveal;
+mod touch_id;
 
 #[cfg(test)]
 pub(crate) use apply::tests::fixtures as apply_fixtures;
@@ -32,3 +33,6 @@ pub use probe::{ProbeError, Program, probe, probe_with_input};
 pub(crate) use probe::{REPOSITORY_MARK, read_other_programs};
 use removal::{RemovalError, remove_path};
 pub use reveal::{RevealError, can_reveal, reveal};
+pub use touch_id::{
+    PolicyChange, TouchId, TouchIdError, change_touch_id, plan_touch_id, read_touch_id,
+};

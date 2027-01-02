@@ -4,6 +4,7 @@ mod at_work;
 mod command_line;
 mod environment;
 mod error;
+mod fixed;
 mod folders;
 mod last_words;
 mod offer;
@@ -21,6 +22,7 @@ pub use at_work::list_commands_at_work;
 pub use command_line::write_with_variables;
 pub(super) use error::OwnerError;
 pub use error::RightsError;
+pub(super) use fixed::{DROP_PREPARED_POLICY, PREPARE_POLICY, PUT_POLICY};
 pub(crate) use folders::{OwnerFolders, opens_system_folder};
 #[cfg(all(test, target_os = "linux"))]
 pub(super) use last_words::LastWords;

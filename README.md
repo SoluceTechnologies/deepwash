@@ -15,7 +15,7 @@ It shows what it found, how much space each item takes and how old it is, and re
 > [!IMPORTANT]
 > This page describes **2.0, which is in beta**. Homebrew, apt and crates.io still install 1.4, whose commands do something else: there, `deepwash docker` removes every container at once, running ones included, without a preview. Check with `deepwash --version`. If you come from 1.x, read the [migration guide](docs-public/migration-2.0.md).
 
-**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Caches](#caches) · [Projects](#projects) · [Containers](#containers) · [Where the space goes](#where-the-space-goes) · [The state of the computer](#the-state-of-the-computer) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
+**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Caches](#caches) · [Projects](#projects) · [Containers](#containers) · [Where the space goes](#where-the-space-goes) · [The state of the computer](#the-state-of-the-computer) · [Touch ID for sudo](#touch-id-for-sudo) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
 
 ## What it never does
 
@@ -331,6 +331,22 @@ What could not be checked costs nothing, and is named beside the score. Good to 
 - A disk on a server is named, and never asked: it may not answer.
 - The share of a program is the one of the whole processor, all cores together.
 
+## Touch ID for sudo
+
+```bash
+deepwash touchid status
+deepwash touchid enable           # shows the new file
+deepwash touchid enable --apply   # writes it, after a question
+deepwash touchid disable --apply
+```
+
+On macOS 14 or newer, `sudo` can ask for your fingerprint before your password. Apple keeps a file for that, `/etc/pam.d/sudo_local`, which an update of macOS leaves alone. `enable` adds one line to it, and `disable` takes out that line only. Your other lines stay as they are. On other systems, the command ends with the exit code 4.
+
+- The preview shows the whole new file and the two commands that write it. `sudo` asks for your password, and Deepwash never sees it.
+- The new file is first written beside the old one and read again. It takes its place only when every byte is right, so a power cut leaves the old file or the new one, never a part. Then `sudo` is tried. When it does not work, Deepwash puts the old file back, or says how to do that without `sudo`.
+- A file that is a link, that another account can change, or that holds a line that Deepwash does not understand, is refused. So is turning off a line that you wrote yourself.
+- **The password is still asked** over ssh and everywhere else outside the session of the desktop, because [the module of Apple](https://github.com/apple-oss-distributions/pam_modules/blob/main/modules/pam_tid/pam_tid.c) checks that. Terminal multiplexers leave that session, [as the authors of another module explain](https://github.com/fabianishere/pam_reattach).
+
 ## Options
 
 | Command | What it does |
@@ -342,13 +358,14 @@ What could not be checked costs nothing, and is named beside the score. Good to 
 | `deepwash analyze [PATH]` | Where the space of a folder goes |
 | `deepwash status` | State of the computer, with a score and its reasons |
 | `deepwash rules`, `deepwash rules explain ID` | The caches that `clean` knows, and why |
+| `deepwash touchid status`, `enable` or `disable` | Touch ID for `sudo`, on macOS 14 or newer |
 | `deepwash history` | What the previous runs removed |
 | `deepwash config` | Settings in use, and what is wrong with them |
 | `deepwash completion SHELL` | Completion script of a shell |
 
 | For `clean`, `purge` and `docker` | What it does |
 |---|---|
-| `--apply` | Remove the selected items. In a terminal, it asks first |
+| `--apply` | Remove the selected items. In a terminal, it asks first. `touchid` takes it too, with `--yes` and `--dry-run` |
 | `--yes`, `-y` | Do not ask. Only with `--apply` |
 | `--dry-run` | Only show, even with `--apply` |
 | `--select ID,...` | Select these items too. What is selected without it goes as well |
@@ -420,7 +437,7 @@ deepwash status --watch --interval 10 --json | jq -c '{at, score: .health.score}
 | 1 | Some items could not be removed |
 | 2 | The command is not written correctly |
 | 3 | Refused for safety, for example because the settings cannot be read |
-| 4 | A service is not available, such as the container engine |
+| 4 | Something is not available here, such as the container engine, or Touch ID outside macOS |
 | 130 | Cancelled with Ctrl-C |
 
 ## Settings

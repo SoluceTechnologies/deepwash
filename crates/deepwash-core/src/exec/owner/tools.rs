@@ -24,6 +24,7 @@ pub struct OwnerTools {
     pub(super) refused_rights: Option<String>,
     pub(super) variables: Vec<PassedOn>,
     is_closed: bool,
+    is_made_up: bool,
 }
 
 impl OwnerTools {
@@ -44,6 +45,7 @@ impl OwnerTools {
             refused_rights: None,
             variables: read_kept_variables(),
             is_closed,
+            is_made_up: false,
         }
     }
 
@@ -55,23 +57,41 @@ impl OwnerTools {
             refused_rights: None,
             variables: Vec::new(),
             is_closed: false,
+            is_made_up: true,
         }
     }
 
-    pub(super) fn root(&self) -> &Path {
+    pub(in crate::exec) fn root(&self) -> &Path {
         &self.system_programs.root
     }
 
+    pub(in crate::exec) fn is_on_a_mac(&self) -> bool {
+        self.is_made_up || cfg!(target_os = "macos")
+    }
+
+    pub(in crate::exec) fn is_changed_only_by_the_administrator(&self, file: &Path) -> bool {
+        self.system_programs
+            .is_changed_only_by_the_administrator(file)
+    }
+
     pub(super) fn find_program(&self, row: &OwnerRow) -> Option<PathBuf> {
+        self.find_named_program(row.program, row.needs_administrator)
+    }
+
+    pub(super) fn find_named_program(
+        &self,
+        name: &str,
+        needs_administrator: bool,
+    ) -> Option<PathBuf> {
         if self.is_closed {
             return None;
         }
-        if row.needs_administrator {
-            return self.system_programs.find(row.program);
+        if needs_administrator {
+            return self.system_programs.find(name);
         }
         let file_name = match System::CURRENT {
-            System::Windows => format!("{}.exe", row.program),
-            System::Linux | System::MacOs => row.program.to_string(),
+            System::Windows => format!("{name}.exe"),
+            System::Linux | System::MacOs => name.to_string(),
         };
         let here = env::current_dir().ok();
         let surroundings = ProgramSurroundings::new(None, here.as_deref());
@@ -79,8 +99,7 @@ impl OwnerTools {
     }
 
     pub(super) fn is_trusted(&self, program: &Path) -> bool {
-        !self.is_administrator
-            || (self.system_programs).is_changed_only_by_the_administrator(program)
+        !self.is_administrator || self.is_changed_only_by_the_administrator(program)
     }
 
     pub(super) fn list_passed_on(&self, row: &OwnerRow) -> Vec<PassedOn> {
@@ -102,7 +121,11 @@ impl OwnerTools {
     }
 
     pub(super) fn choose_search_path(&self, row: &OwnerRow) -> OsString {
-        if row.needs_administrator || self.is_administrator {
+        self.choose_search_path_for(row.needs_administrator)
+    }
+
+    pub(super) fn choose_search_path_for(&self, needs_administrator: bool) -> OsString {
+        if needs_administrator || self.is_administrator {
             return self.system_programs.write_search_path();
         }
         let folders = env::split_paths(&self.search_path).filter(|folder| folder.is_absolute());

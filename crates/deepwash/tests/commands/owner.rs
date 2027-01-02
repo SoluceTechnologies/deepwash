@@ -6,7 +6,7 @@ use crate::support::{Ran, is_there};
 pub const APT: &str = "owner:apt-clean";
 pub const NIX: &str = "owner:nix-garbage";
 
-fn run(system: &MadeUpSystem, arguments: &[&str]) -> Ran {
+pub fn run(system: &MadeUpSystem, arguments: &[&str]) -> Ran {
     let mut command = system.home.command();
     command
         .current_dir("/")
@@ -21,7 +21,7 @@ fn run(system: &MadeUpSystem, arguments: &[&str]) -> Ran {
     }
 }
 
-fn run_json(system: &MadeUpSystem, arguments: &[&str]) -> (i32, Value) {
+pub fn run_json(system: &MadeUpSystem, arguments: &[&str]) -> (i32, Value) {
     let ran = run(system, &[arguments, &["--json"]].concat());
     let document = serde_json::from_str(&ran.results);
     (

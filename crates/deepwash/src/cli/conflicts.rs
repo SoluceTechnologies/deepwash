@@ -2,11 +2,7 @@ use super::{Cli, Command, Global};
 
 pub fn find_conflict(cli: &Cli) -> Option<String> {
     let global = &cli.global;
-    if !matches!(
-        cli.command,
-        Some(Command::Clean(_) | Command::Docker(_) | Command::Purge(_))
-    ) && let Some(option) = find_removal_option(global)
-    {
+    if let Some(option) = find_option_without_effect(cli.command.as_ref(), global) {
         return Some(match &cli.command {
             Some(command) => {
                 let name = command.name();
@@ -27,13 +23,17 @@ pub fn find_conflict(cli: &Cli) -> Option<String> {
     }
 }
 
-fn find_removal_option(global: &Global) -> Option<&'static str> {
+fn find_option_without_effect(command: Option<&Command>, global: &Global) -> Option<&'static str> {
+    let can_be_applied = command.is_some_and(Command::can_be_applied);
+    let writes_the_journal = command.is_some_and(Command::writes_the_journal);
     let options = [
-        (global.dry_run, "--dry-run"),
-        (global.apply, "--apply"),
-        (global.yes, "--yes"),
-        (global.no_journal, "--no-journal"),
+        (global.dry_run && !can_be_applied, "--dry-run"),
+        (global.apply && !can_be_applied, "--apply"),
+        (global.yes && !can_be_applied, "--yes"),
+        (global.no_journal && !writes_the_journal, "--no-journal"),
     ];
-    let mut given = options.into_iter().filter(|(is_given, _)| *is_given);
+    let mut given = options
+        .into_iter()
+        .filter(|(is_without_effect, _)| *is_without_effect);
     given.next().map(|(_, name)| name)
 }

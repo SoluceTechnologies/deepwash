@@ -5,6 +5,7 @@ use deepwash_core::exec::OwnerTools;
 use deepwash_core::model::{CancelToken, Filters, Provider};
 use deepwash_core::providers::docker::Engine;
 
+use super::confirmation::{ask, show_list};
 use super::engines::EngineSearch;
 use super::journal::open_journal;
 use super::lock::take_lock;
@@ -12,7 +13,7 @@ use super::make_guard::MakeGuard;
 use super::preparation::{prepare, scan};
 use super::question::write_question;
 use super::removal::{Removal, remove};
-use super::rights::{ask_for_rights_in_text, needs_a_password};
+use super::rights::{ask_for_rights_in_text, needs_a_password, say_why_a_password_is_asked};
 use super::verdict::judge;
 use super::{Agreement, Findings};
 use crate::cli::{Global, ItemChoice};
@@ -130,15 +131,13 @@ fn remove_what_is_ticked(
         return Ok(());
     }
     if let Some(read_answer) = read_answer {
-        (console.forget_typed_input)().map_err(refuse_earlier_answers)?;
         let question = write_question(
             findings,
             &job.agreement,
             opened.problem.as_deref(),
             console.message_painter,
         );
-        console.ask(&question).map_err(refuse_unseen)?;
-        if !read_answer().is_ok_and(|answer| job.agreement.is_reached_by(&answer)) {
+        if !ask(console, read_answer, &question, &job.agreement)? {
             console.tell("Nothing was removed.\n");
             return Ok(());
         }
@@ -148,7 +147,7 @@ fn remove_what_is_ticked(
     }
     let is_somebody_there = console.read_answer.is_some();
     let owner_tools = if is_somebody_there && needs_a_password(findings) {
-        ask_for_rights_in_text(findings, job.cancel, console)
+        ask_for_rights_in_text(&say_why_a_password_is_asked(findings), job.cancel, console)
     } else {
         OwnerTools::of_this_computer()
     };
@@ -184,28 +183,7 @@ fn show_preview(console: &mut Console, findings: &Findings, will_ask: bool) -> R
         }
         text
     };
-    if !console.writes_json {
-        let text = describe(console.painter);
-        console.show(&text).map_err(refuse_unseen)?;
-    }
-    let is_seen = !console.writes_json && console.are_results_on_screen;
-    if will_ask && !is_seen && !has_nothing_to_remove {
-        let text = describe(Painter::plain());
-        console.ask(&text).map_err(refuse_unseen)?;
-    }
-    Ok(())
-}
-
-fn refuse_earlier_answers(error: io::Error) -> Failure {
-    Failure::refused(format!(
-        "what was typed before the question cannot be put aside: {error}. Try again, or add --yes to remove without a question"
-    ))
-}
-
-fn refuse_unseen(error: io::Error) -> Failure {
-    Failure::refused(format!(
-        "what would be removed cannot be shown: {error}. Run the command again where its output can be read"
-    ))
+    show_list(console, &describe, will_ask && !has_nothing_to_remove)
 }
 
 fn find_items(

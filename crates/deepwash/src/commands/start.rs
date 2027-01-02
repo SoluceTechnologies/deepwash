@@ -17,6 +17,7 @@ use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
 use super::rules::show_rules;
 use super::status::show_status;
+use super::touch_id::touch_id;
 use crate::cli::{
     Cli, Command, explain_misplaced_option, explain_missing_verb, find_command, find_conflict,
     has_option, legacy_hint,
@@ -29,7 +30,8 @@ use crate::out::text::{ColourClues, Painter};
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const COMMANDS: [&str; 9] = [
+const TOUCH_ID: &str = "touchid";
+const COMMANDS: [&str; 10] = [
     "analyze",
     "clean",
     "completion",
@@ -39,6 +41,7 @@ const COMMANDS: [&str; 9] = [
     "purge",
     "rules",
     "status",
+    TOUCH_ID,
 ];
 
 pub fn start(arguments: &[OsString]) -> Exit {
@@ -131,6 +134,10 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
             show_status(arguments, &interrupt.cancel, console)
         }
         Command::Rules { action } => show_rules(action.as_ref(), console),
+        Command::TouchId { action } => {
+            interrupt.listen();
+            touch_id(*action, global, &interrupt.cancel, console)
+        }
         Command::History => show_history(console),
         Command::Completion { shell } => Ok(print_completion(*shell, console)),
         Command::Config => show_config(console),
@@ -140,7 +147,11 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
 }
 
 fn fail(console: &mut Console, command: Option<&str>, dry_run: bool, failure: &Failure) -> Exit {
-    console.report(failure);
+    if command == Some(TOUCH_ID) {
+        console.report_problem(failure);
+    } else {
+        console.report(failure);
+    }
     if !console.writes_json {
         return failure.exit;
     }

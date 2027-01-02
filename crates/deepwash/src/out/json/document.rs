@@ -12,6 +12,7 @@ use super::history::RunEntry;
 use super::overview::OverviewEntry;
 use super::rules::RuleEntry;
 use super::status::StatusEntry;
+use super::touch_id::TouchIdEntry;
 use crate::exit::{Exit, Failure};
 
 const SCHEMA_VERSION: u32 = 1;
@@ -46,6 +47,8 @@ pub struct Document {
     pub status: Option<StatusEntry>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rules: Option<Vec<RuleEntry>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub touch_id: Option<TouchIdEntry>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -107,6 +110,7 @@ impl Document {
             analysis: None,
             status: None,
             rules: None,
+            touch_id: None,
         }
     }
 

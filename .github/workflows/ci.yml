@@ -89,6 +89,7 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: cargo test --workspace --locked --no-fail-fast
       - name: List what is installed on this computer
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           DEEPWASH_TEST_REAL_APPLICATIONS: "1"
@@ -96,6 +97,7 @@ jobs:
           cargo test --locked -p deepwash-core --test real_applications -- --nocapture | tee "$RUNNER_TEMP/list.txt"
           grep "listed in" "$RUNNER_TEMP/list.txt"
       - name: Check what this computer needs
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           DEEPWASH_TEST_REAL_UPKEEP: "1"

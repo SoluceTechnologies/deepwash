@@ -2,6 +2,7 @@ mod advice;
 mod ages;
 mod cache_rule;
 mod choice;
+mod confirmation;
 mod end_requests;
 mod engine_removal;
 mod engine_summary;
@@ -28,6 +29,7 @@ mod waiting;
 pub use advice::{NOT_RUNNING, advise_to_start_any};
 pub use ages::Age;
 pub use cache_rule::find_rule;
+pub use confirmation::{ask, show_list};
 pub use engine_summary::EngineSummary;
 pub use engines::EngineSearch;
 pub use findings::{Findings, ItemResult, RefusedChoice};
@@ -41,7 +43,10 @@ pub use preparation::find_items;
 pub use question::{Agreement, describe_question, say_what_may_be_unique};
 pub use removal::{Removal, remove};
 pub use results::Results;
-pub use rights::{ask_for_rights, needs_a_password, say_why_a_password_is_asked};
+pub use rights::{
+    ask_for_rights, ask_for_rights_in_text, needs_a_password, say_why_a_password_is_asked,
+    say_why_commands_need_it,
+};
 pub use stakes::{Stakes, find_kind, is_at};
 pub use summary::{Counted, Summary};
 pub use verdict::judge;

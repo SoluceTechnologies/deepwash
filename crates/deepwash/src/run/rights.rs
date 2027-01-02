@@ -21,8 +21,12 @@ pub fn needs_a_password(findings: &Findings) -> bool {
 }
 
 pub fn say_why_a_password_is_asked(findings: &Findings) -> String {
-    let commands = iterate_who_needs_it(findings);
-    let commands = commands.map(|item| format!("  {}\n", clean_text(item.label.as_ref())));
+    let labels = iterate_who_needs_it(findings).map(|item| item.label.as_str());
+    say_why_commands_need_it(labels)
+}
+
+pub fn say_why_commands_need_it<'a>(commands: impl Iterator<Item = &'a str>) -> String {
+    let commands = commands.map(|command| format!("  {}\n", clean_text(command.as_ref())));
     let commands: String = commands.collect();
     format!("\nThese commands need the rights of the administrator:\n{commands}{ENDING}")
 }
@@ -41,11 +45,11 @@ pub fn ask_for_rights(cancel: &CancelToken, must_stop: &dyn Fn() -> bool) -> Own
 }
 
 pub fn ask_for_rights_in_text(
-    findings: &Findings,
+    reason: &str,
     cancel: &CancelToken,
     console: &mut Console,
 ) -> OwnerTools {
-    console.tell(&say_why_a_password_is_asked(findings));
+    console.tell(reason);
     let Ok(requests) = EndRequests::listen() else {
         return ask_for_rights(cancel, &|| false);
     };

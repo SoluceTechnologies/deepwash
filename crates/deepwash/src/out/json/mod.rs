@@ -8,6 +8,7 @@ mod overview;
 mod rules;
 mod run;
 mod status;
+mod touch_id;
 
 pub use analyze::describe_analysis_as_document;
 pub use config::ConfigEntry;
@@ -17,6 +18,7 @@ pub use overview::describe_overview_as_document;
 pub use rules::RuleEntry;
 pub use run::describe_run;
 pub use status::describe_status_as_document;
+pub use touch_id::describe_touch_id_as_document;
 
 #[cfg(test)]
 mod tests;
