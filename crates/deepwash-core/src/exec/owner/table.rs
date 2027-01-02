@@ -29,6 +29,7 @@ pub(super) const NO_QUESTION: OwnerQuestion = OwnerQuestion {
     ends_with_the_command: false,
     asked_again: AskedAgain::ByTheGuardOnly,
     answers_in_a_file: None,
+    settings: None,
     reading: Reading::OldPackages,
 };
 

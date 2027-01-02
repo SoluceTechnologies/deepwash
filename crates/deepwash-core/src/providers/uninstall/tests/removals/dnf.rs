@@ -27,7 +27,7 @@ fn prepare() -> Removals {
     removals.system.add_system_program("dnf5", DNF);
     removals.system.add_system_program(
         "rpm",
-        "while read -r name rest; do printf 'installed\\t%s\\n' \"$name\"; done < installed",
+        "while read -r name rest; do printf 'installed\\t%s\\n' \"$name\"; done < installed; printf 'installed\\trpm.x86_64\\n'",
     );
     removals
 }
@@ -65,5 +65,37 @@ fn another_transaction_than_the_shown_one_refuses_the_item() {
         let why = applied.explain_skip(&removals.identify("draw.x86_64"));
         assert!(why.contains("no longer the ones"), "{why}");
         assert_eq!(removals.count_runs(), 0, "{stored}");
+    }
+}
+
+#[test]
+fn dnf_says_that_a_plugin_may_add_something() {
+    let item = prepare().find("draw.x86_64");
+    let too = item.details.iter().find(|(name, _)| name == "May go too");
+    assert!(too.unwrap().1.contains("plugin"));
+}
+
+#[test]
+fn settings_that_this_account_cannot_read_make_the_application_not_available() {
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    use crate::safety::tests::fixtures::report_not_run;
+
+    for closed in ["etc/dnf/dnf.conf", "etc/dnf/plugins"] {
+        let removals = prepare();
+        let folder = removals.system.in_root("etc/dnf/plugins");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(removals.system.in_root("etc/dnf/dnf.conf"), "").unwrap();
+        assert_eq!(removals.explain("draw.x86_64"), "");
+        let closed = removals.system.in_root(closed);
+        fs::set_permissions(&closed, Permissions::from_mode(0o000)).unwrap();
+        if fs::File::open(&closed).is_ok() {
+            return report_not_run("this account reads every file");
+        }
+        let why = removals.explain("draw.x86_64");
+        fs::set_permissions(&closed, Permissions::from_mode(0o700)).unwrap();
+        assert!(why.contains(closed.to_str().unwrap()), "{why}");
+        assert!(why.contains("sudo dnf remove"), "{why}");
     }
 }

@@ -74,6 +74,7 @@ impl OwnerTools {
             arguments: question.chain(names.iter().cloned()).collect(),
             answers_by_failing,
             search_path: self.system_programs.write_search_path(),
+            home: Some(self.root()),
         };
         let answer = self.ask(asked, cancel)?;
         Ok(String::from_utf8_lossy(&answer).into_owned())

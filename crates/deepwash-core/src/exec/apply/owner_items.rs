@@ -104,10 +104,13 @@ pub fn explain(error: OwnerError) -> Unfinished {
         | OwnerError::Changed
         | OwnerError::NotTrusted(_)
         | OwnerError::NotAskedAgain(_)
+        | OwnerError::NamesOthers(_)
         | OwnerError::NoRights { .. } => Unfinished::left_whole(Outcome::Skipped(reason)),
         OwnerError::NotStarted { .. } => Unfinished::left_whole(Outcome::Failed(reason)),
-        OwnerError::Failed { .. } | OwnerError::Lost { .. } | OwnerError::TooSlow { .. } => {
-            Unfinished::maybe_partly_gone(reason)
-        }
+        OwnerError::RemovedMore { .. }
+        | OwnerError::NotCompared { .. }
+        | OwnerError::Failed { .. }
+        | OwnerError::Lost { .. }
+        | OwnerError::TooSlow { .. } => Unfinished::maybe_partly_gone(reason),
     }
 }

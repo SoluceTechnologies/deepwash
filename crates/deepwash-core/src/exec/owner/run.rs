@@ -37,15 +37,21 @@ pub fn run_owner_command(
     }
     let program = tools.find_program(row).ok_or(OwnerError::Changed)?;
     tools.ask_right_before(row, &program, (shown.values, shown.what_goes))?;
+    let installed = tools.list_before(row)?;
     let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
     let ended = run_to_its_end(&mut command, row.program, row.longest_time, Some(at_work))?;
-    if !ended.status.success() {
+    let failure = (!ended.status.success()).then(|| {
         let (message, output) = (ended.message.as_deref(), ended.output.as_deref());
-        return Err(OwnerError::Failed {
+        OwnerError::Failed {
             program: row.program.to_string(),
             code: ended.status.code(),
             last_words: LastWords::read(message, output, shown.passed_on),
-        });
+        }
+    });
+    let told = failure.as_ref().map(|failure| format!(", and {failure}"));
+    tools.compare_afterwards(row, shown.values, &installed, &told.unwrap_or_default())?;
+    if let Some(failure) = failure {
+        return Err(failure);
     }
     let after = measure_place();
     let Some((before, after)) = before.zip(after) else {

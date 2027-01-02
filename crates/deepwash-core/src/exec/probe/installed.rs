@@ -1,8 +1,11 @@
-use std::ffi::OsStr;
+use std::env;
+use std::ffi::{OsStr, OsString};
+use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
 use super::Program;
+use crate::platform::{is_elevated, read_account_home};
 
 const END_OF_OPTIONS: &str = "--";
 const MARKS_IN_A_PACKAGE: &[u8] = b"+-._:@";
@@ -17,6 +20,8 @@ const KEPT_VARIABLES: [&str; 8] = [
     "XDG_DATA_HOME",
     "XDG_RUNTIME_DIR",
 ];
+pub(super) const PATH_OF_ROOT: &str = "/usr/bin:/usr/sbin:/bin:/sbin";
+const NAME_OF_ROOT: &str = "root";
 const LONGEST_WAIT: Duration = Duration::from_secs(60);
 const LONGEST_WAIT_FOR_ONE_BUNDLE: Duration = Duration::from_secs(5);
 
@@ -187,11 +192,33 @@ pub(crate) const LAST_USE: Question = Question {
 };
 
 pub(super) fn isolate_package_program(command: &mut Command) {
+    let account_of_root = (cfg!(unix) && is_elevated()).then(|| read_account_home().ok().flatten());
     command.env_clear();
-    for name in KEPT_VARIABLES {
-        if let Some(value) = std::env::var_os(name) {
-            command.env(name, value);
-        }
+    command.envs(list_variables(&|name| env::var_os(name), account_of_root));
+}
+
+pub(super) fn list_variables(
+    find_variable: &dyn Fn(&str) -> Option<OsString>,
+    account_of_root: Option<Option<PathBuf>>,
+) -> Vec<(&'static str, OsString)> {
+    let mut variables = vec![("LC_ALL", ENGLISH.into())];
+    let Some(home) = account_of_root else {
+        let kept = KEPT_VARIABLES.iter();
+        variables.extend(kept.filter_map(|name| Some((*name, find_variable(name)?))));
+        return variables;
+    };
+    variables.extend([
+        ("PATH", PATH_OF_ROOT.into()),
+        ("USER", NAME_OF_ROOT.into()),
+        ("LOGNAME", NAME_OF_ROOT.into()),
+    ]);
+    variables.extend(home.map(|home| ("HOME", home.into())));
+    variables
+}
+
+pub(super) fn choose_search_path() -> OsString {
+    if cfg!(unix) && is_elevated() {
+        return PATH_OF_ROOT.into();
     }
-    command.env("LC_ALL", ENGLISH);
+    env::var_os("PATH").unwrap_or_default()
 }

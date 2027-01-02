@@ -40,7 +40,7 @@ impl OwnerTools {
         match self.ask_what_goes(&asked, &CancelToken::new()) {
             Ok(going) => self.compare_again(row, shown.unwrap_or_default(), &going),
             Err(NoRemoval::Unknown(cause)) => Err(OwnerError::NotAskedAgain(cause)),
-            Err(_) => Err(OwnerError::Changed),
+            Err(_) => Err(OwnerError::NamesOthers(row.program)),
         }
     }
 
@@ -55,6 +55,6 @@ impl OwnerTools {
         if fits_what_was_shown(shown, &going.compared, &is_still_installed) {
             return Ok(());
         }
-        Err(OwnerError::Changed)
+        Err(OwnerError::NamesOthers(row.program))
     }
 }

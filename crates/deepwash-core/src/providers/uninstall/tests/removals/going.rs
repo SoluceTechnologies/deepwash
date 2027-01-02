@@ -109,7 +109,8 @@ case \" $* \" in *' --simulate '*) ANSWER;; esac
 shift 2; exec \"$@\"";
     for (answer, expected) in [
         ("echo 'Remv draw [1.0]' > /dev/null", ""),
-        ("echo 'tool 1.0' >> goes/draw", "no longer the one"),
+        ("echo 'tool 1.0' >> goes/draw", "so nothing was removed"),
+        ("echo > goes/draw", "so nothing was removed"),
         ("echo 'E: broken settings' >&2; exit 100", "broken settings"),
     ] {
         let mut removals = Removals::with_apt();

@@ -11,7 +11,7 @@ use crate::safety::System;
 const APT: &str = "printf '%s\\n' \"$@\" > asked
 echo '0 upgraded, 0 newly installed, 1 to remove and 0 not upgraded.'
 echo 'Remv draw [1.0]'";
-const DNF: &str = "printf '%s\\n' \"$@\" > asked
+const DNF: &str = "printf '%s\\n' \"$@\" \"home $HOME\" > asked
 for name; do case $name in --store=*) folder=${name#*=};; esac; done
 /bin/mkdir \"$folder/log\"; echo log > \"$folder/log/dnf5.log\"
 echo '{ \"version\": \"1.0\", \"rpms\": [
@@ -107,6 +107,10 @@ fn dnf_stores_its_transaction_in_a_private_folder_that_is_gone_afterwards() {
     assert!(!Path::new(folder).exists());
     assert_eq!(asked[0], format!("--setopt=logdir={folder}/log"));
     assert_eq!(asked[1], format!("--setopt=cachedir={folder}/cache"));
+    assert!(
+        asked.contains(&format!("home {folder}").as_str()),
+        "{asked:?}"
+    );
     assert!(asked.contains(&"--no-plugins") && asked.contains(&"--setopt=tsflags=test"));
     let words = offer.target.find_command_line().unwrap();
     let end = ["--disable-repo=*", "--assumeyes", "remove", "draw.x86_64"];

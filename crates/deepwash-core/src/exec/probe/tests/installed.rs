@@ -1,11 +1,12 @@
 use std::ffi::OsStr;
+use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
 use super::fixtures::LONG_ENOUGH;
 use crate::exec::probe::installed::{
-    DEBIAN_FILES, DEBIAN_OWNERS, LAST_USE, PACMAN_FILES, PACMAN_OWNERS, PACMAN_PACKAGES, RPM_FILES,
-    RPM_OWNERS, SNAPS, isolate_package_program,
+    DEBIAN_FILES, DEBIAN_OWNERS, LAST_USE, PACMAN_FILES, PACMAN_OWNERS, PACMAN_PACKAGES,
+    PATH_OF_ROOT, RPM_FILES, RPM_OWNERS, SNAPS, isolate_package_program, list_variables,
 };
 use crate::exec::probe::{ProbeError, Program, ask, probe};
 use crate::model::CancelToken;
@@ -76,6 +77,32 @@ fn a_package_program_gets_no_variable_that_leads_it_elsewhere() {
         assert!(!variables.contains(&OsStr::new(name)), "{name}");
     }
     assert!(variables.contains(&OsStr::new("LC_ALL")));
+}
+
+#[test]
+fn root_gets_its_own_home_and_nothing_else_of_the_account() {
+    let of_the_account = |name: &str| Some(format!("/home/zoe/{name}").into());
+    let home = PathBuf::from("/root");
+    let given = list_variables(&of_the_account, Some(Some(home)));
+    let given: Vec<(&str, &str)> = given
+        .iter()
+        .map(|(name, value)| (*name, value.to_str().unwrap()))
+        .collect();
+    let expected = [
+        ("LC_ALL", "C.UTF-8"),
+        ("PATH", PATH_OF_ROOT),
+        ("USER", "root"),
+        ("LOGNAME", "root"),
+        ("HOME", "/root"),
+    ];
+    assert_eq!(given, expected);
+    let without_an_entry = list_variables(&of_the_account, Some(None));
+    assert!(without_an_entry.iter().all(|(name, _)| *name != "HOME"));
+    let own = list_variables(&of_the_account, None);
+    for name in ["HOME", "TMPDIR", "USER", "PATH"] {
+        let value = own.iter().find(|(given, _)| *given == name);
+        assert_eq!(value.unwrap().1, *format!("/home/zoe/{name}"));
+    }
 }
 
 #[test]

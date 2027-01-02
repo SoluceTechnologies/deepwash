@@ -85,6 +85,9 @@ fn name_source(source: Source) -> &'static str {
 
 fn name_what_may_go_too(source: Source) -> Option<&'static str> {
     match source {
+        Source::Dnf => {
+            Some("what a plugin of DNF adds. Deepwash tells afterwards if anything else went")
+        }
         Source::Flatpak { .. } => Some(
             "a runtime that is out of support, when nothing needs it any more. Flatpak decides, and does not tell before",
         ),

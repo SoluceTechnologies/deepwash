@@ -83,6 +83,7 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
                 "{0}",
             ],
             answers_in_a_file: Some("transaction.json"),
+            settings: Some("etc/dnf"),
             reading: Reading::Removal(RemovalForm::Dnf),
             ..NO_QUESTION
         }),

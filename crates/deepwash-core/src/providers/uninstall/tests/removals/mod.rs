@@ -1,3 +1,4 @@
+mod afterwards;
 mod dnf;
 mod fixtures;
 mod flatpaks;

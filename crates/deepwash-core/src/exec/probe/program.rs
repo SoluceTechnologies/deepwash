@@ -10,7 +10,7 @@ use super::arguments::find_risky_argument;
 use super::docker::isolate_docker;
 use super::find::{NotFound, Surroundings, find_program};
 use super::git::isolate_git;
-use super::installed::{Question, isolate_package_program};
+use super::installed::{Question, choose_search_path, isolate_package_program};
 use super::run::{Limits, run_within};
 use crate::model::CancelToken;
 use crate::sanitize::clean_text;
@@ -127,7 +127,10 @@ fn start(
     cancel: &CancelToken,
 ) -> Result<Vec<u8>, ProbeError> {
     let surroundings = Surroundings::new(folder, env::current_dir().ok().as_deref());
-    let search_path = env::var_os("PATH").unwrap_or_default();
+    let search_path = match program {
+        Program::Git | Program::Docker => env::var_os("PATH").unwrap_or_default(),
+        _ => choose_search_path(),
+    };
     let file =
         find_program(program.file_name(), &search_path, &surroundings).map_err(|problem| {
             match problem {

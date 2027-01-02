@@ -24,6 +24,12 @@ const RPM: Listing = Listing {
     ],
 };
 
+const PACMAN: Listing = Listing {
+    name: Program::Pacman,
+    program: "pacman",
+    arguments: &["--query"],
+};
+
 struct Listing {
     name: Program,
     program: &'static str,
@@ -39,7 +45,8 @@ impl OwnerTools {
         let listing = match source {
             Source::Apt => DEBIAN,
             Source::Dnf | Source::Zypper => RPM,
-            _ => return Err("nobody can be asked what is still installed".into()),
+            Source::Pacman => PACMAN,
+            _ => return Ok(Vec::new()),
         };
         let file = self.system_programs.find(listing.program);
         let file = file.ok_or_else(|| format!("{} was not found", listing.program))?;
@@ -49,11 +56,25 @@ impl OwnerTools {
             arguments: listing.arguments.iter().map(ToString::to_string).collect(),
             answers_by_failing: false,
             search_path: self.system_programs.write_search_path(),
+            home: Some(self.root()),
         };
         let answer = self.ask(question, cancel);
         let answer = answer.map_err(|error| error.to_string())?;
-        Ok(read_installed(&String::from_utf8_lossy(&answer)))
+        let answer = String::from_utf8_lossy(&answer);
+        let installed = match source {
+            Source::Pacman => read_names(&answer),
+            _ => read_installed(&answer),
+        };
+        if installed.is_empty() {
+            return Err(format!("{} named no package", listing.program));
+        }
+        Ok(installed)
     }
+}
+
+fn read_names(answer: &str) -> Vec<String> {
+    let names = answer.lines().filter_map(|line| line.split(' ').next());
+    names.map(str::to_string).collect()
 }
 
 pub(super) fn read_installed(answer: &str) -> Vec<String> {

@@ -69,7 +69,7 @@ pub(super) fn describe_removed(
     Ok(describe(wanted, &removed, is_wanted))
 }
 
-fn find_short_name(wanted: &str) -> Option<&str> {
+pub(super) fn find_short_name(wanted: &str) -> Option<&str> {
     let (name, architecture) = wanted.split_once(':')?;
     let is_of_this_computer =
         architecture == NATIVE || DEBIAN_NAMES.contains(&(ARCH, architecture));

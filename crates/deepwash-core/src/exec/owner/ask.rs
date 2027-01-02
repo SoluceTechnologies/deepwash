@@ -22,6 +22,7 @@ pub(super) struct Question<'a> {
     pub arguments: Vec<String>,
     pub answers_by_failing: bool,
     pub search_path: OsString,
+    pub home: Option<&'a Path>,
 }
 
 impl OwnerTools {
@@ -33,6 +34,9 @@ impl OwnerTools {
         let limits = (LONGEST_QUESTION, question.answers_by_failing);
         start_question(question.name, question.file, limits, cancel, |asked| {
             clear_environment(asked, &question.search_path);
+            if let Some(home) = question.home {
+                asked.env("HOME", home);
+            }
             asked.current_dir(self.root()).args(&question.arguments);
         })
     }
@@ -61,6 +65,7 @@ impl OwnerTools {
             arguments: fill_all(question.arguments, &place, &[]),
             answers_by_failing: false,
             search_path: self.choose_search_path(row),
+            home: None,
         };
         let answer = self.ask(asked, cancel);
         let answer = answer.map_err(|error| NotOffered::Unknown(error.to_string()))?;

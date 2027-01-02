@@ -75,7 +75,7 @@ fn another_answer_of_zypper_than_the_one_of_rpm_refuses_the_item() {
             choose_account(&mut removals, is_administrator);
             let applied = removals.apply(&["draw.x86_64"]);
             let why = applied.explain_skip(&removals.identify("draw.x86_64"));
-            assert!(why.contains("no longer the one"), "{why}");
+            assert!(why.contains("so nothing was removed"), "{why}");
             assert_eq!(removals.system.read("order"), "");
         }
     }

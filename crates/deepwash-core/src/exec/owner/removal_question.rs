@@ -1,4 +1,5 @@
-use std::path::Path;
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
 
 use super::OwnerTools;
 use super::answer::{Going, accepts_values, read_answer};
@@ -34,6 +35,12 @@ impl OwnerTools {
         let Reading::Removal(form) = question.reading else {
             return Err(NoRemoval::NotInstalled);
         };
+        if let Some(file) = self.find_unreadable_settings(question) {
+            let file = file.display();
+            return Err(NoRemoval::Unknown(format!(
+                "this account cannot read '{file}', so the answer could be another one than that of the administrator"
+            )));
+        }
         let folder = self.make_private_folder(question)?;
         let arguments = list_arguments(asked, folder.as_ref())?;
         let name = name_program(form);
@@ -43,6 +50,7 @@ impl OwnerTools {
             arguments,
             answers_by_failing: false,
             search_path: self.choose_search_path(row),
+            home: Some(folder.as_ref().map_or(self.root(), PrivateFolder::path)),
         };
         let answer = self.ask(own, cancel);
         let answer = answer.map_err(|error| NoRemoval::Unknown(error.to_string()))?;
@@ -68,6 +76,12 @@ impl OwnerTools {
         Err(fail("its answer holds a name in a strange form".into()))
     }
 
+    fn find_unreadable_settings(&self, question: &OwnerQuestion) -> Option<PathBuf> {
+        let settings = question.settings?.split('/');
+        let settings = settings.fold(self.root().to_path_buf(), |path, name| path.join(name));
+        find_unreadable(&settings)
+    }
+
     fn make_private_folder(
         &self,
         question: &OwnerQuestion,
@@ -83,6 +97,29 @@ impl OwnerTools {
             ))
         })
     }
+}
+
+fn find_unreadable(path: &Path) -> Option<PathBuf> {
+    let Ok(found) = fs::metadata(path) else {
+        let is_there = path.symlink_metadata().is_ok();
+        return is_there.then(|| path.to_path_buf());
+    };
+    if found.is_file() {
+        return File::open(path).is_err().then(|| path.to_path_buf());
+    }
+    if !found.is_dir() {
+        return None;
+    }
+    let Ok(entries) = fs::read_dir(path) else {
+        return Some(path.to_path_buf());
+    };
+    if path.is_symlink() {
+        return None;
+    }
+    entries.into_iter().find_map(|entry| match entry {
+        Ok(entry) => find_unreadable(&entry.path()),
+        Err(_) => Some(path.to_path_buf()),
+    })
 }
 
 fn says_nothing_to_do(answer: &[u8]) -> bool {

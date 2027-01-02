@@ -26,8 +26,29 @@ pub enum OwnerError {
     NotTrusted(String),
     #[error("{cause}. To do it yourself, run: {command}")]
     NoRights { cause: String, command: String },
-    #[error("what it would remove could not be asked again, so it was not started: {0}")]
+    #[error("what it would remove could not be asked again, so nothing was removed: {0}")]
     NotAskedAgain(String),
+    #[error(
+        "{0} now names other packages than the ones that were shown, so nothing was removed. Scan again"
+    )]
+    NamesOthers(&'static str),
+    #[error(
+        "{program} also removed {}, which was not shown{failure}. To install it again, type: {command}",
+        .names.join(", ")
+    )]
+    RemovedMore {
+        program: &'static str,
+        names: Vec<String>,
+        failure: String,
+        command: String,
+    },
+    #[error(
+        "{program} ended, but what went is not known, because nobody can tell what is still installed: {cause}"
+    )]
+    NotCompared {
+        program: &'static str,
+        cause: String,
+    },
     #[error("{program} could not be started: {cause}")]
     NotStarted { program: String, cause: String },
     #[error("{program} failed{}{last_words}", describe_code(*.code))]

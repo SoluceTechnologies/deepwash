@@ -44,6 +44,7 @@ pub struct OwnerQuestion {
     pub ends_with_the_command: bool,
     pub asked_again: AskedAgain,
     pub answers_in_a_file: Option<&'static str>,
+    pub settings: Option<&'static str>,
     pub reading: Reading,
 }
 

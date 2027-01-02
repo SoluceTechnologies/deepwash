@@ -263,7 +263,13 @@ jobs:
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
       - name: Build the test
-        run: cargo test --locked -p deepwash-core --test uninstall_real --no-run
+        run: |
+          PROGRAM=$(cargo test --locked -p deepwash-core --test uninstall_real --no-run \
+            --message-format=json \
+            | jq -r 'select(.target.name == "uninstall_real") | .executable // empty')
+          test -x "$PROGRAM"
+          mkdir "$RUNNER_TEMP/home"
+          echo "PROGRAM=$PROGRAM" >> "$GITHUB_ENV"
       - name: Mark this machine as a throwaway one
         run: sudo touch /this-machine-may-lose-everything
       - name: Install two small snaps with similar names
@@ -277,11 +283,12 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           sudo apt-get update
           sudo apt-get install --yes flatpak
+          export HOME="$RUNNER_TEMP/home"
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive flathub org.gnome.Calculator org.gnome.clocks
       - name: Uninstall the real application
         run: |
-          cargo test --locked -p deepwash-core --test uninstall_real -- --nocapture --test-threads=1 \
+          HOME="$RUNNER_TEMP/home" "$PROGRAM" --nocapture --test-threads=1 \
             | tee "$RUNNER_TEMP/output.txt"
           grep --fixed-strings --line-regexp "$LAST_LINE_OF_A_REMOVAL" "$RUNNER_TEMP/output.txt"
 

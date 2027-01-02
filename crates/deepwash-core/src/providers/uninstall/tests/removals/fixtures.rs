@@ -37,7 +37,7 @@ esac";
 const DPKG_QUERY: &str = "while read -r name version marks; do
   printf 'installed\\t%s\\n' \"$name\"
 done < installed
-printf 'config-files\\tgone\\n'";
+printf 'installed\\tdpkg\\nconfig-files\\tgone\\n'";
 const INSTALLED: &str = "installed";
 
 pub struct Removals {
