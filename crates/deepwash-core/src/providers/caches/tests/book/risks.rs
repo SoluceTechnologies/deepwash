@@ -20,6 +20,7 @@ const SAFE: &[&str] = &[
     "go-module-cache",
     "golangci-lint-cache",
     "hex-cache",
+    "jetbrains-logs",
     "node-gyp-cache",
     "npm-cache",
     "nuget-http-cache",
@@ -37,7 +38,13 @@ const SAFE: &[&str] = &[
     "rubygems-cache",
     "rustup-downloads",
     "slack-cache",
+    "sublime-text-cache",
+    "visual-studio-cache",
     "vscode-cache",
+    "vscode-downloads",
+    "vscodium-cache",
+    "zed-cache",
+    "zed-logs",
     "zypper-clean",
 ];
 const COSTLY: &[&str] = &[

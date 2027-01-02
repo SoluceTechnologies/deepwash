@@ -1,0 +1,62 @@
+[[rule]]
+id = "jetbrains-logs"
+name = "logs of JetBrains programs"
+family = "dev"
+risk = "safe"
+source = "https://www.jetbrains.com/help/idea/directories-used-by-the-ide-to-store-settings-caches-plugins-and-logs.html"
+min_age_days = 7
+paths.linux = ["~/.cache/JetBrains/*/log"]
+paths.macos = ["~/Library/Logs/JetBrains/*"]
+paths.windows = ["%LOCALAPPDATA%/JetBrains/*/log"]
+
+[[rule]]
+id = "visual-studio-cache"
+name = "Visual Studio component cache"
+family = "dev"
+risk = "safe"
+source = ["https://learn.microsoft.com/en-us/troubleshoot/developer/visualstudio/ide/troubleshooting-docker-errors", "https://learn.microsoft.com/en-us/visualstudio/ide/reference/devenv-command-line-switches"]
+skip_if_running = ["devenv"]
+paths.windows = ["%LOCALAPPDATA%/Microsoft/VisualStudio/*/ComponentModelCache"]
+
+[[rule]]
+id = "vscode-downloads"
+name = "Visual Studio Code downloads"
+family = "dev"
+risk = "safe"
+source = ["https://code.visualstudio.com/docs/setup/uninstall", "https://raw.githubusercontent.com/microsoft/vscode/main/src/mainImpl.ts", "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/platform/environment/common/environmentService.ts", "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/platform/extensionManagement/node/extensionDownloader.ts"]
+skip_if_running = ["code", "Code", "VSCode", "Electron"]
+paths.linux = ["~/.config/Code/CachedData", "~/.config/Code/CachedExtensionVSIXs"]
+paths.macos = ["~/Library/Application Support/Code/CachedData", "~/Library/Application Support/Code/CachedExtensionVSIXs"]
+paths.windows = ["%APPDATA%/Code/CachedData", "%APPDATA%/Code/CachedExtensionVSIXs"]
+
+[[rule]]
+id = "zed-cache"
+name = "Zed cache"
+family = "dev"
+risk = "safe"
+source = ["https://zed.dev/docs/uninstall", "https://raw.githubusercontent.com/zed-industries/zed/main/crates/paths/src/paths.rs"]
+skip_if_running = ["zed", "zed-editor"]
+paths.linux = ["~/.cache/zed"]
+paths.macos = ["~/Library/Caches/dev.zed.Zed", "~/Library/Caches/Zed"]
+
+[[rule]]
+id = "zed-logs"
+name = "Zed logs"
+family = "dev"
+risk = "safe"
+source = "https://zed.dev/docs/troubleshooting"
+min_age_days = 7
+paths.linux = ["~/.local/share/zed/logs/*"]
+paths.macos = ["~/Library/Logs/Zed/*"]
+paths.windows = ["%LOCALAPPDATA%/Zed/logs/*"]
+
+[[rule]]
+id = "sublime-text-cache"
+name = "Sublime Text cache"
+family = "dev"
+risk = "safe"
+source = "https://www.sublimetext.com/docs/revert.html"
+skip_if_running = ["sublime_text"]
+paths.linux = ["~/.cache/sublime-text"]
+paths.macos = ["~/Library/Caches/Sublime Text"]
+paths.windows = ["%LOCALAPPDATA%/Sublime Text"]

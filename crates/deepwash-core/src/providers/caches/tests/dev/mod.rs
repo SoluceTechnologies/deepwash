@@ -1,4 +1,5 @@
 mod credentials;
+mod editors;
 mod languages;
 mod logs;
 mod neighbours;

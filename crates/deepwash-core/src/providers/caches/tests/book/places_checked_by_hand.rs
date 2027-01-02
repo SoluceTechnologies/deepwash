@@ -203,4 +203,20 @@ pub const PLACES_CHECKED_BY_HAND: &[(&str, &str)] = &[
         "~/.julia/compiled",
         "what Julia compiled of each package. The work of the person is in 'dev' and 'environments', beside it",
     ),
+    (
+        "%LOCALAPPDATA%/JetBrains/*/log",
+        "the logs of each version. The local history and the caches that it needs are beside it",
+    ),
+    (
+        "~/.local/share/zed/logs/*",
+        "the logs of Zed. Its database is in 'db', beside 'logs'",
+    ),
+    (
+        "%LOCALAPPDATA%/Zed/logs/*",
+        "the logs of Zed. Its database is in 'db', beside 'logs'",
+    ),
+    (
+        "%LOCALAPPDATA%/Sublime Text",
+        "the caches and the index of Sublime Text. The session and the settings are in %APPDATA%",
+    ),
 ];

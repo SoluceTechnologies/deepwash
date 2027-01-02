@@ -91,7 +91,7 @@ fn google_chrome_gives_its_caches_in_every_channel_with_a_protected_row() {
 }
 
 #[test]
-fn slack_and_visual_studio_code_give_only_the_folders_of_electron() {
+fn slack_and_the_editors_give_only_the_folders_of_electron() {
     let slack = [
         "~/.config/Slack",
         "~/.var/app/com.slack.Slack/config/Slack",
@@ -109,6 +109,12 @@ fn slack_and_visual_studio_code_give_only_the_folders_of_electron() {
         "%APPDATA%/Code",
     ];
     expect_paths("vscode-cache", &[(&code, &ELECTRON_USER_DATA)]);
+    let codium = [
+        "~/.config/VSCodium",
+        "~/Library/Application Support/VSCodium",
+        "%APPDATA%/VSCodium",
+    ];
+    expect_paths("vscodium-cache", &[(&codium, &ELECTRON_USER_DATA)]);
 }
 
 fn list_places_below_home(rule: &Rule, system: System) -> BTreeSet<String> {

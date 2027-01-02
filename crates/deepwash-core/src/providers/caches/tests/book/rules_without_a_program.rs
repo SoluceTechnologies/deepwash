@@ -1,5 +1,13 @@
 pub const RULES_WITHOUT_A_PROGRAM: &[(&str, &str)] = &[
     (
+        "jetbrains-logs",
+        "a running program changes its log every day, so that one is not ticked",
+    ),
+    (
+        "zed-logs",
+        "a running Zed changes its log every day, so that one is not ticked",
+    ),
+    (
         "yarn-cache",
         "Yarn runs as node, and it downloads a package that is missing. The rule is not ticked",
     ),
