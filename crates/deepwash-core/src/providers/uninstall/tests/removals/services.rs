@@ -3,7 +3,7 @@ use std::fs;
 use super::bundle_fixtures::{AGENT, Bundles, HELPER, PROGRAM, Started, find_detail};
 use crate::exec::Trash;
 use crate::journal::Outcome;
-use crate::model::{Item, State};
+use crate::model::{Item, Size, State};
 use crate::safety::Guard;
 
 #[test]
@@ -62,7 +62,14 @@ fn a_service_that_cannot_be_stopped_keeps_the_bundle() {
     bundles.system.add_user_program("launchctl", launchctl);
     let applied = bundles.apply(|_| {});
     let why = applied.explain_failure(&bundles.identify());
-    assert!(why.contains("Operation not permitted"), "{why}");
+    for part in [
+        "Operation not permitted",
+        "The application stays",
+        "com.acme.draw.agent",
+    ] {
+        assert!(why.contains(part), "{why}");
+    }
+    assert_eq!(applied.outcomes[&bundles.identify()].1, Size::Exact(0));
     assert!(!why.contains("next login"), "{why}");
     assert!(bundles.workshop.home.path(PROGRAM).exists());
 }

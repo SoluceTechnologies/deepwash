@@ -1,11 +1,11 @@
 use super::services::Service;
 use super::verdict::{Verdict, find_name};
 use crate::applications::{Application, Identifier, Source};
-use crate::exec::write_with_variables;
+use crate::exec::{write_an_uninstaller, write_with_variables};
 use crate::model::{Item, OwnerCommand, State, Target, Tool};
 use crate::providers::WHAT_GOES;
 use crate::providers::folder_reasons::{describe_reasons, identify};
-use crate::sanitize::{clean_text, escape_text};
+use crate::sanitize::escape_text;
 
 const START_OF_AN_APPLICATION: &str = "application";
 const PACKAGE: &str = "Package";
@@ -136,7 +136,7 @@ pub(super) fn write_what_starts(target: &Target) -> Option<String> {
         return None;
     };
     let text = match command {
-        OwnerCommand::RegisteredUninstaller => clean_text(words.join(" ").as_ref()),
+        OwnerCommand::RegisteredUninstaller => write_an_uninstaller(words),
         _ => write_with_variables(words, target.list_variables_passed_on()),
     };
     (!text.is_empty()).then_some(text)

@@ -9,7 +9,7 @@ use crate::platform::{find_windows_folder, list_running_programs};
 fn start_the_command_prompt(arguments: &str) -> Started {
     let windows: PathBuf = find_windows_folder().unwrap();
     let prompt = windows.join("System32").join("cmd.exe");
-    start(prompt.to_str().unwrap(), arguments, &windows, || false).unwrap()
+    start(prompt.to_str().unwrap(), arguments, &windows, || None).unwrap()
 }
 
 #[test]
@@ -44,5 +44,5 @@ fn a_program_that_outlives_the_first_one_is_still_seen() {
 fn a_program_that_is_not_there_is_an_error() {
     let windows = find_windows_folder().unwrap();
     let missing = windows.join("no such program.exe");
-    assert!(start(missing.to_str().unwrap(), "", &windows, || false).is_err());
+    assert!(start(missing.to_str().unwrap(), "", &windows, || None).is_err());
 }

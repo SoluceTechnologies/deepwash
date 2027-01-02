@@ -1,6 +1,6 @@
 use crate::applications::{RegistryKey, RegistryView};
 use crate::exec::owner::registered::written::{
-    Entry, NotAccepted, Surroundings, Uninstaller, may_get_the_rights, read_uninstaller,
+    Entry, NotAccepted, Surroundings, Uninstaller, object_to_the_rights, read_uninstaller,
 };
 
 const PRODUCT: &str = "{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}";
@@ -202,7 +202,7 @@ fn a_program_of_windows_itself_is_refused() {
 }
 
 #[test]
-fn an_elevated_terminal_starts_no_uninstaller_at_all() {
+fn an_elevated_terminal_starts_nothing_that_the_registry_names() {
     for view in [
         RegistryView::Machine64,
         RegistryView::Machine32,
@@ -210,28 +210,18 @@ fn an_elevated_terminal_starts_no_uninstaller_at_all() {
     ] {
         let mut registered = Registered::with(&[DRAW]);
         registered.view = view;
-        let text = format!("\"{DRAW}\"");
-        assert!(registered.read(&text).is_ok());
-        registered.is_elevated = true;
-        let refused = Err(NotAccepted::NotAsTheAdministrator);
-        assert_eq!(registered.read(&text), refused, "{view:?}");
-    }
-}
-
-#[test]
-fn a_user_key_is_refused_in_an_elevated_terminal() {
-    let mut registered = Registered::with(&[]);
-    registered.name = PRODUCT;
-    registered.is_elevated = true;
-    for (view, is_accepted) in [
-        (RegistryView::Machine64, true),
-        (RegistryView::Machine32, true),
-        (RegistryView::User, false),
-    ] {
-        registered.view = view;
-        for text in ["", &format!("MsiExec.exe /X{PRODUCT}")] {
-            let answer = registered.read_as(text.is_empty(), text);
-            assert_eq!(answer.is_ok(), is_accepted, "{view:?} {answer:?}");
+        registered.name = PRODUCT;
+        for (is_product, text) in [
+            (false, format!("\"{DRAW}\"")),
+            (false, format!("MsiExec.exe /X{PRODUCT}")),
+            (true, String::new()),
+        ] {
+            registered.is_elevated = false;
+            assert!(registered.read_as(is_product, &text).is_ok());
+            registered.is_elevated = true;
+            let refused = Err(NotAccepted::NotAsTheAdministrator);
+            let answer = registered.read_as(is_product, &text);
+            assert_eq!(answer, refused, "{view:?} {text}");
         }
     }
 }
@@ -264,20 +254,29 @@ fn only_a_program_that_the_account_cannot_change_may_ask_for_the_rights() {
         r"C:\Program Files".to_string(),
         r"C:\Program Files (x86)".into(),
     ];
-    let may = |view, typed, real| may_get_the_rights(view, [typed, real], &programs);
+    let object = |view, typed, real| object_to_the_rights(view, [typed, real], &programs);
+    let machine = RegistryView::Machine64;
     let open = r"C:\Tools\u.exe";
-    assert!(may(RegistryView::Machine64, DRAW, DRAW));
-    assert!(may(
-        RegistryView::Machine32,
-        r"c:\program files (X86)\a\u.exe",
-        DRAW
-    ));
-    assert!(!may(RegistryView::User, DRAW, DRAW));
-    assert!(!may(RegistryView::Machine64, open, open));
-    assert!(!may(RegistryView::Machine64, DRAW, open));
-    assert!(!may(RegistryView::Machine64, open, DRAW));
+    assert_eq!(object(machine, DRAW, DRAW), None);
+    let other_case = r"c:\program files (X86)\a\u.exe";
+    assert_eq!(object(RegistryView::Machine32, other_case, DRAW), None);
     let beside = r"C:\Program Files Extra\u.exe";
-    assert!(!may(RegistryView::Machine64, beside, beside));
+    for (view, typed, real, part) in [
+        (RegistryView::User, DRAW, DRAW, "its entry in the registry"),
+        (machine, open, open, "outside"),
+        (machine, DRAW, open, "outside"),
+        (machine, beside, beside, "outside"),
+        (machine, open, DRAW, "another way"),
+        (
+            machine,
+            r"C:\PROGRA~1\ACMEDR~1\unins000.exe",
+            DRAW,
+            "short name",
+        ),
+    ] {
+        let why = object(view, typed, real).unwrap();
+        assert!(why.contains(part), "{typed}: {why}");
+    }
 }
 
 #[test]

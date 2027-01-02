@@ -4,6 +4,7 @@ use std::time::Duration;
 use crate::platform::RunningProgram;
 
 const LONGEST_END_ONCE_GONE: Duration = Duration::from_secs(10);
+const NOT_KNOWN: u64 = 0;
 const LONGEST_SILENCE: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Clone, Copy)]
@@ -82,7 +83,9 @@ impl Family {
             let known = self.members.len();
             for program in running {
                 let parent = program.parent.and_then(|parent| self.members.get(&parent));
-                let is_a_child = parent.is_some_and(|parent| program.started >= *parent);
+                let is_a_child = parent.is_some_and(|parent| {
+                    program.started == NOT_KNOWN || program.started >= *parent
+                });
                 if is_a_child && program.id != self.first {
                     self.members.entry(program.id).or_insert(program.started);
                 }

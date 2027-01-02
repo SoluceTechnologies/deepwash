@@ -25,7 +25,7 @@ pub(in crate::exec::owner) struct Started(OwnedHandle);
 #[derive(Debug)]
 pub(in crate::exec::owner) enum NotStarted {
     RightsRefused,
-    RightsNotAsked,
+    RightsNotAsked(&'static str),
     Failed(io::Error),
 }
 
@@ -37,7 +37,7 @@ pub(in crate::exec::owner) fn start(
     file: &str,
     arguments: &str,
     folder: &Path,
-    may_get_the_rights: impl FnOnce() -> bool,
+    object_to_the_rights: impl FnOnce() -> Option<&'static str>,
 ) -> Result<Started, NotStarted> {
     let mut command = Command::new(file);
     if !arguments.is_empty() {
@@ -54,8 +54,8 @@ pub(in crate::exec::owner) fn start(
     match started {
         Ok(child) => Ok(Started(child.into())),
         Err(error) if is_error(&error, ERROR_ELEVATION_REQUIRED) => {
-            if !may_get_the_rights() {
-                return Err(NotStarted::RightsNotAsked);
+            if let Some(why) = object_to_the_rights() {
+                return Err(NotStarted::RightsNotAsked(why));
             }
             start_with_the_rights_of_the_administrator(file, arguments, folder)
         }

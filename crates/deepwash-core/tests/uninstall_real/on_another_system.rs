@@ -18,10 +18,13 @@ fn a_real_application_ends_as_this_machine_expects() {
     let ends = env::var(ENDS).unwrap();
     let says = env::var(SAYS).unwrap_or_default();
     let computer = Computer::open();
+    println!("step 1: list what is installed");
     let plan = computer.scan();
+    println!("step 1 found {} items", plan.items.len());
     let item = find(&plan, &role.application);
     println!("{}", describe(item));
     assert!(!item.preselected);
+    println!("step 2: '{ends}' is expected");
     let (reason, must_be_gone) = match ends.as_str() {
         "refused" => match &item.state {
             State::Skipped(reason) | State::Protected(reason) => (reason.text.clone(), false),
@@ -32,6 +35,7 @@ fn a_real_application_ends_as_this_machine_expects() {
     };
     println!("says: {reason}");
     assert!(reason.contains(&says), "'{says}' is not in '{reason}'");
+    println!("step 3: list what is installed again");
     check_what_is_left(&computer.scan(), &role, must_be_gone);
     println!("\n{LAST_LINE}");
 }

@@ -370,10 +370,6 @@ jobs:
             rights: all
             application: application:registered:HKLM64\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E01}
             stays: application:registered:HKLM64\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E02}
-            ends: removed
-          - kind: product-of-the-account
-            rights: all
-            application: application:registered:HKCU\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E03}
             ends: refused
             says: Open an ordinary terminal
           - kind: product-of-the-account
@@ -415,18 +411,26 @@ jobs:
             | jq -r 'select(.target.name == "uninstall_real") | .executable // empty' | tr -d '\r')
           test -e "$PROGRAM"
           echo "PROGRAM=$PROGRAM" >> "$GITHUB_ENV"
-      - name: Plant a made-up application
+      - name: Build a made-up application
+        timeout-minutes: 5
         shell: pwsh
         run: crates/deepwash-core/tests/uninstall_real/plant-on-windows.ps1 ${{ matrix.kind }}
+      - name: Install it
+        timeout-minutes: 5
+        if: matrix.rights == 'all'
+        shell: pwsh
+        run: C:\MadeUp\install-on-windows.ps1 ${{ matrix.kind }}
       - name: Uninstall it with the rights of the administrator
+        timeout-minutes: 10
         if: matrix.rights == 'all'
         run: |
           "$PROGRAM" --nocapture --test-threads=1 | tee "$RUNNER_TEMP/output.txt"
-      - name: Uninstall it without these rights
+      - name: Install and uninstall it as a second, ordinary account
+        timeout-minutes: 12
         if: matrix.rights == 'ordinary'
         shell: pwsh
         run: |
-          crates/deepwash-core/tests/uninstall_real/run-without-rights.ps1 $env:PROGRAM |
+          crates/deepwash-core/tests/uninstall_real/run-as-an-ordinary-account.ps1 ${{ matrix.kind }} $env:PROGRAM |
             Tee-Object -Encoding utf8 (Join-Path $env:RUNNER_TEMP 'output.txt')
       - name: Look whether the test went to its end
         run: |
@@ -469,18 +473,22 @@ jobs:
           test -e "$PROGRAM"
           echo "PROGRAM=$PROGRAM" >> "$GITHUB_ENV"
       - name: Plant a made-up bundle with a background service
+        timeout-minutes: 3
         run: crates/deepwash-core/tests/uninstall_real/plant-on-macos.sh ${{ matrix.kind }}
       - name: Uninstall it
+        timeout-minutes: 10
         run: |
           "$PROGRAM" --nocapture --test-threads=1 | tee "$RUNNER_TEMP/output.txt"
           tr -d '\r' < "$RUNNER_TEMP/output.txt" \
             | grep --fixed-strings --line-regexp "$LAST_LINE_OF_A_REMOVAL"
       - name: Look whether its service ended
+        timeout-minutes: 2
         if: matrix.kind == 'closed'
         run: |
           ! launchctl print "gui/$(id -u)/$SERVICE"
           ! pgrep -f MadeUpDraw.app
       - name: Look whether the open application and its service still run
+        timeout-minutes: 2
         if: matrix.kind == 'open'
         run: |
           launchctl print "gui/$(id -u)/$SERVICE"

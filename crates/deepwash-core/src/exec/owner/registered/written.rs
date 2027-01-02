@@ -8,6 +8,11 @@ const PROGRAM: &str = ".exe";
 const INSTALLER_OF_WINDOWS: &str = "msiexec.exe";
 const FOLDERS_OF_THE_INSTALLER: [&str; 2] = ["System32", "SysWOW64"];
 const REMOVES_A_PRODUCT: &str = "/x";
+const ENTRY_OF_THE_ACCOUNT: &str = "its entry in the registry belongs to this account, so any program of the account could have changed it";
+const OUTSIDE_PROGRAM_FILES: &str =
+    "it is outside 'Program Files', so a program of this account could have changed it";
+const WRITTEN_IN_ANOTHER_WAY: &str = "its path leads to 'Program Files' but is written in another way, such as with a short name, and Deepwash accepts only the full one";
+
 pub(in crate::exec::owner) struct Surroundings<'a> {
     pub is_elevated: bool,
     pub windows: String,
@@ -25,7 +30,7 @@ pub(in crate::exec::owner) enum Uninstaller {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub(in crate::exec::owner) enum NotAccepted {
     #[error(
-        "its uninstaller is a program that may be changed by others, so it is not started as the administrator. Open an ordinary terminal: Windows asks for the rights by itself"
+        "this terminal has the rights of the administrator, and nothing that the registry names is started with them. Open an ordinary terminal: Windows asks for the rights by itself"
     )]
     NotAsTheAdministrator,
     #[error("its uninstaller is not written as a full path to a program")]
@@ -63,7 +68,7 @@ pub(in crate::exec::owner) fn read_uninstaller(
     around: &Surroundings,
 ) -> Result<Uninstaller, NotAccepted> {
     let key = entry.key;
-    if around.is_elevated && key.view == RegistryView::User {
+    if around.is_elevated {
         return Err(NotAccepted::NotAsTheAdministrator);
     }
     if entry.is_product && is_product_code(&key.name) {
@@ -77,9 +82,6 @@ pub(in crate::exec::owner) fn read_uninstaller(
         let product = read_product(given).filter(|product| *product == key.name);
         product.ok_or(NotAccepted::AnotherUseOfTheInstaller)?;
         return accept_product(entry, around);
-    }
-    if around.is_elevated {
-        return Err(NotAccepted::NotAsTheAdministrator);
     }
     if text.contains(MARK_OF_A_VARIABLE) {
         return Err(NotAccepted::HoldsAVariable);
@@ -102,13 +104,18 @@ fn accept_product(entry: Entry, around: &Surroundings) -> Result<Uninstaller, No
     Ok(Uninstaller::Product(code.clone()))
 }
 
-pub(in crate::exec::owner) fn may_get_the_rights(
+pub(in crate::exec::owner) fn object_to_the_rights(
     view: RegistryView,
-    spellings: [&str; 2],
+    [typed, real]: [&str; 2],
     programs: &[String],
-) -> bool {
+) -> Option<&'static str> {
     let is_held = |path: &str| programs.iter().any(|folder| is_below(path, folder));
-    view != RegistryView::User && spellings.into_iter().all(is_held)
+    match view {
+        RegistryView::User => Some(ENTRY_OF_THE_ACCOUNT),
+        _ if !is_held(real) => Some(OUTSIDE_PROGRAM_FILES),
+        _ if !is_held(typed) => Some(WRITTEN_IN_ANOTHER_WAY),
+        _ => None,
+    }
 }
 
 fn find_what_the_installer_gets<'text>(

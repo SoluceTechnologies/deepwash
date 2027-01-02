@@ -36,7 +36,7 @@ mod unusable;
 mod wait;
 
 pub use at_work::list_commands_at_work;
-pub use command_line::write_with_variables;
+pub use command_line::{write_an_uninstaller, write_with_variables};
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) use entries::tests::workshop as entries_fixtures;
 pub use entries::{EntryAnswer, remove_as_the_administrator};

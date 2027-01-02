@@ -103,6 +103,15 @@ fn what_the_uninstaller_starts_is_followed_after_its_own_end() {
 }
 
 #[test]
+fn a_program_that_does_not_tell_when_it_started_counts_as_a_child() {
+    let mut family = Family::new(10, 100);
+    assert!(family.has_a_running_child(&list(&[(12, 10, 0)])));
+    assert!(family.has_a_running_child(&list(&[(12, 10, 0), (13, 12, 101)])));
+    assert!(family.has_a_running_child(&list(&[(13, 12, 101)])));
+    assert!(!family.has_a_running_child(&list(&[(14, 1, 0)])));
+}
+
+#[test]
 fn an_older_program_is_never_taken_for_a_child() {
     let mut family = Family::new(10, 100);
     assert!(!family.has_a_running_child(&list(&[(99, 10, 99)])));

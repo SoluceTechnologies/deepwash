@@ -4,6 +4,7 @@ use crate::exec::OwnerTools;
 use crate::journal::Outcome;
 use crate::model::{CancelToken, Item};
 use crate::safety::Gate;
+use crate::sanitize::clean_text;
 use crate::scan::Walker;
 
 #[derive(Default)]
@@ -18,7 +19,8 @@ impl StoppedServices {
         tools: &OwnerTools,
     ) -> Result<(), Unfinished> {
         for service in &item.stops_first {
-            run_owner_item(service, gate, walker, (tools, &CancelToken::new()))?;
+            let stopped = run_owner_item(service, gate, walker, (tools, &CancelToken::new()));
+            stopped.map_err(|unfinished| keep_the_application(service, unfinished.outcome))?;
             self.0.push(service.label.clone());
         }
         Ok(())
@@ -41,4 +43,16 @@ impl StoppedServices {
             ..unfinished
         }
     }
+}
+
+fn keep_the_application(service: &Item, outcome: Outcome) -> Unfinished {
+    let label = clean_text(service.label.as_ref());
+    let add = |reason: String| {
+        format!("{reason}. The application stays, because this could not be stopped first: {label}")
+    };
+    Unfinished::left_whole(match outcome {
+        Outcome::Skipped(reason) => Outcome::Skipped(add(reason)),
+        Outcome::Failed(reason) => Outcome::Failed(add(reason)),
+        outcome => outcome,
+    })
 }

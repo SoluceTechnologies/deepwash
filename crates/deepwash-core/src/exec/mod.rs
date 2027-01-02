@@ -23,7 +23,7 @@ pub(crate) use owner::entries_fixtures;
 pub(crate) use owner::tests::fixtures as owner_fixtures;
 pub use owner::{
     Emptied, EntryAnswer, OwnerRow, OwnerTools, RightsError, find_owner_row, list_commands_at_work,
-    remove_as_the_administrator, write_with_variables,
+    remove_as_the_administrator, write_an_uninstaller, write_with_variables,
 };
 pub(crate) use owner::{
     NoRemoval, NotOffered, OwnerFolders, OwnerOffer, Wanted, accepts_values_of,

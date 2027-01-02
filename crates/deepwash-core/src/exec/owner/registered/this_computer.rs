@@ -2,7 +2,7 @@ use std::env;
 use std::path::{Path, PathBuf};
 
 use super::offer::describe_uninstaller;
-use super::written::{Surroundings, may_get_the_rights};
+use super::written::{Surroundings, object_to_the_rights};
 use crate::applications::{Application, RegistryView};
 use crate::model::Target;
 use crate::platform::{
@@ -12,6 +12,7 @@ use crate::platform::{
 const TEMPORARY_BY_NAME: [&str; 2] = ["TEMP", "TMP"];
 const TEMPORARY_OF_AN_ACCOUNT: [&str; 2] = ["LOCALAPPDATA", "Temp"];
 const TEMPORARY_OF_WINDOWS: &str = "Temp";
+const NO_LONGER_THERE: &str = "it is no longer there";
 const NO_WINDOWS: &str = "the folder of Windows is not known";
 
 pub(super) fn describe_uninstaller_here(application: &Application) -> Result<Target, String> {
@@ -26,10 +27,13 @@ pub(super) fn describe_uninstaller_here(application: &Application) -> Result<Tar
     describe_uninstaller(application, &around)
 }
 
-pub(super) fn may_get_the_rights_here(view: RegistryView, file: &str) -> bool {
+pub(super) fn object_to_the_rights_here(view: RegistryView, file: &str) -> Option<&'static str> {
     let folders = find_program_folders();
     let folders: Vec<String> = folders.iter().map(|folder| write(folder)).collect();
-    find_real_file(file).is_some_and(|real| may_get_the_rights(view, [file, &real], &folders))
+    let Some(real) = find_real_file(file) else {
+        return Some(NO_LONGER_THERE);
+    };
+    object_to_the_rights(view, [file, &real], &folders)
 }
 
 fn list_temporary_folders(windows: &Path) -> Vec<String> {

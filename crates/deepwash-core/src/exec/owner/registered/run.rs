@@ -4,10 +4,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use super::codes::{asks_for_a_restart, explain_what_touched_nothing};
 use super::start::{NotStarted, Started, start};
-use super::this_computer::{describe_uninstaller_here, may_get_the_rights_here};
+use super::this_computer::{describe_uninstaller_here, object_to_the_rights_here};
 use super::waiting::{Ending, Family, Look, Waiting};
 use crate::applications::{RegistryKey, find_registered, is_registered};
-use crate::exec::owner::command_line::write_for_a_person;
+use crate::exec::owner::command_line::write_an_uninstaller;
 use crate::exec::owner::last_words::LastWords;
 use crate::exec::owner::row::OwnerRow;
 use crate::exec::owner::{OwnerError, OwnerTools, Ran};
@@ -36,16 +36,16 @@ pub(in crate::exec::owner) fn run_uninstaller(
     let windows = find_windows_folder().unwrap_or_default();
     let started_after = count_seconds_since_1970();
     let program = name_program(&words[0]);
-    let may_get_the_rights = || may_get_the_rights_here(key.view, &words[0]);
+    let object = || object_to_the_rights_here(key.view, &words[0]);
     let arguments = words[1..].join(" ");
-    let started = start(&words[0], &arguments, &windows, may_get_the_rights);
+    let started = start(&words[0], &arguments, &windows, object);
     let started = started.map_err(|problem| match problem {
         NotStarted::RightsRefused => OwnerError::NoRights {
             cause: NO_RIGHTS.into(),
-            command: write_for_a_person(words),
+            command: write_an_uninstaller(words),
         },
-        NotStarted::RightsNotAsked => OwnerError::Untouched(format!(
-            "{program} asks for the rights of the administrator, and a program of this account could have changed it or its entry. {THROUGH_THE_SETTINGS}"
+        NotStarted::RightsNotAsked(why) => OwnerError::Untouched(format!(
+            "{program} asks for the rights of the administrator, and Deepwash does not pass the question on: {why}. {THROUGH_THE_SETTINGS}"
         )),
         NotStarted::Failed(error) => OwnerError::NotStarted {
             program: program.clone(),

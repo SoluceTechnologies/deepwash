@@ -93,7 +93,11 @@ fn the_gate_itself_refuses_a_package_that_the_computer_needs() {
 #[test]
 fn a_removal_needs_its_own_guard_and_no_sandbox() {
     let home = TemporaryHome::new();
-    let item = describe(OwnerCommand::AptRemove, &["draw:native"]);
+    let mut item = describe(OwnerCommand::AptRemove, &["draw:native"]);
+    if let Target::Owner { command_line, .. } = &mut item.target {
+        let outside = std::env::current_exe().unwrap();
+        *command_line = vec![outside.to_str().unwrap().into()];
+    }
     let gate = home.build_gate(GateOptions::default());
     let gate = gate.with_guard(Tool::Clean, Arc::new(AgreeingGuard));
     assert!(gate.check_owner(&item).is_err());
@@ -106,7 +110,10 @@ fn a_removal_needs_its_own_guard_and_no_sandbox() {
         },
     );
     let refusal = gate.check_owner(&item).unwrap_err();
-    assert!(matches!(refusal, Refusal::OutsideSandbox { .. }));
+    assert!(
+        matches!(refusal, Refusal::OutsideSandbox { .. }),
+        "{refusal}"
+    );
 }
 
 #[cfg(target_os = "linux")]

@@ -65,6 +65,15 @@ pub(super) fn name_variables(passed_on: &[PassedOn]) -> String {
     names.join(", ")
 }
 
+pub fn write_an_uninstaller(words: &[String]) -> String {
+    let Some((program, arguments)) = words.split_first() else {
+        return String::new();
+    };
+    let quoted = [format!("\"{program}\"")].into_iter();
+    let words: Vec<String> = quoted.chain(arguments.iter().cloned()).collect();
+    clean_text(words.join(" ").as_ref())
+}
+
 pub(super) fn write_for_a_person(words: &[String]) -> String {
     let variables = words.iter().map_while(|word| split_variable(word));
     let variables: Vec<(&str, &str)> = variables.collect();

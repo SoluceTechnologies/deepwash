@@ -87,7 +87,7 @@ impl Registered {
 fn make_target(command: OwnerCommand, value: &str, version: &str) -> Target {
     Target::Owner {
         command,
-        command_line: vec![r"C:\Draw\unins000.exe".into()],
+        command_line: vec![r"C:\Draw\unins000.exe".into(), r#"/D="a b""#.into()],
         passed_on: Vec::new(),
         extra: vec![value.into()],
         place: None,
@@ -120,7 +120,10 @@ fn a_registered_application_says_what_opens_and_what_nobody_knows() {
     ] {
         assert!(find_detail(&item, "Window").contains(part), "{part}");
     }
-    assert_eq!(find_detail(&item, "Starts"), r"C:\Draw\unins000.exe");
+    assert_eq!(
+        find_detail(&item, "Starts"),
+        r#""C:\Draw\unins000.exe" /D="a b""#
+    );
     assert!(find_detail(&item, "May go too").contains("Nobody can tell"));
     let mut reasons = item.list_reasons_not_ticked();
     assert!(reasons.any(|reason| reason.contains("does not know what")));
