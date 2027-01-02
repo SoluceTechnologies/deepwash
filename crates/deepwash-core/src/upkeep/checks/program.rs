@@ -14,8 +14,11 @@ const ENDING_OF_PROGRAMS: &str = "exe";
 pub(super) enum Presence {
     Here,
     Gone,
+    NotInPath,
     Unsure(String),
 }
+
+pub(super) const WHY_NOT_IN_PATH: &str = "its program has no folder and is not in PATH";
 
 pub(super) fn look_for_program(computer: &Computer, program: &str) -> Presence {
     let path = Path::new(program);
@@ -28,10 +31,7 @@ pub(super) fn look_for_program(computer: &Computer, program: &str) -> Presence {
     if is_in_a_folder_of_programs(computer, path) {
         return Presence::Here;
     }
-    let shown = clean_text(program.as_ref());
-    Presence::Unsure(format!(
-        "its program '{shown}' is named without a folder and was not found in PATH"
-    ))
+    Presence::NotInPath
 }
 
 pub(super) fn look_for_file(computer: &Computer, path: &Path) -> Presence {

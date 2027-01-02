@@ -61,9 +61,22 @@ fn an_entry_of_the_user_hides_the_one_of_the_system() {
 }
 
 #[test]
+fn a_program_without_a_folder_that_is_not_found_is_left_out_and_counted() {
+    let computer = TestComputer::new();
+    add_entry(&computer, SHARED, "a.desktop", "Exec=acme-that-is-nowhere");
+    add_entry(&computer, SHARED, "b.desktop", "Exec=acme-too --now");
+    let note = "2 entries were left out: their program has no folder and is not in PATH";
+    let answer = computer.check(check);
+    assert_not_needed(&answer);
+    assert_eq!(answer.details, [note]);
+    add_entry(&computer, OWN, "gone.desktop", "Exec={root}/opt/gone");
+    let gone = computer.fill("gone.desktop: {root}/opt/gone");
+    assert_needed(&computer.check(check), &[&gone, note]);
+}
+
+#[test]
 fn what_cannot_be_told_is_unknown_and_never_needed() {
     for lines in [
-        "Exec=acme-that-is-nowhere",
         "Exec={root}/media/lena/disk/acme",
         "Exec={root}/srv/team/acme",
         "Exec={root}/opt/gone\nOnlyShowIn=KDE;",

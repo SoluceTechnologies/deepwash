@@ -2,7 +2,7 @@ use std::path::Path;
 
 use crate::applications::RegistryView;
 use crate::upkeep::answer::{Answer, Search, count_things};
-use crate::upkeep::checks::program::{Presence, look_for_program};
+use crate::upkeep::checks::program::{Presence, WHY_NOT_IN_PATH, look_for_program};
 use crate::upkeep::computer::Computer;
 
 const KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
@@ -30,6 +30,11 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
                 Presence::Gone => {
                     let program = leave_out_arguments(&command);
                     search.found.push(format!("{}: {program}", value.name));
+                }
+                Presence::NotInPath => {
+                    search
+                        .doubts
+                        .push(format!("{}: {WHY_NOT_IN_PATH}", value.name));
                 }
                 Presence::Unsure(why) => search.doubts.push(format!("{}: {why}", value.name)),
             }
@@ -82,7 +87,7 @@ fn look_for_each_beginning(computer: &Computer, command: &str) -> Presence {
                 Presence::Here if is_folder(computer, program) => {}
                 Presence::Here => return Presence::Here,
                 Presence::Gone => {}
-                unsure @ Presence::Unsure(_) => answer = unsure,
+                unsure => answer = unsure,
             }
         }
     }

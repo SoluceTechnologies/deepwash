@@ -41,6 +41,7 @@ impl Answer {
 pub(super) struct Search {
     pub found: Vec<String>,
     pub doubts: Vec<String>,
+    pub notes: Vec<String>,
 }
 
 impl Search {
@@ -70,7 +71,7 @@ impl Search {
             MOST_DOUBTS,
             "other places that were not judged",
         );
-        details.extend(doubts);
+        details.extend(doubts.into_iter().chain(self.notes));
         Answer { need, details }
     }
 }

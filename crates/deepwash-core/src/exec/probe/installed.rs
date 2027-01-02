@@ -40,7 +40,7 @@ pub(crate) struct Question {
     pub(super) arguments: &'static [&'static str],
     pub(super) files: Files,
     pub(super) unowned_files: CodeWhenUnowned,
-    pub(super) longest_wait: Duration,
+    pub(crate) longest_wait: Duration,
 }
 
 impl Question {

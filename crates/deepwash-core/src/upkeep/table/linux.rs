@@ -1,7 +1,7 @@
 use crate::safety::System;
 use crate::upkeep::checks::linux::{
-    autostart, command_links, configuration_files, desktop_entries, dns, fonts, mime_types,
-    packages, services, trim,
+    autostart, command_links, configuration_files, desktop_entries, dns, mime_types, packages,
+    services, trim,
 };
 use crate::upkeep::task::{Row, UpkeepAction, UpkeepTask};
 
@@ -18,15 +18,6 @@ const REPORT: UpkeepTask = UpkeepTask {
     action: UpkeepAction::Report { shows_more: "" },
     later: None,
 };
-
-const REBUILD_MIME_TYPES: &str = "Runs update-mime-database on each folder that is named";
-const REBUILD_DESKTOP_ENTRIES: &str = "Runs update-desktop-database on each folder that is named";
-const MIME_TYPES_WHY: &str = "Programs read the file types from files that are made from the folder packages. A type that was added since then is not recognised";
-const DESKTOP_ENTRIES_WHY: &str = "An application that is missing from this list is not offered when you open a file of a type that it can read";
-const MIME_TYPES_SOURCE: &str =
-    "https://manpages.debian.org/unstable/shared-mime-info/update-mime-database.1.en.html";
-const DESKTOP_ENTRIES_SOURCE: &str =
-    "https://manpages.debian.org/unstable/desktop-file-utils/update-desktop-database.1.en.html";
 
 pub(super) const ROWS: &[Row] = &[
     Row {
@@ -150,79 +141,32 @@ pub(super) const ROWS: &[Row] = &[
         },
     },
     Row {
-        check: fonts::check,
-        task: UpkeepTask {
-            id: "font-cache",
-            name: "List of the installed fonts",
-            changes: "Writes the cache of fontconfig in your home again. No font changes",
-            why: "A folder of fonts changed after this list was written. Until it is written again, programs read the changed folder themselves",
-            source: "https://manpages.debian.org/unstable/fontconfig/fc-cache.1.en.html",
-            action: UpkeepAction::Report {
-                shows_more: "fc-list",
-            },
-            later: Some("Runs fc-cache -f"),
-            ..REPORT
-        },
-    },
-    Row {
-        check: mime_types::check_user,
+        check: mime_types::check,
         task: UpkeepTask {
             id: "file-types",
             name: "File types that you added",
             changes: "Writes the files again that are made from ~/.local/share/mime/packages",
-            why: MIME_TYPES_WHY,
-            source: MIME_TYPES_SOURCE,
+            why: "Programs read the file types from files that are made from the folder packages. A type that was added since then is not recognised",
+            source: "https://manpages.debian.org/unstable/shared-mime-info/update-mime-database.1.en.html",
             action: UpkeepAction::Report {
                 shows_more: "ls -l ~/.local/share/mime ~/.local/share/mime/packages",
             },
-            later: Some(REBUILD_MIME_TYPES),
+            later: Some("Runs update-mime-database on this folder"),
             ..REPORT
         },
     },
     Row {
-        check: mime_types::check_system,
-        task: UpkeepTask {
-            id: "file-types-of-the-system",
-            name: "File types of the system",
-            changes: "Writes the files again that are made from /usr/share/mime/packages",
-            why: MIME_TYPES_WHY,
-            source: MIME_TYPES_SOURCE,
-            needs_administrator: true,
-            action: UpkeepAction::Report {
-                shows_more: "ls -l /usr/share/mime /usr/share/mime/packages",
-            },
-            later: Some(REBUILD_MIME_TYPES),
-            ..REPORT
-        },
-    },
-    Row {
-        check: desktop_entries::check_user,
+        check: desktop_entries::check,
         task: UpkeepTask {
             id: "applications-for-file-types",
             name: "Which of your applications opens which file",
             changes: "Writes mimeinfo.cache again in ~/.local/share/applications",
-            why: DESKTOP_ENTRIES_WHY,
-            source: DESKTOP_ENTRIES_SOURCE,
+            why: "An application that is missing from this list is not offered when you open a file of a type that it can read",
+            source: "https://manpages.debian.org/unstable/desktop-file-utils/update-desktop-database.1.en.html",
             action: UpkeepAction::Report {
                 shows_more: "cat ~/.local/share/applications/mimeinfo.cache",
             },
-            later: Some(REBUILD_DESKTOP_ENTRIES),
-            ..REPORT
-        },
-    },
-    Row {
-        check: desktop_entries::check_system,
-        task: UpkeepTask {
-            id: "applications-for-file-types-of-the-system",
-            name: "Which application of the system opens which file",
-            changes: "Writes mimeinfo.cache again in /usr/share/applications",
-            why: DESKTOP_ENTRIES_WHY,
-            source: DESKTOP_ENTRIES_SOURCE,
-            needs_administrator: true,
-            action: UpkeepAction::Report {
-                shows_more: "cat /usr/share/applications/mimeinfo.cache",
-            },
-            later: Some(REBUILD_DESKTOP_ENTRIES),
+            later: Some("Runs update-desktop-database on this folder"),
             ..REPORT
         },
     },

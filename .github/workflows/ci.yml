@@ -69,7 +69,7 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            known_upkeep: failed-services unneeded-packages-apt trim file-types-of-the-system applications-for-file-types-of-the-system
+            known_upkeep: failed-services unneeded-packages-apt trim file-types applications-for-file-types
           - os: macos-latest
           - os: windows-latest
             known_upkeep: waiting-restart

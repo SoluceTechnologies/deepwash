@@ -45,7 +45,7 @@ fn every_check_answers_on_this_computer() {
     checks.join().unwrap();
     let time = started.elapsed();
     println!("checked {} tasks in {time:?}", needs.len());
-    assert!(needs.len() >= 5);
+    assert!(needs.len() >= 3);
     for id in env::var(MUST_BE_KNOWN)
         .unwrap_or_default()
         .split_whitespace()

@@ -1,8 +1,9 @@
 use std::collections::HashSet;
 
+use super::computer::TestComputer;
 use crate::safety::System;
 use crate::upkeep::table::list_rows;
-use crate::upkeep::{UpkeepAction, UpkeepTask};
+use crate::upkeep::{Need, UpkeepAction, UpkeepTask};
 
 const WORDS_THAT_CHANGE_SOMETHING: [&str; 16] = [
     "chown", "clean", "clear", "delete", "disable", "erase", "flush", "install", "kill", "purge",
@@ -56,6 +57,18 @@ fn a_report_offers_no_action() {
         let mut words = shows_more.split(|letter: char| !letter.is_ascii_alphanumeric());
         let found = words.find(|word| WORDS_THAT_CHANGE_SOMETHING.contains(word));
         assert_eq!(found, None, "{}", task.id);
+    }
+}
+
+#[test]
+fn only_the_cache_of_names_is_offered_without_a_check() {
+    let computer = TestComputer::new();
+    computer.make_folder("run/systemd/resolve");
+    for system in [System::Linux, System::MacOs, System::Windows] {
+        let findings = computer.check_all(list_rows(system)).into_iter();
+        let on_request = findings.filter(|finding| finding.need == Need::OnRequest);
+        let names: Vec<&str> = on_request.map(|finding| finding.task.id).collect();
+        assert_eq!(names, ["dns-cache"], "{system:?}");
     }
 }
 

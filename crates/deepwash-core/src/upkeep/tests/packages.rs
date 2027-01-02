@@ -1,6 +1,7 @@
 use super::computer::{TestComputer, assert_needed, assert_not_needed, assert_unknown};
 use crate::exec::{
-    PACMAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,
+    UNNEEDED_DEBIAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,
+    UNNEEDED_PACMAN_PACKAGES,
 };
 use crate::upkeep::checks::linux::packages::{check_apt, check_pacman};
 
@@ -74,13 +75,13 @@ fn only_packages_of_pacman_that_nothing_needs_are_named() {
     ]
     .concat();
     let mut computer = TestComputer::new();
-    computer.answer(&PACMAN_PACKAGES, &list);
+    computer.answer(&UNNEEDED_PACMAN_PACKAGES, &list);
     assert_needed(&computer.check(check_pacman), &["acme-old"]);
 }
 
 #[test]
 fn a_damaged_entry_of_pacman_is_a_doubt() {
     let mut computer = TestComputer::new();
-    computer.answer(&PACMAN_PACKAGES, "Name            : acme\n\n");
+    computer.answer(&UNNEEDED_PACMAN_PACKAGES, "Name            : acme\n\n");
     assert_unknown(&computer.check(check_pacman));
 }

@@ -1,4 +1,8 @@
+use std::io;
+
 use super::computer::{TestComputer, assert_needed, assert_not_needed, assert_unknown};
+use crate::applications::NotLocal;
+use crate::upkeep::checks::folders::is_refusal;
 use crate::upkeep::checks::linux::{command_links, configuration_files};
 
 #[test]
@@ -62,15 +66,60 @@ fn a_link_is_not_followed_out_of_the_folder() {
 }
 
 #[test]
-fn a_folder_that_is_closed_makes_the_answer_unknown() {
+fn closed_folders_are_counted_and_do_not_hide_the_answer() {
     let computer = TestComputer::new();
     computer.write("etc/closed/a.conf", "");
     if !computer.close("etc/closed") {
         println!("NOT RUN: this account reads every folder");
         return;
     }
-    let answer = computer.check(configuration_files::check);
+    let nothing = computer.check(configuration_files::check);
+    let waiting = computer.write("etc/a.pacnew", "");
+    let found = computer.check(configuration_files::check);
     computer.open_again("etc/closed");
-    assert_unknown(&answer);
-    assert!(answer.details[0].contains("/etc/closed"), "{answer:?}");
+    let note = "1 folder is closed to this account";
+    assert_not_needed(&nothing);
+    assert_eq!(nothing.details, [note]);
+    assert_needed(&found, &[waiting.to_str().unwrap(), note]);
+}
+
+#[test]
+fn a_folder_that_may_be_listed_but_not_entered_is_closed_too() {
+    let computer = TestComputer::new();
+    let file = computer.write("etc/half/a.pacnew", "");
+    computer.set_mode("etc/half", 0o444);
+    let is_closed = file.symlink_metadata().is_err();
+    let answer = computer.check(configuration_files::check);
+    computer.open_again("etc/half");
+    if is_closed {
+        assert_not_needed(&answer);
+        assert_eq!(answer.details, ["1 folder is closed to this account"]);
+    }
+}
+
+#[test]
+fn only_a_refusal_counts_as_closed() {
+    let error = |kind| NotLocal::Unreadable(io::Error::from(kind));
+    assert!(is_refusal(&error(io::ErrorKind::PermissionDenied)));
+    for problem in [
+        error(io::ErrorKind::TimedOut),
+        NotLocal::OnServer("/srv/team".into()),
+        NotLocal::LeadsNowhere("/etc/a".into()),
+    ] {
+        assert!(!is_refusal(&problem), "{problem:?}");
+    }
+}
+
+#[test]
+fn a_closed_etc_or_a_server_in_it_is_unknown() {
+    let computer = TestComputer::new();
+    computer.write("etc/a.conf", "");
+    if computer.close("etc") {
+        let answer = computer.check(configuration_files::check);
+        computer.open_again("etc");
+        assert_unknown(&answer);
+    }
+    let mut computer = TestComputer::new();
+    computer.mount_a_server("etc/team");
+    assert_unknown(&computer.check(configuration_files::check));
 }

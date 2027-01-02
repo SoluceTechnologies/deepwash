@@ -74,6 +74,9 @@ pub(crate) const UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR: Question = about
     ],
 );
 
+pub(crate) const UNNEEDED_PACMAN_PACKAGES: Question =
+    about_this_computer(Program::Pacman, &["--query", "--info"]);
+
 pub(crate) const DAMAGED_PROPERTY_LISTS: Question = Question {
     files: Files::Many,
     unowned_files: CodeWhenUnowned::Exactly(1),

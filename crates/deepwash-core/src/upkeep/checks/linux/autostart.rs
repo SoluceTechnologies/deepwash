@@ -16,6 +16,7 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
     let shared = computer.list_folders("XDG_CONFIG_DIRS", "etc/xdg");
     let mut search = Search::default();
     let mut known = HashSet::new();
+    let mut left_out = 0;
     for folder in [own].into_iter().chain(shared) {
         let folder = folder.join(FOLDER);
         let entries = match computer.local.list_folder(&folder) {
@@ -28,7 +29,7 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
         for entry in entries.iter().filter(|entry| has_ending(entry, &[ENDING])) {
             let is_the_first = known.insert(entry.file_name().map(ToOwned::to_owned));
             if is_the_first {
-                look_at(computer, entry, &mut search);
+                look_at(computer, entry, &mut search, &mut left_out);
             }
         }
     }
@@ -36,10 +37,18 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
         let programs = count_things(count, "program is", "programs are");
         format!("{programs} to start at login and not there")
     };
-    search.judge(describe, "Every program to start at login is there")
+    if left_out > 0 {
+        let entries = count_things(left_out, "entry was", "entries were");
+        let why = "their program has no folder and is not in PATH";
+        search.notes.push(format!("{entries} left out: {why}"));
+    }
+    search.judge(
+        describe,
+        "No program to start at login was found to be gone",
+    )
 }
 
-fn look_at(computer: &Computer, entry: &Path, search: &mut Search) {
+fn look_at(computer: &Computer, entry: &Path, search: &mut Search, left_out: &mut usize) {
     let content = match computer.local.read_start(entry, LARGEST_ENTRY) {
         Ok(content) => String::from_utf8_lossy(&content).into_owned(),
         Err(NotLocal::Missing) => return,
@@ -64,6 +73,7 @@ fn look_at(computer: &Computer, entry: &Path, search: &mut Search) {
             search.doubts.push(why);
         }
         Presence::Gone => search.found.push(format!("{name}: {program}")),
+        Presence::NotInPath => *left_out += 1,
         Presence::Unsure(why) => search.doubts.push(format!("{name}: {why}")),
     }
 }

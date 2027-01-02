@@ -1,6 +1,7 @@
 use crate::applications::{find_row, is_debian_package, is_pacman_package};
 use crate::exec::{
-    PACMAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,
+    UNNEEDED_DEBIAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,
+    UNNEEDED_PACMAN_PACKAGES,
 };
 use crate::upkeep::answer::{Answer, Search, count_things};
 use crate::upkeep::computer::Computer;
@@ -22,8 +23,11 @@ pub(in crate::upkeep) fn check_apt(computer: &Computer) -> Answer {
     let Some(found) = read_simulated_removals(&answer) else {
         return Answer::unknown(NOT_UNDERSTOOD);
     };
-    let doubts = Vec::new();
-    Search { found, doubts }.judge(describe, NOTHING)
+    let search = Search {
+        found,
+        ..Search::default()
+    };
+    search.judge(describe, NOTHING)
 }
 
 fn read_simulated_removals(answer: &str) -> Option<Vec<String>> {
@@ -42,7 +46,7 @@ fn read_simulated_removals(answer: &str) -> Option<Vec<String>> {
 }
 
 pub(in crate::upkeep) fn check_pacman(computer: &Computer) -> Answer {
-    let answer = match computer.ask(&PACMAN_PACKAGES) {
+    let answer = match computer.ask(&UNNEEDED_PACMAN_PACKAGES) {
         Ok(answer) => answer,
         Err(problem) => return problem,
     };

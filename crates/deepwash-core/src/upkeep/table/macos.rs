@@ -58,30 +58,4 @@ pub(super) const ROWS: &[Row] = &[
             ..REPORT
         },
     },
-    Row {
-        check: offer_on_request,
-        task: UpkeepTask {
-            id: "spotlight-index",
-            name: "Index of Spotlight",
-            why: "When Spotlight does not find what is there, Apple describes how to build a part of its index again",
-            source: "https://support.apple.com/en-us/102321",
-            action: UpkeepAction::Report {
-                shows_more: "mdutil -s /",
-            },
-            ..REPORT
-        },
-    },
-    Row {
-        check: offer_on_request,
-        task: UpkeepTask {
-            id: "disk-structure",
-            name: "Structure of the disk",
-            why: "An error in the structure of a disk can make files unreadable. The command looks for errors and can hold up the computer for minutes, so Deepwash does not start it",
-            source: "https://keith.github.io/xcode-man-pages/diskutil.8.html",
-            action: UpkeepAction::Report {
-                shows_more: "diskutil verifyVolume /",
-            },
-            ..REPORT
-        },
-    },
 ];

@@ -101,6 +101,16 @@ fn the_last_optimisation_decides() {
         ),
         (write_event(33, "retrim"), assert_unknown),
         (write_event(3, "analysis"), assert_unknown),
+        (write_event(3, "Defragmentation"), assert_not_needed),
+        (write_event(3, "Defragmentierung"), assert_unknown),
+        (
+            write_event(3, "analyse") + &write_event(90, "retrim"),
+            assert_unknown,
+        ),
+        (
+            write_event(3, "retrim") + &write_event(2, "analyse"),
+            assert_not_needed,
+        ),
         (String::new(), assert_unknown),
         ("<Event garbage".into(), assert_unknown),
     ] {

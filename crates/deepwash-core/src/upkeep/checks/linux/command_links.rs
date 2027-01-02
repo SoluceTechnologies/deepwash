@@ -39,6 +39,7 @@ fn look_in(computer: &Computer, folder: &Path, search: &mut Search) {
         match look_for_file(computer, &entry) {
             Presence::Here => {}
             Presence::Gone => search.found.push(entry.to_string_lossy().into_owned()),
+            Presence::NotInPath => {}
             Presence::Unsure(why) => search.doubts.push(why),
         }
     }

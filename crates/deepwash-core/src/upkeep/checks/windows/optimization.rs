@@ -11,6 +11,7 @@ use crate::upkeep::computer::Computer;
 const DAYS: u32 = 30;
 const DAYS_UNTIL_THE_NEXT_WEEKLY_RUN: u32 = 7;
 const START_OF_AN_EVENT: &str = "<Event ";
+const NAMES_OF_WORK: [&str; 2] = ["defragmentation", "retrim"];
 const ONLY_A_LOOK: &str = "analysis";
 
 pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
@@ -18,8 +19,22 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
         Ok(answer) => answer,
         Err(problem) => return problem,
     };
-    let dates = answer.split(START_OF_AN_EVENT).filter_map(read_date);
-    let Some(last) = dates.max() else {
+    let events: Vec<(SystemTime, Work)> = answer
+        .split(START_OF_AN_EVENT)
+        .filter_map(read_event)
+        .collect();
+    let find_last = |work: Work| {
+        let fitting = events.iter().filter(|(_, known)| *known == work);
+        fitting.map(|(date, _)| *date).max()
+    };
+    let (last, last_unknown) = (find_last(Work::Done), find_last(Work::NotUnderstood));
+    let was_done_lately = last.is_some_and(|last| !has_reached_age(last, computer.now, DAYS));
+    if last_unknown > last && !was_done_lately {
+        return Answer::unknown(
+            "The event log tells what was done to the drives in words that Deepwash does not know, as in another language",
+        );
+    }
+    let Some(last) = last else {
         return Answer::unknown("The event log of Windows names no optimisation of a drive");
     };
     if last > computer.now {
@@ -36,14 +51,26 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
     )
 }
 
-fn read_date(event: &str) -> Option<SystemTime> {
-    let data = event.split("<Data>").nth(1).unwrap_or_default();
-    if data.starts_with(ONLY_A_LOOK) {
-        return None;
-    }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Work {
+    Done,
+    OnlyALook,
+    NotUnderstood,
+}
+
+fn read_event(event: &str) -> Option<(SystemTime, Work)> {
     let written = event.split("SystemTime=").nth(1)?;
     let written = written.split(['\'', '"']).nth(1)?;
-    OffsetDateTime::parse(written, &Rfc3339)
-        .ok()
-        .map(SystemTime::from)
+    let date = OffsetDateTime::parse(written, &Rfc3339).ok()?;
+    let data = event.split("<Data>").nth(1).unwrap_or_default();
+    let name = data.split('<').next().unwrap_or_default().trim();
+    let is_one_of = |names: &[&str]| names.iter().any(|known| name.eq_ignore_ascii_case(known));
+    let work = if is_one_of(&NAMES_OF_WORK) {
+        Work::Done
+    } else if is_one_of(&[ONLY_A_LOOK]) {
+        Work::OnlyALook
+    } else {
+        Work::NotUnderstood
+    };
+    Some((date.into(), work))
 }

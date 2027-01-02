@@ -96,9 +96,9 @@ fn judge_timer(computer: &Computer, count: usize) -> Answer {
             Answer::not_needed("fstrim.timer is switched on and tells the drives by itself")
         }
         "ActiveState=inactive" | "ActiveState=failed" => {
-            let disks = count_things(count, "disk takes", "disks take");
+            let disks = count_things(count, "disk", "disks");
             Answer::needed(format!(
-                "{disks} this message, and fstrim.timer is not running"
+                "{disks} can be told which blocks are free, and no timer of systemd does it"
             ))
         }
         _ => Answer::unknown("systemctl does not say whether fstrim.timer is running"),

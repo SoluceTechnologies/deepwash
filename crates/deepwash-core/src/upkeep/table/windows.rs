@@ -74,18 +74,4 @@ pub(super) const ROWS: &[Row] = &[
             ..REPORT
         },
     },
-    Row {
-        check: offer_on_request,
-        task: UpkeepTask {
-            id: "system-files",
-            name: "Files of Windows itself",
-            why: "Damaged files of Windows can make parts of it stop working. The command needs administrator rights and only looks",
-            source: "https://support.microsoft.com/en-us/topic/use-the-system-file-checker-tool-to-repair-missing-or-corrupted-system-files-79aa86cb-ca52-166a-92a3-966e85d4094e",
-            needs_administrator: true,
-            action: UpkeepAction::Report {
-                shows_more: "sfc /verifyonly",
-            },
-            ..REPORT
-        },
-    },
 ];

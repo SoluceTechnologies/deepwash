@@ -17,6 +17,8 @@ use crate::upkeep::run::check_rows;
 use crate::upkeep::task::{Check, Row};
 use crate::upkeep::{Finding, Need};
 
+const LONGEST_WAIT: Duration = Duration::from_secs(10);
+
 type Answering = Box<dyn Fn(&[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync>;
 type Listing = Option<Vec<RegistryValue>>;
 
@@ -79,19 +81,19 @@ impl TestComputer {
     }
 
     pub fn close(&self, place: &str) -> bool {
-        use std::os::unix::fs::PermissionsExt;
-
-        let closed = fs::Permissions::from_mode(0o000);
-        let place = self.root.join(place);
-        fs::set_permissions(&place, closed).unwrap();
-        fs::read_dir(&place).is_err()
+        self.set_mode(place, 0o000);
+        fs::read_dir(self.root.join(place)).is_err()
     }
 
     pub fn open_again(&self, place: &str) {
+        self.set_mode(place, 0o755);
+    }
+
+    pub fn set_mode(&self, place: &str, mode: u32) {
         use std::os::unix::fs::PermissionsExt;
 
-        let open = fs::Permissions::from_mode(0o755);
-        fs::set_permissions(self.root.join(place), open).unwrap();
+        let mode = fs::Permissions::from_mode(mode);
+        fs::set_permissions(self.root.join(place), mode).unwrap();
     }
 
     pub fn change_date(&self, place: &str, days_ago: u64) {
@@ -149,6 +151,7 @@ impl TestComputer {
 
     fn use_computer<Outcome>(&self, work: impl Fn(&Computer) -> Outcome) -> Outcome {
         let ask = |question: &Question, files: &[&OsStr]| {
+            assert!(question.longest_wait <= LONGEST_WAIT, "{question:?}");
             let mut answers = self.answers.iter();
             match answers.find(|(known, _)| *known == question) {
                 Some((_, answer)) => answer(files),

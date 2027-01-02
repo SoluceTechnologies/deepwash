@@ -1,7 +1,6 @@
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use super::data_folders::{find_user_folder, list_system_folders};
 use crate::applications::{NotLocal, find_key};
 use crate::upkeep::answer::{Answer, Search, count_things};
 use crate::upkeep::checks::folders::{has_ending, is_link_to_nowhere, walk};
@@ -22,28 +21,21 @@ const FAMILIES_OF_TYPES: [&str; 7] = [
     "x-scheme-handler",
 ];
 
-pub(in crate::upkeep) fn check_user(computer: &Computer) -> Answer {
-    check(computer, &[find_user_folder(computer, NAME)])
-}
-
-pub(in crate::upkeep) fn check_system(computer: &Computer) -> Answer {
-    check(computer, &list_system_folders(computer, NAME))
-}
-
-fn check(computer: &Computer, folders: &[PathBuf]) -> Answer {
+pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
+    let folder = computer.find_folder("XDG_DATA_HOME", ".local/share");
+    let folder = folder.join(NAME);
+    let cache = folder.join(CACHE);
     let mut search = Search::default();
-    for folder in folders {
-        let cache = folder.join(CACHE);
-        match computer.local.read_start(&cache, LARGEST_CACHE) {
-            Ok(cache) => compare(
-                computer,
-                folder,
-                &String::from_utf8_lossy(&cache),
-                &mut search,
-            ),
-            Err(NotLocal::Missing) => compare(computer, folder, "", &mut search),
-            Err(problem) => search.doubt(&cache, &problem),
+    let content = match computer.local.read_start(&cache, LARGEST_CACHE) {
+        Ok(content) => Some(String::from_utf8_lossy(&content).into_owned()),
+        Err(NotLocal::Missing) => Some(String::new()),
+        Err(problem) => {
+            search.doubt(&cache, &problem);
+            None
         }
+    };
+    if let Some(content) = content {
+        compare(computer, &folder, &content, &mut search);
     }
     let describe = |count| {
         let applications = count_things(count, "application is", "applications are");
@@ -61,7 +53,7 @@ fn compare(computer: &Computer, folder: &Path, cache: &str, search: &mut Search)
         .filter_map(|line| line.split_once('='))
         .flat_map(|(kind, names)| names.split(';').map(move |name| (kind, name)))
         .collect();
-    walk(computer, folder, search, &mut |path, found, search| {
+    let closed = walk(computer, folder, search, &mut |path, found, search| {
         if found.is_dir() || !has_ending(path, &[ENDING]) {
             return;
         }
@@ -76,6 +68,12 @@ fn compare(computer: &Computer, folder: &Path, cache: &str, search: &mut Search)
             search.found.push(name);
         }
     });
+    for folder in closed {
+        let shown = folder.to_string_lossy();
+        search
+            .doubts
+            .push(format!("{shown}: it is closed to this account"));
+    }
 }
 
 fn write_name(folder: &Path, entry: &Path) -> String {

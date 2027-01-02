@@ -1,6 +1,5 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use super::data_folders::{find_user_folder, list_system_folders};
 use crate::applications::NotLocal;
 use crate::upkeep::answer::{Answer, Search};
 use crate::upkeep::checks::folders::has_ending;
@@ -11,22 +10,14 @@ const PACKAGES: &str = "packages";
 const WRITTEN_LAST: &str = "version";
 const ENDING: &str = ".xml";
 
-pub(in crate::upkeep) fn check_user(computer: &Computer) -> Answer {
-    check(computer, &[find_user_folder(computer, NAME)])
-}
-
-pub(in crate::upkeep) fn check_system(computer: &Computer) -> Answer {
-    check(computer, &list_system_folders(computer, NAME))
-}
-
-fn check(computer: &Computer, folders: &[PathBuf]) -> Answer {
+pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
+    let folder = computer.find_folder("XDG_DATA_HOME", ".local/share");
+    let folder = folder.join(NAME);
     let mut search = Search::default();
-    for folder in folders {
-        match is_older_than_its_packages(computer, folder) {
-            Ok(true) => search.found.push(folder.to_string_lossy().into_owned()),
-            Ok(false) => {}
-            Err(problem) => search.doubt_unless_missing(folder, &problem),
-        }
+    match is_older_than_its_packages(computer, &folder) {
+        Ok(true) => search.found.push(folder.to_string_lossy().into_owned()),
+        Ok(false) => {}
+        Err(problem) => search.doubt_unless_missing(&folder, &problem),
     }
     search.judge(
         |_| "File types were added after these files were written".into(),

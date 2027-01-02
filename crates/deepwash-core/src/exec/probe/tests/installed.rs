@@ -10,7 +10,7 @@ use crate::exec::probe::installed::{
 use crate::exec::probe::{
     DAMAGED_PROPERTY_LISTS, FAILED_SERVICES, FAILED_SERVICES_OF_THE_USER, LAST_OPTIMIZATIONS,
     ProbeError, Program, TRIM_TIMER, UNNEEDED_DEBIAN_PACKAGES,
-    UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR, ask, probe,
+    UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR, UNNEEDED_PACMAN_PACKAGES, ask, probe,
 };
 use crate::model::CancelToken;
 
@@ -140,6 +140,7 @@ fn the_questions_about_upkeep_are_exactly_these() {
             &UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,
             [&without_caches[..], &simulation].concat(),
         ),
+        (&UNNEEDED_PACMAN_PACKAGES, vec!["--query", "--info"]),
         (&LAST_OPTIMIZATIONS, events.to_vec()),
     ] {
         assert_eq!(question.write_arguments(&[]), expected);

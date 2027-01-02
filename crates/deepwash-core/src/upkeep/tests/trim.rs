@@ -20,7 +20,9 @@ fn start(table: &str, largest: &str) -> TestComputer {
 fn a_drive_that_nobody_tells_is_needed() {
     let mut computer = start(ROOT_DISK, "2199023255040\n");
     computer.answer(&TRIM_TIMER, "ActiveState=inactive\n");
-    assert_needed(&computer.check(trim::check), &[]);
+    let answer = computer.check(trim::check);
+    let why = "1 disk can be told which blocks are free, and no timer of systemd does it";
+    assert_eq!(answer.need, Need::Needed(why.into()));
 }
 
 #[test]

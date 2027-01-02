@@ -1,4 +1,4 @@
-mod folders;
+pub(super) mod folders;
 mod program;
 
 pub(super) mod linux;

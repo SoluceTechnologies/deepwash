@@ -3,7 +3,7 @@ use std::path::Path;
 use crate::applications::read_agent;
 use crate::upkeep::answer::{Answer, Search, count_things};
 use crate::upkeep::checks::folders::has_ending;
-use crate::upkeep::checks::program::{Presence, look_for_program};
+use crate::upkeep::checks::program::{Presence, WHY_NOT_IN_PATH, look_for_program};
 use crate::upkeep::computer::Computer;
 
 const OWN_FOLDER: &str = "Library/LaunchAgents";
@@ -48,6 +48,7 @@ fn look_in(computer: &Computer, folder: &Path, search: &mut Search) {
         match look_for_program(computer, &program) {
             Presence::Here => {}
             Presence::Gone => search.found.push(format!("{name}: {program}")),
+            Presence::NotInPath => search.doubts.push(format!("{name}: {WHY_NOT_IN_PATH}")),
             Presence::Unsure(why) => search.doubts.push(format!("{name}: {why}")),
         }
     }

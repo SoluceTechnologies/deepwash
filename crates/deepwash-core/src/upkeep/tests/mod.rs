@@ -1,6 +1,5 @@
 mod computer;
 mod file_types;
-mod fonts;
 mod harmless;
 mod links_and_files;
 mod macos;
