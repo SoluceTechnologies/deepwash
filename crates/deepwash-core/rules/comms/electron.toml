@@ -25,3 +25,22 @@ user_data.windows = [
   "%LOCALAPPDATA%/Packages/91750D7E.Slack_8she8kybcnzg4/LocalCache/Roaming/Slack",
   "%LOCALAPPDATA%/Packages/com.tinyspeck.slackdesktop_8yrtsj140pw4g/LocalCache/Roaming/Slack",
 ]
+
+[[application]]
+template = "electron"
+id = "discord-cache"
+name = "Discord"
+family = "comms"
+source = [
+  "https://support.discord.com/hc/en-us/articles/31623498041623-Discord-Troubleshooting-Guide",
+  "https://raw.githubusercontent.com/flathub/com.discordapp.Discord/master/disable-breaking-updates.py",
+  "https://raw.githubusercontent.com/flathub/com.discordapp.Discord/master/discord.sh",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+]
+skip_if_running = ["Discord"]
+user_data.linux = [
+  "~/.config/discord",
+  "~/.var/app/com.discordapp.Discord/config/discord",
+]
+user_data.macos = ["~/Library/Application Support/discord"]
+user_data.windows = ["%APPDATA%/discord"]

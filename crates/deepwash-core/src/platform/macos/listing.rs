@@ -33,6 +33,7 @@ const _: () = {
     assert!(attribute::OBJECT_TYPE == libc::ATTR_CMN_OBJTYPE);
     assert!(attribute::CREATION_TIME == libc::ATTR_CMN_CRTIME);
     assert!(attribute::MODIFICATION_TIME == libc::ATTR_CMN_MODTIME);
+    assert!(attribute::STATUS_CHANGE_TIME == libc::ATTR_CMN_CHGTIME);
     assert!(attribute::OWNER == libc::ATTR_CMN_OWNERID);
     assert!(attribute::FLAGS == libc::ATTR_CMN_FLAGS);
     assert!(attribute::FILE_NUMBER == libc::ATTR_CMN_FILEID);
@@ -148,6 +149,10 @@ fn describe_entry(
 fn describe_attributes(attributes: &BulkAttributes) -> Option<Meta> {
     let created = to_system_time(attributes.created.seconds, attributes.created.nanoseconds);
     let modified = to_system_time(attributes.modified.seconds, attributes.modified.nanoseconds);
+    let status_changed = to_system_time(
+        attributes.status_changed.seconds,
+        attributes.status_changed.nanoseconds,
+    );
     let blocks = attributes.allocated.div_ceil(BLOCK_BYTES);
     Some(Meta {
         identity: FileIdentity {
@@ -169,6 +174,7 @@ fn describe_attributes(attributes: &BulkAttributes) -> Option<Meta> {
                 .into(),
         ),
         modified: modified?,
+        status_changed,
         owner_is_me: Some(is_my_identifier(attributes.owner)),
     })
 }

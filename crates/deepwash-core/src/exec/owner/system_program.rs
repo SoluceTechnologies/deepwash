@@ -43,7 +43,7 @@ impl SystemPrograms {
         let mut files = folders.map(|folder| folder.join(name));
         files.find(|file| {
             crate::exec::probe::is_executable(file)
-                && self.is_changed_only_by_the_administrator(file)
+                && self.find_what_others_can_change(file).is_none()
                 && self.stays_among_the_programs(file)
         })
     }
@@ -58,27 +58,29 @@ impl SystemPrograms {
         resolve_path(file).is_ok_and(|real| places.any(|place| real.starts_with(place)))
     }
 
-    pub fn is_changed_only_by_the_administrator(&self, file: &Path) -> bool {
+    pub fn find_what_others_can_change(&self, file: &Path) -> Option<PathBuf> {
+        use std::cell::RefCell;
         use std::fs;
         use std::io;
-        use std::os::unix::fs::MetadataExt;
 
+        use super::entries::is_only_in_the_hands_of;
         use crate::safety::walk_through_links;
 
-        const WRITABLE_BY_OTHERS: u32 = 0o022;
+        let last_entered = RefCell::new(file.to_path_buf());
         let check = |entered: &Path| {
+            last_entered.replace(entered.to_path_buf());
             let found = fs::symlink_metadata(entered)?;
             let is_link = found.is_symlink();
             let is_safe = entered.starts_with(&self.root)
-                && found.uid() == self.administrator
-                && (is_link || found.mode() & WRITABLE_BY_OTHERS == 0);
+                && is_only_in_the_hands_of(self.administrator, entered, &found)?;
             let is_above_the_root = entered != self.root && self.root.starts_with(entered);
             if is_safe || is_above_the_root {
                 return is_link.then(|| fs::read_link(entered)).transpose();
             }
             Err(io::ErrorKind::PermissionDenied.into())
         };
-        check(&self.root).is_ok() && walk_through_links(file, &check).is_ok()
+        let checked = check(&self.root).and_then(|_| walk_through_links(file, &check));
+        checked.err().map(|_| last_entered.into_inner())
     }
 }
 
@@ -103,10 +105,10 @@ impl SystemPrograms {
 
     #[allow(
         clippy::unused_self,
-        reason = "the owner of a program is compared on the other systems"
+        reason = "the owner of a file is compared on the other systems"
     )]
-    pub fn is_changed_only_by_the_administrator(&self, _file: &Path) -> bool {
-        true
+    pub fn find_what_others_can_change(&self, _file: &Path) -> Option<PathBuf> {
+        None
     }
 
     pub fn find(&self, name: &str) -> Option<PathBuf> {

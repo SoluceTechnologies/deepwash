@@ -106,3 +106,21 @@ risk = "costly"
 caution = "the previous version of an update goes at once, without the 30 days that Windows waits"
 source = "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/clean-up-the-winsxs-folder?view=windows-11"
 owner = "component-store"
+
+[[rule]]
+id = "system-caches"
+name = "system caches"
+family = "system"
+risk = "costly"
+caution = "nobody looked at each of these programs, and each makes its cache again when it runs"
+source = "https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/MacOSXDirectories/MacOSXDirectories.html"
+owner = "system-caches"
+
+[[rule]]
+id = "windows-temp"
+name = "temporary files of Windows"
+family = "system"
+risk = "costly"
+caution = "an installer or a service may still want an old file, and the log of an installation does not come back"
+source = ["https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr", "https://learn.microsoft.com/en-us/troubleshoot/windows-server/installing-updates-features-roles/error-0x800f0922-uninstall-role-feature"]
+owner = "windows-temp"

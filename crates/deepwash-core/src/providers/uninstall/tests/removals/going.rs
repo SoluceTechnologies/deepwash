@@ -107,7 +107,8 @@ fn what_became_an_application_since_was_not_shown_as_one() {
 fn what_only_the_administrator_is_told_refuses_the_item_too() {
     const SUDO: &str = "[ \"$2\" = -v ] && exit 0
 case \" $* \" in *' --simulate '*) ANSWER;; esac
-shift 2; exec \"$@\"";
+[ \"$1 $2 $3\" = '-H -n --' ] || exit 9
+shift 3; exec \"$@\"";
     for (answer, expected) in [
         ("echo 'Remv draw [1.0]' > /dev/null", ""),
         ("echo 'tool 1.0' >> goes/draw", "so nothing was removed"),

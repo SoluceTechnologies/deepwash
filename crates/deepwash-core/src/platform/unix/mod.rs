@@ -7,6 +7,7 @@ mod load;
 mod local_time;
 mod long_path;
 mod metadata;
+mod moments;
 mod one_by_one;
 mod paths;
 mod privacy;
@@ -15,7 +16,7 @@ mod space;
 #[cfg(target_os = "macos")]
 mod status;
 
-pub(crate) use account::{read_account_home, read_login_shells};
+pub(crate) use account::{read_account_entry, read_account_home, read_login_shells};
 pub(crate) use elevation::find_account_number;
 pub(crate) use elevation::has_administrator_rights;
 pub use elevation::{is_elevated, is_elevated_by_sudo, is_root_user, read_elevation};
@@ -32,10 +33,10 @@ pub use metadata::metadata;
 pub use metadata::{BLOCK_BYTES, is_my_identifier, keep_recorded_creation};
 pub(crate) use metadata::{can_hold_my_cache, describe_open_file};
 #[cfg(target_os = "macos")]
+pub use moments::to_system_time;
+#[cfg(target_os = "macos")]
 pub use one_by_one::{describe_inside, list_one_by_one};
 pub use paths::{can_be_a_socket_address, make_path_literal, resolve_path};
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
 pub use space::{free_space, total_space};
-#[cfg(target_os = "macos")]
-pub use status::to_system_time;

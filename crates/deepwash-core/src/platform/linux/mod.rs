@@ -7,6 +7,7 @@ mod paths;
 mod program_mounts;
 mod served_mounts;
 mod state;
+mod user_folders;
 
 pub use dirs::locate_dirs;
 pub use disks::read_disks;
@@ -18,5 +19,6 @@ pub use served_mounts::read_served_mounts;
 pub use state::{
     GraphicsReader, SensorReader, read_battery, read_disk_activity, read_network_counters,
 };
+pub use user_folders::locate_download_folders;
 
 pub use super::unix::{can_be_a_socket_address, read_load, resolve_path, write_local_time};

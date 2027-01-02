@@ -20,9 +20,6 @@ pub fn split_below_home(pattern: &PathPattern) -> Vec<Part> {
         Start::Home => &[],
         Start::LocalAppData => &["AppData", "Local"],
         Start::RoamingAppData => &["AppData", "Roaming"],
-        Start::FilesystemRoot | Start::SystemRoot => {
-            panic!("{pattern}: these checks do not know elevated rules yet")
-        }
     };
     let start = start.iter().map(|name| Part::Name(name.to_string()));
     let below = pattern

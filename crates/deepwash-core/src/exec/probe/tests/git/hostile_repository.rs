@@ -78,6 +78,9 @@ fn probe_git_does_not_run_repository_programs() {
     for arguments in [
         ["ls-files", "-z", "--cached", "--others"].as_slice(),
         &["ls-files", "--error-unmatch", "tracked.txt"],
+        &["ls-files", "-z", "--stage", "--debug"],
+        &["ls-files", "-z", "--others", "--exclude-standard"],
+        &["ls-tree", "-r", "-z", "HEAD"],
         &["check-ignore", "-v", "tracked.txt"],
         &["rev-parse", "HEAD"],
     ] {
@@ -98,6 +101,9 @@ fn missing_objects_are_not_fetched_through_programs_of_the_repository() {
         hostile.set_to_script(setting);
         hostile.assert_the_script_starts_without_protection(&question);
         assert!(hostile.repository.probe(&question).is_err());
+        assert!(!hostile.marker.exists(), "{setting}");
+        let tree = ["ls-tree", "-r", "-z", "HEAD"];
+        assert!(hostile.repository.probe(&tree).is_err());
         assert!(!hostile.marker.exists(), "{setting}");
     }
     let hostile = HostileRepository::new();

@@ -16,7 +16,7 @@ use super::protected::ProtectedPaths;
 use super::sandbox::locate_sandbox;
 use super::system::System;
 use super::unasked_mount::ServedMounts;
-use super::{Cleared, GateError, Guard, Refusal};
+use super::{Cleared, GateError, Guard, Refusal, SecondLook};
 use crate::config::Loaded;
 use crate::model::{FileIdentity, Item, Method, Target, Tool};
 use crate::platform::{Dirs, Mounts};
@@ -100,9 +100,9 @@ impl Gate {
             return Err(refuse_target(item));
         };
         let cleared = self.clear_place(&location, root, *identity, *method)?;
-        self.check_path_guards(item, cleared.target(), &location.path)?;
+        let beginnings = self.check_path_guards(item, cleared.target(), &location.path)?;
         self.check_keep_list(&location)?;
-        Ok(cleared)
+        Ok(cleared.with_only_copies(beginnings))
     }
 
     pub(super) fn clear_place(
@@ -156,6 +156,10 @@ impl Gate {
         self.protected.check(location, Method::Delete).map(|_| ())
     }
 
+    pub(super) fn check_names(&self, path: &Path) -> Result<(), Refusal> {
+        self.protected.check_names(path)
+    }
+
     pub(super) fn check_protected_path(&self, path: &Path) -> Result<(), Refusal> {
         self.protected.check_path(path)
     }
@@ -167,7 +171,7 @@ impl Gate {
         })
     }
 
-    fn check_sandbox(&self, path: &Path) -> Result<(), Refusal> {
+    pub(super) fn check_sandbox(&self, path: &Path) -> Result<(), Refusal> {
         match &self.sandbox {
             Some(sandbox) if !is_strictly_inside(path, sandbox) => Err(Refusal::OutsideSandbox {
                 label: path.display().to_string(),
@@ -198,12 +202,16 @@ impl Gate {
         item: &Item,
         real_target: &Target,
         path: &Path,
-    ) -> Result<(), Refusal> {
+    ) -> Result<Vec<String>, Refusal> {
         self.check_has_a_guard(item, path)?;
-        self.ask_guards(&Item {
+        let item = Item {
             target: real_target.clone(),
             ..item.clone()
-        })
+        };
+        self.ask_guards(&item)?;
+        let guards = self.guards.iter().filter(|(tool, _)| *tool == item.tool);
+        let beginnings = guards.flat_map(|(_, guard)| guard.list_beginnings_of_only_copies(&item));
+        Ok(beginnings.collect())
     }
 
     pub(super) fn check_has_a_guard(&self, item: &Item, path: &Path) -> Result<(), Refusal> {
@@ -226,5 +234,12 @@ impl Gate {
             }
         }
         Ok(())
+    }
+
+    pub fn look_where_it_arrived(&self, item: &Item, place: &Path) -> SecondLook {
+        let guards = self.guards.iter().filter(|(tool, _)| *tool == item.tool);
+        let mut looks = guards.map(|(_, guard)| guard.look_where_it_arrived(item, place));
+        let unlike_before = looks.find(|look| *look != SecondLook::AsBefore);
+        unlike_before.unwrap_or(SecondLook::AsBefore)
     }
 }

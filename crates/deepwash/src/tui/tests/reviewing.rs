@@ -114,7 +114,7 @@ fn a_question_about_one_engine_names_it_once() {
         "{screen}"
     );
     assert!(
-        screen.contains("1 container, 1 image, 1 build cache row"),
+        screen.contains("Permanently remove 3 items (~1.8 GB)?"),
         "{screen}"
     );
 }
@@ -201,7 +201,7 @@ fn another_item_shows_its_weightiest_reason_whole_and_counts_the_others() {
 }
 
 #[test]
-fn both_last_pages_count_at_their_head_what_the_scan_had_left() {
+fn the_review_counts_at_its_head_what_the_scan_had_left() {
     let sentence = "3 of these items were not selected by default.";
     let mut folders = list_folders();
     for number in 0..20 {
@@ -213,10 +213,8 @@ fn both_last_pages_count_at_their_head_what_the_scan_had_left() {
     person.type_key('a');
     person.go_to(".terragrunt-cache");
     person.type_key(' ');
-    for _ in 0..2 {
-        person.press(KeyCode::Enter);
-        assert!(person.look().contains(sentence), "{}", person.look());
-    }
+    person.press(KeyCode::Enter);
+    assert!(person.look().contains(sentence), "{}", person.look());
     let mut untouched = Person::see(Tool::Purge, folders);
     for _ in 0..2 {
         untouched.press(KeyCode::Enter);
@@ -272,4 +270,26 @@ fn the_page_of_an_application_with_four_packages_looks_as_recorded() {
     let mut person = Person::see(Tool::Purge, vec![describe_application()]);
     person.press(KeyCode::Enter);
     compare(&mut person, "review_of_an_application", (100, 30));
+}
+
+#[test]
+fn the_last_question_keeps_the_count_the_size_and_what_exists_nowhere_else() {
+    let mut person = Person::see_objects();
+    person.go_to("volume:shop_data");
+    person.type_key(' ');
+    person.press(KeyCode::Enter);
+    person.press(KeyCode::Enter);
+    let page = person.look();
+    for expected in [
+        "Docker engine 'default'",
+        "! 1 item may hold something that exists nowhere else.",
+        "! Volumes, which hold data that may exist nowhere else: 1",
+        "! Own files of the selected containers, lost for good: 2.1 MB",
+        "Permanently remove 4 items (~2.3 GB)?",
+    ] {
+        assert!(page.contains(expected), "{expected}\n{page}");
+    }
+    for left in ["by default", "1 container", "Not available"] {
+        assert!(!page.contains(left), "{left}\n{page}");
+    }
 }

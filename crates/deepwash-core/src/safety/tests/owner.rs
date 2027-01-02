@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use super::fixtures::{
     AgreeingGuard, GateOptions, TemporaryHome, describe_command, describe_engine_object,
+    link_to_folder,
 };
 use crate::model::{DockerKind, Item, OwnerCommand, State, Target, Tool};
 use crate::safety::{Gate, Refusal};
@@ -80,15 +81,111 @@ fn a_folder_that_a_command_may_also_change_need_not_exist() {
 }
 
 #[test]
-fn a_command_is_refused_in_the_sandbox_and_without_its_folder() {
+fn a_command_goes_in_the_sandbox_only_with_its_program_and_all_its_folders() {
     let command = Command::new();
     let sandbox = command.home.outer_folder().to_path_buf();
     let gate = command.open_gate(GateOptions {
         sandbox: Some(sandbox.as_os_str()),
         ..GateOptions::default()
     });
-    let refusal = gate.check_owner(&command.describe()).unwrap_err();
-    assert!(matches!(refusal, Refusal::OutsideSandbox { .. }));
+    let inside = command.home.create_file("bin/uv").display().to_string();
+    let with = |words: &[&str]| {
+        let mut item = command.describe();
+        if let Target::Owner { command_line, .. } = &mut item.target {
+            *command_line = words.iter().map(ToString::to_string).collect();
+        }
+        item
+    };
+    for words in [&[inside.as_str(), "clean"][..], &["sudo", "-H", &inside]] {
+        gate.check_owner(&with(words)).map(|_| ()).unwrap();
+    }
+    let outside = std::env::temp_dir();
+    let elsewhere = outside.join("uv").display().to_string();
+    for words in [&["uv"][..], &[]] {
+        let refusal = gate.check_owner(&with(words)).unwrap_err();
+        assert!(matches!(refusal, Refusal::WrongTarget { .. }), "{refusal}");
+    }
+    for words in [&[elsewhere.as_str(), &inside][..], &["sudo", &elsewhere]] {
+        let refusal = gate.check_owner(&with(words)).unwrap_err();
+        assert!(
+            matches!(refusal, Refusal::OutsideSandbox { .. }),
+            "{refusal}"
+        );
+    }
+    for is_place in [true, false] {
+        let mut item = with(&[&inside]);
+        if let Target::Owner {
+            place,
+            also_changes,
+            ..
+        } = &mut item.target
+        {
+            if is_place {
+                *place = Some(outside.clone());
+            } else {
+                also_changes.push(outside.clone());
+            }
+        }
+        let refusal = gate.check_owner(&item).unwrap_err();
+        assert!(
+            matches!(refusal, Refusal::OutsideSandbox { .. }),
+            "{refusal}"
+        );
+    }
+}
+
+#[test]
+fn a_link_in_the_sandbox_to_a_program_or_a_folder_outside_is_refused() {
+    let (command, computer) = (Command::new(), TemporaryHome::new());
+    let sandbox = command.home.outer_folder().to_path_buf();
+    let gate = command.open_gate(GateOptions {
+        sandbox: Some(sandbox.as_os_str()),
+        ..GateOptions::default()
+    });
+    computer.create_file("bin/uv");
+    let inside = command.home.create_file("own/uv");
+    let link = command.home.path("linked");
+    link_to_folder(&computer.path("bin"), &link);
+    let describe = |program: &Path, changed: &Path| {
+        let mut item = command.describe();
+        if let Target::Owner {
+            command_line,
+            also_changes,
+            ..
+        } = &mut item.target
+        {
+            *command_line = vec![program.display().to_string()];
+            *also_changes = vec![changed.to_path_buf()];
+        }
+        item
+    };
+    let accepted = gate.check_owner(&describe(&inside, &command.also));
+    accepted.map(|_| ()).unwrap();
+    for item in [
+        describe(&link.join("uv"), &command.also),
+        describe(&inside, &link),
+        describe(&inside, &link.join("missing")),
+    ] {
+        let refusal = gate.check_owner(&item).unwrap_err();
+        assert!(
+            matches!(refusal, Refusal::OutsideSandbox { .. }),
+            "{refusal}"
+        );
+    }
+    std::fs::remove_file(computer.path("bin/uv")).unwrap();
+    std::fs::remove_dir(computer.path("bin")).unwrap();
+    for folder in [link.clone(), link.join("missing"), link.join("a/b")] {
+        let refusal = gate.check_owner(&describe(&inside, &folder)).unwrap_err();
+        assert!(
+            matches!(&refusal, Refusal::Gone { path } if *path == link),
+            "{refusal}"
+        );
+    }
+}
+
+#[test]
+fn a_command_is_refused_without_its_folder() {
+    let command = Command::new();
     std::fs::remove_dir(&command.place).unwrap();
     let gate = command.open_gate(GateOptions::default());
     let refusal = gate.check_owner(&command.describe()).unwrap_err();

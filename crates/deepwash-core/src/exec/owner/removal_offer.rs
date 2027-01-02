@@ -2,7 +2,7 @@ use super::answer::{Going, accepts_values};
 use super::folders::OwnerFolders;
 use super::removal_question::Asked;
 use super::table::find_row;
-use super::{NotOffered, OwnerOffer, OwnerTools};
+use super::{NotOffered, OwnerError, OwnerOffer, OwnerTools};
 use crate::model::{CancelToken, OwnerCommand};
 use crate::safety::System;
 
@@ -21,7 +21,9 @@ impl From<NotOffered> for NoRemoval {
                 let folder = folder.display();
                 Self::Unknown(format!("its folder '{folder}' does not exist"))
             }
-            NotOffered::Unknown(cause) => Self::Unknown(cause),
+            NotOffered::LeftToItsAccount(cause) | NotOffered::Unknown(cause) => {
+                Self::Unknown(cause)
+            }
         }
     }
 }
@@ -52,6 +54,9 @@ impl OwnerTools {
     ) -> Result<OwnerOffer, NoRemoval> {
         let row = find_row(command, system).filter(|row| row.command.uninstalls());
         let row = row.ok_or(NoRemoval::NoProgram(command.name()))?;
+        if self.leaves_to_its_account(row) {
+            return Err(NoRemoval::Unknown(OwnerError::LeftToItsAccount.to_string()));
+        }
         let program = self.find_program(row);
         let program = program.ok_or(NoRemoval::NoProgram(row.program))?;
         let values = wanted.list_values();
@@ -83,7 +88,7 @@ impl OwnerTools {
         let target = self.write_target(row, &program, folders, (None, &going))?;
         Ok(OwnerOffer {
             row,
-            why_it_cannot_run: self.explain_why_it_cannot_run(row, &program, &target),
+            why_it_cannot_run: self.explain_why_it_cannot_run(row, &target),
             target,
             what_goes: going.told,
             known_size: None,

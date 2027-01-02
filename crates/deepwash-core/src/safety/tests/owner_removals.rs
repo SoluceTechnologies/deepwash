@@ -130,3 +130,33 @@ fn a_kept_folder_that_a_removal_changes_too_stops_it() {
     let refusal = gate.check_owner(&item).unwrap_err();
     assert!(matches!(refusal, Refusal::Kept { .. }), "{refusal}");
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_removal_in_the_sandbox_never_names_an_installation_outside() {
+    let home = TemporaryHome::new();
+    let sandbox = home.outer_folder().to_path_buf();
+    let gate = open_gate(
+        &home,
+        GateOptions {
+            sandbox: Some(sandbox.as_os_str()),
+            ..GateOptions::default()
+        },
+    );
+    let program = home.create_file("bin/flatpak").display().to_string();
+    let inside = home.create_folder("flatpak").display().to_string();
+    let check = |installation: &str| {
+        let packages = ["org.acme.Draw/x86_64/stable", installation];
+        let mut item = describe(OwnerCommand::FlatpakUninstallOfTheUser, &packages);
+        if let Target::Owner { command_line, .. } = &mut item.target {
+            *command_line = vec![program.clone()];
+        }
+        gate.check_owner(&item).map(drop)
+    };
+    check(&inside).unwrap();
+    let refusal = check("/var/lib/flatpak").unwrap_err();
+    assert!(
+        matches!(refusal, Refusal::OutsideSandbox { .. }),
+        "{refusal}"
+    );
+}

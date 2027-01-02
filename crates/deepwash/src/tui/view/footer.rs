@@ -1,8 +1,10 @@
 use ratatui::text::{Line, Span};
 
+use crate::run::WayOut;
 use crate::tui::app::{App, Focus, OverlayKind};
 use crate::tui::list::Phase;
 use crate::tui::message::{Screen, Stage};
+use crate::tui::text;
 
 type Hint = (&'static str, &'static str);
 
@@ -59,10 +61,9 @@ fn list_hints(app: &App, shows_details: bool) -> (Vec<Hint>, Vec<Hint>) {
             let removal = app.removal.as_ref();
             let is_enter_enough = removal.is_some_and(|removal| removal.is_enter_enough());
             let key = if is_enter_enough { "Enter" } else { "y" };
-            (
-                vec![(key, "remove"), ("Esc", "back"), scroll],
-                vec![HELP, QUIT],
-            )
+            let way_out = removal.map_or(WayOut::ForGood, |removal| removal.way_out);
+            let does = text::name_the_act(way_out);
+            (vec![(key, does), ("Esc", "back"), scroll], vec![HELP, QUIT])
         }
         Stage::Progress => {
             let removal = app.removal.as_ref();
@@ -73,9 +74,17 @@ fn list_hints(app: &App, shows_details: bool) -> (Vec<Hint>, Vec<Hint>) {
             }
         }
         Stage::Result => (
-            vec![("Enter", "back to the list, scanned again"), scroll],
+            vec![("Enter", say_where_enter_leads(app)), scroll],
             vec![HELP, QUIT],
         ),
+    }
+}
+
+fn say_where_enter_leads(app: &App) -> &'static str {
+    if app.screen == Screen::Analyze {
+        "back to the folders, read again"
+    } else {
+        "back to the list, scanned again"
     }
 }
 
@@ -149,7 +158,10 @@ fn list_hints_of_the_explorer(app: &App, shows_details: bool) -> Vec<Hint> {
     let back = has_a_way_back.then_some(("Esc", "back"));
     let more = ("m", "more");
     let mut hints = vec![("Enter", "open")];
-    hints.extend((!explorer.is_walking()).then_some(("Space", "select")));
+    let may_select = !explorer.is_walking() && explorer.why_nothing_may_go.is_none();
+    hints.extend(may_select.then_some(("Space", "select")));
+    let has_marks = may_select && explorer.marks.count() > 0;
+    hints.extend(has_marks.then_some(("d", "trash")));
     hints.extend((!shows_details).then_some(more));
     hints.extend(back);
     hints.extend([

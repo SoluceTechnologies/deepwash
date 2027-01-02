@@ -3,8 +3,9 @@ use std::time::SystemTime;
 
 use crate::model::{Item, Method, Plan, Risk, Size, State, Target, Tool, Weight, WhyNotTicked};
 use crate::platform::{Kind, Meta};
-use crate::sanitize::escape_text;
+use crate::sanitize::{clean_text, escape_text};
 use crate::scan::{EntryKind, FolderEntry, FolderState};
+use crate::units::group_digits;
 
 const NOT_LOOKED_AT: &str = "It could not be looked at just now";
 const CHOSEN_BY_HAND: &str = "you chose it yourself";
@@ -17,6 +18,7 @@ pub struct Marked {
     pub files: u64,
     pub newest: Option<SystemTime>,
     pub holds_shared_files: bool,
+    pub imprint: u64,
 }
 
 impl Marked {
@@ -31,6 +33,7 @@ impl Marked {
             files: entry.files,
             newest: entry.newest,
             holds_shared_files: entry.holds_shared_files,
+            imprint: entry.imprint,
         })
     }
 
@@ -45,11 +48,26 @@ impl Marked {
                 mark.shown.modified,
                 mark.files,
                 mark.newest,
-                (!is_folder).then_some(mark.shown.len),
+                mark.imprint,
+                (!is_folder).then(|| (mark.shown.len, mark.shown.find_own_status_change())),
                 (!may_count_elsewhere).then_some(mark.size),
             )
         };
         read(self) == read(latest)
+    }
+
+    pub(super) fn has_arrived_unchanged(&self, arrived: &Self) -> bool {
+        let is_folder = self.shown.kind == Kind::Dir;
+        let read = |mark: &Self| {
+            (
+                mark.shown.identity,
+                mark.files,
+                mark.newest,
+                mark.imprint,
+                (!is_folder).then_some((mark.shown.len, mark.shown.modified)),
+            )
+        };
+        read(self) == read(arrived)
     }
 }
 
@@ -94,8 +112,8 @@ fn describe(root: &Path, mark: &Marked) -> Item {
         id: escape_text(path.as_os_str()),
         tool: Tool::Analyze,
         group: escape_text(root.as_os_str()),
-        label: escape_text(inside_the_root.as_os_str()),
-        details: vec![("Kind".into(), name_kind(mark.shown.kind).into())],
+        label: clean_text(inside_the_root.as_os_str()),
+        details: list_details(mark),
         reasons_not_ticked: vec![WhyNotTicked::new(CHOSEN_BY_HAND, Weight::Decided)],
         target: Target::Path {
             path: path.clone(),
@@ -113,6 +131,12 @@ fn describe(root: &Path, mark: &Marked) -> Item {
         blocked_by: Vec::new(),
         stops_first: Vec::new(),
     }
+}
+
+fn list_details(mark: &Marked) -> Vec<(String, String)> {
+    let files = (mark.shown.kind == Kind::Dir).then(|| ("Files".into(), group_digits(mark.files)));
+    let kind = ("Kind".into(), name_kind(mark.shown.kind).into());
+    [kind].into_iter().chain(files).collect()
 }
 
 fn find_objection(root: &Path, path: &Path) -> Option<&'static str> {

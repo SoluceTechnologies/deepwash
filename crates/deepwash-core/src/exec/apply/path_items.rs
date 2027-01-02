@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use super::gone::Gone;
 use super::order::split_into_waves;
 use super::overlap::SelectedPlaces;
@@ -35,7 +37,13 @@ pub fn remove_path_items(
     let places = SelectedPlaces::locate(&ordered, hands.walker.mounts());
     let remove_at = |index: usize, item: &Item| match places.explain_overlap(index) {
         Some(reason) => recorder.skip(&item.id, &reason),
-        None => recorder.process(item, || remove_path_item(item, hands)),
+        None => {
+            let mut arrived = None;
+            recorder.process(item, || remove_path_item(item, hands, &mut arrived));
+            if let Some(place) = arrived {
+                recorder.look_again(item, || hands.gate.look_where_it_arrived(item, &place));
+            }
+        }
     };
     let mut first_index = 0;
     for wave in &waves {
@@ -46,9 +54,13 @@ pub fn remove_path_items(
     }
 }
 
-fn remove_path_item(item: &Item, hands: &Hands) -> Result<Gone, Unfinished> {
+fn remove_path_item(
+    item: &Item,
+    hands: &Hands,
+    arrived: &mut Option<PathBuf>,
+) -> Result<Gone, Unfinished> {
     if item.stops_first.is_empty() {
-        return remove_cleared(item, hands);
+        return remove_cleared(item, hands, arrived);
     }
     clear(item, hands).map(drop)?;
     let mut stopped = StoppedServices::default();
@@ -58,7 +70,7 @@ fn remove_path_item(item: &Item, hands: &Hands) -> Result<Gone, Unfinished> {
     };
     stopped
         .stop_all(item, hands.gate, hands.walker, hands.tools)
-        .and_then(|()| remove_cleared(&without_services, hands))
+        .and_then(|()| remove_cleared(&without_services, hands, arrived))
         .map_err(|unfinished| stopped.name_in(unfinished))
 }
 
@@ -70,10 +82,14 @@ fn clear(item: &Item, hands: &Hands) -> Result<(Cleared, Size), Unfinished> {
     Ok((cleared, size))
 }
 
-fn remove_cleared(item: &Item, hands: &Hands) -> Result<Gone, Unfinished> {
+fn remove_cleared(
+    item: &Item,
+    hands: &Hands,
+    arrived: &mut Option<PathBuf>,
+) -> Result<Gone, Unfinished> {
     let (cleared, size) = clear(item, hands)?;
     if goes_to_the_trash(item) {
-        hands.trash.take(&cleared).map_err(explain_trash)?;
+        *arrived = Some(hands.trash.take(&cleared).map_err(explain_trash)?);
         return Ok(Gone::ToTheTrash(size));
     }
     remove_path(cleared).map_err(explain)?;

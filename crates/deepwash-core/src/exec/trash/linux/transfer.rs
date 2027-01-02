@@ -21,6 +21,8 @@ use crate::safety::{Refusal, explain_read_error};
 const MOST_NOTES: usize = 5;
 const TIME_TO_REMOVE_A_NOTE: Duration = Duration::from_millis(5);
 const NAME_TOO_LONG: &str = "its name is too long for the filesystem of the Trash, where a note with this name and '.trashinfo' must stand beside it. Shorten its name, then scan again";
+const NOTE_GONE: &str = "another program took its note away";
+const NOTE_OF_ANOTHER: &str = "the note there belongs to something else";
 const NOTE_LOST: &str =
     "another program changes the Trash at this moment, and its note did not stay. Try again";
 
@@ -94,15 +96,20 @@ impl Transfer<'_> {
                 let path = self.path.to_path_buf();
                 Err(Refusal::Replaced { path }.into())
             }
-            arrived => Err(self.explain_what_arrived(name, arrived)),
+            arrived => Err(self.explain_what_arrived(name, arrived, NOTE_GONE)),
         }
     }
 
-    fn explain_what_arrived(&self, name: &OsStr, arrived: Arrival) -> TrashError {
+    fn explain_what_arrived(
+        &self,
+        name: &OsStr,
+        arrived: Arrival,
+        note_problem: &str,
+    ) -> TrashError {
         let shown = show(Path::new(name));
         let reason = match arrived {
             Arrival::Same => format!(
-                "it went to the Trash as '{shown}', and another program took its note away, so the Trash does not know where it was"
+                "it went to the Trash as '{shown}', and {note_problem}, so the Trash does not know where it was"
             ),
             Arrival::Other => format!(
                 "something else took its place at the last moment, and that is now in the Trash as '{shown}'. Look at both places"
@@ -122,11 +129,16 @@ impl Transfer<'_> {
 
     fn keep_note(&self, name: &OsStr, mut note: File) -> Result<(), TrashError> {
         let mut arrived = Arrival::Same;
+        let mut note_problem = NOTE_GONE;
         for _ in 0..MOST_NOTES {
             match self.look_twice_at_note(name, &note) {
                 Arrival::Same => return Ok(()),
                 Arrival::Missing => {}
-                Arrival::Other | Arrival::Unreadable(_) => break,
+                Arrival::Other => {
+                    note_problem = NOTE_OF_ANOTHER;
+                    break;
+                }
+                Arrival::Unreadable(_) => break,
             }
             arrived = self.look_at(&self.folders.files, name);
             if !matches!(arrived, Arrival::Same) {
@@ -144,7 +156,7 @@ impl Transfer<'_> {
             self.folders.remove_note(name, &note);
             return Err(TrashError::refuse(self.path, NOTE_LOST));
         }
-        Err(self.explain_what_arrived(name, arrived))
+        Err(self.explain_what_arrived(name, arrived, note_problem))
     }
 
     fn look_twice_at_note(&self, name: &OsStr, note: &File) -> Arrival {

@@ -81,8 +81,8 @@ fn rules_explain_says_what_and_why_then_the_places_then_the_sources() {
             "playwright-browsers  Playwright browsers\n",
             "Family: Developer tools\n",
             "Not selected by default: these browsers run the tests of your projects",
+            "Left alone while it holds a name that starts with: mcp-\n",
             &first_places,
-            "and where PLAYWRIGHT_BROWSERS_PATH leads",
             "\nSources:\n  https://playwright.dev/docs/browsers\n  observed with Playwright",
         ],
     );
@@ -95,6 +95,11 @@ fn rules_explain_says_what_and_why_then_the_places_then_the_sources() {
     ] {
         assert!(ran.results.contains(path), "{path}\n{}", ran.results);
     }
+    let ran = home.run(&["rules", "explain", "npm-cache"]);
+    find_places(
+        &ran.results,
+        &[&first_places, "and where npm_config_cache leads"],
+    );
     let ran = home.run(&["rules", "explain", "chrome-cache"]);
     find_places(
         &ran.results,
@@ -145,7 +150,7 @@ fn a_rule_as_a_document_has_all_its_fields() {
     assert_eq!(rule["id"], "playwright-browsers");
     assert_eq!(rule["name"], "Playwright browsers");
     assert_eq!(rule["family"], "dev");
-    assert_eq!(rule["risk"], "costly");
+    assert_eq!(rule["risk"], "data");
     assert_eq!(
         rule["systems"],
         serde_json::json!(["linux", "macos", "windows"])
@@ -156,10 +161,11 @@ fn a_rule_as_a_document_has_all_its_fields() {
     assert!(rule["caution"].as_str().unwrap().contains("npx playwright"));
     assert_eq!(rule["running"], serde_json::json!([]));
     assert_eq!(rule["min_age_days"], 0);
-    let (_, document) = home.run_json(&["rules", "explain", "npm-cache"]);
+    assert_eq!(rule["unless_it_holds"], serde_json::json!(["mcp-"]));
+    let (_, document) = home.run_json(&["rules", "explain", "pnpm-cache"]);
     let rule = &document["rules"][0];
     assert_eq!(rule["caution"], Value::Null);
-    assert_eq!(rule["running"], serde_json::json!(["npm"]));
+    assert_eq!(rule["running"], serde_json::json!(["pnpm"]));
 }
 
 #[test]

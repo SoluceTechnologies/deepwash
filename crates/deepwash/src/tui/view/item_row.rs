@@ -1,4 +1,4 @@
-use deepwash_core::model::{DockerKind, Item, Risk, Weight};
+use deepwash_core::model::{DockerKind, Item, Risk, State, Tool, Weight};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
@@ -95,8 +95,10 @@ impl ItemRow<'_> {
 
     fn write_hint(&self, app: &App) -> Span<'static> {
         let palette = &app.theme.palette;
-        if self.mark == Some(Mark::NotAvailable) {
-            return Span::styled(text::NOT_AVAILABLE, palette.faint);
+        if self.mark.is_some()
+            && let Some(why) = self.say_why_not_available()
+        {
+            return Span::styled(why, palette.faint);
         }
         if self.findings.selection.excludes(self.item) {
             return Span::styled(text::STAYS, palette.accent);
@@ -111,9 +113,18 @@ impl ItemRow<'_> {
         }
     }
 
+    fn say_why_not_available(&self) -> Option<&'static str> {
+        match &self.item.state {
+            State::Available => None,
+            State::Protected(why) | State::Skipped(why) => Some(why.in_short),
+        }
+    }
+
     fn write_name(&self, app: &App, room: usize, has_a_hint: bool, line: &mut LineWriter) {
         let label = app.write_label(&self.item.label);
-        let fact = find_short_fact(self.item).map(|fact| clean_text(fact.as_ref()));
+        let fact = find_short_fact(self.item)
+            .filter(|fact| self.mark.is_none() || self.say_why_not_available() != Some(*fact));
+        let fact = fact.map(|fact| clean_text(fact.as_ref()));
         let beside = if self.names_its_group {
             let group = self.item.group.as_str();
             let engine = self.findings.find_only_engine();
@@ -163,6 +174,7 @@ fn may_be_the_only_copy(item: &Item) -> bool {
 
 fn say_what_it_costs(item: &Item) -> &'static str {
     match find_kind(item) {
+        _ if item.tool == Tool::Installer => text::DOWNLOADED_AGAIN,
         Some(DockerKind::Container) => text::LOSES_FILES,
         Some(DockerKind::Network) => text::LOSES_SETTINGS,
         _ => text::COSTLY,

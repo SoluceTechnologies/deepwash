@@ -8,7 +8,7 @@ use super::places::{Located, Places, Remark, Stays};
 use super::survey::Survey;
 use super::versions::is_version;
 use crate::model::FileIdentity;
-use crate::platform::normalize_for_comparison;
+use crate::platform::{Kind, normalize_for_comparison};
 use crate::rules::Rule;
 
 #[derive(Debug)]
@@ -71,9 +71,11 @@ impl Survey<'_> {
             refusal = refusal.or_else(|| self.find_running_owner(rule));
         }
         let hidden = hidden.into_iter().map(|path| Reached::hide(rule, path));
-        let located = located
-            .into_iter()
-            .map(|place| Reached::describe(rule, place, refusal.clone()));
+        let located = located.into_iter().map(|place| {
+            let objection = refusal.clone();
+            let objection = objection.or_else(|| self.find_an_only_copy(rule, &place));
+            Reached::describe(rule, place, objection)
+        });
         Found {
             reached: located.chain(hidden).collect(),
             in_use: targets,
@@ -154,6 +156,24 @@ impl Survey<'_> {
         };
         let running = programs.find_named(&rule.skip_if_running)?;
         Some(Objection::Running(running.to_string()))
+    }
+
+    fn find_an_only_copy(&self, rule: &Rule, place: &Located) -> Option<Objection> {
+        if rule.unless_it_holds.is_empty() || place.meta.kind != Kind::Dir {
+            return None;
+        }
+        let listing = match self.list(&place.path) {
+            Ok(listing) => listing,
+            Err(problem) => return Some(Objection::from(problem)),
+        };
+        let mounted = listing.remote_mounts.iter();
+        let mounted = mounted.filter_map(|mount| mount.file_name());
+        let names = listing.entries.iter().map(|entry| &*entry.name);
+        let names = names.chain(mounted);
+        let held = names.filter(|name| rule.is_held_back_by(name)).min();
+        let unreadable = listing.unreadable_entry.clone().map(Objection::Unreadable);
+        held.map(|name| Objection::HoldsAnOnlyCopy(name.to_os_string()))
+            .or(unreadable)
     }
 
     pub fn find_program_inside(&self, path: &Path) -> Option<Objection> {

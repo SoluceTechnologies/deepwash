@@ -1,0 +1,125 @@
+[[rule]]
+id = "hugging-face-models"
+name = "Hugging Face models"
+family = "ai"
+risk = "costly"
+caution = "models and datasets are downloaded again, which can be many gigabytes, one that was removed or closed on the site does not come back, and an upload that was interrupted starts again"
+source = ["https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables", "https://huggingface.co/docs/huggingface_hub/guides/manage-cache"]
+paths.linux = ["~/.cache/huggingface/hub", "~/.cache/huggingface/xet"]
+paths.macos = ["~/.cache/huggingface/hub", "~/.cache/huggingface/xet"]
+paths.windows = ["~/.cache/huggingface/hub", "~/.cache/huggingface/xet"]
+
+[[rule]]
+id = "ollama-models"
+name = "Ollama models"
+family = "ai"
+risk = "data"
+caution = "a model that you made with 'ollama create' looks like the others and exists only here, and 'ollama rm' removes one model at a time"
+source = ["https://docs.ollama.com/faq", "https://docs.ollama.com/import", "https://docs.ollama.com/cli", "https://raw.githubusercontent.com/ollama/ollama/main/envconfig/config.go"]
+skip_if_running = ["ollama"]
+paths.linux = ["~/.ollama/models"]
+paths.macos = ["~/.ollama/models"]
+paths.windows = ["~/.ollama/models"]
+
+[[rule]]
+id = "lm-studio-models"
+name = "LM Studio models"
+family = "ai"
+risk = "data"
+caution = "a model that you imported or made yourself looks like the others and may exist only here"
+source = ["https://lmstudio.ai/docs/app/advanced/import-model", "https://lmstudio.ai/docs/app/basics/download-model"]
+skip_if_running = ["LM Studio", "lm-studio"]
+paths.linux = ["~/.lmstudio/models"]
+paths.macos = ["~/.lmstudio/models"]
+paths.windows = ["~/.lmstudio/models"]
+
+[[rule]]
+id = "jan-models"
+name = "Jan models"
+family = "ai"
+risk = "data"
+caution = "a model that you imported or made yourself looks like the others and may exist only here, and the settings of each model go with it"
+source = "https://docs.jan.ai/desktop/data-folder"
+skip_if_running = ["Jan"]
+paths.linux = ["~/.local/share/Jan/data/llamacpp/models"]
+paths.macos = ["~/Library/Application Support/Jan/data/llamacpp/models", "~/Library/Application Support/Jan/data/mlx/models"]
+paths.windows = ["%APPDATA%/Jan/data/llamacpp/models"]
+
+[[rule]]
+id = "llama-cpp-models"
+name = "llama.cpp models"
+family = "ai"
+risk = "data"
+caution = "these models are downloaded again, which can be many gigabytes, and one that you put there yourself does not come back"
+source = ["https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/server/tests/README.md", "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/common/common.cpp"]
+skip_if_running = ["llama", "llama-cli", "llama-server"]
+paths.linux = ["~/.cache/llama.cpp"]
+paths.macos = ["~/Library/Caches/llama.cpp"]
+
+[[rule]]
+id = "torch-models"
+name = "PyTorch models"
+family = "ai"
+risk = "data"
+caution = "these models are downloaded again, which can be many gigabytes, and one that you saved there yourself does not come back"
+source = ["https://docs.pytorch.org/docs/main/hub.html", "https://raw.githubusercontent.com/pytorch/pytorch/main/torch/hub.py"]
+paths.linux = ["~/.cache/torch/hub/checkpoints"]
+paths.macos = ["~/.cache/torch/hub/checkpoints"]
+paths.windows = ["~/.cache/torch/hub/checkpoints"]
+
+[[rule]]
+id = "opencode-cache"
+name = "OpenCode cache"
+family = "ai"
+risk = "safe"
+caution = "the tools that OpenCode fetched for itself go too and are downloaded again"
+source = ["https://opencode.ai/en/docs/cli", "https://raw.githubusercontent.com/sst/opencode/dev/packages/util/src/global.ts", "https://raw.githubusercontent.com/sst/opencode/dev/packages/util/src/global-roots.ts", "https://raw.githubusercontent.com/sst/opencode/dev/packages/core/src/codemode/snapshot-file.ts"]
+skip_if_running = ["opencode"]
+paths.linux = ["~/.cache/opencode"]
+paths.macos = ["~/.cache/opencode"]
+paths.windows = ["~/.cache/opencode"]
+unless_it_holds = ["codemode"]
+
+[[rule]]
+id = "opencode-logs"
+name = "OpenCode logs"
+family = "ai"
+risk = "safe"
+source = ["https://opencode.ai/en/docs/troubleshooting", "https://raw.githubusercontent.com/sst/opencode/dev/packages/util/src/global.ts", "https://raw.githubusercontent.com/sst/opencode/dev/packages/util/src/global-roots.ts"]
+min_age_days = 7
+paths.linux = ["~/.local/share/opencode/log/*"]
+paths.macos = ["~/.local/share/opencode/log/*"]
+paths.windows = ["~/.local/share/opencode/log/*"]
+
+[[rule]]
+id = "claude-code-logs"
+name = "Claude Code logs"
+family = "ai"
+risk = "safe"
+source = "https://code.claude.com/docs/en/claude-directory"
+min_age_days = 7
+paths.linux = ["~/.claude/debug/*"]
+paths.macos = ["~/.claude/debug/*"]
+paths.windows = ["~/.claude/debug/*"]
+
+[[rule]]
+id = "codex-logs"
+name = "Codex logs"
+family = "ai"
+risk = "safe"
+source = ["https://developers.openai.com/codex/config-reference", "https://developers.openai.com/codex/config-advanced"]
+min_age_days = 7
+paths.linux = ["~/.codex/log/*"]
+paths.macos = ["~/.codex/log/*"]
+paths.windows = ["~/.codex/log/*"]
+
+[[rule]]
+id = "copilot-cli-logs"
+name = "GitHub Copilot CLI logs"
+family = "ai"
+risk = "safe"
+source = "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference"
+min_age_days = 7
+paths.linux = ["~/.copilot/logs/*"]
+paths.macos = ["~/.copilot/logs/*"]
+paths.windows = ["~/.copilot/logs/*"]

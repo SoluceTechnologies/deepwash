@@ -61,11 +61,11 @@ pub fn explain_misplaced_option(arguments: &[OsString]) -> Option<String> {
         let mut options = OPTIONS_WITH_A_VALUE.into_iter();
         options.find(|option| is_option(&text, option))
     })?;
-    let command = match find_command(arguments).as_deref() {
+    let command = find_command(arguments);
+    let command = match command.as_deref() {
         _ if option == "--depth" => "analyze",
         _ if option == "--interval" => "status",
-        Some("clean") => "clean",
-        Some("docker") => "docker",
+        Some(name @ ("clean" | "docker" | "installer")) => name,
         _ => "purge",
     };
     Some(format!(

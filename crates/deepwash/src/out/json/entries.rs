@@ -27,6 +27,7 @@ pub struct ItemEntry {
 pub struct SkippedEntry {
     #[serde(flatten)]
     pub identity: Identity,
+    pub size: SizeEntry,
     pub reason: String,
 }
 
@@ -169,7 +170,7 @@ impl From<Size> for FreedEntry {
         let SizeEntry { bytes, certainty } = size.into();
         Self {
             bytes,
-            certainty: Some(certainty).filter(|known| *known != Certainty::Exact),
+            certainty: (certainty != Certainty::Exact).then_some(certainty),
         }
     }
 }

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::real_trash::{RealTrash, take_back};
+use crate::exec::analyzed_fixtures::{choose, send};
 use crate::exec::apply_fixtures::Workshop;
 use crate::exec::removal::race::{Step, interfere};
 use crate::exec::trash::TrashError;
@@ -119,5 +120,26 @@ fn a_whole_run_moves_an_item_to_the_real_trash_and_says_where() {
     assert_eq!(Some(trash.as_path()), real.trash.find_place());
     let waiting = trash.join(name);
     assert_eq!(fs::read_to_string(&waiting).unwrap(), "content");
+    take_back(&waiting);
+}
+
+#[test]
+fn a_folder_marked_in_the_explorer_goes_to_the_real_trash_whole() {
+    let Some(real) = RealTrash::open() else {
+        return;
+    };
+    let mut workshop = Workshop::new();
+    workshop.trash = real.trash.clone();
+    let name = real.create_file();
+    let name = name.file_name().unwrap().to_str().unwrap();
+    let place = format!("videos/{name}");
+    let film = workshop.home.create_file(&format!("{place}/deep/a.mkv"));
+    choose(&mut workshop, &[&place]);
+    let applied = send(&workshop);
+    assert_eq!(*applied.outcome(&place), Outcome::Trashed);
+    assert!(!film.exists());
+    let waiting = real.trash.find_place().unwrap().join(name);
+    let found = fs::read_to_string(waiting.join("deep/a.mkv")).unwrap();
+    assert_eq!(found, "content");
     take_back(&waiting);
 }

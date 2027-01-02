@@ -35,7 +35,7 @@ pub(super) struct Computer<'a> {
 pub(super) const ONLY_OF_THE_SYSTEM: &str = "Deepwash runs as root, so the list holds only what a package manager installed for the whole system. Start Deepwash from the account of a person to see their own applications";
 
 fn has_nothing_for_root(tools: &OwnerTools) -> bool {
-    cfg!(target_os = "macos") && tools.runs_as_root()
+    cfg!(target_os = "macos") && tools.acts_as_root()
 }
 
 pub(super) fn look_at_this_computer<Answer>(

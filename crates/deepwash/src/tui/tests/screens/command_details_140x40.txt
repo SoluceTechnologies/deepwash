@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Clean › details                                                                           1 item selected, 2.3 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ sudo -H /usr/bin/apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean
+› 2 Clean        2.3 GB │ not selected: it needs the rights of the administrator
+  3 Docker              │ ≥ 730 MB; Rule: apt-clean; Family: System; Folder: /var/cache/apt/archives; Rights: administrator
+  4 Purge               │ owner:apt-clean
+  5 Installer           │ Sources:
+  6 Analyze             │ https://manpages.debian.org/unstable/apt/apt-get.8.en.html
+  7 Status              │
+  8 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Esc close  ↑↓ scroll  ? help  q quit

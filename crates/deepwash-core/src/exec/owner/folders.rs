@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use super::answer::accepts_values;
 use super::command_line::fill;
+use super::row::OwnerRow;
 use super::system_program::SystemPrograms;
 use super::table::{find_row, find_row_here};
 use crate::model::OwnerCommand;
@@ -16,16 +17,25 @@ const STARTS_IN_THE_SYSTEM: [&str; 2] = ["%SystemRoot%/", "/"];
 pub(crate) struct OwnerFolders<'a> {
     pub home: &'a Path,
     pub local_data: &'a Path,
+    pub only_entry: Option<&'a str>,
 }
 
 impl OwnerFolders<'_> {
     pub(super) fn locate(&self, pattern: &str, root: &Path, values: &[String]) -> Option<PathBuf> {
         let below = |start: &str| pattern.strip_prefix(start);
-        let (folder, below) = below(START_IN_THE_HOME)
-            .map(|names| (self.home, names))
-            .or_else(|| Some((self.local_data, below(START_IN_LOCAL_DATA)?)))
-            .or_else(|| Some((root, find_below_the_system(pattern)?)))?;
-        Some(join(folder, below, values))
+        below(START_IN_THE_HOME)
+            .map(|names| join(self.home, names, values))
+            .or_else(|| Some(join(self.local_data, below(START_IN_LOCAL_DATA)?, values)))
+            .or_else(|| locate_in_the_system(pattern, root, values))
+    }
+
+    pub(crate) fn list_in_the_home(&self, row: &OwnerRow) -> Vec<PathBuf> {
+        let patterns = row.also_changes.iter().copied();
+        let patterns = patterns.chain([row.empties.write()]);
+        let patterns = patterns.filter(|pattern| is_in_the_home(pattern));
+        patterns
+            .filter_map(|pattern| self.locate(pattern, Path::new(""), &[]))
+            .collect()
     }
 }
 
@@ -46,8 +56,7 @@ pub(crate) fn opens_system_folder(command: OwnerCommand, values: &[String], real
         .iter()
         .copied()
         .chain([row.empties.write()]);
-    let mut folders =
-        folders.filter_map(|pattern| Some(join(&root, find_below_the_system(pattern)?, values)));
+    let mut folders = folders.filter_map(|pattern| locate_in_the_system(pattern, &root, values));
     let real = normalize_for_comparison(real);
     folders.any(|folder| normalize_for_comparison(&folder) == real)
 }
@@ -61,6 +70,14 @@ pub(super) fn was_never_made(folder: &Path) -> bool {
     let mut way = folder.ancestors();
     let nearest = way.find_map(|above| metadata(above).ok());
     nearest.is_some_and(|nearest| nearest.kind == Kind::Dir)
+}
+
+pub(super) fn locate_in_the_system(
+    pattern: &str,
+    root: &Path,
+    values: &[String],
+) -> Option<PathBuf> {
+    Some(join(root, find_below_the_system(pattern)?, values))
 }
 
 fn find_below_the_system(pattern: &str) -> Option<&str> {

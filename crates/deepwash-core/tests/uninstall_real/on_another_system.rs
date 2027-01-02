@@ -24,7 +24,7 @@ fn a_real_application_ends_as_this_machine_expects() {
     assert!(!item.preselected);
     let (reason, must_be_gone) = match ends.as_str() {
         "refused" => match &item.state {
-            State::Skipped(reason) | State::Protected(reason) => (reason.clone(), false),
+            State::Skipped(reason) | State::Protected(reason) => (reason.text.clone(), false),
             State::Available => panic!("it could be removed"),
         },
         "removed" | "trashed" | "stays" => remove(&computer, &plan, item, &ends),

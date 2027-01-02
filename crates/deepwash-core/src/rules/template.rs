@@ -92,8 +92,8 @@ impl Template {
             skip_if_running: written.skip_if_running,
             min_age_days: 0,
             keep: Vec::new(),
+            unless_it_holds: Vec::new(),
             versions: None,
-            elevated: false,
         })?;
         for source in &self.sources {
             if !rule.sources.contains(source) {
@@ -151,7 +151,7 @@ fn check_cache_root(
 }
 
 fn read_folder(system: System, folder: &str) -> Result<PathPattern, RuleProblem> {
-    let pattern = PathPattern::read_place(system, folder, false);
+    let pattern = PathPattern::read_place(system, folder);
     let pattern = pattern.map_err(|problem| RuleProblem::WrongPath {
         path: folder.to_string(),
         problem,

@@ -20,12 +20,22 @@ pub enum OwnerError {
     WrongTarget(String),
     #[error("its command is no longer the one that was shown. Scan again")]
     Changed,
+    #[error("{0}")]
+    PlaceNotTrusted(String),
     #[error(
-        "another account can change {0} or a folder on its way, so it was not started as the administrator"
+        "the account entry of root cannot be read, so its home is not known and nothing is started as root"
     )]
-    NotTrusted(String),
+    NoEntryOfRoot,
+    #[error(
+        "it is a command of a person, and Deepwash runs as root. Deepwash starts the programs of a person only from their own account. Run it there"
+    )]
+    LeftToItsAccount,
     #[error("{cause}. To do it yourself, run: {command}")]
     NoRights { cause: String, command: String },
+    #[error("{0}")]
+    EntryLeftWhole(String),
+    #[error("{0}")]
+    EntryPartlyGone(String),
     #[error("what it would remove could not be asked again, so nothing was removed: {0}")]
     NotAskedAgain(String),
     #[error(

@@ -4,12 +4,11 @@ use deepwash_core::metrics::{Part, Rate};
 use deepwash_core::model::{Size, Tool};
 use deepwash_core::rules::Family;
 use deepwash_core::safety::System;
-use deepwash_core::units::format_size;
+use deepwash_core::units::{format_size, group_digits};
 
 pub const AT_LEAST: &str = "≥";
 const OBSERVED: &str = "observed: ";
 const SECONDS_IN_A_DAY: u64 = 24 * 60 * 60;
-const DIGITS_OF_A_GROUP: usize = 3;
 const DAYS_IN_TEN_YEARS: u64 = 3_650;
 
 pub fn name_tool(tool: Tool) -> &'static str {
@@ -28,7 +27,7 @@ pub fn describe_tool(tool: Tool) -> &'static str {
         Tool::Clean => "caches of your applications and developer tools",
         Tool::Docker => "containers, images and caches",
         Tool::Purge => "build output of your projects",
-        Tool::Installer => "old installers in your downloads",
+        Tool::Installer => "old installers you downloaded",
         Tool::Analyze => "where the space of a folder goes",
         Tool::Uninstall => "applications and what they leave behind",
     }
@@ -136,16 +135,8 @@ pub fn say_count(count: usize, name: &str) -> String {
 }
 
 pub fn write_count(count: u64, name: &str) -> String {
-    let digits = count.to_string();
-    let mut written = String::new();
-    for (index, digit) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index).is_multiple_of(DIGITS_OF_A_GROUP) {
-            written.push(',');
-        }
-        written.push(digit);
-    }
     let end = if count == 1 { "" } else { "s" };
-    format!("{written} {name}{end}")
+    format!("{} {name}{end}", group_digits(count))
 }
 
 pub fn find_share(part: Size, whole: Size) -> Option<f64> {

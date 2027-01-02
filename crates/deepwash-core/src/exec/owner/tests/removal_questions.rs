@@ -35,6 +35,7 @@ fn ask(
     let folders = OwnerFolders {
         home: &system.home,
         local_data: &system.home,
+        only_entry: None,
     };
     let wanted = Wanted {
         name: name.into(),
@@ -224,4 +225,60 @@ fn rpm_is_never_started_without_the_database_of_the_system() {
         assert!(listed.is_err());
     }
     assert!(!system.root.join("made-by-rpm").exists());
+}
+
+#[test]
+fn a_question_of_root_gets_the_home_of_root_and_one_of_a_person_gets_no_home() {
+    let system = MadeUpSystem::new();
+    system.add_system_program("apt-get", &format!("echo \"$HOME\" > home\n{APT}"));
+    let ask_as = |tools: &OwnerTools| ask(&system, tools, OwnerCommand::AptRemove, "draw:native");
+    let mut root = act_as_the_administrator(&system);
+    for (tools, home) in [
+        (&root, system.in_root("root")),
+        (&system.tools(), system.in_root("")),
+    ] {
+        ask_as(tools).unwrap();
+        assert_eq!(Path::new(system.read("home").trim()), home);
+    }
+    fs::remove_file(system.root.join("asked")).unwrap();
+    root.entry_of_root = None;
+    assert!(matches!(ask_as(&root), Err(NoRemoval::Unknown(_))));
+    assert!(!system.root.join("asked").exists());
+}
+
+#[test]
+fn root_is_offered_no_removal_with_a_program_of_a_person() {
+    let system = MadeUpSystem::new();
+    system.add_user_program("flatpak", "true > asked");
+    let folders = OwnerFolders {
+        home: &system.home,
+        local_data: &system.home,
+        only_entry: None,
+    };
+    let wanted = Wanted {
+        name: "org.acme.Draw/x86_64/stable".into(),
+        installation: Some("/home/zoe/.local/share/flatpak".into()),
+        what_is_known: Some("draw".into()),
+    };
+    let command = (OwnerCommand::FlatpakUninstallOfTheUser, System::CURRENT);
+    let ask_as =
+        |tools: &OwnerTools| tools.offer_removal(command, &wanted, &folders, &CancelToken::new());
+    assert!(ask_as(&system.tools()).is_ok());
+    let refused = ask_as(&act_as_the_administrator(&system));
+    assert!(matches!(refused, Err(NoRemoval::Unknown(_))));
+}
+
+#[test]
+fn a_removal_without_a_sudo_to_trust_says_why_it_cannot_run() {
+    let system = MadeUpSystem::new();
+    system.add_system_program("apt-get", APT);
+    let offer = ask(
+        &system,
+        &system.tools(),
+        OwnerCommand::AptRemove,
+        "draw:native",
+    );
+    let why = offer.unwrap().why_it_cannot_run.unwrap();
+    assert!(why.contains("no sudo"), "{why}");
+    assert!(!why.contains("-H"), "{why}");
 }

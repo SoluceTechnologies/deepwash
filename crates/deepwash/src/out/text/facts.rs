@@ -1,5 +1,5 @@
 use deepwash_core::model::Item;
-use deepwash_core::providers::{ALSO_CHANGES, HELD_ELSEWHERE, WHAT_GOES};
+use deepwash_core::providers::{ALSO_CHANGES, COMMAND, HELD_ELSEWHERE, PATH, WHAT_GOES};
 
 use crate::out::words::name_family;
 use crate::run::find_rule;
@@ -17,8 +17,20 @@ pub(super) fn find_fact<'item>(item: &'item Item, wanted: &str) -> Option<&'item
 }
 
 pub fn list_facts_of_a_command(item: &Item) -> impl Iterator<Item = String> {
-    let facts = [WHAT_GOES, HELD_ELSEWHERE, ALSO_CHANGES].into_iter();
+    let facts = [COMMAND, WHAT_GOES, HELD_ELSEWHERE, ALSO_CHANGES].into_iter();
     facts.filter_map(|name| Some(format!("{name}: {}", find_fact(item, name)?)))
+}
+
+pub fn removes_one_path(item: &Item) -> bool {
+    find_fact(item, PATH).is_some()
+}
+
+pub fn say_what_runs(item: &Item) -> Option<String> {
+    Some(format!("Runs: {}", find_fact(item, COMMAND)?))
+}
+
+pub fn find_command(item: &Item) -> &str {
+    find_fact(item, COMMAND).unwrap_or(&item.label)
 }
 
 pub fn say_what_else_changes(item: &Item) -> Option<String> {

@@ -3,7 +3,7 @@ use std::time::{Duration, SystemTime};
 
 use deepwash_core::model::{
     FileIdentity, Item, Method, Plan, Risk, Selection, Size, State, Target, Tool, Weight,
-    WhyNotTicked,
+    WhyNotAvailable, WhyNotTicked,
 };
 
 use crate::run::{EngineSummary, Findings};
@@ -57,9 +57,9 @@ pub fn leave_unticked(mut item: Item, risk: Risk, reason: &str) -> Item {
     item
 }
 
-pub fn protect(mut item: Item, reason: &str) -> Item {
+pub fn protect(mut item: Item, reason: &str, in_short: &'static str) -> Item {
     item.preselected = false;
-    item.state = State::Protected(reason.into());
+    item.state = State::Protected(WhyNotAvailable::new(reason, in_short));
     item
 }
 
@@ -107,6 +107,7 @@ pub fn list_folders() -> Vec<Item> {
                 380,
             ),
             "it is in the keep list",
+            "kept",
         ),
         leave_unticked(
             build_folder(

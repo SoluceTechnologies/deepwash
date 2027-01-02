@@ -75,7 +75,7 @@ fn history_says_what_went_to_the_trash_and_frees_nothing_for_it() {
     let end = format!("{end},\"outcome\":\"trashed\",\"bytes\":0}}");
     fs::write(&journal, format!("{begin}\n{end}\n")).unwrap();
     let ran = home.run(&["history"]);
-    let expected = "purge: removed nothing, trashed 1";
+    let expected = "purge: trashed 1";
     assert!(ran.results.contains(expected), "{}", ran.results);
     assert!(ran.results.contains("  in the Trash\n"), "{}", ran.results);
     let (_, document) = home.run_json(&["history"]);

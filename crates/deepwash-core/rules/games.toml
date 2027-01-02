@@ -1,0 +1,28 @@
+[[rule]]
+id = "steam-shader-cache"
+name = "Steam shaders"
+family = "games"
+risk = "costly"
+caution = "many gigabytes are downloaded again, and the next start of a game can take an hour"
+source = [
+  "https://github.com/ValveSoftware/Fossilize/issues/237",
+  "https://github.com/ValveSoftware/steam-for-linux/issues/7533",
+  "https://raw.githubusercontent.com/flathub/com.valvesoftware.Steam/master/com.valvesoftware.Steam.yml",
+]
+skip_if_running = ["steam", "steamwebhelper", "fossilize_replay"]
+paths.linux = [
+  "~/.local/share/Steam/steamapps/shadercache/*",
+  "~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/shadercache/*",
+]
+
+[[rule]]
+id = "minecraft-logs"
+name = "logs of Minecraft"
+family = "games"
+risk = "data"
+caution = "they hold what was written in the chat of each game"
+source = "https://minecraft.wiki/w/.minecraft"
+min_age_days = 7
+paths.linux = ["~/.minecraft/logs/*"]
+paths.macos = ["~/Library/Application Support/minecraft/logs/*"]
+paths.windows = ["%APPDATA%/.minecraft/logs/*"]

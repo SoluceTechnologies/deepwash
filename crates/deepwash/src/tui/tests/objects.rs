@@ -84,7 +84,7 @@ pub fn list_objects() -> Vec<Item> {
     );
     named.blocked_by = vec![stopped.id.clone()];
     vec![
-        protect(running, "it is running"),
+        protect(running, "it is running", "running"),
         stopped,
         build_object(
             DockerKind::Image,

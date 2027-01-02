@@ -4,10 +4,10 @@
   2 Clean               │─ Processor ───────────────────────── ─ Network ───────────────────────────
   3 Docker              │ In use           ███░░░░░░░░░  23 %   Received                   1.2 MB/s
   4 Purge               │   8 cores, the busiest at 87 %        Sent                        90 KB/s
-  5 Analyze             │─ Memory ──────────────────────────── ─ Programs ──────────────────────────
-› 6 Status              │ In use           ███████░░░░░  62 %   browser (12)         24 %    4.1 GB
-  7 History             │   12.4 GB available of 32 GB          editor (11)           6 %      2 GB
-                        │─ Disks ─────────────────────────────  music (10)            2 %    1.4 GB
+  5 Installer           │─ Memory ──────────────────────────── ─ Programs ──────────────────────────
+  6 Analyze             │ In use           ███████░░░░░  62 %   browser (12)         24 %    4.1 GB
+› 7 Status              │   12.4 GB available of 32 GB          editor (11)           6 %      2 GB
+  8 History             │─ Disks ─────────────────────────────  music (10)            2 %    1.4 GB
                         │ /                ████████░░░░  70 %   mail (9)              1 %      1 GB
                         │   150 GB free of 500 GB               terminal (8)         <1 %    820 MB
                         │ ~/Videos         ███████░░░░░  55 %   compiler (7)         <1 %    683 MB

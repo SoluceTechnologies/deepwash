@@ -95,7 +95,7 @@ impl Bundles {
     pub fn explain(&self, label: &str) -> String {
         match self.find(label).state {
             State::Available => String::new(),
-            State::Skipped(reason) | State::Protected(reason) => reason,
+            State::Skipped(reason) | State::Protected(reason) => reason.text,
         }
     }
 

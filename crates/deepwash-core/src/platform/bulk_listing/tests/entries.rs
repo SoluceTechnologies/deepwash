@@ -8,7 +8,7 @@ const COMMON_GROUP_POSITION: usize = 4;
 const NAME_OFFSET_POSITION: usize = 24;
 const NAME_LENGTH_POSITION: usize = 28;
 const DATA_LENGTH_POSITION: i32 = 100;
-const FIXED_PART_OF_A_COMPLETE_ENTRY: i32 = 108;
+const FIXED_PART_OF_A_COMPLETE_ENTRY: i32 = 124;
 
 fn overwrite(entry: &mut [u8], position: usize, value: i32) {
     entry[position..position + 4].copy_from_slice(&value.to_ne_bytes());
@@ -72,7 +72,7 @@ fn any_missing_attribute_leaves_the_name_alone() {
         file: FILE_ATTRIBUTES & !bit,
     });
     let incomplete: Vec<_> = lacking_common.chain(lacking_file).collect();
-    assert_eq!(incomplete.len(), 10);
+    assert_eq!(incomplete.len(), 11);
     for returned in incomplete {
         assert_eq!(
             parse_entries(&encode_entry("file", &returned), 1).unwrap(),

@@ -3,6 +3,7 @@ mod answer;
 mod ask;
 mod at_work;
 mod command_line;
+mod entries;
 mod environment;
 mod error;
 mod fits;
@@ -30,11 +31,16 @@ mod store;
 mod system_program;
 mod table;
 mod tools;
+mod trust;
 mod unusable;
 mod wait;
 
 pub use at_work::list_commands_at_work;
 pub use command_line::write_with_variables;
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) use entries::tests::workshop as entries_fixtures;
+pub use entries::{EntryAnswer, remove_as_the_administrator};
+pub(super) use environment::{Environment, RunBy};
 pub(super) use error::OwnerError;
 pub use error::RightsError;
 pub(crate) use fits::fits_what_was_shown;
@@ -47,10 +53,10 @@ pub use row::{Emptied, OwnerRow};
 #[cfg(windows)]
 pub(super) use run::Ran;
 pub(super) use run::run_owner_command;
-#[cfg(unix)]
 pub(super) use system_program::SystemPrograms;
 pub use table::find_row as find_owner_row;
 pub use tools::OwnerTools;
+pub(super) use tools::read_entry_of_root;
 
 #[cfg(test)]
 #[allow(

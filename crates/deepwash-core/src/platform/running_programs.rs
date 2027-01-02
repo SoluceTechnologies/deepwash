@@ -4,13 +4,12 @@ use std::path::{Path, PathBuf};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind, get_current_pid};
 
 #[cfg(target_os = "linux")]
-use super::linux::{DevicePlace, ProgramMounts};
+use super::linux::ProgramMounts;
 use super::system::{normalize_for_comparison, resolve_path};
-use crate::sanitize::clean_text;
 use names::ProgramNames;
-use places::{list_places, resolve_once};
+use places::{Places, list_places, resolve_once};
 #[cfg(not(target_os = "linux"))]
-use without_mounts::{DevicePlace, ProgramMounts};
+use without_mounts::ProgramMounts;
 
 mod names;
 mod places;
@@ -21,8 +20,7 @@ pub(crate) struct RunningPrograms {
     own_id: u32,
     own_start_time: u64,
     programs: Vec<RunningProgram>,
-    programs_that_wait_for_us: Vec<ProgramNames>,
-    files_that_wait_for_us: Vec<PathBuf>,
+    programs_that_wait_for_us: Vec<RunningProgram>,
     mounts: ProgramMounts,
 }
 
@@ -31,8 +29,13 @@ struct RunningProgram {
     parent_id: Option<u32>,
     start_time: u64,
     names: ProgramNames,
-    normalized_places: Vec<PathBuf>,
-    places_on_devices: Vec<DevicePlace>,
+    working_folder: Places,
+    file: Places,
+}
+
+pub(crate) struct WaitingProgram<'run> {
+    pub name: &'run str,
+    pub works_there: bool,
 }
 
 impl RunningPrograms {
@@ -58,39 +61,33 @@ impl RunningPrograms {
             resolve_once(&mut known_paths, path, |path| resolve_path(path).ok())
         };
         let mut mounts = ProgramMounts::read();
-        let programs = system
-            .processes()
-            .iter()
-            .filter(|(id, _)| !waiting_for_us.contains(id))
+        let processes = system.processes().iter();
+        let (programs_that_wait_for_us, programs) = processes
             .map(|(id, process)| {
-                let mut normalized_places = list_places(process.cwd(), process.exe(), &mut resolve);
+                let mut locate = |path: Option<&Path>| Places {
+                    normalized: list_places(path, &mut resolve),
+                    on_device: path.and_then(|path| mounts.locate_for(id.as_u32(), path)),
+                };
+                let working_folder = locate(process.cwd());
+                let mut file = locate(process.exe());
                 let real_file = find_real_file(id.as_u32());
-                normalized_places.extend(real_file.as_deref().map(normalize_for_comparison));
-                let shown = [process.cwd(), process.exe()].into_iter().flatten();
-                let places_on_devices =
-                    shown.filter_map(|path| mounts.locate_for(id.as_u32(), path));
+                let real_file = real_file.as_deref().map(normalize_for_comparison);
+                file.normalized.extend(real_file);
                 RunningProgram {
                     id: id.as_u32(),
                     parent_id: process.parent().map(Pid::as_u32),
                     start_time: process.start_time(),
                     names: ProgramNames::read(process.name(), process.exe()),
-                    normalized_places,
-                    places_on_devices: places_on_devices.collect(),
+                    working_folder,
+                    file,
                 }
             })
-            .collect();
-        let waiting = waiting_for_us.iter().filter_map(|id| system.process(*id));
-        let files = waiting.clone().filter_map(|process| process.exe());
-        let files_that_wait_for_us = files.map(normalize_for_comparison).collect();
-        let programs_that_wait_for_us = waiting
-            .map(|process| ProgramNames::read(process.name(), process.exe()))
-            .collect();
+            .partition(|program| waiting_for_us.contains(&Pid::from_u32(program.id)));
         Some(Self {
             own_id: own_id.as_u32(),
             own_start_time: own_process.start_time(),
             programs,
             programs_that_wait_for_us,
-            files_that_wait_for_us,
             mounts,
         })
     }
@@ -138,38 +135,44 @@ impl RunningPrograms {
     }
 
     pub fn find_inside(&self, folder: &Path) -> Option<&str> {
-        let normalized = normalize_for_comparison(folder);
-        let on_device = self.mounts.locate(folder);
-        self.programs
-            .iter()
-            .find(|program| {
-                let mut places = program.normalized_places.iter();
-                let mut others = program.places_on_devices.iter();
-                places.any(|place| place.starts_with(&normalized))
-                    || others
-                        .any(|other| on_device.as_ref().is_some_and(|folder| folder.holds(other)))
-            })
-            .map(|program| program.names.shown())
+        let wanted = self.locate(folder);
+        let mut programs = self.programs.iter();
+        let program = programs
+            .find(|program| wanted.hold(&program.working_folder) || wanted.hold(&program.file))?;
+        Some(program.names.shown())
     }
 
-    pub fn find_started_from(&self, is_its_file: impl Fn(&Path) -> bool) -> Option<String> {
-        let started = self.programs.iter().find(|program| {
-            let mut places = program.normalized_places.iter();
-            places.any(|place| is_its_file(place))
-        });
-        let started = started.map(|program| program.names.shown().to_string());
-        started.or_else(|| {
-            let mut waiting = self.files_that_wait_for_us.iter();
-            let file = waiting.find(|file| is_its_file(file))?;
-            file.file_name().map(clean_text)
+    pub fn find_waiting_inside(&self, folder: &Path) -> Option<WaitingProgram<'_>> {
+        let wanted = self.locate(folder);
+        let waiting = || self.programs_that_wait_for_us.iter();
+        let works_there = waiting().find(|program| wanted.hold(&program.working_folder));
+        let program = works_there.or_else(|| waiting().find(|program| wanted.hold(&program.file)));
+        Some(WaitingProgram {
+            name: program?.names.shown(),
+            works_there: works_there.is_some(),
         })
     }
 
+    fn locate(&self, folder: &Path) -> Places {
+        Places {
+            normalized: vec![normalize_for_comparison(folder)],
+            on_device: self.mounts.locate(folder),
+        }
+    }
+
+    pub fn find_started_from(&self, is_its_file: impl Fn(&Path) -> bool) -> Option<&str> {
+        let is_found = |places: &Places| places.normalized.iter().any(|place| is_its_file(place));
+        let others = self.programs.iter();
+        let mut others = others.filter(|one| is_found(&one.working_folder) || is_found(&one.file));
+        let waiting = || self.programs_that_wait_for_us.iter();
+        let started = others.next();
+        let started = started.or_else(|| waiting().find(|program| is_found(&program.file)));
+        started.map(|program| program.names.shown())
+    }
+
     pub fn find_named(&self, wanted: &[String]) -> Option<&str> {
-        let others = self.programs.iter().map(|program| &program.names);
-        others
-            .chain(&self.programs_that_wait_for_us)
-            .find_map(|names| names.find_one_of(wanted))
+        let mut programs = self.programs.iter().chain(&self.programs_that_wait_for_us);
+        programs.find_map(|program| program.names.find_one_of(wanted))
     }
 }
 

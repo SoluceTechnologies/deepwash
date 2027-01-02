@@ -1,15 +1,16 @@
 use std::ffi::OsStr;
-use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
 use super::fixtures::LONG_ENOUGH;
+use crate::exec::owner::SystemPrograms;
 use crate::exec::probe::installed::{
-    DEBIAN_FILES, DEBIAN_OWNERS, LAST_USE, PACMAN_FILES, PACMAN_OWNERS, PACMAN_PACKAGES,
-    PATH_OF_ROOT, RPM_FILES, RPM_OWNERS, SNAPS, isolate_package_program, list_variables,
+    DEBIAN_FILES, DEBIAN_OWNERS, LAST_USE, PACMAN_FILES, PACMAN_OWNERS, PACMAN_PACKAGES, RPM_FILES,
+    RPM_OWNERS, SNAPS, choose_environment, isolate_package_program,
 };
 use crate::exec::probe::{ProbeError, Program, ask, probe};
 use crate::model::CancelToken;
+use crate::platform::AccountEntry;
 
 #[test]
 fn a_package_program_answers_only_the_questions_of_the_list() {
@@ -71,7 +72,7 @@ fn files_stand_after_the_end_of_the_options() {
 fn a_package_program_gets_no_variable_that_leads_it_elsewhere() {
     let mut command = Command::new("program");
     command.env("DPKG_ADMINDIR", "/made/up");
-    isolate_package_program(&mut command);
+    isolate_package_program(Program::DpkgQuery, &mut command).unwrap();
     let variables: Vec<&OsStr> = command.get_envs().map(|(name, _)| name).collect();
     for name in ["DPKG_ADMINDIR", "LANGUAGE", "APT_CONFIG", "RPM_CONFIGDIR"] {
         assert!(!variables.contains(&OsStr::new(name)), "{name}");
@@ -82,26 +83,34 @@ fn a_package_program_gets_no_variable_that_leads_it_elsewhere() {
 #[test]
 fn root_gets_its_own_home_and_nothing_else_of_the_account() {
     let of_the_account = |name: &str| Some(format!("/home/zoe/{name}").into());
-    let home = PathBuf::from("/root");
-    let given = list_variables(&of_the_account, Some(Some(home)));
-    let given: Vec<(&str, &str)> = given
-        .iter()
-        .map(|(name, value)| (*name, value.to_str().unwrap()))
-        .collect();
+    let list_what_is_given = |entry_of_root: Option<&Option<AccountEntry>>| {
+        let mut command = Command::new("program");
+        let environment = choose_environment(&of_the_account, entry_of_root)?;
+        environment.replace_that_of(&mut command);
+        let read = |text: &OsStr| text.to_str().unwrap().to_string();
+        let given = command.get_envs();
+        let given = given.map(|(name, value)| (read(name), read(value.unwrap())));
+        Some(given.collect::<Vec<_>>())
+    };
+    let entry = AccountEntry {
+        name: "toor".into(),
+        home: "/root".into(),
+    };
+    let search_path = SystemPrograms::of_this_computer().write_search_path();
     let expected = [
-        ("LC_ALL", "C.UTF-8"),
-        ("PATH", PATH_OF_ROOT),
-        ("USER", "root"),
-        ("LOGNAME", "root"),
         ("HOME", "/root"),
+        ("LC_ALL", "C.UTF-8"),
+        ("LOGNAME", "toor"),
+        ("PATH", search_path.to_str().unwrap()),
+        ("USER", "toor"),
     ];
-    assert_eq!(given, expected);
-    let without_an_entry = list_variables(&of_the_account, Some(None));
-    assert!(without_an_entry.iter().all(|(name, _)| *name != "HOME"));
-    let own = list_variables(&of_the_account, None);
+    let expected = expected.map(|(name, value)| (name.to_string(), value.to_string()));
+    assert_eq!(list_what_is_given(Some(&Some(entry))).unwrap(), expected);
+    assert_eq!(list_what_is_given(Some(&None)), None);
+    let own = list_what_is_given(None).unwrap();
     for name in ["HOME", "TMPDIR", "USER", "PATH"] {
-        let value = own.iter().find(|(given, _)| *given == name);
-        assert_eq!(value.unwrap().1, *format!("/home/zoe/{name}"));
+        let value = own.iter().find(|(given, _)| given == name);
+        assert_eq!(value.unwrap().1, format!("/home/zoe/{name}"));
     }
 }
 

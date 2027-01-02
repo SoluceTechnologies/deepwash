@@ -61,7 +61,8 @@ impl PackageFiles {
             files.contains(file) || folders.iter().any(|folder| file.starts_with(folder))
         };
         let started = running.find_started_from(is_its_file);
-        started.or_else(|| running.find_named(&self.programs).map(str::to_string))
+        let started = started.or_else(|| running.find_named(&self.programs));
+        started.map(str::to_string)
     }
 }
 

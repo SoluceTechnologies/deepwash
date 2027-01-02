@@ -1,4 +1,3 @@
-use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -6,7 +5,7 @@ use std::time::Duration;
 
 use super::answer::{Answer, read_answer};
 use super::command_line::fill_all;
-use super::environment::clear_environment;
+use super::environment::Environment;
 use super::folders::{OwnerFolders, find_real_place};
 use super::row::{OwnerQuestion, OwnerRow, Reading};
 use super::{NotOffered, OwnerTools};
@@ -21,8 +20,7 @@ pub(super) struct Question<'a> {
     pub file: &'a Path,
     pub arguments: Vec<String>,
     pub answers_by_failing: bool,
-    pub search_path: OsString,
-    pub home: Option<&'a Path>,
+    pub environment: &'a Environment,
 }
 
 impl OwnerTools {
@@ -38,10 +36,7 @@ impl OwnerTools {
         }
         let limits = (LONGEST_QUESTION, question.answers_by_failing);
         start_question(question.name, question.file, limits, cancel, |asked| {
-            clear_environment(asked, &question.search_path);
-            if let Some(home) = question.home {
-                asked.env("HOME", home);
-            }
+            question.environment.replace_that_of(asked);
             asked.current_dir(self.root()).args(&question.arguments);
         })
     }
@@ -61,16 +56,18 @@ impl OwnerTools {
             Reading::OldPackages => (read_place(&place)?, Program::Paccache),
             Reading::OldSnapRevisions if holds_no_snap(&place)? => return Ok(Answer::default()),
             Reading::OldSnapRevisions => (PathBuf::new(), Program::Snap),
+            Reading::EntriesOfTheAdministrator => return Ok(Answer::default()),
             Reading::Removal(_) => return Err(NotOffered::NothingToDo),
         };
         let place = write_as_text(&place)?;
+        let environment = self.choose_environment(row);
+        let environment = environment.map_err(|error| NotOffered::Unknown(error.to_string()))?;
         let asked = Question {
             name,
             file: program,
             arguments: fill_all(question.arguments, &place, &[]),
             answers_by_failing: false,
-            search_path: self.choose_search_path(row),
-            home: None,
+            environment: &environment,
         };
         let answer = self.ask(asked, cancel);
         let answer = answer.map_err(|error| NotOffered::Unknown(error.to_string()))?;

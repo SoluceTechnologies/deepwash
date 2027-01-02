@@ -5,8 +5,9 @@ use std::time::Duration;
 
 use super::answer::accepts_values;
 use super::at_work::AtWork;
-use super::command_line::{CommandLine, write_for_a_person, write_with_variables};
-use super::environment::clear_environment;
+use super::command_line::{CommandLine, HOME_OF_ROOT, write_for_a_person, write_with_variables};
+use super::entries::EntryAnswer;
+use super::environment::Environment;
 use super::last_words::{self, LastWords};
 use super::row::OwnerRow;
 use super::table::find_row_here;
@@ -42,6 +43,11 @@ pub fn run_owner_command(
     let shown = Shown::read(cleared.target())?;
     let row = shown.row;
     #[cfg(windows)]
+    if row.removes_entries() {
+        let place = shown.place.ok_or(OwnerError::Changed)?;
+        return super::entries::remove_here(tools, place, shown.values).map(Ran::done);
+    }
+    #[cfg(windows)]
     if !row.starts_a_program() {
         return act_through_windows(row, tools, cleared.target(), cancel);
     }
@@ -56,11 +62,18 @@ pub fn run_owner_command(
     let program = tools.find_program(row).ok_or(OwnerError::Changed)?;
     tools.ask_right_before(row, &program, (shown.values, shown.what_goes))?;
     let installed = tools.list_before(row)?;
+    if let Some(reason) = shown.explain_refused_place(tools) {
+        return Err(OwnerError::PlaceNotTrusted(reason));
+    }
     let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
     let ended = run_to_its_end(&mut command, row.program, row.longest_time, Some(at_work))?;
+    if row.removes_entries() {
+        EntryAnswer::read(ended.output.as_deref(), ended.message.as_deref())?;
+    }
     let code = ended.status.code();
     let nothing_was_left = code.is_some_and(|code| row.codes_when_nothing_is_left.contains(&code));
-    let failure = (!ended.status.success() && !nothing_was_left).then(|| {
+    let has_failed = !ended.status.success() && !nothing_was_left && !row.removes_entries();
+    let failure = has_failed.then(|| {
         let (message, output) = (ended.message.as_deref(), ended.output.as_deref());
         OwnerError::Failed {
             program: row.program.to_string(),
@@ -142,6 +155,10 @@ impl<'target> Shown<'target> {
         })
     }
 
+    fn explain_refused_place(&self, tools: &OwnerTools) -> Option<String> {
+        tools.explain_refused_place(self.row, self.place?, self.words)
+    }
+
     fn lack_rights(&self, cause: &str) -> OwnerError {
         let command = write_for_a_person(self.words);
         OwnerError::NoRights {
@@ -159,10 +176,10 @@ impl OwnerTools {
     fn prepare_command(&self, shown: &Shown) -> Result<Command, OwnerError> {
         let row = shown.row;
         let uses_sudo = self.uses_sudo_for(row);
-        let program = self.find_program(row).ok_or(OwnerError::Changed)?;
-        if !self.is_trusted(&program) {
-            return Err(OwnerError::NotTrusted(row.program.into()));
+        if self.leaves_to_its_account(row) {
+            return Err(OwnerError::LeftToItsAccount);
         }
+        let program = self.find_program(row).ok_or(OwnerError::Changed)?;
         let program_as_text = program.to_str().ok_or(OwnerError::Changed)?;
         let place = shown.place.unwrap_or(Path::new(""));
         let place = place.to_str().ok_or(OwnerError::Changed)?;
@@ -175,11 +192,11 @@ impl OwnerTools {
         }
         let mut command = if uses_sudo {
             let mut command = self.start_sudo(shown)?;
-            command.arg("--").arg(&program);
+            command.args([HOME_OF_ROOT, "-n", "--"]).arg(&program);
             command
         } else {
             let mut command = start_with(&program);
-            clear_environment(&mut command, &self.choose_search_path(row));
+            self.choose_environment(row)?.replace_that_of(&mut command);
             command
         };
         let passed_on = passed_on.iter();
@@ -198,14 +215,15 @@ impl OwnerTools {
         let sudo = self.find_sudo();
         let sudo = sudo.ok_or_else(|| shown.lack_rights("sudo was not found"))?;
         let mut command = start_with(&sudo);
-        clear_environment(&mut command, &self.choose_search_path(shown.row));
-        command.arg("-n").current_dir(self.root());
+        let search_path = self.choose_search_path(shown.row);
+        Environment::of_sudo(search_path).replace_that_of(&mut command);
+        command.current_dir(self.root());
         Ok(command)
     }
 
     fn check_the_right(&self, shown: &Shown) -> Result<(), OwnerError> {
         let mut asked = self.start_sudo(shown)?;
-        asked.arg("-v");
+        asked.args(["-n", "-v"]);
         let answer = match run_to_its_end(&mut asked, SUDO, LONGEST_CHECK_OF_THE_RIGHT, None) {
             Ok(ended) if ended.status.success() => return Ok(()),
             Ok(ended) => last_words::cut(&ended.message.unwrap_or_default()),

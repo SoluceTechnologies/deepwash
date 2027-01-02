@@ -42,12 +42,12 @@ fn build_cache(rule: &str, place: &str, size: Size, days: u32) -> Item {
 
 pub fn list_caches() -> Vec<Item> {
     let browsers = build_cache(
-        "playwright-browsers",
-        ".cache/ms-playwright",
+        "puppeteer-browsers",
+        ".cache/puppeteer",
         Size::Exact(1_100_000_000),
         60,
     );
-    let caution = RuleBook::load().unwrap().find("playwright-browsers");
+    let caution = RuleBook::load().unwrap().find("puppeteer-browsers");
     let caution = caution.unwrap().caution.clone().unwrap();
     let chrome = |place: &str, megabytes: u64| {
         let size = Size::Exact(megabytes * 1_000_000);
@@ -71,6 +71,7 @@ pub fn list_caches() -> Vec<Item> {
         protect(
             build_cache("slack-cache", ".config/Slack/Cache", Size::Unknown, 0),
             "slack is running. Close it, then try again",
+            "in use",
         ),
     ]
 }
@@ -89,7 +90,7 @@ fn a_complete_list_of_caches() {
 #[test]
 fn the_details_of_a_cache() {
     let mut person = Person::see(Tool::Clean, list_caches());
-    person.go_to("ms-playwright");
+    person.go_to("puppeteer");
     person.press(KeyCode::Right);
     compare_every_size(person, "cache_details");
 }
@@ -97,7 +98,7 @@ fn the_details_of_a_cache() {
 #[test]
 fn a_review_of_caches() {
     let mut person = Person::see(Tool::Clean, list_caches());
-    person.go_to("ms-playwright");
+    person.go_to("puppeteer");
     person.type_key(' ');
     person.press(KeyCode::Enter);
     compare_every_size(person, "cache_review");
@@ -157,7 +158,7 @@ fn caches_are_filtered_by_application_and_by_path() {
     for (typed, expected) in [
         ("google", 3),
         ("~/.npm", 1),
-        (".cache/ms", 1),
+        (".cache/pup", 1),
         ("npm cache", 2),
         ("nothing like this", 0),
     ] {
@@ -196,49 +197,4 @@ fn what_is_approved_belongs_to_clean() {
     };
     assert_eq!(approved.tool, Tool::Clean);
     assert_eq!(person.app.stage, Stage::Progress);
-}
-
-#[test]
-fn a_low_overview_says_what_it_leaves_out() {
-    let mut person = Person::open(Screen::Overview);
-    person.finish_every_scan_with_a_warning();
-    compare(&mut person, "overview_low_first", (60, 16));
-    person.press(KeyCode::End);
-    compare(&mut person, "overview_low_last", (60, 16));
-}
-
-#[test]
-fn the_pointed_tool_stays_in_sight_on_a_low_page() {
-    for scans in [false, true] {
-        let mut person = Person::open(Screen::Overview);
-        if scans {
-            person.finish_every_scan_with_a_warning();
-        } else {
-            person.fail_every_scan();
-        }
-        person.resize(60, 16);
-        for name in ["Clean", "Docker", "Purge"] {
-            let screen = person.look();
-            let lines: Vec<&str> = screen.lines().collect();
-            let title = format!("› {name}");
-            let place = lines.iter().position(|line| line.starts_with(&title));
-            let place = place.unwrap_or_else(|| panic!("{title}\n{screen}"));
-            let end = lines
-                .iter()
-                .rposition(|line| line.contains("────"))
-                .unwrap();
-            assert!(place + 3 <= end, "{screen}");
-            assert!(screen.contains("Free space on the disk"), "{screen}");
-            let is_shown = |tool: &&str| {
-                let mut lines = lines.iter().skip(3);
-                lines.any(|line| line.trim_start_matches(['›', ' ']).starts_with(*tool))
-            };
-            let tools = ["Clean", "Docker", "Purge"];
-            let above = tools.iter().take_while(|tool| !is_shown(tool)).count();
-            assert_eq!(screen.contains("more above"), above > 0, "{screen}");
-            let says = screen.contains(&format!(" {above} more above "));
-            assert!(above == 0 || says, "{screen}");
-            person.press(KeyCode::Down);
-        }
-    }
 }

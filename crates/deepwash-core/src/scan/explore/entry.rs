@@ -32,6 +32,7 @@ pub struct FolderEntry {
     pub files: u64,
     pub newest: Option<SystemTime>,
     pub holds_shared_files: bool,
+    pub imprint: u64,
     pub shown: Option<Meta>,
 }
 
@@ -63,6 +64,7 @@ impl FolderEntry {
             files: facts.files,
             newest: facts.newest,
             holds_shared_files: facts.holds_shared_files,
+            imprint: facts.imprint,
             shown: shown.cloned(),
         }
     }
@@ -76,6 +78,7 @@ impl FolderEntry {
             files: 0,
             newest: None,
             holds_shared_files: false,
+            imprint: 0,
             shown: None,
         }
     }
@@ -97,6 +100,7 @@ impl FolderEntry {
             files: 0,
             newest: (!is_folder).then_some(shown.modified),
             holds_shared_files: !is_folder && shown.links.is_some_and(|names| names > 1),
+            imprint: 0,
             shown: Some(shown.clone()),
         }
     }

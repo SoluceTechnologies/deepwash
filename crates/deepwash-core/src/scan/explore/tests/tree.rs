@@ -10,6 +10,7 @@ const SOME_BYTES: OwnTotals = OwnTotals {
     bytes: 100,
     files: 1,
     newest: None,
+    imprint: 0,
 };
 
 #[test]

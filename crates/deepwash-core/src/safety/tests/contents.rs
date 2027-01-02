@@ -202,6 +202,7 @@ fn list_entry(kind: Kind, volume: u64, owner_is_me: Option<bool>) -> DirEntryMet
             len: 0,
             links: Some(1),
             modified: UNIX_EPOCH,
+            status_changed: None,
             owner_is_me,
         },
     }

@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::model::{ScanEvent, Ticks, Tool};
+use deepwash_core::providers::analyze::Marked;
 use ratatui::crossterm::event::{KeyEvent, MouseEvent};
 
 use super::explorer::{ExplorerNews, ExplorerTask};
@@ -11,7 +12,7 @@ use super::history::ReadHistory;
 use super::overview::DiskNews;
 use crate::commands::Sample;
 use crate::exit::Failure;
-use crate::run::{Counted, Findings};
+use crate::run::{Findings, Reclaimable};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
@@ -19,6 +20,7 @@ pub enum Screen {
     Clean,
     Docker,
     Purge,
+    Installer,
     Analyze,
     Status,
     History,
@@ -78,14 +80,14 @@ pub enum Effect {
 pub struct Scanned {
     pub findings: Findings,
     pub ticks: Ticks,
-    pub could_be_freed: Counted,
+    pub could_be_freed: Reclaimable,
 }
 
 impl From<Findings> for Scanned {
     fn from(findings: Findings) -> Self {
         let ticks = Ticks::read(&findings.plan, &findings.selection);
         Self {
-            could_be_freed: Counted::count_what_could_be_freed(&findings, &ticks),
+            could_be_freed: Reclaimable::read(&findings, &ticks),
             findings,
             ticks,
         }
@@ -96,6 +98,7 @@ impl From<Findings> for Scanned {
 pub struct Approved {
     pub tool: Tool,
     pub findings: Arc<Findings>,
+    pub marked: Arc<[Marked]>,
     pub goes_on_without_journal: bool,
 }
 
@@ -105,16 +108,28 @@ pub enum NotStarted {
     Refused(Failure),
 }
 
+impl From<Failure> for NotStarted {
+    fn from(failure: Failure) -> Self {
+        Self::Refused(failure)
+    }
+}
+
 impl Screen {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Overview,
         Self::Clean,
         Self::Docker,
         Self::Purge,
+        Self::Installer,
         Self::Analyze,
         Self::Status,
         Self::History,
     ];
+
+    pub fn find_number(self) -> Option<usize> {
+        let place = Self::ALL.iter().position(|screen| *screen == self);
+        place.map(|place| place + 1)
+    }
 
     pub fn name(self) -> &'static str {
         match self {
@@ -122,6 +137,7 @@ impl Screen {
             Self::Clean => "Clean",
             Self::Docker => "Docker",
             Self::Purge => "Purge",
+            Self::Installer => "Installer",
             Self::Analyze => "Analyze",
             Self::Status => "Status",
             Self::History => "History",
@@ -133,7 +149,8 @@ impl Screen {
             Tool::Clean => Some(Self::Clean),
             Tool::Docker => Some(Self::Docker),
             Tool::Purge => Some(Self::Purge),
-            Tool::Installer | Tool::Analyze | Tool::Uninstall => None,
+            Tool::Installer => Some(Self::Installer),
+            Tool::Analyze | Tool::Uninstall => None,
         }
     }
 
@@ -142,6 +159,7 @@ impl Screen {
             Self::Clean => Some(Tool::Clean),
             Self::Docker => Some(Tool::Docker),
             Self::Purge => Some(Tool::Purge),
+            Self::Installer => Some(Tool::Installer),
             Self::Overview | Self::Analyze | Self::Status | Self::History => None,
         }
     }

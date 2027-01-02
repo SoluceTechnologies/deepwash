@@ -4,7 +4,7 @@ pub fn find_conflict(cli: &Cli) -> Option<String> {
     let global = &cli.global;
     if !matches!(
         cli.command,
-        Some(Command::Clean(_) | Command::Docker(_) | Command::Purge(_))
+        Some(Command::Clean(_) | Command::Docker(_) | Command::Installer(_) | Command::Purge(_))
     ) && let Some(option) = find_removal_option(global)
     {
         return Some(match &cli.command {

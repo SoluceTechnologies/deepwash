@@ -70,7 +70,7 @@ impl Obstacles<'_> {
     pub(super) fn explain(self, item: &Item) -> SelectionError {
         let label = clean_text(item.label.as_ref());
         if let State::Protected(reason) | State::Skipped(reason) = &item.state {
-            let reason = clean_text(reason.as_ref());
+            let reason = clean_text(reason.text.as_ref());
             return SelectionError::Unavailable { label, reason };
         }
         if self.exclusions.name(item) {

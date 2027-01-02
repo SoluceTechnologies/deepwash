@@ -9,6 +9,19 @@ pub fn format_size(size: Size) -> String {
     }
 }
 
+pub fn group_digits(number: u64) -> String {
+    const DIGITS_OF_A_GROUP: usize = 3;
+    let digits = number.to_string();
+    let mut written = String::new();
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(DIGITS_OF_A_GROUP) {
+            written.push(',');
+        }
+        written.push(digit);
+    }
+    written
+}
+
 fn format_bytes(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
     const ROUNDS_UP_TO_NEXT_UNIT: f64 = 999.5;

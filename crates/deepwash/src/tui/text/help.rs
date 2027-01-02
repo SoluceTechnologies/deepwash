@@ -1,4 +1,6 @@
-use super::{COSTLY, HOW_TO_EMPTY_AN_ENGINE, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE};
+use super::{
+    COSTLY, DOWNLOADED_AGAIN, HOW_TO_EMPTY_AN_ENGINE, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE,
+};
 use crate::tui::message::Screen;
 use crate::tui::theme::Symbols;
 
@@ -78,7 +80,11 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                 ),
                 (
                     "Space",
-                    "select or unselect it, also with a click on its box. The title adds up the sizes",
+                    "select or unselect it, also with a click on its box. Deepwash first checks whether it may go to the Trash",
+                ),
+                (
+                    "d",
+                    "review what is selected, and move it to the Trash once you confirm. Delete does the same",
                 ),
                 ("m", "more about it: why it is special, and its whole path"),
                 ("n", "unselect everything, also in the other folders"),
@@ -126,10 +132,14 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
         (
             "Marks",
             write(&[
-                ("[x]", "selected, removed when you confirm"),
+                (
+                    "[x]",
+                    "selected, removed or moved to the Trash when you confirm",
+                ),
                 ("[ ]", "not selected, stays"),
                 ("[-]", "not available, with the reason in its details"),
                 ("[+]", "inside a folder that is selected, and goes with it"),
+                ("[?]", "being checked, not selected yet"),
                 (NOT_EXACT, "in front of a size: estimated"),
                 (symbols.at_least, "in front of a size: at least this much"),
                 (
@@ -143,6 +153,10 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                 (
                     LOSES_SETTINGS,
                     "a network: its settings may be saved nowhere else",
+                ),
+                (
+                    DOWNLOADED_AGAIN,
+                    "an installer: when you need it again, it has to be downloaded",
                 ),
                 (MAY_BE_UNIQUE, "may exist nowhere else"),
             ]),
@@ -161,7 +175,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
     ];
     let shown_first = match screen {
         Screen::Overview | Screen::History => 0,
-        Screen::Clean | Screen::Docker | Screen::Purge => 1,
+        Screen::Clean | Screen::Docker | Screen::Purge | Screen::Installer => 1,
         Screen::Analyze => 2,
         Screen::Status => 3,
     };

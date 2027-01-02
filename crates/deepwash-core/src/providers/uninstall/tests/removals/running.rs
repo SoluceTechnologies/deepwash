@@ -72,7 +72,7 @@ fn without_the_list_of_programs_nothing_goes() {
     let State::Skipped(why) = item.state else {
         panic!("{item:?}");
     };
-    assert!(why.contains("could not be listed"), "{why}");
+    assert!(why.text.contains("could not be listed"), "{why:?}");
 }
 
 #[test]

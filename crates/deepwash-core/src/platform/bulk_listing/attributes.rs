@@ -4,6 +4,7 @@ pub mod attribute {
     pub const OBJECT_TYPE: u32 = 0x0000_0008;
     pub const CREATION_TIME: u32 = 0x0000_0200;
     pub const MODIFICATION_TIME: u32 = 0x0000_0400;
+    pub const STATUS_CHANGE_TIME: u32 = 0x0000_0800;
     pub const OWNER: u32 = 0x0000_8000;
     pub const FLAGS: u32 = 0x0004_0000;
     pub const FILE_NUMBER: u32 = 0x0200_0000;
@@ -24,6 +25,7 @@ pub const COMMON_ATTRIBUTES: u32 = attribute::RETURNED_ATTRIBUTES
     | attribute::OBJECT_TYPE
     | attribute::CREATION_TIME
     | attribute::MODIFICATION_TIME
+    | attribute::STATUS_CHANGE_TIME
     | attribute::OWNER
     | attribute::FLAGS
     | attribute::FILE_NUMBER;
@@ -49,6 +51,7 @@ pub struct BulkAttributes {
     pub object_type: u32,
     pub created: Moment,
     pub modified: Moment,
+    pub status_changed: Moment,
     pub owner: u32,
     pub flags: u32,
     pub file_number: u64,

@@ -39,7 +39,7 @@ pub fn describe(offer: &Offer, system: System) -> Item {
 
 pub(super) fn describe_state(objection: Option<&Objection>) -> State {
     match objection {
-        Some(objection) => State::Skipped(objection.to_string()),
+        Some(objection) => State::Skipped(objection.describe()),
         None => State::Available,
     }
 }

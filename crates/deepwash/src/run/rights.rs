@@ -10,6 +10,7 @@ use deepwash_core::sanitize::clean_text;
 use super::Findings;
 use super::end_requests::EndRequests;
 use crate::console::Console;
+use crate::out::text::find_command;
 
 const TIME_FOR_THE_SIGNAL: Duration = Duration::from_millis(200);
 const ENDING: &str = "sudo asks for your password now, and Deepwash never sees it. \
@@ -22,7 +23,7 @@ pub fn needs_a_password(findings: &Findings) -> bool {
 
 pub fn say_why_a_password_is_asked(findings: &Findings) -> String {
     let commands = iterate_who_needs_it(findings);
-    let commands = commands.map(|item| format!("  {}\n", clean_text(item.label.as_ref())));
+    let commands = commands.map(|item| format!("  {}\n", clean_text(find_command(item).as_ref())));
     let commands: String = commands.collect();
     format!("\nThese commands need the rights of the administrator:\n{commands}{ENDING}")
 }

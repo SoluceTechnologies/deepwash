@@ -23,7 +23,6 @@ impl Running {
         system.add_lasting_nix();
         let settings = Settings {
             variables: &[("DEEPWASH_TEST_SYSTEM", system.write_root())],
-            is_in_sandbox: false,
             ..Settings::default()
         };
         let Some(script) = GuardedScript::start(&system.home, TELLS_ITS_NUMBER, &settings) else {

@@ -21,6 +21,9 @@ impl OwnerTools {
         if self.is_closed || self.find_program(row).is_some() {
             return None;
         }
+        if row.starts_deepwash() {
+            return self.explain_own_program(row);
+        }
         let place = folders.locate(row.empties.write(), self.root(), &[])?;
         let folder = if row.empties_a_folder() {
             place.as_path()

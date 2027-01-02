@@ -33,9 +33,11 @@ impl App {
                     self.start_exploring()
                 }
                 Screen::Status => vec![Effect::StartWatching],
-                Screen::Overview | Screen::Clean | Screen::Docker | Screen::Purge => {
-                    self.look_at_every_tool()
-                }
+                Screen::Overview
+                | Screen::Clean
+                | Screen::Docker
+                | Screen::Purge
+                | Screen::Installer => self.look_at_every_tool(),
             },
         }
     }

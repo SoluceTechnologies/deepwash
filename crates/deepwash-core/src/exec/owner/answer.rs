@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::entries::{is_fingerprint, is_plain_name};
 use super::removal_answers::read_removal;
 use super::row::{OwnerRow, Reading, RemovalForm};
 use crate::applications::{
@@ -58,6 +59,7 @@ pub(super) fn read_answer(
     match reading {
         Reading::OldPackages => read_old_packages(text).map(Answer::of),
         Reading::OldSnapRevisions => read_old_snap_revisions(text),
+        Reading::EntriesOfTheAdministrator => Err(ANOTHER_FORM),
         Reading::Removal(form) => read_removal(form, text, wanted).map(Answer::of),
     }
 }
@@ -86,7 +88,10 @@ pub(super) fn accepts_values(row: &OwnerRow, values: &[String]) -> bool {
         (Some(Reading::OldSnapRevisions), [name, revision]) => {
             is_snap_name(name) && read_revision(revision).is_some()
         }
-        (Some(Reading::OldSnapRevisions), _) => false,
+        (Some(Reading::EntriesOfTheAdministrator), [name, fingerprint]) => {
+            is_plain_name(name) && is_fingerprint(fingerprint)
+        }
+        (Some(Reading::OldSnapRevisions | Reading::EntriesOfTheAdministrator), _) => false,
         (Some(Reading::OldPackages) | None, values) => values.is_empty(),
         (Some(Reading::Removal(_)), _) => false,
     }

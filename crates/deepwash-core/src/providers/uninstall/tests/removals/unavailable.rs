@@ -50,7 +50,7 @@ fn a_locked_application_is_listed_with_its_reason_and_asks_nothing() {
         let State::Skipped(why) = item.state else {
             panic!("{item:?}");
         };
-        assert!(why.contains(expected), "{why}");
+        assert!(why.text.contains(expected), "{why:?}");
     }
     assert_eq!(removals.system.read("asked"), "");
 }

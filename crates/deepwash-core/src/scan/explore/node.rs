@@ -3,6 +3,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::atomic::{AtomicI64, AtomicU8, AtomicU32, AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
+use super::imprint::imprint;
 use crate::model::{FileIdentity, Size};
 use crate::platform::{DirEntryMeta, Kind};
 
@@ -29,6 +30,7 @@ pub struct FolderFacts {
     pub newest: Option<SystemTime>,
     pub state: FolderState,
     pub holds_shared_files: bool,
+    pub imprint: u64,
 }
 
 #[derive(Default)]
@@ -36,11 +38,17 @@ pub struct OwnTotals {
     pub bytes: u64,
     pub files: u64,
     pub newest: Option<SystemTime>,
+    pub imprint: u64,
 }
 
 impl OwnTotals {
-    pub fn count_file(&mut self, entry: &DirEntryMeta, bytes: u64) {
+    pub fn count_entry(&mut self, entry: &DirEntryMeta, bytes: u64) {
         self.bytes = self.bytes.saturating_add(bytes);
+        self.imprint = self.imprint.wrapping_add(imprint(entry));
+    }
+
+    pub fn count_file(&mut self, entry: &DirEntryMeta, bytes: u64) {
+        self.count_entry(entry, bytes);
         self.files += 1;
         if entry.meta.kind == Kind::File {
             self.newest = self.newest.max(Some(entry.meta.modified));
@@ -78,6 +86,7 @@ pub struct Node {
     files: AtomicU64,
     newest: AtomicI64,
     identity: u64,
+    imprint: AtomicU64,
 }
 
 impl Node {
@@ -93,6 +102,7 @@ impl Node {
             files: AtomicU64::new(0),
             newest: AtomicI64::new(NO_DATE),
             identity: NO_IDENTITY,
+            imprint: AtomicU64::new(0),
         }
     }
 
@@ -119,6 +129,7 @@ impl Node {
     pub fn add(&self, totals: &OwnTotals) {
         add_without_overflow(&self.bytes, totals.bytes);
         self.files.fetch_add(totals.files, Ordering::Relaxed);
+        self.imprint.fetch_add(totals.imprint, Ordering::Relaxed);
         let newest = totals.newest.map_or(NO_DATE, count_nanoseconds);
         if newest > self.newest.load(Ordering::Relaxed) {
             self.newest.fetch_max(newest, Ordering::Relaxed);
@@ -170,6 +181,7 @@ impl Node {
             newest: read_date(self.newest.load(Ordering::Relaxed)),
             state,
             holds_shared_files: Note::HoldsSharedFiles.is_in(notes),
+            imprint: self.imprint.load(Ordering::Relaxed),
         }
     }
 }

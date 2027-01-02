@@ -2,14 +2,16 @@ use deepwash_core::model::Size;
 use deepwash_core::scan::{EntryKind, FolderEntry, FolderState};
 use ratatui::crossterm::event::KeyCode;
 
-use super::explorations::{GB, answer, build_entry, list_home, open_videos, refresh, see_home};
+use super::explorations::{
+    GB, answer, build_entry, list_home, open_videos, refresh, see_home, select,
+};
 
 #[test]
 fn a_mark_below_a_folder_that_went_or_was_replaced_is_dropped_by_name() {
     for is_replaced in [false, true] {
         let mut person = see_home();
         open_videos(&mut person);
-        person.type_key(' ');
+        select(&mut person);
         let mut entries = list_home(0);
         if is_replaced {
             let kind = EntryKind::FolderNotWalked;
@@ -24,7 +26,7 @@ fn a_mark_below_a_folder_that_went_or_was_replaced_is_dropped_by_name() {
     }
     let mut person = see_home();
     open_videos(&mut person);
-    person.type_key(' ');
+    select(&mut person);
     let effects = person.press(KeyCode::Esc);
     answer(&mut person, &effects, Size::Exact(GB), list_home(0));
     assert_eq!(person.app.explorer.marks.count(), 1);
@@ -48,7 +50,7 @@ fn only_what_was_read_whole_can_be_selected_and_the_details_say_why() {
         let screen = person.look();
         assert!(screen.contains("[-]"), "{screen}");
         assert!(screen.contains(reason), "{screen}");
-        person.type_key(' ');
+        select(&mut person);
         assert_eq!(person.app.explorer.marks.count(), 0);
         let notice = person.read_notice();
         assert!(notice.contains(reason), "{notice}");
@@ -69,7 +71,7 @@ fn the_number_of_files_counts_and_the_size_of_shared_files_does_not() {
         entries[0].holds_shared_files = true;
         refresh(&mut person, entries.clone());
         person.press(KeyCode::Home);
-        person.type_key(' ');
+        select(&mut person);
         assert_eq!(person.app.explorer.marks.count(), 1);
         change(&mut entries[0]);
         refresh(&mut person, entries);

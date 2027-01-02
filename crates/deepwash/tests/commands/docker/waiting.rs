@@ -15,12 +15,9 @@ const LONGER_THAN_PATIENCE: Duration = Duration::from_millis(2_600);
     reason = "the test starts the program and sends signals to it"
 )]
 fn start(home: &MadeUpHome, engine: &FakeEngine, options: &[&str]) -> Child {
-    Command::new(env!("CARGO_BIN_EXE_deepwash"))
+    home.isolate_for_an_engine(Command::new(env!("CARGO_BIN_EXE_deepwash")))
         .args(["docker", "--host", &engine.host])
         .args(options)
-        .envs(home.list_variables())
-        .env_remove("DEEPWASH_SANDBOX")
-        .env_remove("SUDO_UID")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

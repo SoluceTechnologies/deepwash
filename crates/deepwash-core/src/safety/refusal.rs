@@ -2,7 +2,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::Overlap;
-use crate::model::Tool;
+use crate::model::{Tool, WhyNotAvailable};
 use crate::sanitize::clean_text;
 
 #[non_exhaustive]
@@ -41,9 +41,8 @@ pub enum Refusal {
     )]
     UnlistedLink { path: PathBuf },
     #[error(
-        "'{}' {overlap} '{}', which Deepwash never removes. {}",
-        show(.path),
-        show(.folder),
+        "{}, which Deepwash never removes. {}",
+        place(.path, .folder, *.overlap),
         advise(*.overlap)
     )]
     Protected {
@@ -130,9 +129,8 @@ pub enum Refusal {
     #[error("'{}' was left alone: {}", clean(.label), clean(.reason))]
     Guard { label: String, reason: String },
     #[error(
-        "'{}' {overlap} '{}', which is in your keep list. {}",
-        show(.path),
-        show(.folder),
+        "{}, which is in your keep list. {}",
+        place(.path, .folder, *.overlap),
         advise_about_a_kept_folder(*.overlap)
     )]
     Kept {
@@ -207,6 +205,23 @@ pub enum Refusal {
     CacheAgeUnknown { label: String },
 }
 
+impl Refusal {
+    pub(super) fn describe(&self) -> WhyNotAvailable {
+        let in_short = match self {
+            Self::Kept { .. } => "kept",
+            Self::Protected { .. } => "protected",
+            Self::NotOwner { .. } => "not yours",
+            Self::UndeterminedOwner { .. } => "unknown owner",
+            Self::MountInside { .. }
+            | Self::OtherFilesystemInside { .. }
+            | Self::ShowsAnotherFolder { .. } => "holds a mount",
+            Self::Unreadable { .. } | Self::UnresolvedParent { .. } => "cannot be read",
+            _ => "not available",
+        };
+        WhyNotAvailable::new(self.to_string(), in_short)
+    }
+}
+
 fn advise(overlap: Overlap) -> &'static str {
     match overlap {
         Overlap::Holds => "Choose folders inside it instead",
@@ -214,7 +229,7 @@ fn advise(overlap: Overlap) -> &'static str {
             "Nobody can tell while that folder does not answer. Try again when it does"
         }
         Overlap::Same | Overlap::Inside | Overlap::DirectlyInside => {
-            "If it must go, remove it yourself"
+            "If it must go, use your file manager for it"
         }
     }
 }
@@ -226,6 +241,13 @@ fn advise_about_a_kept_folder(overlap: Overlap) -> &'static str {
             "Remove it from 'keep' in the config file if it may go"
         }
     }
+}
+
+fn place(path: &Path, folder: &Path, overlap: Overlap) -> String {
+    if path == folder && overlap == Overlap::Same {
+        return format!("this is '{}'", show(path));
+    }
+    format!("'{}' {overlap} '{}'", show(path), show(folder))
 }
 
 fn show(path: &Path) -> String {

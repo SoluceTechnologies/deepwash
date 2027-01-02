@@ -47,6 +47,10 @@ impl Opening {
                 arguments.docker = docker.clone();
                 Screen::Docker
             }
+            Some(Command::Installer(installer)) => {
+                arguments.installer = installer.clone();
+                Screen::Installer
+            }
             Some(Command::Analyze(analyze)) if analyze.depth.is_none() => {
                 explored_folder.clone_from(&analyze.path);
                 Screen::Analyze

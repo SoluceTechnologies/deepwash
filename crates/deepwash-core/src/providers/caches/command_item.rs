@@ -8,6 +8,8 @@ use crate::units::format_size;
 
 const FOLDER: &str = "Folder";
 const FILE: &str = "File";
+pub const PATH: &str = "Path";
+pub const COMMAND: &str = "Command";
 const FOLDER_HOLDS: &str = "The folder holds";
 pub const ALSO_CHANGES: &str = "May also change";
 pub const WHAT_GOES: &str = "What goes";
@@ -25,10 +27,10 @@ pub fn describe_command(offer: &CommandOffer, measured: &Measured) -> Item {
         id: identify_command(target),
         tool: Tool::Clean,
         group: offer.rule.name.clone(),
-        label: if words.is_empty() {
-            offer.rule.name.clone()
-        } else {
-            write_with_variables(words, target.list_variables_passed_on())
+        label: match target.find_path() {
+            Some(path) if offer.offer.row.removes_entries() => identify(path),
+            _ if words.is_empty() => offer.rule.name.clone(),
+            _ => write_with_variables(words, target.list_variables_passed_on()),
         },
         details: details
             .map(|(key, value)| (key.to_string(), value))
@@ -49,7 +51,11 @@ fn list_details(offer: &CommandOffer, measured: &Measured) -> Vec<(&'static str,
     let CommandOffer { rule, offer, .. } = offer;
     let (row, target) = (offer.row, &offer.target);
     let place = target.find_path().map(identify).unwrap_or_default();
-    let place_name = if row.empties_a_folder() { FOLDER } else { FILE };
+    let place_name = match row.empties_a_folder() {
+        _ if row.removes_entries() => PATH,
+        true => FOLDER,
+        false => FILE,
+    };
     let mut details = vec![
         (RULE, rule.id.clone()),
         (FAMILY, rule.family.name().to_string()),
@@ -69,6 +75,10 @@ fn list_details(offer: &CommandOffer, measured: &Measured) -> Vec<(&'static str,
     }
     if !offer.what_goes.is_empty() {
         details.push((WHAT_GOES, offer.what_goes.join(", ")));
+    }
+    let words = target.find_command_line().unwrap_or_default();
+    if row.removes_entries() && !words.is_empty() {
+        details.push((COMMAND, write_with_variables(words, &[])));
     }
     if row.needs_administrator {
         details.push((RIGHTS, ADMINISTRATOR.to_string()));

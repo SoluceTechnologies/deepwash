@@ -93,6 +93,10 @@ impl<'a> Survey<'a> {
         })
     }
 
+    pub fn find_wanted_name(&self) -> Option<&str> {
+        self.wanted.as_ref()?.file_name()?.to_str()
+    }
+
     pub fn find_variable_that_leads_around(&self, path: &Path) -> Option<&'static str> {
         let mut shared = self.folder_variables.shared.iter();
         let found = shared.find(|shared| is_at_or_below(path, &shared.folder))?;

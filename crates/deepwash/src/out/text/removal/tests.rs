@@ -34,9 +34,24 @@ fn the_total_shows_its_certainty() {
             freed,
             ..Report::default()
         };
-        let text = describe_report(&report, Painter::plain());
+        let text = describe_report(&report, false, Painter::plain());
         assert!(text.contains(expected), "{text}");
     }
+}
+
+#[test]
+fn what_changed_while_it_was_moved_is_named() {
+    let report = Report {
+        trashed: 2,
+        changed_on_the_way: vec!["videos/\u{1b}2019".into()],
+        not_looked_at_again: vec!["music".into()],
+        ..Report::default()
+    };
+    let text = describe_report(&report, true, Painter::plain());
+    let expected = "Something in 'videos/\u{fffd}2019' changed while it was moved.";
+    assert!(text.contains(expected), "{text}");
+    let expected = "'music' could not be looked at again in the Trash";
+    assert!(text.contains(expected), "{text}");
 }
 
 #[test]
@@ -55,19 +70,47 @@ fn what_waits_in_the_trash_is_never_counted_as_freed() {
         in_trash: Size::Exact(2_000),
         ..Report::default()
     };
-    let text = describe_report(&report, Painter::plain());
-    assert!(text.contains("Removed 0 items, 0 B."), "{text}");
-    let expected =
-        "Moved to the Trash: 1 item, 2 KB. That space is free when the Trash is emptied.";
+    let text = describe_report(&report, true, Painter::plain());
+    assert!(!text.contains("Removed"), "{text}");
+    assert!(text.contains("Skipped: 0. Failed: 0."), "{text}");
+    let expected = "Moved to the Trash: 1 item, 2 KB. That space is free when the Trash is emptied. Until then, your file manager can put it back.";
     assert!(text.contains(expected), "{text}");
     let report = Report {
         in_trash_at: Some("/home/zoe/.local/share/Trash".into()),
         ..report
     };
-    let text = describe_report(&report, Painter::plain());
+    let text = describe_report(&report, true, Painter::plain());
     let expected = "Moved to the Trash at /home/zoe/.local/share/Trash: 1 item, 2 KB.";
     assert!(text.contains(expected), "{text}");
-    assert!(!describe_report(&Report::default(), Painter::plain()).contains("Trash"));
+    let report = Report {
+        removed: 1,
+        free_space_gain: Some(5_000),
+        ..report
+    };
+    let text = describe_report(&report, true, Painter::plain());
+    let expected = "Removed 1 item, 0 B. Skipped: 0. Failed: 0.\nMoved to the Trash at";
+    assert!(text.contains(expected), "{text}");
+    assert!(text.contains("The disk has 5 KB more free space"), "{text}");
+    assert!(!describe_report(&Report::default(), false, Painter::plain()).contains("Trash"));
+}
+
+#[test]
+fn a_run_that_moved_nothing_says_so_and_nothing_about_the_disk() {
+    let report = Report {
+        skipped: 1,
+        free_space_gain: Some(4_096),
+        ..Report::default()
+    };
+    let text = describe_report(&report, true, Painter::plain());
+    let expected = "\nNothing was moved to the Trash. Skipped: 1. Failed: 0.\n";
+    assert_eq!(text, expected);
+    let unclear = Report {
+        failed: 1,
+        freed: Size::Unknown,
+        ..Report::default()
+    };
+    let text = describe_report(&unclear, true, Painter::plain());
+    assert!(text.contains("It is not certain what was moved"), "{text}");
 }
 
 #[test]
@@ -77,7 +120,7 @@ fn the_report_names_the_applications_that_need_a_restart() {
         restart_needed_by: vec!["Draw".into()],
         ..Report::default()
     };
-    let text = describe_report(&report, Painter::plain());
+    let text = describe_report(&report, false, Painter::plain());
     assert!(
         text.contains("Restart the computer to finish the removal of 'Draw'."),
         "{text}"

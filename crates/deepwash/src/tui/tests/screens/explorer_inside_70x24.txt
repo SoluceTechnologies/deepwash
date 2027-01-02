@@ -1,4 +1,4 @@
- ≈  1  2  3  4 [5 Analyze] 6  7
+ ≈  1  2  3  4  5 [6 Analyze] 7  8
  Analyze › ~/Videos                           1 item selected, 212 GB
 ──────────────────────────────────────────────────────────────────────
  212 GB in 212,000 files
@@ -21,4 +21,4 @@
  /home/zoe/Videos/2019
 
 ──────────────────────────────────────────────────────────────────────
- Enter open  Space select  Esc back  / filter  ? help  q quit
+ Enter open  Space select  d trash  Esc back  / filter  ? help  q quit

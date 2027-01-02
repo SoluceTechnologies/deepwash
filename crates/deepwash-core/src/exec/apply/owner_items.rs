@@ -107,7 +107,10 @@ pub fn explain(error: OwnerError) -> Unfinished {
     match error {
         OwnerError::WrongTarget(_)
         | OwnerError::Changed
-        | OwnerError::NotTrusted(_)
+        | OwnerError::PlaceNotTrusted(_)
+        | OwnerError::NoEntryOfRoot
+        | OwnerError::LeftToItsAccount
+        | OwnerError::EntryLeftWhole(_)
         | OwnerError::NotAskedAgain(_)
         | OwnerError::NamesOthers(_)
         | OwnerError::NoRights { .. } => Unfinished::left_whole(Outcome::Skipped(reason)),
@@ -121,7 +124,8 @@ pub fn explain(error: OwnerError) -> Unfinished {
         #[cfg(windows)]
         OwnerError::StillOpen { .. } => Unfinished::maybe_partly_gone(reason),
         OwnerError::NotStarted { .. } => Unfinished::left_whole(Outcome::Failed(reason)),
-        OwnerError::RemovedMore { .. }
+        OwnerError::EntryPartlyGone(_)
+        | OwnerError::RemovedMore { .. }
         | OwnerError::NotCompared { .. }
         | OwnerError::Failed { .. }
         | OwnerError::Lost { .. }

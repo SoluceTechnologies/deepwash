@@ -45,6 +45,24 @@ fn caches_are_ordered_by_family_then_by_rule_and_the_biggest_ones_come_first() {
 }
 
 #[test]
+fn a_folder_without_a_rule_comes_after_every_cache_however_large_it_is() {
+    let describe = |id: &str, details: Vec<(String, String)>, bytes: u64| Item {
+        tool: Tool::Clean,
+        details,
+        size: Size::Exact(bytes),
+        ..describe_item(id)
+    };
+    let of_npm = vec![("Rule".into(), "npm-cache".into())];
+    let mut items = [
+        describe("unknown", Vec::new(), 900),
+        describe("npm", of_npm, 1),
+    ];
+    put_biggest_groups_first(&mut items);
+    let ids = items.each_ref().map(|item| item.id.as_str());
+    assert_eq!(ids, ["npm", "unknown"]);
+}
+
+#[test]
 fn kinds_follow_each_other_and_the_cache_keeps_the_order_of_the_plan() {
     let mut items = [
         describe_object(BuildCache, "Build cache", "older", 1),

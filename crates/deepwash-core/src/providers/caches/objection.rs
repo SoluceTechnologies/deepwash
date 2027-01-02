@@ -1,7 +1,11 @@
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 use super::doubt::Doubt;
+use super::listing::Problem;
 use super::places::Remark;
+use crate::model::WhyNotAvailable;
+use crate::safety::explain_an_only_copy;
 use crate::sanitize::escape_text;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -37,6 +41,8 @@ pub enum Objection {
         escape_text(.0.as_os_str())
     )]
     HoldsWhatStays(PathBuf),
+    #[error("{}", explain_an_only_copy(.0))]
+    HoldsAnOnlyCopy(OsString),
     #[error("it could not be read: {0}")]
     Unreadable(String),
     #[error("{0}")]
@@ -47,4 +53,38 @@ pub enum Objection {
     LeftOutByTheFilters,
     #[error("{0}. Scan again")]
     Doubtful(Doubt),
+}
+
+impl Objection {
+    pub fn describe(&self) -> WhyNotAvailable {
+        let in_short = match self {
+            Self::Running(_) | Self::RunsInside(_) => "in use",
+            Self::ProgramsUnknown | Self::CurrentUnknown(_) => "may be in use",
+            Self::NeedsPermission => "no permission",
+            Self::MustStay | Self::HoldsWhatStays(_) => "must stay",
+            Self::HoldsAnOnlyCopy(_) => "may be unique",
+            Self::Unreadable(_) => "cannot be read",
+            Self::CannotRun(_)
+            | Self::CommandChanged
+            | Self::CommandUnknown(_)
+            | Self::TrashChanged
+            | Self::NotOffered
+            | Self::LeftOutByTheScan(_)
+            | Self::Stopped
+            | Self::LeftOutByTheFilters
+            | Self::Doubtful(_) => "not available",
+        };
+        WhyNotAvailable::new(self.to_string(), in_short)
+    }
+}
+
+impl From<Problem> for Objection {
+    fn from(problem: Problem) -> Self {
+        match problem {
+            Problem::Missing => Self::NotOffered,
+            Problem::NeedsPermission => Self::NeedsPermission,
+            Problem::OnARemoteMount(mount) => Self::LeftOutByTheScan(Remark::RemoteMount(mount)),
+            Problem::Unreadable(reason) => Self::Unreadable(reason),
+        }
+    }
 }

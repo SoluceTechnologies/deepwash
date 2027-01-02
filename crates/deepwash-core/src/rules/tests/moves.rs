@@ -1,4 +1,4 @@
-use super::{LEFT_OUT, accept, refuse};
+use super::{accept, refuse};
 use crate::rules::Start;
 use crate::safety::System;
 
@@ -20,7 +20,7 @@ fn a_moved_place_knows_its_variable_and_what_it_replaces() {
 }
 
 #[test]
-fn a_variable_that_moves_the_whole_path_needs_a_proof() {
+fn a_variable_never_leads_the_whole_path_or_what_matches_right_below_it() {
     for path in [
         "~/.cache/tool",
         "~/.cache/tool/*",
@@ -30,15 +30,14 @@ fn a_variable_that_moves_the_whole_path_needs_a_proof() {
     ] {
         let paths = format!("['{path}']");
         let changes = [("paths.linux", paths.as_str()), ("moved_by", MOVED)];
-        refuse(&changes, "needs 'proof'");
+        refuse(&changes, "where files of a person may stand");
         let [path, moved] = changes;
-        let rule = accept(&[path, moved, ("proof", "['.tool']")]);
-        assert_eq!(rule.places[0].proof, [".tool"]);
+        refuse(&[path, moved, ("proof", "['.tool']")], "a person may stand");
     }
-    accept(&[
-        ("paths.linux", "['~/.cache/tool/data']"),
-        ("moved_by", MOVED),
-    ]);
+    let named = ("paths.linux", "['~/.cache/tool/data/*']");
+    accept(&[named, ("moved_by", MOVED)]);
+    let rule = accept(&[named, ("moved_by", MOVED), ("proof", "['.tool']")]);
+    assert_eq!(rule.places[0].proof, [".tool"]);
 }
 
 #[test]
@@ -76,18 +75,6 @@ fn a_variable_is_written_by_its_bare_name() {
         let moved = MOVED.replace("TOOL_CACHE", variable);
         refuse(&[("moved_by", &moved)], "is not the name of a variable");
     }
-}
-
-#[test]
-fn no_variable_moves_an_elevated_place() {
-    let moved = "{ variable = 'A', replaces = { macos = '/Library/Caches/tool' } }";
-    let changes = [
-        ("elevated", "true"),
-        ("paths.linux", LEFT_OUT),
-        ("paths.macos", "['/Library/Caches/tool/data']"),
-        ("moved_by", moved),
-    ];
-    refuse(&changes, "elevated rule cannot be moved");
 }
 
 #[test]

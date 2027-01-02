@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Installer  old installers you downloaded                                                    0 items selected, 0 B
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ~/Desktop
+  2 Clean               │›[ ]   2.9 GB   400 days ago  rescue.iso                          ISO image                          may be unique
+  3 Docker              │ ~/Downloads
+  4 Purge               │ [ ]   412 MB    48 days ago  Editor-4.2.msi                      Windows Installer package      to download again
+› 5 Installer       0 B │ [-]    97 MB    90 days ago  Painter.AppImage                    AppImage                                  in use
+  6 Analyze             │ [ ]    38 MB   210 days ago  printer_2.1_amd64.deb               Debian package                 to download again
+  7 Status              │
+  8 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ rescue.iso ──────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ not selected: a disk image may be one that you made yourself, or the only copy that you have
+                        │ 2.9 GB; Last change: 400 days ago; Kind: ISO image
+                        │ /home/zoe/Desktop/rescue.iso
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Space select  Enter review  / filter  s sort  a/n all/none  → details  K keep  r scan again  ? help  q quit

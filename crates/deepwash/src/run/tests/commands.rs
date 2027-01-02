@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use deepwash_core::model::{Item, OwnerCommand, Plan, Selection, Target, Tool};
-use deepwash_core::providers::{ALSO_CHANGES, WHAT_GOES};
+use deepwash_core::providers::{ALSO_CHANGES, COMMAND, PATH, WHAT_GOES};
 
 use super::fixtures::describe_item;
 use crate::out::text::{Painter, describe_plan};
@@ -99,4 +99,33 @@ fn every_fact_of_an_application_is_in_the_list_and_in_the_question() {
         assert!(question.contains(&fact), "{question}");
     }
     assert!(question.contains("Uninstall: Draw"), "{question}");
+}
+
+fn find_one_path(words: &[&str]) -> Findings {
+    let path = "/Library/Caches/tool";
+    let mut findings = find_a_command(true);
+    let item = &mut findings.plan.items[0];
+    item.label = path.into();
+    item.details = vec![(PATH.into(), path.into())];
+    if !words.is_empty() {
+        item.details.push((COMMAND.into(), words.join(" ")));
+    }
+    let Target::Owner { command_line, .. } = &mut item.target else {
+        panic!("{item:?}");
+    };
+    *command_line = words.iter().map(|word| (*word).to_string()).collect();
+    findings.selection = Selection::preselected(&findings.plan);
+    findings
+}
+
+#[test]
+fn the_question_names_a_path_that_goes_as_the_administrator_and_what_runs_for_it() {
+    let ask =
+        |findings: &Findings| write_question(findings, &Agreement::YesOrNo, None, Painter::plain());
+    let words = ["sudo", "-H", "/opt/deepwash", "elevated"];
+    let question = ask(&find_one_path(&words));
+    let expected = "Removes: /Library/Caches/tool\nRuns: sudo -H /opt/deepwash elevated\n";
+    assert!(question.starts_with(expected), "{question}");
+    let question = ask(&find_one_path(&[]));
+    assert!(!question.contains("/Library/Caches/tool"), "{question}");
 }

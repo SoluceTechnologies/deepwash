@@ -1,11 +1,11 @@
 use std::fs::{self, Permissions};
 use std::os::unix::fs::{PermissionsExt, symlink};
+use std::path::Path;
 
 use super::fixtures::{MadeUpSystem, OLD_PACKAGE, make_folder, plant_snap, read_words};
-use crate::exec::owner::{NotOffered, OwnerFolders, OwnerTools, SystemPrograms};
+use crate::exec::owner::{NotOffered, SystemPrograms};
 use crate::exec::probe::{ProbeError, Program, find_for_root};
-use crate::model::{CancelToken, OwnerCommand};
-use crate::safety::System;
+use crate::model::OwnerCommand;
 
 const ARCHIVES: &str = "var/cache/apt/archives";
 
@@ -25,7 +25,7 @@ fn an_administrator_program_is_never_taken_from_path() {
     );
     let program = system.add_system_program("apt-get", "exit 0");
     let target = system.offer_only(OwnerCommand::AptClean);
-    assert_eq!(read_words(&target)[1], program.to_str().unwrap());
+    assert_eq!(read_words(&target)[2], program.to_str().unwrap());
 }
 
 #[test]
@@ -113,31 +113,7 @@ fn a_question_has_fixed_arguments_and_a_clean_environment() {
     assert!(variables.contains("LC_ALL=C.UTF-8\n"), "{variables}");
     let search_path = variables.lines().find(|line| line.starts_with("PATH="));
     assert!(!search_path.unwrap().contains("user-bin"), "{variables}");
-    assert_eq!(read_words(&target)[2], "--remove");
-}
-
-#[test]
-fn a_root_login_is_told_which_program_others_can_change() {
-    let system = MadeUpSystem::new();
-    system.fill(&system.in_home(".cache/uv"), 10);
-    let program = system.add_user_program("uv", "exit 0");
-    let mut tools = system.tools();
-    tools.is_administrator = true;
-    let explain = |tools: &OwnerTools| {
-        let folders = OwnerFolders {
-            home: &system.home,
-            local_data: &system.home,
-        };
-        let command = OwnerCommand::UvCacheClean;
-        let offers = tools.offer(command, System::CURRENT, &folders, &CancelToken::new());
-        offers.unwrap().remove(0).why_it_cannot_run
-    };
-    assert_eq!(explain(&tools), None);
-    fs::set_permissions(&program, Permissions::from_mode(0o775)).unwrap();
-    let reason = explain(&tools).unwrap();
-    assert!(reason.contains(program.to_str().unwrap()), "{reason}");
-    tools.is_administrator = false;
-    assert_eq!(explain(&tools), None);
+    assert_eq!(read_words(&target)[3], "--remove");
 }
 
 #[test]
@@ -157,7 +133,7 @@ fn a_computer_without_a_snap_is_asked_nothing() {
 fn root_starts_no_program_that_a_link_takes_out_of_the_system() {
     let system = MadeUpSystem::new();
     let link = system.in_root("usr/bin/dpkg-query");
-    make_folder(link.parent().unwrap());
+    system.make_way(link.parent().unwrap());
     let programs = SystemPrograms::in_folder(&system.root);
     let find = || find_for_root(Program::DpkgQuery, &programs);
     assert!(matches!(find(), Err(ProbeError::NotInstalled { .. })));
@@ -167,7 +143,7 @@ fn root_starts_no_program_that_a_link_takes_out_of_the_system() {
     for folder in ["home/zoe/bin", "opt/tools", "etc/alternatives"] {
         let program = system.add_program(folder, "dpkg-query", "true > started");
         symlink(&program, &link).unwrap();
-        assert!(programs.is_changed_only_by_the_administrator(&link));
+        assert_eq!(programs.find_what_others_can_change(&link), None);
         let refused = find().unwrap_err().to_string();
         assert!(refused.contains("as root"), "{refused}");
         fs::remove_file(&link).unwrap();
@@ -178,4 +154,28 @@ fn root_starts_no_program_that_a_link_takes_out_of_the_system() {
     symlink(&program, &step).unwrap();
     symlink(&step, &link).unwrap();
     assert_eq!(find().unwrap(), link);
+}
+
+#[test]
+fn a_usual_folder_that_was_never_made_is_named_when_a_variable_moved_it() {
+    let system = MadeUpSystem::new();
+    system.add_user_program("uv", "exit 0");
+    let usual = system.in_home(".cache/uv");
+    let offer_with = |name: &'static str, value: &Path| {
+        let mut tools = system.tools();
+        tools.moving = vec![(name, value.as_os_str().to_os_string())];
+        system.offer_with(&tools, OwnerCommand::UvCacheClean)
+    };
+    let silent = || Err(NotOffered::NothingToDo);
+    let named = || Err(NotOffered::NoPlace(usual.clone()));
+    assert_eq!(system.offer(OwnerCommand::UvCacheClean), silent());
+    let elsewhere = system.in_home("elsewhere");
+    assert_eq!(offer_with("UV_CACHE_DIR", &elsewhere), named());
+    assert_eq!(offer_with("XDG_CACHE_HOME", &elsewhere), named());
+    assert_eq!(offer_with("XDG_DATA_HOME", &elsewhere), silent());
+    assert_eq!(offer_with("UV_CACHE_DIR", &usual), silent());
+    assert_eq!(
+        offer_with("XDG_CACHE_HOME", &system.in_home(".cache")),
+        silent()
+    );
 }

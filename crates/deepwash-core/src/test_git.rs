@@ -16,6 +16,7 @@ pub(crate) fn run_git(folder: &Path, arguments: &[&str]) -> String {
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", NO_CONFIG_FILE)
         .args(["-c", "user.name=test", "-c", "user.email=test@localhost"])
+        .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
         .args(arguments)
         .output()
         .unwrap();

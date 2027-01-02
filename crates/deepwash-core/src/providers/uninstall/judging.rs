@@ -15,7 +15,7 @@ const PLACES_OF_SNAPS: [&str; 2] = ["snap", "var/lib/snapd/snap"];
 
 impl Computer<'_> {
     pub fn judge<'a>(&self, application: &'a Application) -> Option<Verdict<'a>> {
-        if self.tools.runs_as_root() && !is_held_by_the_system(application.source) {
+        if self.tools.acts_as_root() && !is_held_by_the_system(application.source) {
             return None;
         }
         match self.judge_removal(application) {

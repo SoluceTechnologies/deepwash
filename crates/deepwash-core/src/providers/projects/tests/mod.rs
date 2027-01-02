@@ -8,6 +8,7 @@ mod git_answers;
 mod guard;
 mod guard_doubts;
 mod hostile_names;
+mod index_entries;
 mod install_records;
 mod installed_software;
 mod markers;

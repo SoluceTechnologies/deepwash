@@ -25,7 +25,7 @@ pub(super) fn check_is_available(item: &Item) -> Result<(), Refusal> {
         State::Available => Ok(()),
         State::Protected(reason) | State::Skipped(reason) => Err(Refusal::NotAvailable {
             label: item.label.clone(),
-            reason: reason.clone(),
+            reason: reason.text.clone(),
         }),
     }
 }

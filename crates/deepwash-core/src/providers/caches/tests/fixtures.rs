@@ -12,6 +12,7 @@ use crate::exec::OwnerTools;
 use crate::model::{CancelToken, Filters, Item, Plan, PlanRecorder, ProviderError, State};
 use crate::platform::{Dirs, MadeUpProgram, Mounts, RunningPrograms, resolve_path};
 use crate::providers::caches::surroundings::Surroundings;
+use crate::providers::caches::unknown_folders::SMALLEST_UNKNOWN_FOLDER;
 use crate::providers::{CacheGuard, Caches};
 use crate::rules::RuleBook;
 use crate::safety::System;
@@ -53,6 +54,7 @@ pub struct Workshop {
     pub filters: Filters,
     pub mounts: Arc<Mounts>,
     pub owner_tools: OwnerTools,
+    pub smallest_unknown_folder: u64,
 }
 
 impl Workshop {
@@ -82,6 +84,7 @@ impl Workshop {
             rules,
             filters: Filters::default(),
             mounts: create_mount_table(&[]),
+            smallest_unknown_folder: SMALLEST_UNKNOWN_FOLDER,
         }
     }
 
@@ -150,6 +153,7 @@ impl Workshop {
             mounts: &self.mounts,
             read_programs: &read_programs,
             owner_tools: self.owner_tools.clone(),
+            smallest_unknown_folder: self.smallest_unknown_folder,
         })
     }
 
@@ -222,7 +226,7 @@ impl Workshop {
 
 pub fn explain_skip(item: &Item) -> &str {
     match &item.state {
-        State::Skipped(reason) => reason,
+        State::Skipped(reason) => &reason.text,
         state => panic!("{} is {state:?}", item.id),
     }
 }

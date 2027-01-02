@@ -31,12 +31,21 @@ fn a_real_tool_empties_what_it_showed_and_nothing_before() {
     let expected = expected.unwrap_or_else(|| panic!("'{}' is not in the list", role.rule));
     let watched = expected.locate_what_is_watched();
     let entries = (!role.only_previews).then(|| list_entries(&watched));
-    let document = list();
+    let installed = role.installed_program.as_deref();
+    let document = list(installed);
     if let Some(entries) = entries {
         let after = list_entries(&watched);
         assert_eq!(after, entries, "the preview changed something");
     }
-    let start = format!("owner:{}", expected.rule);
+    for planted in &role.must_stay {
+        let path = planted.to_str().unwrap();
+        let mut items = document["items"].as_array().unwrap().iter();
+        assert!(items.all(|item| item["path"] != path), "{path} is offered");
+    }
+    let start = expected.write_start_of_id();
+    if role.installed_program.is_some() {
+        refuse_the_program_of_the_account(&start);
+    }
     if let Some(item) = find_item(&document, "skipped", &start) {
         let reason = item["reason"].as_str().unwrap();
         let lacks_rights = cfg!(windows) && elevation.is_ok_and(|is_elevated| !is_elevated);
@@ -57,13 +66,27 @@ fn a_real_tool_empties_what_it_showed_and_nothing_before() {
     println!("\n{LAST_LINE}");
 }
 
+fn refuse_the_program_of_the_account(start: &str) {
+    let document = list(None);
+    assert!(find_item(&document, "items", start).is_none());
+    let notes = document["notes"].to_string();
+    assert!(
+        notes.contains("is not started as the administrator"),
+        "{notes}"
+    );
+}
+
 fn check_command(expected: &Expected, item: &Value) {
     let revision = read_id(item).rsplit(':').next().unwrap();
-    let words = item["command"].as_array().unwrap();
-    let words: Vec<&str> = words.iter().map(|word| word.as_str().unwrap()).collect();
-    let program = words.iter().position(|word| expected.is_program(word));
-    let program = program.unwrap_or_else(|| panic!("no {} in {words:?}", expected.program));
-    assert_eq!(words[program + 1..], expected.list_arguments(revision));
+    let words = item["command"].as_array().into_iter().flatten();
+    let words: Vec<&str> = words.map(|word| word.as_str().unwrap()).collect();
+    if expected.program.is_empty() {
+        assert!(words.is_empty(), "{words:?}");
+    } else {
+        let program = words.iter().position(|word| expected.is_program(word));
+        let program = program.unwrap_or_else(|| panic!("no {} in {words:?}", expected.program));
+        assert_eq!(words[program + 1..], expected.list_arguments(revision));
+    }
     assert_eq!(read_place(item), expected.locate(revision));
 }
 
@@ -74,7 +97,8 @@ fn check_removal(role: &Role, item: &Value, preview: &Value) {
         assert!(planted.exists(), "{planted:?} was not planted");
     }
     let (before, free_before) = (measure(&place), read_free_space());
-    let document = remove(read_id(item), preview);
+    let installed = role.installed_program.as_deref();
+    let document = remove(installed, read_id(item), preview);
     let (after, free_after) = (measure(&place), read_free_space());
     let result = find_item(&document, "items", read_id(item)).unwrap()["result"].clone();
     assert_eq!(result["outcome"], "removed", "{}", role.rule);

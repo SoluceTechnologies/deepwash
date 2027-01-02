@@ -1,0 +1,152 @@
+[[rule]]
+id = "homebrew-downloads"
+name = "Homebrew downloads"
+family = "dev"
+risk = "costly"
+caution = "an old version that Homebrew no longer offers does not come back, nor does a file that you put there yourself"
+source = ["https://docs.brew.sh/Manpage", "https://docs.brew.sh/Tips-and-Tricks", "https://raw.githubusercontent.com/Homebrew/brew/main/Library/Homebrew/download_strategy/abstract_file_download_strategy.rb"]
+paths.linux = ["~/.cache/Homebrew/downloads"]
+paths.macos = ["~/Library/Caches/Homebrew/downloads"]
+
+[[rule]]
+id = "mise-cache"
+name = "mise cache"
+family = "dev"
+risk = "safe"
+source = ["https://mise.jdx.dev/directories.html", "https://mise.jdx.dev/dev-tools/backends/http.html", "https://raw.githubusercontent.com/jdx/mise/v2025.9.1/src/backend/http.rs", "https://raw.githubusercontent.com/jdx/mise/main/src/task/task_cache.rs"]
+skip_if_running = ["mise"]
+paths.linux = ["~/.cache/mise"]
+paths.macos = ["~/Library/Caches/mise"]
+unless_it_holds = ["http-tarballs", "task-artifacts"]
+
+[[rule]]
+id = "gh-cache"
+name = "GitHub CLI cache"
+family = "dev"
+risk = "safe"
+source = ["https://raw.githubusercontent.com/cli/go-gh/trunk/pkg/config/config.go", "https://raw.githubusercontent.com/cli/cli/trunk/pkg/cmd/run/view/view.go"]
+skip_if_running = ["gh"]
+paths.linux = ["~/.cache/gh"]
+paths.macos = ["~/.cache/gh"]
+
+[[rule]]
+id = "act-cache"
+name = "caches of act"
+family = "dev"
+risk = "costly"
+caution = "these are the caches that your workflows saved with 'actions/cache', so the next run of each one downloads and builds everything again"
+source = ["https://raw.githubusercontent.com/nektos/act/master/cmd/dir.go", "https://raw.githubusercontent.com/nektos/act/master/cmd/root.go"]
+skip_if_running = ["act"]
+paths.linux = ["~/.cache/actcache"]
+paths.macos = ["~/.cache/actcache"]
+paths.windows = ["~/.cache/actcache"]
+
+[[rule]]
+id = "kubectl-cache"
+name = "kubectl cache"
+family = "dev"
+risk = "safe"
+source = ["https://kubernetes.io/docs/reference/kubectl/generated/kubectl/", "https://raw.githubusercontent.com/kubernetes/cli-runtime/master/pkg/genericclioptions/config_flags.go", "https://raw.githubusercontent.com/int128/kubelogin/master/docs/usage.md"]
+skip_if_running = ["kubectl"]
+paths.linux = ["~/.kube/cache/discovery", "~/.kube/cache/http"]
+paths.macos = ["~/.kube/cache/discovery", "~/.kube/cache/http"]
+paths.windows = ["~/.kube/cache/discovery", "~/.kube/cache/http"]
+
+[[rule]]
+id = "helm-cache"
+name = "Helm cache"
+family = "dev"
+risk = "costly"
+caution = "Helm finds no chart of your repositories until you run 'helm repo update'"
+source = ["https://helm.sh/docs/helm/helm/", "https://raw.githubusercontent.com/helm/helm/main/pkg/downloader/chart_downloader.go", "https://raw.githubusercontent.com/helm/helm/main/internal/plugin/installer/vcs_installer.go"]
+skip_if_running = ["helm"]
+paths.linux = ["~/.cache/helm/content", "~/.cache/helm/repository"]
+paths.macos = ["~/Library/Caches/helm/content", "~/Library/Caches/helm/repository"]
+
+[[rule]]
+id = "terraform-plugin-cache"
+name = "Terraform plugins"
+family = "dev"
+risk = "costly"
+caution = "your projects may link to these plugins, and each one then needs 'terraform init' again"
+source = ["https://developer.hashicorp.com/terraform/cli/config/config-file", "https://opentofu.org/docs/cli/config/config-file/"]
+skip_if_running = ["terraform", "tofu"]
+paths.linux = ["~/.terraform.d/plugin-cache/*"]
+paths.macos = ["~/.terraform.d/plugin-cache/*"]
+
+[[rule]]
+id = "minikube-cache"
+name = "minikube downloads"
+family = "dev"
+risk = "costly"
+caution = "the next 'minikube start' downloads several large files again, and it cannot start without the network"
+source = ["https://minikube.sigs.k8s.io/docs/handbook/offline/", "https://minikube.sigs.k8s.io/docs/commands/cache/"]
+skip_if_running = ["minikube"]
+paths.linux = ["~/.minikube/cache/iso", "~/.minikube/cache/kic", "~/.minikube/cache/linux", "~/.minikube/cache/preloaded-tarball"]
+paths.macos = ["~/.minikube/cache/iso", "~/.minikube/cache/kic", "~/.minikube/cache/linux", "~/.minikube/cache/preloaded-tarball"]
+paths.windows = ["~/.minikube/cache/iso", "~/.minikube/cache/kic", "~/.minikube/cache/linux", "~/.minikube/cache/preloaded-tarball"]
+
+[[rule]]
+id = "lima-cache"
+name = "Lima downloads"
+family = "dev"
+risk = "costly"
+caution = "a new machine downloads its disk image again, which is large"
+source = ["https://lima-vm.io/docs/dev/internals/", "https://lima-vm.io/docs/reference/limactl_prune/"]
+paths.linux = ["~/.cache/lima/download"]
+paths.macos = ["~/Library/Caches/lima/download"]
+paths.windows = ["%LOCALAPPDATA%/lima/download"]
+
+[[rule]]
+id = "vagrant-temp"
+name = "unfinished Vagrant downloads"
+family = "dev"
+risk = "safe"
+source = ["https://developer.hashicorp.com/vagrant/docs/other/environmental-variables", "https://raw.githubusercontent.com/hashicorp/vagrant/main/lib/vagrant/environment.rb", "https://raw.githubusercontent.com/hashicorp/vagrant/main/lib/vagrant/action/builtin/box_add.rb"]
+skip_if_running = ["vagrant"]
+min_age_days = 2
+paths.linux = ["~/.vagrant.d/tmp"]
+paths.macos = ["~/.vagrant.d/tmp"]
+paths.windows = ["~/.vagrant.d/tmp"]
+
+[[rule]]
+id = "trivy-cache"
+name = "Trivy cache"
+family = "dev"
+risk = "safe"
+source = ["https://trivy.dev/latest/docs/configuration/cache/", "https://raw.githubusercontent.com/aquasecurity/trivy/main/pkg/cache/dir.go", "https://raw.githubusercontent.com/aquasecurity/trivy/main/pkg/cache/cache.go", "https://raw.githubusercontent.com/aquasecurity/trivy/main/pkg/db/db.go", "https://raw.githubusercontent.com/aquasecurity/trivy/main/pkg/javadb/client.go", "https://pkg.go.dev/os"]
+skip_if_running = ["trivy"]
+paths.linux = ["~/.cache/trivy/db", "~/.cache/trivy/fanal", "~/.cache/trivy/java-db"]
+paths.macos = ["~/Library/Caches/trivy/db", "~/Library/Caches/trivy/fanal", "~/Library/Caches/trivy/java-db"]
+paths.windows = ["%LOCALAPPDATA%/trivy/db", "%LOCALAPPDATA%/trivy/fanal", "%LOCALAPPDATA%/trivy/java-db"]
+
+[[rule]]
+id = "sonar-cache"
+name = "SonarScanner cache"
+family = "dev"
+risk = "safe"
+source = ["https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/analysis-parameters/parameters-not-settable-in-ui", "https://raw.githubusercontent.com/SonarSource/sonar-scanner-java-library/master/lib/src/main/java/org/sonarsource/scanner/lib/ScannerEngineBootstrapper.java"]
+paths.linux = ["~/.sonar/cache"]
+paths.macos = ["~/.sonar/cache"]
+paths.windows = ["~/.sonar/cache"]
+
+[[rule]]
+id = "azure-cli-logs"
+name = "Azure CLI logs"
+family = "dev"
+risk = "safe"
+source = "https://learn.microsoft.com/en-us/cli/azure/azure-cli-configuration?view=azure-cli-latest"
+min_age_days = 7
+paths.linux = ["~/.azure/logs/*"]
+paths.macos = ["~/.azure/logs/*"]
+paths.windows = ["~/.azure/logs/*"]
+
+[[rule]]
+id = "gcloud-logs"
+name = "Google Cloud CLI logs"
+family = "dev"
+risk = "safe"
+source = ["https://docs.cloud.google.com/compute/docs/troubleshooting/general-tips?hl=en", "https://docs.cloud.google.com/sdk/docs/configurations"]
+min_age_days = 7
+paths.linux = ["~/.config/gcloud/logs/*"]
+paths.macos = ["~/.config/gcloud/logs/*"]

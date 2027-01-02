@@ -24,7 +24,8 @@ impl App {
             Tool::Docker => {}
             Tool::Purge => return self.tell(text::GROUPED_BY_PROJECT_ALREADY.into()),
             Tool::Clean => return self.tell(text::GROUPED_BY_APPLICATION_ALREADY.into()),
-            Tool::Installer | Tool::Analyze | Tool::Uninstall => return,
+            Tool::Installer => return self.tell(text::GROUPED_BY_FOLDER_ALREADY.into()),
+            Tool::Analyze | Tool::Uninstall => return,
         }
         let is_by_project = list.view.sort == Sort::Grouped && list.view.grouping == ByProject;
         list.view.grouping = if is_by_project { ByKind } else { ByProject };

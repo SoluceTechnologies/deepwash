@@ -127,7 +127,7 @@ impl Removals {
     pub fn explain(&self, name: &str) -> String {
         match self.find(name).state {
             State::Available => String::new(),
-            State::Skipped(reason) | State::Protected(reason) => reason,
+            State::Skipped(reason) | State::Protected(reason) => reason.text,
         }
     }
 

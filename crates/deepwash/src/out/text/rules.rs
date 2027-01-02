@@ -65,6 +65,12 @@ pub fn explain_rule(rule: &Rule, system: System, painter: Painter) -> String {
         let names = rule.keep.join(", ");
         text.push_str(&format!("These names stay: {names}\n"));
     }
+    if !rule.unless_it_holds.is_empty() {
+        let beginnings = rule.unless_it_holds.join(", ");
+        text.push_str(&format!(
+            "Left alone while it holds a name that starts with: {beginnings}\n"
+        ));
+    }
     if rule.versions.is_some() {
         text.push_str(KEPT_VERSIONS);
     }
@@ -197,7 +203,13 @@ fn say_what_it_does_on(rule: &Rule, system: System) -> String {
             let reason = say_why_its_command_waits(rule, system);
             format!("Not selected by default: {}", reason.unwrap_or_default())
         }
-        (_, Risk::Safe) => format!("Selected by default{unless_recent}: {MADE_AGAIN}"),
+        (caution, Risk::Safe) => {
+            let although = caution
+                .iter()
+                .map(|caution| format!(", although {caution}"));
+            let although: String = although.collect();
+            format!("Selected by default{unless_recent}: {MADE_AGAIN}{although}")
+        }
         (Some(caution), _) => format!("Not selected by default: {caution}"),
         (None, _) => "Not selected by default".into(),
     }

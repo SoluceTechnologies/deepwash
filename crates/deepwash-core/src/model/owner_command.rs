@@ -17,6 +17,8 @@ pub enum OwnerCommand {
     PnpmStorePrune,
     ComponentStore,
     RecycleBin,
+    SystemCaches,
+    WindowsTemp,
     AptRemove,
     DnfRemove,
     ZypperRemove,
@@ -32,7 +34,7 @@ pub enum OwnerCommand {
 }
 
 impl OwnerCommand {
-    pub const CLEANING: [Self; 15] = [
+    pub const CLEANING: [Self; 17] = [
         Self::AptClean,
         Self::DnfClean,
         Self::ZypperClean,
@@ -48,6 +50,8 @@ impl OwnerCommand {
         Self::PnpmStorePrune,
         Self::ComponentStore,
         Self::RecycleBin,
+        Self::SystemCaches,
+        Self::WindowsTemp,
     ];
     pub const UNINSTALLING: [Self; 12] = [
         Self::AptRemove,
@@ -93,6 +97,8 @@ impl OwnerCommand {
             Self::MsiRemove => "msi-remove",
             Self::StoreRemove => "store-remove",
             Self::RecycleBin => "recycle-bin",
+            Self::SystemCaches => "system-caches",
+            Self::WindowsTemp => "windows-temp",
         }
     }
 
@@ -132,7 +138,9 @@ impl OwnerCommand {
             | Self::UvCacheClean
             | Self::PnpmStorePrune
             | Self::ComponentStore
-            | Self::RecycleBin => None,
+            | Self::RecycleBin
+            | Self::SystemCaches
+            | Self::WindowsTemp => None,
         }
     }
 

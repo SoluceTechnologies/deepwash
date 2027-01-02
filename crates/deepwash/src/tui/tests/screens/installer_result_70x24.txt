@@ -1,0 +1,24 @@
+ ≈  1  2  3  4 [5 Installer] 6  7  8
+ Installer › result
+──────────────────────────────────────────────────────────────────────
+ Moved to the Trash at ~/.local/share/Trash: 1 item, 412 MB. That
+ space is free when the Trash is emptied. Until then, your file
+ manager can put it back. Skipped: 0. Failed: 0.
+
+ trashed Editor-4.2.msi  in the Trash  ~/Downloads
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter back to the list, scanned again  ↑↓ scroll  ? help  q quit

@@ -10,6 +10,7 @@ pub const PASSWORD: &str = "open";
 pub const QUESTION_OF_SUDO: &str = "Made-up password:";
 const LONGEST_WAIT: Duration = Duration::from_secs(20);
 const SUDO: &str = "if [ \"$1\" = -v ]; then
+    /usr/bin/env > \"$SYSTEM/variables-of-the-question\"
     printf 'Made-up password: ' > /dev/tty
     read -r answer < /dev/tty
     [ \"$answer\" = open ] || exit 1
@@ -22,7 +23,8 @@ if [ ! -e \"$SYSTEM/granted\" ]; then
 fi
 [ \"$2\" = -v ] && exit 0
 echo \"$*\" > \"$SYSTEM/sudo.log\"
-shift 2
+/usr/bin/env > \"$SYSTEM/variables\"
+shift 3
 exec \"$@\"";
 const APT: &str = "echo ran > \"$SYSTEM/apt.log\"; /bin/rm \"${2#*=}/package.deb\"";
 pub const LASTING: &str = "echo started > \"$SYSTEM/started\"
@@ -51,7 +53,15 @@ impl MadeUpSystem {
         system.add_program("usr/bin/sudo", SUDO);
         system.add_program("usr/bin/apt-get", APT);
         create_file(&system.package(), 30, 50_000);
+        system.close_the_way_to(&system.package());
         system
+    }
+
+    fn close_the_way_to(&self, file: &Path) {
+        let way = file.ancestors().skip(1);
+        for folder in way.take_while(|folder| *folder != self.root) {
+            fs::set_permissions(folder, Permissions::from_mode(0o755)).unwrap();
+        }
     }
 
     pub fn add_nix(&self) -> PathBuf {

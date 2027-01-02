@@ -145,7 +145,7 @@ fn start(
     };
     #[cfg(windows)]
     let file = find_in_path(program, folder)?;
-    let mut command = prepare(program, &file, arguments);
+    let mut command = prepare(program, &file, arguments)?;
     if let Some(folder) = folder {
         command.current_dir(folder);
     }
@@ -206,13 +206,13 @@ pub(in crate::exec) fn start_question(
     clippy::disallowed_methods,
     reason = "starts a program found by its full path, for a question that changes nothing"
 )]
-fn prepare(program: Program, file: &Path, arguments: &[&OsStr]) -> Command {
+fn prepare(program: Program, file: &Path, arguments: &[&OsStr]) -> Result<Command, ProbeError> {
     let mut command = Command::new(file);
     match program {
         Program::Git => isolate_git(&mut command, arguments),
         Program::Docker => isolate_docker(&mut command),
-        _ => isolate_package_program(&mut command),
+        _ => isolate_package_program(program, &mut command)?,
     }
     command.args(arguments);
-    command
+    Ok(command)
 }

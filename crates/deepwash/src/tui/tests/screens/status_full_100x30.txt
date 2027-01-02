@@ -4,10 +4,10 @@
   2 Clean               │─ Processor ───────────────────────── ─ Network ───────────────────────────
   3 Docker              │ In use           ███░░░░░░░░░  23 %   Received                   1.2 MB/s
   4 Purge               │   8 cores, the busiest at 87 %        Sent                        90 KB/s
-  5 Analyze             │   load 1.18, 2.82, 4.07              ─ Sensors and battery ───────────────
-› 6 Status              │ Graphics         █░░░░░░░░░░░  12 %   Hottest                 104 degrees
-  7 History             │   made-up card                          processor
-                        │   1.2 GB used of 8 GB                   its limit is 100 degrees
+  5 Installer           │   load 1.18, 2.82, 4.07              ─ Sensors and battery ───────────────
+  6 Analyze             │ Graphics         █░░░░░░░░░░░  12 %   Hottest                 104 degrees
+› 7 Status              │   made-up card                          processor
+  8 History             │   1.2 GB used of 8 GB                   its limit is 100 degrees
                         │─ Memory ────────────────────────────    ! costs 25 points
                         │ In use           ███████████░  88 %   Fans           2,400 turns a minute
                         │   4 GB available of 32 GB               the fastest of 2

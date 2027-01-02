@@ -145,7 +145,7 @@ fn explain_that_nothing_may_go(error: &GateError) -> String {
                 "the settings cannot be used, so nothing can be removed: {cause}. 'deepwash config' says more"
             )
         }
-        _ => format!("{error}. Until then, {NOTHING_MAY_GO}"),
+        _ => format!("{error}. Until then, nothing can be removed"),
     }
 }
 

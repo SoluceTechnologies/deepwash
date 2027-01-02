@@ -3,6 +3,7 @@ use std::path::Path;
 use super::OwnerTools;
 use super::answer::Going;
 use super::ask::Question;
+use super::environment::Environment;
 use super::removal_answers::{Removed, describe_removed, read_nevra, read_package};
 use super::removal_offer::NoRemoval;
 use crate::applications::Source;
@@ -31,10 +32,13 @@ impl OwnerTools {
         let rpm = self.system_programs.find(RPM);
         let rpm = rpm.ok_or(NoRemoval::NoProgram(RPM))?;
         let fail = |problem: &str| NoRemoval::Unknown(format!("{RPM}: {problem}"));
+        let environment = self.choose_environment_of_a_listing();
+        let environment = environment.map_err(|error| fail(&error.to_string()))?;
+        let rpm = (rpm.as_path(), &environment);
         let mut names = vec![wanted.to_string()];
         for _ in 0..MOST_ROUNDS {
-            let Err(problem) = self.ask_rpm(&rpm, &ONLY_TESTS, &names, false, cancel) else {
-                let versions = self.ask_rpm(&rpm, &ASKS_FOR_VERSIONS, &names, false, cancel);
+            let Err(problem) = self.ask_rpm(rpm, &ONLY_TESTS, &names, false, cancel) else {
+                let versions = self.ask_rpm(rpm, &ASKS_FOR_VERSIONS, &names, false, cancel);
                 let versions = versions.map_err(|error| fail(&error.to_string()))?;
                 let removed = read_versions(&versions, &names).ok_or_else(|| fail(ANOTHER_FORM))?;
                 return describe_removed(Source::Zypper, wanted, removed).map_err(fail);
@@ -42,7 +46,7 @@ impl OwnerTools {
             if !matches!(problem, ProbeError::Failed { .. }) {
                 return Err(fail(&problem.to_string()));
             }
-            let answer = self.ask_rpm(&rpm, &ONLY_TESTS, &names, true, cancel);
+            let answer = self.ask_rpm(rpm, &ONLY_TESTS, &names, true, cancel);
             let answer = answer.map_err(|error| fail(&error.to_string()))?;
             let needing = read_what_needs_them(&answer);
             let needing = needing.ok_or_else(|| fail(&problem.to_string()))?;
@@ -61,7 +65,7 @@ impl OwnerTools {
 
     fn ask_rpm(
         &self,
-        rpm: &Path,
+        (rpm, environment): (&Path, &Environment),
         question: &[&str],
         names: &[String],
         answers_by_failing: bool,
@@ -73,8 +77,7 @@ impl OwnerTools {
             file: rpm,
             arguments: question.chain(names.iter().cloned()).collect(),
             answers_by_failing,
-            search_path: self.system_programs.write_search_path(),
-            home: Some(self.root()),
+            environment,
         };
         let answer = self.ask(asked, cancel)?;
         Ok(String::from_utf8_lossy(&answer).into_owned())

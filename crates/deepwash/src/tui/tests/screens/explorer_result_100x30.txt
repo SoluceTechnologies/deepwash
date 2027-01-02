@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Analyze › result
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Moved to the Trash at ~/.local/share/Trash: 1 item, 212 GB. That space
+  2 Clean               │ is free when the Trash is emptied. Until then, your file manager can put
+  3 Docker              │ it back. Skipped: 1. Failed: 0.
+  4 Purge               │
+  5 Installer           │ skipped old-laptop.img  ~
+› 6 Analyze             │         'old-laptop.img' was left alone: it changed since you saw it.
+  7 Status              │         Read the folders again, and look at it
+  8 History             │ trashed Music  in the Trash  ~
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Enter back to the folders, read again  ↑↓ scroll  ? help  q quit

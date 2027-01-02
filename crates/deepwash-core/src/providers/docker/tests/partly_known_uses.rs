@@ -39,6 +39,7 @@ fn assert_protected_by(items: &[Item], beginning: &str, container: &str) {
     let State::Protected(reason) = &item.state else {
         panic!("{beginning}: {:?}", item.state);
     };
+    let reason = &reason.text;
     assert!(reason.contains(container), "{beginning}: {reason}");
 }
 

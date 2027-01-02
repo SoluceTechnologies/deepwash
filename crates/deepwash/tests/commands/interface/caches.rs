@@ -1,4 +1,4 @@
-use super::live_terminal::LiveTerminal;
+use super::live_terminal::{LiveTerminal, Settings};
 use crate::support::{MadeUpHome, create_file, is_there};
 
 #[test]
@@ -18,7 +18,7 @@ fn a_cache_goes_from_the_interface_and_its_neighbours_stay() {
     terminal.read_then_type("1 item selected", "\r");
     let review = terminal.wait_for("Will be removed permanently");
     assert!(review.contains("pnpm cache") && review.contains("[x]"));
-    assert!(!review.contains("Playwright"), "{review}");
+    assert!(!review.contains("Cypress"), "{review}");
     terminal.read_then_type("Will be removed permanently", "\r");
     assert!(is_there(&cache));
     terminal.read_then_type("Press Enter or y to remove", "\r");
@@ -31,4 +31,28 @@ fn a_cache_goes_from_the_interface_and_its_neighbours_stay() {
     assert_eq!(runs.len(), 1, "{history}");
     assert_eq!(runs[0]["items"].as_array().unwrap().len(), 1);
     assert_eq!(runs[0]["items"][0]["rule"], "pnpm-cache");
+}
+
+#[test]
+fn everything_selected_and_confirmed_leaves_what_is_outside_the_sandbox() {
+    let (home, developer) = (MadeUpHome::new(), MadeUpHome::new());
+    let cache = home.create_cache();
+    let real = developer.sandbox.join("npm").join("_cacache");
+    create_file(&real.join("entry"), 30, 10);
+    let leak = developer.sandbox.join("npm");
+    let settings = Settings {
+        variables: &[("npm_config_cache", leak.to_str().unwrap())],
+        ..Settings::default()
+    };
+    let command = "\"$DEEPWASH\" clean";
+    let Some(mut terminal) = LiveTerminal::open_with(&home, command, &settings) else {
+        return;
+    };
+    terminal.wait_for("1 item selected");
+    terminal.type_text("na");
+    terminal.read_then_type("1 item selected", "\r");
+    terminal.read_then_type("Will be removed permanently", "\r");
+    terminal.read_then_type("Press Enter or y to remove", "\r");
+    terminal.wait_for("Removed 1 item");
+    assert!(!is_there(&cache) && is_there(&real.join("entry")));
 }

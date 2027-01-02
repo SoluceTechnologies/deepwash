@@ -41,7 +41,7 @@ pub(super) fn identify_application(application: &Application) -> Option<String> 
 pub(super) fn describe_verdict(verdict: Verdict) -> Option<Item> {
     let application = verdict.application;
     let state = match &verdict.objection {
-        Some(objection) => State::Skipped(objection.to_string()),
+        Some(objection) => State::Skipped(objection.to_string().into()),
         None => State::Available,
     };
     Some(Item {

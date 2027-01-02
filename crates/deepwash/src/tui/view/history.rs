@@ -10,6 +10,7 @@ use crate::tui::history::{Heights, OpenedRun, Place, RunLine};
 use crate::tui::text;
 
 const WIDTH_OF_A_WORD: usize = 7;
+const WIDTH_OF_A_TOOL: usize = "installer".len();
 
 pub fn draw(app: &App, page: &mut Page, area: Rect) {
     let palette = &app.theme.palette;
@@ -41,9 +42,9 @@ fn write_run(app: &App, run: &RunLine, is_at_cursor: bool, width: usize) -> Line
     let symbols = &app.theme.symbols;
     let pointer = if is_at_cursor { symbols.pointer } else { " " };
     let start = format!(
-        "{pointer} {}  {:<6}  ",
+        "{pointer} {}  {:<WIDTH_OF_A_TOOL$}  ",
         run.date,
-        cut_end(&run.tool, 6, symbols)
+        cut_end(&run.tool, WIDTH_OF_A_TOOL, symbols)
     );
     let room = width.saturating_sub(start.chars().count() + 1);
     let results = cut_end(&symbols.replace_signs(&run.results), room, symbols);

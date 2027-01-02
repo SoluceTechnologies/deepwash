@@ -50,13 +50,14 @@ impl OwnerTools {
         };
         let file = self.system_programs.find(listing.program);
         let file = file.ok_or_else(|| format!("{} was not found", listing.program))?;
+        let environment = self.choose_environment_of_a_listing();
+        let environment = environment.map_err(|error| error.to_string())?;
         let question = Question {
             name: listing.name,
             file: &file,
             arguments: listing.arguments.iter().map(ToString::to_string).collect(),
             answers_by_failing: false,
-            search_path: self.system_programs.write_search_path(),
-            home: Some(self.root()),
+            environment: &environment,
         };
         let answer = self.ask(question, cancel);
         let answer = answer.map_err(|error| error.to_string())?;

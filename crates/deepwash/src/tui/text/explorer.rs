@@ -13,7 +13,14 @@ pub const READING_AGAIN: &str = "reading again, these sizes are the earlier ones
 pub const A_PART_IS_MISSING: &str = "a part could not be read";
 pub const EMPTY_FOLDER: &str = "This folder is empty.";
 pub const NO_LARGE_FILE: &str = "No file was found.";
+pub const IN_THE_LIST_OF: &str = "in";
 pub const INSIDE_A_MARK: &str = "[+]";
+pub const BEING_CHECKED: &str = "[?]";
+pub const IS_BEING_CHECKED: &str =
+    "Deepwash checks whether it may go to the Trash. It is selected when it may.";
+pub const WHAT_A_REPOSITORY_TAKES_ALONG: &str = "Commits that were never pushed, stashes and files that Git ignores, such as .env, go along with a Git repository.";
+pub const WAIT_FOR_THE_CHECK: &str =
+    "Deepwash still checks whether what you selected may go to the Trash. Try again in a moment.";
 pub const LARGEST_FILES: &str = "largest files";
 pub const OLDEST_FILES: &str = "old files";
 pub const NO_OLD_FILE: &str = "Every file changed within a year, so there is no old one.";
@@ -53,6 +60,14 @@ pub fn say_dropped_marks(names: &[String]) -> String {
     )
 }
 
+pub fn say_not_selected(name: &str, reason: &str) -> String {
+    format!("'{name}' cannot be selected: {reason}")
+}
+
+pub fn say_nothing_may_go(reason: &str) -> String {
+    format!("Nothing can be selected here: {reason}.")
+}
+
 pub fn say_walk_failed(problem: &str) -> String {
     format!("The folders could not be read again, so these sizes are the earlier ones: {problem}")
 }
@@ -63,6 +78,14 @@ pub fn say_folder_is_marked(folder: &str) -> String {
 
 pub fn say_inside_a_mark(folder: &str) -> String {
     format!("It is inside '{folder}', which is selected.")
+}
+
+pub fn say_who_offers_it(tool: &str, folder: Option<&str>, number: usize) -> String {
+    let what = folder.map_or("It".into(), |folder| {
+        format!("It is inside '{folder}', which")
+    });
+    let verb = if folder.is_some() { "is" } else { "is also" };
+    format!("{what} {verb} in the list of {tool}: {number} opens it.")
 }
 
 pub fn say_which_files(place: Place, count: usize) -> String {

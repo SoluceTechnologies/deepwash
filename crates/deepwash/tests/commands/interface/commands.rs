@@ -12,7 +12,6 @@ const LEAVES_THE_SCREEN: &str = "\u{1b}[?1049l";
 fn open(system: &MadeUpSystem) -> Option<LiveTerminal> {
     let settings = Settings {
         variables: &[("DEEPWASH_TEST_SYSTEM", system.write_root())],
-        is_in_sandbox: false,
         ..Settings::default()
     };
     LiveTerminal::open_with(&system.home, TELLS_ITS_NUMBER, &settings)
@@ -23,11 +22,15 @@ fn go_to_the_question_of_sudo(terminal: &mut LiveTerminal) {
     terminal.type_text("a");
     terminal.read_then_type("2 items selected", "\r");
     let review = terminal.wait_for("Will be removed permanently");
+    assert!(shows(&review, "sudo -H /"), "{review}");
     assert!(shows(&review, "usr/bin/apt-get -o"), "{review}");
     terminal.wait_for("after sudo asks for your password: 1");
     terminal.read_then_type("Will be removed permanently", "\r");
     let question = terminal.wait_for("Press Enter or y to remove");
-    assert!(shows(&question, "Runs: sudo /"), "{question}");
+    assert!(
+        question.contains("Permanently remove 2 items"),
+        "{question}"
+    );
     assert!(!question.contains(QUESTION_OF_SUDO));
     terminal.read_then_type("Press Enter or y to remove", "\r");
     terminal.wait_for(QUESTION_OF_SUDO);
@@ -191,7 +194,6 @@ fn a_secret_in_the_settings_of_nix_is_on_no_page() {
             ("DEEPWASH_TEST_SYSTEM", system.write_root()),
             (NAMES_THE_VARIABLE, SETTINGS),
         ],
-        is_in_sandbox: false,
         ..Settings::default()
     };
     let command = TELLS_ITS_NUMBER.replace("clean'", "clean --debug'");
@@ -213,7 +215,7 @@ fn a_secret_in_the_settings_of_nix_is_on_no_page() {
     for screen in &screens {
         assert!(!shows(screen, TOKEN), "{screen}");
     }
-    assert!(screens[2].contains(NAMES_THE_VARIABLE), "{}", screens[2]);
+    assert!(screens[1].contains(NAMES_THE_VARIABLE), "{}", screens[1]);
     assert!(system.has("was-given"));
     let found = find_the_token_in_files(&system.home.sandbox, &system.root);
     assert!(found.is_empty(), "{found:?}");

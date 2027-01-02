@@ -92,7 +92,8 @@ impl Computer<'_> {
         });
         let stopped: HashSet<PathBuf> = stopped.flatten().collect();
         let bundle = normalize_for_comparison(bundle);
-        programs.find_started_from(|file| file.starts_with(&bundle) && !stopped.contains(file))
+        let is_started = |file: &Path| file.starts_with(&bundle) && !stopped.contains(file);
+        programs.find_started_from(is_started).map(str::to_string)
     }
 
     pub(super) fn wait_until_nothing_runs_in(&self, bundle: &Path) -> Result<(), Objection> {

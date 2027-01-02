@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use super::OwnerTools;
 use super::answer::{Going, accepts_values, read_answer};
 use super::ask::{Question, write_as_text};
-use super::command_line::fill_all;
+use super::command_line::{HOME_OF_ROOT, fill_all};
+use super::environment::Environment;
 use super::private_folder::PrivateFolder;
 use super::removal_offer::NoRemoval;
 use super::row::{AskedAgain, OwnerQuestion, OwnerRow, PRIVATE_FOLDER, Reading, RemovalForm};
@@ -44,13 +45,20 @@ impl OwnerTools {
         let folder = self.make_private_folder(question)?;
         let arguments = list_arguments(asked, folder.as_ref())?;
         let name = name_program(form);
+        let search_path = self.choose_search_path(row);
+        let environment = if asked.sudo.is_some() {
+            Ok(Environment::of_sudo(search_path))
+        } else {
+            let home_for_a_person = folder.as_ref().map_or(self.root(), PrivateFolder::path);
+            self.choose_environment_of_a_question(search_path, home_for_a_person)
+        };
+        let environment = environment.map_err(|error| NoRemoval::Unknown(error.to_string()))?;
         let own = Question {
             name,
             file: asked.sudo.unwrap_or(asked.program),
             arguments,
             answers_by_failing: false,
-            search_path: self.choose_search_path(row),
-            home: Some(folder.as_ref().map_or(self.root(), PrivateFolder::path)),
+            environment: &environment,
         };
         let answer = self.ask(own, cancel);
         let answer = answer.map_err(|error| NoRemoval::Unknown(error.to_string()))?;
@@ -138,7 +146,12 @@ fn list_arguments(asked: &Asked, folder: Option<&PrivateFolder>) -> Result<Vec<S
     let own = own.map(|argument| argument.replace(PRIVATE_FOLDER, &folder));
     let mut arguments = Vec::new();
     if asked.sudo.is_some() {
-        arguments = vec!["-n".into(), "--".into(), write_as_text(asked.program)?];
+        arguments = vec![
+            HOME_OF_ROOT.into(),
+            "-n".into(),
+            "--".into(),
+            write_as_text(asked.program)?,
+        ];
     }
     arguments.extend(own);
     Ok(arguments)

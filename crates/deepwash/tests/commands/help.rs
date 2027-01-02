@@ -13,6 +13,13 @@ fn the_help_names_the_commands_and_the_overview() {
 }
 
 #[test]
+fn version_is_printed() {
+    let ran = MadeUpHome::new().run(&["--version"]);
+    assert_eq!(ran.code, 0);
+    assert!(ran.results.contains(env!("CARGO_PKG_VERSION")), "{ran:?}");
+}
+
+#[test]
 fn completion_bash_is_not_empty() {
     let home = MadeUpHome::new();
     for shell in ["bash", "zsh", "fish", "powershell"] {

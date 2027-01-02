@@ -52,9 +52,10 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
             overlap: Overlap::MayBe,
             ..
         } => "Try again when it does",
-        Refusal::Protected { .. }
-        | Refusal::LastRunUnknown { .. }
-        | Refusal::NeededPackage { .. } => "If it must go, remove it yourself",
+        Refusal::Protected { .. } => "If it must go, use your file manager for it",
+        Refusal::LastRunUnknown { .. } | Refusal::NeededPackage { .. } => {
+            "If it must go, remove it yourself"
+        }
         Refusal::UnshownDigest { .. } => "remove that name with the program of the engine",
         Refusal::UnknownMounts { .. } => "Try again",
         Refusal::NoMountProtection { .. } => "allow the 'openat2' call if it runs in a container",
@@ -228,8 +229,37 @@ fn a_refusal_is_a_readable_sentence() {
     assert_eq!(
         refusal.to_string(),
         "'/work/app/target' is inside '/work', which Deepwash never removes. \
-         If it must go, remove it yourself"
+         If it must go, use your file manager for it"
     );
+}
+
+#[test]
+fn a_folder_that_is_protected_or_kept_itself_is_named_once() {
+    let folder = || PathBuf::from("/home/zoe/Documents");
+    let overlap = Overlap::Same;
+    let protected = Refusal::Protected {
+        path: folder(),
+        folder: folder(),
+        overlap,
+    };
+    let kept = Refusal::Kept {
+        path: folder(),
+        folder: folder(),
+        overlap,
+    };
+    for (refusal, start) in [
+        (
+            protected,
+            "this is '/home/zoe/Documents', which Deepwash never removes.",
+        ),
+        (
+            kept,
+            "this is '/home/zoe/Documents', which is in your keep list.",
+        ),
+    ] {
+        let message = refusal.to_string();
+        assert!(message.starts_with(start), "{message}");
+    }
 }
 
 #[test]

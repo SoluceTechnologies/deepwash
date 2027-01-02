@@ -4,10 +4,10 @@
   2 Clean               │›    ████████████████████  56 % ≥ 78.4 GB  Videos/                                                      3 days ago
   3 Docker              │     █████████░░░░░░░░░░░  25 % ≥ 35.5 GB  Projects/                                                         today
   4 Purge               │     ████░░░░░░░░░░░░░░░░  11 % ≥ 15.2 GB  Pictures/                                                   12 days ago
-› 5 Analyze     reading │     ███░░░░░░░░░░░░░░░░░   9 %     12 GB  old-laptop.img                                            1204 days ago
-  6 Status              │     ██░░░░░░░░░░░░░░░░░░   5 %  ≥ 6.7 GB  Music/                                                     410 days ago
-  7 History             │     ░░░░░░░░░░░░░░░░░░░░  <1 %  ≥ 1.2 GB  Documents/                                                    1 day ago
-                        │     ░░░░░░░░░░░░░░░░░░░░  <1 %    4.1 KB  notes.txt                                                    2 days ago
+  5 Installer           │     ███░░░░░░░░░░░░░░░░░   9 %     12 GB  old-laptop.img                                            1204 days ago
+› 6 Analyze     reading │     ██░░░░░░░░░░░░░░░░░░   5 %  ≥ 6.7 GB  Music/                                                     410 days ago
+  7 Status              │     ░░░░░░░░░░░░░░░░░░░░  <1 %  ≥ 1.2 GB  Documents/                                                    1 day ago
+  8 History             │     ░░░░░░░░░░░░░░░░░░░░  <1 %    4.1 KB  notes.txt                                                    2 days ago
                         │
                         │
                         │

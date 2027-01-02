@@ -47,7 +47,7 @@ impl Provider for Uninstall {
 }
 
 pub(super) fn tell_what_root_does_not_see(tools: &OwnerTools, events: &Sender<ScanEvent>) {
-    if tools.runs_as_root() {
+    if tools.acts_as_root() {
         let _ = events.send(ScanEvent::Missed(ONLY_OF_THE_SYSTEM.into()));
     }
 }

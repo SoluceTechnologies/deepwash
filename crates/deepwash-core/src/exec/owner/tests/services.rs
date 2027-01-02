@@ -29,6 +29,7 @@ fn stop_a_service_with(script: &str) -> Result<Size, OwnerError> {
     let folders = OwnerFolders {
         home: &home.dirs.home,
         local_data: &home.dirs.home,
+        only_entry: None,
     };
     let command = (OwnerCommand::LaunchctlBootout, System::MacOs);
     let offer = tools.offer_removal(command, &wanted, &folders, &CancelToken::new());

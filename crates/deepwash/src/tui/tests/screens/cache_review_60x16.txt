@@ -1,4 +1,4 @@
- ≈  1 [2 Clean] 3  4  5  6  7
+ ≈  1 [2 Clean] 3  4  5  6  7  8
  Clean › review                   6 items selected, ~4.5 GB
 ────────────────────────────────────────────────────────────
  ! 1 of these items was not selected by default.
@@ -9,8 +9,8 @@
  npm cache
  [x]   2.3 GB  ~/.npm/_cacache
       Last change: 3 days ago
- Playwright browsers
- [x]   1.1 GB  ~/.cache/ms-playwright       slow to rebuild
+ Puppeteer browsers
+ [x]   1.1 GB  ~/.cache/puppeteer           slow to rebuild
       Last change: 60 days ago
 ──────────────────────────────────────────── 15 more below ─
  Enter go on  Esc back  ↑↓ scroll  ? help  q quit

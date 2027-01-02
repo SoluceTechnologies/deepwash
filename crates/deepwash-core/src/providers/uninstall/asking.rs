@@ -60,6 +60,7 @@ impl Computer<'_> {
         let folders = OwnerFolders {
             home: self.home,
             local_data: &local_data,
+            only_entry: None,
         };
         let cancel = self.cancel;
         self.tools.offer_removal(command, wanted, &folders, cancel)

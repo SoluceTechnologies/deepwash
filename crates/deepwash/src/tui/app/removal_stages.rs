@@ -1,14 +1,27 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+
 use deepwash_core::exec::{ApplyEvent, Report};
+use deepwash_core::model::Tool;
 
 use super::App;
 use super::keys::Action;
 use crate::exit::Failure;
-use crate::tui::message::{Effect, NotStarted, Stage};
+use crate::run::{Findings, WayOut};
+use crate::tui::message::{Effect, NotStarted, Screen, Stage};
 use crate::tui::removal::Removal;
 use crate::tui::{text, view};
 
 impl App {
-    fn go_to_stage(&mut self, stage: Stage) {
+    pub fn find_shown_findings(&self) -> Option<&Findings> {
+        let removal = self.removal.as_ref();
+        match removal.filter(|_| self.stage != Stage::List) {
+            Some(removal) => Some(&removal.approved.findings),
+            None => self.find_list().map(|list| &*list.findings),
+        }
+    }
+
+    pub(super) fn go_to_stage(&mut self, stage: Stage) {
         self.stage = stage;
         self.pace.note_new_page();
     }
@@ -21,7 +34,12 @@ impl App {
             self.tell(text::NOTHING_IS_TICKED.into());
             return;
         }
-        self.removal = Some(Removal::review(list, self.theme.symbols.choose_painter()));
+        self.removal = Some(Removal::review(
+            list.tool,
+            Arc::clone(&list.findings),
+            Arc::default(),
+            self.theme.symbols.choose_painter(),
+        ));
         self.go_to_stage(Stage::Review);
     }
 
@@ -54,7 +72,10 @@ impl App {
                 removal.first_row = 0;
                 self.go_to_stage(Stage::Review);
             }
-            Action::Enter if !is_agreed => self.tell(text::ENTER_DOES_NOT_COUNT.into()),
+            Action::Enter if !is_agreed => {
+                let notice = text::say_enter_does_not_count(removal.way_out);
+                self.tell(notice);
+            }
             Action::Enter | Action::Yes if !self.pace.is_last_press_deliberate() => {
                 self.tell(text::TOO_FAST.into());
             }
@@ -89,8 +110,17 @@ impl App {
         match action {
             Action::Enter if !self.pace.is_last_press_deliberate() => Vec::new(),
             Action::Enter | Action::Back | Action::ScanAgain => {
+                let fills_the_trash = self.fills_the_trash();
                 self.leave_removal();
-                self.start_scan()
+                let mut effects = if self.screen == Screen::Analyze {
+                    self.explore()
+                } else {
+                    self.start_scan()
+                };
+                if fills_the_trash && !self.is_new(Tool::Clean) {
+                    effects.extend(self.start_scan_of(Tool::Clean));
+                }
+                effects
             }
             _ => {
                 self.scroll_removal(action);
@@ -135,7 +165,17 @@ impl App {
         self.tally.note_removal(removal);
         let list = self.lists.of_mut(removal.approved.tool);
         list.forget_removed(removal.iterate_removed_ids());
+        let gone: Vec<PathBuf> = removal.iterate_removed_paths().collect();
+        let root = self.explorer.root.clone();
+        self.explorer.marks.forget_what_went(&root, &gone);
         self.go_to_stage(Stage::Result);
+    }
+
+    fn fills_the_trash(&self) -> bool {
+        let removal = self.removal.as_ref();
+        removal.is_some_and(|removal| {
+            removal.way_out != WayOut::ForGood && removal.approved.tool != Tool::Clean
+        })
     }
 
     fn leave_removal(&mut self) {

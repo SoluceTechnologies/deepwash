@@ -4,10 +4,10 @@
   2 Clean               │─ Processor ───────────────────────── ─ Network ───────────────────────────
   3 Docker              │ In use         with the next sample   Traffic        with the next sample
   4 Purge               │   load 1.18, 2.82, 4.07              ─ Sensors and battery ───────────────
-  5 Analyze             │ Graphics         █░░░░░░░░░░░  12 %   Hottest                  62 degrees
-› 6 Status              │   made-up card                          processor
-  7 History             │   1.2 GB used of 8 GB                   its limit is 100 degrees
-                        │─ Memory ────────────────────────────  Fans           2,400 turns a minute
+  5 Installer           │ Graphics         █░░░░░░░░░░░  12 %   Hottest                  62 degrees
+  6 Analyze             │   made-up card                          processor
+› 7 Status              │   1.2 GB used of 8 GB                   its limit is 100 degrees
+  8 History             │─ Memory ────────────────────────────  Fans           2,400 turns a minute
                         │ In use           ███████░░░░░  62 %     the fastest of 2
                         │   12.4 GB available of 32 GB          Battery          ██████████░░  81 %
                         │ Swap             ██░░░░░░░░░░  15 %     discharging

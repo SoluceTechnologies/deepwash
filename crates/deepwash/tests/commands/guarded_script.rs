@@ -14,7 +14,7 @@ const PAUSE: Duration = Duration::from_millis(10);
 pub struct Settings<'a> {
     pub size: (usize, usize),
     pub variables: &'a [(&'a str, &'a str)],
-    pub is_in_sandbox: bool,
+    pub is_for_an_engine: bool,
     pub longest_life_in_seconds: u32,
 }
 
@@ -23,7 +23,7 @@ impl Default for Settings<'_> {
         Self {
             size: (100, 30),
             variables: &[],
-            is_in_sandbox: true,
+            is_for_an_engine: false,
             longest_life_in_seconds: LONGEST_LIFE_IN_SECONDS,
         }
     }
@@ -52,26 +52,24 @@ impl GuardedScript {
              (sleep {longest_life}; kill -s KILL -- -$$) </dev/null >/dev/null 2>&1 & \
              {command}"
         );
-        let mut terminal = Command::new("script");
+        let mut terminal = if settings.is_for_an_engine {
+            home.isolate_for_an_engine(Command::new("script"))
+        } else {
+            home.isolate(Command::new("script"))
+        };
         if cfg!(target_os = "macos") {
             terminal.args(["-q", "/dev/null", "/bin/sh", "-c", &script]);
         } else {
             terminal.args(["-qec", &script, "/dev/null"]);
         }
         terminal
-            .envs(home.list_variables())
             .env("DEEPWASH", env!("CARGO_BIN_EXE_deepwash"))
             .env("PID_FILE", &pid_file)
             .env("GROUP_FILE", &group_file)
             .env("SHELL", "/bin/sh")
             .env("TERM", "xterm-256color")
             .env("LC_ALL", "C.UTF-8")
-            .envs(settings.variables.iter().copied())
-            .env_remove("NO_COLOR")
-            .env_remove("SUDO_UID");
-        if !settings.is_in_sandbox {
-            terminal.env_remove("DEEPWASH_SANDBOX");
-        }
+            .envs(settings.variables.iter().copied());
         let program = terminal
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
