@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 
-use crate::safety::GateError;
 use crate::sanitize::clean_text;
 
 #[derive(Debug, thiserror::Error)]
@@ -10,8 +9,6 @@ pub enum OwnRemovalError {
         clean_text(.file.as_os_str())
     )]
     BuildFolder { file: PathBuf },
-    #[error(transparent)]
-    NoGate(#[from] GateError),
     #[error(
         "the program is no longer what was shown, so nothing was removed. Run the command again"
     )]

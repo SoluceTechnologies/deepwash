@@ -1,25 +1,32 @@
+use deepwash_core::config::load;
 use deepwash_core::exec::{
     OwnProgram, OwnRemoval, OwnRemovalError, OwnerTools, Step, TouchId, plan_own_removal,
     read_touch_id, remove_deepwash,
 };
 use deepwash_core::model::CancelToken;
-use deepwash_core::platform::is_elevated_by_sudo;
+use deepwash_core::platform::{Dirs, is_elevated_by_sudo, is_root_user};
 use deepwash_core::run_lock::lock;
+use deepwash_core::safety::Gate;
 
 use crate::cli::{Global, RemoveArgs};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::out::json::describe_own_removal_as_document;
-use crate::out::text::{Painter, describe_own_removal, describe_steps};
-use crate::run::{Agreement, ask, ask_for_rights_in_text, say_why_commands_need_it, show_list};
+use crate::out::text::{
+    Painter, describe_own_removal, describe_steps, write_question_about_deepwash,
+};
+use crate::run::{
+    Agreement, PROTECTED_FOLDERS_AWAITED, ask, ask_for_rights_in_text, say_why_commands_need_it,
+    show_list, tell_when_slow,
+};
 use crate::session::Session;
 
-const QUESTION: &str = "Permanently remove Deepwash and these files? [y/N] ";
 const NOT_REMOVED: &str = "Nothing was removed.\n";
 
 pub struct RemoveReport {
     pub shown: OwnRemoval,
     pub leaves_touch_id_on: bool,
+    pub is_root: bool,
     pub steps: Option<Vec<Step>>,
 }
 
@@ -36,27 +43,34 @@ pub fn remove(
     }
     let dirs = Session::open()?.dirs;
     let tools = OwnerTools::of_this_computer();
-    let find = || {
-        let shown = plan_own_removal(&dirs, &tools, arguments.keep_settings, cancel);
+    let find = |console: &mut Console| {
+        let gate = open_gate(&dirs, console)?;
+        let shown = plan_own_removal(&dirs, &gate, &tools, arguments.keep_settings, cancel);
         shown.map_err(explain).map(|shown| RemoveReport {
             shown,
             leaves_touch_id_on: matches!(read_touch_id(&tools), Ok(TouchId::On)),
+            is_root: is_root_user(),
             steps: None,
         })
     };
-    let report = find()?;
+    let report = find(console)?;
     if !global.may_remove() {
         let mut text = describe_own_removal(&report, console.painter);
         text.push_str(say_why_nothing_went(global));
         return Ok(deliver(&report, &text, Exit::Success, global, console));
     }
     let held = lock(&dirs).map_err(Failure::refused)?;
-    let mut report = find()?;
+    let mut report = find(console)?;
     let read_answer = console.read_answer.filter(|_| !global.yes);
     let describe = |painter: Painter| describe_own_removal(&report, painter);
     show_list(console, &describe, read_answer.is_some())?;
     if let Some(read_answer) = read_answer
-        && !ask(console, read_answer, QUESTION, &Agreement::YesOrNo)?
+        && !ask(
+            console,
+            read_answer,
+            &write_question_about_deepwash(&report),
+            &Agreement::YesOrNo,
+        )?
     {
         console.tell(NOT_REMOVED);
         return Ok(deliver(&report, "", Exit::Success, global, console));
@@ -75,11 +89,18 @@ pub fn remove(
     if cancel.is_cancelled() {
         return Err(Failure::new(Exit::Cancelled, "the run was cancelled"));
     }
-    let steps = remove_deepwash(&report.shown, &dirs, &tools, held, cancel).map_err(explain)?;
+    let gate = open_gate(&dirs, console)?;
+    let steps = remove_deepwash(&report.shown, &dirs, &gate, &tools, held, cancel);
+    let steps = steps.map_err(explain)?;
     let exit = judge(&steps, cancel);
     report.steps = Some(steps);
     let text = describe_steps(&report, console.painter);
     Ok(deliver(&report, &text, exit, global, console))
+}
+
+fn open_gate(dirs: &Dirs, console: &mut Console) -> Result<Gate, Failure> {
+    let open = || Gate::new(dirs, &load(dirs));
+    tell_when_slow(console, PROTECTED_FOLDERS_AWAITED, open).map_err(Failure::refused)
 }
 
 fn judge(steps: &[Step], cancel: &CancelToken) -> Exit {
@@ -115,9 +136,7 @@ fn say_why_nothing_went(global: &Global) -> &'static str {
 
 fn explain(error: OwnRemovalError) -> Failure {
     let exit = match error {
-        OwnRemovalError::BuildFolder { .. }
-        | OwnRemovalError::NoGate(_)
-        | OwnRemovalError::Changed => Exit::Refused,
+        OwnRemovalError::BuildFolder { .. } | OwnRemovalError::Changed => Exit::Refused,
         OwnRemovalError::NoRights { .. } => Exit::SomeFailed,
     };
     Failure::new(exit, error)

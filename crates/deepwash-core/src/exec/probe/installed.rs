@@ -147,6 +147,11 @@ pub(crate) const PACMAN_OWNERS: Question = Question {
     longest_wait: LONGEST_WAIT,
 };
 
+pub(crate) const PACMAN_OWNER_OF_ONE_FILE: Question = Question {
+    unowned_files: CodeWhenUnowned::None,
+    ..PACMAN_OWNERS
+};
+
 pub(crate) const SNAPS: Question =
     Question::about_everything(Program::Snap, &["list", "--color=never", "--unicode=never"]);
 

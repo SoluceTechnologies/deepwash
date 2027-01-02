@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use super::row::OwnerRow;
 use super::system_program::SystemPrograms;
 use super::table::TABLE;
-use crate::exec::probe::{ProgramSurroundings, find_program};
+use crate::exec::probe::{ProgramSurroundings, find_program, is_executable};
 use crate::model::PassedOn;
 use crate::platform::is_elevated;
 use crate::safety::System;
@@ -96,6 +96,12 @@ impl OwnerTools {
         let here = env::current_dir().ok();
         let surroundings = ProgramSurroundings::new(None, here.as_deref());
         find_program(&file_name, &self.search_path, &surroundings).ok()
+    }
+
+    pub(in crate::exec) fn list_in_search_path(&self, file_name: &str) -> Vec<PathBuf> {
+        let folders = env::split_paths(&self.search_path).filter(|folder| folder.is_absolute());
+        let files = folders.map(|folder| folder.join(file_name));
+        files.filter(|file| is_executable(file)).collect()
     }
 
     pub(super) fn is_trusted(&self, program: &Path) -> bool {

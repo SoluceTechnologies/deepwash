@@ -2,15 +2,18 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::OwnRemovalError;
-use super::records::{PACKAGE, find_root_of_cargo, is_in_a_build_folder, is_recorded_by_homebrew};
+use super::records::{
+    PACKAGE, find_formula_of_homebrew, find_root_of_cargo, is_in_a_build_folder,
+    list_records_of_cargo,
+};
 use crate::applications::{Ask, Source, find_package_of};
 use crate::exec::OwnerTools;
 use crate::exec::owner::{FixedCommand, REMOVE_CARGO_PACKAGE, REMOVE_DEBIAN_PACKAGE};
 use crate::model::FileIdentity;
 use crate::platform::{metadata, resolve_path};
-use crate::safety::{Gate, System};
+use crate::safety::{Gate, Refusal, System};
+use crate::sanitize::clean_text;
 
-const WITH_HOMEBREW: &str = "Homebrew installed it, and 'brew uninstall' may also remove other formulas that nothing needs any more, so Deepwash does not start it. Run: brew uninstall deepwash";
 const ON_WINDOWS: &str =
     "Windows does not remove a program that runs. Once Deepwash has ended, delete this file";
 
@@ -39,6 +42,23 @@ pub struct PackageRemoval {
     pub(super) given: PathBuf,
 }
 
+impl OwnProgram {
+    pub fn file(&self) -> Option<&Path> {
+        match self {
+            Self::Package { file, .. } | Self::File { file, .. } => Some(file),
+            Self::ByHand { file, .. } => file.as_deref(),
+        }
+    }
+
+    pub fn say_what_to_do(&self) -> String {
+        match self {
+            Self::Package { command, .. } => format!("run: {command}"),
+            Self::File { file, .. } => format!("delete this file: {}", file.display()),
+            Self::ByHand { what_to_do, .. } => what_to_do.clone(),
+        }
+    }
+}
+
 pub(super) struct Search<'a> {
     pub running: io::Result<PathBuf>,
     pub system: System,
@@ -52,15 +72,14 @@ impl Search<'_> {
         let running = self.running.as_deref().map_err(ToString::to_string);
         let found = running.and_then(|file| resolve_path(file).map_err(|error| error.to_string()));
         let file = match found {
-            Ok(file) => file,
-            Err(error) => {
-                return Ok(OwnProgram::ByHand {
-                    file: None,
-                    what_to_do: format!(
-                        "its file is not known ({error}), so delete the program yourself"
-                    ),
-                });
+            Ok(file) if is_named_as_deepwash(&file) => file,
+            Ok(other) => {
+                let other = clean_text(other.as_os_str());
+                return Ok(not_known(&format!(
+                    "'{other}' runs, which has another name"
+                )));
             }
+            Err(error) => return Ok(not_known(&error)),
         };
         if is_in_a_build_folder(&file) {
             return Err(OwnRemovalError::BuildFolder { file });
@@ -74,8 +93,11 @@ impl Search<'_> {
     }
 
     fn choose_way(&self, file: &Path) -> Result<OwnProgram, String> {
-        if is_recorded_by_homebrew(file) {
-            return Err(WITH_HOMEBREW.into());
+        if let Some(formula) = find_formula_of_homebrew(file) {
+            let formula = clean_text(formula);
+            return Err(format!(
+                "Homebrew installed it, and 'brew uninstall' may also remove other formulas that nothing needs any more, so Deepwash does not start it. Run: brew uninstall {formula}"
+            ));
         }
         let not_sure = |why: String| {
             format!(
@@ -83,6 +105,13 @@ impl Search<'_> {
             )
         };
         if let Some(root) = find_root_of_cargo(file).map_err(not_sure)? {
+            let mut records = list_records_of_cargo(&root).into_iter();
+            let kept = records.find_map(|record| self.gate.check_is_not_kept(&record).err());
+            if let Some(refusal) = kept {
+                return Err(format!(
+                    "Cargo installed it, and its command would change a file that you keep: {refusal}"
+                ));
+            }
             return self.use_manager(file, "Cargo", &REMOVE_CARGO_PACKAGE, root);
         }
         let package = match self.system {
@@ -114,6 +143,8 @@ impl Search<'_> {
                 "{manager} installed it. Once Deepwash has ended, run: {command}"
             ));
         }
+        self.check_keep_list(file)
+            .map_err(|refusal| format!("{refusal}. To remove it all the same, run: {command}"))?;
         Ok(OwnProgram::Package {
             file: file.to_path_buf(),
             manager,
@@ -129,6 +160,8 @@ impl Search<'_> {
     fn take_the_file(&self, file: &Path) -> Result<OwnProgram, String> {
         let yourself = |why: String| format!("Deepwash leaves it, so delete it yourself: {why}");
         let found = metadata(file).map_err(|error| yourself(error.to_string()))?;
+        self.check_keep_list(file)
+            .map_err(|refusal| yourself(refusal.to_string()))?;
         match self.gate.clear_own_program(file, found.identity) {
             Ok(_) => Ok(OwnProgram::File {
                 file: file.to_path_buf(),
@@ -136,5 +169,25 @@ impl Search<'_> {
             }),
             Err(refusal) => Err(yourself(refusal.to_string())),
         }
+    }
+
+    fn check_keep_list(&self, file: &Path) -> Result<(), Refusal> {
+        for path in self.running.iter().map(PathBuf::as_path).chain([file]) {
+            self.gate.check_is_not_kept(path)?;
+        }
+        Ok(())
+    }
+}
+
+fn is_named_as_deepwash(file: &Path) -> bool {
+    let name = file.file_name().unwrap_or_default().as_encoded_bytes();
+    let start = name.get(..PACKAGE.len());
+    start.is_some_and(|start| start.eq_ignore_ascii_case(PACKAGE.as_bytes()))
+}
+
+fn not_known(why: &str) -> OwnProgram {
+    OwnProgram::ByHand {
+        file: None,
+        what_to_do: format!("its file is not known ({why}), so find it and delete it yourself"),
     }
 }

@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use deepwash_core::exec::{OwnFile, OwnFileKind, OwnProgram, Step};
 use deepwash_core::sanitize::escape_text;
@@ -15,6 +15,8 @@ pub struct OwnRemovalEntry {
     pub files: Vec<OwnFileEntry>,
     pub staying: Vec<StayingEntry>,
     pub program: ProgramEntry,
+    pub other_programs: Vec<String>,
+    pub only_without_a_program: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -54,6 +56,8 @@ pub fn describe_own_removal_as_document(
         files: files.map(|file| describe_file(file, &steps)).collect(),
         staying: staying.collect(),
         program: describe_program(&report.shown.program, &steps),
+        other_programs: show_all(&report.shown.other_programs),
+        only_without_a_program: show_all(&report.shown.only_without_a_program),
     };
     let problems = steps.iter().filter_map(|step| {
         Some(ErrorEntry {
@@ -110,6 +114,10 @@ fn is_gone(path: &Path, steps: &[&Step]) -> bool {
     steps
         .iter()
         .any(|step| step.place == path && step.problem.is_none())
+}
+
+fn show_all(paths: &[PathBuf]) -> Vec<String> {
+    paths.iter().map(|path| show(path)).collect()
 }
 
 fn show(path: &Path) -> String {

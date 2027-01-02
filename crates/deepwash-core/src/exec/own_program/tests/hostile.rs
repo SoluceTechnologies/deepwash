@@ -27,7 +27,9 @@ fn a_linked_file_loses_its_link_and_nothing_else() {
     let settings = installed.home.path("own/config/deepwash/config.toml");
     fs::remove_file(&settings).unwrap();
     symlink(&target, &settings).unwrap();
-    installed.remove(&installed.plan()).unwrap();
+    let plan = installed.plan();
+    assert_eq!(plan.staying[0].path, target);
+    installed.remove(&plan).unwrap();
     assert!(target.exists() && !settings.is_symlink());
 }
 
@@ -157,4 +159,60 @@ fn an_empty_folder_that_is_kept_stays() {
     installed.keep = vec![folder.clone()];
     installed.remove(&installed.plan()).unwrap();
     assert!(folder.is_dir());
+}
+
+#[test]
+fn a_folder_behind_a_linked_parent_is_left_alone_and_its_real_place_is_told() {
+    let installed = Installed::by_hand();
+    let real = installed.home.path("dotfiles");
+    fs::rename(installed.home.path("own/config"), &real).unwrap();
+    symlink(&real, installed.home.path("own/config")).unwrap();
+    let plan = installed.plan();
+    let told = real.join("deepwash").display().to_string();
+    assert!(plan.staying[0].reason.contains(&told), "{plan:?}");
+    installed.remove(&plan).unwrap();
+    assert!(real.join("deepwash/config.toml").exists());
+}
+
+#[test]
+fn a_folder_with_another_name_is_not_ours() {
+    let mut installed = Installed::by_hand();
+    let other = installed.home.create_folder("work");
+    let file = installed.home.create_file("work/config.toml");
+    installed.home.dirs.config.clone_from(&other);
+    let plan = installed.plan();
+    assert!(plan.staying[0].reason.contains("the name"), "{plan:?}");
+    installed.remove(&plan).unwrap();
+    assert!(file.exists());
+}
+
+#[test]
+fn our_folder_inside_another_protected_place_is_left_alone() {
+    for place in [".ssh", ".password-store", ".password-store/own"] {
+        let mut installed = Installed::by_hand();
+        let file = installed
+            .home
+            .create_file(&format!("{place}/deepwash/config.toml"));
+        installed.home.dirs.config = file.parent().unwrap().to_path_buf();
+        let plan = installed.plan();
+        let told = plan.staying.iter().find(|staying| staying.path == file);
+        let reason = &told.unwrap().reason;
+        assert!(reason.contains("never removes"), "{reason}");
+        assert!(!reason.contains("neighbour"), "{reason}");
+        installed.remove(&plan).unwrap();
+        assert!(file.exists());
+    }
+}
+
+#[test]
+fn the_repository_of_apt_is_named_and_stays() {
+    let installed = Installed::with_apt("/bin/rm ../home/programs/deepwash");
+    let folder = installed.root.join("etc/apt/sources.list.d");
+    fs::create_dir_all(&folder).unwrap();
+    let source = folder.join("deepwash.list");
+    fs::write(&source, "deb").unwrap();
+    let plan = installed.plan();
+    assert_eq!(plan.staying[0].path, source);
+    installed.remove(&plan).unwrap();
+    assert!(source.exists() && !installed.program.exists());
 }

@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -11,6 +12,7 @@ const END_OF_A_DEPENDENCY_LIST: &str = "d";
 const RECORD_OF_HOMEBREW: &str = "INSTALL_RECEIPT.json";
 const FOLDER_OF_HOMEBREW: &str = "Cellar";
 const RECORD_OF_CARGO: &str = ".crates.toml";
+const SECOND_RECORD_OF_CARGO: &str = ".crates2.json";
 const VERSION_OF_THE_RECORD: &str = "v1";
 const FOLDER_OF_PROGRAMS: &str = "bin";
 const MOST_BYTES: u64 = 10_000_000;
@@ -26,17 +28,20 @@ pub(super) fn is_in_a_build_folder(program: &Path) -> bool {
         })
 }
 
-pub(super) fn is_recorded_by_homebrew(program: &Path) -> bool {
-    let Some(version) = find_folder_above_the_programs(program) else {
-        return false;
-    };
-    let mut above = version.ancestors().skip(1);
-    let is_named = |folder: Option<&Path>, name: &str| {
-        folder.is_some_and(|folder| folder.file_name().is_some_and(|found| found == name))
-    };
-    is_named(above.next(), PACKAGE)
-        && is_named(above.next(), FOLDER_OF_HOMEBREW)
-        && version.join(RECORD_OF_HOMEBREW).is_file()
+pub(super) fn find_formula_of_homebrew(program: &Path) -> Option<&OsStr> {
+    let version = find_folder_above_the_programs(program)?;
+    let formula = version.parent()?;
+    let is_in_the_cellar = formula.parent()?.file_name()? == FOLDER_OF_HOMEBREW;
+    let is_recorded = is_in_the_cellar && version.join(RECORD_OF_HOMEBREW).is_file();
+    formula.file_name().filter(|_| is_recorded)
+}
+
+pub(super) fn list_records_of_cargo(root: &Path) -> Vec<PathBuf> {
+    let records = [RECORD_OF_CARGO, SECOND_RECORD_OF_CARGO].into_iter();
+    let records = records.map(|record| root.join(record));
+    records
+        .filter(|record| fs::symlink_metadata(record).is_ok())
+        .collect()
 }
 
 pub(super) fn find_root_of_cargo(program: &Path) -> Result<Option<PathBuf>, String> {

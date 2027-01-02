@@ -1,45 +1,62 @@
 use std::env;
+use std::path::PathBuf;
 
 use super::install_source::Search;
+use super::neighbours::{list_files_of_the_repository, list_other_programs};
 use super::{OwnProgram, OwnRemovalError};
-use crate::config::load;
 use crate::exec::own_files::list_own_files;
 use crate::exec::{OwnFile, OwnFileKind, OwnerTools, Staying, ask};
 use crate::model::CancelToken;
 use crate::platform::Dirs;
 use crate::safety::{Gate, System};
+use crate::sanitize::clean_text;
 
+pub(super) const ONLY_WITHOUT_A_PROGRAM: [OwnFileKind; 3] = [
+    OwnFileKind::Settings,
+    OwnFileKind::History,
+    OwnFileKind::Lock,
+];
 const KEPT_ON_REQUEST: &str = "--keep-settings keeps it";
+const NEEDED_BY_THE_PROGRAM: &str = "the program is still there and needs it";
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct OwnRemoval {
     pub files: Vec<OwnFile>,
     pub staying: Vec<Staying>,
     pub program: OwnProgram,
+    pub other_programs: Vec<PathBuf>,
+    pub only_without_a_program: Vec<PathBuf>,
     pub(super) keeps_settings: bool,
+}
+
+impl OwnRemoval {
+    pub fn leaves_a_program(&self) -> bool {
+        matches!(self.program, OwnProgram::ByHand { .. }) || !self.other_programs.is_empty()
+    }
 }
 
 pub fn plan_own_removal(
     dirs: &Dirs,
+    gate: &Gate,
     tools: &OwnerTools,
     keeps_settings: bool,
     cancel: &CancelToken,
 ) -> Result<OwnRemoval, OwnRemovalError> {
-    search_this_computer(dirs, tools, cancel, |search| {
+    search_this_computer(gate, tools, cancel, |search| {
         plan_with(dirs, search, keeps_settings)
     })
 }
 
 pub(super) fn search_this_computer<Found>(
-    dirs: &Dirs,
+    gate: &Gate,
     tools: &OwnerTools,
     cancel: &CancelToken,
-    work: impl FnOnce(&Search) -> Result<Found, OwnRemovalError>,
-) -> Result<Found, OwnRemovalError> {
+    work: impl FnOnce(&Search) -> Found,
+) -> Found {
     work(&Search {
         running: env::current_exe(),
         system: System::CURRENT,
-        gate: &Gate::new(dirs, &load(dirs))?,
+        gate,
         tools,
         ask: &|question, files| ask(question, files, cancel),
     })
@@ -65,10 +82,53 @@ pub(super) fn plan_with(
             None => files.push(file),
         }
     }
-    Ok(OwnRemoval {
+    let other_programs = list_other_programs(search.tools, program.file());
+    let mut plan = OwnRemoval {
+        only_without_a_program: list_what_a_program_needs(&files, &found.staying),
         files,
         staying: found.staying,
         program,
+        other_programs,
         keeps_settings,
-    })
+    };
+    plan.leave_what_a_program_needs();
+    if search.system == System::Linux {
+        plan.staying
+            .extend(list_files_of_the_repository(search.tools));
+    }
+    Ok(plan)
+}
+
+impl OwnRemoval {
+    fn leave_what_a_program_needs(&mut self) {
+        let reason = match self.other_programs.first() {
+            _ if matches!(self.program, OwnProgram::ByHand { .. }) => NEEDED_BY_THE_PROGRAM.into(),
+            Some(other) => {
+                let other = clean_text(other.as_os_str());
+                format!("another Deepwash needs it, '{other}'")
+            }
+            None => return,
+        };
+        let needed = |file: &mut OwnFile| ONLY_WITHOUT_A_PROGRAM.contains(&file.kind());
+        let needed = self.files.extract_if(.., needed);
+        self.staying.extend(needed.map(|file| Staying {
+            path: file.path().to_path_buf(),
+            reason: reason.clone(),
+        }));
+    }
+}
+
+fn list_what_a_program_needs(files: &[OwnFile], staying: &[Staying]) -> Vec<PathBuf> {
+    let needed = files.iter();
+    let needed = needed.filter(|file| ONLY_WITHOUT_A_PROGRAM.contains(&file.kind()));
+    let places = needed.map(|file| {
+        let folder = file.folder();
+        let holds_more = staying.iter().any(|other| other.path.starts_with(folder));
+        let place = if holds_more { file.path() } else { folder };
+        place.to_path_buf()
+    });
+    let mut places: Vec<PathBuf> = places.collect();
+    places.sort();
+    places.dedup();
+    places
 }

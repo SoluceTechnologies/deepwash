@@ -1,8 +1,12 @@
 use std::fs;
+use std::os::unix::fs::symlink;
+use std::thread;
+use std::time::Duration;
 
 use super::fixtures::Installed;
-use crate::exec::{OwnFileKind, OwnRemovalError};
+use crate::exec::{OwnFile, OwnFileKind, OwnRemovalError, Program};
 use crate::model::CancelToken;
+use crate::safety::System;
 
 const REMOVES_THE_PROGRAM: &str = "find ../home/own -type f | sort > seen.log
 /bin/rm ../home/programs/deepwash";
@@ -67,7 +71,7 @@ fn the_journal_goes_last() {
     let seen = fs::read_to_string(installed.root.join("seen.log")).unwrap();
     assert!(seen.contains("journal.jsonl") && seen.contains("journal.4.jsonl"));
     assert!(
-        !seen.contains("config.toml") && !seen.contains("last_totals"),
+        seen.contains("config.toml") && !seen.contains("last_totals"),
         "{seen}"
     );
     assert!(!installed.has("own/state/deepwash/journal.jsonl"));
@@ -76,19 +80,37 @@ fn the_journal_goes_last() {
 }
 
 #[test]
-fn a_program_that_stays_keeps_its_history() {
-    for script in ["exit 1", "exit 0"] {
-        let installed = Installed::with_apt(script);
-        let steps = installed.remove(&installed.plan()).unwrap();
+fn a_program_that_stays_keeps_its_settings_and_its_history() {
+    let mut on_windows = Installed::by_hand();
+    on_windows.system = System::Windows;
+    let mut in_another_package = Installed::with_apt("exit 0");
+    let owner = format!("toolbox: {}\n", in_another_package.program.display());
+    in_another_package.answer(Program::DpkgQuery, Ok(&owner));
+    for (installed, fails) in [
+        (Installed::with_apt("exit 1"), true),
+        (Installed::with_apt("exit 0"), true),
+        (on_windows, false),
+        (in_another_package, false),
+    ] {
+        let plan = installed.plan();
+        let mut going = plan.files.iter().map(OwnFile::kind);
+        let goes = going.any(|kind| kind == OwnFileKind::Settings);
+        assert_eq!(goes, fails, "the preview tells something else: {plan:?}");
+        let steps = installed.remove(&plan).unwrap();
         assert!(installed.program.exists());
-        let failed = steps.iter().find(|step| step.place == installed.program);
-        assert!(failed.unwrap().problem.is_some(), "{steps:?}");
-        for file in ["journal.jsonl", "journal.1.jsonl", "journal.4.jsonl"] {
-            assert!(
-                installed.has(&format!("own/state/deepwash/{file}")),
-                "{file}"
-            );
+        let has_failed = steps.iter().any(|step| step.problem.is_some());
+        assert_eq!(has_failed, fails, "{steps:?}");
+        for file in [
+            "config/deepwash/config.toml",
+            "state/deepwash/journal.jsonl",
+            "state/deepwash/journal.1.jsonl",
+            "state/deepwash/journal.4.jsonl",
+            "state/deepwash/run.lock",
+        ] {
+            assert!(installed.has(&format!("own/{file}")), "{file}: {steps:?}");
         }
+        assert!(!installed.has("own/cache/deepwash"));
+        assert!(!installed.has("own/state/deepwash/config.lock"));
     }
 }
 
@@ -139,4 +161,65 @@ fn a_cancelled_run_leaves_the_rest() {
     assert!(steps.iter().all(|step| step.problem.is_some()), "{steps:?}");
     assert!(installed.program.exists());
     assert_eq!(installed.list_own().len(), before.len());
+}
+
+#[test]
+fn a_cancel_after_the_program_is_gone_stops_nothing() {
+    let waits = ": > started; while [ ! -e cancelled ]; do /bin/sleep 0.01; done; /bin/rm ../home/programs/deepwash";
+    let installed = Installed::with_apt(waits);
+    let (plan, cancel) = (installed.plan(), CancelToken::new());
+    let (root, from_outside) = (installed.root.clone(), cancel.clone());
+    let person = thread::spawn(move || {
+        while !root.join("started").exists() {
+            thread::sleep(Duration::from_millis(5));
+        }
+        from_outside.cancel();
+        fs::write(root.join("cancelled"), "").unwrap();
+    });
+    let steps = installed.remove_unless(&plan, &cancel).unwrap();
+    person.join().unwrap();
+    assert!(steps.iter().all(|step| step.problem.is_none()), "{steps:?}");
+    assert_eq!(installed.list_own(), ["cache", "config", "state"]);
+}
+
+#[test]
+fn another_deepwash_keeps_the_settings_it_needs() {
+    let installed = Installed::by_hand();
+    installed.add_program("user-bin/deepwash", "exit 0");
+    let plan = installed.plan();
+    assert_eq!(
+        plan.other_programs,
+        [installed.root.join("user-bin/deepwash")]
+    );
+    assert!(plan.leaves_a_program());
+    installed.remove(&plan).unwrap();
+    assert!(!installed.program.exists());
+    assert!(installed.has("own/config/deepwash/config.toml"));
+    assert!(installed.has("own/state/deepwash/journal.jsonl"));
+}
+
+#[test]
+fn a_link_to_the_program_is_no_other_program() {
+    let installed = Installed::by_hand();
+    let link = installed.root.join("user-bin/deepwash");
+    symlink(&installed.program, link).unwrap();
+    assert!(!installed.plan().leaves_a_program());
+}
+
+#[test]
+fn what_to_delete_later_is_a_folder_or_our_files_in_a_shared_one() {
+    let mut installed = Installed::by_hand();
+    installed.system = System::Windows;
+    let folder = |name: &str| installed.home.path(&format!("own/{name}/deepwash"));
+    assert_eq!(
+        installed.plan().only_without_a_program,
+        [folder("config"), folder("state")]
+    );
+    installed.home.create_file("own/config/deepwash/notes.txt");
+    assert_eq!(
+        installed.plan().only_without_a_program,
+        [folder("config").join("config.toml"), folder("state")]
+    );
+    let kept = installed.plan_keeping(true).unwrap();
+    assert_eq!(kept.only_without_a_program, [folder("state")]);
 }

@@ -490,12 +490,14 @@ deepwash remove           # names every file, and removes nothing
 deepwash remove --apply   # asks first
 ```
 
-This takes the settings, the last totals, the program and the history, in this order, and nothing else. `--keep-settings` leaves the settings.
+This takes the totals of the last scan, the program, the settings and the history, and nothing else. `--keep-settings` leaves the settings.
 
-- **The program goes the way it came.** A package of apt goes through `dpkg`, which asks for the rights of the administrator, and one of Cargo through `cargo uninstall`. With Homebrew, the command is shown and you run it, because `brew uninstall` may also remove other formulas that nothing needs any more. A file that you copied yourself is removed by Deepwash, unless it stands in a folder of the system: then it says so.
-- **On Windows**, a program that runs cannot be removed. Delete `deepwash.exe` yourself when the command has ended.
-- A file that Deepwash did not write stays, also in its own folders, and is named. So does a folder of Deepwash that is a link, with all it holds, and what is in your keep list.
-- When the program cannot be removed, the history stays too.
+- **The settings and the history go only when the program is really gone.** A Deepwash that stays needs them: without your keep list, the next run could remove a folder that you keep. So they stay when the program cannot be removed, when you stop the run before, and when another Deepwash is found in your `PATH`. The preview and the result then say what to do, in this order: first the program, then the folders.
+- **The program goes the way it came.** A package of apt goes through `dpkg`, which asks for the rights of the administrator and removes it for every account of the computer. One of Cargo goes through `cargo uninstall`. With Homebrew, the command is shown and you run it, because `brew uninstall` may also remove other formulas that nothing needs any more. A file that you copied yourself is removed by Deepwash, unless it stands in a folder of the system or is in your keep list.
+- **On Windows**, a program that runs cannot be removed. Delete `deepwash.exe` yourself when the command has ended, and then the two folders that it names.
+- **What is left for you gives the exit code 0 too**, because everything that Deepwash could do is done. In a script, read `own_removal.program.removed` with `--json`.
+- A file that Deepwash did not write stays, also in its own folders, and is named. So does a folder of Deepwash that a link leads to, with all it holds, the real file behind a link, and what is in your keep list.
+- The files of the apt repository are named and stay, with the command that removes them. So do the history and the lock of `sudo deepwash docker`, which are in the home of the administrator.
 - While another run removes something, nothing goes. With settings that cannot be read, nothing goes either, because the keep list is not known: correct or delete the file first.
 - A completion script that you made yourself stays.
 

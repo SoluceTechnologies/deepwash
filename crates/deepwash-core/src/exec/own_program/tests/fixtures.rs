@@ -26,7 +26,7 @@ pub struct Installed {
     pub program: PathBuf,
     pub keep: Vec<PathBuf>,
     pub system: System,
-    pub answer_of_dpkg: Option<Result<String, String>>,
+    answers: Vec<(Program, Result<String, String>)>,
 }
 
 impl Installed {
@@ -40,7 +40,7 @@ impl Installed {
             program,
             keep: Vec::new(),
             system: System::Linux,
-            answer_of_dpkg: None,
+            answers: Vec::new(),
         };
         for folder in ["", "usr", "usr/bin", "user-bin"] {
             let folder = installed.root.join(folder);
@@ -69,7 +69,7 @@ impl Installed {
     pub fn with_apt(script: &str) -> Self {
         let mut installed = Self::by_hand();
         let owner = format!("deepwash: {}\n", installed.program.display());
-        installed.answer_of_dpkg = Some(Ok(owner));
+        installed.answer(Program::DpkgQuery, Ok(&owner));
         installed.add_program("usr/bin/sudo", SUDO);
         installed.add_program("usr/bin/dpkg", script);
         installed
@@ -81,6 +81,12 @@ impl Installed {
         fs::set_permissions(&program, Permissions::from_mode(0o755)).unwrap();
     }
 
+    pub fn answer(&mut self, program: Program, answer: Result<&str, &str>) {
+        self.answers.retain(|(known, _)| *known != program);
+        let answer = answer.map(str::to_string).map_err(str::to_string);
+        self.answers.push((program, answer));
+    }
+
     fn search<Found>(&self, work: impl FnOnce(&Search) -> Found) -> Found {
         let gate = self.home.build_gate(GateOptions {
             keep: self.keep.clone(),
@@ -88,14 +94,15 @@ impl Installed {
         });
         let ask = |question: &Question, _: &[&std::ffi::OsStr]| {
             let program = question_program(question);
-            match &self.answer_of_dpkg {
-                Some(Ok(answer)) if program == Program::DpkgQuery => Ok(answer.clone().into()),
-                Some(Err(message)) if program == Program::DpkgQuery => Err(ProbeError::Failed {
+            let mut answers = self.answers.iter();
+            match answers.find(|(asked, _)| *asked == program) {
+                Some((_, Ok(answer))) => Ok(answer.clone().into()),
+                Some((_, Err(message))) => Err(ProbeError::Failed {
                     program,
-                    code: Some(2),
+                    code: Some(1),
                     message: message.clone(),
                 }),
-                _ => Err(ProbeError::NotInstalled { program }),
+                None => Err(ProbeError::NotInstalled { program }),
             }
         };
         work(&Search {

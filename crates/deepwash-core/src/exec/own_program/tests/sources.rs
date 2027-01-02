@@ -1,7 +1,7 @@
 use std::os::unix::fs::symlink;
 
 use super::fixtures::Installed;
-use crate::exec::{OwnProgram, OwnRemovalError};
+use crate::exec::{OwnProgram, OwnRemovalError, Program};
 use crate::safety::System;
 
 const RECORD: &str = "[v1]\n\"deepwash 2.0.0 (registry+https://example.invalid/index)\" = [\"deepwash\"]\n\"other 1.0.0 (registry+https://example.invalid/index)\" = [\"other\"]\n";
@@ -92,11 +92,11 @@ fn a_package_of_debian_goes_through_dpkg_and_names_only_this_package() {
 fn another_package_or_an_answer_that_failed_leaves_the_program() {
     let mut installed = Installed::with_apt("exit 0");
     let of_another = format!("toolbox: {}\n", installed.program.display());
-    installed.answer_of_dpkg = Some(Ok(of_another));
+    installed.answer(Program::DpkgQuery, Ok(&of_another));
     assert!(read_advice(&installed.find_program()).contains("'toolbox'"));
-    installed.answer_of_dpkg = Some(Err("the database is damaged".into()));
+    installed.answer(Program::DpkgQuery, Err("the database is damaged"));
     assert!(read_advice(&installed.find_program()).contains("damaged"));
-    installed.answer_of_dpkg = Some(Ok("deepwash: /usr/bin/another\n".into()));
+    installed.answer(Program::DpkgQuery, Ok("deepwash: /usr/bin/another\n"));
     assert!(matches!(installed.find_program(), OwnProgram::File { .. }));
 }
 
@@ -136,4 +136,74 @@ fn the_file_behind_a_link_is_judged() {
     symlink(&installed.program, &link).unwrap();
     installed.program = link;
     assert!(installed.plan_keeping(false).is_err());
+}
+
+#[test]
+fn any_formula_of_homebrew_is_known_by_its_record() {
+    let installed = Installed::at("brew/Cellar/deepwash@2/2.0.0/bin/deepwash");
+    installed
+        .home
+        .create_file("brew/Cellar/deepwash@2/2.0.0/INSTALL_RECEIPT.json");
+    let program = installed.find_program();
+    assert!(read_advice(&program).contains("brew uninstall deepwash@2"));
+}
+
+#[test]
+fn only_the_usual_word_for_nobody_means_that_no_package_holds_it() {
+    let nobody = |program: Program| match program {
+        Program::Rpm => Ok("file /a/deepwash is not owned by any package\n"),
+        _ => Err("error: No package owns /a/deepwash"),
+    };
+    let broken = |program: Program| match program {
+        Program::Rpm => Ok(""),
+        _ => Err("error: failed to initialize alpm library"),
+    };
+    for program in [Program::Rpm, Program::Pacman] {
+        let mut installed = Installed::by_hand();
+        installed.answer(program, nobody(program));
+        assert!(matches!(installed.find_program(), OwnProgram::File { .. }));
+        installed.answer(program, broken(program));
+        let advice = installed.find_program();
+        assert!(read_advice(&advice).contains("not known"), "{advice:?}");
+    }
+}
+
+#[test]
+fn a_running_file_with_another_name_is_not_taken_for_deepwash() {
+    let installed = Installed::at("lib/ld-linux.so");
+    let program = installed.find_program();
+    assert!(
+        read_advice(&program).contains("another name"),
+        "{program:?}"
+    );
+    assert_eq!(program.file(), None);
+}
+
+#[test]
+fn a_program_that_is_kept_is_left_to_the_person_with_the_command() {
+    for kept in [
+        "tools",
+        "tools/bin/deepwash",
+        "tools/.crates2.json",
+        "links",
+    ] {
+        let mut installed = Installed::at("tools/bin/deepwash");
+        installed.add_program("user-bin/cargo", "exit 0");
+        let record = installed.home.create_file("tools/.crates.toml");
+        std::fs::write(record, RECORD).unwrap();
+        installed.home.create_file("tools/.crates2.json");
+        let link = installed.home.create_folder("links").join("deepwash");
+        symlink(&installed.program, &link).unwrap();
+        installed.program = link;
+        assert!(matches!(
+            installed.find_program(),
+            OwnProgram::Package { .. }
+        ));
+        installed.keep = vec![installed.home.path(kept)];
+        let program = installed.find_program();
+        assert!(
+            read_advice(&program).contains("keep"),
+            "{kept}: {program:?}"
+        );
+    }
 }

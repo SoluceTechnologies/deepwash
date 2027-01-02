@@ -91,6 +91,9 @@ fn a_packaged_program_is_removed_by_its_manager() {
         no.text
     );
     assert!(!no.text.contains(QUESTION_OF_SUDO), "{}", no.text);
+    for told in ["for every account of this computer", "sudo rm -r /root/"] {
+        assert!(no.text.contains(told), "{told}: {}", no.text);
+    }
 
     let wrong = packaged.run("y\nwrong\n").unwrap();
     assert_eq!(wrong.code, 1, "{}", wrong.text);
