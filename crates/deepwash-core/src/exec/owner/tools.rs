@@ -66,6 +66,10 @@ impl OwnerTools {
         self.is_administrator = is_administrator;
     }
 
+    pub(crate) fn runs_as_root(&self) -> bool {
+        cfg!(unix) && self.is_administrator
+    }
+
     pub(crate) fn root(&self) -> &Path {
         &self.system_programs.root
     }

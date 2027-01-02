@@ -10,7 +10,7 @@ use crate::platform::{Dirs, Mounts, RunningPrograms};
 use crate::providers::uninstall::Search;
 use crate::providers::uninstall::computer::Computer;
 use crate::providers::uninstall::guard::check_again;
-use crate::providers::uninstall::provider::scan_in;
+use crate::providers::uninstall::provider::{scan_in, tell_what_root_does_not_see};
 use crate::providers::uninstall::search::Surroundings;
 use crate::safety::tests::fixtures::{GateOptions, build_gate_in, create_mount_table};
 use crate::safety::{Guard, System};
@@ -163,6 +163,7 @@ impl Removals {
 impl View {
     pub fn scan(&self) -> Plan {
         let (sender, receiver) = std::sync::mpsc::channel();
+        tell_what_root_does_not_see(&self.tools, &sender);
         self.look(|computer| scan_in(computer, &sender));
         drop(sender);
         let (mut plan, mut recorder) = (Plan::default(), PlanRecorder::default());

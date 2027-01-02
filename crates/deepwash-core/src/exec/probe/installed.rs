@@ -215,10 +215,3 @@ pub(super) fn list_variables(
     variables.extend(home.map(|home| ("HOME", home.into())));
     variables
 }
-
-pub(super) fn choose_search_path() -> OsString {
-    if cfg!(unix) && is_elevated() {
-        return PATH_OF_ROOT.into();
-    }
-    env::var_os("PATH").unwrap_or_default()
-}

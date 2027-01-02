@@ -1,7 +1,7 @@
 use std::env;
 use std::ffi::OsStr;
 use std::fmt::{self, Display, Formatter};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
@@ -10,12 +10,18 @@ use super::arguments::find_risky_argument;
 use super::docker::isolate_docker;
 use super::find::{NotFound, Surroundings, find_program};
 use super::git::isolate_git;
-use super::installed::{Question, choose_search_path, isolate_package_program};
+use super::installed::{Question, isolate_package_program};
 use super::rpm_packages::has_packages_of_rpm;
 use super::run::{Limits, run_within};
+#[cfg(unix)]
+use crate::exec::owner::SystemPrograms;
 use crate::model::CancelToken;
+#[cfg(unix)]
+use crate::platform::is_elevated;
 use crate::sanitize::clean_text;
 
+#[cfg(unix)]
+const OPEN_TO_OTHERS: &str = "other accounts can change it or a folder on its way, or it leads out of the folders of the system, so it is not started as root";
 const ROOT: &str = "/";
 const LARGEST_OUTPUT: u64 = 64_000_000;
 
@@ -131,26 +137,48 @@ fn start(
     limits: &Limits,
     cancel: &CancelToken,
 ) -> Result<Vec<u8>, ProbeError> {
-    let surroundings = Surroundings::new(folder, env::current_dir().ok().as_deref());
-    let search_path = match program {
-        Program::Git | Program::Docker => env::var_os("PATH").unwrap_or_default(),
-        _ => choose_search_path(),
+    #[cfg(unix)]
+    let file = if is_elevated() && !matches!(program, Program::Git | Program::Docker) {
+        find_for_root(program, &SystemPrograms::of_this_computer())?
+    } else {
+        find_in_path(program, folder)?
     };
-    let file =
-        find_program(program.file_name(), &search_path, &surroundings).map_err(|problem| {
-            match problem {
-                NotFound::Nowhere => ProbeError::NotInstalled { program },
-                NotFound::OnlyAt(place) => ProbeError::InThisFolder {
-                    program,
-                    place: clean_text(place.as_os_str()),
-                },
-            }
-        })?;
+    #[cfg(windows)]
+    let file = find_in_path(program, folder)?;
     let mut command = prepare(program, &file, arguments);
     if let Some(folder) = folder {
         command.current_dir(folder);
     }
     run_within(program, command, input, limits, cancel)
+}
+
+#[cfg(unix)]
+pub(in crate::exec) fn find_for_root(
+    program: Program,
+    system: &SystemPrograms,
+) -> Result<PathBuf, ProbeError> {
+    let name = program.file_name();
+    system.find(name).ok_or_else(|| {
+        if system.has(name) {
+            ProbeError::from_message(program, None, OPEN_TO_OTHERS)
+        } else {
+            ProbeError::NotInstalled { program }
+        }
+    })
+}
+
+fn find_in_path(program: Program, folder: Option<&Path>) -> Result<PathBuf, ProbeError> {
+    let surroundings = Surroundings::new(folder, env::current_dir().ok().as_deref());
+    let search_path = env::var_os("PATH").unwrap_or_default();
+    find_program(program.file_name(), &search_path, &surroundings).map_err(
+        |problem| match problem {
+            NotFound::Nowhere => ProbeError::NotInstalled { program },
+            NotFound::OnlyAt(place) => ProbeError::InThisFolder {
+                program,
+                place: clean_text(place.as_os_str()),
+            },
+        },
+    )
 }
 
 #[allow(

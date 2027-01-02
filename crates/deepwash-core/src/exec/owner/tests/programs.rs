@@ -2,7 +2,8 @@ use std::fs::{self, Permissions};
 use std::os::unix::fs::{PermissionsExt, symlink};
 
 use super::fixtures::{MadeUpSystem, OLD_PACKAGE, make_folder, plant_snap, read_words};
-use crate::exec::owner::{NotOffered, OwnerFolders, OwnerTools};
+use crate::exec::owner::{NotOffered, OwnerFolders, OwnerTools, SystemPrograms};
+use crate::exec::probe::{ProbeError, Program, find_for_root};
 use crate::model::{CancelToken, OwnerCommand};
 use crate::safety::System;
 
@@ -150,4 +151,31 @@ fn a_computer_without_a_snap_is_asked_nothing() {
     let answer = system.offer(OwnerCommand::SnapOldRevisions);
     assert_eq!(answer, Err(NotOffered::NothingToDo));
     assert!(!system.root.join("asked").exists());
+}
+
+#[test]
+fn root_starts_no_program_that_a_link_takes_out_of_the_system() {
+    let system = MadeUpSystem::new();
+    let link = system.in_root("usr/bin/dpkg-query");
+    make_folder(link.parent().unwrap());
+    let programs = SystemPrograms::in_folder(&system.root);
+    let find = || find_for_root(Program::DpkgQuery, &programs);
+    assert!(matches!(find(), Err(ProbeError::NotInstalled { .. })));
+    for folder in ["home", "home/zoe", "opt", "etc", "usr/lib"] {
+        make_folder(&system.in_root(folder));
+    }
+    for folder in ["home/zoe/bin", "opt/tools", "etc/alternatives"] {
+        let program = system.add_program(folder, "dpkg-query", "true > started");
+        symlink(&program, &link).unwrap();
+        assert!(programs.is_changed_only_by_the_administrator(&link));
+        let refused = find().unwrap_err().to_string();
+        assert!(refused.contains("as root"), "{refused}");
+        fs::remove_file(&link).unwrap();
+    }
+    let program = system.add_program("usr/lib/dpkg", "dpkg-query", "true");
+    let step = system.in_root("etc/alternatives/dpkg-query");
+    fs::remove_file(&step).unwrap();
+    symlink(&program, &step).unwrap();
+    symlink(&step, &link).unwrap();
+    assert_eq!(find().unwrap(), link);
 }

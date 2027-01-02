@@ -25,6 +25,8 @@ pub(crate) use installed::{
 pub(super) use own_programs::OWN_PROGRAMS;
 pub(crate) use own_programs::read_other_programs;
 pub(crate) use program::ask;
+#[cfg(all(test, target_os = "linux"))]
+pub(super) use program::find_for_root;
 pub(super) use program::start_question;
 pub use program::{Program, probe, probe_with_input};
 pub(crate) use rpm_packages::has_packages_of_rpm;

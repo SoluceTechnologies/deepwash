@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use super::application_item::{describe_verdict, identify_application};
-use super::computer::{Computer, look_at_this_computer};
+use super::computer::{Computer, ONLY_OF_THE_SYSTEM, look_at_this_computer};
 use super::objection::Objection;
 use super::verdict::Verdict;
 use crate::applications::{Application, Installed, Source};
@@ -35,6 +35,7 @@ impl Provider for Uninstall {
         } = self;
         look_at_this_computer(dirs, walker, tools, cancel, |installed, computer| {
             stop_if_cancelled(cancel)?;
+            tell_what_root_does_not_see(tools, events);
             tell_what_is_missing(installed, events);
             match computer {
                 Ok(computer) => scan_in(computer, events),
@@ -42,6 +43,12 @@ impl Provider for Uninstall {
             }
             stop_if_cancelled(cancel)
         })
+    }
+}
+
+pub(super) fn tell_what_root_does_not_see(tools: &OwnerTools, events: &Sender<ScanEvent>) {
+    if tools.runs_as_root() {
+        let _ = events.send(ScanEvent::Missed(ONLY_OF_THE_SYSTEM.into()));
     }
 }
 

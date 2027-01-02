@@ -28,6 +28,12 @@ pub(super) struct Computer<'a> {
     pub cancel: &'a CancelToken,
 }
 
+pub(super) const ONLY_OF_THE_SYSTEM: &str = "Deepwash runs as root, so the list holds only what a package manager installed for the whole system. Start Deepwash from the account of a person to see their own applications";
+
+fn has_nothing_for_root(tools: &OwnerTools) -> bool {
+    cfg!(target_os = "macos") && tools.runs_as_root()
+}
+
 pub(super) fn look_at_this_computer<Answer>(
     dirs: &Dirs,
     walker: &Walker,
@@ -35,6 +41,9 @@ pub(super) fn look_at_this_computer<Answer>(
     cancel: &CancelToken,
     act: impl FnOnce(&Installed, Result<&Computer, String>) -> Answer,
 ) -> Answer {
+    if has_nothing_for_root(tools) {
+        return act(&Installed::default(), Err(ONLY_OF_THE_SYSTEM.into()));
+    }
     let installed = list_installed(dirs, cancel);
     let gate = match Gate::new(dirs, &config::load(dirs)) {
         Ok(gate) => gate,

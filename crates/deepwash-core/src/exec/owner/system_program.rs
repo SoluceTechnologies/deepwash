@@ -7,8 +7,11 @@ use crate::platform::resolve_path;
 #[cfg(unix)]
 const FOLDERS: [&str; 4] = ["usr/bin", "usr/sbin", "bin", "sbin"];
 
+#[cfg(unix)]
+const PLACES_OF_PROGRAMS: [&str; 3] = ["usr", "bin", "sbin"];
+
 #[derive(Debug, Clone)]
-pub(super) struct SystemPrograms {
+pub(in crate::exec) struct SystemPrograms {
     pub root: PathBuf,
     #[cfg(unix)]
     pub administrator: u32,
@@ -41,7 +44,18 @@ impl SystemPrograms {
         files.find(|file| {
             crate::exec::probe::is_executable(file)
                 && self.is_changed_only_by_the_administrator(file)
+                && self.stays_among_the_programs(file)
         })
+    }
+
+    pub fn has(&self, name: &str) -> bool {
+        let mut folders = FOLDERS.iter().map(|folder| self.root.join(folder));
+        folders.any(|folder| folder.join(name).symlink_metadata().is_ok())
+    }
+
+    fn stays_among_the_programs(&self, file: &Path) -> bool {
+        let mut places = PLACES_OF_PROGRAMS.iter().map(|place| self.root.join(place));
+        resolve_path(file).is_ok_and(|real| places.any(|place| real.starts_with(place)))
     }
 
     pub fn is_changed_only_by_the_administrator(&self, file: &Path) -> bool {

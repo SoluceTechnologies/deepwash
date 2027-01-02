@@ -5,6 +5,7 @@ use super::fixtures::Removals;
 use crate::applications::Source;
 use crate::journal::Outcome;
 use crate::model::State;
+use crate::safety::Guard;
 
 const REFERENCE: &str = "org.acme.Draw/x86_64/stable";
 const FLATPAK: &str = "printf '%s\\n' \"$*\" \"$FLATPAK_USER_DIR\" > ran; echo done >> order";
@@ -77,4 +78,31 @@ fn a_kept_folder_inside_the_application_stops_it() {
     fs::create_dir(&inside).unwrap();
     removals.workshop.keep = vec![inside];
     assert!(removals.explain(REFERENCE).contains("keep list"));
+}
+
+#[test]
+fn root_neither_lists_nor_starts_anything_of_a_person() {
+    let mut removals = prepare(".local/share/flatpak");
+    let shown = removals.find(REFERENCE);
+    assert!(removals.scan().notes.is_empty());
+    removals.workshop.owner_tools.act_as_the_administrator(true);
+    let plan = removals.scan();
+    assert!(plan.items.is_empty(), "{:?}", plan.items);
+    assert!(plan.is_incomplete);
+    let [note] = &plan.notes[..] else {
+        panic!("{:?}", plan.notes);
+    };
+    assert!(note.contains("runs as root"), "{note}");
+    assert!(removals.view().still_ok(&shown).is_err());
+    assert!(!removals.system.root.join("ran").exists());
+}
+
+#[test]
+fn root_sees_what_a_package_manager_holds_for_the_whole_system() {
+    let mut removals = Removals::with_apt();
+    removals.install("draw", "");
+    removals.workshop.owner_tools.act_as_the_administrator(true);
+    let item = removals.find("draw");
+    assert_eq!(item.state, State::Available);
+    assert!(!item.target.needs_a_password());
 }

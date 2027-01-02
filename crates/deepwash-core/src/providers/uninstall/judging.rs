@@ -15,6 +15,9 @@ const PLACES_OF_SNAPS: [&str; 2] = ["snap", "var/lib/snapd/snap"];
 
 impl Computer<'_> {
     pub fn judge<'a>(&self, application: &'a Application) -> Option<Verdict<'a>> {
+        if self.tools.runs_as_root() && !is_held_by_the_system(application.source) {
+            return None;
+        }
         match self.judge_removal(application) {
             Ok(verdict) => verdict,
             Err(objection) => Verdict::stays(application, objection),
@@ -150,6 +153,24 @@ impl Computer<'_> {
             .chain(others)
             .chain(loses_data.then_some(Doubt::LosesItsData))
             .collect()
+    }
+}
+
+fn is_held_by_the_system(source: Source) -> bool {
+    match source {
+        Source::Apt
+        | Source::Dnf
+        | Source::Zypper
+        | Source::Pacman
+        | Source::Snap
+        | Source::Flatpak { user: false } => true,
+        Source::Flatpak { user: true }
+        | Source::AppImage
+        | Source::DesktopEntry
+        | Source::Bundle
+        | Source::Cask
+        | Source::Registered
+        | Source::Store => false,
     }
 }
 

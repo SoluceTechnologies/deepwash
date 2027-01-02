@@ -42,6 +42,8 @@ pub(crate) use offer::{NotOffered, OwnerOffer};
 pub(crate) use removal_offer::{NoRemoval, Wanted};
 pub use row::{Emptied, OwnerRow};
 pub(super) use run::run_owner_command;
+#[cfg(unix)]
+pub(super) use system_program::SystemPrograms;
 pub use table::find_row as find_owner_row;
 pub use tools::OwnerTools;
 
