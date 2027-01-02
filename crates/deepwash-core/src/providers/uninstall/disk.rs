@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
-use std::io::{self, ErrorKind};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -8,12 +8,13 @@ use super::LeftAlone;
 use crate::applications::{LocalPaths, NotLocal};
 use crate::model::FileIdentity;
 use crate::platform::{Kind, Meta, Mounts, metadata, normalize_for_comparison, resolve_path};
-use crate::safety::Reach;
+use crate::safety::{Reach, System};
 use crate::scan::locking::lock;
 
 const ANOTHER_DISK: &str = "another disk is mounted there";
 const FOLDER_IS_A_LINK: &str = "it is a link, and what it leads to may belong to something else";
 const NOT_ORDINARY: &str = "it is neither a file, a folder nor a link";
+const NOT_PERMITTED: i32 = 1;
 const NEEDS_PERMISSION: &str = "it needs permission: allow Full Disk Access for this terminal in System Settings, Privacy & Security";
 const NOT_LISTED: &str = "its folder does not list it under this name";
 
@@ -163,13 +164,17 @@ fn find_listed_name<'a>(
     exact.or_else(|| listing.iter().find(in_another_case))
 }
 
+pub(super) fn is_refused_by_the_privacy_settings(error: &io::Error, system: System) -> bool {
+    system == System::MacOs && error.raw_os_error() == Some(NOT_PERMITTED)
+}
+
 fn explain(path: &Path, problem: &NotLocal) -> LeftAlone {
     let path = match problem {
         NotLocal::OnServer(mount) => mount,
         _ => path,
     };
-    if cfg!(target_os = "macos")
-        && matches!(problem, NotLocal::Unreadable(error) if error.kind() == ErrorKind::PermissionDenied)
+    if let NotLocal::Unreadable(error) = problem
+        && is_refused_by_the_privacy_settings(error, System::CURRENT)
     {
         return LeftAlone::new(path, NEEDS_PERMISSION);
     }

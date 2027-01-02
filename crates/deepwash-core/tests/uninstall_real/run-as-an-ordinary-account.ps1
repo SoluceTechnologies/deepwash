@@ -7,20 +7,32 @@ $Output = Join-Path $Results 'output.txt'
 $End = Join-Path $Results 'end.txt'
 $Values = Join-Path $Shared 'values.json'
 $Administrators = 'S-1-5-32-544'
+$Profiles = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList'
+$NamesOfTheSystem = 'ALLUSERSPROFILE', 'CommonProgramFiles', 'CommonProgramFiles(x86)', 'CommonProgramW6432',
+    'COMPUTERNAME', 'ComSpec', 'NUMBER_OF_PROCESSORS', 'OS', 'PATHEXT', 'PROCESSOR_ARCHITECTURE', 'ProgramData',
+    'ProgramFiles', 'ProgramFiles(x86)', 'ProgramW6432', 'PSModulePath', 'PUBLIC', 'SystemDrive', 'SystemRoot', 'windir'
+$NamesOfTheTest = 'DEEPWASH_REAL_OWNER_TOOLS', 'DEEPWASH_REAL_REMOVAL', 'DEEPWASH_REAL_REMOVAL_ENDS',
+    'DEEPWASH_REAL_REMOVAL_SAYS', 'DEEPWASH_REAL_REMOVAL_STAYS'
 
 if ($IsInside) {
     $Code = 1
     try {
-        $env:USERPROFILE = [Environment]::GetFolderPath('UserProfile')
-        $env:APPDATA = [Environment]::GetFolderPath('ApplicationData')
-        $env:LOCALAPPDATA = [Environment]::GetFolderPath('LocalApplicationData')
+        $Account = [Security.Principal.WindowsIdentity]::GetCurrent()
+        foreach ($Name in (Get-ChildItem env:).Name | Where-Object { $_ -notin $NamesOfTheSystem }) {
+            [Environment]::SetEnvironmentVariable($Name, $null)
+        }
+        $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+        $OwnFolder = (Get-ItemProperty "$Profiles\$($Account.User.Value)").ProfileImagePath
+        $env:USERPROFILE = $OwnFolder
+        $env:USERNAME = $Account.Name.Split('\')[-1]
+        $env:APPDATA = Join-Path $OwnFolder 'AppData\Roaming'
+        $env:LOCALAPPDATA = Join-Path $OwnFolder 'AppData\Local'
         $env:TEMP = Join-Path $env:LOCALAPPDATA 'Temp'
         $env:TMP = $env:TEMP
         New-Item -ItemType Directory -Force $env:TEMP | Out-Null
         foreach ($Value in Get-Content -Raw $Values | ConvertFrom-Json) {
             Set-Item "env:$($Value.Name)" $Value.Value
         }
-        $Account = [Security.Principal.WindowsIdentity]::GetCurrent()
         if ($Account.Groups.Value -contains $Administrators) {
             throw 'this account is one of the administrators'
         }
@@ -51,7 +63,7 @@ icacls $Results /grant "${Name}:(OI)(CI)M" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "icacls ended with $LASTEXITCODE" }
 Copy-Item $Program (Join-Path $Shared 'uninstall_real.exe')
 Copy-Item $MyInvocation.MyCommand.Path $Shared
-Get-ChildItem env:DEEPWASH_* | Select-Object Name, Value | ConvertTo-Json -AsArray | Set-Content $Values
+Get-ChildItem env: | Where-Object Name -In $NamesOfTheTest | Select-Object Name, Value | ConvertTo-Json -AsArray | Set-Content $Values
 
 $Words = @(
     '-NoProfile', '-NonInteractive', '-File', (Join-Path $Shared 'run-as-an-ordinary-account.ps1'),

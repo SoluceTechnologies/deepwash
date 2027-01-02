@@ -79,7 +79,13 @@ impl Reach {
         let usual = env::var_os("PATH").unwrap_or_default();
         let folders: Vec<PathBuf> = if self.has_a_made_up_system {
             let folders = FOLDERS_OF_PROGRAMS.iter();
-            folders.map(|folder| self.root.join(folder)).collect()
+            folders
+                .map(|folder| {
+                    folder
+                        .split('/')
+                        .fold(self.root.clone(), |way, name| way.join(name))
+                })
+                .collect()
         } else {
             env::split_paths(&usual).collect()
         };

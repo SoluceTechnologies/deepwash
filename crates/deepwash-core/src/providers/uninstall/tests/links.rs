@@ -3,6 +3,7 @@ use std::os::unix::fs::PermissionsExt;
 
 use super::fixtures::{TestHome, list_one, make_bundle, make_flatpak, make_snap};
 use crate::providers::uninstall::LeftoverKind;
+use crate::providers::uninstall::disk::is_refused_by_the_privacy_settings;
 use crate::safety::System;
 use crate::safety::tests::fixtures::{link_to_folder, report_not_run};
 
@@ -69,6 +70,20 @@ fn a_folder_that_cannot_be_read_is_told_and_keeps_the_others() {
     let reasons = home.read_reasons(&leftovers);
     assert_eq!(reasons.len(), 1);
     assert!(reasons[0].1.contains("cannot be read"));
+}
+
+#[test]
+fn only_the_privacy_settings_of_macos_ask_for_a_permission() {
+    let (not_permitted, no_rights) = (1, 13);
+    for (code, system, expected) in [
+        (not_permitted, System::MacOs, true),
+        (no_rights, System::MacOs, false),
+        (not_permitted, System::Linux, false),
+    ] {
+        let error = std::io::Error::from_raw_os_error(code);
+        let answer = is_refused_by_the_privacy_settings(&error, system);
+        assert_eq!(answer, expected, "{code} {system:?}");
+    }
 }
 
 #[test]

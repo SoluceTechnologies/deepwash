@@ -32,7 +32,7 @@ pub(super) enum Doubt {
 }
 
 const ADVICE_ABOUT_PERMISSION: &str = if cfg!(target_os = "macos") {
-    ". It needs permission: allow Full Disk Access for this terminal in System Settings, Privacy & Security"
+    ". It may need permission: allow Full Disk Access for this terminal in System Settings, Privacy & Security"
 } else {
     ""
 };

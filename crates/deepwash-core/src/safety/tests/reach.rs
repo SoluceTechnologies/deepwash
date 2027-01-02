@@ -40,7 +40,8 @@ fn a_sandbox_that_cannot_be_used_holds_nothing() {
 fn a_made_up_system_gives_its_own_programs_when_the_sandbox_holds_it() {
     let home = TemporaryHome::new();
     let system = home.create_folder("system");
-    let programs = home.create_folder("system/usr/bin");
+    home.create_folder("system/usr/bin");
+    let programs = system.join("usr").join("bin");
     let inside = Reach::choose(Some(home.dirs.home.as_os_str()), Some(system.clone()));
     assert_eq!(inside.root, system);
     assert_eq!(
