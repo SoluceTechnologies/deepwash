@@ -86,7 +86,7 @@ fn a_program_that_the_account_can_change_is_named_and_offers_nothing() {
     caches.plant("tool");
     set_mode(&caches.system.in_root("usr/local/bin/deepwash"), 0o775);
     let plan = workshop.scan();
-    assert!(plan.items.is_empty() && plan.is_incomplete);
+    assert!(plan.items.is_empty() && !plan.is_incomplete);
     let notes = list_notes(&plan);
     assert!(
         notes.contains("is not started as the administrator"),

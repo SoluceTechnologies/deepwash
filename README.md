@@ -198,6 +198,8 @@ Some caches must be cleaned by the program that owns them: apt, DNF 5, Zypper, p
 - Nix gets your `NIX_CONFIG`, `NIX_USER_CONF_FILES` and `XDG_CONFIG_HOME`. Deepwash shows their names, never their values.
 - Of the system journal, only archived files of this computer that are older than 14 days go.
 - On Windows, `pnpm` and `uv` are found only as an `.exe` in `PATH`, not as a `.cmd`. DISM gets the temporary folder of your session (`TEMP` and `TMP`). Microsoft does not document whether it uses it. If it does, a program that runs in your account might be able to change files that DISM uses there.
+- On macOS, Deepwash can remove old entries of `/Library/Caches` that belong to root, with `sudo`. It must itself be installed in a folder that only root can change: a copy from Homebrew or `cargo install` is refused there, with the reason.
+- On Windows, in a terminal opened as administrator, it lists the files directly in `C:\Windows\Temp` that belong to the system and did not change for 7 days. Folders there are left alone.
 - Not tried yet on a real computer: the commands of rpm-ostree and of the Flatpak programs of the whole system, and a cleaning of the component store of Windows that Deepwash started.
 - Deepwash looks at the usual folder of each program. A cache that you moved with a variable is not listed here. When a program is installed but its folder of the system is missing, `clean` says so.
 

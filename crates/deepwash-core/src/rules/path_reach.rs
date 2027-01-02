@@ -115,7 +115,6 @@ fn find_shared_folder(pattern: &PathPattern) -> Option<&'static str> {
         Start::Home => "",
         Start::LocalAppData => "AppData/Local/",
         Start::RoamingAppData => "AppData/Roaming/",
-        Start::FilesystemRoot | Start::SystemRoot => return None,
     };
     let names_before_a_wildcard = pattern.list_fixed_components();
     FOLDERS_THAT_PROGRAMS_SHARE.into_iter().find(|folder| {

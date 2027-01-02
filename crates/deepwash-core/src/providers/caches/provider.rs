@@ -14,7 +14,9 @@ use super::places::Remark;
 use super::surroundings::Surroundings;
 use super::survey::Survey;
 use crate::exec::NotOffered;
-use crate::model::{CancelToken, Provider, ProviderError, Risk, ScanEvent, Size, Tool};
+use crate::model::{
+    CancelToken, OwnerCommand, Provider, ProviderError, Risk, ScanEvent, Size, Tool,
+};
 use crate::parallel::share_between_threads;
 use crate::platform::Dirs;
 use crate::providers::folder_reasons::{
@@ -66,7 +68,12 @@ impl Caches {
                 continue;
             }
             if let Some(reason) = survey.explain_unusable_program(rule) {
-                let _ = events.send(ScanEvent::Missed(format!("{}: {reason}.", rule.name)));
+                let text = format!("{}: {reason}.", rule.name);
+                let _ = events.send(if rule.owner == Some(OwnerCommand::SystemCaches) {
+                    ScanEvent::Note(text)
+                } else {
+                    ScanEvent::Missed(text)
+                });
             }
             let found = survey.search(rule);
             reached.extend(found.reached);

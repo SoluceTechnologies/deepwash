@@ -1,7 +1,6 @@
 use super::{Folder, SYSTEMS, check_each, open_home};
 use crate::model::{Risk, State};
 use crate::providers::caches::tests::fixtures::{list_reasons, set_age};
-use crate::rules::Start;
 use crate::safety::System;
 
 const ON_LINUX: [Folder; 5] = [
@@ -117,9 +116,6 @@ fn copies_of_recipes_are_not_ticked() {
 fn tmp_is_never_offered() {
     for system in SYSTEMS {
         let mut home = open_home(system);
-        let rules = home.rules.iterate_for(system);
-        let mut places = rules.flat_map(|rule| &rule.places);
-        assert!(!places.any(|place| place.pattern.start() == Start::FilesystemRoot));
         for name in ["TMPDIR", "TEMP", "TMP"] {
             home.set_variable(name, home.path("Documents"));
         }

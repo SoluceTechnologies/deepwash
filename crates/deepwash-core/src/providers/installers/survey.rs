@@ -10,8 +10,8 @@ use super::objection::Objection;
 use super::signature::{InstallerKind, expect, recognise};
 use crate::exec::read_other_programs;
 use crate::platform::{
-    Dirs, Meta, RunningPrograms, VariableLookup, describe_open_file, is_online_only,
-    open_ordinary_file,
+    Dirs, Meta, RunningPrograms, VariableLookup, describe_open_file,
+    find_date_that_no_program_sets, is_online_only, open_ordinary_file,
 };
 use crate::units::has_reached_age;
 
@@ -97,7 +97,8 @@ impl<'a> Survey<'a> {
         let Some(created) = meta.identity.created else {
             return Seen::AgeUnknown;
         };
-        let newest = created.max(meta.modified);
+        let by_the_system = find_date_that_no_program_sets(&file).unwrap_or(created);
+        let newest = created.max(meta.modified).max(by_the_system);
         if !has_reached_age(newest, self.surroundings.now, self.least_age_days) {
             return Seen::TooYoung;
         }

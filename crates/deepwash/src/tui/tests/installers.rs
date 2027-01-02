@@ -13,8 +13,8 @@ const AGAIN: &str = "you have to find it again when you need it: this version ma
 
 fn build_installer(folder: &str, name: &str, kind: &str, size: Size, days: u32) -> Item {
     let mut item = build_folder("", "", kind, size, days);
-    let folder = PathBuf::from("/home/zoe").join(folder);
-    let place = folder.join(name);
+    let folder = PathBuf::from(format!("/home/zoe/{folder}"));
+    let place = PathBuf::from(format!("{}/{name}", folder.display()));
     if let Target::Path {
         path, root, method, ..
     } = &mut item.target

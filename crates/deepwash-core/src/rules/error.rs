@@ -1,4 +1,3 @@
-use super::elevated_places::describe_elevated_places;
 use super::path_reach::describe_folders_accepted_below_library;
 use crate::safety::System;
 
@@ -65,8 +64,6 @@ pub enum RuleProblem {
         "'{0}' is not an owner command. Write the name of a row of exec/owner/table.rs, such as 'uv-cache-clean'"
     )]
     UnknownOwner(String),
-    #[error("an elevated rule has no owner command. Remove 'owner' or 'elevated'")]
-    ElevatedOwner,
     #[error(
         "it names no path. Write one at least for each system that it lists, in paths.linux, paths.macos or paths.windows"
     )]
@@ -113,8 +110,6 @@ pub enum RuleProblem {
         "the path '{0}' holds more than one '*', and the rule has 'keep'. Write one '*', at its end"
     )]
     SeveralWildcards(String),
-    #[error("the place of an elevated rule cannot be moved by a variable. Remove 'moved_by'")]
-    ElevatedMove,
     #[error(
         "'{0}' in 'versions.current' is the link of a version, but the rule has no path for that system. Add the path, or remove this link"
     )]
@@ -170,8 +165,6 @@ pub enum RuleProblem {
 pub enum PathProblem {
     #[error("starts at no known place. Start it with {}", list_starts(*.0))]
     UnknownStart(System),
-    #[error("{}", describe_elevated_places(*.0))]
-    OutsideElevatedPlaces(System),
     #[error(
         "holds '{0}', which is not a plain name. Write every folder in full, in printable ASCII, with one '/' between them, and '*' only instead of a whole name"
     )]

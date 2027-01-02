@@ -37,7 +37,7 @@ pub struct Starts<'a> {
 impl Starts<'_> {
     pub fn list_spots(&self, pattern: &PathPattern, moved_by: Option<&MovedBy>) -> Vec<Spot> {
         let usual = self.find_usual_folder(pattern.start());
-        let usual = usual.and_then(|folder| Spot::start(&folder, pattern.components()));
+        let usual = Spot::start(&usual, pattern.components());
         let moved = self.moved_folders.iter().filter_map(|moved| {
             let below = find_part_below(pattern, moved.usual)?;
             let moved_outside_by = match moved.trust {
@@ -55,12 +55,11 @@ impl Starts<'_> {
         usual.into_iter().chain(moved).chain(by_its_own).collect()
     }
 
-    fn find_usual_folder(&self, start: Start) -> Option<PathBuf> {
+    fn find_usual_folder(&self, start: Start) -> PathBuf {
         match start {
-            Start::Home => Some(self.home.to_path_buf()),
-            Start::LocalAppData => Some(self.home.join(LOCAL_DATA)),
-            Start::RoamingAppData => Some(self.home.join(ROAMING_DATA)),
-            Start::FilesystemRoot | Start::SystemRoot => None,
+            Start::Home => self.home.to_path_buf(),
+            Start::LocalAppData => self.home.join(LOCAL_DATA),
+            Start::RoamingAppData => self.home.join(ROAMING_DATA),
         }
     }
 
@@ -85,10 +84,8 @@ impl Starts<'_> {
         pattern: &PathPattern,
         moved_by: Option<&MovedBy>,
     ) -> Result<Vec<PathBuf>, String> {
-        let mut places: Vec<PathBuf> = Vec::new();
-        if let Some(folder) = self.find_usual_folder(pattern.start()) {
-            places.push(join_names(&folder, pattern.components()));
-        }
+        let folder = self.find_usual_folder(pattern.start());
+        let mut places = vec![join_names(&folder, pattern.components())];
         for moved in self.moved_folders {
             if let Some(below) = find_part_below(pattern, moved.usual) {
                 places.push(find_link_below(moved.variable, &moved.folder, below)?);
@@ -142,7 +139,6 @@ fn find_part_below<'a>(pattern: &'a PathPattern, usual: &str) -> Option<&'a [Com
         Start::LocalAppData => (usual == LOCAL_DATA).then_some(components),
         Start::RoamingAppData => (usual == ROAMING_DATA).then_some(components),
         Start::Home => leave_out_names(components, usual),
-        Start::FilesystemRoot | Start::SystemRoot => None,
     }
 }
 

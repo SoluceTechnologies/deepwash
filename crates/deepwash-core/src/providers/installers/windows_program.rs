@@ -39,7 +39,11 @@ fn find_mark(file: &File) -> Option<bool> {
     let sections_start = LENGTH_OF_THE_HEADER as u64 + u64::from(read_short(&header, 20)?);
     let length = usize::from(count) * LENGTH_OF_A_SECTION;
     let table = read_at(file, position + sections_start, length)?;
-    let sections = table.chunks_exact(LENGTH_OF_A_SECTION).map(read_section);
+    let sections = table
+        .as_chunks::<LENGTH_OF_A_SECTION>()
+        .0
+        .iter()
+        .map(|section| read_section(section.as_slice()));
     let sections = sections.collect::<Option<Vec<_>>>()?;
     Some(
         sections.iter().any(|section| section.name == WIX)

@@ -1,4 +1,4 @@
-use super::{LEFT_OUT, accept, refuse};
+use super::{accept, refuse};
 use crate::rules::Start;
 use crate::safety::System;
 
@@ -75,18 +75,6 @@ fn a_variable_is_written_by_its_bare_name() {
         let moved = MOVED.replace("TOOL_CACHE", variable);
         refuse(&[("moved_by", &moved)], "is not the name of a variable");
     }
-}
-
-#[test]
-fn no_variable_moves_an_elevated_place() {
-    let moved = "{ variable = 'A', replaces = { macos = '/Library/Caches/tool' } }";
-    let changes = [
-        ("elevated", "true"),
-        ("paths.linux", LEFT_OUT),
-        ("paths.macos", "['/Library/Caches/tool/data']"),
-        ("moved_by", moved),
-    ];
-    refuse(&changes, "elevated rule cannot be moved");
 }
 
 #[test]
