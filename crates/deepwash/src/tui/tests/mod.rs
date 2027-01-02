@@ -30,6 +30,7 @@ mod objects;
 mod overviewing;
 mod pausing;
 mod person;
+mod pictures;
 mod plans;
 mod promises;
 mod random_events;

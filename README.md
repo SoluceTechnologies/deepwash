@@ -10,7 +10,7 @@ It also shows [where the space of a folder goes](#where-the-space-goes), whateve
 
 It shows what it found, how much space each item takes and how old it is, and removes only what you confirm. It works in an interactive terminal interface or from scripts, on Linux, macOS and Windows.
 
-![The overview: Docker could free 6.7 GB, of which 4.7 GB is selected, and the projects 2.1 GB, of which 1.2 GB is selected](docs-public/pictures/overview.svg)
+![The overview: Clean, Docker and Purge, each with the space that could be freed and the part that is selected](docs-public/pictures/overview.svg)
 
 > [!IMPORTANT]
 > This page describes **2.0, which is in beta**. Homebrew, apt and crates.io still install 1.4, whose commands do something else: there, `deepwash docker` removes every container at once, running ones included, without a preview. Check with `deepwash --version`. If you come from 1.x, read the [migration guide](docs-public/migration-2.0.md).
@@ -120,7 +120,7 @@ Type `deepwash`. It looks at the caches of your account, at your projects and at
 3. Select or unselect with `Space`, then press `Enter` to see the review: exactly what goes, and nothing else. When you selected something that Deepwash had left unselected, the review repeats why.
 4. Press `Enter` again for the last question, and answer it.
 
-![The review: four folders of three projects, 1.2 GB, under the title "Will be removed permanently"](docs-public/pictures/review.svg)
+![The review: three folders of two projects, 2.2 GB, under the title "Will be removed permanently"](docs-public/pictures/review.svg)
 
 If you would rather see text first, this only lists and removes nothing:
 
@@ -285,6 +285,8 @@ deepwash analyze ~/Videos
 
 Without a path, it reads your home folder. The largest folders and files come first, and the sizes grow while it reads. **Nothing is removed for good here**: what you select can be moved to the Trash, and its space is free once you empty the Trash. As text or JSON, `analyze` only looks.
 
+![Analyze: the folders of a home with their share, size and age, and one of them selected for the Trash](docs-public/pictures/analyze.svg)
+
 | Key | What it does |
 |---|---|
 | `Enter`, `→`, click | Open the folder |
@@ -303,6 +305,7 @@ Good to know:
 
 - Nothing can be selected while the folders are read. `[+]` stands inside a folder that is selected. What changes is no longer selected, and is named.
 - What is selected is read once more right before it goes to the Trash. It stays when anything in it changed since you saw it, when a program runs in it, or when it holds a Git repository with files that Git neither tracks nor ignores, or with changes that are not committed. So do the folders directly in your home, such as `~/Documents`, and what you keep.
+- `in Purge` or `in Clean` beside a folder means that this list offers it too, and its details name the key that opens it. It is the better place for what can be built again. This needs a scan by that tool, which the overview starts.
 - Opening a file with some programs changes its details, and that counts as a change: press `r`, and select it again.
 - A folder that holds a bare Git repository cannot be selected, because nobody can say what still uses it. The stores of some package managers hold such repositories: empty them with the program that owns them.
 - With a Git repository go its commits that were never pushed, its stashes and the files that Git ignores, such as `.env`. A program counts as running in a folder only when it stands in it or was started from it: one that only has a file open there is not seen.
@@ -319,6 +322,8 @@ deepwash status
 ```
 
 The page shows the processor, memory, disks, network, graphics card, temperatures, fans, battery and the programs that use the most, and is renewed each second. **It only looks: no program is stopped and nothing is changed.** `→` shows everything that was read, and why something is not available.
+
+![Status: processor, memory, disks, network, sensors, battery and programs of a laptop, with a score of 100](docs-public/pictures/status.svg)
 
 The score starts at 100, and every point that it loses has its reason beside it:
 
