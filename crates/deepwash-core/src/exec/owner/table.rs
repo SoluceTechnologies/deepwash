@@ -20,6 +20,7 @@ pub(super) const NO_ROW: OwnerRow = OwnerRow {
     also_changes: &[],
     question: None,
     kept_variables: &[],
+    codes_when_nothing_is_left: &[],
     longest_time: USUAL_TIME,
     sources: &[],
 };

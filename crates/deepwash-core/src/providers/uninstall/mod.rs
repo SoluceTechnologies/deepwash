@@ -1,6 +1,7 @@
 mod advice;
 mod application_item;
 mod asking;
+mod bundles;
 mod computer;
 mod disk;
 mod doubt;
@@ -19,6 +20,7 @@ mod places;
 mod provider;
 mod removal;
 mod search;
+mod services;
 mod shared;
 mod system_data;
 mod verdict;

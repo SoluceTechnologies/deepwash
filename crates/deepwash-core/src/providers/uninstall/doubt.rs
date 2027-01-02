@@ -5,6 +5,8 @@ use crate::providers::folder_reasons::Reason;
 pub(super) enum Doubt {
     #[error("an application goes only when you choose it")]
     OnlyWhenChosen,
+    #[error("it is stopped only when its application goes")]
+    StopsWithItsApplication,
     #[error("it needs the rights of the administrator")]
     NeedsAdministrator,
     #[error("it also uninstalls {}", name_all(.0))]
@@ -19,7 +21,9 @@ impl Doubt {
     pub fn find_risk(&self) -> Risk {
         match self {
             Self::TakesApplications(_) | Self::LosesItsData => Risk::Data,
-            Self::OnlyWhenChosen | Self::NeedsAdministrator => Risk::Costly,
+            Self::OnlyWhenChosen | Self::StopsWithItsApplication | Self::NeedsAdministrator => {
+                Risk::Costly
+            }
         }
     }
 }
@@ -28,9 +32,10 @@ impl Reason for Doubt {
     fn weigh(&self) -> Weight {
         match self {
             Self::LosesItsData => Weight::OnlyCopy,
-            Self::OnlyWhenChosen | Self::NeedsAdministrator | Self::TakesApplications(_) => {
-                Weight::Lasting
-            }
+            Self::OnlyWhenChosen
+            | Self::StopsWithItsApplication
+            | Self::NeedsAdministrator
+            | Self::TakesApplications(_) => Weight::Lasting,
         }
     }
 }

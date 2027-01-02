@@ -60,6 +60,7 @@ pub struct OwnerRow {
     pub also_changes: &'static [&'static str],
     pub question: Option<OwnerQuestion>,
     pub kept_variables: &'static [&'static str],
+    pub codes_when_nothing_is_left: &'static [i32],
     pub longest_time: Duration,
     pub sources: &'static [&'static str],
 }

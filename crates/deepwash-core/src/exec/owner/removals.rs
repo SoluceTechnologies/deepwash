@@ -1,6 +1,7 @@
 use super::row::{AskedAgain, Emptied, OwnerQuestion, OwnerRow, Reading, RemovalForm};
 use super::table::{LONG_TIME, NO_QUESTION, NO_ROW};
 use crate::model::OwnerCommand;
+use crate::safety::System;
 
 const MANUAL_OF_FLATPAK: &str =
     "https://docs.flatpak.org/en/latest/flatpak-command-reference.html#flatpak-uninstall";
@@ -12,6 +13,10 @@ const NOTHING_EMPTIED: OwnerRow = OwnerRow {
     longest_time: LONG_TIME,
     ..NO_ROW
 };
+
+const NO_SUCH_PROCESS: i32 = 3;
+const STILL_ENDING: i32 = 36;
+const NO_SUCH_SERVICE: i32 = 113;
 
 pub(super) const REMOVALS: &[OwnerRow] = &[
     OwnerRow {
@@ -189,6 +194,15 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
             "app/{0}",
         ],
         sources: &[MANUAL_OF_FLATPAK, SOURCE_OF_FLATPAK],
+        ..NOTHING_EMPTIED
+    },
+    OwnerRow {
+        command: OwnerCommand::LaunchctlBootout,
+        system: System::MacOs,
+        program: "launchctl",
+        arguments: &["bootout", "{0}"],
+        codes_when_nothing_is_left: &[NO_SUCH_PROCESS, STILL_ENDING, NO_SUCH_SERVICE],
+        sources: &["launchctl(1)", "launchctl error CODE", "errno(2)"],
         ..NOTHING_EMPTIED
     },
 ];

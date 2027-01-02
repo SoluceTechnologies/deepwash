@@ -2,7 +2,7 @@ use std::path::Path;
 
 use super::removal_answers::read_removal;
 use super::row::{OwnerRow, Reading, RemovalForm};
-use crate::applications::{Source, is_package_name};
+use crate::applications::{Source, is_package_name, is_service_label};
 use crate::sanitize::clean_text;
 
 const COLUMNS_OF_SNAPS: [&str; 6] = ["Name", "Version", "Rev", "Tracking", "Publisher", "Notes"];
@@ -17,6 +17,7 @@ const END_OF_THE_COUNT: &str = " candidates (";
 const MARK_OF_A_PACKAGE: &str = ".pkg.tar";
 const END_OF_A_SIGNATURE: &str = ".sig";
 
+pub(super) const SESSION_OF_A_PERSON: &str = "gui";
 const MARK_OF_AN_ARCHITECTURE: char = ':';
 const START_OF_A_MARK: char = '{';
 
@@ -84,6 +85,12 @@ pub(super) fn accepts_values(row: &OwnerRow, values: &[String]) -> bool {
     }
 }
 
+fn is_service_of_a_person(service: &str) -> bool {
+    let parts: Vec<&str> = service.split('/').collect();
+    matches!(parts[..], [SESSION_OF_A_PERSON, account, label]
+        if account.parse::<u32>().is_ok() && is_service_label(label))
+}
+
 fn names_what_goes(source: Source, values: &[String]) -> bool {
     let is_name = |name: &String| is_package_name(source, name);
     match (source, values) {
@@ -94,7 +101,8 @@ fn names_what_goes(source: Source, values: &[String]) -> bool {
         }
         (Source::Flatpak { user: false }, [reference]) => is_name(reference),
         (Source::Snap, [snap]) => is_snap_name(snap),
-        (Source::Flatpak { .. } | Source::Snap, _) => false,
+        (Source::Bundle, [service]) => is_service_of_a_person(service),
+        (Source::Flatpak { .. } | Source::Snap | Source::Bundle, _) => false,
         (Source::Apt, [wanted, ..]) if !wanted.contains(MARK_OF_AN_ARCHITECTURE) => false,
         (_, names) => !names.is_empty() && names.iter().all(is_name),
     }

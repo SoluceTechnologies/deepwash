@@ -40,11 +40,13 @@ pub fn run_owner_command(
     let installed = tools.list_before(row)?;
     let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
     let ended = run_to_its_end(&mut command, row.program, row.longest_time, Some(at_work))?;
-    let failure = (!ended.status.success()).then(|| {
+    let code = ended.status.code();
+    let nothing_was_left = code.is_some_and(|code| row.codes_when_nothing_is_left.contains(&code));
+    let failure = (!ended.status.success() && !nothing_was_left).then(|| {
         let (message, output) = (ended.message.as_deref(), ended.output.as_deref());
         OwnerError::Failed {
             program: row.program.to_string(),
-            code: ended.status.code(),
+            code,
             last_words: LastWords::read(message, output, shown.passed_on),
         }
     });

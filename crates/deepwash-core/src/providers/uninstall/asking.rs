@@ -5,6 +5,7 @@ use crate::applications::{Application, Source};
 use crate::exec::{NoRemoval, OwnerFolders, OwnerOffer, Wanted};
 use crate::model::OwnerCommand;
 use crate::platform::resolve_path;
+use crate::safety::System;
 
 const FLATPAK_OF_THE_SYSTEM: &str = "var/lib/flatpak";
 const FLATPAK_OF_THE_USER: &str = ".local/share/flatpak";
@@ -32,16 +33,7 @@ impl Computer<'_> {
                 what_is_known: None,
             },
         };
-        let local_data = FOLDER_OF_LOCAL_DATA
-            .iter()
-            .fold(self.home.to_path_buf(), |folder, name| folder.join(name));
-        let folders = OwnerFolders {
-            home: self.home,
-            local_data: &local_data,
-        };
-        let answer =
-            self.tools
-                .offer_removal((command, self.system), &wanted, &folders, self.cancel);
+        let answer = self.offer((command, self.system), &wanted);
         let advise = || Advice::about(source, name);
         answer.map_err(|problem| match problem {
             _ if self.cancel.is_cancelled() => Objection::Stopped,
@@ -55,6 +47,22 @@ impl Computer<'_> {
             }
             NoRemoval::Unknown(cause) => Objection::Unknown(cause),
         })
+    }
+
+    pub(super) fn offer(
+        &self,
+        command: (OwnerCommand, System),
+        wanted: &Wanted,
+    ) -> Result<OwnerOffer, NoRemoval> {
+        let local_data = FOLDER_OF_LOCAL_DATA
+            .iter()
+            .fold(self.home.to_path_buf(), |folder, name| folder.join(name));
+        let folders = OwnerFolders {
+            home: self.home,
+            local_data: &local_data,
+        };
+        let cancel = self.cancel;
+        self.tools.offer_removal(command, wanted, &folders, cancel)
     }
 
     fn find_deployment(

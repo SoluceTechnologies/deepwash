@@ -92,8 +92,8 @@ fn run_owner_item(
 
 fn estimate(size: Size) -> Size {
     match size {
-        Size::Exact(bytes) => Size::Estimated(bytes),
-        Size::AtLeast(_) | Size::Estimated(_) | Size::Unknown => size,
+        Size::Exact(bytes) if bytes > 0 => Size::Estimated(bytes),
+        Size::Exact(_) | Size::AtLeast(_) | Size::Estimated(_) | Size::Unknown => size,
     }
 }
 

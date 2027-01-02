@@ -24,24 +24,35 @@ pub(crate) fn find_agents(
     folder: &Path,
     bundle: &Path,
 ) -> Result<Vec<Agent>, String> {
+    let is_inside = |agent: &Agent| {
+        let real = local.resolve(&agent.program);
+        agent.program.is_absolute()
+            && real.is_ok_and(|real| real != bundle && real.starts_with(bundle))
+    };
+    let agents = describe_all(local, folder)?.into_iter();
+    Ok(agents.filter(is_inside).collect())
+}
+
+pub(crate) fn list_labels(local: &LocalPaths, folder: &Path) -> Result<Vec<String>, String> {
+    let described = describe_all(local, folder)?.into_iter();
+    Ok(described.map(|one| one.label).collect())
+}
+
+fn describe_all(local: &LocalPaths, folder: &Path) -> Result<Vec<Agent>, String> {
     let files = local.list_folder(folder);
     let files = files.map_err(|problem| format!("it {problem}"))?;
-    let agents = files.iter().filter_map(|file| {
-        let content = local.read_start(file, LARGEST_FILE);
-        let (label, program) = read_agent(&content.ok()?)?;
-        let is_inside = program.is_absolute()
-            && local
-                .resolve(&program)
-                .is_ok_and(|real| real != bundle && real.starts_with(bundle));
+    let described = files.iter().filter_map(|file| {
         let name = file.file_name()?.to_str()?;
-        let is_a_list = file.extension().is_some_and(|ending| ending == ENDING);
-        (is_inside && is_a_list).then(|| Agent {
+        file.extension().filter(|ending| *ending == ENDING)?;
+        let content = local.read_start(file, LARGEST_FILE).ok()?;
+        let (label, program) = read_agent(&content)?;
+        Some(Agent {
             file: name.to_string(),
             label,
             program,
         })
     });
-    Ok(agents.collect())
+    Ok(described.collect())
 }
 
 fn read_agent(content: &[u8]) -> Option<(String, PathBuf)> {

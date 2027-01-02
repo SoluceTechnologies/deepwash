@@ -42,7 +42,16 @@ fn every_removal_has_one_row_and_a_cask_has_none() {
         assert_eq!(OwnerCommand::find_uninstalling(source), Some(command));
     }
     assert!(TABLE.iter().all(|row| !row.command.uninstalls()));
-    assert!(REMOVALS.iter().all(|row| row.system == System::Linux));
+    for row in REMOVALS {
+        let stops_a_service = row.command == OwnerCommand::LaunchctlBootout;
+        let system = if stops_a_service {
+            System::MacOs
+        } else {
+            System::Linux
+        };
+        assert_eq!(row.system, system, "{row:?}");
+        assert_eq!(!row.codes_when_nothing_is_left.is_empty(), stops_a_service);
+    }
 }
 
 #[test]
@@ -202,4 +211,28 @@ fn the_administrator_never_reads_or_writes_what_the_account_can_change() {
         assert_eq!(wrong, None, "{row:?}");
         assert!(row.needs_administrator || asked.is_empty(), "{row:?}");
     }
+}
+
+#[test]
+fn only_a_service_of_the_session_of_a_person_can_be_stopped() {
+    let row = find_row(OwnerCommand::LaunchctlBootout, System::MacOs).unwrap();
+    let accepts = |service: &str| accepts_values(row, &[service.to_string()]);
+    assert!(accepts("gui/501/com.acme.draw.agent"));
+    for service in [
+        "gui/501",
+        "gui/501/",
+        "gui//com.acme.agent",
+        "gui/501/com.apple.Finder",
+        "gui/501/COM.APPLE.finder",
+        "gui/501/com.acme/agent",
+        "gui/501/com acme",
+        "gui/501/-k",
+        "gui/me/com.acme.agent",
+        "system/com.acme.agent",
+        "user/501/com.acme.agent",
+        "com.acme.agent",
+    ] {
+        assert!(!accepts(service), "{service}");
+    }
+    assert!(!accepts_values(row, &[]));
 }

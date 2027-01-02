@@ -16,6 +16,8 @@ mod removals;
 mod rights;
 #[cfg(target_os = "linux")]
 mod running;
+#[cfg(target_os = "macos")]
+mod services;
 #[cfg(target_os = "linux")]
 mod settings;
 mod table;

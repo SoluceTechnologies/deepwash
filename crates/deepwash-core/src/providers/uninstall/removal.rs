@@ -36,24 +36,31 @@ impl Search<'_> {
             Source::Flatpak { .. } => place.and_then(Path::parent),
             _ => None,
         }?;
+        let explain = |place: &Path, why: &str| match application.source {
+            Source::Bundle => {
+                let shown = clean_text(place.as_os_str());
+                format!("'{shown}' holds what must stay: {why}")
+            }
+            _ => write_reason(place, why),
+        };
         let real = match self.disk.local.resolve(place) {
             Ok(real) => real,
             Err(NotLocal::Missing) => return None,
-            Err(problem) => return Some(write_reason(place, &format!("it {problem}"))),
+            Err(problem) => return Some(explain(place, &format!("it {problem}"))),
         };
         if application.source == Source::Registered
             && let Some(around) = self.find_what_it_is_around(place)
         {
             let shown = clean_text(around.as_os_str());
             let why = format!("it is or holds '{shown}', which Deepwash never removes");
-            return Some(write_reason(place, &why));
+            return Some(explain(place, &why));
         }
         if let Some(other) = self.find_listed_inside(application, place) {
             let why = format!("'{}' is installed there", other.name);
-            return Some(write_reason(place, &why));
+            return Some(explain(place, &why));
         }
         let refusal = gate.check_that_nothing_kept_goes_with(&real).err();
-        refusal.map(|refusal| write_reason(place, &refusal.to_string()))
+        refusal.map(|refusal| explain(place, &refusal.to_string()))
     }
 
     fn find_what_it_is_around(&self, place: &Path) -> Option<PathBuf> {

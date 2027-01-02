@@ -1,4 +1,5 @@
 mod afterwards;
+mod bundles;
 mod dnf;
 mod fixtures;
 mod flatpaks;

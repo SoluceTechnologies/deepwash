@@ -1,11 +1,11 @@
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
-use super::application_item::describe_verdict;
+use super::application_item::{describe_verdict, identify_application};
 use super::computer::{Computer, look_at_this_computer};
 use super::objection::Objection;
 use super::verdict::Verdict;
-use crate::applications::Installed;
+use crate::applications::{Application, Installed, Source};
 use crate::exec::OwnerTools;
 use crate::model::{CancelToken, Provider, ProviderError, ScanEvent, Tool};
 use crate::parallel::share_between_threads;
@@ -62,6 +62,7 @@ pub(super) fn scan_in(computer: &Computer, events: &Sender<ScanEvent>) {
                 return;
             }
             send(computer.judge(application), events);
+            tell_size(computer, application, events);
         },
     );
 }
@@ -73,8 +74,29 @@ fn list_as_not_available(installed: &Installed, why: &str, events: &Sender<ScanE
     }
 }
 
+fn tell_size(computer: &Computer, application: &Application, events: &Sender<ScanEvent>) {
+    let place = application.place.as_deref();
+    let place = place.filter(|_| application.source == Source::Bundle);
+    let Some((place, id)) = place.zip(identify_application(application)) else {
+        return;
+    };
+    let _ = events.send(ScanEvent::Sized {
+        id,
+        size: computer.walker.measure(place, computer.cancel).size,
+        last_used: application.last_used,
+        preselected: false,
+        added_reasons: Vec::new(),
+    });
+}
+
 fn send(verdict: Option<Verdict>, events: &Sender<ScanEvent>) {
-    if let Some(item) = verdict.and_then(describe_verdict) {
+    let Some(verdict) = verdict else {
+        return;
+    };
+    for service in &verdict.services {
+        let _ = events.send(ScanEvent::Item(service.item.clone()));
+    }
+    if let Some(item) = describe_verdict(verdict) {
         let _ = events.send(ScanEvent::Item(item));
     }
 }

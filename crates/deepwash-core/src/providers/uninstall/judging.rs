@@ -25,6 +25,9 @@ impl Computer<'_> {
         &self,
         application: &'a Application,
     ) -> Result<Option<Verdict<'a>>, Objection> {
+        if application.source == Source::Bundle {
+            return self.judge_bundle(application);
+        }
         let command = OwnerCommand::find_uninstalling(application.source);
         let Some((command, name)) = command.zip(find_name(application)) else {
             return Ok(None);
@@ -58,6 +61,7 @@ impl Computer<'_> {
                 .unwrap_or(Size::Unknown),
             doubts: self.list_doubts(application, &going, offer.row.needs_administrator),
             target: offer.target,
+            services: Vec::new(),
             objection: None,
         };
         Ok(Some(verdict))

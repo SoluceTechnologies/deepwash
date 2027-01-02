@@ -48,6 +48,8 @@ pub struct Removals {
 
 #[derive(Clone)]
 pub struct View {
+    pub system: System,
+    pub known: Option<Installed>,
     pub root: PathBuf,
     pub dirs: Dirs,
     pub source: Source,
@@ -99,6 +101,8 @@ impl Removals {
 
     pub fn view(&self) -> View {
         View {
+            system: System::Linux,
+            known: None,
             root: self.system.root.clone(),
             dirs: self.workshop.home.dirs.clone(),
             source: self.source,
@@ -170,7 +174,7 @@ impl View {
     }
 
     pub fn look<Answer>(&self, act: impl FnOnce(&Computer) -> Answer) -> Answer {
-        let installed = self.list();
+        let installed = self.known.clone().unwrap_or_else(|| self.list());
         let options = GateOptions {
             keep: self.keep.clone(),
             ..GateOptions::default()
@@ -179,7 +183,7 @@ impl View {
         let gate = gate.unwrap_or_else(|error| panic!("{error}"));
         let mounts = create_mount_table(&[]);
         let surroundings = Surroundings {
-            system: System::Linux,
+            system: self.system,
             root: &self.root,
             dirs: &self.dirs,
             mounts: Mounts::clone(&mounts),
@@ -189,7 +193,7 @@ impl View {
         let search = search.unwrap_or_else(|problem| panic!("{problem:?}"));
         let programs = RunningPrograms::read().filter(|_| self.programs_are_known);
         act(&Computer {
-            system: System::Linux,
+            system: self.system,
             home: &self.dirs.home,
             installed: &installed,
             search: &search,

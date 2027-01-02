@@ -4,6 +4,10 @@ use super::advice::Advice;
 pub(super) enum Objection {
     #[error("{0}")]
     Locked(String),
+    #[error(
+        "it belongs to another account, such as the administrator. To remove it yourself, move it to the Trash in the Finder, which asks for the rights"
+    )]
+    BundleOfAnotherAccount,
     #[error("{0}")]
     Stays(String),
     #[error("{0}")]
@@ -39,6 +43,8 @@ pub(super) enum Objection {
     NotInstalled,
     #[error("the packages that would go are no longer the ones that were shown. Scan again")]
     Changed,
+    #[error("it is no longer what was shown, maybe after an update. Scan again")]
+    Updated,
     #[error("the run was stopped before this could be checked")]
     Stopped,
 }

@@ -13,6 +13,10 @@ pub fn is_elevated_by_sudo() -> bool {
     false
 }
 
+pub(crate) fn find_account_number() -> Option<u32> {
+    None
+}
+
 pub fn is_elevated() -> bool {
     read_elevation().unwrap_or(false)
 }

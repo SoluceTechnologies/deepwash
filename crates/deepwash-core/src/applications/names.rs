@@ -1,4 +1,5 @@
 use super::Source;
+use crate::safety::is_of_macos;
 
 const LONGEST_NAME: usize = 255;
 const LENGTHS_IN_A_PRODUCT_CODE: [usize; 5] = [8, 4, 4, 4, 12];
@@ -70,6 +71,10 @@ pub(super) fn is_store_family(name: &str) -> bool {
 
 pub(super) fn is_store_package(full_name: &str) -> bool {
     is_made_of(full_name, "._-~")
+}
+
+pub(crate) fn is_service_label(label: &str) -> bool {
+    is_made_of(label, ".-_") && !is_of_macos(label)
 }
 
 pub(crate) fn is_package_name(source: Source, name: &str) -> bool {
