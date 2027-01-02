@@ -3,6 +3,7 @@ const LENGTH_OF_THE_END: usize = 32;
 const KIND_NUMBER: u8 = 0x1;
 const KIND_ASCII: u8 = 0x5;
 const KIND_WIDE: u8 = 0x6;
+const KIND_ARRAY: u8 = 0xA;
 const KIND_DICTIONARY: u8 = 0xD;
 const LENGTH_FOLLOWS: u8 = 0xF;
 
@@ -48,12 +49,23 @@ impl<'a> TopDictionary<'a> {
     }
 
     pub fn find_text(&self, name: &str) -> Option<String> {
+        self.list.read_text(self.find_value(name)?)
+    }
+
+    pub fn find_first_text(&self, name: &str) -> Option<String> {
+        let (kind, count, start) = self.list.open(self.find_value(name)?)?;
+        (kind == KIND_ARRAY && count > 0).then_some(())?;
+        let first = self.list.take(start, self.list.number_width)?;
+        self.list.read_text(read_number(first)?)
+    }
+
+    fn find_value(&self, name: &str) -> Option<usize> {
         let width = self.list.number_width;
         let mut pairs = self.names.chunks(width).zip(self.values.chunks(width));
         let (_, value) = pairs.find(|(found, _)| {
             read_number(found).is_some_and(|found| self.list.is_text(found, name))
         })?;
-        self.list.read_text(read_number(value)?)
+        read_number(value)
     }
 }
 

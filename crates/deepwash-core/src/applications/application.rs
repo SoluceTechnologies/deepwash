@@ -39,6 +39,7 @@ pub enum Locked {
 pub struct Application {
     pub source: Source,
     pub name: String,
+    pub name_in_information: Option<String>,
     pub version: Option<String>,
     pub publisher: Option<String>,
     pub identifiers: Vec<Identifier>,
@@ -55,6 +56,7 @@ impl Application {
         Self {
             source,
             name,
+            name_in_information: None,
             version: None,
             publisher: None,
             identifiers: Vec::new(),

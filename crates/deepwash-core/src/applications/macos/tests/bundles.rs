@@ -50,6 +50,7 @@ fn an_information_file_in_the_binary_form_is_read() {
     let mut information = Dictionary::new();
     information.insert("CFBundleIdentifier".into(), "com.acme.draw".into());
     information.insert("CFBundleVersion".into(), "77".into());
+    information.insert("CFBundleName".into(), "Acme Draw".into());
     let mut content = Vec::new();
     let information = Value::Dictionary(information);
     information.to_writer_binary(&mut content).unwrap();
@@ -58,6 +59,28 @@ fn an_information_file_in_the_binary_form_is_read() {
     let draw = &installed.applications[0];
     assert_eq!(draw.identifiers, name_bundle("com.acme.draw"));
     assert_eq!(draw.version.as_deref(), Some("77"));
+    assert_eq!(draw.name_in_information.as_deref(), Some("Acme Draw"));
+}
+
+#[test]
+fn a_name_in_the_information_file_is_kept_only_as_it_is_written() {
+    for (written, expected) in [
+        ("Acme Draw", Some("Acme Draw")),
+        (" Draw", None),
+        ("Dr\u{202e}aw", None),
+        ("", None),
+    ] {
+        let machine = TestMachine::new();
+        let information = format!(
+            "<plist version=\"1.0\"><dict><key>CFBundleName</key>\
+             <string>{written}</string></dict></plist>"
+        );
+        machine.write("Applications/Other.app/Contents/Info.plist", information);
+        let installed = machine.list(list);
+        let other = &installed.applications[0];
+        assert_eq!(other.name, "Other");
+        assert_eq!(other.name_in_information.as_deref(), expected, "{written}");
+    }
 }
 
 #[test]

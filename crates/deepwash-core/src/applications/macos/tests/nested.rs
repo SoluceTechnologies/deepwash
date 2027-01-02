@@ -78,6 +78,21 @@ fn an_application_made_for_a_phone_is_read_behind_its_link() {
 }
 
 #[test]
+fn the_inner_bundle_of_an_application_made_for_a_phone_stands_at_the_same_place() {
+    let machine = TestMachine::new();
+    machine.write(
+        &format!("{DRAW}/Wrapper/Draw.app/Info.plist"),
+        "<plist version=\"1.0\"><dict><key>CFBundleIdentifier</key>\
+         <string>com.acme.phone</string></dict></plist>",
+    );
+    machine.link(&format!("{DRAW}/WrappedBundle"), "Wrapper/Draw.app");
+    let installed = machine.list(list);
+    let [outer, inner] = [&installed.applications[0], &installed.others[0]];
+    assert_eq!(inner.identifiers, outer.identifiers);
+    assert_eq!(inner.place, outer.place);
+}
+
+#[test]
 fn a_folder_too_deep_to_be_read_is_told() {
     let machine = TestMachine::new();
     add_bundle(&machine, "Applications/A/B/C/D/Draw.app", "com.acme.draw");

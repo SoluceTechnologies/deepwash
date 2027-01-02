@@ -13,6 +13,11 @@ fn write(list: &Value) -> Vec<u8> {
 fn describe_draw() -> Vec<u8> {
     let mut list = Dictionary::new();
     list.insert("Other".into(), Value::Array(vec![1.into(), 2.into()]));
+    let arguments = vec!["/draw".into(), "--quiet".into()];
+    list.insert("Arguments".into(), Value::Array(arguments));
+    let inner = Dictionary::from_iter([("/draw", 1)]);
+    list.insert("Inner".into(), Value::Dictionary(inner));
+    list.insert("Nothing".into(), Value::Array(Vec::new()));
     list.insert("CFBundleIdentifier".into(), "com.acme.draw".into());
     list.insert("Clé".into(), "wide".into());
     list.insert("Name".into(), "Éditeur très long, plus de quinze".into());
@@ -33,6 +38,11 @@ fn texts_of_the_top_dictionary_are_found() {
     assert_eq!(find("Clè"), None);
     assert_eq!(find("Other"), None);
     assert_eq!(find("Missing"), None);
+    let find_first = |name| list.find_first_text(name);
+    assert_eq!(find_first("Arguments").as_deref(), Some("/draw"));
+    for name in ["Nothing", "Inner", "Other", "Name", "Missing"] {
+        assert_eq!(find_first(name), None, "{name}");
+    }
 }
 
 #[test]
@@ -41,6 +51,7 @@ fn a_damaged_list_is_refused_and_never_stops_the_program() {
     for length in 0..content.len() {
         if let Some(list) = TopDictionary::read(&content[..length]) {
             list.find_text("Name");
+            list.find_first_text("Arguments");
         }
     }
     for place in 0..content.len() {
@@ -49,6 +60,7 @@ fn a_damaged_list_is_refused_and_never_stops_the_program() {
             damaged[place] = value;
             if let Some(list) = TopDictionary::read(&damaged) {
                 list.find_text("Name");
+                list.find_first_text("Arguments");
             }
         }
     }
@@ -81,6 +93,25 @@ fn a_list_that_repeats_itself_is_read_without_unfolding_it() {
     }
     let list = TopDictionary::read(&content).unwrap();
     assert_eq!(list.find_text("a"), None);
+}
+
+#[test]
+fn an_empty_array_has_no_first_text() {
+    let content = |array: &[u8]| {
+        let mut content = b"bplist00\xD1\x01\x02\x51a".to_vec();
+        content.extend(array);
+        let table = content.len() as u64;
+        content.extend([8, 11, 13, 0, 0, 0, 0, 0, 0, 1, 1]);
+        for number in [3, 0, table] {
+            content.extend(number.to_be_bytes());
+        }
+        content
+    };
+    for (array, expected) in [([0xA1, 1], Some("a")), ([0xA0, 1], None)] {
+        let content = content(&array);
+        let list = TopDictionary::read(&content).unwrap();
+        assert_eq!(list.find_first_text("a").as_deref(), expected);
+    }
 }
 
 #[test]

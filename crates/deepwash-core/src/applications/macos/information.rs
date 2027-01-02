@@ -14,16 +14,18 @@ const PLACES: [&str; 3] = [
     "WrappedBundle/Info.plist",
     "Info.plist",
 ];
-const KEYS: [&str; 3] = [
+const KEYS: [&str; 4] = [
     "CFBundleIdentifier",
     "CFBundleShortVersionString",
     "CFBundleVersion",
+    "CFBundleName",
 ];
 const LARGEST_FILE: u64 = 4_000_000;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct Information {
     pub identifier: Option<Identifier>,
+    pub name: Option<String>,
     pub version: Option<String>,
     pub problem: Option<String>,
 }
@@ -48,7 +50,7 @@ pub(super) fn read_of_bundle(
 }
 
 fn read_information(content: &[u8]) -> Option<Information> {
-    let [identifier, version, build] = if is_binary(content) {
+    let [identifier, version, build, name] = if is_binary(content) {
         let list = TopDictionary::read(content)?;
         KEYS.map(|key| list.find_text(key))
     } else {
@@ -60,6 +62,7 @@ fn read_information(content: &[u8]) -> Option<Information> {
     Some(Information {
         problem: (!is_usable).then(|| "calls itself by an identifier that cannot be one".into()),
         identifier: identifier.filter(|_| is_usable).map(Identifier::BundleId),
+        name: name.filter(|name| clean_field(name).as_ref() == Some(name)),
         version: version.or(build).as_deref().and_then(clean_field),
     })
 }

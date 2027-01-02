@@ -322,6 +322,27 @@ What shapes the code, and why, by subject.
 | On macOS every identifier that starts with `com.apple.` is protected, also the one of an application that Apple sells apart | The identifier does not tell them apart |
 | Measured on a computer with 2,700 packages, 170 desktop entries, 34 snaps and 5 Flatpak applications: 0.52 s, nearly all of it in `dpkg-query` and `apt-mark` | The budget is 1 s |
 
+### Applications: what they leave behind
+
+| Decision | Reason |
+|---|---|
+| `providers/uninstall/` finds what an application would leave and removes nothing. `find_leftovers` gives `found`, and in `left_alone` every place that exists and stays, with the reason | A person must see what stays, and a folder that cannot be read must not look empty |
+| The places are rows of `places.rs`, one table for each system, each with the page of Apple, Flatpak, Snap or Microsoft that gives it, and for `~/Library/WebKit` the source of WebKit. A new row needs such a page and a line in `tests/places.rs`. Never take one from another program that removes applications | A folder that somebody observed once may hold something else elsewhere |
+| A place is known by the whole identifier of the application itself, never by its beginning, and never by the identifier of a helper inside its bundle | Many applications hold the same helper, such as the one that updates them, and its folders belong to all of them |
+| When another entry has the same identifier, whatever its letter case, nothing is offered, caches included. Entries of `others` count, and so do names: a bundle may call itself by the name of the folder of another one. Only what stands at the same `place` is no other entry | An identifier is only what a bundle claims, and two versions of one application share their files |
+| Only caches are offered when `can_tell_what_is_gone` says no, and when the identifier of another bundle is the beginning of this one or begins with it, up to a dot | A cache is made again. Web applications made by a browser have its identifier and a suffix, and use its profile |
+| The data of each Flatpak application and of each instance of a snap is its own, so the rule about beginnings is for bundles only. Two installations or two branches of one Flatpak application share one folder, which stays | Their documentation says so |
+| A name is a tie only when `CFBundleName` gives it (`name_in_information`), for `Application Support` only, and it is always `Data`. It stays when the name or a part of an identifier of another entry begins with it, letters and digits compared alone, when it is a part of its own identifier before the last one, and when it holds a dot or a letter outside ASCII | Apple says that this folder may bear the name of the application or of its company, so `Acme` may hold the files of every program of Acme |
+| Known limit: a bundle that calls itself by the name of a folder of macOS, such as `AddressBook`, is believed | The applications of macOS are not in the list, and no page names their folders. The item is `Data` and never selected by itself |
+| An agent is tied by its program, which must be inside the bundle once every link is followed (`Tie::Program`). It stays when its label or its file bears the identifier of another application | A label is free text |
+| A locked or protected application has no leftovers | It stays, so its files do too |
+| Every folder from the home to the leftover must be an ordinary one: behind a link or on another mounted disk, nothing is offered, and a mount is not even looked at. The leftover itself may be a link, and is then offered as the link | What stands behind a link may belong to something else, and a server may never answer |
+| A folder written in another letter case counts only when the disk takes both for one, and is given as it is written there | On such a disk it is the folder that the application uses. On another one it is not |
+| Protected places are asked through `ProtectionForecast`, which reads the tables of the gate for any system, without the disk. The keep list, the mounts inside and the rest are for `mark_refused_items` and the gate, as for every provider | A table that is copied would grow old. This answer is for display only |
+| Left out: `Group Containers`, because only the entitlements of each application tell who shares one and Deepwash does not read them; `HTTPStorages`, `Saved Application State`, `Logs` and `Preferences/ByHost`, because no page of Apple names the folder of an application there; the caches of a snap, which each snap puts where it likes; `TempState` of the Store, where recordings that nobody saved have been lost | They are small, or the risk is higher than the gain |
+| Snap and Windows remove the data of an application themselves when it goes | Their rows serve what is found afterwards |
+| Whoever calls `find_leftovers` adds to `others` the bundles found in the other places (`~/Downloads`, `/Library`, other disks) | The search reads the list only, so a copy that is not in it is not seen |
+
 ### Explorer
 
 | Decision | Reason |

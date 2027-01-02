@@ -1,0 +1,71 @@
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+
+use super::fixtures::{TestHome, list_one, make_bundle, make_flatpak, make_snap};
+use crate::providers::uninstall::LeftoverKind;
+use crate::safety::System;
+use crate::safety::tests::fixtures::{link_to_folder, report_not_run};
+
+#[test]
+fn a_link_among_the_leftovers_is_offered_as_a_link() {
+    let home = TestHome::with(&["Documents/drawings/file", "snap/other/file"]);
+    let target = home.home.path("Documents/drawings");
+    link_to_folder(&target, &home.home.path("snap/draw"));
+    let draw = make_snap("draw");
+    let found = home.list(System::Linux, &draw, &list_one(&draw));
+    assert_eq!(found, [("snap/draw".to_string(), LeftoverKind::Data)]);
+    link_to_folder(&home.home.path("gone"), &home.home.path("snap/broken"));
+    let broken = make_snap("broken");
+    let found = home.list(System::Linux, &broken, &list_one(&broken));
+    assert_eq!(found, [("snap/broken".to_string(), LeftoverKind::Data)]);
+}
+
+#[test]
+fn nothing_behind_a_link_is_offered() {
+    let home = TestHome::with(&[
+        "Documents/draw/cache/file",
+        "disk/Caches/com.acme.draw/file",
+        ".var/app/other/file",
+        "Library/file",
+    ]);
+    let application = make_flatpak(true, "org.acme.Draw");
+    link_to_folder(
+        &home.home.path("Documents/draw"),
+        &home.home.path(".var/app/org.acme.Draw"),
+    );
+    let installed = list_one(&application);
+    let found = home.list(System::Linux, &application, &installed);
+    let link = ".var/app/org.acme.Draw".to_string();
+    assert_eq!(found, [(link, LeftoverKind::Data)]);
+    link_to_folder(
+        &home.home.path("disk/Caches"),
+        &home.home.path("Library/Caches"),
+    );
+    let draw = make_bundle("Draw", "com.acme.draw");
+    let leftovers = home.find(System::MacOs, &draw, &list_one(&draw));
+    assert_eq!(leftovers.found, []);
+    let reasons = home.read_reasons(&leftovers);
+    assert_eq!(reasons.len(), 1);
+    assert_eq!(reasons[0].0, "Library/Caches");
+    assert!(reasons[0].1.contains("is a link"));
+}
+
+#[test]
+fn a_folder_that_cannot_be_read_is_told_and_keeps_the_others() {
+    let home = TestHome::with(&[
+        "Library/Caches/com.acme.draw/file",
+        "Library/WebKit/com.acme.draw/file",
+    ]);
+    let closed = home.home.path("Library/WebKit");
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o000)).unwrap();
+    if fs::read_dir(&closed).is_ok() {
+        return report_not_run("this account reads every folder");
+    }
+    let draw = make_bundle("Draw", "com.acme.draw");
+    let leftovers = home.find(System::MacOs, &draw, &list_one(&draw));
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o700)).unwrap();
+    assert_eq!(leftovers.found.len(), 1);
+    let reasons = home.read_reasons(&leftovers);
+    assert_eq!(reasons.len(), 1);
+    assert!(reasons[0].1.contains("cannot be read"));
+}

@@ -111,6 +111,7 @@ fn describe(local: &LocalPaths, bundle: &Path) -> Installed {
     let application = Application {
         version: information.version,
         identifiers: information.identifier.into_iter().collect(),
+        name_in_information: information.name,
         place: Some(bundle.to_path_buf()),
         locked: (!is_mine).then_some(Locked::OtherOwner),
         ..Application::new(Source::Bundle, write_name(bundle))
@@ -146,6 +147,7 @@ fn add_nested(local: &LocalPaths, bundle: &Path, installed: &mut Installed) {
         installed.others.push(Application {
             version: information.version,
             identifiers: information.identifier.into_iter().collect(),
+            name_in_information: information.name,
             place: Some(bundle.to_path_buf()),
             locked: Some(Locked::NoUninstaller),
             ..Application::new(Source::Bundle, write_name(&inside))

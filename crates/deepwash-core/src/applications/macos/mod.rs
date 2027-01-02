@@ -1,3 +1,4 @@
+mod agents;
 mod binary_list;
 mod bundles;
 mod casks;
@@ -5,6 +6,7 @@ mod information;
 mod last_use;
 mod nested;
 
+pub(crate) use self::agents::{Agent, find_agents};
 use super::machine::Machine;
 use super::{Installed, TraceKind};
 use crate::safety::System;

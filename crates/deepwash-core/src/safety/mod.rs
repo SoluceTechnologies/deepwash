@@ -16,6 +16,7 @@ mod link_chain;
 mod link_names;
 mod location;
 mod protected;
+mod protection_forecast;
 mod refusal;
 mod sandbox;
 mod spelling;
@@ -34,6 +35,7 @@ pub(crate) use location::explain_read_error;
 pub(crate) use protected::package_rows::{COMPULSORY_PART, Lock, NEEDED_FILES, NeededFile};
 pub use protected::packages::{find_protected_package, find_protection};
 pub(crate) use protected::packages::{fits, is_of_macos, mark_what_holds_deepwash};
+pub(crate) use protection_forecast::ProtectionForecast;
 pub use refusal::Refusal;
 pub use system::System;
 
