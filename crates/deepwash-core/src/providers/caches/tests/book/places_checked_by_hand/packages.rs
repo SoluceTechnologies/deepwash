@@ -1,8 +1,4 @@
-pub const PLACES_CHECKED_BY_HAND: &[(&str, &str)] = &[
-    (
-        "%LOCALAPPDATA%/ms-playwright",
-        "the browsers that Playwright downloads, one folder for each, and its list of links to them",
-    ),
+pub const PLACES_OF_PACKAGES: &[(&str, &str)] = &[
     (
         "~/.yarn/berry/metadata/npm",
         "the lists of versions that Yarn reads from the registry of npm",
@@ -64,26 +60,6 @@ pub const PLACES_CHECKED_BY_HAND: &[(&str, &str)] = &[
         "the results of golangci-lint for each package",
     ),
     (
-        "%LOCALAPPDATA%/vcpkg/archives",
-        "the packages that vcpkg built, as archives",
-    ),
-    (
-        "%APPDATA%/vcpkg/archives",
-        "the packages that vcpkg built, as archives, when the other place cannot be used",
-    ),
-    (
-        "~/.arduino15/staging",
-        "the archives that the Arduino tools download. The installed platforms are in 'packages', beside it",
-    ),
-    (
-        "%LOCALAPPDATA%/Arduino15/staging",
-        "the archives that the Arduino tools download. The installed platforms are in 'packages', beside it",
-    ),
-    (
-        "%LOCALAPPDATA%/arduino",
-        "the compiled cores and sketches of arduino-cli. The sketches themselves are in the folder of documents",
-    ),
-    (
         "~/.gradle/wrapper/dists",
         "the versions of Gradle that the wrapper of each project downloads. Passwords are in gradle.properties, elsewhere in ~/.gradle",
     ),
@@ -94,10 +70,6 @@ pub const PLACES_CHECKED_BY_HAND: &[(&str, &str)] = &[
     (
         "%LOCALAPPDATA%/Coursier/Cache/v1",
         "the dependencies that Coursier downloads, by address",
-    ),
-    (
-        "~/Library/Developer/Xcode/DerivedData/*",
-        "the indexes, logs and build products of each project. The archives are in 'Archives', beside it",
     ),
     (
         "~/.pub-cache/git",
@@ -116,24 +88,12 @@ pub const PLACES_CHECKED_BY_HAND: &[(&str, &str)] = &[
         "the Dart packages that were downloaded. The activated programs are in 'global_packages' and 'bin', beside it",
     ),
     (
-        "~/.expo/expo-go",
-        "the answers of the servers that the Expo tool keeps. The session is in state.json, beside it",
-    ),
-    (
         "~/.config/nvm/.cache/bin/*",
         "the archives of Node.js that nvm downloads, where XDG_CONFIG_HOME was set when it was installed",
     ),
     (
         "~/.config/nvm/.cache/src/*",
         "the sources of Node.js that nvm downloads, where XDG_CONFIG_HOME was set when it was installed",
-    ),
-    (
-        "~/.local/share/Trash",
-        "what a person threw away. It may be the only copy, so the rule is data",
-    ),
-    (
-        "~/.Trash",
-        "what a person threw away. It may be the only copy, so the rule is data",
     ),
     (
         "~/.gem/specs",
@@ -202,21 +162,5 @@ pub const PLACES_CHECKED_BY_HAND: &[(&str, &str)] = &[
     (
         "~/.julia/compiled",
         "what Julia compiled of each package. The work of the person is in 'dev' and 'environments', beside it",
-    ),
-    (
-        "%LOCALAPPDATA%/JetBrains/*/log",
-        "the logs of each version. The local history and the caches that it needs are beside it",
-    ),
-    (
-        "~/.local/share/zed/logs/*",
-        "the logs of Zed. Its database is in 'db', beside 'logs'",
-    ),
-    (
-        "%LOCALAPPDATA%/Zed/logs/*",
-        "the logs of Zed. Its database is in 'db', beside 'logs'",
-    ),
-    (
-        "%LOCALAPPDATA%/Sublime Text",
-        "the caches and the index of Sublime Text. The session and the settings are in %APPDATA%",
     ),
 ];

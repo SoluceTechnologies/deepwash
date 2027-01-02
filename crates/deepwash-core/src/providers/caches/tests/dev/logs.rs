@@ -2,7 +2,7 @@ use super::open_home;
 use crate::providers::caches::tests::fixtures::set_age;
 use crate::safety::System;
 
-const LOGS: [(System, &str); 6] = [
+const LOGS: [(System, &str); 10] = [
     (
         System::Linux,
         ".cache/Google/AndroidStudio2026.1/log/idea.log",
@@ -21,6 +21,10 @@ const LOGS: [(System, &str); 6] = [
     ),
     (System::Linux, ".local/share/zed/logs/Zed.log"),
     (System::Windows, "AppData/Local/Zed/logs/Zed.log"),
+    (System::Linux, ".azure/logs/az.log"),
+    (System::Windows, ".azure/logs/az.log"),
+    (System::MacOs, ".config/gcloud/logs/2027.01.01/one.log"),
+    (System::Windows, ".vagrant.d/tmp/box1a2b"),
 ];
 
 #[test]
@@ -29,7 +33,7 @@ fn the_logs_of_the_last_days_are_not_ticked() {
         let home = open_home(system);
         let file = home.write(log);
         assert!(home.find_only().preselected, "{log}");
-        set_age(&file, 2);
+        set_age(&file, 1);
         assert!(!home.find_only().preselected, "{log}");
     }
 }

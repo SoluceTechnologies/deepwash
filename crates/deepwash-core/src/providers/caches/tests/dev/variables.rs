@@ -24,7 +24,7 @@ const FOLDERS_OF_A_PERSON: [&str; 12] = [
     "v6",
     "wrapper/dists",
 ];
-const TOOLS_WHOSE_VARIABLE_IS_NOT_FOLLOWED: [(&str, &[&str]); 25] = [
+const TOOLS_WHOSE_VARIABLE_IS_NOT_FOLLOWED: [(&str, &[&str]); 32] = [
     ("BUNDLE_USER_HOME", &["config"]),
     ("CABAL_DIR", &["config", "packages"]),
     ("CARGO_HOME", &[".package-cache"]),
@@ -36,8 +36,13 @@ const TOOLS_WHOSE_VARIABLE_IS_NOT_FOLLOWED: [(&str, &[&str]); 25] = [
     ("GOLANGCI_LINT_CACHE", &["README", "trim.txt"]),
     ("GOPATH", &[]),
     ("GRADLE_USER_HOME", &["daemon"]),
+    ("HELM_CACHE_HOME", &["content", "repository"]),
     ("HEX_HOME", &["hex.config", "packages"]),
+    ("HOMEBREW_CACHE", &["api"]),
     ("JULIA_DEPOT_PATH", &["compiled"]),
+    ("KUBECACHEDIR", &["discovery", "http"]),
+    ("MINIKUBE_HOME", &["machines"]),
+    ("MISE_CACHE_DIR", &["node"]),
     ("NUGET_PACKAGES", &[]),
     ("NVM_DIR", &["nvm.sh"]),
     ("OPAMROOT", &["config", "download-cache"]),
@@ -51,6 +56,8 @@ const TOOLS_WHOSE_VARIABLE_IS_NOT_FOLLOWED: [(&str, &[&str]); 25] = [
         &["settings.toml", "toolchains", "update-hashes"],
     ),
     ("STACK_ROOT", &["config.yaml", "pantry"]),
+    ("TF_PLUGIN_CACHE_DIR", &["registry.terraform.io"]),
+    ("VAGRANT_HOME", &["boxes", "tmp"]),
     ("YARN_CACHE_FOLDER", &[]),
     ("YARN_GLOBAL_FOLDER", &["metadata", "telemetry.json"]),
 ];

@@ -106,6 +106,26 @@ pub const RULES_WITHOUT_A_PROGRAM: &[(&str, &str)] = &[
         "pyenv is a script of the shell, and an installation that loses its archive is started again",
     ),
     (
+        "homebrew-downloads",
+        "Homebrew is a script of the shell that starts ruby, and it downloads a file that is missing",
+    ),
+    (
+        "lima-cache",
+        "a machine that runs keeps limactl open, and it runs from its own disk, not from the download",
+    ),
+    (
+        "sonar-cache",
+        "the scanner runs as java, often from this cache itself, so a running one is found there",
+    ),
+    (
+        "azure-cli-logs",
+        "the Azure CLI runs as python, and a log of the last days is not ticked",
+    ),
+    (
+        "gcloud-logs",
+        "the Google Cloud CLI runs as python, and a log of the last days is not ticked",
+    ),
+    (
         "journal-vacuum",
         "the service of the journal always runs, and the command leaves its active files",
     ),

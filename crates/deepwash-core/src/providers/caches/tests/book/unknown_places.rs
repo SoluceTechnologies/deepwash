@@ -1,5 +1,5 @@
 use super::places::{Part, list_places, split_below_home};
-use super::places_checked_by_hand::PLACES_CHECKED_BY_HAND;
+use super::places_checked_by_hand::list_places_checked_by_hand;
 use super::{SYSTEMS, load_book, read_wrong_rule};
 use crate::rules::RuleBook;
 
@@ -8,8 +8,8 @@ const FOLDERS_OF_CACHES_AND_LOGS: [&[&str]; 3] =
 const WORD_OF_A_CACHE: &str = "cache";
 const WHAT_TO_CHECK: &str = "is no known cache folder. Open the source of the rule, and check that \
     the program makes again everything in this folder, and that no setting, login, history, \
-    download or work of a person is kept there. Then add the path to PLACES_CHECKED_BY_HAND in \
-    providers/caches/tests/book/places_checked_by_hand.rs, with what the folder holds";
+    download or work of a person is kept there. Then add the path to a list in \
+    providers/caches/tests/book/places_checked_by_hand, with what the folder holds";
 
 fn is_a_known_cache(parts: &[Part]) -> bool {
     let is_below = |folder: &&[&str]| {
@@ -50,7 +50,7 @@ fn find_places_to_check(book: &RuleBook, checked: &[(&str, &str)]) -> Vec<String
 
 #[test]
 fn every_place_that_is_no_known_cache_was_checked_by_hand() {
-    let found = find_places_to_check(load_book(), PLACES_CHECKED_BY_HAND);
+    let found = find_places_to_check(load_book(), &list_places_checked_by_hand());
     assert_eq!(found, Vec::<String>::new());
 }
 

@@ -42,6 +42,10 @@ pub(super) const FILES: &[(&str, &str)] = &[
         include_str!("../../rules/dev/rust.toml"),
     ),
     (
+        "rules/dev/tools.toml",
+        include_str!("../../rules/dev/tools.toml"),
+    ),
+    (
         "rules/system/commands.toml",
         include_str!("../../rules/system/commands.toml"),
     ),

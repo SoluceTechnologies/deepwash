@@ -5,6 +5,7 @@ mod logs;
 mod neighbours;
 mod programs;
 mod running;
+mod tools;
 mod variables;
 
 use crate::providers::caches::tests::fixtures::Workshop;

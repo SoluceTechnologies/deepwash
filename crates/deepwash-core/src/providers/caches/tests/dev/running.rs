@@ -16,3 +16,13 @@ fn every_program_that_dart_starts_holds_its_packages_back() {
         );
     }
 }
+
+#[test]
+fn a_cache_of_mise_stays_while_installed_programs_are_linked_to_it() {
+    let home = open_home(System::Linux);
+    home.write(".cache/mise/node/remote_versions.msgpack.z");
+    assert!(home.find_only().preselected);
+    home.write(".cache/mise/http-tarballs/1a2b/bin/tool");
+    let reason = explain_skip(&home.find_only()).to_string();
+    assert!(reason.contains("it holds 'http-tarballs'"), "{reason}");
+}
