@@ -115,12 +115,11 @@ const ON_WINDOWS: [Folder; 5] = [
         ],
     },
     Folder {
-        caches: &[
-            "AppData/Roaming/Adobe/Common/Media Cache",
-            "AppData/Roaming/Adobe/Common/Media Cache Files",
-        ],
+        caches: &[],
         stays: &[
             "AppData/Roaming/Adobe/Common/Essential Graphics/mine.mogrt",
+            "AppData/Roaming/Adobe/Common/Media Cache Files/one.cfa",
+            "AppData/Roaming/Adobe/Common/Media Cache/one.mcdb",
             "AppData/Roaming/Adobe/Common/Motion Graphics Templates/mine.mogrt",
             "AppData/Roaming/Adobe/Premiere Pro/26.0/Profile-me/Settings/mine.prfpset",
             "Documents/Adobe/Premiere Pro/26.0/Adobe Premiere Pro Auto-Save/mine.prproj",

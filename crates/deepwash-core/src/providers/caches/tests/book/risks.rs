@@ -74,7 +74,6 @@ const SAFE: &[&str] = &[
 ];
 const COSTLY: &[&str] = &[
     "act-cache",
-    "adobe-media-cache",
     "bazel-cache",
     "bun-cache",
     "cabal-cache",

@@ -68,13 +68,3 @@ paths.linux = [
   "~/.var/app/org.kde.kdenlive/cache/kdenlive/*/audiothumbs",
   "~/.var/app/org.kde.kdenlive/cache/kdenlive/*/videothumbs",
 ]
-
-[[rule]]
-id = "adobe-media-cache"
-name = "Adobe media cache"
-family = "media"
-risk = "costly"
-caution = "opening a large project takes long while Premiere Pro, After Effects or Media Encoder makes these files again"
-source = "https://community.adobe.com/questions-529/faq-how-to-clear-delete-or-trash-media-cache-files-in-after-effects-74028"
-skip_if_running = ["Adobe Premiere Pro", "Adobe Premiere", "AfterFX", "aerender", "Adobe Media Encoder"]
-paths.windows = ["%APPDATA%/Adobe/Common/Media Cache Files", "%APPDATA%/Adobe/Common/Media Cache"]
