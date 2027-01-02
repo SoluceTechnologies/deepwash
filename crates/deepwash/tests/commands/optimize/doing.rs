@@ -58,16 +58,20 @@ fn what_goes_wrong_is_never_told_in_words_of_a_removal() {
     not(debug_assertions),
     ignore = "only a debug build takes its programs from a made-up system"
 )]
-fn a_file_that_the_command_would_delete_keeps_it_from_being_selected() {
+fn a_handmade_file_keeps_the_task_away_and_the_command_is_still_shown() {
     let system = MadeUpSystem::new();
     let types = add_a_file_type(&system);
     fs::create_dir_all(types.join("image")).unwrap();
     fs::write(types.join("image").join("x-mine.xml"), "mine").unwrap();
-    let ran = run(&system, &["optimize", "--apply"]);
-    assert_eq!(ran.code, 0, "{ran:?}");
-    let expected = "not selected: its command would delete image/x-mine.xml";
-    assert!(ran.results.contains(expected), "{}", ran.results);
-    assert!(ran.results.contains("[ ] Renew the list of file types"));
+    let ran = run(&system, &["optimize", "--apply", "--select", "file-types"]);
+    assert_eq!(ran.code, 3, "{ran:?}");
+    assert!(ran.results.contains("[-] Renew the list of file types"));
+    for text in [
+        "image/x-mine.xml' was not made by update-mime-database",
+        "Runs: ",
+    ] {
+        assert!(ran.results.contains(text), "{}", ran.results);
+    }
     assert!(!system.has("updated.log"));
 }
 

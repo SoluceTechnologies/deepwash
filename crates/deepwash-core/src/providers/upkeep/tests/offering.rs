@@ -158,7 +158,7 @@ fn administrator_tasks_are_never_preselected() {
         task: &NEEDED_TASK,
         need: Need::Needed("It is needed".into()),
         details: Vec::new(),
-        deletes: Vec::new(),
+        hindrance: None,
     };
     let offer = offers.ok().unwrap().found.remove(0);
     let item = describe(&finding, Some(Ok(offer))).unwrap();

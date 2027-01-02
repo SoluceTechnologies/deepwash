@@ -1,4 +1,3 @@
-use super::item::{DELETES, find_upkeep_detail, write_what_it_deletes};
 use super::provider::offer_command;
 use crate::exec::OwnerTools;
 use crate::model::{CancelToken, Item};
@@ -38,12 +37,8 @@ impl Guard for UpkeepGuard {
             }
             Need::Unknown(_) | Need::OnRequest => {}
         }
-        let deleted = write_what_it_deletes(&finding.deletes);
-        if let Some(deleted) = deleted.filter(|now| find_upkeep_detail(item, DELETES) != Some(now))
-        {
-            return Err(format!(
-                "its command would delete {deleted}, which was not shown so. Scan again"
-            ));
+        if let Some(hindrance) = finding.hindrance {
+            return Err(hindrance);
         }
         let offered = offer_command(command, &self.dirs, &self.tools, &self.cancel);
         let is_the_same = offered.is_ok_and(|offer| offer.target == item.target);

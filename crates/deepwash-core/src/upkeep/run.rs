@@ -126,7 +126,7 @@ impl Row {
             task: &self.task,
             need: answer.need,
             details: answer.details,
-            deletes: answer.deletes,
+            hindrance: answer.hindrance,
         }
     }
 }

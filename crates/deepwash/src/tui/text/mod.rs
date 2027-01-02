@@ -46,7 +46,6 @@ pub const STAYS: &str = "stays";
 pub const STAYS_UNDONE: &str = "left alone";
 pub const FINE: &str = "fine";
 pub const LOOK_AT_THIS: &str = "look at this";
-pub const DELETES_FILES: &str = "deletes files";
 pub const ADMINISTRATOR: &str = "administrator";
 pub const USEFUL_NOW: &str = "useful now";
 pub const IF_YOU_NEED_IT: &str = "if you need it";

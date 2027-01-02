@@ -33,16 +33,13 @@
                         │                    last question is answered
                         │   →                why it is useful, what it does, and the command
                         │   a                select every task, also those that are not known to
-                        │                    be needed or that need the administrator, but none
-                        │                    that would delete a file of yours
+                        │                    be needed or that need the administrator
                         │   r                check again
                         │   useful now       a check found that the task is needed
                         │   look at this     a check found something that only you can decide about
                         │   if you need it   nothing tells whether it is needed. Its details say
                         │                    when it helps
                         │   not known        the check could not tell
-                        │   deletes files    the command would delete a file that may exist
-                        │                    nowhere else. The details name it
                         │   administrator    the task needs the rights of the administrator
                         │   fine             nothing to do
                         │
@@ -80,5 +77,8 @@
                         │   Ctrl-C           during a removal: the same, and a second one leaves
                         │                    at once. Elsewhere: quit
                         │   q                quit. During a removal: the same as Esc
-                        ├─────────────────────────────────────────────────────────── 21 more below ─
+                        │
+                        │ Marks
+                        │   [x]              selected: goes, or is done, when you confirm
+                        ├─────────────────────────────────────────────────────────── 18 more below ─
                         │ Esc close  ↑↓ scroll  q quit

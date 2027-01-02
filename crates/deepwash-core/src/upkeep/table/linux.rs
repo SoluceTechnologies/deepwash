@@ -25,7 +25,7 @@ pub(super) const ROWS: &[Row] = &[
             source: "https://manpages.debian.org/unstable/shared-mime-info/update-mime-database.1.en.html",
             action: UpkeepAction::Command {
                 command: OwnerCommand::UpdateFileTypes,
-                changes: "Writes the files of ~/.local/share/mime again, from the types that you or your programs added there. It deletes each .xml file below that folder that none of them explains",
+                changes: "Writes the files of ~/.local/share/mime again, from the types that you or your programs added there. Only files that this program made itself are written again or go",
             },
             ..REPORT
         },

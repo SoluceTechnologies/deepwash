@@ -1,6 +1,6 @@
 use deepwash_core::model::{Item, Target};
 use deepwash_core::providers::{
-    ANSWER, CHANGES, DELETES, FOUND, SOURCE, WHY, find_upkeep_detail, is_upkeep_report, read_need,
+    ANSWER, CHANGES, FOUND, SOURCE, WHY, find_upkeep_detail, is_upkeep_report, read_need,
 };
 use serde::Serialize;
 
@@ -12,7 +12,6 @@ pub struct UpkeepEntry {
     pub found: Option<String>,
     pub why: Option<String>,
     pub changes: Option<String>,
-    pub deletes: Option<String>,
     pub shows_more: Option<String>,
     pub source: Option<String>,
 }
@@ -36,7 +35,6 @@ impl UpkeepEntry {
             found: find(FOUND),
             why: find(WHY),
             changes: find(CHANGES),
-            deletes: find(DELETES),
             shows_more,
             source: find(SOURCE),
         })

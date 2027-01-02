@@ -1,10 +1,9 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use super::explained_types::read_explained_types;
 use crate::applications::NotLocal;
 use crate::sanitize::clean_text;
 use crate::upkeep::Need;
-use crate::upkeep::answer::Answer;
+use crate::upkeep::answer::{Answer, count_things};
 use crate::upkeep::checks::folders::has_ending;
 use crate::upkeep::computer::Computer;
 
@@ -12,24 +11,10 @@ const FOLDER: &str = ".local/share/mime";
 const PACKAGES: &str = "packages";
 const WRITTEN_LAST: &str = "version";
 const ENDING: &str = ".xml";
-const MEDIA_TYPES: [&str; 16] = [
-    "all",
-    "uri",
-    "print",
-    "text",
-    "application",
-    "image",
-    "audio",
-    "inode",
-    "video",
-    "message",
-    "model",
-    "multipart",
-    "x-content",
-    "x-epoc",
-    "x-scheme-handler",
-    "font",
-];
+const ENDINGS: [&str; 2] = [".xml", ".xml.new"];
+const LINE_OF_THE_PROGRAM: &[u8] =
+    b"<!--Created automatically by update-mime-database. DO NOT EDIT!-->";
+const LONGEST_START: u64 = 4_096;
 
 pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
     let folder = computer.home.join(FOLDER);
@@ -44,35 +29,66 @@ pub(in crate::upkeep) fn check(computer: &Computer) -> Answer {
         }
     };
     match answer.need {
-        Need::Needed(_) | Need::Unknown(_) => {
-            answer.and_deletes(&list_what_goes(computer, &folder))
-        }
+        Need::Needed(_) | Need::Unknown(_) => answer.but_not_while(explain_what_is_handmade(
+            &list_what_others_made(computer, &folder),
+        )),
         _ => answer,
     }
 }
 
-fn list_what_goes(computer: &Computer, folder: &Path) -> Vec<String> {
-    let explained = read_explained_types(computer, &folder.join(PACKAGES));
-    let is_explained = |name: &String| {
-        let name = name.strip_suffix(ENDING);
-        name.is_some_and(|name| explained.contains(name))
+fn explain_what_is_handmade(files: &[PathBuf]) -> Option<String> {
+    let (first, others) = files.split_first()?;
+    let first = clean_text(first.as_os_str());
+    Some(match others.len() {
+        0 => format!(
+            "'{first}' was not made by update-mime-database, which would delete or replace it"
+        ),
+        count => format!(
+            "'{first}' and {} were not made by update-mime-database, which would delete or replace them",
+            count_things(count, "other file", "other files")
+        ),
+    })
+}
+
+fn list_what_others_made(computer: &Computer, folder: &Path) -> Vec<PathBuf> {
+    let Ok(folder) = computer.local.resolve(folder) else {
+        return vec![folder.to_path_buf()];
     };
-    let mut deleted = Vec::new();
-    for media in MEDIA_TYPES {
-        let files = match computer.local.list_folder(&folder.join(media)) {
-            Ok(files) => files,
-            Err(NotLocal::Missing) => continue,
-            Err(problem) => {
-                deleted.push(format!("what '{media}' holds, which {problem}"));
-                continue;
-            }
+    let Ok(entries) = computer.local.list_folder(&folder) else {
+        return vec![folder];
+    };
+    let media = entries
+        .into_iter()
+        .filter(|entry| !entry.ends_with(PACKAGES));
+    let found = media.flat_map(|entry| {
+        if !is_in_its_place(computer, &entry) {
+            return vec![entry];
+        }
+        if !computer.local.is_folder(&entry).unwrap_or(true) {
+            return Vec::new();
+        }
+        let Ok(files) = computer.local.list_folder(&entry) else {
+            return vec![entry];
         };
-        let types = files.iter().filter(|file| has_ending(file, &[ENDING]));
-        let names = types.filter_map(|file| file.file_name());
-        let names = names.map(|name| format!("{media}/{}", name.to_string_lossy()));
-        deleted.extend(names.filter(|name| !is_explained(name)));
-    }
-    deleted
+        let types = files.into_iter().filter(|file| has_ending(file, &ENDINGS));
+        types
+            .filter(|file| !is_made_by_the_program(computer, file))
+            .collect()
+    });
+    found.collect()
+}
+
+fn is_in_its_place(computer: &Computer, entry: &Path) -> bool {
+    let real = computer.local.resolve(entry);
+    real.is_ok_and(|real| real == entry)
+}
+
+fn is_made_by_the_program(computer: &Computer, file: &Path) -> bool {
+    let start = computer.local.read_start(file, LONGEST_START);
+    let mut places = start
+        .iter()
+        .flat_map(|start| start.windows(LINE_OF_THE_PROGRAM.len()));
+    is_in_its_place(computer, file) && places.any(|text| text == LINE_OF_THE_PROGRAM)
 }
 
 fn is_older_than_its_packages(computer: &Computer, folder: &Path) -> Result<bool, NotLocal> {

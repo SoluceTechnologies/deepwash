@@ -1,6 +1,6 @@
 use super::{
-    ADMINISTRATOR, COSTLY, DELETES_FILES, FINE, HOW_TO_EMPTY_AN_ENGINE, IF_YOU_NEED_IT,
-    LOOK_AT_THIS, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE, NEED_NOT_KNOWN, USEFUL_NOW,
+    ADMINISTRATOR, COSTLY, FINE, HOW_TO_EMPTY_AN_ENGINE, IF_YOU_NEED_IT, LOOK_AT_THIS, LOSES_FILES,
+    LOSES_SETTINGS, MAY_BE_UNIQUE, NEED_NOT_KNOWN, USEFUL_NOW,
 };
 use crate::tui::message::Screen;
 use crate::tui::theme::Symbols;
@@ -82,7 +82,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                 (right, "why it is useful, what it does, and the command"),
                 (
                     "a",
-                    "select every task, also those that are not known to be needed or that need the administrator, but none that would delete a file of yours",
+                    "select every task, also those that are not known to be needed or that need the administrator",
                 ),
                 ("r", "check again"),
                 (USEFUL_NOW, "a check found that the task is needed"),
@@ -95,10 +95,6 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                     "nothing tells whether it is needed. Its details say when it helps",
                 ),
                 (NEED_NOT_KNOWN, "the check could not tell"),
-                (
-                    DELETES_FILES,
-                    "the command would delete a file that may exist nowhere else. The details name it",
-                ),
                 (
                     ADMINISTRATOR,
                     "the task needs the rights of the administrator",

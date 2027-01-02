@@ -2,8 +2,7 @@ use std::time::Duration;
 
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{Risk, Size, Tool, Weight, WhyNotTicked};
-use deepwash_core::providers::DELETES;
+use deepwash_core::model::{Size, Tool};
 use ratatui::crossterm::event::KeyCode;
 
 use super::caches::list_caches;
@@ -180,32 +179,4 @@ fn a_row_says_when_its_task_needs_the_administrator() {
             "{page}"
         );
     }
-}
-
-#[test]
-fn a_task_that_would_delete_a_file_says_so_and_is_left_out_of_everything() {
-    let mut items = list_everything();
-    items[0].risk = Risk::Data;
-    items[0].preselected = false;
-    let reason = "its command would delete image/x-mine.xml";
-    items[0].reasons_not_ticked = vec![WhyNotTicked::new(reason, Weight::OnlyCopy)];
-    items[0]
-        .details
-        .push((DELETES.into(), "image/x-mine.xml".into()));
-    let mut person = Person::see(Tool::Optimize, items);
-    let page = person.look();
-    let mut rows = page
-        .lines()
-        .filter(|line| line.contains("Renew the list of file"));
-    assert!(
-        rows.next().unwrap().trim_end().ends_with("deletes files"),
-        "{page}"
-    );
-    person.type_key('a');
-    assert_eq!(person.list_ticked(), ["dns-cache"]);
-    person.go_to("file-types");
-    person.type_key(' ');
-    person.press(KeyCode::Enter);
-    let page = person.look();
-    assert!(page.contains("It would delete: image/x-mine.xml"), "{page}");
 }

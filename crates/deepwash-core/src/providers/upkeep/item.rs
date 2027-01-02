@@ -8,7 +8,6 @@ pub const WHY: &str = "Why";
 pub const CHANGES: &str = "What it does";
 pub const SHOWS_MORE: &str = "To see more, run";
 pub const SOURCE: &str = "Source";
-pub const DELETES: &str = "It would delete";
 const NEED: &str = "Need";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -63,11 +62,13 @@ pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<It
     };
     let needs_administrator = (offered.iter().flatten()).any(|offer| offer.row.needs_administrator);
     let (target, state) = match offered {
-        Some(Ok(offer)) => (offer.target, describe_state(offer.why_it_cannot_run)),
+        Some(Ok(offer)) => (
+            offer.target,
+            describe_state(finding.hindrance.clone().or(offer.why_it_cannot_run)),
+        ),
         Some(Err(problem)) => (report, State::Skipped(explain(problem))),
         None => (report, State::Skipped(answer.to_string())),
     };
-    let deletes = write_what_it_deletes(&finding.deletes);
     let found = finding.details.join(", ");
     let details = [
         (NEED, Some(need.name())),
@@ -78,7 +79,6 @@ pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<It
         ),
         (WHY, Some(task.why)),
         (CHANGES, changes),
-        (DELETES, deletes.as_deref()),
         (SHOWS_MORE, shows_more),
         (SOURCE, Some(task.source)),
     ];
@@ -93,18 +93,13 @@ pub(super) fn describe(finding: &Finding, offered: Option<Offered>) -> Option<It
         details: details
             .filter_map(|(name, value)| Some((name.to_string(), value?.to_string())))
             .collect(),
-        reasons_not_ticked: list_reasons(need, task.why, needs_administrator, deletes.as_deref()),
+        reasons_not_ticked: list_reasons(need, task.why, needs_administrator),
         preselected: need == Usefulness::Needed
             && !needs_administrator
-            && deletes.is_none()
             && state == State::Available,
         target,
         size: Size::Exact(0),
-        risk: if deletes.is_some() {
-            Risk::Data
-        } else {
-            Risk::Safe
-        },
+        risk: Risk::Safe,
         state,
         last_used: None,
         blocked_by: Vec::new(),
@@ -125,33 +120,15 @@ fn explain(problem: NotOffered) -> String {
     }
 }
 
-pub(super) fn write_what_it_deletes(names: &[String]) -> Option<String> {
-    (!names.is_empty()).then(|| names.join(", "))
-}
-
-fn list_reasons(
-    need: Usefulness,
-    why: &str,
-    needs_administrator: bool,
-    deletes: Option<&str>,
-) -> Vec<WhyNotTicked> {
+fn list_reasons(need: Usefulness, why: &str, needs_administrator: bool) -> Vec<WhyNotTicked> {
     let about_the_need = match need {
         Usefulness::Unknown => Some(WhyNotTicked::new(WHY_UNKNOWN, Weight::Passing)),
         Usefulness::OnRequest => Some(WhyNotTicked::new(start_small(why), Weight::Lasting)),
         Usefulness::Needed | Usefulness::NotNeeded => None,
     };
-    let deletes = deletes.map(|names| {
-        let text =
-            format!("its command would delete {names}, because nothing in 'packages' explains it");
-        WhyNotTicked::new(text, Weight::OnlyCopy)
-    });
     let administrator =
         needs_administrator.then(|| WhyNotTicked::new(WHY_ADMINISTRATOR, Weight::Passing));
-    deletes
-        .into_iter()
-        .chain(about_the_need)
-        .chain(administrator)
-        .collect()
+    about_the_need.into_iter().chain(administrator).collect()
 }
 
 fn start_small(sentence: &str) -> String {

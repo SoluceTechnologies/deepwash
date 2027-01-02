@@ -12,6 +12,6 @@ pub use caches::{ALSO_CHANGES, CacheGuard, Caches, HELD_ELSEWHERE, WHAT_GOES, re
 pub(crate) use caches::{Trust, find_moved_data_folder};
 pub use projects::{DefaultRoots, ProjectGuard, Projects, find_default_roots};
 pub use upkeep::{
-    ANSWER, CHANGES, DELETES, FOUND, SHOWS_MORE, SOURCE, Upkeep, UpkeepGuard, Usefulness, WHY,
+    ANSWER, CHANGES, FOUND, SHOWS_MORE, SOURCE, Upkeep, UpkeepGuard, Usefulness, WHY,
     find_upkeep_detail, is_upkeep_report, rank_upkeep, read_need,
 };

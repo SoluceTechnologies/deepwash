@@ -1,4 +1,4 @@
-use deepwash_core::model::{Risk, State};
+use deepwash_core::model::State;
 use deepwash_core::providers::{
     ANSWER, Usefulness, find_upkeep_detail, is_upkeep_report, read_need,
 };
@@ -87,7 +87,6 @@ impl ItemRow<'_> {
         match read_need(self.item) {
             Some(Usefulness::NotNeeded) => Span::styled(text::FINE, palette.faint),
             _ if !is_report && !is_available => Span::styled(text::NOT_AVAILABLE, palette.faint),
-            _ if self.item.risk == Risk::Data => Span::styled(text::DELETES_FILES, palette.danger),
             Some(Usefulness::Needed) if is_report => Span::styled(text::LOOK_AT_THIS, palette.size),
             Some(Usefulness::Needed) => Span::styled(text::USEFUL_NOW, palette.size),
             Some(Usefulness::OnRequest) => Span::styled(text::IF_YOU_NEED_IT, palette.faint),

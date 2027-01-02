@@ -1,5 +1,5 @@
 use deepwash_core::model::{Item, Method, Risk, Target, Tool};
-use deepwash_core::providers::{CHANGES, DELETES, find_upkeep_detail};
+use deepwash_core::providers::{CHANGES, find_upkeep_detail};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
@@ -159,10 +159,7 @@ fn list_what_the_row_leaves_out(
 
 fn list_what_a_task_does(item: &Item) -> Vec<String> {
     let changes = find_upkeep_detail(item, CHANGES).map(str::to_string);
-    let deletes = find_upkeep_detail(item, DELETES);
-    let deletes = deletes.map(|names| format!("{DELETES}: {names}"));
-    let sentences = [changes, deletes, say_what_runs(item)];
-    sentences.into_iter().flatten().collect()
+    changes.into_iter().chain(say_what_runs(item)).collect()
 }
 
 fn describe_row<'draw>(item: &'draw Item, findings: &'draw Findings) -> ItemRow<'draw> {

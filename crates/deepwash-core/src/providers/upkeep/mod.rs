@@ -4,7 +4,7 @@ mod provider;
 
 pub use guard::UpkeepGuard;
 pub use item::{
-    ANSWER, CHANGES, DELETES, FOUND, SHOWS_MORE, SOURCE, Usefulness, WHY, find_upkeep_detail,
+    ANSWER, CHANGES, FOUND, SHOWS_MORE, SOURCE, Usefulness, WHY, find_upkeep_detail,
     is_upkeep_report, rank_upkeep, read_need,
 };
 pub use provider::Upkeep;
