@@ -1,9 +1,9 @@
 use std::sync::mpsc;
 
 use super::fixtures::Workshop;
+use crate::exec::apply::gone::Gone;
 use crate::exec::apply::recorder::Recorder;
-use crate::exec::apply::unfinished::Unfinished;
-use crate::exec::{ApplyEvent, Report};
+use crate::exec::{ApplyEvent, Report, Trash};
 use crate::journal::{Journal, Outcome, history};
 use crate::model::{Method, Size, Target};
 use crate::platform::metadata;
@@ -18,11 +18,12 @@ fn plan_with(chosen: Method) -> Workshop {
 }
 
 #[test]
-fn a_trash_target_is_refused_until_the_trash_exists() {
-    let workshop = plan_with(Method::Trash);
+fn a_trash_that_takes_nothing_leaves_the_item_and_nothing_is_removed_instead() {
+    let mut workshop = plan_with(Method::Trash);
+    workshop.trash = Trash::closed();
     let applied = workshop.apply_everything();
     let reason = applied.explain_skip("app");
-    assert!(reason.contains("Trash"), "{reason}");
+    assert!(reason.contains("cannot go to the Trash"), "{reason}");
     assert!(workshop.target("app").join("debug/app").exists());
     let expected = Report {
         skipped: 1,
@@ -74,10 +75,7 @@ fn only_the_report_keeps_what_waits_in_the_trash() {
     let cancel = &workshop.cancel;
     let recorder = Recorder::new(&workshop.plan, &mut journal, false, cancel, sender);
     recorder.process(&workshop.plan.items[0], || {
-        Err(Unfinished {
-            outcome: Outcome::Trashed,
-            freed: Size::Exact(70),
-        })
+        Ok(Gone::ToTheTrash(Size::Exact(70)))
     });
     let report = recorder.conclude(None);
     assert_eq!((report.trashed, report.in_trash), (1, Size::Exact(70)));

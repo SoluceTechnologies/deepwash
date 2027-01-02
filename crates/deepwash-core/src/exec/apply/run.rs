@@ -3,12 +3,14 @@ use std::sync::Arc;
 use super::choice::Choice;
 use super::engine_items::remove_engine_items;
 use super::excluded::refuse_what_is_excluded;
+use super::filling_trash::refuse_to_empty_a_trash_that_fills;
 use super::free_space::TouchedVolumes;
 use super::owner_items::run_owner_items;
 use super::path_items::remove_path_items;
 use super::recorder::Recorder;
 use super::unticked::refuse_holders_of_what_stays;
 use super::{ApplyContext, ApplyError, Report};
+use crate::exec::Trash;
 use crate::model::{Item, Plan, Selection, Target};
 use crate::safety::Gate;
 use crate::scan::Walker;
@@ -22,11 +24,13 @@ pub fn apply(
     let gate = context.guards.iter().fold(gate, |gate, (tool, guard)| {
         gate.with_guard(*tool, Arc::clone(guard))
     });
-    apply_through(&gate, plan, selection, context)
+    let trash = Trash::of_this_account(context.dirs);
+    apply_through(&gate, &trash, plan, selection, context)
 }
 
 pub(super) fn apply_through(
     gate: &Gate,
+    trash: &Trash,
     plan: &Plan,
     selection: &Selection,
     context: ApplyContext,
@@ -44,7 +48,8 @@ pub(super) fn apply_through(
         .filter(|item| is_path(item))
         .collect();
     let not_excluded = refuse_what_is_excluded(folder_items, selection);
-    let folder_items = refuse_holders_of_what_stays(not_excluded.accepted, plan, selection);
+    let allowed = refuse_to_empty_a_trash_that_fills(not_excluded.accepted, trash);
+    let folder_items = refuse_holders_of_what_stays(allowed.accepted, plan, selection);
     let volumes = TouchedVolumes::observe(&folder_items.accepted);
     let (path_items, owner_items): (Vec<&Item>, Vec<&Item>) = folder_items
         .accepted
@@ -61,10 +66,11 @@ pub(super) fn apply_through(
     for (id, reason) in choice.refused {
         recorder.skip(id, reason);
     }
-    for (id, reason) in not_excluded.refused.iter().chain(&folder_items.refused) {
+    let refused = not_excluded.refused.iter().chain(&allowed.refused);
+    for (id, reason) in refused.chain(&folder_items.refused) {
         recorder.skip(id, reason);
     }
-    remove_path_items(&path_items, gate, &walker, &recorder);
+    remove_path_items(&path_items, gate, &walker, trash, &recorder);
     run_owner_items(
         &owner_items,
         &ticked_paths,

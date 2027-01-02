@@ -2,6 +2,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
 
 use super::blockers::Blockers;
+use super::gone::Gone;
 use super::panics::turn_panic_into_failure;
 use super::report::NOTHING_FREED;
 use super::unfinished::Unfinished;
@@ -47,7 +48,7 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         self.cancel.is_cancelled() || self.blockers.explain_what_blocks(item).is_some()
     }
 
-    pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<Size, Unfinished>) {
+    pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<Gone, Unfinished>) {
         if self.cancel.is_cancelled() {
             lock(&self.report).cancelled = true;
             return self.skip(&item.id, "the run was cancelled before it started");
@@ -59,15 +60,15 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
             return self.finish(&item.id, Outcome::Failed(reason), NOTHING_FREED);
         }
         self.send(ApplyEvent::Started(item.id.clone()));
-        let (outcome, freed) = match turn_panic_into_failure(remove) {
-            Ok(freed) => {
+        let (outcome, size) = match turn_panic_into_failure(remove) {
+            Ok(gone) => {
                 self.blockers.note_removed(&item.id);
-                (Outcome::Removed, freed)
+                gone.describe()
             }
             Err(unfinished) => (unfinished.outcome, unfinished.freed),
         };
-        self.write_end(item, &outcome, freed);
-        self.finish(&item.id, outcome, freed);
+        self.write_end(item, &outcome, size);
+        self.finish(&item.id, outcome, size);
     }
 
     fn write_begin(&self, item: &Item) -> Result<(), String> {

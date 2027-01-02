@@ -17,7 +17,9 @@ use self::unix as system;
 use self::windows as system;
 
 pub(super) use error::RemovalError;
-pub(super) use remove::remove_path;
+pub(super) use remove::{open_same_item, remove_path};
+#[cfg(target_os = "linux")]
+pub(super) use system::{OpenItem, check_may_be_changed};
 
 #[cfg(test)]
 #[allow(

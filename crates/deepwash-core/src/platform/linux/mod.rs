@@ -10,4 +10,4 @@ pub use mounts::read_mounts;
 pub use paths::normalize_for_comparison;
 pub use program_mounts::{DevicePlace, ProgramMounts};
 
-pub use super::unix::{can_be_a_socket_address, resolve_path};
+pub use super::unix::{can_be_a_socket_address, resolve_path, write_local_time};

@@ -67,6 +67,29 @@ impl OpenItem {
         })
     }
 
+    #[cfg(target_os = "linux")]
+    pub fn holder(&self) -> &File {
+        &self.holder
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn name(&self) -> &OsStr {
+        &self.name
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn is_still_there(&self) -> bool {
+        self.is_now_in(&self.holder, &self.name)
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn is_now_in(&self, folder: &File, name: &OsStr) -> bool {
+        let found = open_on_same_mount(folder, name, ANY_ENTRY);
+        found.is_ok_and(|found| {
+            describe_open_file(&found).is_ok_and(|found| found.identity == self.meta.identity)
+        })
+    }
+
     pub fn remove(self) -> io::Result<()> {
         let is_folder = self.meta.kind == Kind::Dir;
         Ok(unlink(&self.holder, &self.name, is_folder)?)
@@ -172,7 +195,7 @@ fn open_on_same_mount(folder: &File, name: &OsStr, flags: OFlags) -> Result<File
     openat(folder, name, flags, Mode::empty()).map(File::from)
 }
 
-fn check_may_be_changed(folder: &File) -> io::Result<()> {
+pub fn check_may_be_changed(folder: &File) -> io::Result<()> {
     let needed = Access::WRITE_OK | Access::EXEC_OK;
     Ok(accessat(folder, THIS_FOLDER, needed, AtFlags::empty())?)
 }

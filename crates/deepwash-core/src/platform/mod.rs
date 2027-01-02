@@ -36,6 +36,8 @@ pub(crate) use running_programs::RunningPrograms;
 #[cfg(test)]
 pub(crate) use running_programs::tests::named::MadeUpProgram;
 pub use system::read_dir_meta;
+#[cfg(target_os = "linux")]
+pub(crate) use system::write_local_time;
 pub(crate) use system::{can_be_a_socket_address, normalize_for_comparison, resolve_path};
 
 #[cfg(unix)]
@@ -56,9 +58,9 @@ pub(crate) use self::unix::{
 };
 #[cfg(windows)]
 pub(crate) use self::windows::{
-    Job, can_hold_my_cache, decode_raw_path, describe_open_file, encode_raw_path,
-    find_system_folder, list_open_folder, make_path_literal, open_inside, read_account_home,
-    reopen, restrict_file_to_owner, restrict_folder_to_owner,
+    Job, can_hold_my_cache, decode_raw_path, describe_open_file, encode_raw_path, find_recycle_bin,
+    find_system_folder, is_on_a_fixed_disk, list_open_folder, make_path_literal, open_inside,
+    read_account_home, reopen, restrict_file_to_owner, restrict_folder_to_owner,
 };
 
 #[cfg(test)]

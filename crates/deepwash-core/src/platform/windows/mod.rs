@@ -13,6 +13,7 @@ mod owner;
 mod paths;
 mod privacy;
 mod raw_path;
+mod recycle_bin;
 mod reparse;
 mod space;
 mod times;
@@ -35,4 +36,5 @@ pub use paths::{
 };
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
+pub(crate) use recycle_bin::{find_recycle_bin, is_on_a_fixed_disk};
 pub use space::free_space;

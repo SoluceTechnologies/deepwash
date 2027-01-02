@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, mpsc};
 
 use super::fixtures::Workshop;
+use crate::exec::apply::gone::Gone;
 use crate::exec::apply::recorder::Recorder;
 use crate::journal::{Journal, Outcome, history};
 use crate::model::{Item, Size, Target};
@@ -134,13 +135,13 @@ fn a_lost_end_stops_the_run_even_when_the_journal_works_again() {
 
     recorder.process(&workshop.plan.items[0], || {
         replace_by_a_folder(&journal_file);
-        Ok(Size::Exact(1))
+        Ok(Gone::ForGood(Size::Exact(1)))
     });
     fs::remove_dir(&journal_file).unwrap();
     let mut was_started = false;
     recorder.process(&workshop.plan.items[1], || {
         was_started = true;
-        Ok(Size::Exact(1))
+        Ok(Gone::ForGood(Size::Exact(1)))
     });
     assert!(!was_started);
 
@@ -177,11 +178,13 @@ fn a_last_line_that_cannot_be_written_turns_off_a_journal_that_may_be_lost() {
     recorder.process(&workshop.plan.items[0], || {
         fs::rename(&journal_file, &aside).unwrap();
         fs::create_dir(&journal_file).unwrap();
-        Ok(Size::Exact(1))
+        Ok(Gone::ForGood(Size::Exact(1)))
     });
     fs::remove_dir(&journal_file).unwrap();
     fs::rename(&aside, &journal_file).unwrap();
-    recorder.process(&workshop.plan.items[1], || Ok(Size::Exact(1)));
+    recorder.process(&workshop.plan.items[1], || {
+        Ok(Gone::ForGood(Size::Exact(1)))
+    });
 
     let report = recorder.conclude(None);
     assert_eq!((report.removed, report.failed), (2, 0));
@@ -206,9 +209,11 @@ fn a_journal_turned_off_by_a_first_line_stays_off_when_it_works_again() {
     let recorder = Recorder::new(&workshop.plan, &mut journal, true, &workshop.cancel, sender);
     recorder.process(&workshop.plan.items[0], || {
         fs::remove_dir(&journal_file).unwrap();
-        Ok(Size::Exact(1))
+        Ok(Gone::ForGood(Size::Exact(1)))
     });
-    recorder.process(&workshop.plan.items[1], || Ok(Size::Exact(1)));
+    recorder.process(&workshop.plan.items[1], || {
+        Ok(Gone::ForGood(Size::Exact(1)))
+    });
 
     let report = recorder.conclude(None);
     assert_eq!((report.removed, report.failed), (2, 0));

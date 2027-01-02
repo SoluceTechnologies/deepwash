@@ -19,6 +19,8 @@ mod versions;
 pub use command_item::{ALSO_CHANGES, WHAT_GOES};
 pub use guard::CacheGuard;
 pub use item::read_rule_id;
+#[cfg(target_os = "linux")]
+pub(crate) use moved_folders::find_trusted_data_folder;
 pub use provider::Caches;
 
 #[cfg(test)]

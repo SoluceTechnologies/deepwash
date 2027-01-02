@@ -4,10 +4,11 @@ use std::path::{Path, PathBuf};
 use crate::platform::{VariableLookup, normalize_for_comparison};
 use crate::safety::{System, resolve_existing_part};
 
+const DATA_FOLDER: &str = "XDG_DATA_HOME";
 const ON_LINUX: [(&str, &str); 4] = [
     ("XDG_CACHE_HOME", ".cache"),
     ("XDG_CONFIG_HOME", ".config"),
-    ("XDG_DATA_HOME", ".local/share"),
+    (DATA_FOLDER, ".local/share"),
     ("XDG_STATE_HOME", ".local/state"),
 ];
 const ON_WINDOWS: [(&str, &str); 2] = [
@@ -81,6 +82,14 @@ pub fn read_folder_variables(
         shared: list_shared_folders(&given, &moved),
         moved,
     }
+}
+
+#[cfg(target_os = "linux")]
+pub fn find_trusted_data_folder(home: &Path, variables: VariableLookup) -> Option<PathBuf> {
+    let found = read_folder_variables(System::Linux, home, variables);
+    let mut moved = found.moved.into_iter();
+    let folder = moved.find(|moved| moved.variable == DATA_FOLDER)?;
+    (folder.trust != Trust::Strange).then_some(folder.folder)
 }
 
 fn list_shared_folders(given: &[Given], moved: &[MovedFolder]) -> Vec<SharedFolder> {
