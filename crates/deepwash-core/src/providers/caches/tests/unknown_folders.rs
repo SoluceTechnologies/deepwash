@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use super::fixtures::{TOOL, Workshop, explain_skip, find_detail};
 use crate::model::{CancelToken, Item, Plan, ProviderError, Risk, Selection, State};
+use crate::platform::resolve_path;
 use crate::providers::caches::is_unknown_folder;
 use crate::providers::caches::unknown_folders::SMALLEST_UNKNOWN_FOLDER;
 use crate::rules::RuleBook;
@@ -241,7 +242,9 @@ fn folders_of_the_system_say_which_way_removes_them() {
     ] {
         let home = open_home(system);
         let root = home.owner_tools.find_root_of_the_disk().unwrap();
-        let folder = root.join(folder);
+        fs::create_dir_all(&root).unwrap();
+        let names = folder.split('/');
+        let folder = names.fold(resolve_path(&root).unwrap(), |path, name| path.join(name));
         fs::create_dir_all(&folder).unwrap();
         assert!(home.scan().items.is_empty(), "{folder:?}");
         fs::write(folder.join("one"), "content").unwrap();

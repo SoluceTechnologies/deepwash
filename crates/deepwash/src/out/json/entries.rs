@@ -168,7 +168,7 @@ impl From<Size> for FreedEntry {
         let SizeEntry { bytes, certainty } = size.into();
         Self {
             bytes,
-            certainty: Some(certainty).filter(|known| *known != Certainty::Exact),
+            certainty: (certainty != Certainty::Exact).then_some(certainty),
         }
     }
 }

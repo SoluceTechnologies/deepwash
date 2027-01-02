@@ -78,7 +78,7 @@ impl OwnerTools {
     }
 
     pub(crate) fn find_root_of_the_disk(&self) -> Option<PathBuf> {
-        let system_folder = Some(self.root()).filter(|_| !self.is_closed)?;
+        let system_folder = (!self.is_closed).then(|| self.root())?;
         let root = if cfg!(windows) {
             system_folder.parent()?
         } else {
