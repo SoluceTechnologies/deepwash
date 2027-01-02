@@ -53,6 +53,11 @@ impl Question {
         }
     }
 
+    pub fn name(&self) -> String {
+        let first = self.arguments.first().copied().unwrap_or_default();
+        format!("{} {first}", self.program)
+    }
+
     pub(super) fn write_arguments<'a>(&self, files: &[&'a OsStr]) -> Vec<&'a OsStr> {
         let end_of_options = (self.files == Files::Many).then_some(END_OF_OPTIONS);
         let fixed = self.arguments.iter().copied().chain(end_of_options);

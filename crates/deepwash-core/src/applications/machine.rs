@@ -2,6 +2,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
 use super::local_paths::LocalPaths;
+use super::times::Times;
 use crate::exec::{ProbeError, Question};
 
 pub(super) type Ask<'a> = &'a (dyn Fn(&Question, &[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync);
@@ -15,6 +16,7 @@ pub(super) struct Machine<'a> {
     pub local: LocalPaths,
     pub ask: Ask<'a>,
     pub find_variable: FindVariable<'a>,
+    pub times: &'a Times,
 }
 
 impl Machine<'_> {

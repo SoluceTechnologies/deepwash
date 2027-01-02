@@ -6,6 +6,7 @@ use tempfile::TempDir;
 
 use crate::applications::local_paths::LocalPaths;
 use crate::applications::machine::Machine;
+use crate::applications::times::Times;
 use crate::applications::{Application, Installed};
 use crate::exec::{ProbeError, Program, Question};
 use crate::platform::{Mount, Mounts, resolve_path};
@@ -125,6 +126,7 @@ impl TestMachine {
                 &self.home,
             ),
             ask: &ask,
+            times: &Times::default(),
             find_variable: &|name| {
                 let mut variables = self.variables.iter();
                 let (_, value) = variables.find(|(known, _)| *known == name)?;

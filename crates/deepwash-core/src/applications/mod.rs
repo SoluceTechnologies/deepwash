@@ -8,6 +8,7 @@ mod machine;
 mod macos;
 mod names;
 mod sources;
+mod times;
 mod windows;
 
 pub use application::{Application, Locked, Marking, Source};
@@ -16,7 +17,8 @@ pub use installed::{Installed, SourceProblem, TraceKind};
 pub(crate) use local_paths::{LocalPaths, NotLocal};
 pub(crate) use macos::find_agents;
 pub(crate) use names::leave_out_architecture;
-pub use sources::list_installed;
+pub use sources::{list_installed, list_installed_with_times};
+pub use times::TimeSpent;
 
 #[cfg(all(test, unix))]
 mod tests;

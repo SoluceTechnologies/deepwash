@@ -20,21 +20,27 @@ use super::{Installed, Source};
 use crate::safety::System;
 
 pub(super) fn list(machine: &Machine) -> Installed {
-    let survey = Survey::read(machine);
-    let mut installed = gather(&[
-        &|| debian::list(machine, &survey),
-        &|| rpm::list(machine, &survey),
-        &|| pacman::list(machine, &survey),
-        &|| snap::list(machine),
-        &|| flatpak::list(machine),
-    ]);
+    let survey = machine
+        .times
+        .measure("what the system needs", || Survey::read(machine));
+    let mut installed = gather(
+        &[
+            ("debian", &|| debian::list(machine, &survey)),
+            ("rpm", &|| rpm::list(machine, &survey)),
+            ("pacman", &|| pacman::list(machine, &survey)),
+            ("snap", &|| snap::list(machine)),
+            ("flatpak", &|| flatpak::list(machine)),
+        ],
+        machine.times,
+    );
     let packages = installed.applications.iter().chain(&installed.others);
     if !packages.map(|found| found.source).any(is_native) {
         let why =
             "No package was found of a package manager that Deepwash knows: dpkg, rpm or pacman";
         installed.add_problem(None, why);
     }
-    installed.merge(appimage::list(machine, &survey));
+    let images = || appimage::list(machine, &survey);
+    installed.merge(machine.times.measure("appimage", images));
     if container::surrounds(machine) {
         installed.tell_nothing(container::WHY_NOTHING_IS_TOLD);
     }
