@@ -13,6 +13,7 @@ pub mod sanitize;
 pub mod scan;
 pub mod touch_id;
 pub mod units;
+pub mod update;
 pub mod upkeep;
 
 mod parallel;

@@ -10,6 +10,7 @@ mod rules;
 mod run;
 mod status;
 mod touch_id;
+mod update;
 mod upkeep;
 
 pub use analyze::describe_analysis_as_document;
@@ -22,6 +23,7 @@ pub use rules::RuleEntry;
 pub use run::describe_run;
 pub use status::describe_status_as_document;
 pub use touch_id::TouchIdEntry;
+pub use update::UpdateEntry;
 
 #[cfg(test)]
 mod tests;

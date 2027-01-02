@@ -3,9 +3,9 @@ use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use crate::exec::own_program::install_source::Search;
 use crate::exec::own_program::plan::plan_with;
 use crate::exec::own_program::remove::remove_with;
+use crate::exec::own_program::search::Search;
 use crate::exec::{
     OwnProgram, OwnRemoval, OwnRemovalError, OwnerTools, ProbeError, Program, Question, Step,
 };

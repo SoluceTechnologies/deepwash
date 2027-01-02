@@ -14,6 +14,7 @@ mod stakes;
 mod status;
 mod table;
 mod touch_id;
+mod update;
 mod upkeep;
 
 pub use analyze::{describe_analysis, name_entry, say_state};
@@ -39,4 +40,5 @@ pub use status::{
     describe_status, list_facts_of_the_computer, name_measure, name_program, write_use,
 };
 pub use touch_id::describe_touch_id;
+pub use update::{describe_installed, describe_newest};
 pub use upkeep::{has_nothing_to_say, list_sentences};

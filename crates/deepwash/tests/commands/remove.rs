@@ -92,7 +92,7 @@ fn check_the_order_of_what_is_left(text: &str, dirs: &Dirs) {
         left.find(words)
             .unwrap_or_else(|| panic!("{words}: {text}"))
     };
-    let program = find("1. The program:");
+    let program = find("  1. ");
     for folder in [&dirs.config, &dirs.state] {
         assert!(program < find(show(folder)), "{text}");
     }

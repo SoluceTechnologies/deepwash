@@ -1,8 +1,9 @@
 use std::env;
 use std::path::PathBuf;
 
-use super::install_source::Search;
-use super::neighbours::{list_files_of_the_repository, list_other_programs};
+use super::neighbours::{find_neighbours, list_files_of_the_repository};
+use super::records::find_formula_of_homebrew;
+use super::search::Search;
 use super::{OwnProgram, OwnRemovalError};
 use crate::exec::own_files::list_own_files;
 use crate::exec::{OwnFile, OwnFileKind, OwnerTools, Staying, ask};
@@ -17,7 +18,7 @@ pub(super) const ONLY_WITHOUT_A_PROGRAM: [OwnFileKind; 3] = [
     OwnFileKind::Lock,
 ];
 const KEPT_ON_REQUEST: &str = "--keep-settings keeps it";
-const NEEDED_BY_THE_PROGRAM: &str = "the program is still there and needs it";
+const NEEDED_BY_THE_PROGRAM: &str = "it stays as long as the program does, which needs it";
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct OwnRemoval {
@@ -30,6 +31,10 @@ pub struct OwnRemoval {
 }
 
 impl OwnRemoval {
+    pub fn has_nothing_to_remove(&self) -> bool {
+        self.files.is_empty() && matches!(self.program, OwnProgram::ByHand { .. })
+    }
+
     pub fn leaves_a_program(&self) -> bool {
         matches!(self.program, OwnProgram::ByHand { .. }) || !self.other_programs.is_empty()
     }
@@ -82,16 +87,20 @@ pub(super) fn plan_with(
             None => files.push(file),
         }
     }
-    let other_programs = list_other_programs(search.tools, program.file());
+    let neighbours = find_neighbours(search.tools, &dirs.home, program.file());
+    let is_from_homebrew = program.file().and_then(find_formula_of_homebrew).is_some();
     let mut plan = OwnRemoval {
         only_without_a_program: list_what_a_program_needs(&files, &found.staying),
         files,
         staying: found.staying,
         program,
-        other_programs,
+        other_programs: neighbours.others,
         keeps_settings,
     };
     plan.leave_what_a_program_needs();
+    if !is_from_homebrew {
+        plan.staying.extend(neighbours.links_to_the_program);
+    }
     if search.system == System::Linux {
         plan.staying
             .extend(list_files_of_the_repository(search.tools));
@@ -105,7 +114,7 @@ impl OwnRemoval {
             _ if matches!(self.program, OwnProgram::ByHand { .. }) => NEEDED_BY_THE_PROGRAM.into(),
             Some(other) => {
                 let other = clean_text(other.as_os_str());
-                format!("another Deepwash needs it, '{other}'")
+                format!("'{other}' may be another Deepwash, which needs it")
             }
             None => return,
         };

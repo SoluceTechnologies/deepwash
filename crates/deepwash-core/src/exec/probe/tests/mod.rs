@@ -7,4 +7,6 @@ mod git;
 mod installed;
 mod isolation;
 mod limits;
+#[cfg(target_os = "linux")]
+mod newest_version;
 mod own_programs;

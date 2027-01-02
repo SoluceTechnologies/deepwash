@@ -6,6 +6,7 @@ mod error;
 mod find;
 mod git;
 mod installed;
+mod newest_version;
 mod own_programs;
 mod program;
 mod run;
@@ -22,6 +23,7 @@ pub(crate) use installed::{
     PACMAN_OWNER_OF_ONE_FILE, PACMAN_OWNERS, PACMAN_PACKAGES, Question, RPM_OWNERS, RPM_PACKAGES,
     SNAPS,
 };
+pub use newest_version::{NoAnswer, ask_for_the_newest_version};
 pub(super) use own_programs::OWN_PROGRAMS;
 pub(crate) use own_programs::read_other_programs;
 pub(super) use program::start_question;

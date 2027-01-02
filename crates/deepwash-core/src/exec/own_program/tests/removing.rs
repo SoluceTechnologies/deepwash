@@ -1,5 +1,6 @@
 use std::fs;
-use std::os::unix::fs::symlink;
+use std::fs::Permissions;
+use std::os::unix::fs::{PermissionsExt, symlink};
 use std::thread;
 use std::time::Duration;
 
@@ -199,11 +200,48 @@ fn another_deepwash_keeps_the_settings_it_needs() {
 }
 
 #[test]
-fn a_link_to_the_program_is_no_other_program() {
+fn a_link_to_the_program_is_no_other_program_and_is_named() {
     let installed = Installed::by_hand();
+    fs::set_permissions(&installed.program, Permissions::from_mode(0o755)).unwrap();
     let link = installed.root.join("user-bin/deepwash");
-    symlink(&installed.program, link).unwrap();
-    assert!(!installed.plan().leaves_a_program());
+    symlink(&installed.program, &link).unwrap();
+    let plan = installed.plan();
+    assert!(!plan.leaves_a_program());
+    let told = plan.staying.iter().find(|staying| staying.path == link);
+    let reason = &told.unwrap().reason;
+    assert!(reason.contains("leads nowhere afterwards"), "{reason}");
+    let command = format!("run: rm {}", link.display());
+    assert!(reason.contains(&command), "{reason}");
+    installed.remove(&plan).unwrap();
+    assert!(link.is_symlink() && !installed.program.exists());
+}
+
+#[test]
+fn a_program_reached_through_a_linked_folder_is_no_link() {
+    let installed = Installed::by_hand();
+    fs::set_permissions(&installed.program, Permissions::from_mode(0o755)).unwrap();
+    let folder = installed.program.parent().unwrap();
+    installed.home.create_folder(".local");
+    symlink(folder, installed.home.path(".local/bin")).unwrap();
+    let plan = installed.plan();
+    assert!(
+        plan.staying.is_empty() && !plan.leaves_a_program(),
+        "{plan:?}"
+    );
+}
+
+#[test]
+fn the_link_of_homebrew_is_left_to_homebrew() {
+    let keg = "brew/Cellar/deepwash/2.0.0";
+    let installed = Installed::at(&format!("{keg}/bin/deepwash"));
+    installed
+        .home
+        .create_file(&format!("{keg}/INSTALL_RECEIPT.json"));
+    fs::set_permissions(&installed.program, Permissions::from_mode(0o755)).unwrap();
+    let link = installed.root.join("user-bin/deepwash");
+    symlink(&installed.program, &link).unwrap();
+    let plan = installed.plan();
+    assert!(plan.staying.iter().all(|staying| staying.path != link));
 }
 
 #[test]
@@ -222,4 +260,35 @@ fn what_to_delete_later_is_a_folder_or_our_files_in_a_shared_one() {
     );
     let kept = installed.plan_keeping(true).unwrap();
     assert_eq!(kept.only_without_a_program, [folder("state")]);
+}
+
+#[test]
+fn a_deepwash_in_a_usual_place_counts_whatever_the_path_says() {
+    for place in [
+        "usr/bin",
+        "usr/local/bin",
+        "opt/homebrew/bin",
+        "home/linuxbrew/.linuxbrew/bin",
+    ] {
+        let installed = Installed::by_hand();
+        fs::create_dir_all(installed.root.join(place)).unwrap();
+        installed.add_program(&format!("{place}/deepwash"), "exit 0");
+        let other = installed.root.join(place).join("deepwash");
+        assert_eq!(installed.plan().other_programs, [other], "{place}");
+    }
+    for place in [".cargo/bin/deepwash", ".local/bin/deepwash"] {
+        let installed = Installed::by_hand();
+        let other = installed.home.create_file(place);
+        fs::set_permissions(&other, Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(installed.plan().other_programs, [other], "{place}");
+    }
+}
+
+#[test]
+fn a_link_of_a_tool_manager_is_shown_as_it_was_found() {
+    let installed = Installed::by_hand();
+    installed.add_program("usr/bin/mise", "exit 0");
+    let link = installed.root.join("user-bin/deepwash");
+    symlink(installed.root.join("usr/bin/mise"), &link).unwrap();
+    assert_eq!(installed.plan().other_programs, [link]);
 }

@@ -56,6 +56,16 @@ pub fn remove(
         text.push_str(say_why_nothing_went(global));
         return Ok(deliver(&report, &text, Exit::Success, global, console));
     }
+    if report.shown.has_nothing_to_remove() {
+        let text = describe_own_removal(&report, console.painter);
+        return Ok(deliver(
+            &report,
+            &format!("{text}{NOT_REMOVED}"),
+            Exit::Success,
+            global,
+            console,
+        ));
+    }
     let held = lock(&dirs).map_err(Failure::refused)?;
     let mut report = find(console)?;
     let read_answer = console.read_answer.filter(|_| !global.yes);

@@ -32,6 +32,7 @@ pub enum Program {
     Plutil,
     Wevtutil,
     Paccache,
+    Curl,
 }
 
 impl Program {
@@ -52,6 +53,7 @@ impl Program {
             Self::Plutil => "plutil",
             Self::Wevtutil => "wevtutil.exe",
             Self::Paccache => "paccache",
+            Self::Curl => "curl",
         }
     }
 }

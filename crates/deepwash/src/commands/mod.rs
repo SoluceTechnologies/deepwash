@@ -16,6 +16,7 @@ mod search;
 mod start;
 mod status;
 mod touch_id;
+mod update;
 mod walker;
 
 pub use analyze::{AnalysedEntry, AnalysedFolder, Analysis, start_exploration};
@@ -26,6 +27,7 @@ pub use rules::RulesReport;
 pub use search::SearchArguments;
 pub use start::start;
 pub use status::{Sample, Watcher};
+pub use update::UpdateReport;
 
 #[cfg(test)]
 #[allow(

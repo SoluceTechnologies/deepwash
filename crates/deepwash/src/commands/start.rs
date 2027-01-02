@@ -20,6 +20,7 @@ use super::remove::remove;
 use super::rules::show_rules;
 use super::status::show_status;
 use super::touch_id::show_touch_id;
+use super::update::show_update;
 use crate::cli::{
     Cli, Command, explain_misplaced_option, explain_missing_verb, explain_word_after_touchid,
     find_command, find_conflict, has_option, legacy_hint,
@@ -32,7 +33,7 @@ use crate::out::text::{ColourClues, Painter};
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const COMMANDS: [&str; 12] = [
+const COMMANDS: [&str; 13] = [
     "analyze",
     "clean",
     "completion",
@@ -45,6 +46,7 @@ const COMMANDS: [&str; 12] = [
     "rules",
     "status",
     "touchid",
+    "update",
 ];
 
 pub fn start(arguments: &[OsString]) -> Exit {
@@ -143,6 +145,10 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
         }
         Command::Rules { action } => show_rules(action.as_ref(), console),
         Command::TouchId => show_touch_id(console),
+        Command::Update => {
+            interrupt.listen();
+            show_update(&interrupt.cancel, console)
+        }
         Command::History => show_history(console),
         Command::Remove(arguments) => {
             interrupt.listen();

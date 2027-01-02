@@ -38,6 +38,7 @@ pub struct ProgramEntry {
     pub manager: Option<&'static str>,
     pub command: Option<String>,
     pub what_to_do: Option<String>,
+    pub why_not_removed: Option<String>,
     pub removed: bool,
 }
 
@@ -89,7 +90,7 @@ fn describe_file(file: &OwnFile, steps: &[&Step]) -> OwnFileEntry {
 }
 
 fn describe_program(program: &OwnProgram, steps: &[&Step]) -> ProgramEntry {
-    let (file, manager, command, what_to_do) = match program {
+    let (file, manager, command, advice) = match program {
         OwnProgram::File { file, .. } => (Some(file), None, None, None),
         OwnProgram::Package {
             file,
@@ -97,16 +98,15 @@ fn describe_program(program: &OwnProgram, steps: &[&Step]) -> ProgramEntry {
             command,
             ..
         } => (Some(file), Some(*manager), Some(command.clone()), None),
-        OwnProgram::ByHand { file, what_to_do } => {
-            (file.as_ref(), None, None, Some(what_to_do.clone()))
-        }
+        OwnProgram::ByHand { file, advice } => (file.as_ref(), None, None, Some(advice)),
     };
     ProgramEntry {
         removed: file.is_some_and(|file| is_gone(file, steps)),
         path: file.map(|file| show(file)),
         manager,
         command,
-        what_to_do,
+        what_to_do: advice.map(|advice| advice.what_to_do.clone()),
+        why_not_removed: advice.map(|advice| advice.why.clone()),
     }
 }
 

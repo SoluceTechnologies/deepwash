@@ -56,3 +56,5 @@ mod terminal;
 #[cfg(target_os = "linux")]
 mod touch_id;
 mod touch_id_elsewhere;
+#[cfg(target_os = "linux")]
+mod update;

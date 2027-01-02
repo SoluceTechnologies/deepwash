@@ -31,7 +31,7 @@ Deepwash deletes files, and **what it removes is gone for good: it does not use 
 - Running containers, named images and volumes are never selected for you. The one command that takes them all asks you to type the name of the engine.
 - Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. **A folder that you selected yourself goes with what it holds at that moment**, also files written after you saw the list. There is one exception: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
 - What cannot be read stays. What is not certain is never selected for you.
-- It sends nothing anywhere. It uses the network only for a container engine that you name yourself. A command of another program does what that program does.
+- It sends nothing anywhere. It uses the network only for a container engine that you name yourself, and for `deepwash update`, which asks GitHub for the newest version when you type it. A command of another program does what that program does.
 
 A selected item can still be something that you wanted to keep, such as the packages of a project that you use without a network. Read the list before you confirm.
 
@@ -100,6 +100,20 @@ cargo install --locked --git https://github.com/SoluceTechnologies/deepwash --ta
 ### The stable version
 
 1.4 stays available with Homebrew, apt and `cargo install deepwash`: see [DISTRIBUTION.md](DISTRIBUTION.md). Its documentation is on the [branch `main`](https://github.com/SoluceTechnologies/deepwash/tree/main).
+
+### New versions
+
+```bash
+deepwash update
+```
+
+It says which version is installed and where it came from, whether a new one exists, and how to get it: `sudo apt-get update && sudo apt-get install --only-upgrade deepwash`, `brew upgrade deepwash`, `cargo install`, or the page with the archives. **It changes nothing and never replaces the program**, because a package manager may upgrade more than Deepwash.
+
+- No other command asks, and neither does the interface. Deepwash never looks for a new version by itself.
+- GitHub sees the address of your network and the word `deepwash`, nothing else. The question goes through the `curl` of your system, and `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are honoured.
+- The page of a version can be there before its archives. While it holds only source code, the version is not ready, so wait.
+- A beta is told only when you run a beta, and with its page only: no package manager has it.
+- Without an answer, it says why, and the exit code is 4. In a script, read `update.is_newer` with `--json`.
 
 ### Completion
 
@@ -381,6 +395,7 @@ On macOS 14 or newer, `sudo` can ask for your fingerprint before your password, 
 | `deepwash touchid` | Whether `sudo` asks for Touch ID on macOS, and how to switch it yourself |
 | `deepwash history` | What the previous runs removed |
 | `deepwash config` | Settings in use, and what is wrong with them |
+| `deepwash update` | Whether a new version exists, and how to get it |
 | `deepwash remove` | Remove Deepwash itself, with its settings and its history |
 | `deepwash completion SHELL` | Completion script of a shell |
 
@@ -461,7 +476,7 @@ deepwash status --watch --interval 10 --json | jq -c '{at, score: .health.score}
 | 1 | Some items could not be removed |
 | 2 | The command is not written correctly |
 | 3 | Refused for safety, for example because the settings cannot be read |
-| 4 | Something is not available here, such as the container engine, or Touch ID outside macOS |
+| 4 | Something is not available here, such as the container engine, Touch ID outside macOS, or an answer about the newest version |
 | 130 | Cancelled with Ctrl-C |
 
 ## Settings
@@ -514,9 +529,11 @@ deepwash remove --apply   # asks first
 
 This takes the totals of the last scan, the program, the settings and the history, and nothing else. `--keep-settings` leaves the settings.
 
-- **The settings and the history go only when the program is really gone.** A Deepwash that stays needs them: without your keep list, the next run could remove a folder that you keep. So they stay when the program cannot be removed, when you stop the run before, and when another Deepwash is found in your `PATH`. The preview and the result then say what to do, in this order: first the program, then the folders.
+- **The settings and the history go only when the program is really gone.** A Deepwash that stays needs them: without your keep list, the next run could remove a folder that you keep. So they stay when the program cannot be removed, when you stop the run before, and when a file `deepwash` is found somewhere else, in your `PATH` or in the usual folders. It may be another copy, which a scheduled task starts. Version 1.x does not know `remove` and does not need these files. The preview and the result then say what to do, in this order: first the program, then the folders.
+- **Before you start**, close every other Deepwash and stop the scheduled ones. A copy under another name is not seen. The settings are those of this home folder: when other computers or containers use the same one, they lose their keep list too.
 - **The program goes the way it came.** A package of apt goes through `dpkg`, which asks for the rights of the administrator and removes it for every account of the computer. One of Cargo goes through `cargo uninstall`. With Homebrew, the command is shown and you run it, because `brew uninstall` may also remove other formulas that nothing needs any more. A file that you copied yourself is removed by Deepwash, unless it stands in a folder of the system or is in your keep list.
 - **On Windows**, a program that runs cannot be removed. Delete `deepwash.exe` yourself when the command has ended, and then the two folders that it names.
+- **When a package manager fails**, run the command again first. Nothing of yours was lost: the settings and the history are still there.
 - **What is left for you gives the exit code 0 too**, because everything that Deepwash could do is done. In a script, read `own_removal.program.removed` with `--json`.
 - A file that Deepwash did not write stays, also in its own folders, and is named. So does a folder of Deepwash that a link leads to, with all it holds, the real file behind a link, and what is in your keep list.
 - The files of the apt repository are named and stay, with the command that removes them. So do the history and the lock of `sudo deepwash docker`, which are in the home of the administrator.

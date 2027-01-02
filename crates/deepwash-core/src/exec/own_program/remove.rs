@@ -1,8 +1,8 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::install_source::Search;
 use super::plan::{ONLY_WITHOUT_A_PROGRAM, plan_with, search_this_computer};
+use super::search::Search;
 use super::{OwnProgram, OwnRemoval, OwnRemovalError};
 use crate::exec::own_files::remove_empty_folder;
 use crate::exec::{OwnFile, OwnFileKind, OwnerTools, remove_path};
@@ -169,7 +169,7 @@ impl Removing<'_> {
                 let cleared = cleared.map_err(|refusal| refusal.to_string())?;
                 remove_path(cleared).map_err(|error| error.to_string())
             }
-            OwnProgram::ByHand { what_to_do, .. } => Err(what_to_do.clone()),
+            OwnProgram::ByHand { advice, .. } => Err(advice.why.clone()),
         }
     }
 
