@@ -61,3 +61,71 @@ fn config_shows_the_file_its_problems_and_the_values_in_use() {
     assert_eq!(broken.code, 3);
     assert!(broken.messages.contains("not valid TOML"));
 }
+
+#[test]
+fn the_help_of_a_command_shows_only_the_options_that_it_takes() {
+    let home = MadeUpHome::new();
+    for (command, options) in [
+        (&["purge"][..], 4),
+        (&["optimize"], 4),
+        (&["remove"], 3),
+        (&["analyze"], 0),
+        (&["status"], 0),
+        (&["history"], 0),
+        (&["rules"], 0),
+        (&["rules", "list"], 0),
+        (&["config"], 0),
+    ] {
+        let help = home.run(&[command, &["--help"]].concat()).results;
+        let all = ["--apply", "--yes", "--dry-run", "--no-journal"];
+        for (place, option) in all.into_iter().enumerate() {
+            let is_shown = help
+                .lines()
+                .any(|line| line.contains(&format!("{option} ")));
+            let is_shown = is_shown || help.contains(&format!("{option}\n"));
+            assert_eq!(is_shown, place < options, "{command:?} {option}: {help}");
+        }
+        assert!(help.contains("--json"), "{help}");
+    }
+}
+
+#[test]
+fn an_option_before_the_command_is_shown_after_a_command_that_takes_it() {
+    let home = MadeUpHome::new();
+    for (arguments, advice) in [
+        (["--select", "x", "optimize"], "deepwash optimize --select"),
+        (["--select", "x", "analyze"], "deepwash purge --select"),
+        (
+            ["--min-size", "1G", "optimize"],
+            "deepwash purge --min-size",
+        ),
+        (
+            ["--older-than", "5", "clean"],
+            "deepwash clean --older-than",
+        ),
+        (["--host", "x", "status"], "deepwash docker --host"),
+        (["--name", "x", "docker"], "deepwash purge --name"),
+    ] {
+        let ran = home.run(&arguments);
+        assert_eq!(ran.code, 2);
+        assert!(ran.messages.contains(advice), "{ran:?}");
+    }
+}
+
+#[test]
+fn only_a_command_that_can_remove_says_that_nothing_was_removed() {
+    let home = MadeUpHome::new();
+    for (arguments, is_said) in [
+        (&["purge", "missing"][..], true),
+        (&["remove", "--no-journal"], true),
+        (&["analyze", "missing"], false),
+        (&["history", "--apply"], false),
+        (&["rules", "explain", "missing"], false),
+        (&["touchid", "on"], false),
+    ] {
+        let ran = home.run(arguments);
+        assert_ne!(ran.code, 0, "{ran:?}");
+        let is_there = ran.messages.contains("Nothing was removed.");
+        assert_eq!(is_there, is_said, "{arguments:?}: {ran:?}");
+    }
+}

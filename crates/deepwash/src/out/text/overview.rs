@@ -7,10 +7,9 @@ use super::plan::describe_notes;
 use crate::commands::{OverviewReport, ToolReport};
 use crate::exit::Failure;
 use crate::out::words::{describe_tool, find_width, name_tool, say_count, say_size};
-use crate::run::{Summary, Total, WHEN_THE_TRASH_FREES};
+use crate::run::{Answer, Summary, Total, WHEN_THE_TRASH_FREES};
 
 pub const COULD_BE_FREED: &str = "could be freed";
-pub const NOTHING_COULD_BE_FREED: &str = "nothing that could be freed was found";
 pub const TICKED: &str = "selected";
 pub const TO_THE_TRASH: &str = "to the Trash";
 pub const FREE_SPACE: &str = "Free space on the disk of your home folder:";
@@ -23,13 +22,10 @@ pub fn describe_overview(report: &OverviewReport, painter: Painter) -> String {
     let mut text: String = tools
         .map(|(tool, summary)| describe_report(tool, summary.as_ref(), painter))
         .collect();
-    let answers = summaries.iter().map(|summary| {
-        let summary = summary.as_ref()?;
-        Some((&summary.could_be_freed, summary.ticked.size))
-    });
-    let total = Total::add_up(report.tools.iter().map(|tool| tool.tool).zip(answers));
-    if total.is_nothing_known() {
-        text.push_str(&format!("Total: {NOTHING_COULD_BE_FREED}\n"));
+    let tools = report.tools.iter().zip(&summaries);
+    let total = Total::add_up(tools.map(|(tool, summary)| (tool.tool, read_answer(tool, summary))));
+    if total.is_zero() {
+        text.push_str(&format!("Total: {}\n", total.explain_zero()));
     } else {
         text.push_str(&format!(
             "Total: {} {COULD_BE_FREED}, {} {TICKED}\n",
@@ -45,9 +41,24 @@ pub fn describe_overview(report: &OverviewReport, painter: Painter) -> String {
         text.push_str(&format!("{FREE_SPACE} {free}{total}\n"));
     }
     text.push_str(
-        "The selected items are what --apply would remove, with 'deepwash clean', 'deepwash docker', 'deepwash installer' or 'deepwash purge'.\nNothing was removed. Without --apply, these commands only list the items and say why each is selected or not.\n",
+        "The selected items are what --apply would remove, with 'deepwash clean', 'deepwash docker', 'deepwash purge' or 'deepwash installer'.\nNothing was removed. Without --apply, these commands only list the items and say why each is selected or not.\n",
     );
     text
+}
+
+fn read_answer<'report>(
+    report: &'report ToolReport,
+    summary: &'report Option<Summary>,
+) -> Answer<'report> {
+    match (&report.outcome, summary) {
+        (Err(failure), _) => Answer::Failed(failure),
+        (Ok(_), None) => Answer::Awaited,
+        (Ok(findings), Some(summary)) => Answer::Found {
+            could_be_freed: &summary.could_be_freed,
+            ticked: summary.ticked.size,
+            why_nothing_may_go: findings.why_nothing_may_go,
+        },
+    }
 }
 
 fn describe_report(report: &ToolReport, summary: Option<&Summary>, painter: Painter) -> String {

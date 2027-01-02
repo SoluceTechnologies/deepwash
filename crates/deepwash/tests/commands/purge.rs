@@ -166,3 +166,17 @@ fn the_build_output_itself_as_path_gets_an_advice() {
     let project = home.run(&["purge", target.parent().unwrap().to_str().unwrap()]);
     assert!(!project.results.contains(advice), "{}", project.results);
 }
+
+#[test]
+fn a_place_without_projects_is_named_and_gets_no_advice_about_build_output() {
+    let home = MadeUpHome::new();
+    for names in [&[".cache"][..], &[".local", "share", "Trash"]] {
+        let place = home.locate(names);
+        std::fs::create_dir_all(&place).unwrap();
+        let ran = home.run(&["purge", place.to_str().unwrap()]);
+        assert_eq!(ran.code, 0, "{ran:?}");
+        let expected = "is a place where no projects are searched, so it was not scanned";
+        assert!(ran.results.contains(expected), "{ran:?}");
+        assert!(!ran.results.contains("build output itself"), "{ran:?}");
+    }
+}

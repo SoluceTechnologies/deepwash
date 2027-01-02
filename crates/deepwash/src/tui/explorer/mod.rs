@@ -47,7 +47,9 @@ pub struct Explorer {
     pub marks: Marks,
     pub can_reveal: bool,
     pub why_nothing_may_go: Option<String>,
+    pub warning: Option<&'static str>,
     pub knows_the_largest: bool,
+    pub is_outdated: bool,
     folder: Page,
     largest: Page,
     oldest: Page,
@@ -115,6 +117,7 @@ impl Explorer {
 
     pub fn start_walk(&mut self) -> ExplorerTask {
         self.walk = Walk::Walking;
+        self.is_outdated = false;
         self.walk_number += 1;
         ExplorerTask::Walk {
             walk: self.walk_number,

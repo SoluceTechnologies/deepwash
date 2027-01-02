@@ -2,13 +2,12 @@ use std::env::consts::OS;
 
 use deepwash_core::config::Config;
 use deepwash_core::model::CancelToken;
-use deepwash_core::platform::{is_elevated_by_sudo, is_root_user};
 use deepwash_core::providers::docker::plan::DockerOpts;
 use deepwash_core::providers::docker::{
     DockerEnv, Endpoint, EndpointError, EndpointRequest, resolve,
 };
 
-use super::rights::warn_about_administrator;
+use super::rights::warn_about_a_root_login;
 use crate::cli::{DockerArgs, Global};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -45,10 +44,8 @@ fn find_engines(arguments: &DockerArgs) -> Result<Vec<Endpoint>, Failure> {
 
 fn open_session() -> Result<Session, Failure> {
     let mut session = Session::open()?;
-    if !is_elevated_by_sudo() {
-        let warning = warn_about_administrator(is_root_user());
-        session.warnings.extend(warning.map(str::to_string));
-    }
+    let warning = warn_about_a_root_login();
+    session.warnings.extend(warning.map(str::to_string));
     Ok(session)
 }
 

@@ -4,6 +4,8 @@ use std::path::PathBuf;
 use deepwash_fake_engine::Stock;
 
 use crate::docker::support::run as run_docker;
+#[cfg(target_os = "linux")]
+use crate::installer::add_installer;
 use crate::support::{MadeUpHome, is_there};
 
 const ALL: &str = r#"{"version":1,"totals":[{"tool":"clean","size":{"exact":5},"at":1700000000000},{"tool":"docker","size":{"exact":7},"at":1700000000000},{"tool":"purge","size":{"exact":9},"at":1700000000000}]}"#;
@@ -68,4 +70,27 @@ fn what_removes_nothing_leaves_the_totals_as_they_are() {
     }
     run_docker(&home, &engine, &[]);
     assert_eq!(fs::read_to_string(&file).unwrap(), ALL);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build lists new installers"
+)]
+fn what_goes_to_the_trash_drops_every_total() {
+    let home = MadeUpHome::new();
+    let installer = add_installer(&home, "editor.deb");
+    let file = remember_all(&home);
+    let ran = home.run(&[
+        "installer",
+        "--apply",
+        "--select",
+        &home.identify_with("installer", &installer),
+    ]);
+    assert!(ran.results.contains("Moved to the Trash"), "{ran:?}");
+    let left = fs::read_to_string(&file).unwrap();
+    for tool in ["clean", "docker", "purge"] {
+        assert!(!left.contains(tool), "{left}");
+    }
 }

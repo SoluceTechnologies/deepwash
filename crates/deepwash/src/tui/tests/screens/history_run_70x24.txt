@@ -14,7 +14,7 @@
           it, then try again
  not finished  /home/zoe/Projects/data-lab/.venv
           Deepwash was stopped, is still at work or could not write
-          the journal any more, so part or all of it may be gone
+          the history any more, so part or all of it may be gone
 
 
 

@@ -27,6 +27,7 @@ pub use analyze::{AnalysedEntry, AnalysedFolder, Analysis, start_exploration};
 pub use config::ConfigReport;
 pub use overview::{OverviewReport, ToolReport};
 pub use remove::RemoveReport;
+pub use rights::warn_about_a_root_login;
 pub use rules::RulesReport;
 pub use search::SearchArguments;
 pub use start::start;

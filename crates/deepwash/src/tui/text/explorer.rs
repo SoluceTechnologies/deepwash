@@ -39,6 +39,12 @@ pub const NO_FILE_MANAGER: &str = "The file manager is not opened from here: thi
 pub const SHOWN_IN_THE_FILE_MANAGER: &str = "Shown in the file manager.";
 pub const NOT_COPIED: &str = "This path holds characters that a terminal cannot be given safely, so it was not copied. v shows it in the file manager.";
 
+pub const NO_SELECT_ALL_IN_THE_EXPLORER: &str =
+    "Nothing was selected: here you choose each file or folder yourself, with Space.";
+pub const NO_KEEP_LIST_IN_THE_EXPLORER: &str = "K adds to the keep list from the list of a tool. What you do not select stays here in any case.";
+pub const NO_GROUPS_IN_THE_EXPLORER: &str =
+    "Files and folders have no groups. s sorts them by size, name or age.";
+
 pub fn say_copied(path: &str) -> String {
     format!(
         "Given to the clipboard: {path}   If nothing arrived there, this terminal refuses it: take the path from here."

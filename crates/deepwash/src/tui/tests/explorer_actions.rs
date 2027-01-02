@@ -117,3 +117,30 @@ fn a_part_that_could_not_be_read_is_told_beside_the_total() {
     let folder = PathBuf::from(ROOT);
     assert_eq!(person.app.explorer.page().listing.folder, folder);
 }
+
+#[test]
+fn the_keys_of_the_other_lists_say_why_they_do_nothing_here() {
+    let mut person = see_home();
+    for (key, expected) in [
+        ('K', "What you do not select stays"),
+        ('a', "choose each file or folder yourself"),
+        ('g', "s sorts them"),
+    ] {
+        assert!(person.type_key(key).is_empty());
+        let notice = person.read_notice();
+        assert!(notice.contains(expected), "{key}: {notice}");
+        assert_eq!(person.app.explorer.marks.count(), 0);
+    }
+}
+
+#[test]
+fn a_root_login_is_warned_above_the_explorer() {
+    let mut person = see_home();
+    assert!(!person.look().contains("administrator account"));
+    person.app.explorer.warning = Some("this is the administrator account");
+    assert!(
+        person
+            .look()
+            .contains(" ! this is the administrator account")
+    );
+}

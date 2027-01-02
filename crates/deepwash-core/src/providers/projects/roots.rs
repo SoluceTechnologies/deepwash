@@ -28,7 +28,9 @@ pub fn prepare_roots(
             continue;
         };
         if is_inside_installed_software(home, &real_root) {
-            let text = format!("'{shown}' belongs to installed software, so it was not scanned.");
+            let text = format!(
+                "'{shown}' is a place where no projects are searched, so it was not scanned."
+            );
             let _ = events.send(ScanEvent::Note(text));
             continue;
         }

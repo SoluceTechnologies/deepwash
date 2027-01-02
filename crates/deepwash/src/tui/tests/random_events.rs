@@ -178,7 +178,7 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
             let mut history = build_history();
             history.runs.truncate(random.draw_below(4));
             let read = Ok(ReadHistory::from(history));
-            let problem = Err("the journal cannot be read".into());
+            let problem = Err("the history cannot be read".into());
             Message::HistoryRead(if random.draw_below(5) == 0 {
                 problem
             } else {

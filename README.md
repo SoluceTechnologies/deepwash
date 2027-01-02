@@ -3,8 +3,8 @@
 Deepwash frees disk space on a developer's computer. It finds four things that grow without anybody noticing:
 
 - the caches of browsers, package managers and other applications;
-- the build output of your projects: `node_modules`, `target`, `.venv`, `build` and similar folders;
 - what Docker and Podman leave behind: stopped containers, unused images, old build cache;
+- the build output of your projects: `node_modules`, `target`, `.venv`, `build` and similar folders;
 - old installers in your downloads.
 
 It also [uninstalls applications](#applications) with what they leave behind, and shows [where the space of a folder goes](#where-the-space-goes), whatever is in it, and [how the computer is doing](#the-state-of-the-computer).
@@ -16,14 +16,14 @@ It shows what it found, how much space each item takes and how old it is, and re
 > [!IMPORTANT]
 > This page describes **2.0, which is in beta**. Homebrew, apt and crates.io still install 1.4, whose commands do something else: there, `deepwash docker` removes every container at once, running ones included, without a preview. Check with `deepwash --version`. If you come from 1.x, read the [migration guide](docs-public/migration-2.0.md).
 
-**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Caches](#caches) · [Projects](#projects) · [Containers](#containers) · [Old installers](#old-installers) · [Applications](#applications) · [Where the space goes](#where-the-space-goes) · [The state of the computer](#the-state-of-the-computer) · [What this computer needs](#what-this-computer-needs) · [Touch ID for sudo](#touch-id-for-sudo) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
+**Contents:** [What it never does](#what-it-never-does) · [Install](#install) · [First use](#first-use) · [Caches](#caches) · [Containers](#containers) · [Projects](#projects) · [Old installers](#old-installers) · [Applications](#applications) · [Where the space goes](#where-the-space-goes) · [The state of the computer](#the-state-of-the-computer) · [What this computer needs](#what-this-computer-needs) · [Touch ID for sudo](#touch-id-for-sudo) · [Options](#options) · [Scripts](#scripts) · [Settings](#settings) · [Files and uninstalling](#files-and-uninstalling) · [The beta](#the-beta)
 
 ## What it never does
 
 Deepwash deletes files, and **what `clean`, `docker` and `purge` remove is gone for good: they do not use the Trash**. Three commands work in another way: [`deepwash uninstall`](#applications) lets the program that installed an application remove it, which is for good on Linux and Windows, and moves what the application leaves behind to the Trash; [`deepwash installer`](#old-installers) moves old installers to the Trash, unless you add `--permanent`; and [`deepwash analyze`](#where-the-space-goes) moves what you choose there, and never removes anything for good. These rules hold everywhere, and some of them name the commands that they are about:
 
 - Nothing is removed until you ask for it. The interface shows a review and asks for a confirmation. The text commands only list, until you add `--apply`: then they show the list and ask in a terminal. In a script, `--apply` is your agreement.
-- `clean`, `purge`, `docker` and `installer` offer something only when it is known what it is: a folder by the files beside or inside it, an installer by its name and its content. A folder that holds files tracked by Git, or that is a repository itself, is refused. In `analyze`, you choose yourself, also a whole repository.
+- `clean`, `docker`, `purge` and `installer` offer something only when it is known what it is: a folder by the files beside or inside it, an installer by its name and its content. A folder that holds files tracked by Git, or that is a repository itself, is refused. In `analyze`, you choose yourself, also a whole repository.
 - Build output is selected only in a project that you have not changed for 7 days: see [What is selected](#what-is-selected). What may be the only copy of your work is never selected for you. While a program works in a project, its build output is left alone.
 - System folders, SSH, GPG and AWS keys, password stores, the profiles of the usual browsers, except the folders in them that hold only a cache, and the storage of container engines are refused, whatever you ask.
 - A cache of the system, such as the packages that apt keeps, goes only through the command of the program that owns it. The two exceptions are single entries of `/Library/Caches` on macOS and of `C:\Windows\Temp`, which Deepwash removes itself. Deepwash shows the whole command, never selects one that needs the administrator, and leaves the password to `sudo`.
@@ -129,7 +129,7 @@ deepwash completion fish > ~/.config/fish/completions/deepwash.fish
 
 ## First use
 
-Type `deepwash`. It looks at the caches of your account, at your projects, at the container engines of this computer and at old installers, and shows how full your disk is, what each could free, and a total. Installers go to the Trash, so they are not part of the total. Nothing goes from this page.
+Type `deepwash`. It looks at the caches of your account, at the container engines of this computer, at your projects and at old installers, and shows how full your disk is, what each could free, and a total. Installers go to the Trash, so they are not part of the total. Nothing goes from this page.
 
 To uninstall an application, press `6`: applications are not part of these totals, because nobody can rebuild them.
 
@@ -162,6 +162,8 @@ deepwash purge --no-tui
 | `r`, `m` | Scan again; read the messages of the scan |
 | `Tab`, `1` to `9`, `0` | Go to another page; `0` opens the last one |
 | `?`, `q` | Help; quit |
+
+Analyze has keys of its own, and no keep list, no "select everything" and no groups: see [Where the space goes](#where-the-space-goes).
 
 During a removal, `Esc` or Ctrl-C stops after the items being removed. A second Ctrl-C leaves at once.
 
@@ -226,6 +228,42 @@ Some caches must be cleaned by the program that owns them: apt, DNF 5, Zypper, p
 
 `deepwash rules` lists the caches that Deepwash knows on your system, and `deepwash rules explain ID` says for one of them which folders it looks at or which command it runs on each system, what keeps it from being selected, which program must be closed, and where this knowledge comes from. Neither looks at your files.
 
+## Containers
+
+```bash
+deepwash docker
+```
+
+![The list of containers, images, networks, volumes and build cache of a Docker engine, with the unused ones selected](docs-public/pictures/containers.svg)
+
+This works with Docker 23 or newer and with Podman. It talks to the engine itself, and removes objects one by one.
+
+| Object | Selected? | Why |
+|---|---|---|
+| Container stopped for 7 days or more | Yes | It is probably forgotten. **The files written inside it are lost**, so their size is shown. Its volumes stay |
+| Container stopped more recently, or never started | No | You may start it again |
+| Image without a name that nothing uses | Yes | This is what a new build or a new pull leaves behind. Docker may also count an image that you pulled by its digest as one. Podman 4 does not say enough about them, so there they stay unselected |
+| Image with a name | No | Pulling or building it again may not give the same content |
+| Build cache unused for 7 days or more | Yes | The next build makes it again. Podman does not tell its build cache, so it is never listed |
+| Newer build cache | No | The next builds need it |
+| Volume | No | It may hold data that exists nowhere else, such as a database |
+| Unused network | No | It takes no space |
+| Running container, and all that it uses | Not available | Only `--all` takes it |
+
+Good to know:
+
+- **Looking can start an engine.** On some systems, systemd holds the socket of Docker or Podman and starts the engine as soon as somebody asks, as with any `docker` command. Deepwash never starts one itself.
+- **On macOS and Windows**, the engine keeps its data in one large file, which may not shrink when objects go. Deepwash says so and names the next step.
+- **Engines on another computer** are refused, even when `DOCKER_HOST` or your Docker context points to one. To use one, name it with `--context NAME` or `--host ADDRESS`. `tcp://127.0.0.1` counts as another computer. `ssh://` works from Linux and macOS.
+- **If your account may not use the engine**, `sudo deepwash docker` works. Its history is then the one of the administrator: `sudo deepwash history`. `sudo deepwash purge` is refused, because your projects do not need it.
+
+To empty one engine completely, running containers and volumes included:
+
+```bash
+deepwash docker --all           # shows everything that would go
+deepwash docker --all --apply   # asks for the name of the engine
+```
+
 ## Projects
 
 ```bash
@@ -281,42 +319,6 @@ The list gives the reason for every item that is not selected. Packages without 
 Deepwash does not remove build output while a program works in its project, not even when you select it yourself. Here the project is only the folder that the list shows above the item, not the whole repository. Small programs count too: from within a project, `deepwash purge . | less` finds `less` there. Leave the folder first, or close the program.
 
 **It sees only the programs of your own account.** The system does not tell where the others work. So a project that a web server or a container of Docker uses, and that nobody changed for 7 days, looks like any other quiet project: put it in the keep list, or unselect it.
-
-## Containers
-
-```bash
-deepwash docker
-```
-
-![The list of containers, images, networks, volumes and build cache of a Docker engine, with the unused ones selected](docs-public/pictures/containers.svg)
-
-This works with Docker 23 or newer and with Podman. It talks to the engine itself, and removes objects one by one.
-
-| Object | Selected? | Why |
-|---|---|---|
-| Container stopped for 7 days or more | Yes | It is probably forgotten. **The files written inside it are lost**, so their size is shown. Its volumes stay |
-| Container stopped more recently, or never started | No | You may start it again |
-| Image without a name that nothing uses | Yes | This is what a new build or a new pull leaves behind. Docker may also count an image that you pulled by its digest as one. Podman 4 does not say enough about them, so there they stay unselected |
-| Image with a name | No | Pulling or building it again may not give the same content |
-| Build cache unused for 7 days or more | Yes | The next build makes it again. Podman does not tell its build cache, so it is never listed |
-| Newer build cache | No | The next builds need it |
-| Volume | No | It may hold data that exists nowhere else, such as a database |
-| Unused network | No | It takes no space |
-| Running container, and all that it uses | Not available | Only `--all` takes it |
-
-Good to know:
-
-- **Looking can start an engine.** On some systems, systemd holds the socket of Docker or Podman and starts the engine as soon as somebody asks, as with any `docker` command. Deepwash never starts one itself.
-- **On macOS and Windows**, the engine keeps its data in one large file, which may not shrink when objects go. Deepwash says so and names the next step.
-- **Engines on another computer** are refused, even when `DOCKER_HOST` or your Docker context points to one. To use one, name it with `--context NAME` or `--host ADDRESS`. `tcp://127.0.0.1` counts as another computer. `ssh://` works from Linux and macOS.
-- **If your account may not use the engine**, `sudo deepwash docker` works. Its history is then the one of the administrator: `sudo deepwash history`. `sudo deepwash purge` is refused, because your projects do not need it.
-
-To empty one engine completely, running containers and volumes included:
-
-```bash
-deepwash docker --all           # shows everything that would go
-deepwash docker --all --apply   # asks for the name of the engine
-```
 
 ## Old installers
 
@@ -477,22 +479,22 @@ On macOS 14 or newer, `sudo` can ask for your fingerprint before your password, 
 |---|---|
 | `deepwash` | Overview of what each tool could free |
 | `deepwash clean` | Caches of your applications and developer tools |
+| `deepwash docker` | Containers, images, networks, volumes and build cache |
 | `deepwash purge [PATH]` | Build output of projects |
 | `deepwash installer` | Old installers in your download folder and on your desktop, moved to the Trash |
 | `deepwash uninstall [NAME...]` | Your applications, and what they leave behind |
-| `deepwash docker` | Containers, images, networks, volumes and build cache |
-| `deepwash optimize` | What this computer needs, and the tasks that Deepwash can do |
 | `deepwash analyze [PATH]` | Where the space of a folder goes |
 | `deepwash status` | State of the computer, with a score and its reasons |
+| `deepwash optimize` | What this computer needs, and the tasks that Deepwash can do |
+| `deepwash history` | What the previous runs removed |
 | `deepwash rules`, `deepwash rules explain ID` | The caches that `clean` knows, and why |
 | `deepwash touchid` | Whether `sudo` asks for Touch ID on macOS, and how to switch it yourself |
-| `deepwash history` | What the previous runs removed |
 | `deepwash config` | Settings in use, and what is wrong with them |
+| `deepwash completion SHELL` | Completion script of a shell |
 | `deepwash update` | Whether a new version exists, and how to get it |
 | `deepwash remove` | Remove Deepwash itself, with its settings and its history |
-| `deepwash completion SHELL` | Completion script of a shell |
 
-| For `clean`, `purge`, `docker`, `installer` and `uninstall` | What it does |
+| For `clean`, `docker`, `purge`, `installer` and `uninstall` | What it does |
 |---|---|
 | `--apply` | Remove the selected items, or move them to the Trash with `installer`. In a terminal, it asks first. `optimize` takes it too, to do the selected tasks, and so does `remove`, with `--yes` and `--dry-run` |
 | `--yes`, `-y` | Do not ask. Only with `--apply` |
@@ -507,17 +509,17 @@ The identifier of a folder is its full path. The one of a container object is th
 
 | Only for one command | What it does |
 |---|---|
-| `purge --name NAME` | Also offer folders with this name. In a repository, only those that Git ignores |
-| `installer --permanent` | Remove the selected installers for good instead of moving them to the Trash. On Windows, this is the only way |
 | `docker --context NAME`, `docker --host ADDRESS` | Use this engine. An address starts with `unix://`, `npipe://`, `tcp://` or `ssh://` |
 | `docker --stopped-older-than DAYS` | Select containers stopped for this long |
 | `docker --cache-older-than DAYS` | Select build cache unused for this long |
 | `docker --all` | Select everything that one engine holds |
+| `docker --confirm NAME` | Name of the engine that `--all --apply` empties, for scripts |
+| `purge --name NAME` | Also offer folders with this name. In a repository, only those that Git ignores |
+| `installer --permanent` | Remove the selected installers for good instead of moving them to the Trash. On Windows, this is the only way |
 | `analyze --depth LEVELS` | Levels of folders to list as text or JSON, from 1 to 20. In a terminal, it prints text |
 | `status --watch` | Go on, with one answer after each interval, until Ctrl-C |
 | `status --interval SECONDS` | Time between two samples, from 1 to 3600 |
 | `remove --keep-settings` | Leave the settings, for a later installation |
-| `docker --confirm NAME` | Name of the engine that `--all --apply` empties, for scripts |
 
 | Everywhere | What it does |
 |---|---|
@@ -530,15 +532,15 @@ The identifier of a folder is its full path. The one of a container object is th
 ## Scripts
 
 > [!WARNING]
-> In a terminal, `deepwash`, `deepwash clean`, `deepwash purge`, `deepwash docker`, `deepwash installer`, `deepwash uninstall`, `deepwash optimize`, `deepwash analyze` and `deepwash status` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
+> In a terminal, `deepwash`, `deepwash clean`, `deepwash docker`, `deepwash purge`, `deepwash installer`, `deepwash uninstall`, `deepwash analyze`, `deepwash status` and `deepwash optimize` **open the interface**, also with a path or a filter such as `--older-than`. A script that calls one of them and that somebody starts by hand waits there for a key. In scripts, always give `--json`, `--no-tui` or `--apply --yes`.
 
 > [!WARNING]
 > Only a terminal can be asked. **Where there is none, such as in a scheduled task, `--apply` removes without a question**, with or without `--yes`. Run the same command without `--apply` first.
 
 ```bash
 deepwash clean --apply --yes
-deepwash purge ~/Projects --older-than 30 --apply --yes
 deepwash docker --apply --yes
+deepwash purge ~/Projects --older-than 30 --apply --yes
 deepwash purge --json | jq '.totals.ticked_size.bytes'
 ```
 
@@ -612,7 +614,7 @@ On Windows, write paths between single quotes: `'C:\Users\Zoe\Projects'`. When t
 On Linux, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` are honoured.
 
 - The history has a line before and after each removal, so an interrupted run can be seen. It is in `journal.jsonl`, and the oldest part goes when it grows over about 50 MB. On Linux and macOS, only you can read it. A run that only lists does not write it.
-- The last totals are what the overview shows while it scans. Only the overview keeps them, and every removal drops the one of its tool.
+- The last totals are what the overview shows while it scans. Only the overview keeps them. Every removal drops the one of its tool, and one that moves something to the Trash drops them all.
 
 ### Removing Deepwash
 
@@ -642,7 +644,7 @@ This takes the totals of the last scan, the program, the settings and the histor
 - `deepwash clean`, `deepwash installer` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta.
 - `deepwash uninstall` is newer still, and comes with the fourth beta. No person has used it yet: try it first on an application that you can install again.
 - `deepwash analyze` is newer than `2.0.0-beta.1` as well. Nothing can be selected in it on Windows: see [Where the space goes](#where-the-space-goes).
-- A server that does not answer any more can hold up `clean`, `purge`, `docker`, `installer`, `uninstall` and the selection in `analyze`, because Deepwash first looks at the folders that it must never remove. On Linux this happens when a link in your home, or a folder in `keep`, leads to a folder *inside* the server, such as `~/Music` to `/mnt/nas/Music`. On macOS and Windows, a server mounted directly in your home is enough. Deepwash then says what it waits for: connect the server, or unmount it.
+- A server that does not answer any more can hold up `clean`, `docker`, `purge`, `installer`, `uninstall` and the selection in `analyze`, because Deepwash first looks at the folders that it must never remove. On Linux this happens when a link in your home, or a folder in `keep`, leads to a folder *inside* the server, such as `~/Music` to `/mnt/nas/Music`. On macOS and Windows, a server mounted directly in your home is enough. Deepwash then says what it waits for: connect the server, or unmount it.
 - A folder in `keep` that the system mounts only when it is needed is known by its path alone until then. Deepwash does not recognise it under another name, such as the same folder on a second mount.
 
 The [release notes](docs-public/release-notes/2.0.0-beta.1.md) list the known limits and say how to go back to 1.4.

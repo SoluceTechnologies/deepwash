@@ -65,12 +65,27 @@ pub fn remove_folders(
     removal: &mut Removal,
 ) -> Result<Done, Failure> {
     let dirs = &removal.session.dirs;
-    let _ = forget_total(dirs, tool);
+    let forget_wrong_totals = || {
+        for tool in list_tools_with_a_wrong_total(tool) {
+            let _ = forget_total(dirs, *tool);
+        }
+    };
+    forget_wrong_totals();
     let loaded = load(dirs);
     let guards = vec![(tool, guards.make_guard(&loaded.config))];
     let done = removal.apply(&loaded, &findings.plan, &findings.selection, guards, None);
-    let _ = forget_total(dirs, tool);
+    forget_wrong_totals();
     done
+}
+
+pub fn list_tools_with_a_wrong_total(removing: Tool) -> &'static [Tool] {
+    match removing {
+        Tool::Analyze | Tool::Installer | Tool::Uninstall => &Tool::ALL,
+        Tool::Clean => &[Tool::Clean],
+        Tool::Docker => &[Tool::Docker],
+        Tool::Purge => &[Tool::Purge],
+        Tool::Optimize => &[],
+    }
 }
 
 impl Removal<'_, '_> {

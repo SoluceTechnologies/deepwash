@@ -6,17 +6,17 @@ use crate::exec::OwnFileError;
 #[derive(Debug, thiserror::Error)]
 pub enum JournalError {
     #[error(
-        "the journal '{}' cannot be written: {source}. Check the permissions of its folder and the free space",
+        "the history file '{}' cannot be written: {source}. Check the permissions of its folder and the free space",
         .file.display()
     )]
     NotWritable { file: PathBuf, source: io::Error },
     #[error(
-        "the journal '{}' cannot be read: {source}. Check that you can open it",
+        "the history file '{}' cannot be read: {source}. Check that you can open it",
         .file.display()
     )]
     Unreadable { file: PathBuf, source: io::Error },
     #[error(
-        "the journal '{}' is a link, so it was left alone. Remove the link, then try again",
+        "the history file '{}' is a link, so it was left alone. Remove the link, then try again",
         .file.display()
     )]
     LinkedFile { file: PathBuf },

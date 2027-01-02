@@ -1,8 +1,6 @@
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use deepwash_core::exec::{ApplyEvent, Report};
-use deepwash_core::model::Tool;
 
 use super::App;
 use super::keys::Action;
@@ -112,16 +110,13 @@ impl App {
         match action {
             Action::Enter if !self.pace.is_last_press_deliberate() => Vec::new(),
             Action::Enter | Action::Back | Action::ScanAgain => {
-                let fills_the_trash = self.fills_the_trash();
                 self.leave_removal();
                 let mut effects = if self.screen == Screen::Analyze {
                     self.explore()
                 } else {
                     self.start_scan()
                 };
-                if fills_the_trash && !self.is_new(Tool::Clean) {
-                    effects.extend(self.start_scan_of(Tool::Clean));
-                }
+                effects.extend(self.scan_what_is_outdated());
                 effects
             }
             _ => {
@@ -163,22 +158,14 @@ impl App {
             Ok(report) => Ok(report),
         };
         removal.finish(result);
-        self.overview.forget_total(removal.approved.tool);
         self.tally.note_removal(removal);
         let list = self.lists.of_mut(removal.approved.tool);
         list.forget_removed(removal.iterate_removed_ids());
-        let gone: Vec<PathBuf> = removal.iterate_removed_paths().collect();
-        let root = self.explorer.root.clone();
-        self.explorer.marks.forget_what_went(&root, &gone);
+        if let Some(removal) = self.removal.take() {
+            self.note_what_is_outdated(&removal);
+            self.removal = Some(removal);
+        }
         self.go_to_stage(Stage::Result);
-    }
-
-    fn fills_the_trash(&self) -> bool {
-        let removal = self.removal.as_ref();
-        removal.is_some_and(|removal| {
-            let moves_something = matches!(removal.way_out, WayOut::ToTheTrash | WayOut::InTwoWays);
-            moves_something && removal.approved.tool != Tool::Clean
-        })
     }
 
     fn leave_removal(&mut self) {

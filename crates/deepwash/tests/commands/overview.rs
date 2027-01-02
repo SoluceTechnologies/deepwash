@@ -120,6 +120,8 @@ fn an_engine_of_another_computer_is_not_contacted() {
     assert_eq!(ran.code, 0, "{ran:?}");
     assert!(ran.results.contains("Docker: on another computer\n"));
     assert!(ran.results.contains("--host tcp://"), "{ran:?}");
+    let total = "Total: not known (Docker: on another computer)\n";
+    assert!(ran.results.contains(total), "{ran:?}");
     assert_eq!(engine.list_requests(), [""; 0]);
 }
 
@@ -236,6 +238,8 @@ fn nothing_is_ticked_or_promised_while_the_settings_cannot_be_used() {
     assert!(ran.messages.starts_with(start), "{ran:?}");
     assert!(ran.messages.contains("config.toml' is not valid TOML"));
     assert_eq!(ran.messages.matches("nothing can be removed").count(), 1);
+    let total = "Total: not known (the settings cannot be used)\n";
+    assert!(ran.results.contains(total), "{ran:?}");
     let document = run_json(&home, &engine.host, &["--json"]);
     for tool in document["overview"]["tools"].as_array().unwrap() {
         assert_eq!(tool["ticked"]["items"], 0, "{tool}");

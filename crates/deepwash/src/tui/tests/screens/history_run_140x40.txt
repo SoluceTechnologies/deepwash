@@ -9,7 +9,7 @@
   7 Analyze             │ failed   /home/zoe/Projects/old-game/target
   8 Status              │          'app' cannot be removed: permission denied. Check who owns it, then try again
   9 Optimize            │ not finished  /home/zoe/Projects/data-lab/.venv
-› 0 History             │          Deepwash was stopped, is still at work or could not write the journal any more, so part or all of it
+› 0 History             │          Deepwash was stopped, is still at work or could not write the history any more, so part or all of it
                         │          may be gone
                         │
                         │

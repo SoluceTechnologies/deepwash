@@ -1,3 +1,5 @@
+use deepwash_core::platform::{is_elevated_by_sudo, is_root_user};
+
 use crate::exit::Failure;
 
 pub fn refuse_sudo(
@@ -18,6 +20,10 @@ pub fn warn_about_administrator(is_root_user: bool) -> Option<&'static str> {
     is_root_user.then_some(
         "this is the administrator account, so the system does not limit what can be removed. Read the list with care",
     )
+}
+
+pub fn warn_about_a_root_login() -> Option<&'static str> {
+    warn_about_administrator(is_root_user() && !is_elevated_by_sudo())
 }
 
 #[cfg(test)]

@@ -1,6 +1,10 @@
 use std::borrow::Cow;
 use std::ffi::OsString;
 
+use clap::CommandFactory;
+
+use super::Cli;
+
 const END_OF_OPTIONS: &str = "--";
 const OPTIONS_WITH_A_VALUE: [&str; 12] = [
     "--select",
@@ -61,13 +65,15 @@ pub fn explain_misplaced_option(arguments: &[OsString]) -> Option<String> {
         let mut options = OPTIONS_WITH_A_VALUE.into_iter();
         options.find(|option| is_option(&text, option))
     })?;
-    let command = find_command(arguments);
-    let command = match command.as_deref() {
-        _ if option == "--depth" => "analyze",
-        _ if option == "--interval" => "status",
-        Some(name @ ("clean" | "docker" | "installer" | "uninstall")) => name,
-        _ => "purge",
+    let whole = Cli::command();
+    let takes_it = |name: &str| {
+        let found = whole.find_subcommand(name);
+        let mut known = found.into_iter().flat_map(clap::Command::get_arguments);
+        known.any(|known| known.get_long() == option.strip_prefix("--"))
     };
+    let named = find_command(arguments).into_iter();
+    let usual = ["purge", "docker", "analyze", "status"].map(String::from);
+    let command = named.chain(usual).find(|name| takes_it(name))?;
     Some(format!(
         "{option} goes after the command, such as 'deepwash {command} {option} ...'"
     ))

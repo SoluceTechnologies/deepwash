@@ -30,12 +30,12 @@ pub enum Command {
         about = "List the caches of your applications and developer tools, or remove them with --apply"
     )]
     Clean(CleanArgs),
-    #[command(about = "List the build output of your projects, or remove it with --apply")]
-    Purge(PurgeArgs),
     #[command(
         about = "List the unused containers, images and build cache of Docker and Podman, or remove them with --apply"
     )]
     Docker(DockerArgs),
+    #[command(about = "List the build output of your projects, or remove it with --apply")]
+    Purge(PurgeArgs),
     #[command(
         about = "List the old installers in your download folders, or move them to the Trash with --apply"
     )]
@@ -44,15 +44,17 @@ pub enum Command {
         about = "List your applications and what they leave behind, or uninstall the ones you name with --apply"
     )]
     Uninstall(UninstallArgs),
+    #[command(about = "Show where the space of a folder goes")]
+    Analyze(AnalyzeArgs),
+    #[command(about = "Show the state of the computer and what costs it points")]
+    Status(StatusArgs),
     #[command(
         about = "Check what this computer needs, and do the selected tasks with --apply",
         after_help = "A task is only offered when a check finds that it is needed, or when nothing can tell. Reports change nothing: they name what only you can decide about, and the command that shows more. Nothing here frees space."
     )]
     Optimize(OptimizeArgs),
-    #[command(about = "Show where the space of a folder goes")]
-    Analyze(AnalyzeArgs),
-    #[command(about = "Show the state of the computer and what costs it points")]
-    Status(StatusArgs),
+    #[command(about = "Show what the previous runs removed or did")]
+    History,
     #[command(about = "List the caches that Deepwash knows, or explain one of its rules")]
     Rules {
         #[command(subcommand)]
@@ -64,22 +66,20 @@ pub enum Command {
         after_help = "It only looks: nothing is changed. It needs macOS 14 or newer."
     )]
     TouchId,
-    #[command(about = "Show what the previous runs removed or did")]
-    History,
-    #[command(about = "List the files of Deepwash and the program, or remove them with --apply")]
-    Remove(RemoveArgs),
-    #[command(
-        about = "Ask GitHub whether a new version exists, and say how to get it",
-        after_help = "It changes nothing, and is the only command that asks for a new version. GitHub sees the address of your network and the word 'deepwash', nothing else. The variables HTTPS_PROXY, ALL_PROXY and NO_PROXY are honoured."
-    )]
-    Update,
+    #[command(about = "Show the settings file, its problems and the values in use")]
+    Config,
     #[command(about = "Print the completion script of a shell")]
     Completion {
         #[arg(help = "Shell to print the script for")]
         shell: Shell,
     },
-    #[command(about = "Show the config file, its problems and the values in use")]
-    Config,
+    #[command(
+        about = "Ask GitHub whether a new version exists, and say how to get it",
+        after_help = "It changes nothing, and is the only command that asks for a new version. GitHub sees the address of your network and the word 'deepwash', nothing else. The variables HTTPS_PROXY, ALL_PROXY and NO_PROXY are honoured."
+    )]
+    Update,
+    #[command(about = "List the files of Deepwash and the program, or remove them with --apply")]
+    Remove(RemoveArgs),
     #[command(
         hide = true,
         about = "Remove one thing as the administrator. 'deepwash clean' starts this itself"
@@ -113,31 +113,6 @@ impl Command {
             Self::Elevated { .. } => "elevated",
         }
     }
-
-    pub fn can_be_applied(&self) -> bool {
-        match self {
-            Self::Clean(_)
-            | Self::Docker(_)
-            | Self::Purge(_)
-            | Self::Installer(_)
-            | Self::Uninstall(_)
-            | Self::Optimize(_)
-            | Self::Remove(_) => true,
-            Self::Analyze(_)
-            | Self::TouchId
-            | Self::Status(_)
-            | Self::Rules { .. }
-            | Self::History
-            | Self::Update
-            | Self::Completion { .. }
-            | Self::Config
-            | Self::Elevated { .. } => false,
-        }
-    }
-
-    pub fn writes_the_journal(&self) -> bool {
-        self.can_be_applied() && !matches!(self, Self::Remove(_))
-    }
 }
 
 #[derive(Debug, Default, Clone, Args)]
@@ -146,7 +121,7 @@ impl Command {
 )]
 pub struct PurgeArgs {
     #[arg(
-        help = "Folder to scan [default: 'purge_paths' of the config, or the project folders of your home]"
+        help = "Folder to scan [default: 'purge_paths' of the settings, or the project folders of your home]"
     )]
     pub path: Option<PathBuf>,
     #[arg(
@@ -236,7 +211,7 @@ pub struct Global {
     #[arg(
         long,
         global = true,
-        help = "Go on even when the journal cannot be written, or when the disk is too full to lock the run"
+        help = "Go on even when the history cannot be written, or when the disk is too full to lock the run"
     )]
     pub no_journal: bool,
     #[arg(

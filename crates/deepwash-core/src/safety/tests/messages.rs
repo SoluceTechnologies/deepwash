@@ -67,7 +67,7 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         Refusal::UndeterminedOwner { .. } => "Check that you can read its permissions",
         Refusal::UnknownKind { .. } => "Stop that program, then scan again",
         Refusal::NotAFolder { .. } => "Scan again to see what it is now",
-        Refusal::Kept { .. } => "Remove it from 'keep' in the config file if it may go",
+        Refusal::Kept { .. } => "Remove it from 'keep' in the settings file if it may go",
         Refusal::OutsideSandbox { .. } => "Unset it to work elsewhere",
         Refusal::InUse { .. } => "Remove what uses it first, then scan again",
         Refusal::Running { .. } => "Stop it first, then scan again",

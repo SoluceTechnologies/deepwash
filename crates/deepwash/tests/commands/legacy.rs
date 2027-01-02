@@ -45,7 +45,8 @@ fn old_forms_are_rejected() {
             "{arguments:?} {}",
             ran.messages
         );
-        assert!(ran.messages.contains("Nothing was removed"));
+        let is_told = ran.messages.contains("Nothing was removed");
+        assert_eq!(is_told, arguments[0] != "history", "{arguments:?}");
         assert!(ran.results.is_empty());
     }
     assert!(is_there(&target.join("debug").join("app")));

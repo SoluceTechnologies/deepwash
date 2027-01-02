@@ -1,11 +1,11 @@
 use std::ffi::OsString;
 
 use clap::error::ErrorKind;
-use clap::{ColorChoice, CommandFactory, FromArgMatches};
+use clap::{ColorChoice, FromArgMatches};
 use deepwash_core::model::DockerKind;
 use deepwash_core::sanitize::{clean_text, hide_credentials};
 
-use crate::cli::Cli;
+use crate::cli::{Cli, build_command};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::out::json::Document;
@@ -20,7 +20,7 @@ const KINDS: [DockerKind; 5] = [
 
 pub fn parse(arguments: &[OsString], colours: ColorChoice) -> Result<Cli, clap::Error> {
     let program = [OsString::from("deepwash")];
-    Cli::command()
+    build_command()
         .color(colours)
         .try_get_matches_from(program.iter().chain(arguments))
         .and_then(|matches| Cli::from_arg_matches(&matches))

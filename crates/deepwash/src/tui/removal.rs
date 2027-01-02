@@ -155,19 +155,32 @@ impl Removal {
         self.first_row = 0;
     }
 
-    pub fn iterate_removed_ids(&self) -> impl Iterator<Item = &str> {
-        let removed = self.done.iter().filter(|done| {
-            let outcome = &done.result.outcome;
-            matches!(outcome, Outcome::Removed | Outcome::Trashed)
-        });
-        removed.map(|done| done.id.as_str())
+    pub fn iterate_outcomes(&self) -> impl Iterator<Item = (&str, &Outcome)> {
+        let done = self.done.iter();
+        done.map(|done| (done.id.as_str(), &done.result.outcome))
     }
 
-    pub fn iterate_removed_paths(&self) -> impl Iterator<Item = PathBuf> {
-        let items = self
-            .iterate_removed_ids()
-            .filter_map(|id| self.find_item(id));
+    pub fn iterate_removed_ids(&self) -> impl Iterator<Item = &str> {
+        let removed = self
+            .iterate_outcomes()
+            .filter(|(_, outcome)| matches!(outcome, Outcome::Removed | Outcome::Trashed));
+        removed.map(|(id, _)| id)
+    }
+
+    pub fn iterate_paths(
+        &self,
+        is_wanted: impl Fn(&Outcome) -> bool,
+    ) -> impl Iterator<Item = PathBuf> {
+        let wanted = self
+            .iterate_outcomes()
+            .filter(move |(_, outcome)| is_wanted(outcome));
+        let items = wanted.filter_map(|(id, _)| self.find_item(id));
         items.filter_map(|item| item.find_path().map(Path::to_path_buf))
+    }
+
+    pub fn fills_the_trash(&self) -> bool {
+        matches!(self.way_out, WayOut::ToTheTrash | WayOut::InTwoWays)
+            && self.approved.tool != Tool::Clean
     }
 
     pub fn ask_again_without_journal(&mut self, problem: String) {

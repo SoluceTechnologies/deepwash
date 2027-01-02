@@ -104,7 +104,8 @@ fn show_what_would_go(
     let way_out = findings.way_out;
     let mut text = describe_plan(findings, console.painter);
     let is_empty = findings.plan.items.is_empty() && findings.plan.hidden.is_empty();
-    if is_empty && job.searches_a_given_path {
+    let is_explained = !findings.plan.notes.is_empty();
+    if is_empty && job.searches_a_given_path && !is_explained {
         text.push_str(ADVICE_ABOUT_THE_PATH);
     }
     text.push_str(if global.apply {

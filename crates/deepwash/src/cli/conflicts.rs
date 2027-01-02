@@ -1,4 +1,4 @@
-use super::{Cli, Command, Global};
+use super::{Cli, Command, Global, can_be_applied, writes_the_journal};
 
 pub fn find_conflict(cli: &Cli) -> Option<String> {
     let global = &cli.global;
@@ -27,8 +27,8 @@ pub fn find_conflict(cli: &Cli) -> Option<String> {
 }
 
 fn find_option_without_effect(command: Option<&Command>, global: &Global) -> Option<&'static str> {
-    let can_be_applied = command.is_some_and(Command::can_be_applied);
-    let writes_the_journal = command.is_some_and(Command::writes_the_journal);
+    let can_be_applied = command.is_some_and(|command| can_be_applied(command.name()));
+    let writes_the_journal = command.is_some_and(|command| writes_the_journal(command.name()));
     let options = [
         (global.dry_run && !can_be_applied, "--dry-run"),
         (global.apply && !can_be_applied, "--apply"),

@@ -52,6 +52,7 @@ mod sidebar;
 mod sizes;
 mod speed;
 mod state_screens;
+mod staying_true;
 mod strange_names;
 mod task_items;
 mod task_screens;

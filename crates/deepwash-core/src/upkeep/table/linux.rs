@@ -21,7 +21,7 @@ pub(super) const ROWS: &[Row] = &[
         task: UpkeepTask {
             id: "file-types",
             name: "Renew the list of file types",
-            why: "A file type was added. Programs do not know it before this list is written again",
+            why: "When a file type is added, programs do not know it before this list is written again",
             source: "https://manpages.debian.org/unstable/shared-mime-info/update-mime-database.1.en.html",
             action: UpkeepAction::Command {
                 command: OwnerCommand::UpdateFileTypes,

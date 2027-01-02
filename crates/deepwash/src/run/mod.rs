@@ -25,6 +25,7 @@ mod results;
 mod rights;
 mod stakes;
 mod summary;
+mod total;
 mod verdict;
 mod waiting;
 
@@ -51,14 +52,15 @@ pub use preparation::find_items;
 pub use question::{
     Agreement, describe_last_question, may_be_the_only_copy, say_what_may_be_unique,
 };
-pub use removal::{Done, Removal, remove, remove_folders};
+pub use removal::{Done, Removal, list_tools_with_a_wrong_total, remove, remove_folders};
 pub use results::Results;
 pub use rights::{
     ask_for_rights, ask_for_rights_in_text, needs_a_password, say_why_a_password_is_asked,
     say_why_commands_need_it,
 };
 pub use stakes::{Stakes, find_kind, is_at};
-pub use summary::{Counted, Reclaimable, Summary, Total};
+pub use summary::{Counted, Reclaimable, Summary};
+pub use total::{Answer, Total};
 pub use verdict::judge;
 pub use waiting::{
     PATIENCE, PROTECTED_FOLDERS_AWAITED, act_when_slow, say_what_an_uninstallation_does,

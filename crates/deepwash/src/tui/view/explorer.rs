@@ -178,6 +178,9 @@ pub fn list_banners(app: &App, width: usize) -> Vec<Line<'static>> {
         }
     };
     lines.extend(only_looks.into_iter().flatten());
+    if let Some(warning) = explorer.warning {
+        lines.extend(wrap_with_mark(" ! ", warning, width, palette.accent));
+    }
     let around = explorer.find_mark_around_the_folder();
     if let Some(folder) = around.filter(|_| explorer.place == Place::Folder) {
         let folder = app.shorten_home(&clean_text(folder.as_os_str()));

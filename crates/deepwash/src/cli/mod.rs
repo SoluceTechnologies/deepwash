@@ -1,4 +1,5 @@
 mod analyze_arguments;
+mod applying;
 mod arguments;
 mod clean_arguments;
 mod conflicts;
@@ -13,6 +14,8 @@ mod uninstall_arguments;
 mod values;
 
 pub use analyze_arguments::AnalyzeArgs;
+use applying::writes_the_journal;
+pub use applying::{build_command, can_be_applied};
 pub use arguments::{Cli, Command, Global, ItemChoice, PurgeArgs};
 pub use clean_arguments::{CleanArgs, RulesAction};
 pub use conflicts::find_conflict;

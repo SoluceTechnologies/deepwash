@@ -50,7 +50,7 @@ pub enum ConfigError {
         path: PathBuf,
     },
     #[error(
-        "'{}' is not valid Unicode, so the config file cannot hold it. Rename it, or keep a folder above it",
+        "'{}' is not valid Unicode, so the settings file cannot hold it. Rename it, or keep a folder above it",
         .path.display()
     )]
     NotUnicode { path: PathBuf },

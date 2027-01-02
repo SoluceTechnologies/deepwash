@@ -16,7 +16,7 @@ fn the_history_is_read_when_its_page_opens_and_not_twice_at_once() {
         person.open_page(Screen::History)[..],
         [Effect::ReadHistory]
     ));
-    assert!(person.look().contains("Reading the journal"));
+    assert!(person.look().contains("Reading the history"));
     assert!(person.type_key('r').is_empty());
     let read = ReadHistory::from(History::default());
     person.app.update(Message::HistoryRead(Ok(read)));
@@ -30,7 +30,7 @@ fn a_run_tells_what_went_what_stayed_and_why() {
     let screen = person.look();
     for expected in [
         "skipped 1, failed 1, not finished 1, ",
-        "2 lines of the journal could not be read",
+        "2 lines of the history could not be read",
         "docker",
     ] {
         assert!(screen.contains(expected), "{expected}\n{screen}");

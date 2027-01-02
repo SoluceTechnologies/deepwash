@@ -27,7 +27,7 @@ pub struct Findings {
     pub filters: Filters,
     pub takes_everything: bool,
     pub is_about_named_ones: bool,
-    pub is_nothing_removable: bool,
+    pub why_nothing_may_go: Option<&'static str>,
     pub plan: Plan,
     pub selection: Selection,
     pub refused_choices: Vec<RefusedChoice>,

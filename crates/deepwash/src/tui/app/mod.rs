@@ -8,6 +8,7 @@ mod marking;
 mod mouse;
 mod offers;
 mod order;
+mod outdating;
 mod overlay;
 mod overview;
 mod pace;
@@ -24,6 +25,7 @@ use deepwash_core::sanitize::clean_text;
 use ratatui::Frame;
 
 use mouse::Click;
+pub use outdating::Places;
 pub use overlay::{Overlay, OverlayKind};
 use pace::Pace;
 
@@ -166,10 +168,7 @@ impl App {
                 self.list_of_mut(tool).wait_for(awaited);
                 Vec::new()
             }
-            Message::ScanDone(tool, result) => {
-                self.finish_scan(tool, result);
-                Vec::new()
-            }
+            Message::ScanDone(tool, result) => self.finish_scan(tool, result),
             Message::DiskRead(news) => {
                 self.overview.take_news(news);
                 Vec::new()

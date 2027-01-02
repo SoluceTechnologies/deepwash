@@ -2,8 +2,8 @@ use deepwash_core::model::{Size, Tool};
 use ratatui::text::{Line, Span};
 
 use super::row::{WIDTH_OF_A_SIZE, WIDTH_OF_A_TICKED_SIZE, WIDTH_OF_THE_NAMES, choose_bar_width};
-use crate::out::text::{COULD_BE_FREED, NOTHING_COULD_BE_FREED, TICKED};
-use crate::run::Total;
+use crate::out::text::{COULD_BE_FREED, TICKED};
+use crate::run::{Answer, Total};
 use crate::tui::app::App;
 use crate::tui::list::{Phase, ToolList};
 use crate::tui::overview::FreeSpace;
@@ -60,28 +60,15 @@ fn write_disk(app: &App, width: usize) -> Line<'static> {
 
 fn write_total(app: &App) -> Line<'static> {
     let palette = &app.theme.palette;
-    let lists: Vec<&ToolList> = Tool::IN_THE_OVERVIEW
-        .iter()
-        .map(|tool| app.list_of(*tool))
-        .collect();
     let mut line = Line::from(write_label(text::TOTAL));
-    if !lists.iter().any(|list| list.is_ready()) {
-        let failed = |list: &&ToolList| matches!(list.phase, Phase::Failed(_));
-        let unknown = if lists.iter().all(failed) {
-            text::NOT_KNOWN
+    let answers = Tool::IN_THE_OVERVIEW.iter();
+    let total = Total::add_up(answers.map(|tool| (*tool, read_answer(app.list_of(*tool)))));
+    if total.is_zero() {
+        line.push_span(Span::raw(if total.is_awaited {
+            text::WORKING.into()
         } else {
-            text::WORKING
-        };
-        line.push_span(Span::raw(unknown));
-        return line;
-    }
-    let answers = lists.iter().map(|list| {
-        let is_ready = list.is_ready();
-        is_ready.then_some((&list.could_be_freed, list.total))
-    });
-    let total = Total::add_up(Tool::IN_THE_OVERVIEW.iter().copied().zip(answers));
-    if total.is_nothing_known() {
-        line.push_span(Span::raw(NOTHING_COULD_BE_FREED));
+            total.explain_zero()
+        }));
         return line;
     }
     let write = |size| Span::styled(app.theme.symbols.write_size(size), palette.size);
@@ -90,6 +77,18 @@ fn write_total(app: &App) -> Line<'static> {
     line.push_span(write(total.ticked));
     line.push_span(Span::raw(format!(" {TICKED}")));
     line
+}
+
+fn read_answer(list: &ToolList) -> Answer<'_> {
+    match &list.phase {
+        Phase::NotStarted | Phase::Scanning { .. } => Answer::Awaited,
+        Phase::Failed(failure) => Answer::Failed(failure),
+        Phase::Ready => Answer::Found {
+            could_be_freed: &list.could_be_freed,
+            ticked: list.total,
+            why_nothing_may_go: list.findings.why_nothing_may_go,
+        },
+    }
 }
 
 fn write_title_of_the_table(app: &App, width: usize) -> Line<'static> {

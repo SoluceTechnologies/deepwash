@@ -31,9 +31,8 @@ pub fn describe_history(history: &History, painter: Painter) -> String {
 
 pub fn say_unreadable_lines(history: &History) -> Option<String> {
     let lines = say_count(history.unreadable_lines, "line");
-    (history.unreadable_lines > 0).then(|| {
-        format!("{lines} of the journal could not be read, so this history is incomplete.")
-    })
+    (history.unreadable_lines > 0)
+        .then(|| format!("{lines} of the history could not be read, so it is incomplete."))
 }
 
 fn describe_run(run: &RunRecord, painter: Painter) -> String {
@@ -109,7 +108,7 @@ pub fn describe_record(item: &ItemRecord, painter: Painter) -> String {
             format!("{}\n         {id}", clean_text(label.as_ref()))
         });
         return format!(
-            "{word}  {name}\n         Deepwash was stopped, is still at work or could not write the journal any more, so part or all of it may be gone\n"
+            "{word}  {name}\n         Deepwash was stopped, is still at work or could not write the history any more, so part or all of it may be gone\n"
         );
     };
     let freed = item.freed;

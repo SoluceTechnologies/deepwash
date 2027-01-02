@@ -12,7 +12,7 @@ use crate::tui::{text, view};
 
 impl App {
     pub(super) fn start_exploring(&mut self) -> Vec<Effect> {
-        if self.explorer.walk == Walk::NotStarted {
+        if self.explorer.walk == Walk::NotStarted || self.explorer.is_outdated {
             return self.explore();
         }
         Vec::new()
@@ -132,6 +132,9 @@ impl App {
                 let count = self.explorer.marks.clear();
                 self.tell(text::say_unticked_many(count, self.choose_way_out()));
             }
+            Action::TickAll => self.tell(text::NO_SELECT_ALL_IN_THE_EXPLORER.into()),
+            Action::Keep => self.tell(text::NO_KEEP_LIST_IN_THE_EXPLORER.into()),
+            Action::GroupByProject => self.tell(text::NO_GROUPS_IN_THE_EXPLORER.into()),
             Action::ShowLargest => self.show_files(Place::Largest),
             Action::ShowOldest => self.show_files(Place::Oldest),
             Action::Reveal => return self.reveal_at_cursor(),

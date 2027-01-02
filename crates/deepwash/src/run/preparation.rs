@@ -128,7 +128,10 @@ pub fn find_items(
         findings
             .warnings
             .insert(0, explain_that_nothing_may_go(&error, findings.way_out));
-        findings.is_nothing_removable = true;
+        findings.why_nothing_may_go = Some(match error {
+            GateError::BrokenConfig { .. } => "the settings cannot be used",
+            _ => "the protected folders are not known",
+        });
         for item in &mut findings.plan.items {
             let reason = format!("{} for now", findings.way_out.say_what_is_impossible());
             item.state = State::Protected(reason.into());

@@ -1,6 +1,4 @@
-use std::ops::Add;
-
-use deepwash_core::model::{Item, Size, State, Ticks, Tool, add_sizes};
+use deepwash_core::model::{Item, Size, State, Ticks, add_sizes};
 use deepwash_core::rules::Family;
 
 use super::{Findings, find_rule, goes_to_the_trash};
@@ -24,12 +22,6 @@ pub struct Summary {
     pub could_be_freed: Reclaimable,
     pub ticked: Counted,
     pub not_available: usize,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Total {
-    pub could_be_freed: Size,
-    pub ticked: Size,
 }
 
 impl Counted {
@@ -116,35 +108,5 @@ impl Summary {
             ticked: Counted::read(&ticked),
             not_available: items.filter(|item| item.state != State::Available).count(),
         }
-    }
-}
-
-impl Total {
-    pub fn add_up<'tool>(
-        tools: impl Iterator<Item = (Tool, Option<(&'tool Reclaimable, Size)>)>,
-    ) -> Self {
-        let mut total = Self {
-            could_be_freed: Size::Exact(0),
-            ticked: Size::Exact(0),
-        };
-        let mut is_complete = true;
-        for (tool, answer) in tools {
-            let Some((reclaimable, ticked)) = answer else {
-                is_complete &= tool == Tool::Installer;
-                continue;
-            };
-            if !reclaimable.goes_to_the_trash {
-                total.could_be_freed = total.could_be_freed.add(reclaimable.size);
-                total.ticked = total.ticked.add(ticked);
-            }
-        }
-        if !is_complete {
-            total.could_be_freed = total.could_be_freed.as_lower_bound();
-        }
-        total
-    }
-
-    pub fn is_nothing_known(&self) -> bool {
-        self.could_be_freed.known_bytes() == 0
     }
 }

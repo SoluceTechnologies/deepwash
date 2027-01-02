@@ -14,6 +14,7 @@ pub use choices::TickedMany;
 pub use rows::{Grouping, Row, Sort, name_group, put_titles_between};
 pub use view::View;
 
+use super::app::Places;
 use super::message::Scanned;
 use crate::exit::Failure;
 use crate::run::{Findings, Reclaimable};
@@ -45,6 +46,7 @@ pub struct ToolList {
     pub ticks: Ticks,
     pub total: Size,
     pub could_be_freed: Reclaimable,
+    pub is_outdated: bool,
     pub view: View,
     touches: Vec<Touch>,
     earlier: Option<Earlier>,
@@ -61,6 +63,7 @@ impl ToolList {
             ticks: Ticks::default(),
             total: Size::Exact(0),
             could_be_freed: Reclaimable::default(),
+            is_outdated: false,
             view: View::sorted_by(Sort::choose_first(tool)),
             touches: Vec::new(),
             earlier: None,
@@ -92,6 +95,7 @@ impl ToolList {
                 touches: std::mem::take(&mut self.touches),
             });
         }
+        self.is_outdated = false;
         self.view.remember_item(&self.findings.plan);
         self.recorder = PlanRecorder::for_a_page();
         self.findings = Arc::default();
@@ -167,6 +171,23 @@ impl ToolList {
                 *touch = Touch::Gone;
             }
         }
+    }
+
+    pub fn forget_what_is_in(&mut self, gone: &Places) {
+        let items = self.findings.plan.items.iter();
+        for (item, touch) in items.zip(&mut self.touches) {
+            if item.find_path().is_some_and(|path| gone.cover(path)) {
+                *touch = Touch::Gone;
+            }
+        }
+    }
+
+    pub fn may_hold_one_of(&self, changed: &Places) -> bool {
+        if self.is_scanning() {
+            return !changed.are_none() && !matches!(self.tool, Tool::Docker | Tool::Optimize);
+        }
+        let mut paths = self.findings.plan.items.iter().filter_map(Item::find_path);
+        paths.any(|path| changed.concern(path))
     }
 
     pub fn add_warning(&mut self, warning: String) {

@@ -25,7 +25,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                 (arrows, "choose a tool or a run, also with the mouse"),
                 ("Enter", "open it"),
                 ("Esc", "go back to the list of the runs, or to the overview"),
-                ("r", "scan every tool again, or read the journal again"),
+                ("r", "scan every tool again, or read the history again"),
             ]),
         ),
         (

@@ -38,7 +38,7 @@ pub const TOTAL: &str = "Total";
 pub const WHICH_DISK: &str = ", disk of your home folder";
 pub const NOT_KNOWN: &str = "not known";
 pub const ENTER_READS_ALL: &str = "Enter shows the whole message";
-pub const READING: &str = "Reading the journal";
+pub const READING: &str = "Reading the history";
 pub const WITHOUT_A_PROJECT: &str = "Containers without a Compose project";
 pub const GROUPED_BY_PROJECT: &str =
     "Containers are grouped by Compose project. g groups them by kind again.";

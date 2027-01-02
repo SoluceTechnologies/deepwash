@@ -9,6 +9,7 @@ use deepwash_core::scan::{
     Exploration, Explored, FolderEntry, FolderFacts, FolderId, Tree, Walker,
 };
 
+use super::rights::warn_about_a_root_login;
 use super::walker::{load_mounts, start_walker};
 use crate::cli::AnalyzeArgs;
 use crate::console::Console;
@@ -45,6 +46,9 @@ pub fn analyze(
     console: &mut Console,
 ) -> Result<Exit, Failure> {
     let session = Session::open()?;
+    if let Some(warning) = warn_about_a_root_login() {
+        console.warn(warning);
+    }
     let (walker, exploration) = start_exploration(arguments.path.as_deref(), &session)?;
     let tree = exploration.share_tree();
     let analysis = tell_when_slow(console, AWAITED, || {

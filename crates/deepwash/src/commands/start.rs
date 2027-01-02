@@ -25,8 +25,8 @@ use super::touch_id::show_touch_id;
 use super::uninstall::uninstall;
 use super::update::show_update;
 use crate::cli::{
-    Cli, Command, explain_misplaced_option, explain_missing_verb, explain_word_after_touchid,
-    find_command, find_conflict, has_option, legacy_hint,
+    Cli, Command, can_be_applied, explain_misplaced_option, explain_missing_verb,
+    explain_word_after_touchid, find_command, find_conflict, has_option, legacy_hint,
 };
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -179,7 +179,11 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
 
 fn fail(console: &mut Console, command: Option<&str>, dry_run: bool, failure: &Failure) -> Exit {
     let way_out = command.map_or(WayOut::default(), WayOut::of_recorded);
-    console.report(failure, way_out);
+    if command.is_none_or(can_be_applied) {
+        console.report(failure, way_out);
+    } else {
+        console.report_problem(failure);
+    }
     if !console.writes_json {
         return failure.exit;
     }

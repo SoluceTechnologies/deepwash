@@ -20,7 +20,7 @@ pub fn show_history(console: &mut Console) -> Result<Exit, Failure> {
         let lines = say_count(history.unreadable_lines, "line");
         document
             .notes
-            .push(format!("{lines} of the journal could not be read"));
+            .push(format!("{lines} of the history could not be read"));
     }
     Ok(console.deliver_document(&document, Exit::Success))
 }

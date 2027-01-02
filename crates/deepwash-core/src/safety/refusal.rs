@@ -238,7 +238,7 @@ fn advise_about_a_kept_folder(overlap: Overlap) -> &'static str {
     match overlap {
         Overlap::MayBe => advise(overlap),
         Overlap::Same | Overlap::Inside | Overlap::DirectlyInside | Overlap::Holds => {
-            "Remove it from 'keep' in the config file if it may go"
+            "Remove it from 'keep' in the settings file if it may go"
         }
     }
 }

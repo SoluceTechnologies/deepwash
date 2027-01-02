@@ -82,6 +82,8 @@ fn a_root_login_is_warned_and_docker_with_sudo_is_not() {
         (&docker, Some("1000"), false),
         (&["purge"], None, true),
         (&["clean"], None, true),
+        (&["analyze"], None, true),
+        (&["analyze"], Some("1000"), false),
     ] {
         let (code, messages) = run_as_administrator(&home, program, arguments, sudo_user);
         assert_eq!(code, 0, "{messages}");

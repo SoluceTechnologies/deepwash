@@ -4,7 +4,8 @@ use ratatui::crossterm::event::KeyCode;
 use super::installers::list_installers;
 use super::overviewing::{find_line, stop_docker, tell_last_time};
 use super::person::Person;
-use super::plans::{build_folder, list_folders};
+use super::plans::{build_folder, finish, list_folders};
+use crate::exit::Failure;
 use crate::tui::message::{Message, Screen};
 use crate::tui::overview::DiskNews;
 
@@ -241,9 +242,52 @@ fn a_total_of_nothing_is_said_in_words() {
     for tool in [Tool::Clean, Tool::Purge, Tool::Installer] {
         person.finish_scan(tool, Vec::new());
     }
+    assert!(find_line(&person, "Total").contains("..."));
+    stop_docker(&mut person);
     let line = find_line(&person, "Total");
     assert!(
         line.contains("nothing that could be freed was found"),
+        "{line}"
+    );
+}
+
+#[test]
+fn a_total_that_nobody_knows_is_never_called_nothing() {
+    let open = || {
+        let mut person = Person::open(Screen::Overview);
+        person.finish_scan(Tool::Docker, Vec::new());
+        person.finish_scan(Tool::Installer, Vec::new());
+        person
+    };
+    let mut refused = open();
+    for tool in [Tool::Clean, Tool::Purge] {
+        let failure = Failure::refused("run it without sudo").say_in_short("not with sudo");
+        refused.app.update(Message::ScanDone(tool, Err(failure)));
+    }
+    let expected = "not known (Clean: not with sudo, Purge: not with sudo)";
+    let line = find_line(&refused, "Total");
+    assert!(line.contains(expected), "{line}");
+    let mut unusable = open();
+    for tool in [Tool::Clean, Tool::Purge] {
+        let mut scanned = finish(Vec::new(), Vec::new());
+        scanned.findings.why_nothing_may_go = Some("the settings cannot be used");
+        unusable.app.update(Message::ScanDone(tool, Ok(scanned)));
+    }
+    let line = find_line(&unusable, "Total");
+    assert!(
+        line.contains("not known (the settings cannot be used)"),
+        "{line}"
+    );
+    let mut unread = open();
+    unread.finish_scan(Tool::Clean, Vec::new());
+    let mut scanned = finish(Vec::new(), Vec::new());
+    scanned.could_be_freed.size = Size::AtLeast(0);
+    unread
+        .app
+        .update(Message::ScanDone(Tool::Purge, Ok(scanned)));
+    let line = find_line(&unread, "Total");
+    assert!(
+        line.contains("not known (Purge: not everything could be measured)"),
         "{line}"
     );
 }

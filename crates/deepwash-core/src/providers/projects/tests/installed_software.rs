@@ -62,7 +62,7 @@ fn a_root_inside_installed_software_is_refused_with_a_note() {
     let found = workshop.scan_roots(&[workshop.home.join(".vscode/extensions")]);
     assert!(found.items.is_empty());
     assert!(
-        found.notes[0].contains("installed software"),
+        found.notes[0].contains("no projects are searched"),
         "{:?}",
         found.notes
     );

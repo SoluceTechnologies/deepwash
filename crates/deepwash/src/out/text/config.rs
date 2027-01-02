@@ -17,7 +17,7 @@ pub fn describe_config(report: &ConfigReport) -> String {
             threads.to_string()
         });
     format!(
-        "Config file: {}{origin}\nHistory folder: {}\n\nValues in use:\n  keep = {}\n  purge_paths = {}\n  recent_days = {}\n  stopped_days = {}\n  cache_days = {}\n  threads = {threads}\n  theme = {}\n  reduced_motion = {}\n",
+        "Settings file: {}{origin}\nHistory folder: {}\n\nValues in use:\n  keep = {}\n  purge_paths = {}\n  recent_days = {}\n  stopped_days = {}\n  cache_days = {}\n  threads = {threads}\n  theme = {}\n  reduced_motion = {}\n",
         show(report.file),
         show(report.history_folder),
         show_all(&config.keep),

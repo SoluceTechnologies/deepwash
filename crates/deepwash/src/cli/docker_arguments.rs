@@ -44,13 +44,13 @@ pub struct DockerArgs {
     #[arg(
         long,
         value_name = "DAYS",
-        help = "Select containers stopped for this long [default: 'stopped_days' of the config, or 7]"
+        help = "Select containers stopped for this long [default: 'stopped_days' of the settings, or 7]"
     )]
     pub stopped_older_than: Option<u32>,
     #[arg(
         long,
         value_name = "DAYS",
-        help = "Select build cache unused for this long [default: 'cache_days' of the config, or 7]"
+        help = "Select build cache unused for this long [default: 'cache_days' of the settings, or 7]"
     )]
     pub cache_older_than: Option<u32>,
     #[command(flatten)]
