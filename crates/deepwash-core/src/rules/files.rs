@@ -1,5 +1,6 @@
 pub(super) const FILES: &[(&str, &str)] = &[
     ("rules/ai.toml", include_str!("../../rules/ai.toml")),
+    ("rules/apps.toml", include_str!("../../rules/apps.toml")),
     (
         "rules/browsers/chromium.toml",
         include_str!("../../rules/browsers/chromium.toml"),
@@ -28,6 +29,10 @@ pub(super) const FILES: &[(&str, &str)] = &[
     (
         "rules/dev/electron.toml",
         include_str!("../../rules/dev/electron.toml"),
+    ),
+    (
+        "rules/dev/games.toml",
+        include_str!("../../rules/dev/games.toml"),
     ),
     ("rules/dev/go.toml", include_str!("../../rules/dev/go.toml")),
     (
@@ -58,6 +63,7 @@ pub(super) const FILES: &[(&str, &str)] = &[
         "rules/dev/tools.toml",
         include_str!("../../rules/dev/tools.toml"),
     ),
+    ("rules/media.toml", include_str!("../../rules/media.toml")),
     (
         "rules/system/commands.toml",
         include_str!("../../rules/system/commands.toml"),

@@ -24,7 +24,7 @@ const FOLDERS_OF_A_PERSON: [&str; 12] = [
     "v6",
     "wrapper/dists",
 ];
-const TOOLS_WHOSE_VARIABLE_IS_NOT_FOLLOWED: [(&str, &[&str]); 39] = [
+const TOOLS_WHOSE_VARIABLE_IS_NOT_FOLLOWED: [(&str, &[&str]); 40] = [
     ("BUNDLE_USER_HOME", &["config"]),
     ("CABAL_DIR", &["config", "packages"]),
     ("CARGO_HOME", &[".package-cache"]),
@@ -64,6 +64,7 @@ const TOOLS_WHOSE_VARIABLE_IS_NOT_FOLLOWED: [(&str, &[&str]); 39] = [
     ("STACK_ROOT", &["config.yaml", "pantry"]),
     ("TF_PLUGIN_CACHE_DIR", &["registry.terraform.io"]),
     ("TORCH_HOME", &["hub"]),
+    ("UPM_CACHE_ROOT", &["db", "packages"]),
     ("VAGRANT_HOME", &["boxes", "tmp"]),
     ("YARN_CACHE_FOLDER", &[]),
     ("YARN_GLOBAL_FOLDER", &["metadata", "telemetry.json"]),

@@ -2,7 +2,7 @@ use super::open_home;
 use crate::providers::caches::tests::fixtures::set_age;
 use crate::safety::System;
 
-const LOGS: [(System, &str); 14] = [
+const LOGS: [(System, &str); 17] = [
     (
         System::Linux,
         ".cache/Google/AndroidStudio2026.1/log/idea.log",
@@ -19,6 +19,12 @@ const LOGS: [(System, &str); 14] = [
         System::Windows,
         "AppData/Local/JetBrains/IntelliJIdea2026.3/log/idea.log",
     ),
+    (System::Linux, ".config/obs-studio/logs/one.txt"),
+    (
+        System::MacOs,
+        "Library/Application Support/obs-studio/crashes/one.txt",
+    ),
+    (System::Windows, "AppData/Roaming/obs-studio/logs/one.txt"),
     (System::Linux, ".local/share/zed/logs/Zed.log"),
     (System::Windows, "AppData/Local/Zed/logs/Zed.log"),
     (System::Linux, ".azure/logs/az.log"),

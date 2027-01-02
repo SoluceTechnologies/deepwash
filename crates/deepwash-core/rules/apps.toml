@@ -1,0 +1,48 @@
+[[application]]
+template = "electron"
+id = "obsidian-cache"
+name = "Obsidian"
+family = "apps"
+source = [
+  "https://raw.githubusercontent.com/obsidianmd/obsidian-help/master/en/Files%20and%20folders/How%20Obsidian%20stores%20data.md",
+  "https://raw.githubusercontent.com/flathub/md.obsidian.Obsidian/master/md.obsidian.Obsidian.yml",
+  "https://docs.flatpak.org/en/latest/conventions.html",
+]
+skip_if_running = ["obsidian"]
+user_data.linux = [
+  "~/.config/obsidian",
+  "~/.var/app/md.obsidian.Obsidian/config/obsidian",
+]
+user_data.macos = ["~/Library/Application Support/obsidian"]
+user_data.windows = ["%APPDATA%/Obsidian"]
+
+[[rule]]
+id = "blender-cache"
+name = "Blender"
+family = "apps"
+risk = "safe"
+source = [
+  "https://docs.blender.org/manual/en/latest/advanced/blender_directory_layout.html",
+  "https://raw.githubusercontent.com/blender/blender/main/source/blender/blenkernel/intern/appdir.cc",
+]
+skip_if_running = ["blender"]
+paths.linux = ["~/.cache/blender"]
+paths.macos = ["~/Library/Caches/Blender"]
+paths.windows = ["%LOCALAPPDATA%/Blender Foundation/Blender/Cache"]
+
+[[rule]]
+id = "darktable-cache"
+name = "darktable"
+family = "apps"
+risk = "costly"
+caution = "the thumbnails of a large collection take hours to make again, and need the original pictures"
+source = [
+  "https://docs.darktable.org/usermanual/development/en/preferences-settings/config-directory/",
+  "https://docs.darktable.org/usermanual/development/en/lighttable/digital-asset-management/thumbnails/",
+  "https://raw.githubusercontent.com/darktable-org/darktable/master/src/common/file_location.c",
+  "https://raw.githubusercontent.com/darktable-org/darktable/master/src/common/ai_models.c",
+]
+skip_if_running = ["darktable", "darktable-cli", "darktable-generate-cache"]
+paths.linux = ["~/.cache/darktable", "~/.var/app/org.darktable.Darktable/cache/darktable"]
+paths.macos = ["~/.cache/darktable"]
+paths.windows = ["%LOCALAPPDATA%/Microsoft/Windows/INetCache/darktable"]

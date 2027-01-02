@@ -150,6 +150,10 @@ pub const RULES_WITHOUT_A_PROGRAM: &[(&str, &str)] = &[
         "the Google Cloud CLI runs as python, and a log of the last days is not ticked",
     ),
     (
+        "obs-logs",
+        "a running OBS Studio changes its log every day, so that one is not ticked",
+    ),
+    (
         "journal-vacuum",
         "the service of the journal always runs, and the command leaves its active files",
     ),
