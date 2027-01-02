@@ -224,3 +224,36 @@ fn a_rule_with_a_command_shows_it_on_every_system() {
     );
     assert_eq!(document["rules"][0]["paths"], serde_json::json!([]));
 }
+
+#[test]
+fn what_is_selected_by_default_is_said_in_the_same_way_on_every_system() {
+    let home = MadeUpHome::new();
+    for (id, sentence) in [
+        (
+            "apt-clean",
+            "Not selected by default: its command needs the rights of the administrator\n",
+        ),
+        (
+            "component-store",
+            "Not selected by default: the previous version of an update goes at once",
+        ),
+        (
+            "uv-cache-clean",
+            "Not selected by default: packages are downloaded again",
+        ),
+        ("npm-cache", "Selected by default"),
+        ("trash", "Not selected by default: "),
+    ] {
+        let ran = home.run(&["rules", "explain", id]);
+        let mut lines = ran.results.lines().skip(2);
+        let line = format!("{}\n", lines.next().unwrap());
+        assert!(line.starts_with(sentence), "{id}: {}", ran.results);
+        assert_eq!(
+            ran.results
+                .to_lowercase()
+                .matches("selected by default")
+                .count(),
+            1
+        );
+    }
+}

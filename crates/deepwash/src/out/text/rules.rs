@@ -59,7 +59,7 @@ pub fn explain_rule(rule: &Rule, system: System, painter: Painter) -> String {
         "{title}  {}\nFamily: {}\n{}",
         rule.name,
         name_family(rule.family),
-        say_what_it_does_by_default(rule, system)
+        say_what_it_does_by_default(rule)
     );
     if !rule.keep.is_empty() {
         let names = rule.keep.join(", ");
@@ -171,7 +171,22 @@ fn say_why_its_command_waits(rule: &Rule, system: System) -> Option<String> {
     (!row.may_be_preselected()).then_some(reason)
 }
 
-fn say_what_it_does_by_default(rule: &Rule, system: System) -> String {
+fn say_what_it_does_by_default(rule: &Rule) -> String {
+    let systems = SYSTEMS.into_iter().filter(|system| rule.is_for(*system));
+    let sentences = systems.map(|system| (system, say_what_it_does_on(rule, system)));
+    let sentences: Vec<(System, String)> = sentences.collect();
+    if let [(_, first), others @ ..] = sentences.as_slice()
+        && others.iter().all(|(_, sentence)| sentence == first)
+    {
+        return format!("{first}\n");
+    }
+    let sentences = sentences.iter();
+    sentences
+        .map(|(system, sentence)| format!("{}: {sentence}\n", name_system(*system)))
+        .collect()
+}
+
+fn say_what_it_does_on(rule: &Rule, system: System) -> String {
     let unless_recent = match rule.min_age_days {
         0 => String::new(),
         days => format!(", unless it changed in the last {days} days"),
@@ -179,10 +194,13 @@ fn say_what_it_does_by_default(rule: &Rule, system: System) -> String {
     match (&rule.caution, rule.risk) {
         (_, Risk::Safe) if !rule.is_ticked_by_default(system) => {
             let reason = say_why_its_command_waits(rule, system);
-            format!("Not selected by default: {}\n", reason.unwrap_or_default())
+            format!("Not selected by default: {}", reason.unwrap_or_default())
         }
-        (_, Risk::Safe) => format!("Selected by default{unless_recent}: {MADE_AGAIN}\n"),
-        (Some(caution), _) => format!("Not selected by default: {caution}\n"),
-        (None, _) => "Not selected by default\n".into(),
+        (_, Risk::Safe) => format!("Selected by default{unless_recent}: {MADE_AGAIN}"),
+        (Some(caution), _) => format!("Not selected by default: {caution}"),
+        (None, _) => "Not selected by default".into(),
     }
 }
+
+#[cfg(test)]
+mod tests;
