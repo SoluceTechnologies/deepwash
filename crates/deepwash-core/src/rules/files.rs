@@ -1,4 +1,5 @@
 pub(super) const FILES: &[(&str, &str)] = &[
+    ("rules/ai.toml", include_str!("../../rules/ai.toml")),
     (
         "rules/browsers/chromium.toml",
         include_str!("../../rules/browsers/chromium.toml"),

@@ -1,3 +1,4 @@
+mod ai;
 mod credentials;
 mod editors;
 mod languages;

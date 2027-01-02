@@ -2,7 +2,7 @@ use super::open_home;
 use crate::providers::caches::tests::fixtures::set_age;
 use crate::safety::System;
 
-const LOGS: [(System, &str); 10] = [
+const LOGS: [(System, &str); 14] = [
     (
         System::Linux,
         ".cache/Google/AndroidStudio2026.1/log/idea.log",
@@ -25,6 +25,10 @@ const LOGS: [(System, &str); 10] = [
     (System::Windows, ".azure/logs/az.log"),
     (System::MacOs, ".config/gcloud/logs/2027.01.01/one.log"),
     (System::Windows, ".vagrant.d/tmp/box1a2b"),
+    (System::Linux, ".claude/debug/one.txt"),
+    (System::MacOs, ".codex/log/codex-tui.log"),
+    (System::Windows, ".copilot/logs/process-1-2.log"),
+    (System::Linux, ".local/share/opencode/log/opencode.log"),
 ];
 
 #[test]

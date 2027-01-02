@@ -1,5 +1,29 @@
 pub const RULES_WITHOUT_A_PROGRAM: &[(&str, &str)] = &[
     (
+        "hugging-face-models",
+        "any Python program may read these models, and the rule is not ticked",
+    ),
+    (
+        "torch-models",
+        "any Python program may read these models, and the rule is not ticked",
+    ),
+    (
+        "opencode-logs",
+        "a running OpenCode changes its log every day, so that one is not ticked",
+    ),
+    (
+        "claude-code-logs",
+        "each session has its own log, and one of the last days is not ticked",
+    ),
+    (
+        "codex-logs",
+        "a running Codex changes its log every day, so that one is not ticked",
+    ),
+    (
+        "copilot-cli-logs",
+        "each session has its own log, and one of the last days is not ticked",
+    ),
+    (
         "jetbrains-logs",
         "a running program changes its log every day, so that one is not ticked",
     ),
