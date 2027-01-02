@@ -292,6 +292,134 @@ jobs:
             | tee "$RUNNER_TEMP/output.txt"
           grep --fixed-strings --line-regexp "$LAST_LINE_OF_A_REMOVAL" "$RUNNER_TEMP/output.txt"
 
+  uninstall-on-windows:
+    name: uninstall a ${{ matrix.kind }} with ${{ matrix.rights }} rights
+    runs-on: windows-2022
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: product-of-the-machine
+            rights: all
+            application: application:registered:HKLM64\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E01}
+            stays: application:registered:HKLM64\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E02}
+            ends: removed
+          - kind: product-of-the-account
+            rights: all
+            application: application:registered:HKCU\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E03}
+            ends: refused
+            says: Open an ordinary terminal
+          - kind: product-of-the-account
+            rights: ordinary
+            application: application:registered:HKCU\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E03}
+            ends: removed
+          - kind: uninstaller-of-the-machine
+            rights: all
+            application: application:registered:HKLM64\MadeUpDraw
+            ends: refused
+            says: Open an ordinary terminal
+          - kind: uninstaller-of-the-account
+            rights: ordinary
+            application: application:registered:HKCU\MadeUpDraw
+            ends: removed
+          - kind: uninstaller-that-is-closed
+            rights: ordinary
+            application: application:registered:HKCU\MadeUpDraw
+            ends: stays
+            says: it is still installed
+    env:
+      DEEPWASH_REAL_REMOVAL: ${{ matrix.application }}
+      DEEPWASH_REAL_REMOVAL_STAYS: ${{ matrix.stays }}
+      DEEPWASH_REAL_REMOVAL_ENDS: ${{ matrix.ends }}
+      DEEPWASH_REAL_REMOVAL_SAYS: ${{ matrix.says }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: Build the test
+        run: |
+          PROGRAM=$(cargo test --locked -p deepwash-core --test uninstall_real --no-run \
+            --message-format=json \
+            | jq -r 'select(.target.name == "uninstall_real") | .executable // empty' | tr -d '\r')
+          test -e "$PROGRAM"
+          echo "PROGRAM=$PROGRAM" >> "$GITHUB_ENV"
+      - name: Plant a made-up application
+        shell: pwsh
+        run: crates/deepwash-core/tests/uninstall_real/plant-on-windows.ps1 ${{ matrix.kind }}
+      - name: Uninstall it with the rights of the administrator
+        if: matrix.rights == 'all'
+        run: |
+          "$PROGRAM" --nocapture --test-threads=1 | tee "$RUNNER_TEMP/output.txt"
+      - name: Uninstall it without these rights
+        if: matrix.rights == 'ordinary'
+        shell: pwsh
+        run: |
+          crates/deepwash-core/tests/uninstall_real/run-without-rights.ps1 $env:PROGRAM |
+            Tee-Object -Encoding utf8 (Join-Path $env:RUNNER_TEMP 'output.txt')
+      - name: Look whether the test went to its end
+        run: |
+          tr -d '\r' < "$RUNNER_TEMP/output.txt" \
+            | grep --fixed-strings --line-regexp "$LAST_LINE_OF_A_REMOVAL"
+
+  uninstall-on-macos:
+    name: uninstall a bundle that is ${{ matrix.kind }}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: closed
+            ends: trashed
+          - kind: open
+            ends: refused
+            says: is running
+    env:
+      DEEPWASH_REAL_REMOVAL: application:bundle:org.deepwash.made-up-draw@/Applications/MadeUpDraw.app
+      DEEPWASH_REAL_REMOVAL_STAYS: application:bundle:org.deepwash.made-up-notes@/Applications/MadeUpNotes.app
+      DEEPWASH_REAL_REMOVAL_ENDS: ${{ matrix.ends }}
+      DEEPWASH_REAL_REMOVAL_SAYS: ${{ matrix.says }}
+      SERVICE: org.deepwash.made-up-draw.agent
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: Build the test
+        run: |
+          PROGRAM=$(cargo test --locked -p deepwash-core --test uninstall_real --no-run \
+            --message-format=json \
+            | jq -r 'select(.target.name == "uninstall_real") | .executable // empty' | tr -d '\r')
+          test -e "$PROGRAM"
+          echo "PROGRAM=$PROGRAM" >> "$GITHUB_ENV"
+      - name: Plant a made-up bundle with a background service
+        run: crates/deepwash-core/tests/uninstall_real/plant-on-macos.sh ${{ matrix.kind }}
+      - name: Uninstall it
+        run: |
+          "$PROGRAM" --nocapture --test-threads=1 | tee "$RUNNER_TEMP/output.txt"
+          tr -d '\r' < "$RUNNER_TEMP/output.txt" \
+            | grep --fixed-strings --line-regexp "$LAST_LINE_OF_A_REMOVAL"
+      - name: Look whether its service ended
+        if: matrix.kind == 'closed'
+        run: |
+          ! launchctl print "gui/$(id -u)/$SERVICE"
+          ! pgrep -f MadeUpDraw.app
+      - name: Look whether the open application and its service still run
+        if: matrix.kind == 'open'
+        run: |
+          launchctl print "gui/$(id -u)/$SERVICE"
+          pgrep -f MadeUpDraw.app/Contents/MacOS/draw
+
   uninstall-in-a-container:
     name: uninstall with ${{ matrix.source }} (${{ matrix.system }}, ${{ matrix.account }})
     runs-on: ubuntu-24.04

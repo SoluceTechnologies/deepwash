@@ -1,0 +1,65 @@
+use std::env;
+use std::time::Instant;
+
+use deepwash_core::journal::Outcome;
+use deepwash_core::model::{Item, Plan, State};
+
+use super::removal::{Computer, describe};
+use super::throwaway::{LAST_LINE, Role, find_role};
+
+const ENDS: &str = "DEEPWASH_REAL_REMOVAL_ENDS";
+const SAYS: &str = "DEEPWASH_REAL_REMOVAL_SAYS";
+
+#[test]
+fn a_real_application_ends_as_this_machine_expects() {
+    let Some(role) = find_role() else {
+        return;
+    };
+    let ends = env::var(ENDS).unwrap();
+    let says = env::var(SAYS).unwrap_or_default();
+    let computer = Computer::open();
+    let plan = computer.scan();
+    let item = find(&plan, &role.application);
+    println!("{}", describe(item));
+    assert!(!item.preselected);
+    let (reason, must_be_gone) = match ends.as_str() {
+        "refused" => match &item.state {
+            State::Skipped(reason) | State::Protected(reason) => (reason.clone(), false),
+            State::Available => panic!("it could be removed"),
+        },
+        "removed" | "trashed" | "stays" => remove(&computer, &plan, item, &ends),
+        other => panic!("{ENDS} does not know '{other}'"),
+    };
+    println!("says: {reason}");
+    assert!(reason.contains(&says), "'{says}' is not in '{reason}'");
+    check_what_is_left(&computer.scan(), &role, must_be_gone);
+    println!("\n{LAST_LINE}");
+}
+
+fn remove(computer: &Computer, plan: &Plan, item: &Item, ends: &str) -> (String, bool) {
+    assert_eq!(item.state, State::Available);
+    let beginning = Instant::now();
+    let outcome = computer.remove(plan, &item.id);
+    println!("{outcome:?} after {:?}", beginning.elapsed());
+    match (ends, outcome) {
+        ("removed", Outcome::Removed) | ("trashed", Outcome::Trashed) => (String::new(), true),
+        ("stays", Outcome::Skipped(reason)) => (reason, false),
+        (_, other) => panic!("it ended as {other:?}"),
+    }
+}
+
+fn check_what_is_left(plan: &Plan, role: &Role, must_be_gone: bool) {
+    let is_listed = |id: &str| plan.items.iter().any(|item| item.id == id);
+    assert_eq!(is_listed(&role.application), !must_be_gone);
+    for neighbour in &role.stays {
+        find(plan, neighbour);
+    }
+}
+
+fn find<'a>(plan: &'a Plan, id: &str) -> &'a Item {
+    let item = plan.items.iter().find(|item| item.id == id);
+    item.unwrap_or_else(|| {
+        let ids: Vec<&str> = plan.items.iter().map(|item| item.id.as_str()).collect();
+        panic!("no {id} in {ids:#?}: {:?}", plan.notes)
+    })
+}

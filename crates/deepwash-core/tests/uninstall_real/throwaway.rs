@@ -3,15 +3,23 @@ use std::path::Path;
 
 const AGREEMENT: &str = "DEEPWASH_REAL_OWNER_TOOLS";
 const APPLICATION: &str = "DEEPWASH_REAL_REMOVAL";
+#[cfg(target_os = "linux")]
 const GOES_TOO: &str = "DEEPWASH_REAL_REMOVAL_GOES_TOO";
 const STAYS: &str = "DEEPWASH_REAL_REMOVAL_STAYS";
+#[cfg(target_os = "linux")]
 const IS_REFUSED: &str = "DEEPWASH_REAL_REMOVAL_IS_REFUSED";
+#[cfg(target_os = "macos")]
+const MARK: &str = "/Users/Shared/this-machine-may-lose-everything";
+#[cfg(not(target_os = "macos"))]
 const MARK: &str = "/this-machine-may-lose-everything";
+pub const LAST_LINE: &str = "THE REAL REMOVAL WAS CHECKED TO THE END";
 
 pub struct Role {
     pub application: String,
+    #[cfg(target_os = "linux")]
     pub goes_too: Vec<String>,
     pub stays: Vec<String>,
+    #[cfg(target_os = "linux")]
     pub is_refused: bool,
 }
 
@@ -21,8 +29,10 @@ pub fn find_role() -> Option<Role> {
     let has_the_mark = Path::new(MARK).is_file();
     Some(Role {
         application: choose_application(agreement.as_deref(), has_the_mark, application)?,
+        #[cfg(target_os = "linux")]
         goes_too: read_names(GOES_TOO),
         stays: read_names(STAYS),
+        #[cfg(target_os = "linux")]
         is_refused: env::var_os(IS_REFUSED).is_some(),
     })
 }
