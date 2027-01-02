@@ -7,7 +7,7 @@ use super::command_line::{CommandLine, write_for_a_person};
 use super::folders::{OwnerFolders, add_its_end};
 use super::row::OwnerRow;
 use super::table::find_row;
-use crate::model::{CancelToken, OwnerCommand, Target};
+use crate::model::{CancelToken, OwnerCommand, Size, Target};
 use crate::safety::System;
 
 pub(crate) struct OwnerOffer {
@@ -15,6 +15,7 @@ pub(crate) struct OwnerOffer {
     pub target: Target,
     pub what_goes: Vec<String>,
     pub why_it_cannot_run: Option<String>,
+    pub known_size: Option<Size>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -26,7 +27,9 @@ pub(crate) enum NotOffered {
 
 impl OwnerTools {
     pub(crate) fn has_program(&self, command: OwnerCommand, system: System) -> bool {
-        find_row(command, system).is_some_and(|row| self.find_program(row).is_some())
+        find_row(command, system).is_some_and(|row| {
+            self.find_program(row).is_some() || self.asks_the_system && !row.starts_a_program()
+        })
     }
 
     pub(crate) fn offer(
@@ -37,6 +40,10 @@ impl OwnerTools {
         cancel: &CancelToken,
     ) -> Result<Vec<OwnerOffer>, NotOffered> {
         let row = find_row(command, system).ok_or(NotOffered::NoProgram)?;
+        #[cfg(windows)]
+        if self.asks_the_system && !row.starts_a_program() {
+            return self.offer_the_recycle_bin(row, folders);
+        }
         let program = self.find_program(row).ok_or(NotOffered::NoProgram)?;
         let going = match &row.question {
             Some(question) => self.ask(row, question, &program, folders, cancel)?,
@@ -50,6 +57,7 @@ impl OwnerTools {
                     why_it_cannot_run: self.explain_why_it_cannot_run(row, &program, &target),
                     target,
                     what_goes: going.told,
+                    known_size: None,
                 });
             }
         }

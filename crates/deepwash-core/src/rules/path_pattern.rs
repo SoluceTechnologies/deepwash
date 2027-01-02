@@ -37,7 +37,7 @@ impl PathPattern {
         is_elevated: bool,
     ) -> Result<Self, PathProblem> {
         let pattern = Self::read(system, text, is_elevated)?;
-        check_reach(&pattern)?;
+        check_reach(system, &pattern)?;
         Ok(pattern)
     }
 

@@ -46,3 +46,4 @@ mod sudo;
 mod support;
 #[cfg(target_os = "linux")]
 mod terminal;
+mod trash;

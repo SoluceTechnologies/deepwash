@@ -6,7 +6,9 @@ mod macos;
 mod names;
 pub(super) mod open_caches;
 pub(super) mod profile_caches;
+mod shown;
 pub(super) mod tables;
+mod trash_to_empty;
 mod windows;
 mod windows_drives;
 
@@ -22,6 +24,7 @@ use self::locator::EntryLocator;
 pub(super) use self::names::is_protected_name;
 use self::names::{find_protected_child, find_protected_name};
 use self::open_caches::{ExactSpellings, split_exactly};
+use self::shown::Shown;
 use self::tables::Tables;
 use self::windows_drives::WindowsDrives;
 use super::Refusal;
@@ -29,6 +32,7 @@ use super::comparable_path::ComparablePath;
 use super::forbidden_folder::{ForbiddenFolder, Overlap, Reach};
 use super::location::{Location, explain_read_error};
 use super::system::System;
+use crate::model::Method;
 use crate::platform::{Dirs, Kind, VariableLookup};
 
 #[derive(Debug)]
@@ -92,8 +96,12 @@ impl ProtectedPaths {
         }
     }
 
-    pub fn check<'a>(&self, location: &'a Location) -> Result<Option<&'a Path>, Refusal> {
-        let item = ExactSpellings::read(self.system, &location.spellings);
+    pub fn check<'a>(
+        &self,
+        location: &'a Location,
+        method: Method,
+    ) -> Result<Option<&'a Path>, Refusal> {
+        let item = self.show(&location.spellings, method);
         for spelling in &location.spellings {
             self.check_spelling(spelling, &location.path, &item)?;
         }
@@ -102,11 +110,16 @@ impl ProtectedPaths {
             self.check_children(&location.path)
                 .map_err(|source| explain_read_error(&location.path, source))??;
         }
-        self.find_opened_row(location, &item)
+        self.find_opened_row(location, &item.spellings)
     }
 
     pub fn check_path(&self, path: &Path) -> Result<(), Refusal> {
-        let item = ExactSpellings::read(self.system, &[path.to_path_buf()]);
+        self.check_path_for(path, Method::Delete)
+    }
+
+    pub fn check_path_for(&self, path: &Path, method: Method) -> Result<(), Refusal> {
+        let spellings = [path.to_path_buf()];
+        let item = self.show(&spellings, method);
         self.check_spelling(path, path, &item)
     }
 
@@ -124,12 +137,11 @@ impl ProtectedPaths {
         }
     }
 
-    fn check_spelling(
-        &self,
-        path: &Path,
-        real_path: &Path,
-        exact_item: &ExactSpellings,
-    ) -> Result<(), Refusal> {
+    fn show<'run>(&'run self, spellings: &'run [PathBuf], method: Method) -> Shown<'run> {
+        Shown::read(self.system, self.own_home.as_deref(), spellings, method)
+    }
+
+    fn check_spelling(&self, path: &Path, real_path: &Path, shown: &Shown) -> Result<(), Refusal> {
         let spelling = ComparablePath::new(self.system, path);
         let item = ComparablePath::new(self.system, real_path);
         if spelling.is_filesystem_root() {
@@ -146,14 +158,14 @@ impl ProtectedPaths {
         }
         for folder in &self.folders {
             let overlap = folder.find_overlap_by_path(&spelling, &item);
-            if let Some(overlap) = overlap.filter(|found| !is_lifted(folder, *found, exact_item)) {
+            if let Some(overlap) = overlap.filter(|found| !shown.is_open_in(folder, *found)) {
                 return Err(protect(path, folder.path(), overlap));
             }
         }
-        let open_home = self.find_open_home(exact_item);
+        let open_home = self.find_open_home(&shown.spellings);
         for folder in &self.folders_of_homes {
             let found = folder.find_overlap_by_path(path, &spelling, open_home);
-            if let Some((place, overlap)) = found {
+            if let Some((place, overlap)) = found.filter(|found| !shown.is_open_in_home(found)) {
                 return Err(protect(path, &place, overlap));
             }
         }
@@ -190,22 +202,18 @@ impl ProtectedPaths {
             .min_by_key(|place| place.components().count()))
     }
 
-    fn check_on_disk(
-        &self,
-        location: &Location,
-        exact_item: &ExactSpellings,
-    ) -> Result<(), Refusal> {
+    fn check_on_disk(&self, location: &Location, shown: &Shown) -> Result<(), Refusal> {
         let item = ComparablePath::new(self.system, &location.path);
         for folder in &self.folders {
             let overlap = folder.find_overlap_on_disk(&item, &location.place);
-            if let Some(overlap) = overlap.filter(|found| !is_lifted(folder, *found, exact_item)) {
+            if let Some(overlap) = overlap.filter(|found| !shown.is_open_in(folder, *found)) {
                 return Err(protect(&location.path, folder.path(), overlap));
             }
         }
-        let open_home = self.find_open_home(exact_item);
+        let open_home = self.find_open_home(&shown.spellings);
         for folder in &self.folders_of_homes {
             let found = folder.find_overlap_on_disk(&location.path, &location.place, open_home);
-            if let Some((place, overlap)) = found {
+            if let Some((place, overlap)) = found.filter(|found| !shown.is_open_in_home(found)) {
                 return Err(protect(&location.path, &place, overlap));
             }
         }
@@ -220,10 +228,6 @@ impl ProtectedPaths {
             },
         )
     }
-}
-
-fn is_lifted(folder: &ForbiddenFolder, overlap: Overlap, item: &ExactSpellings) -> bool {
-    overlap == Overlap::Inside && folder.opens_a_cache_for(item)
 }
 
 fn protect(path: &Path, folder: &Path, overlap: Overlap) -> Refusal {

@@ -125,6 +125,12 @@ fn describe_places(places: &[&Place]) -> String {
 
 fn describe_command(row: &OwnerRow) -> String {
     let system = name_system(row.system);
+    if !row.starts_a_program() {
+        return format!(
+            "On {system}, no program is started. Deepwash asks {system} to empty:\n  {}\n",
+            row.write_folder()
+        );
+    }
     let rights = if row.needs_administrator {
         ", as the administrator"
     } else {
@@ -147,7 +153,8 @@ fn describe_command(row: &OwnerRow) -> String {
 }
 
 fn say_which_file_is_started(row: &OwnerRow) -> Option<String> {
-    let is_found_in_path = row.system == System::Windows && !row.needs_administrator;
+    let is_found_in_path =
+        row.system == System::Windows && !row.needs_administrator && row.starts_a_program();
     let program = row.program;
     is_found_in_path.then(|| {
         format!("  Only a {program}.exe in PATH is started. A {program}.cmd is not, and then nothing is offered\n")

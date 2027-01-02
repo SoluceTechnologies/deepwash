@@ -18,6 +18,7 @@ mod removal;
 mod scanning;
 mod strange_variables;
 mod survey;
+mod trash;
 mod unreadable;
 mod versions;
 mod wildcards;

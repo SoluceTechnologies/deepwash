@@ -17,7 +17,7 @@ use super::sandbox::locate_sandbox;
 use super::system::System;
 use super::{Cleared, GateError, Guard, Refusal};
 use crate::config::Loaded;
-use crate::model::{Item, Target, Tool};
+use crate::model::{Item, Method, Target, Tool};
 use crate::platform::{Dirs, Mounts};
 
 pub struct Gate {
@@ -97,7 +97,7 @@ impl Gate {
             return Err(refuse_target(item));
         };
         self.check_sandbox(&location.path)?;
-        let opened_row = self.protected.check(&location)?;
+        let opened_row = self.protected.check(&location, *method)?;
         let (real_root, root_spellings) = locate_root(root)?;
         for spelling in &root_spellings {
             self.protected.check_names(spelling)?;
@@ -135,7 +135,7 @@ impl Gate {
     }
 
     pub(super) fn check_protected(&self, location: &Location) -> Result<(), Refusal> {
-        self.protected.check(location).map(|_| ())
+        self.protected.check(location, Method::Delete).map(|_| ())
     }
 
     pub(super) fn check_protected_path(&self, path: &Path) -> Result<(), Refusal> {

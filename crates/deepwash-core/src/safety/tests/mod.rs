@@ -34,6 +34,8 @@ mod random_trees;
 mod replaced_user_data;
 mod sandbox;
 mod system_paths;
+mod trash_of_macos;
+mod trash_on_disk;
 mod usable_paths;
 #[cfg(windows)]
 mod windows;

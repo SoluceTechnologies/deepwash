@@ -1,3 +1,4 @@
+mod bin;
 mod shell;
 mod sink;
 
@@ -6,6 +7,7 @@ use std::mem;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+pub(in crate::exec) use self::bin::empty_recycle_bin;
 use self::shell::{recycle, run_with_the_shell};
 use self::sink::Seen;
 use super::account::find_home_of_the_account;

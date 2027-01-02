@@ -2,6 +2,7 @@ use super::{Component, PathPattern, PathProblem, Start};
 use crate::safety::System;
 
 const FEWEST_COMPONENTS_BELOW_HOME: usize = 2;
+const TRASH_OF_MACOS: &str = ".Trash";
 const FOLDERS_THAT_PROGRAMS_SHARE: [&str; 27] = [
     ".cache",
     ".config",
@@ -78,7 +79,10 @@ pub(super) fn describe_folders_accepted_below_library() -> String {
     folders.join(", ")
 }
 
-pub(super) fn check_reach(pattern: &PathPattern) -> Result<(), PathProblem> {
+pub(super) fn check_reach(system: System, pattern: &PathPattern) -> Result<(), PathProblem> {
+    if system == System::MacOs && is_the_trash(pattern) {
+        return Ok(());
+    }
     let is_below_home = pattern.start() == Start::Home;
     if is_below_home && pattern.components().len() < FEWEST_COMPONENTS_BELOW_HOME {
         return Err(PathProblem::TooFewNames);
@@ -90,6 +94,11 @@ pub(super) fn check_reach(pattern: &PathPattern) -> Result<(), PathProblem> {
         Some(variable) => Err(PathProblem::OtherSpelling(variable)),
         None => Ok(()),
     }
+}
+
+fn is_the_trash(pattern: &PathPattern) -> bool {
+    let trash = [Component::Name(TRASH_OF_MACOS.into())];
+    pattern.start() == Start::Home && *pattern.components() == trash
 }
 
 fn find_shared_folder(pattern: &PathPattern) -> Option<&'static str> {

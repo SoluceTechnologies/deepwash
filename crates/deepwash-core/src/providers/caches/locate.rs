@@ -159,6 +159,7 @@ impl Search<'_> {
             Ok(path) if self.survey.is_around_what_must_stay(&path) => {
                 self.places.remarks.push(Remark::AroundWhatMustStay(path));
             }
+            Ok(path) if self.survey.hides_its_contents(&path) => self.places.hidden.push(path),
             Ok(path) if path.starts_with(self.root) => self.places.located.push(Located {
                 stays: self.is_kept(&path).then_some(Stays::ForItsOwnRule),
                 is_named_by_its_own_path: self.has_no_link_before_it,

@@ -75,7 +75,7 @@ impl Caches {
         let mut offers = survey.join(reached, &in_use);
         offers.retain(|offer| offer.objection != Some(Objection::MustStay));
         for offer in &offers {
-            let _ = events.send(ScanEvent::Item(describe(offer)));
+            let _ = events.send(ScanEvent::Item(describe(offer, survey.system())));
         }
         let (refused, available): (Vec<Offer>, Vec<Offer>) = offers
             .into_iter()
@@ -132,10 +132,9 @@ impl Caches {
             let _ = events.send(ScanEvent::Item(item));
             return;
         }
-        let Some(place) = command.offer.target.find_path() else {
+        let Some(measured) = command.measure(&self.walker, cancel) else {
             return;
         };
-        let measured = self.walker.measure(place, cancel);
         if cancel.is_cancelled() || measured.size == Size::Exact(0) {
             return;
         }

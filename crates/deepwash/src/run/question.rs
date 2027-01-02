@@ -83,7 +83,12 @@ fn list_commands(findings: &Findings) -> String {
     let ticked = findings.iterate_ticked();
     let commands = ticked.filter(|item| item.target.find_command_line().is_some());
     let lines = commands.flat_map(|item| {
-        let runs = format!("Runs: {}", item.label);
+        let starts_a_program = item
+            .target
+            .find_command_line()
+            .is_some_and(|words| !words.is_empty());
+        let verb = if starts_a_program { "Runs" } else { "Empties" };
+        let runs = format!("{verb}: {}", item.label);
         [Some(runs), say_what_else_changes(item)]
     });
     lines

@@ -22,7 +22,11 @@ pub fn describe_command(offer: &CommandOffer, folder_holds: Size) -> Item {
         id: identify_command(target),
         tool: Tool::Clean,
         group: offer.rule.name.clone(),
-        label: write_with_variables(words, target.list_variables_passed_on()),
+        label: if words.is_empty() {
+            offer.rule.name.clone()
+        } else {
+            write_with_variables(words, target.list_variables_passed_on())
+        },
         details: details
             .map(|(key, value)| (key.to_string(), value))
             .collect(),

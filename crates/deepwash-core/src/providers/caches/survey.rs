@@ -15,6 +15,7 @@ use crate::safety::{System, resolve_existing_part, walk_through_links};
 
 const NOT_PERMITTED: i32 = 1;
 const FILE_BEHIND_FULL_DISK_ACCESS: &str = "Library/Application Support/com.apple.TCC/TCC.db";
+const TRASH_OF_MACOS: &str = ".Trash";
 const FOLDERS_OF_OTHER_APPLICATIONS: [&str; 2] = ["Library/Containers", "Library/Group Containers"];
 
 pub struct Survey<'a> {
@@ -205,6 +206,12 @@ impl<'a> Survey<'a> {
         (!needs_permission)
             .then_some(())
             .ok_or(Problem::NeedsPermission)
+    }
+
+    pub fn hides_its_contents(&self, path: &Path) -> bool {
+        self.system() == System::MacOs
+            && is_at_or_below(path, &self.home.join(TRASH_OF_MACOS))
+            && !self.has_full_disk_access()
     }
 
     fn has_full_disk_access(&self) -> bool {

@@ -97,7 +97,7 @@ impl Identity {
                 Target::Path { method, .. } => Some(name_method(*method)),
                 Target::Docker { .. } | Target::Owner { .. } => None,
             },
-            command: item.target.find_command_line().map(<[String]>::to_vec),
+            command: find_words(&item.target).map(<[String]>::to_vec),
             variables_from_environment: list_variables_from_environment(&item.target),
             name: match item.tool {
                 Tool::Clean => item.group.clone(),
@@ -126,7 +126,11 @@ fn find_project(item: &Item) -> Option<String> {
 fn list_variables_from_environment(target: &Target) -> Option<Vec<String>> {
     let variables = target.list_variables_passed_on().iter();
     let names = variables.map(|variable| variable.name().to_string());
-    target.find_command_line().map(|_| names.collect())
+    find_words(target).map(|_| names.collect())
+}
+
+fn find_words(target: &Target) -> Option<&[String]> {
+    target.find_command_line().filter(|words| !words.is_empty())
 }
 
 fn name_method(method: Method) -> &'static str {

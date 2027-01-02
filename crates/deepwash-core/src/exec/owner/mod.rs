@@ -9,6 +9,8 @@ mod last_words;
 mod offer;
 mod output;
 mod private_file;
+#[cfg(windows)]
+mod recycle_bin;
 mod rights;
 mod row;
 mod run;

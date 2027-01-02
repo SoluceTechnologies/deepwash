@@ -4,10 +4,10 @@ use super::doubt::{Doubt, find_caution};
 use super::objection::Objection;
 use super::survey::Survey;
 use crate::exec::{NotOffered, OwnerFolders, OwnerOffer};
-use crate::model::{Risk, Size};
+use crate::model::{CancelToken, Risk, Size};
 use crate::providers::folder_reasons::find_unreadable_part;
 use crate::rules::Rule;
-use crate::scan::Measured;
+use crate::scan::{Measured, Walker};
 
 const LOCAL_DATA: &str = "LOCALAPPDATA";
 
@@ -22,13 +22,23 @@ pub struct CommandOffer<'rules> {
 impl CommandOffer<'_> {
     pub fn choose_size(&self, folder_holds: Size) -> Size {
         let row = self.offer.row;
-        if row.empties_its_whole_place() {
+        if let Some(size) = self.offer.known_size {
+            size
+        } else if row.empties_its_whole_place() {
             folder_holds
         } else if row.empties_a_folder() {
             Size::Unknown
         } else {
             folder_holds.as_lower_bound()
         }
+    }
+
+    pub fn measure(&self, walker: &Walker, cancel: &CancelToken) -> Option<Measured> {
+        let place = self.offer.target.find_path()?;
+        if let Some(size) = self.offer.known_size {
+            return Some(Measured::told(size));
+        }
+        Some(walker.measure(place, cancel))
     }
 
     pub fn list_doubts_from_contents(&self, measured: &Measured) -> Vec<Doubt> {

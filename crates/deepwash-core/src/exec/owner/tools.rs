@@ -23,6 +23,7 @@ pub struct OwnerTools {
     pub(super) is_administrator: bool,
     pub(super) refused_rights: Option<String>,
     pub(super) variables: Vec<PassedOn>,
+    pub(super) asks_the_system: bool,
     is_closed: bool,
 }
 
@@ -43,6 +44,7 @@ impl OwnerTools {
             is_administrator: is_elevated(),
             refused_rights: None,
             variables: read_kept_variables(),
+            asks_the_system: cfg!(windows) && !is_closed,
             is_closed,
         }
     }
@@ -54,6 +56,7 @@ impl OwnerTools {
             is_administrator: false,
             refused_rights: None,
             variables: Vec::new(),
+            asks_the_system: false,
             is_closed: false,
         }
     }
@@ -63,7 +66,7 @@ impl OwnerTools {
     }
 
     pub(super) fn find_program(&self, row: &OwnerRow) -> Option<PathBuf> {
-        if self.is_closed {
+        if self.is_closed || !row.starts_a_program() {
             return None;
         }
         if row.needs_administrator {

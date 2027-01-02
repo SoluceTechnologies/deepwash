@@ -1,0 +1,18 @@
+[[rule]]
+id = "trash"
+name = "Trash"
+family = "trash"
+risk = "data"
+caution = "files that you may want back are in it, and no program brings them back once it is empty"
+source = ["https://specifications.freedesktop.org/trash/1.0/", "https://support.apple.com/guide/mac-help/delete-files-and-folders-on-mac-mchlp1093/mac"]
+paths.linux = ["~/.local/share/Trash"]
+paths.macos = ["~/.Trash"]
+
+[[rule]]
+id = "recycle-bin"
+name = "Recycle Bin"
+family = "trash"
+risk = "data"
+caution = "files that you may want back are in it, and no program brings them back once it is empty"
+source = ["https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shemptyrecyclebinw", "https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shqueryrecyclebinw"]
+owner = "recycle-bin"

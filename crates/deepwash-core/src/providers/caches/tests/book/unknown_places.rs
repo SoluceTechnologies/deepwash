@@ -2,10 +2,20 @@ use super::places::{Part, list_places, split_below_home};
 use super::{SYSTEMS, load_book, read_wrong_rule};
 use crate::rules::RuleBook;
 
-const PLACES_CHECKED_BY_HAND: [(&str, &str); 1] = [(
-    "%LOCALAPPDATA%/ms-playwright",
-    "the browsers that Playwright downloads, one folder for each, and its list of links to them",
-)];
+const PLACES_CHECKED_BY_HAND: [(&str, &str); 3] = [
+    (
+        "%LOCALAPPDATA%/ms-playwright",
+        "the browsers that Playwright downloads, one folder for each, and its list of links to them",
+    ),
+    (
+        "~/.local/share/Trash",
+        "what a person threw away. It may be the only copy, so the rule is data",
+    ),
+    (
+        "~/.Trash",
+        "what a person threw away. It may be the only copy, so the rule is data",
+    ),
+];
 const FOLDERS_OF_CACHES_AND_LOGS: [&[&str]; 3] =
     [&[".cache"], &["Library", "Caches"], &["Library", "Logs"]];
 const WORD_OF_A_CACHE: &str = "cache";

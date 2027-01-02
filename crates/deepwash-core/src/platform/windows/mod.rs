@@ -36,5 +36,7 @@ pub use paths::{
 };
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
-pub(crate) use recycle_bin::{find_recycle_bin, is_on_a_fixed_disk};
+pub(crate) use recycle_bin::{
+    BinContents, find_recycle_bin, is_on_a_fixed_disk, measure_recycle_bin,
+};
 pub use space::free_space;
