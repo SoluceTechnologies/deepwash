@@ -29,10 +29,8 @@ pub use long_path::{is_too_long_for_one_call, list_folder_in_steps};
 #[cfg(target_os = "linux")]
 pub use metadata::describe;
 pub use metadata::metadata;
-#[cfg(target_os = "macos")]
 pub use metadata::{BLOCK_BYTES, is_my_identifier, keep_recorded_creation};
 pub(crate) use metadata::{can_hold_my_cache, describe_open_file};
-#[cfg(target_os = "macos")]
 pub use moments::to_system_time;
 #[cfg(target_os = "macos")]
 pub use one_by_one::{describe_inside, list_one_by_one};

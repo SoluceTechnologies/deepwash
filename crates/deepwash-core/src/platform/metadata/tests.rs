@@ -103,10 +103,31 @@ fn metadata_describes_each_kind_of_entry() {
     assert!(described_file.allocated.unwrap() > 0);
     assert_eq!(described_file.links, Some(2));
     assert_eq!(described_file.modified, standard.modified().unwrap());
-    assert_eq!(described_file.identity.created, standard.created().ok());
+    if let Ok(created) = standard.created() {
+        assert_eq!(described_file.identity.created, Some(created));
+    }
 
     assert_eq!(metadata(&link).unwrap().kind, Kind::Symlink);
     assert_eq!(metadata(sandbox.path()).unwrap().kind, Kind::Dir);
+}
+
+#[test]
+fn every_way_to_look_at_a_file_tells_when_it_was_made() {
+    let sandbox = TempDir::new().unwrap();
+    let file = sandbox.path().join("file");
+    fs::write(&file, "made now").unwrap();
+    let described = metadata(&file).unwrap();
+    assert!(described.identity.created.is_some());
+
+    let mut listed = Vec::new();
+    read_dir_meta(sandbox.path(), &mut |entry| {
+        listed.push(entry.unwrap().meta)
+    })
+    .unwrap();
+    assert_eq!(listed[0].identity, described.identity);
+    let opened = fs::File::open(&file).unwrap();
+    let opened = crate::platform::describe_open_file(&opened).unwrap();
+    assert_eq!(opened.identity, described.identity);
 }
 
 #[test]

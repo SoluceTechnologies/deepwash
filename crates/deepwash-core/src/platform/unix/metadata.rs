@@ -5,10 +5,14 @@ use std::path::Path;
 use std::sync::LazyLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg(target_os = "linux")]
+use rustix::fs::{AtFlags, CWD};
 use rustix::process::geteuid;
 
 use super::moments::to_system_time;
 use crate::model::FileIdentity;
+#[cfg(target_os = "linux")]
+use crate::platform::linux::describe_at;
 use crate::platform::paths::remove_trailing_separator;
 use crate::platform::{Kind, Meta};
 
@@ -19,13 +23,31 @@ static EFFECTIVE_USER: LazyLock<u32> = LazyLock::new(|| geteuid().as_raw());
 pub fn metadata(path: &Path) -> io::Result<Meta> {
     #[cfg(test)]
     crate::platform::questions::note_question(path);
-    describe(&fs::symlink_metadata(remove_trailing_separator(path))?)
+    describe_path(&remove_trailing_separator(path))
+}
+
+#[cfg(target_os = "linux")]
+fn describe_path(path: &Path) -> io::Result<Meta> {
+    describe_at(CWD, path, AtFlags::SYMLINK_NOFOLLOW, || {
+        fs::symlink_metadata(path)
+    })
+}
+
+#[cfg(target_os = "macos")]
+fn describe_path(path: &Path) -> io::Result<Meta> {
+    describe(&fs::symlink_metadata(path)?)
 }
 
 pub fn can_hold_my_cache(folder: &Path) -> bool {
     metadata(folder).is_ok_and(|found| found.owner_is_me == Some(true))
 }
 
+#[cfg(target_os = "linux")]
+pub fn describe_open_file(file: &File) -> io::Result<Meta> {
+    describe_at(file, "", AtFlags::EMPTY_PATH, || file.metadata())
+}
+
+#[cfg(target_os = "macos")]
 pub fn describe_open_file(file: &File) -> io::Result<Meta> {
     describe(&file.metadata()?)
 }
