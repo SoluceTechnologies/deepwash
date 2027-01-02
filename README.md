@@ -157,7 +157,7 @@ deepwash clean --min-size 100M
 `clean` lists the folders that programs fill with copies of what they can download or make again, one line for each folder, by application. It looks only at places that it knows, and never searches for folders that look like a cache.
 
 - **Selected**: a cache that its program makes again by itself, in the same version, such as the one of a browser or of npm.
-- **Only listed**: what needs a large download, such as the browsers of a test tool, or what may hold something of yours: the local Maven repository, the browsers of Playwright, the R packages of renv, the models of Ollama, LM Studio and Jan. The list says why. A cache outside your home, where one of your variables such as `XDG_CACHE_HOME` or `npm_config_cache` leads, is only listed too.
+- **Only listed**: what needs a large download, such as the browsers of a test tool, or what may hold something of yours: the local Maven repository, the browsers of Playwright, the R packages of renv, the models of Ollama, LM Studio, Jan, llama.cpp and PyTorch. The list says why. A cache outside your home, where one of your variables such as `XDG_CACHE_HOME` or `npm_config_cache` leads, is only listed too.
 - **Not available**: the cache of a program that runs. Close the program, then try again. When the running programs cannot be listed, nothing is selected. The folder of pre-commit is left alone while it holds changes that were set aside, and the one of Playwright while it holds a browser profile.
 - **Never touched**: cookies, passwords, sessions, history, bookmarks, extensions and settings, also when they stand beside a cache. Your documents and downloads. A link in the place of a cache, and what it leads to.
 

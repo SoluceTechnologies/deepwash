@@ -35,7 +35,7 @@ name = "Zed cache"
 family = "dev"
 risk = "safe"
 source = ["https://zed.dev/docs/uninstall", "https://raw.githubusercontent.com/zed-industries/zed/main/crates/paths/src/paths.rs"]
-skip_if_running = ["zed", "zed-editor"]
+skip_if_running = ["zed", "zed-editor", "zed-remote-server"]
 paths.linux = ["~/.cache/zed"]
 paths.macos = ["~/Library/Caches/dev.zed.Zed", "~/Library/Caches/Zed"]
 

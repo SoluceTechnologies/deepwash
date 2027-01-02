@@ -2,14 +2,14 @@ use super::{Folder, SYSTEMS, check_each, open_home};
 use crate::model::Risk;
 use crate::safety::System;
 
-const MODELS_THAT_COME_BACK: [(&[System], &str); 5] = [
+const MODELS_THAT_COME_BACK: [(&[System], &str); 2] = [
     (&SYSTEMS, ".cache/huggingface/hub"),
     (&SYSTEMS, ".cache/huggingface/xet"),
+];
+const STORES_WITH_MODELS_OF_A_PERSON: [(&[System], &str); 9] = [
     (&SYSTEMS, ".cache/torch/hub/checkpoints"),
     (&[System::Linux], ".cache/llama.cpp"),
     (&[System::MacOs], "Library/Caches/llama.cpp"),
-];
-const STORES_WITH_MODELS_OF_A_PERSON: [(&[System], &str); 6] = [
     (&SYSTEMS, ".ollama/models"),
     (&SYSTEMS, ".lmstudio/models"),
     (&[System::Linux], ".local/share/Jan/data/llamacpp/models"),

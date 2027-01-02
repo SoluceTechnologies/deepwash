@@ -2,7 +2,7 @@
 id = "homebrew-downloads"
 name = "Homebrew downloads"
 family = "dev"
-risk = "safe"
+risk = "costly"
 caution = "an old version that Homebrew no longer offers does not come back, nor does a file that you put there yourself"
 source = ["https://docs.brew.sh/Manpage", "https://docs.brew.sh/Tips-and-Tricks", "https://raw.githubusercontent.com/Homebrew/brew/main/Library/Homebrew/download_strategy/abstract_file_download_strategy.rb"]
 paths.linux = ["~/.cache/Homebrew/downloads"]
@@ -13,11 +13,11 @@ id = "mise-cache"
 name = "mise cache"
 family = "dev"
 risk = "safe"
-source = ["https://mise.jdx.dev/directories.html", "https://mise.jdx.dev/dev-tools/backends/http.html", "https://raw.githubusercontent.com/jdx/mise/v2025.9.1/src/backend/http.rs"]
+source = ["https://mise.jdx.dev/directories.html", "https://mise.jdx.dev/dev-tools/backends/http.html", "https://raw.githubusercontent.com/jdx/mise/v2025.9.1/src/backend/http.rs", "https://raw.githubusercontent.com/jdx/mise/main/src/task/task_cache.rs"]
 skip_if_running = ["mise"]
 paths.linux = ["~/.cache/mise"]
 paths.macos = ["~/Library/Caches/mise"]
-unless_it_holds = ["http-tarballs"]
+unless_it_holds = ["http-tarballs", "task-artifacts"]
 
 [[rule]]
 id = "gh-cache"
