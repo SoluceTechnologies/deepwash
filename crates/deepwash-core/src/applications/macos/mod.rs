@@ -6,7 +6,7 @@ mod information;
 mod last_use;
 mod nested;
 
-pub(crate) use self::agents::find_agents;
+pub(crate) use self::agents::{find_agents, read_agent};
 use super::machine::Machine;
 use super::{Installed, TraceKind};
 use crate::safety::System;

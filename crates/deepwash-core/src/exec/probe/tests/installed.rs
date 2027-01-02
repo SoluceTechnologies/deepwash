@@ -7,7 +7,11 @@ use crate::exec::probe::installed::{
     DEBIAN_OWNERS, LAST_USE, PACMAN_OWNERS, PACMAN_PACKAGES, RPM_OWNERS, SNAPS,
     isolate_package_program,
 };
-use crate::exec::probe::{ProbeError, Program, ask, probe};
+use crate::exec::probe::{
+    DAMAGED_PROPERTY_LISTS, FAILED_SERVICES, FAILED_SERVICES_OF_THE_USER, LAST_OPTIMIZATIONS,
+    ProbeError, Program, TRIM_TIMER, UNNEEDED_DEBIAN_PACKAGES,
+    UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR, ask, probe,
+};
 use crate::model::CancelToken;
 
 #[test]
@@ -19,8 +23,12 @@ fn a_package_program_answers_only_the_questions_of_the_list() {
         Program::Pacman,
         Program::Snap,
         Program::Mdls,
+        Program::AptGet,
+        Program::Systemctl,
+        Program::Plutil,
+        Program::Wevtutil,
     ] {
-        for arguments in [["list"].as_slice(), &["showmanual"], &[]] {
+        for arguments in [["list"].as_slice(), &["autoremove"], &["restart"], &[]] {
             let arguments: Vec<&OsStr> = arguments.iter().map(OsStr::new).collect();
             let refusal = probe(program, &arguments, None, LONG_ENOUGH, &CancelToken::new());
             assert!(
@@ -92,5 +100,66 @@ fn files_without_an_owner_do_not_spoil_the_answer_about_the_others() {
         (&SNAPS, 1, false),
     ] {
         assert_eq!(question.accepts(code), is_an_answer, "{question:?} {code}");
+    }
+}
+
+#[test]
+fn the_questions_about_upkeep_are_exactly_these() {
+    let units = "--type=automount,mount,path,service,socket,swap,timer";
+    let list = ["list-units", "--state=failed", units, "--plain"];
+    let quiet = ["--no-legend", "--no-pager", "--no-ask-password"];
+    let simulation = [
+        "--option=Dir::Log::Planner=/dev/null",
+        "--option=Dir::Log::Solver=/dev/null",
+        "--option=Debug::NoLocking=true",
+        "--simulate",
+        "autoremove",
+    ];
+    let without_caches = [
+        "--option=Dir::Cache::pkgcache=",
+        "--option=Dir::Cache::srcpkgcache=",
+    ];
+    let timer = ["show", "fstrim.timer", "--property=ActiveState"];
+    let events = [
+        "query-events",
+        "Application",
+        "/q:*[System[Provider[@Name='Microsoft-Windows-Defrag'] and (EventID=258)]]",
+        "/c:20",
+        "/rd:true",
+        "/f:xml",
+    ];
+    for (question, expected) in [
+        (&FAILED_SERVICES, [&list[..], &quiet].concat()),
+        (
+            &FAILED_SERVICES_OF_THE_USER,
+            [&["--user"], &list[..], &quiet].concat(),
+        ),
+        (&TRIM_TIMER, [&timer[..], &quiet[1..]].concat()),
+        (&UNNEEDED_DEBIAN_PACKAGES, simulation.to_vec()),
+        (
+            &UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,
+            [&without_caches[..], &simulation].concat(),
+        ),
+        (&LAST_OPTIMIZATIONS, events.to_vec()),
+    ] {
+        assert_eq!(question.write_arguments(&[]), expected);
+        assert!(question.longest_wait <= Duration::from_secs(10));
+        assert!(!question.accepts(1), "{question:?}");
+    }
+}
+
+#[test]
+fn plutil_only_looks_at_plain_files_and_may_find_a_damaged_one() {
+    let file = OsStr::new("/Users/lena/Library/Preferences/a.plist");
+    let arguments = DAMAGED_PROPERTY_LISTS.write_arguments(&[file]);
+    assert_eq!(arguments, ["-lint", "--", file.to_str().unwrap()]);
+    assert!(DAMAGED_PROPERTY_LISTS.accepts(1) && !DAMAGED_PROPERTY_LISTS.accepts(2));
+    for file in ["-remove", "a.plist", "/a\n/b"] {
+        let refusal = ask(
+            &DAMAGED_PROPERTY_LISTS,
+            &[OsStr::new(file)],
+            &CancelToken::new(),
+        );
+        assert!(matches!(refusal, Err(ProbeError::NotReadOnly { .. })));
     }
 }

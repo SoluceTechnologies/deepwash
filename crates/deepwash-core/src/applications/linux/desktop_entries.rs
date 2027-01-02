@@ -76,17 +76,19 @@ pub(super) fn read_name(local: &LocalPaths, file: &Path) -> Option<String> {
     read_entry(local, file).ok().flatten()?.name
 }
 
+pub(crate) fn find_key<'a>(content: &'a str, key: &str) -> Option<&'a str> {
+    let lines = content.lines().map(str::trim);
+    let group = lines
+        .skip_while(|line| *line != MAIN_GROUP)
+        .skip(1)
+        .take_while(|line| !line.starts_with('['));
+    let mut values = group.filter_map(|line| line.split_once('='));
+    let (_, value) = values.find(|(name, _)| name.trim_end() == key)?;
+    Some(value.trim_start())
+}
+
 pub(super) fn describe(content: &str, file: &Path, real_file: PathBuf) -> Option<DesktopEntry> {
-    let find = |key: &str| {
-        let lines = content.lines().map(str::trim);
-        let group = lines
-            .skip_while(|line| *line != MAIN_GROUP)
-            .skip(1)
-            .take_while(|line| !line.starts_with('['));
-        let mut values = group.filter_map(|line| line.split_once('='));
-        let (_, value) = values.find(|(name, _)| name.trim_end() == key)?;
-        Some(value.trim_start())
-    };
+    let find = |key: &str| find_key(content, key);
     let is_true = |key| find(key) == Some("true");
     if find("Type") != Some("Application") || is_true("NoDisplay") || is_true("Hidden") {
         return None;

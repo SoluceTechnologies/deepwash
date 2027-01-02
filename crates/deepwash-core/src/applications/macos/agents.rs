@@ -44,7 +44,7 @@ pub(crate) fn find_agents(
     Ok(agents.collect())
 }
 
-fn read_agent(content: &[u8]) -> Option<(String, PathBuf)> {
+pub(crate) fn read_agent(content: &[u8]) -> Option<(String, PathBuf)> {
     let (label, program) = if is_binary(content) {
         let list = TopDictionary::read(content)?;
         let program = list.find_text(PROGRAM);

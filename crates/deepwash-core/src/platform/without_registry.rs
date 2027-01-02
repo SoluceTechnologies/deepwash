@@ -1,7 +1,7 @@
 use std::io;
 use std::path::Path;
 
-use super::installed_programs::{RegistrySubkey, StorePackage};
+use super::installed_programs::{RegistrySubkey, RegistryValue, StorePackage};
 use crate::applications::RegistryView;
 
 pub(crate) fn read_registry(
@@ -9,6 +9,13 @@ pub(crate) fn read_registry(
     _path: &str,
     _values: &[&str],
 ) -> io::Result<Vec<RegistrySubkey>> {
+    Err(io::ErrorKind::Unsupported.into())
+}
+
+pub(crate) fn list_registry_values(
+    _view: RegistryView,
+    _path: &str,
+) -> io::Result<Option<Vec<RegistryValue>>> {
     Err(io::ErrorKind::Unsupported.into())
 }
 

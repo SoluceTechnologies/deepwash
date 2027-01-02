@@ -6,11 +6,12 @@ use super::Program;
 
 const END_OF_OPTIONS: &str = "--";
 const ENGLISH: &str = "C.UTF-8";
-const KEPT_VARIABLES: [&str; 8] = [
+const KEPT_VARIABLES: [&str; 9] = [
     "DBUS_SESSION_BUS_ADDRESS",
     "HOME",
     "LOGNAME",
     "PATH",
+    "SystemRoot",
     "TMPDIR",
     "USER",
     "XDG_DATA_HOME",
@@ -20,14 +21,14 @@ const LONGEST_WAIT: Duration = Duration::from_secs(60);
 const LONGEST_WAIT_FOR_ONE_BUNDLE: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Files {
+pub(super) enum Files {
     None,
     Many,
     One,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CodeWhenUnowned {
+pub(super) enum CodeWhenUnowned {
     None,
     Exactly(i32),
     Any,
@@ -36,14 +37,17 @@ enum CodeWhenUnowned {
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Question {
     pub(super) program: Program,
-    arguments: &'static [&'static str],
-    files: Files,
-    unowned_files: CodeWhenUnowned,
+    pub(super) arguments: &'static [&'static str],
+    pub(super) files: Files,
+    pub(super) unowned_files: CodeWhenUnowned,
     pub(super) longest_wait: Duration,
 }
 
 impl Question {
-    const fn about_everything(program: Program, arguments: &'static [&'static str]) -> Self {
+    pub(super) const fn about_everything(
+        program: Program,
+        arguments: &'static [&'static str],
+    ) -> Self {
         Self {
             program,
             arguments,

@@ -78,6 +78,17 @@ impl LocalPaths {
         Ok(real)
     }
 
+    pub fn describe(&self, path: &Path) -> Result<fs::Metadata, NotLocal> {
+        let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else {
+            return Ok(fs::symlink_metadata(self.resolve(path)?)?);
+        };
+        let entry = self.resolve(folder)?.join(name);
+        if self.is_on_a_server(&entry) {
+            return Err(NotLocal::OnServer(entry));
+        }
+        Ok(fs::symlink_metadata(entry)?)
+    }
+
     pub fn is_folder(&self, path: &Path) -> Result<bool, NotLocal> {
         Ok(fs::symlink_metadata(self.resolve(path)?)?.is_dir())
     }

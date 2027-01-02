@@ -9,6 +9,7 @@ mod installed;
 mod own_programs;
 mod program;
 mod run;
+mod upkeep;
 
 pub use error::ProbeError;
 pub(crate) use find::REPOSITORY_MARK;
@@ -22,6 +23,10 @@ pub(crate) use installed::{
 pub(crate) use own_programs::read_other_programs;
 pub(crate) use program::ask;
 pub use program::{Program, probe, probe_with_input};
+pub(crate) use upkeep::{
+    DAMAGED_PROPERTY_LISTS, FAILED_SERVICES, FAILED_SERVICES_OF_THE_USER, LAST_OPTIMIZATIONS,
+    TRIM_TIMER, UNNEEDED_DEBIAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,
+};
 
 #[cfg(test)]
 #[allow(

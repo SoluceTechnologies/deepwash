@@ -51,7 +51,7 @@ pub use dirs::Dirs;
 pub(crate) use dirs::VariableLookup;
 pub(crate) use disks::{DiskList, DiskMount, Space, measure_space};
 pub use error::PlatformError;
-pub(crate) use installed_programs::{RegistrySubkey, StorePackage};
+pub(crate) use installed_programs::{RegistrySubkey, RegistryValue, StorePackage};
 pub use metadata::{DirEntryMeta, Kind, Meta};
 #[cfg(test)]
 pub(crate) use mounts::Mount;
@@ -75,9 +75,13 @@ pub(crate) use system::{
 };
 
 #[cfg(windows)]
-pub(crate) use self::windows::{is_root_on_a_server, read_registry, read_store_packages};
+pub(crate) use self::windows::{
+    is_root_on_a_server, list_registry_values, read_registry, read_store_packages,
+};
 #[cfg(not(windows))]
-pub(crate) use without_registry::{is_root_on_a_server, read_registry, read_store_packages};
+pub(crate) use without_registry::{
+    is_root_on_a_server, list_registry_values, read_registry, read_store_packages,
+};
 
 #[cfg(unix)]
 pub use self::unix::{

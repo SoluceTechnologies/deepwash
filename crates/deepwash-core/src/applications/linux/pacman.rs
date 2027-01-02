@@ -48,7 +48,7 @@ pub(super) fn read_packages(answer: &str) -> Entries<Package> {
     Entries::read_all(blocks, |block| read_package(block, &base))
 }
 
-fn find_row<'a>(block: &'a str, title: &str) -> Option<&'a str> {
+pub(crate) fn find_row<'a>(block: &'a str, title: &str) -> Option<&'a str> {
     let mut rows = block.lines().filter_map(|line| line.split_once(" : "));
     let (_, value) = rows.find(|(name, _)| name.trim_end() == title)?;
     Some(value.trim())

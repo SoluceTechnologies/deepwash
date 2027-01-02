@@ -1,4 +1,4 @@
-use super::read_registry;
+use super::{list_registry_values, read_registry};
 use crate::applications::RegistryView;
 
 const VERSIONS: &str = r"SOFTWARE\Microsoft\Windows NT";
@@ -26,4 +26,16 @@ fn a_key_that_is_not_there_holds_nothing() {
         let subkeys = read_registry(view, r"SOFTWARE\Deepwash no such key", &[]).unwrap();
         assert!(subkeys.is_empty());
     }
+}
+
+#[test]
+fn every_value_of_a_key_is_listed_and_a_missing_key_is_none() {
+    let key = format!(r"{VERSIONS}\CurrentVersion");
+    let values = list_registry_values(RegistryView::Machine64, &key).unwrap();
+    let values = values.unwrap();
+    let find = |name: &str| values.iter().find(|value| value.name == name).unwrap();
+    assert!(find("ProductName").text.is_some());
+    assert_eq!(find("CurrentMajorVersionNumber").text, None);
+    let missing = list_registry_values(RegistryView::User, r"SOFTWARE\Deepwash no such key");
+    assert_eq!(missing.unwrap(), None);
 }

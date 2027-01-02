@@ -20,6 +20,12 @@ pub(crate) struct StorePackage {
     pub is_signed_as_a_part_of_windows: Option<bool>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RegistryValue {
+    pub name: String,
+    pub text: Option<String>,
+}
+
 impl RegistrySubkey {
     pub fn find_text(&self, name: &str) -> Option<&str> {
         let mut texts = self.texts.iter();

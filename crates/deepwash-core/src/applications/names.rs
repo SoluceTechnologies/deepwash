@@ -4,7 +4,7 @@ const LONGEST_NAME: usize = 255;
 const LENGTHS_IN_A_PRODUCT_CODE: [usize; 5] = [8, 4, 4, 4, 12];
 const LENGTH_OF_A_PUBLISHER_CODE: usize = 13;
 
-pub(super) fn is_debian_package(name: &str) -> bool {
+pub(crate) fn is_debian_package(name: &str) -> bool {
     let (package, architecture) = name.split_once(':').unwrap_or((name, "all"));
     is_made_of(package, "+-.")
         && !package.contains(|letter: char| letter.is_ascii_uppercase())
@@ -15,7 +15,7 @@ pub(super) fn is_rpm_package(name: &str) -> bool {
     is_made_of(name, "+-._")
 }
 
-pub(super) fn is_pacman_package(name: &str) -> bool {
+pub(crate) fn is_pacman_package(name: &str) -> bool {
     is_made_of(name, "@._+-")
 }
 

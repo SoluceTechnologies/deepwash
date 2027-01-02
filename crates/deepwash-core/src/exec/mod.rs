@@ -14,8 +14,10 @@ pub(crate) use own_files::{number_file, replace_file, replace_private_file, rota
 #[cfg(unix)]
 pub(crate) use probe::is_ssh_trusted;
 pub(crate) use probe::{
-    DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, LAST_USE, PACMAN_OWNERS,
-    PACMAN_PACKAGES, Question, RPM_OWNERS, RPM_PACKAGES, SNAPS, ask,
+    DAMAGED_PROPERTY_LISTS, DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND,
+    FAILED_SERVICES, FAILED_SERVICES_OF_THE_USER, LAST_OPTIMIZATIONS, LAST_USE, PACMAN_OWNERS,
+    PACMAN_PACKAGES, Question, RPM_OWNERS, RPM_PACKAGES, SNAPS, TRIM_TIMER,
+    UNNEEDED_DEBIAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR, ask,
 };
 pub use probe::{ProbeError, Program, probe, probe_with_input};
 pub(crate) use probe::{REPOSITORY_MARK, read_other_programs};

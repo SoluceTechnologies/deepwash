@@ -6,14 +6,15 @@ use windows::Win32::Foundation::{
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY,
     REG_DWORD, REG_SAM_FLAGS, REG_VALUE_TYPE, RRF_NOEXPAND, RRF_RT_REG_DWORD, RRF_RT_REG_EXPAND_SZ,
-    RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW,
+    RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW, RegEnumValueW, RegGetValueW, RegOpenKeyExW,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
 use crate::applications::RegistryView;
-use crate::platform::installed_programs::RegistrySubkey;
+use crate::platform::installed_programs::{RegistrySubkey, RegistryValue};
 
 const LONGEST_KEY_NAME: usize = 256;
+const LONGEST_VALUE_NAME: usize = 16_384;
 const LONGEST_VALUE: usize = 65_536;
 
 pub(crate) fn read_registry(
@@ -21,11 +22,7 @@ pub(crate) fn read_registry(
     path: &str,
     values: &[&str],
 ) -> io::Result<Vec<RegistrySubkey>> {
-    let (root, access) = match view {
-        RegistryView::Machine64 => (HKEY_LOCAL_MACHINE, KEY_READ | KEY_WOW64_64KEY),
-        RegistryView::Machine32 => (HKEY_LOCAL_MACHINE, KEY_READ | KEY_WOW64_32KEY),
-        RegistryView::User => (HKEY_CURRENT_USER, KEY_READ),
-    };
+    let (root, access) = choose_root(view);
     let key = match OpenKey::open(root, path, access) {
         Ok(key) => key,
         Err(ERROR_FILE_NOT_FOUND) => return Ok(Vec::new()),
@@ -35,6 +32,26 @@ pub(crate) fn read_registry(
     Ok(names
         .map(|name| key.read_subkey(name, access, values))
         .collect())
+}
+
+pub(crate) fn list_registry_values(
+    view: RegistryView,
+    path: &str,
+) -> io::Result<Option<Vec<RegistryValue>>> {
+    let (root, access) = choose_root(view);
+    match OpenKey::open(root, path, access) {
+        Ok(key) => key.list_values().map(Some),
+        Err(ERROR_FILE_NOT_FOUND) => Ok(None),
+        Err(error) => Err(explain(error)),
+    }
+}
+
+fn choose_root(view: RegistryView) -> (HKEY, REG_SAM_FLAGS) {
+    match view {
+        RegistryView::Machine64 => (HKEY_LOCAL_MACHINE, KEY_READ | KEY_WOW64_64KEY),
+        RegistryView::Machine32 => (HKEY_LOCAL_MACHINE, KEY_READ | KEY_WOW64_32KEY),
+        RegistryView::User => (HKEY_CURRENT_USER, KEY_READ),
+    }
 }
 
 struct OpenKey(HKEY);
@@ -83,6 +100,39 @@ impl OpenKey {
             names.push(name.map_err(io::Error::other)?);
         }
         Ok(names)
+    }
+
+    fn list_values(&self) -> io::Result<Vec<RegistryValue>> {
+        let mut values = Vec::new();
+        for position in 0.. {
+            let mut name = vec![0; LONGEST_VALUE_NAME];
+            let mut length = name.len() as u32;
+            let outcome = unsafe {
+                RegEnumValueW(
+                    self.0,
+                    position,
+                    Some(PWSTR(name.as_mut_ptr())),
+                    &raw mut length,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+            };
+            if outcome == ERROR_NO_MORE_ITEMS {
+                break;
+            }
+            if outcome.is_err() {
+                return Err(explain(outcome));
+            }
+            let name = String::from_utf16(&name[..length as usize]);
+            let name = name.map_err(io::Error::other)?;
+            let mut read = RegistrySubkey::default();
+            self.add_value(&name, &mut read)?;
+            let text = read.texts.pop().map(|(_, text)| text);
+            values.push(RegistryValue { name, text });
+        }
+        Ok(values)
     }
 
     fn read_subkey(&self, name: String, access: REG_SAM_FLAGS, values: &[&str]) -> RegistrySubkey {

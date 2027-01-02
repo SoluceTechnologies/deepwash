@@ -13,7 +13,10 @@ mod rpm;
 mod settings_marks;
 mod snap;
 
+pub(crate) use self::desktop_entries::find_key;
+pub(crate) use self::exec_line::find_program;
 use self::packages::Survey;
+pub(crate) use self::pacman::find_row;
 use super::machine::Machine;
 use super::sources::gather;
 use super::{Installed, Source};

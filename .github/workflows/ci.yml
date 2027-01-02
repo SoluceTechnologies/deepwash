@@ -67,7 +67,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, macos-latest, windows-latest ]
+        include:
+          - os: ubuntu-latest
+            known_upkeep: failed-services unneeded-packages-apt trim file-types-of-the-system applications-for-file-types-of-the-system
+          - os: macos-latest
+          - os: windows-latest
+            known_upkeep: waiting-restart
     env:
       MACOSX_DEPLOYMENT_TARGET: "13.0"
       DEEPWASH_TEST_RUN_ALL: "1"
@@ -90,6 +95,14 @@ jobs:
         run: |
           cargo test --locked -p deepwash-core --test real_applications -- --nocapture | tee "$RUNNER_TEMP/list.txt"
           grep "listed in" "$RUNNER_TEMP/list.txt"
+      - name: Check what this computer needs
+        shell: bash
+        env:
+          DEEPWASH_TEST_REAL_UPKEEP: "1"
+          DEEPWASH_TEST_KNOWN_UPKEEP: ${{ matrix.known_upkeep }}
+        run: |
+          cargo test --locked -p deepwash-core --test real_upkeep -- --nocapture | tee "$RUNNER_TEMP/needs.txt"
+          grep "^checked " "$RUNNER_TEMP/needs.txt"
       - run: cargo run --release --locked -p deepwash-bench -- speedup --files 200000
 
   package-managers:
@@ -103,14 +116,17 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: Build the test
+      - name: Build the tests
         shell: bash
         run: |
           mkdir "$RUNNER_TEMP/test"
-          PROGRAM=$(cargo test --locked -p deepwash-core --test real_applications --no-run --message-format=json \
-            | jq -r 'select(.target.name == "real_applications") | .executable // empty')
-          cp "$PROGRAM" "$RUNNER_TEMP/test/real_applications"
-      - name: List what is installed in an image of each system
+          for test in real_applications real_upkeep
+          do
+            PROGRAM=$(cargo test --locked -p deepwash-core --test "$test" --no-run --message-format=json \
+              | jq -r --arg test "$test" 'select(.target.name == $test) | .executable // empty')
+            cp "$PROGRAM" "$RUNNER_TEMP/test/$test"
+          done
+      - name: List what is installed in an image of each system, and check what it needs
         shell: bash
         run: |
           for image in \
@@ -123,6 +139,11 @@ jobs:
               --volume "$RUNNER_TEMP/test:/test:ro" "$image" /test/real_applications --nocapture \
               | tee "$RUNNER_TEMP/list.txt"
             grep "listed in" "$RUNNER_TEMP/list.txt"
+            docker run --rm --network none --env DEEPWASH_TEST_REAL_UPKEEP=1 \
+              --env DEEPWASH_TEST_KNOWN_UPKEEP="unneeded-packages-pacman waiting-configuration-files" \
+              --volume "$RUNNER_TEMP/test:/test:ro" "$image" /test/real_upkeep --nocapture \
+              | tee "$RUNNER_TEMP/needs.txt"
+            grep "^checked " "$RUNNER_TEMP/needs.txt"
           done
 
   msrv:

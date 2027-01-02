@@ -31,8 +31,12 @@ pub(super) fn list_full_paths(command: &str) -> Vec<PathBuf> {
 }
 
 pub(super) fn find_command_name(command: &str) -> Option<String> {
+    find_program(command).filter(|program| !program.contains('/'))
+}
+
+pub(crate) fn find_program(command: &str) -> Option<String> {
     let first = split_words(&unescape(command)).into_iter().next()?;
-    (!first.is_empty() && !first.contains('/')).then_some(first)
+    (!first.is_empty()).then_some(first)
 }
 
 fn split_words(command: &str) -> Vec<String> {

@@ -46,7 +46,7 @@ pub use paths::{
 };
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
-pub(crate) use registry::read_registry;
+pub(crate) use registry::{list_registry_values, read_registry};
 pub use sensors::{SensorReader, read_load};
 pub use space::{free_space, total_space};
 pub(crate) use store_packages::read_store_packages;

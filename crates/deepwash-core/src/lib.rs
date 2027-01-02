@@ -12,6 +12,7 @@ pub mod safety;
 pub mod sanitize;
 pub mod scan;
 pub mod units;
+pub mod upkeep;
 
 mod parallel;
 mod selection;

@@ -27,6 +27,10 @@ pub enum Program {
     Pacman,
     Snap,
     Mdls,
+    AptGet,
+    Systemctl,
+    Plutil,
+    Wevtutil,
 }
 
 impl Program {
@@ -42,6 +46,10 @@ impl Program {
             Self::Pacman => "pacman",
             Self::Snap => "snap",
             Self::Mdls => "mdls",
+            Self::AptGet => "apt-get",
+            Self::Systemctl => "systemctl",
+            Self::Plutil => "plutil",
+            Self::Wevtutil => "wevtutil.exe",
         }
     }
 }
