@@ -12,6 +12,7 @@ use crate::exec::OwnerTools;
 use crate::model::{CancelToken, Filters, Item, Plan, PlanRecorder, ProviderError, State};
 use crate::platform::{Dirs, MadeUpProgram, RunningPrograms, resolve_path};
 use crate::providers::caches::surroundings::Surroundings;
+use crate::providers::caches::unknown_folders::SMALLEST_UNKNOWN_FOLDER;
 use crate::providers::{CacheGuard, Caches};
 use crate::rules::RuleBook;
 use crate::safety::System;
@@ -52,6 +53,7 @@ pub struct Workshop {
     pub rules: &'static RuleBook,
     pub filters: Filters,
     pub owner_tools: OwnerTools,
+    pub smallest_unknown_folder: u64,
 }
 
 impl Workshop {
@@ -80,6 +82,7 @@ impl Workshop {
             disk: MadeUpDisk::default(),
             rules,
             filters: Filters::default(),
+            smallest_unknown_folder: SMALLEST_UNKNOWN_FOLDER,
         }
     }
 
@@ -147,6 +150,7 @@ impl Workshop {
             disk: &self.disk,
             read_programs: &read_programs,
             owner_tools: self.owner_tools.clone(),
+            smallest_unknown_folder: self.smallest_unknown_folder,
         })
     }
 

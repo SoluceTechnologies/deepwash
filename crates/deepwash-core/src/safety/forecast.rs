@@ -1,11 +1,13 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use super::location::locate;
 use super::{Gate, GateError, Guard};
 use crate::config::Loaded;
 use crate::exec::Trash;
 use crate::model::{Item, Method, Plan, State, Target, Tool};
 use crate::platform::Dirs;
+use crate::providers::is_unknown_folder;
 
 struct AskedOnlyBeforeRemoval;
 
@@ -29,6 +31,8 @@ pub(super) fn mark_items_refused_by(gate: Gate, trash: &Trash, plan: &mut Plan) 
     let gate = tools.into_iter().fold(gate, |gate, tool| {
         gate.with_guard(tool, Arc::new(AskedOnlyBeforeRemoval))
     });
+    plan.items
+        .retain(|item| !is_unknown_folder(item) || !must_stay(&gate, item));
     for item in &mut plan.items {
         if item.state != State::Available {
             continue;
@@ -44,6 +48,15 @@ pub(super) fn mark_items_refused_by(gate: Gate, trash: &Trash, plan: &mut Plan) 
             item.state = State::Skipped(reason);
         }
     }
+}
+
+fn must_stay(gate: &Gate, item: &Item) -> bool {
+    let location = item
+        .find_path()
+        .and_then(|path| locate(path, gate.link_names()).ok());
+    location.is_none_or(|location| {
+        gate.check_protected(&location).is_err() || gate.check_keep_list(&location).is_err()
+    })
 }
 
 fn explain_why_the_trash_refuses(item: &Item, trash: &Trash) -> Option<String> {

@@ -2,6 +2,8 @@ use std::fs;
 
 use serde_json::Value;
 
+#[cfg(target_os = "linux")]
+use crate::support::create_file;
 use crate::support::{MadeUpHome, is_there};
 
 pub fn find_entry<'document>(list: &'document Value, rule: &str) -> &'document Value {
@@ -59,6 +61,33 @@ fn the_added_fields_are_in_every_document() {
     let record = &history["runs"][0]["items"][0];
     assert_eq!(record.get("rule"), Some(&Value::Null), "{record}");
     assert!(record["project"].as_str().unwrap().ends_with("app"));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_folder_that_deepwash_only_reports_has_a_size_and_an_advice_and_stays() {
+    let home = MadeUpHome::new();
+    let model = home.locate(&[".config", "google-chrome", "OptGuideOnDeviceModel", "one"]);
+    create_file(&model, 30, 20_000);
+    let (code, document) = home.run_json(&["clean"]);
+    assert_eq!(code, 0, "{document}");
+    assert_eq!(document["incomplete"], false);
+    assert_eq!(document["totals"]["skipped"], 1);
+    assert_eq!(document["totals"]["items"], 0);
+    let entry = &document["skipped"][0];
+    assert_eq!(entry["name"], "AI model of Chrome");
+    assert_eq!(entry["rule"], Value::Null);
+    assert!(
+        entry["size"]["bytes"].as_u64().unwrap() >= 20_000,
+        "{entry}"
+    );
+    assert!(entry["reason"].as_str().unwrap().contains("On-device AI"));
+    let text = home.run(&["clean"]).results;
+    assert!(text.contains("AI model of Chrome"), "{text}");
+    assert!(text.contains("not available: Chrome downloaded"), "{text}");
+    let path = entry["path"].as_str().unwrap();
+    home.run(&["clean", "--select", path, "--apply", "--yes"]);
+    assert!(is_there(&model));
 }
 
 #[test]

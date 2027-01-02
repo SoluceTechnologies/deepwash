@@ -32,6 +32,7 @@ impl GuardInAMadeUpHome {
             disk: &MadeUpDisk::default(),
             read_programs: &|| Some(RunningPrograms::make_up(&[], &[])),
             owner_tools: self.owner_tools.clone(),
+            smallest_unknown_folder: u64::MAX,
         })
     }
 }

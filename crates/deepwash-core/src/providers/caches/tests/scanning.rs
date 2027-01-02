@@ -2,7 +2,8 @@ use std::fs;
 
 use super::fixtures::{TOOL, Workshop, list_reasons, set_age};
 use crate::model::{
-    CancelToken, Method, Provider, ProviderError, Risk, Size, State, Target, Tool, Weight,
+    CancelToken, Method, Provider, ProviderError, Risk, ScanEvent, Size, State, Target, Tool,
+    Weight,
 };
 
 #[test]
@@ -171,5 +172,9 @@ fn the_real_scan_starts_from_the_variables_and_programs_of_the_system() {
     let result = workshop.caches().scan(&CancelToken::new(), &sender);
     drop(sender);
     assert_eq!(result, Ok(()));
-    assert_eq!(receiver.iter().count(), 0);
+    let of_the_made_up_home = receiver.iter().filter(|event| match event {
+        ScanEvent::Item(item) => item.find_path().unwrap().starts_with(workshop.outside("")),
+        _ => true,
+    });
+    assert_eq!(of_the_made_up_home.count(), 0);
 }

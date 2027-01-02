@@ -24,6 +24,7 @@ mod silent_commands;
 mod strange_variables;
 mod survey;
 mod trash;
+mod unknown_folders;
 mod unreadable;
 mod versions;
 mod wildcards;

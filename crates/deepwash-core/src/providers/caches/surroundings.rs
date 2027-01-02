@@ -3,6 +3,7 @@ use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
 
+use super::unknown_folders::SMALLEST_UNKNOWN_FOLDER;
 use crate::exec::{OwnerTools, read_other_programs};
 use crate::platform::{
     DirEntryMeta, Meta, RunningPrograms, VariableLookup, metadata, read_dir_meta, resolve_path,
@@ -50,6 +51,7 @@ pub struct Surroundings<'a> {
     pub disk: &'a dyn Disk,
     pub read_programs: ProgramsReader<'a>,
     pub owner_tools: OwnerTools,
+    pub smallest_unknown_folder: u64,
 }
 
 impl Surroundings<'static> {
@@ -60,6 +62,7 @@ impl Surroundings<'static> {
             disk: &RealDisk,
             read_programs: &read_other_programs,
             owner_tools: OwnerTools::of_this_computer(),
+            smallest_unknown_folder: SMALLEST_UNKNOWN_FOLDER,
         }
     }
 }

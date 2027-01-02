@@ -27,6 +27,7 @@ pub struct ItemEntry {
 pub struct SkippedEntry {
     #[serde(flatten)]
     pub identity: Identity,
+    pub size: SizeEntry,
     pub reason: String,
 }
 

@@ -1,6 +1,7 @@
 use super::fixtures::{GateOptions, TemporaryHome, describe_engine_object, with_method};
 use crate::exec::Trash;
-use crate::model::{DockerKind, Item, Method, Plan, Selection, State};
+use crate::model::{DockerKind, Item, Method, Plan, Selection, State, Tool};
+use crate::providers::NO_RULE_KNOWS_THEM;
 use crate::safety::forecast::mark_items_refused_by;
 
 fn forecast(home: &TemporaryHome, options: GateOptions, items: Vec<Item>) -> Plan {
@@ -80,6 +81,33 @@ fn a_reason_found_by_the_scan_and_an_engine_object_are_left_as_they_are() {
     let items = vec![skipped, describe_engine_object(DockerKind::Volume)];
     let plan = forecast(&home, GateOptions::default(), items.clone());
     assert_eq!(plan.items, items);
+}
+
+#[test]
+fn a_large_folder_that_no_rule_knows_is_left_out_when_it_is_kept_or_protected() {
+    let home = TemporaryHome::new();
+    let names = [
+        ".cache/kept",
+        ".cache/holds-kept",
+        ".cache/.ssh",
+        ".cache/other",
+    ];
+    let items = names.map(|name| Item {
+        id: name.into(),
+        tool: Tool::Clean,
+        group: NO_RULE_KNOWS_THEM.into(),
+        state: State::Skipped("no cleanup rule knows this folder".into()),
+        ..home.describe(&home.create_folder(name))
+    });
+    let options = GateOptions {
+        keep: vec![
+            home.path(".cache/kept"),
+            home.create_folder(".cache/holds-kept/deep"),
+        ],
+        ..GateOptions::default()
+    };
+    let plan = forecast(&home, options, items.to_vec());
+    assert_eq!(plan.items, [items[3].clone()]);
 }
 
 #[test]

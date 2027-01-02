@@ -23,8 +23,8 @@ use crate::providers::folder_reasons::{
 use crate::rules::{Rule, RuleBook};
 use crate::scan::{Measured, Walker};
 
-const MEASURES_AT_ONCE: usize = 8;
-const MEASURE_THREAD: &str = "deepwash-sizes";
+pub(super) const MEASURES_AT_ONCE: usize = 8;
+pub(super) const MEASURE_THREAD: &str = "deepwash-sizes";
 const NO_PROGRAMS: &str = "The running programs could not be listed, so no cache is selected.";
 const PERMISSION_MISSING: &str = "macOS hides the folders of some programs, so caches may be \
     missing from this list. Allow Full Disk Access for this terminal in System Settings, \
@@ -86,6 +86,7 @@ impl Caches {
             }
             let _ = events.send(ScanEvent::Item(item));
         }
+        let mut offered: Vec<PathBuf> = offers.iter().map(|offer| offer.path.clone()).collect();
         let (refused, available): (Vec<Offer>, Vec<Offer>) = offers
             .into_iter()
             .partition(|offer| offer.objection.is_some());
@@ -93,7 +94,8 @@ impl Caches {
             self.measure(offer, cancel, events);
         });
         stop_if_cancelled(cancel)?;
-        self.offer_commands(&survey, &by_command, cancel, events)?;
+        offered.extend(self.offer_commands(&survey, &by_command, cancel, events)?);
+        self.report_folders(&survey, &offered, &mut unreadable, cancel, events)?;
         let needs_permission = |offer: &Offer| offer.objection == Some(Objection::NeedsPermission);
         if refused.iter().any(needs_permission) {
             let _ = events.send(ScanEvent::Missed(PERMISSION_MISSING.into()));
@@ -108,7 +110,7 @@ impl Caches {
         rules: &[&Rule],
         cancel: &CancelToken,
         events: &Sender<ScanEvent>,
-    ) -> Result<(), ProviderError> {
+    ) -> Result<Vec<PathBuf>, ProviderError> {
         let mut offers = Vec::new();
         for rule in rules {
             match survey.find_commands(rule) {
@@ -143,7 +145,10 @@ impl Caches {
         share_between_threads(&offers, MEASURES_AT_ONCE, MEASURE_THREAD, &|_, offer| {
             self.measure_command(offer, cancel, events);
         });
-        stop_if_cancelled(cancel)
+        stop_if_cancelled(cancel)?;
+        let folders = offers.iter();
+        let folders = folders.flat_map(|command| command.offer.target.list_changed_folders());
+        Ok(folders.map(Path::to_path_buf).collect())
     }
 
     fn measure_command(
