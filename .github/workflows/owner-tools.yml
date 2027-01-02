@@ -374,7 +374,7 @@ jobs:
             says: Open an ordinary terminal
           - kind: product-of-the-account
             rights: ordinary
-            application: application:registered:HKCU\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E03}
+            application: application:registered:HKLM64\{6F1B7B5E-52A0-4B0C-9B55-0A8C6F1D2E03}
             ends: removed
           - kind: uninstaller-of-the-machine
             rights: all

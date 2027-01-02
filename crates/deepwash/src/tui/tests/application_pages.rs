@@ -48,6 +48,10 @@ fn the_last_question_counts_the_applications() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "its page holds the advice about the Trash, which is not given on Windows"
+)]
 fn a_result_names_what_stays_and_what_appeared() {
     let mut person = choose_some();
     person.press(KeyCode::Enter);
