@@ -14,6 +14,11 @@ pub const A_PART_IS_MISSING: &str = "a part could not be read";
 pub const EMPTY_FOLDER: &str = "This folder is empty.";
 pub const NO_LARGE_FILE: &str = "No file was found.";
 pub const INSIDE_A_MARK: &str = "[+]";
+pub const BEING_CHECKED: &str = "[?]";
+pub const IS_BEING_CHECKED: &str =
+    "Deepwash checks whether it may go to the Trash. It is selected when it may.";
+pub const WAIT_FOR_THE_CHECK: &str =
+    "Deepwash still checks whether what you selected may go to the Trash. Try again in a moment.";
 pub const LARGEST_FILES: &str = "largest files";
 pub const OLDEST_FILES: &str = "old files";
 pub const NO_OLD_FILE: &str = "Every file changed within a year, so there is no old one.";
@@ -51,6 +56,14 @@ pub fn say_dropped_marks(names: &[String]) -> String {
         "No longer selected, because it changed since you selected it: {}.",
         list_some(names)
     )
+}
+
+pub fn say_not_selected(name: &str, reason: &str) -> String {
+    format!("'{name}' cannot be selected: {reason}")
+}
+
+pub fn say_nothing_may_go(reason: &str) -> String {
+    format!("Nothing can be selected here: {reason}.")
 }
 
 pub fn say_walk_failed(problem: &str) -> String {

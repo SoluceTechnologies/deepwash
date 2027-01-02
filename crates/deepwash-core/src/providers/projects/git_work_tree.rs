@@ -1,5 +1,5 @@
 use std::ffi::OsStr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::git::{GitSilence, LONGEST_ANSWER};
 use crate::exec::{Program, probe};
@@ -8,7 +8,10 @@ use crate::platform::{metadata, read_path_from_output};
 
 const END_OF_LINE: u8 = b'\n';
 
-pub fn check_index_describes(repository: &Path, cancel: &CancelToken) -> Result<(), GitSilence> {
+pub fn check_index_describes(
+    repository: &Path,
+    cancel: &CancelToken,
+) -> Result<PathBuf, GitSilence> {
     let arguments = ["rev-parse", "--show-toplevel", "--git-path", "index"].map(OsStr::new);
     let answer = probe(
         Program::Git,
@@ -23,10 +26,11 @@ pub fn check_index_describes(repository: &Path, cancel: &CancelToken) -> Result<
         return Err(GitSilence::AnotherFolder);
     }
     let index = read_path_from_output(index).ok_or(GitSilence::NoIndex)?;
-    if !repository.join(index).is_file() {
+    let index = repository.join(index);
+    if !index.is_file() {
         return Err(GitSilence::NoIndex);
     }
-    Ok(())
+    Ok(index)
 }
 
 fn split_answer<'a>(answer: &'a [u8], repository: &Path) -> Option<(&'a [u8], &'a [u8])> {

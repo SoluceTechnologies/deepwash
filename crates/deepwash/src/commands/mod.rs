@@ -13,6 +13,7 @@ mod rules;
 mod search;
 mod start;
 mod status;
+mod trashing;
 mod walker;
 
 pub use analyze::{AnalysedEntry, AnalysedFolder, Analysis, start_exploration};
@@ -22,6 +23,7 @@ pub use rules::RulesReport;
 pub use search::SearchArguments;
 pub use start::start;
 pub use status::{Sample, Watcher};
+pub use trashing::{ask_whether_it_may_go, explain_why_nothing_may_go, open_trashing};
 
 #[cfg(test)]
 #[allow(

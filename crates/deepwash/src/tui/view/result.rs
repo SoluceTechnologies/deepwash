@@ -11,7 +11,6 @@ use crate::out::text::{describe_report, name_outcome, name_section, say_what_it_
 use crate::run::say_history_is_incomplete;
 use crate::tui::app::App;
 use crate::tui::removal::{DoneItem, INDENT, Removal, ResultRow};
-use crate::tui::text;
 
 const LEAST_ROOM_FOR_A_GROUP: usize = 24;
 
@@ -43,7 +42,7 @@ fn write_head_of_result(app: &App, removal: &Removal, width: usize) -> Vec<Line<
             let message = failure.message.lines();
             let message =
                 message.flat_map(|line| wrap_with_mark(" ! ", line, width, palette.danger));
-            let end = wrap_styled(text::NOTHING_WAS_REMOVED, width, palette.title);
+            let end = wrap_styled(removal.way.words().nothing_went, width, palette.title);
             message.chain(end).collect()
         }
         Some(Ok(report)) => {

@@ -1,0 +1,57 @@
+use std::path::Path;
+use std::slice;
+use std::sync::Arc;
+
+use deepwash_core::config::Config;
+use deepwash_core::exec::explain_missing_trash;
+use deepwash_core::model::{CancelToken, State};
+use deepwash_core::platform::{Dirs, is_elevated_by_sudo};
+use deepwash_core::providers::analyze::{AnalyzeGuard, Marked, plan_removal};
+use deepwash_core::safety::{Guard, mark_refused_items};
+
+use super::walker::start_walker;
+use crate::exit::Failure;
+use crate::run::MakeGuard;
+use crate::session::Session;
+
+const NOT_WITH_SUDO: &str = "'analyze' moves only the files of your own account to the Trash, and administrator rights would let it take those of others. Run the same command without sudo";
+
+pub fn explain_why_nothing_may_go(dirs: &Dirs) -> Option<String> {
+    let refusal = is_elevated_by_sudo().then(|| NOT_WITH_SUDO.to_string());
+    refusal.or_else(|| explain_missing_trash(dirs))
+}
+
+pub fn ask_whether_it_may_go(root: &Path, mark: &Marked) -> Result<(), String> {
+    let session = Session::open().map_err(|failure| failure.message)?;
+    let mut plan = plan_removal(root, slice::from_ref(mark));
+    mark_refused_items(&mut plan, &session.dirs, &session.loaded)
+        .map_err(|error| error.to_string())?;
+    plan.items
+        .into_iter()
+        .try_for_each(|item| match item.state {
+            State::Available => Ok(()),
+            State::Protected(reason) | State::Skipped(reason) => Err(reason),
+        })
+}
+
+pub fn open_trashing(
+    marked: &Arc<[Marked]>,
+    cancel: &CancelToken,
+) -> Result<(Session, AnalyzeGuard), Failure> {
+    let session = Session::open()?;
+    if let Some(reason) = explain_why_nothing_may_go(&session.dirs) {
+        return Err(Failure::refused(reason));
+    }
+    let guard = AnalyzeGuard {
+        marked: Arc::clone(marked),
+        walker: start_walker(session.loaded.config.threads)?,
+        cancel: cancel.clone(),
+    };
+    Ok((session, guard))
+}
+
+impl MakeGuard for AnalyzeGuard {
+    fn make_guard(&self, _config: &Config) -> Arc<dyn Guard> {
+        Arc::new(self.clone())
+    }
+}

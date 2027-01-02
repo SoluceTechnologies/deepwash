@@ -1,10 +1,12 @@
 mod dashboard;
 mod explorer;
 mod help;
+mod ways;
 
 pub use dashboard::*;
 pub use explorer::*;
 pub use help::list_help;
+pub use ways::Way;
 
 use super::list::{ChangedTicks, Sort, TickedMany};
 use crate::out::words::say_count;
@@ -22,7 +24,6 @@ pub const TOO_FAST: &str =
     "That key came too soon to count, or was held down. Read this page, then press it again.";
 pub const KEY_LEFT_OUT: &str =
     "Deepwash stood still for a moment, so that key did not count. Press it again.";
-pub const ENTER_DOES_NOT_COUNT: &str = "Enter does not count here, because a selected item may exist nowhere else. Press y to remove, Esc to go back.";
 pub const SCANNING: &str = "Looking for what can be removed";
 pub const ABOUT_THE_OVERVIEW: &str = "what each tool could free";
 pub const ABOUT_HISTORY: &str = "what the previous runs did, in UTC";
@@ -42,11 +43,7 @@ pub const GROUPED_BY_PROJECT_ALREADY: &str = "Folders are grouped by project alr
 pub const GROUPED_BY_APPLICATION_ALREADY: &str = "Caches are grouped by application already.";
 pub const SOURCES: &str = "Sources:";
 pub const NOTHING_MATCHES: &str = "Nothing matches the filter. Esc clears it.";
-pub const GOES: &str = "Will be removed permanently";
-pub const GOES_TO_THE_TRASH: &str = "Will be moved to the Trash";
-pub const GOES_IN_TWO_WAYS: &str = "Will be removed permanently, except what goes to the Trash";
 pub const THIS_GOES_TO_THE_TRASH: &str = "Goes to the Trash";
-pub const REMOVING: &str = "Removing";
 pub const CHECKING: &str = "Checking what comes next";
 pub const GOES_ALONG: &str = "Goes with the folder around it, counted once";
 pub const STAYS: &str = "stays";
@@ -62,10 +59,6 @@ pub const MORE_WITH: &str = "more with";
 pub const COSTLY: &str = "slow to rebuild";
 pub const LOSES_FILES: &str = "loses its files";
 pub const LOSES_SETTINGS: &str = "loses settings";
-pub const NOTHING_WAS_REMOVED: &str = "Nothing was removed.";
-pub const PRESS_ENTER_OR_Y: &str = "Press Enter or y to remove, Esc to go back.";
-pub const PRESS_ONLY_Y: &str = "Press y to remove, Esc to go back. Enter does not count here, because a selected item may exist nowhere else.";
-pub const STOPPING: &str = "Stopping: what is being removed is finished first, the rest stays. Ctrl-C leaves at once, and may leave an item half removed.";
 pub const LONGEST_WAITS: &str =
     "An engine can take up to 5 minutes for one object, and up to 30 minutes for its build cache.";
 pub const ENDED_FROM_OUTSIDE: &str =
@@ -84,9 +77,10 @@ pub fn say_too_small(width: u16, height: u16, least: (u16, u16)) -> Vec<String> 
     ]
 }
 
-pub fn say_too_small_while_removing(done: usize, count: usize) -> Vec<String> {
+pub fn say_too_small_while_removing(way: Way, done: usize, count: usize) -> Vec<String> {
+    let now = way.words().now.trim_end_matches(':');
     vec![
-        format!("Removing: {done} of {count} done."),
+        format!("{now}: {done} of {count} done."),
         "Enlarge the terminal to see more.".into(),
         "Esc stops after the current item.".into(),
     ]

@@ -49,7 +49,10 @@ fn write_place(app: &App, room: usize) -> Line<'static> {
         (None, Stage::List) => name_opened_place(app, room),
         (None, Stage::Review) => Some("review".into()),
         (None, Stage::Confirm) => Some("confirm".into()),
-        (None, Stage::Progress) => Some("removing".into()),
+        (None, Stage::Progress) => {
+            let removal = app.removal.as_ref();
+            removal.map(|removal| removal.way.words().crumb.into())
+        }
         (None, Stage::Result) => Some("result".into()),
     };
     let crumb = app.theme.symbols.crumb;
@@ -92,6 +95,10 @@ fn say_what_is_ticked(app: &App, count: usize, total: Size) -> Line<'static> {
 
 fn write_state_of_the_list(app: &App) -> Option<Line<'static>> {
     let palette = &app.theme.palette;
+    if let Some(removal) = app.removal.as_ref().filter(|_| app.stage != Stage::List) {
+        let is_before_it = matches!(app.stage, Stage::Review | Stage::Confirm);
+        return is_before_it.then(|| say_what_is_ticked(app, removal.count, removal.total));
+    }
     let Some(list) = app.find_list() else {
         return write_marks_of_the_explorer(app);
     };
@@ -101,8 +108,7 @@ fn write_state_of_the_list(app: &App) -> Option<Line<'static>> {
         let scanning = format!("{spinner} {} {found}", text::LOOKING);
         return Some(Line::styled(scanning, palette.accent));
     }
-    let is_before_the_removal = matches!(app.stage, Stage::List | Stage::Review | Stage::Confirm);
-    if !list.is_ready() || !is_before_the_removal {
+    if !list.is_ready() {
         return None;
     }
     Some(say_what_is_ticked(app, list.ticks.count(), list.total))

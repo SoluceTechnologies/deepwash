@@ -35,6 +35,8 @@ fn only_the_listed_options_are_accepted() {
         &["ls-files", "--exclude", "--", "-m"],
         &["ls-files", "--cach"],
         &["ls-files", "-"],
+        &["ls-tree", "--format=x", "HEAD"],
+        &["ls-tree", "-rz", "HEAD"],
         &["check-ignore", "--error-unmatch", "file"],
         &["rev-parse", "--parseopt"],
     ] {

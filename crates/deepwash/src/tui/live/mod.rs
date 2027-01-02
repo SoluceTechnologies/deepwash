@@ -31,6 +31,7 @@ use super::app::App;
 use super::opening::Opening;
 use super::text;
 use super::theme::ThemeClues;
+use crate::commands::explain_why_nothing_may_go;
 use crate::exit::{Exit, Failure};
 use crate::run::say_what_goes_on;
 use crate::session::Session;
@@ -42,6 +43,7 @@ pub fn open(opening: Opening, started: Instant) -> Result<Exit, Failure> {
     let mut app = App::new(opening.start, theme, SystemTime::now());
     app.set_home(&session.dirs.home);
     app.explorer.can_reveal = can_reveal();
+    app.explorer.why_nothing_may_go = explain_why_nothing_may_go(&session.dirs);
     let (sender, news) = mpsc::channel();
     let signals = Signals::listen(&sender).map_err(explain)?;
     let panics = record_panics();

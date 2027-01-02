@@ -1,3 +1,4 @@
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -5,7 +6,7 @@ use rayon::{ThreadPool, ThreadPoolBuilder};
 
 use super::discover::{Discovery, FolderChooser, FolderContext, discover};
 use super::error::WalkerError;
-use super::explore::{Exploration, Explored, explore};
+use super::explore::{Exploration, Explored, FolderEntry, explore, look_at};
 use super::measure::{Measured, Sight, measure};
 use crate::model::CancelToken;
 use crate::platform::Mounts;
@@ -36,6 +37,10 @@ impl Walker {
 
     pub fn explore(&self, exploration: Exploration, cancel: &CancelToken) -> Explored {
         explore(&self.pool, &self.mounts, &exploration.share_tree(), cancel)
+    }
+
+    pub fn look_at(&self, path: &Path, cancel: &CancelToken) -> io::Result<FolderEntry> {
+        look_at(&self.pool, &self.mounts, path, cancel)
     }
 
     pub(crate) fn inspect(

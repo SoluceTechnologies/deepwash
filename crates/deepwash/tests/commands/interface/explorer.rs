@@ -1,6 +1,7 @@
 use super::live_terminal::LiveTerminal;
 use crate::support::{MadeUpHome, create_file, is_there};
 
+const HAS_A_TRASH: bool = cfg!(target_os = "linux");
 const ANALYZE: &str = "\"$DEEPWASH\" analyze videos";
 
 fn open(command: &str) -> Option<(MadeUpHome, LiveTerminal)> {
@@ -30,7 +31,11 @@ fn the_explorer_opens_folders_goes_back_and_changes_nothing() {
     terminal.wait_for("~/videos/2019");
     terminal.wait_for("may/");
     terminal.type_text(" ");
-    terminal.wait_for("1 item selected, ");
+    terminal.wait_for(if HAS_A_TRASH {
+        "1 item selected, "
+    } else {
+        "Nothing can be selected here"
+    });
     terminal.type_text("\u{1b}[D");
     terminal.wait_for("2020/");
     terminal.type_text("t");
@@ -81,4 +86,60 @@ fn a_file_closes_with_2_and_a_depth_prints_text() {
     let ended = terminal.end();
     assert!(!ended.used_the_screen(), "{}", ended.text);
     assert!(ended.text.contains("may"), "{}", ended.text);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn what_is_marked_goes_to_the_trash_only_after_the_review_and_the_letter_y() {
+    let Some((home, mut terminal)) = open(ANALYZE) else {
+        return;
+    };
+    let locate = |names: &[&str]| home.locate(names);
+    let film = locate(&["videos", "2019", "may", "film.mkv"]);
+    terminal.wait_for("3 files");
+    terminal.wait_for("2019/");
+    terminal.type_text(" ");
+    terminal.read_then_type("1 item selected, ", "d");
+    terminal.read_then_type("Will be moved to the Trash", "\r");
+    terminal.read_then_type("Press y to move to the Trash", "\r");
+    terminal.read_then_type("Enter does not count here", "y");
+    let screen = terminal.wait_for("Moved to the Trash at ~/.own/data/Trash: 1 item");
+    assert!(screen.contains("› result"), "{screen}");
+    assert!(!is_there(&film));
+    let trash = [".own", "data", "Trash"];
+    let waiting = [&trash[..], &["files", "2019", "may", "film.mkv"]].concat();
+    assert!(is_there(&locate(&waiting)));
+    terminal.read_then_type("Enter back to the folders, read again", "\r");
+    terminal.wait_for("2 files");
+    terminal.type_text("q");
+    let ended = terminal.end();
+    assert_eq!(ended.code, 0, "{}", ended.text);
+    let after = ended.read_what_follows_the_screen();
+    assert!(after.contains("Moved to the Trash at"), "{after}");
+    assert!(is_there(&locate(&["videos", "2020", "trip.mkv"])));
+    let history = home.run_json(&["history"]).1;
+    let item = &history["runs"][0]["items"][0];
+    assert_eq!(item["outcome"], "trashed", "{item:#}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn what_changes_during_the_last_question_stays_and_the_result_says_so() {
+    let Some((home, mut terminal)) = open(ANALYZE) else {
+        return;
+    };
+    terminal.wait_for("3 files");
+    terminal.wait_for("2019/");
+    terminal.type_text(" ");
+    terminal.read_then_type("1 item selected, ", "d");
+    terminal.read_then_type("Will be moved to the Trash", "\r");
+    terminal.wait_for("Press y to move to the Trash");
+    let late = home.locate(&["videos", "2019", "may", "only-copy.txt"]);
+    create_file(&late, 2_000, 10);
+    terminal.read_then_type("Press y to move to the Trash", "y");
+    terminal.wait_for("it changed since you saw it");
+    assert!(is_there(&late));
+    terminal.type_text("q");
+    assert_eq!(terminal.end().code, 3);
+    assert!(!is_there(&home.locate(&[".own", "data", "Trash"])));
 }

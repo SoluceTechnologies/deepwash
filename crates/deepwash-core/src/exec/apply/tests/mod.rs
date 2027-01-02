@@ -1,3 +1,5 @@
+#[cfg(unix)]
+pub(crate) mod analyzed;
 #[cfg(target_os = "linux")]
 mod bind_mounts;
 mod blockers;

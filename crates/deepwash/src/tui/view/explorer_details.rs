@@ -9,6 +9,7 @@ use super::page::{Page, wrap_styled};
 use crate::out::text::name_entry;
 use crate::out::words::{say_age, write_count};
 use crate::tui::app::App;
+use crate::tui::explorer::Answer;
 use crate::tui::text;
 
 pub fn draw(app: &App, page: &mut Page, area: Rect) {
@@ -63,8 +64,14 @@ fn list_reasons(app: &App, entry: &FolderEntry) -> Vec<String> {
         let folder = app.shorten_home(&clean_text(folder.as_os_str()));
         text::say_inside_a_mark(&folder)
     });
+    let answer = match explorer.marks.find_answer(&path, entry) {
+        Some(Answer::Awaited) => Some(text::IS_BEING_CHECKED.into()),
+        Some(Answer::Refused(reason)) => Some(clean_text(reason.as_ref())),
+        Some(Answer::MayGo) | None => None,
+    };
     let state = text::explain_entry(&path, entry, explorer.is_walking());
-    state.into_iter().chain(around).collect()
+    let reasons = answer.into_iter().chain(state);
+    reasons.chain(around).collect()
 }
 
 fn list_facts(app: &App, entry: &FolderEntry) -> Vec<String> {

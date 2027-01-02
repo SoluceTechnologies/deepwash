@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use deepwash_core::model::FileIdentity;
+use deepwash_core::scan::FolderEntry;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Sight {
@@ -12,7 +12,7 @@ pub struct Sight {
 pub struct DrawnRow {
     pub row: usize,
     pub path: PathBuf,
-    pub identity: Option<FileIdentity>,
+    pub entry: FolderEntry,
 }
 
 #[derive(Debug, Default)]

@@ -33,7 +33,9 @@
                         │   Esc              go back to the folder around, also with h or the left
                         │                    arrow
                         │   Space            select or unselect it, also with a click on its box.
-                        │                    The title adds up the sizes
+                        │                    Deepwash first checks whether it may go to the Trash
+                        │   d                review what is selected, and move it to the Trash
+                        │                    once you confirm. Delete does the same
                         │   m                more about it: why it is special, and its whole path
                         │   n                unselect everything, also in the other folders
                         │   t                the largest files of every folder, and back
@@ -62,10 +64,12 @@
                         │   q                quit. During a removal: the same as Esc
                         │
                         │ Marks
-                        │   [x]              selected, removed when you confirm
+                        │   [x]              selected, removed or moved to the Trash when you
+                        │                    confirm
                         │   [ ]              not selected, stays
                         │   [-]              not available, with the reason in its details
                         │   [+]              inside a folder that is selected, and goes with it
+                        │   [?]              being checked, not selected yet
                         │   ~                in front of a size: estimated
                         │   ≥                in front of a size: at least this much
                         │   slow to rebuild  can be made again, but with a large download or maybe
@@ -76,9 +80,5 @@
                         │
                         │ Good to know
                         │   --no-tui         prints the same list as text
-                        │   docker --all     To empty a whole engine, running containers included,
-                        │                    quit and run 'deepwash docker --all'.
-                        │   mouse            to select text, hold Shift while dragging. Some
-                        │                    terminals use Option or Fn
-                        ├──────────────────────────────────────────────────────────── 1 more below ─
+                        ├──────────────────────────────────────────────────────────── 5 more below ─
                         │ Esc close  ↑↓ scroll  q quit

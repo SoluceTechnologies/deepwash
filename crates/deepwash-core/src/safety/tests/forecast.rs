@@ -34,6 +34,13 @@ fn read_refusal(item: &Item) -> &str {
     }
 }
 
+fn read_skip(item: &Item) -> &str {
+    match &item.state {
+        State::Skipped(reason) => reason,
+        other => panic!("a skipped item was expected, not {other:?}"),
+    }
+}
+
 #[test]
 fn a_kept_or_protected_item_says_so_before_the_removal_and_cannot_be_ticked() {
     let home = TemporaryHome::new();
@@ -95,6 +102,7 @@ fn mark_by_hand(root: &Path, paths: &[PathBuf]) -> Vec<Item> {
         files: 0,
         newest: None,
         holds_shared_files: false,
+        imprint: 0,
     };
     let marks: Vec<Marked> = paths.iter().map(mark).collect();
     plan_removal(root, &marks).items
@@ -112,11 +120,16 @@ fn a_protected_folder_that_was_marked_by_hand_is_not_available_with_the_reason()
 
     assert!(read_refusal(&plan.items[0]).contains("never removes"));
     assert!(read_refusal(&plan.items[1]).contains("never removes"));
-    assert_eq!(plan.items[2].state, State::Available);
+    if cfg!(target_os = "linux") {
+        assert_eq!(plan.items[2].state, State::Available);
+    } else {
+        let reason = read_skip(&plan.items[2]);
+        assert!(reason.contains("this test has no Trash"), "{reason}");
+    }
 }
 
 #[test]
-fn what_was_marked_by_hand_has_no_guard_yet_so_the_gate_refuses_it() {
+fn what_was_marked_by_hand_is_refused_when_its_guard_is_missing() {
     let home = TemporaryHome::new();
     let free = home.create_folder("Documents/old");
     let marked = mark_by_hand(&home.dirs.home, &[free]);
@@ -131,9 +144,7 @@ fn what_the_trash_cannot_take_is_not_available_and_says_why() {
     let item = |method| vec![with_method(home.describe(&file), method)];
     let trash = Trash::closed();
     let plan = forecast_with(&trash, &home, GateOptions::default(), item(Method::Trash));
-    let State::Skipped(reason) = &plan.items[0].state else {
-        panic!("{:?}", plan.items[0].state);
-    };
+    let reason = read_skip(&plan.items[0]);
     assert!(reason.contains("cannot go to the Trash"), "{reason}");
     assert!(!Selection::preselected(&plan).holds(&plan.items[0]));
     let plan = forecast_with(&trash, &home, GateOptions::default(), item(Method::Delete));

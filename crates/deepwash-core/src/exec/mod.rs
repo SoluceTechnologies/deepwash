@@ -7,6 +7,8 @@ mod removal;
 mod reveal;
 mod trash;
 
+#[cfg(all(test, target_os = "macos"))]
+pub(crate) use apply::tests::analyzed as analyzed_fixtures;
 #[cfg(test)]
 pub(crate) use apply::tests::fixtures as apply_fixtures;
 #[cfg(all(test, target_os = "linux"))]
@@ -30,3 +32,4 @@ use removal::{RemovalError, remove_path};
 pub use reveal::{RevealError, can_reveal, reveal};
 pub(crate) use trash::Trash;
 use trash::TrashError;
+pub use trash::explain_missing_trash;

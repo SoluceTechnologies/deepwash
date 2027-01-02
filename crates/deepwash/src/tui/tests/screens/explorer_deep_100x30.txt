@@ -27,4 +27,4 @@
                         │
                         │
                         ├───────────────────────────────────────────────────────────────────────────
-                        │ Enter open  Space select  Esc back  / filter  t largest  ? help  q quit
+                        │ Enter open  Space select  d trash  Esc back  / filter  ? help  q quit

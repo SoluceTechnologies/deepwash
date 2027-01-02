@@ -120,12 +120,14 @@ fn draw_body(app: &App, page: &mut Page, areas: &Areas) {
 fn draw_too_small(app: &App, page: &mut Page, whole: Rect) {
     let removal = app.removal.as_ref().filter(|_| app.is_removing());
     let sentences = match removal {
-        Some(removal) => text::say_too_small_while_removing(removal.done.len(), removal.count),
+        Some(removal) => {
+            text::say_too_small_while_removing(removal.way, removal.done.len(), removal.count)
+        }
         None => text::say_too_small(whole.width, whole.height, tell_least_size()),
     };
     let width = usize::from(whole.width);
-    let engines = app.find_list().map_or(Vec::new(), |list| {
-        banners::name_remote_engines(app, list, width, whole.height.into())
+    let engines = app.find_shown_findings().map_or(Vec::new(), |findings| {
+        banners::name_remote_engines(app, findings, width, whole.height.into())
     });
     let sentences = sentences.iter().flat_map(|text| fitting::wrap(text, width));
     page.put_all(whole, sentences.map(Line::raw).chain(engines));

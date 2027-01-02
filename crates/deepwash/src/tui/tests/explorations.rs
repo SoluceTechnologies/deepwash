@@ -3,6 +3,7 @@ use std::time::UNIX_EPOCH;
 
 use deepwash_core::model::{FileIdentity, Size};
 use deepwash_core::platform::{Kind, Meta};
+use deepwash_core::providers::analyze::Marked;
 use deepwash_core::scan::{EntryKind, FolderEntry, FolderState};
 use ratatui::crossterm::event::KeyCode;
 
@@ -34,6 +35,7 @@ pub fn build_entry(name: &str, kind: EntryKind, size: Size, days: u32) -> Folder
         },
         newest: (!is_mounted).then_some(newest),
         holds_shared_files: false,
+        imprint: size.known_bytes(),
         shown: (!is_mounted).then(|| Meta {
             identity: FileIdentity {
                 volume: 1,
@@ -118,6 +120,28 @@ pub fn build_walked() -> Walked {
     Walked {
         root: ROOT.into(),
         ..Walked::default()
+    }
+}
+
+pub fn read_question(effects: &[Effect]) -> Marked {
+    match effects {
+        [Effect::Explore(ExplorerTask::AskTheGate { root, mark })] => {
+            assert_eq!(root, Path::new(ROOT));
+            (**mark).clone()
+        }
+        other => panic!("the gate was to be asked, not {other:?}"),
+    }
+}
+
+pub fn judge(person: &mut Person, mark: Marked, objection: Option<&str>) {
+    let (mark, objection) = (Box::new(mark), objection.map(str::to_string));
+    assert!(tell(person, ExplorerNews::Judged { mark, objection }).is_empty());
+}
+
+pub fn select(person: &mut Person) {
+    let effects = person.type_key(' ');
+    if !effects.is_empty() {
+        judge(person, read_question(&effects), None);
     }
 }
 

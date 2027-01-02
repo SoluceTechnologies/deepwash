@@ -1,0 +1,24 @@
+ ≈  1  2  3  4 [5 Analyze] 6  7
+ Analyze › review                             2 items selected, 30 GB
+──────────────────────────────────────────────────────────────────────
+ Selected: 2 items, 30 GB
+ What goes to the Trash frees its space only when the Trash is
+ emptied.
+ ! 2 items may hold something that exists nowhere else.
+
+ Will be moved to the Trash
+ ~
+ [x]    18 GB  Music                   folder           may be unique
+      Last change: 410 days ago; Kind: folder; Files: 18000
+ [x]    12 GB  old-laptop.img          file             may be unique
+      Last change: 1204 days ago; Kind: file
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

@@ -37,4 +37,4 @@
                         │
                         │
                         ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-                        │ Enter open  Space select  Esc back  / filter  t largest  o old  s sort  c copy path  r read again  ? help  q quit
+                        │ Enter open  Space select  d trash  Esc back  / filter  t largest  o old  s sort  c copy path  ? help  q quit

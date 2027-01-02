@@ -133,6 +133,7 @@ impl Running<'_> {
         match task {
             ExplorerTask::Walk { walk, marked } => exploring.walk(walk, marked),
             ExplorerTask::Open { request, folder } => exploring.open(request, folder),
+            ExplorerTask::AskTheGate { root, mark } => exploring.ask_the_gate(root, mark),
             ExplorerTask::Reveal(path) => exploring.reveal(path),
             ExplorerTask::Copy(path) => self.screen.copy(&path),
         }

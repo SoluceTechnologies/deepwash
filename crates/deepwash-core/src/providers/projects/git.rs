@@ -39,6 +39,8 @@ pub enum GitSilence {
     NoIndex,
     #[error("its history is on a network, or given by another program, so it may never answer")]
     HistoryIsRemote,
+    #[error("its answer could not be read")]
+    Unclear,
     #[error(transparent)]
     Probe(#[from] ProbeError),
 }
@@ -93,7 +95,7 @@ fn ask_repository(
         .collect())
 }
 
-fn is_history_remote(repository: &Path, mounts: &Mounts) -> bool {
+pub fn is_history_remote(repository: &Path, mounts: &Mounts) -> bool {
     let is_remote = |path: &Path| leads_to_a_remote_mount(path, repository, mounts);
     let history = repository.join(REPOSITORY_MARK);
     is_remote(&history)
@@ -140,13 +142,13 @@ fn find_tracked(
         .collect())
 }
 
-fn write_for_git(repository: &Path, path: &Path) -> Option<Vec<u8>> {
+pub fn write_for_git(repository: &Path, path: &Path) -> Option<Vec<u8>> {
     let inside = path.strip_prefix(repository).ok()?;
     let names: Vec<&[u8]> = inside.iter().map(OsStr::as_encoded_bytes).collect();
     Some(names.join(&SEPARATOR))
 }
 
-fn simplify(path: &[u8]) -> Vec<u8> {
+pub fn simplify(path: &[u8]) -> Vec<u8> {
     if path.is_ascii() {
         return path.to_ascii_lowercase();
     }

@@ -9,6 +9,7 @@ mod git;
 mod git_ignored;
 mod git_work_tree;
 mod guard;
+mod index_entries;
 mod install_records;
 mod installed_software;
 mod item;
@@ -27,6 +28,8 @@ mod rule;
 mod rule_table;
 mod survey;
 mod unnamed_packages;
+mod unsaved_work;
+mod unsaved_work_error;
 mod version_control;
 mod workspace;
 
@@ -35,6 +38,7 @@ pub use guard::ProjectGuard;
 pub use provider::Projects;
 #[cfg(test)]
 pub(crate) use rule_table::RULES;
+pub(super) use unsaved_work::refuse_unsaved_work;
 
 #[cfg(test)]
 #[allow(

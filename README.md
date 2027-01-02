@@ -19,7 +19,7 @@ It shows what it found, how much space each item takes and how old it is, and re
 
 ## What it never does
 
-Deepwash deletes files, and **what it removes is gone for good: it does not use the Trash**. These rules hold everywhere:
+Deepwash deletes files, and **what it removes is gone for good: it does not use the Trash**. Only [`deepwash analyze`](#where-the-space-goes) works the other way: it moves what you choose to the Trash, and never removes anything for good. These rules hold everywhere:
 
 - Nothing is removed until you ask for it. The interface shows a review and asks for a confirmation. The text commands only list, until you add `--apply`: then they show the list and ask in a terminal. In a script, `--apply` is your agreement.
 - A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused.
@@ -283,13 +283,14 @@ deepwash analyze
 deepwash analyze ~/Videos
 ```
 
-Without a path, it reads your home folder. The largest folders and files come first, and the sizes grow while it reads. **It only looks: nothing is removed.**
+Without a path, it reads your home folder. The largest folders and files come first, and the sizes grow while it reads. **Nothing is removed for good here**: what you select can be moved to the Trash, and its space is free once you empty the Trash. As text or JSON, `analyze` only looks.
 
 | Key | What it does |
 |---|---|
 | `Enter`, `→`, click | Open the folder |
 | `Esc`, `←` | Go back to the folder around |
-| `Space` | Select or unselect. The title adds up the sizes of what is selected |
+| `Space` | Select or unselect. Deepwash first checks whether it may go to the Trash, and says why when it may not. The title adds up the sizes |
+| `d`, Delete | Review what is selected, then move it to the Trash. The last question is answered with `y` only |
 | `n` | Unselect everything, also in the other folders |
 | `m` | More about it: why it is special, and its whole path |
 | `t`, `o` | The 200 largest files of every folder; the largest ones that did not change for a year |
@@ -301,6 +302,8 @@ Without a path, it reads your home folder. The largest folders and files come fi
 Good to know:
 
 - Nothing can be selected while the folders are read. `[+]` stands inside a folder that is selected. What changes is no longer selected, and is named.
+- What is selected is read once more right before it goes to the Trash. It stays when anything in it changed since you saw it, when a program runs in it, or when it holds a Git repository with files that are not committed. So do the folders directly in your home, such as `~/Documents`, and what you keep.
+- Nothing can be selected on Windows, because the Recycle Bin may destroy a large file, nor with `sudo`. The page says so at its top. On Linux and macOS, what is on another disk than your Trash stays too: use the file manager for it.
 - A size is the space taken on the disk. `≥` means that it is at least this much: a part is still being read, or cannot be read.
 - Another disk or a network folder inside the folder is named, and not counted. Give its path to look at it.
 - A file with several names counts once, in the first folder that was read. So these sizes say where the space is, not what a removal would free.
@@ -472,7 +475,8 @@ To remove Deepwash, delete the program, these three folders, and the completion 
 
 - Tested by machines on Linux, macOS and Windows, and on Linux with Docker 23 and 29 and Podman 4 and 5. Not used yet by people on macOS and Windows, nor tried with Docker Desktop or Podman machines.
 - `deepwash clean` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta. `clean` knows few applications yet.
-- Not in it yet: old installers, and the Trash.
+- `deepwash analyze` is newer than `2.0.0-beta.1` as well. Nothing can be selected in it on Windows: see [Where the space goes](#where-the-space-goes).
+- Not in it yet: old installers.
 - A server that does not answer any more can hold up `clean`, `purge` and `docker`, because Deepwash first looks at the folders that it must never remove. On Linux this happens when a link in your home, or a folder in `keep`, leads to a folder *inside* the server, such as `~/Music` to `/mnt/nas/Music`. On macOS and Windows, a server mounted directly in your home is enough. Deepwash then says what it waits for: connect the server, or unmount it.
 - A folder in `keep` that the system mounts only when it is needed is known by its path alone until then. Deepwash does not recognise it under another name, such as the same folder on a second mount.
 

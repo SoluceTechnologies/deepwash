@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Analyze › moving to the Trash
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ░░░░░░░░░░░░░░░░░░░░░░░░ 0 of 2 done, 0 s
+  2 Clean               │ ⠋ Moving to the Trash: Music
+  3 Docker              │
+  4 Purge               │
+› 5 Analyze             │
+  6 Status              │
+  7 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ ↑↓ scroll  Esc stop after the current items

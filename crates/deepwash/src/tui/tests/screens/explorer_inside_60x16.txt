@@ -13,4 +13,4 @@
 
 
 ────────────────────────────────────────────────────────────
- Enter open  Space select  m more  Esc back  ? help  q quit
+ Enter open  Space select  d trash  m more  ? help  q quit

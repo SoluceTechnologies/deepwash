@@ -7,7 +7,7 @@ use super::page::keep_first_lines;
 use super::{dashboard, explorer, history};
 use crate::out::text::say_hidden;
 use crate::out::words::say_count;
-use crate::run::EngineSummary;
+use crate::run::{EngineSummary, Findings};
 use crate::tui::app::{App, Overlay, OverlayKind};
 use crate::tui::list::ToolList;
 use crate::tui::message::{Screen, Stage};
@@ -20,12 +20,28 @@ pub fn list_banners(app: &App, width: usize, most: usize) -> Vec<Line<'static>> 
         return keep_first_lines(history::list_banners(app, width), most, end);
     }
     if app.screen == Screen::Overview {
-        return name_remote_engines(app, app.list_of(Tool::Docker), width, most);
+        return name_remote_engines(app, &app.list_of(Tool::Docker).findings, width, most);
     }
     if app.screen == Screen::Status {
         let is_shown = app.overlay.is_none() && most > 0;
         let banners = is_shown.then(|| dashboard::list_banners(app, width));
         return banners.unwrap_or_default();
+    }
+    let is_help = matches!(
+        app.overlay,
+        Some(Overlay {
+            kind: OverlayKind::Help,
+            ..
+        })
+    );
+    if app.stage != Stage::List {
+        let findings = app.find_shown_findings();
+        let findings = findings.filter(|findings| {
+            app.stage != Stage::Confirm || findings.find_only_engine().is_some()
+        });
+        return findings.map_or(Vec::new(), |findings| {
+            name_engines(app, findings, width, most)
+        });
     }
     if app.screen == Screen::Analyze && app.overlay.is_none() {
         let end = Line::raw(format!(" {}", app.theme.symbols.ellipsis));
@@ -34,20 +50,8 @@ pub fn list_banners(app: &App, width: usize, most: usize) -> Vec<Line<'static>> 
     let Some(list) = app.find_list() else {
         return Vec::new();
     };
-    let is_help = matches!(
-        app.overlay,
-        Some(Overlay {
-            kind: OverlayKind::Help,
-            ..
-        })
-    );
-    let is_named_in_the_question =
-        app.stage == Stage::Confirm && list.findings.find_only_engine().is_none();
-    if is_named_in_the_question {
-        return Vec::new();
-    }
-    if app.stage != Stage::List || is_help {
-        return name_engines(app, list, width, most);
+    if is_help {
+        return name_engines(app, &list.findings, width, most);
     }
     let messages = count_messages(app, list, width);
     let filter = describe_filter(app, list, width);
@@ -60,7 +64,7 @@ pub fn list_banners(app: &App, width: usize, most: usize) -> Vec<Line<'static>> 
         awaited.is_some(),
     ];
     let others = others.into_iter().filter(|is_there| *is_there).count();
-    let mut lines = name_engines(app, list, width, most.saturating_sub(others));
+    let mut lines = name_engines(app, &list.findings, width, most.saturating_sub(others));
     let room = 1 + most.saturating_sub(others + lines.len());
     lines.extend(messages);
     let shares = 1 + usize::from(hidden.is_some() && awaited.is_some());
@@ -84,9 +88,14 @@ fn wrap_within(app: &App, sentence: &str, width: usize, most: usize) -> Vec<Line
         .collect()
 }
 
-pub fn name_engines(app: &App, list: &ToolList, width: usize, most: usize) -> Vec<Line<'static>> {
+pub fn name_engines(
+    app: &App,
+    findings: &Findings,
+    width: usize,
+    most: usize,
+) -> Vec<Line<'static>> {
     let palette = &app.theme.palette;
-    let engines = list.findings.engines.iter();
+    let engines = findings.engines.iter();
     let usable: Vec<&EngineSummary> = engines.filter(|engine| engine.problem.is_none()).collect();
     let write = |engine: &&EngineSummary| {
         let style = if engine.is_local {
@@ -184,13 +193,13 @@ impl Filter<'_> {
 
 pub fn name_remote_engines(
     app: &App,
-    list: &ToolList,
+    findings: &Findings,
     width: usize,
     most: usize,
 ) -> Vec<Line<'static>> {
-    let mut engines = list.findings.engines.iter();
+    let mut engines = findings.engines.iter();
     if engines.all(|engine| engine.is_local) {
         return Vec::new();
     }
-    name_engines(app, list, width, most)
+    name_engines(app, findings, width, most)
 }

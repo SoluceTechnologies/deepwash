@@ -181,6 +181,7 @@ impl ListedEntries {
                 newest: None,
                 state: FolderState::Unreadable,
                 holds_shared_files: false,
+                imprint: 0,
             };
         }
         tree.read(self.folder)

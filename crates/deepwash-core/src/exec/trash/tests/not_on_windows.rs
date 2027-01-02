@@ -16,7 +16,7 @@ fn nothing_goes_to_the_recycle_bin_and_the_reason_says_what_to_do() {
         assert!(matches!(error, TrashError::NotAccepted { .. }), "{error}");
         let message = error.to_string();
         assert!(message.contains("not available on Windows"), "{message}");
-        assert!(message.contains("for good on purpose"), "{message}");
+        assert!(message.contains("Use the file manager"), "{message}");
         let forecast = trash.explain_why_it_stays(&file, &identity);
         assert_eq!(forecast, Some(message));
         assert!(file.exists());

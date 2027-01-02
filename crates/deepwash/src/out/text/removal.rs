@@ -55,26 +55,32 @@ pub fn name_outcome(outcome: &Outcome) -> (&'static str, Option<&str>) {
 }
 
 pub fn describe_report(report: &Report, painter: Painter) -> String {
-    let removed = usize::try_from(report.removed).unwrap_or(usize::MAX);
-    let mut text = format!(
-        "\nRemoved {}, {}. Skipped: {}. Failed: {}.\n",
-        say_count(removed, "item"),
-        painter.write_size(report.freed),
-        report.skipped,
-        report.failed
-    );
+    let count = |items: u32| say_count(usize::try_from(items).unwrap_or(usize::MAX), "item");
+    let has_freed_something = report.removed > 0 || report.trashed == 0;
+    let mut sentences = Vec::new();
+    if has_freed_something {
+        let freed = painter.write_size(report.freed);
+        sentences.push(format!("Removed {}, {freed}.", count(report.removed)));
+    }
     if report.trashed > 0 {
-        let trashed = usize::try_from(report.trashed).unwrap_or(usize::MAX);
         let place = report.in_trash_at.as_deref();
         let place = place.map(|place| format!(" at {}", clean_text(place.as_os_str())));
-        text.push_str(&format!(
-            "Moved to the Trash{}: {}, {}. That space is free when the Trash is emptied.\n",
+        sentences.push(format!(
+            "Moved to the Trash{}: {}, {}. That space is free when the Trash is emptied.",
             place.unwrap_or_default(),
-            say_count(trashed, "item"),
+            count(report.trashed),
             painter.write_size(report.in_trash)
         ));
     }
-    if let Some(gain) = report.free_space_gain {
+    let first = sentences.first_mut();
+    if let Some(first) = first {
+        first.push_str(&format!(
+            " Skipped: {}. Failed: {}.",
+            report.skipped, report.failed
+        ));
+    }
+    let mut text = format!("\n{}\n", sentences.join("\n"));
+    if let Some(gain) = report.free_space_gain.filter(|_| has_freed_something) {
         let direction = if gain < 0 { "less" } else { "more" };
         let bytes = painter.write_size(Size::Exact(gain.unsigned_abs()));
         text.push_str(&format!(

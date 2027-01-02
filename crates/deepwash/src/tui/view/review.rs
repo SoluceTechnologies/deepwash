@@ -13,7 +13,7 @@ use crate::out::text::Mark;
 use crate::run::Findings;
 use crate::tui::app::App;
 use crate::tui::removal::{Going, Removal, ReviewRow};
-use crate::tui::text;
+use crate::tui::text::{self, Way};
 
 const INDENT: usize = 6;
 
@@ -40,7 +40,10 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
     let totals = removal.totals.iter();
     let totals = totals.flat_map(|line| wrap_styled(line, width, Style::new()));
     let blank = Line::raw("");
-    let title = Line::styled(format!(" {}", removal.what_happens), palette.title);
+    let title = Line::styled(
+        format!(" {}", removal.way.words().what_happens),
+        palette.title,
+    );
     let left = write_what_was_left(app, removal, width);
     left.into_iter()
         .chain(totals)
@@ -74,9 +77,8 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
             Going::Item(position) => {
                 rows.push(ReviewRow::Item(*position));
                 let item = items.get(*position);
-                let trashed = item.filter(|item| {
-                    removal.what_happens == text::GOES_IN_TWO_WAYS && goes_to_the_trash(item)
-                });
+                let trashed =
+                    item.filter(|item| removal.way == Way::InBothWays && goes_to_the_trash(item));
                 let trashed = trashed.map(|_| text::THIS_GOES_TO_THE_TRASH.to_string());
                 rows.extend(trashed.map(ReviewRow::Fact));
                 let facts =
@@ -101,6 +103,10 @@ fn goes_to_the_trash(item: &Item) -> bool {
 }
 
 fn say_why_it_was_left(item: &Item, width: usize) -> Vec<String> {
+    match item.tool {
+        Tool::Analyze => return Vec::new(),
+        Tool::Clean | Tool::Docker | Tool::Purge | Tool::Installer => {}
+    }
     let mut reasons: Vec<&str> = item.list_reasons_not_ticked().collect();
     let shown = if item.risk == Risk::Data {
         reasons.len()
@@ -129,10 +135,13 @@ fn list_what_the_row_leaves_out(
     let facts = match item.tool {
         Tool::Clean if is_command => list_facts_and_age(app, item, findings),
         Tool::Docker => list_facts_and_age(app, item, findings),
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze if shows_an_age(width) => {
-            Vec::new()
+        Tool::Analyze => {
+            let mut facts = list_facts_and_age(app, item, findings);
+            facts.drain(..usize::from(shows_an_age(width)).min(facts.len()));
+            facts
         }
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze => {
+        Tool::Clean | Tool::Purge | Tool::Installer if shows_an_age(width) => Vec::new(),
+        Tool::Clean | Tool::Purge | Tool::Installer => {
             let mut facts = list_facts_and_age(app, item, findings);
             facts.truncate(1);
             facts

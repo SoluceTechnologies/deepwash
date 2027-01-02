@@ -17,6 +17,7 @@ pub struct Marked {
     pub files: u64,
     pub newest: Option<SystemTime>,
     pub holds_shared_files: bool,
+    pub imprint: u64,
 }
 
 impl Marked {
@@ -31,6 +32,7 @@ impl Marked {
             files: entry.files,
             newest: entry.newest,
             holds_shared_files: entry.holds_shared_files,
+            imprint: entry.imprint,
         })
     }
 
@@ -45,6 +47,7 @@ impl Marked {
                 mark.shown.modified,
                 mark.files,
                 mark.newest,
+                mark.imprint,
                 (!is_folder).then_some(mark.shown.len),
                 (!may_count_elsewhere).then_some(mark.size),
             )
@@ -95,7 +98,7 @@ fn describe(root: &Path, mark: &Marked) -> Item {
         tool: Tool::Analyze,
         group: escape_text(root.as_os_str()),
         label: escape_text(inside_the_root.as_os_str()),
-        details: vec![("Kind".into(), name_kind(mark.shown.kind).into())],
+        details: list_details(mark),
         reasons_not_ticked: vec![WhyNotTicked::new(CHOSEN_BY_HAND, Weight::Decided)],
         target: Target::Path {
             path: path.clone(),
@@ -112,6 +115,12 @@ fn describe(root: &Path, mark: &Marked) -> Item {
         last_used: mark.newest,
         blocked_by: Vec::new(),
     }
+}
+
+fn list_details(mark: &Marked) -> Vec<(String, String)> {
+    let files = (mark.shown.kind == Kind::Dir).then(|| ("Files".into(), mark.files.to_string()));
+    let kind = ("Kind".into(), name_kind(mark.shown.kind).into());
+    [kind].into_iter().chain(files).collect()
 }
 
 fn find_objection(root: &Path, path: &Path) -> Option<&'static str> {

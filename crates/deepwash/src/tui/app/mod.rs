@@ -13,6 +13,7 @@ mod pace;
 mod removal_stages;
 mod scans;
 mod time;
+mod trashing;
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};

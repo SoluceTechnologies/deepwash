@@ -1,14 +1,26 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+
 use deepwash_core::exec::{ApplyEvent, Report};
 
 use super::App;
 use super::keys::Action;
 use crate::exit::Failure;
-use crate::tui::message::{Effect, NotStarted, Stage};
+use crate::run::Findings;
+use crate::tui::message::{Effect, NotStarted, Screen, Stage};
 use crate::tui::removal::Removal;
 use crate::tui::{text, view};
 
 impl App {
-    fn go_to_stage(&mut self, stage: Stage) {
+    pub fn find_shown_findings(&self) -> Option<&Findings> {
+        let removal = self.removal.as_ref();
+        match removal.filter(|_| self.stage != Stage::List) {
+            Some(removal) => Some(&removal.approved.findings),
+            None => self.find_list().map(|list| &*list.findings),
+        }
+    }
+
+    pub(super) fn go_to_stage(&mut self, stage: Stage) {
         self.stage = stage;
         self.pace.note_new_page();
     }
@@ -21,7 +33,12 @@ impl App {
             self.tell(text::NOTHING_IS_TICKED.into());
             return;
         }
-        self.removal = Some(Removal::review(list, self.theme.symbols.choose_painter()));
+        self.removal = Some(Removal::review(
+            list.tool,
+            Arc::clone(&list.findings),
+            Arc::default(),
+            self.theme.symbols.choose_painter(),
+        ));
         self.go_to_stage(Stage::Review);
     }
 
@@ -44,6 +61,7 @@ impl App {
             self.go_to_stage(Stage::List);
             return Vec::new();
         };
+        let way = removal.way;
         let is_agreed = match action {
             Action::Yes => true,
             Action::Enter => removal.is_enter_enough(),
@@ -54,7 +72,7 @@ impl App {
                 removal.first_row = 0;
                 self.go_to_stage(Stage::Review);
             }
-            Action::Enter if !is_agreed => self.tell(text::ENTER_DOES_NOT_COUNT.into()),
+            Action::Enter if !is_agreed => self.tell(way.words().enter_does_not_count.into()),
             Action::Enter | Action::Yes if !self.pace.is_last_press_deliberate() => {
                 self.tell(text::TOO_FAST.into());
             }
@@ -90,6 +108,9 @@ impl App {
             Action::Enter if !self.pace.is_last_press_deliberate() => Vec::new(),
             Action::Enter | Action::Back | Action::ScanAgain => {
                 self.leave_removal();
+                if self.screen == Screen::Analyze {
+                    return self.explore();
+                }
                 self.start_scan()
             }
             _ => {
@@ -135,6 +156,9 @@ impl App {
         self.tally.note_removal(removal);
         let list = self.lists.of_mut(removal.approved.tool);
         list.forget_removed(removal.iterate_removed_ids());
+        let gone: Vec<PathBuf> = removal.iterate_removed_paths().collect();
+        let root = self.explorer.root.clone();
+        self.explorer.marks.forget_what_went(&root, &gone);
         self.go_to_stage(Stage::Result);
     }
 

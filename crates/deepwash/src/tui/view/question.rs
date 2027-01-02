@@ -6,7 +6,6 @@ use super::page::{Page, wrap_styled, wrap_with_mark};
 use super::review::write_what_was_left;
 use crate::tui::app::App;
 use crate::tui::removal::Removal;
-use crate::tui::text;
 
 pub fn count_lines(app: &App, removal: &Removal, body: Rect) -> (usize, usize) {
     let width = usize::from(body.width);
@@ -70,10 +69,11 @@ fn write_stakes(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>
 fn write_question(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
     let question = removal.question.last().map_or("", String::as_str);
     let bold = Style::new().add_modifier(Modifier::BOLD);
+    let words = removal.way.words();
     let keys = if removal.is_enter_enough() {
-        text::PRESS_ENTER_OR_Y
+        words.enter_or_y
     } else {
-        text::PRESS_ONLY_Y
+        words.only_y
     };
     let mut lines = vec![Line::raw("")];
     lines.extend(wrap_styled(question, width, bold));

@@ -7,10 +7,23 @@ use deepwash_core::scan::{EntryKind, FolderEntry, FolderState};
 
 use super::{Listing, name_folder};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Answer {
+    Awaited,
+    MayGo,
+    Refused(String),
+}
+
+#[derive(Debug)]
+struct Choice {
+    mark: Marked,
+    answer: Answer,
+}
+
 #[derive(Debug)]
 pub struct Marks {
     pub total: Size,
-    by_path: BTreeMap<PathBuf, Marked>,
+    by_path: BTreeMap<PathBuf, Choice>,
 }
 
 impl Default for Marks {
@@ -22,24 +35,48 @@ impl Default for Marks {
     }
 }
 
+impl Choice {
+    fn may_go(&self) -> bool {
+        self.answer == Answer::MayGo
+    }
+
+    fn is_refused(&self) -> bool {
+        matches!(self.answer, Answer::Refused(_))
+    }
+}
+
 impl Marks {
     pub fn count(&self) -> usize {
-        self.by_path.len()
+        self.iterate_paths().count()
+    }
+
+    pub fn is_waiting(&self) -> bool {
+        let mut choices = self.by_path.values();
+        choices.any(|choice| choice.answer == Answer::Awaited)
+    }
+
+    pub fn find_answer(&self, path: &Path, entry: &FolderEntry) -> Option<&Answer> {
+        let choice = self.by_path.get(path)?;
+        let is_same = choice.mark.shown.identity == entry.shown.as_ref()?.identity;
+        is_same.then_some(&choice.answer)
     }
 
     pub fn holds(&self, path: &Path, entry: &FolderEntry) -> bool {
-        let mark = self.by_path.get(path);
-        let shown = entry.shown.as_ref();
-        mark.zip(shown)
-            .is_some_and(|(mark, shown)| mark.shown.identity == shown.identity)
+        self.find_answer(path, entry) == Some(&Answer::MayGo)
     }
 
     pub fn is_marked(&self, path: &Path) -> bool {
-        self.by_path.contains_key(path)
+        self.by_path.get(path).is_some_and(Choice::may_go)
     }
 
     pub fn list(&self) -> Vec<Marked> {
-        self.by_path.values().cloned().collect()
+        let choices = self.by_path.values().filter(|choice| choice.may_go());
+        choices.map(|choice| choice.mark.clone()).collect()
+    }
+
+    pub fn list_with_the_awaited(&self) -> Vec<Marked> {
+        let choices = self.by_path.values().filter(|choice| !choice.is_refused());
+        choices.map(|choice| choice.mark.clone()).collect()
     }
 
     pub fn find_around<'path>(&self, path: &'path Path) -> Option<&'path Path> {
@@ -48,39 +85,71 @@ impl Marks {
     }
 
     pub fn iterate_paths(&self) -> impl Iterator<Item = &Path> {
-        self.by_path.keys().map(PathBuf::as_path)
+        let choices = self.by_path.iter().filter(|(_, choice)| choice.may_go());
+        choices.map(|(path, _)| path.as_path())
     }
 
-    pub fn toggle(&mut self, root: &Path, path: PathBuf, entry: &FolderEntry) {
-        if self.holds(&path, entry) {
-            self.by_path.remove(&path);
-        } else if let Ok(mark) = Marked::describe(&path, entry) {
-            self.by_path.insert(path, mark);
-        }
+    pub fn toggle(&mut self, root: &Path, path: PathBuf, entry: &FolderEntry) -> Option<Marked> {
+        let is_chosen = matches!(
+            self.find_answer(&path, entry),
+            Some(Answer::Awaited | Answer::MayGo)
+        );
+        let mark = (!is_chosen).then(|| Marked::describe(&path, entry).ok());
+        let mark = mark.flatten();
+        match &mark {
+            None => self.by_path.remove(&path),
+            Some(mark) => self.by_path.insert(
+                path,
+                Choice {
+                    mark: mark.clone(),
+                    answer: Answer::Awaited,
+                },
+            ),
+        };
         self.add_up(root);
+        mark
     }
 
-    pub fn replace(&mut self, root: &Path, marked: Vec<Marked>) -> Vec<String> {
-        let marked = marked.into_iter().map(|mark| (mark.path.clone(), mark));
-        let marked: BTreeMap<PathBuf, Marked> = marked.collect();
-        let earlier = std::mem::replace(&mut self.by_path, marked);
-        let gone = earlier
-            .keys()
-            .filter(|path| !self.by_path.contains_key(*path));
-        let gone = gone.map(|path| name_folder(path)).collect();
+    pub fn settle(&mut self, root: &Path, mark: &Marked, objection: Option<String>) -> bool {
+        let choice = self.by_path.get_mut(&mark.path);
+        let waits = |choice: &&mut Choice| choice.answer == Answer::Awaited && choice.mark == *mark;
+        let Some(choice) = choice.filter(waits) else {
+            return false;
+        };
+        choice.answer = objection.map_or(Answer::MayGo, Answer::Refused);
         self.add_up(root);
-        gone
+        true
+    }
+
+    pub fn replace(&mut self, root: &Path, unchanged: &[Marked]) -> Vec<String> {
+        self.retain(root, |choice| {
+            !choice.is_refused() && unchanged.contains(&choice.mark)
+        })
     }
 
     pub fn clear(&mut self) -> usize {
-        std::mem::take(self).count()
+        let count = self.list_with_the_awaited().len();
+        *self = Self::default();
+        count
     }
 
     pub fn refresh(&mut self, root: &Path, listing: &Listing) -> Vec<String> {
+        self.retain(root, |choice| {
+            listing.problem.is_some() || may_stay(&choice.mark, listing)
+        })
+    }
+
+    pub fn forget_what_went(&mut self, root: &Path, gone: &[PathBuf]) {
+        self.retain(root, |choice| {
+            !gone.iter().any(|gone| choice.mark.path.starts_with(gone))
+        });
+    }
+
+    fn retain(&mut self, root: &Path, may_stay: impl Fn(&Choice) -> bool) -> Vec<String> {
         let mut dropped = Vec::new();
-        self.by_path.retain(|path, mark| {
-            let is_kept = listing.problem.is_some() || may_stay(mark, listing);
-            if !is_kept {
+        self.by_path.retain(|path, choice| {
+            let is_kept = may_stay(choice);
+            if !is_kept && !choice.is_refused() {
                 dropped.push(name_folder(path));
             }
             is_kept

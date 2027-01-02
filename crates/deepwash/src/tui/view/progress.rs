@@ -10,7 +10,7 @@ use super::result::write_done;
 use crate::run::{PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited, say_what_still_runs};
 use crate::tui::app::App;
 use crate::tui::removal::Removal;
-use crate::tui::text;
+use crate::tui::text::{self, Way};
 
 const WIDTH_OF_THE_GAUGE: usize = 24;
 
@@ -48,7 +48,12 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
     let mut lines = vec![write_gauge(app, removal)];
     lines.push(name_what_is_being_removed(app, removal, width));
     if removal.is_stopping {
-        lines.extend(wrap_with_mark(" ! ", text::STOPPING, width, palette.danger));
+        lines.extend(wrap_with_mark(
+            " ! ",
+            removal.way.words().stopping,
+            width,
+            palette.danger,
+        ));
     }
     let waited = app.now.saturating_sub(removal.last_event_at);
     if waited >= PATIENCE
@@ -78,16 +83,21 @@ fn write_gauge(app: &App, removal: &Removal) -> Line<'static> {
     let done = removal.done.len();
     let full = WIDTH_OF_THE_GAUGE * done.min(removal.count) / removal.count.max(1);
     let seconds = app.now.saturating_sub(removal.started_at).as_secs();
-    Line::from(vec![
+    let mut spans = vec![
         Span::styled(format!(" {}", symbols.full.repeat(full)), palette.accent),
         Span::styled(
             symbols.empty.repeat(WIDTH_OF_THE_GAUGE - full),
             palette.faint,
         ),
         Span::raw(format!(" {done} of {} done, ", removal.count)),
-        Span::styled(symbols.write_size(removal.freed), palette.size),
-        Span::raw(format!(" freed, {seconds} s")),
-    ])
+    ];
+    if removal.way != Way::ToTheTrash {
+        let freed = symbols.write_size(removal.freed);
+        spans.push(Span::styled(freed, palette.size));
+        spans.push(Span::raw(" freed, "));
+    }
+    spans.push(Span::raw(format!("{seconds} s")));
+    Line::from(spans)
 }
 
 fn name_what_is_being_removed(app: &App, removal: &Removal, width: usize) -> Line<'static> {
@@ -96,7 +106,7 @@ fn name_what_is_being_removed(app: &App, removal: &Removal, width: usize) -> Lin
     let now = if labels.is_empty() {
         text::CHECKING.to_string()
     } else {
-        format!("{} {}", text::REMOVING, labels.join(", "))
+        format!("{} {}", removal.way.words().now, labels.join(", "))
     };
     let room = width.saturating_sub(15);
     Line::from(vec![

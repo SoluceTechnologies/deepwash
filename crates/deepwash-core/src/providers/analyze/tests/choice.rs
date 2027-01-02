@@ -2,12 +2,12 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use super::{Marked, plan_removal};
 use crate::model::{
     FileIdentity, Method, Plan, Risk, Selection, SelectionError, Size, State, Target, Tool, Weight,
     add_sizes,
 };
 use crate::platform::{Kind, Meta};
+use crate::providers::analyze::{Marked, plan_removal};
 use crate::scan::{EntryKind, FolderEntry, FolderState};
 
 const ROOT: &str = "/home/zoe/videos";
@@ -32,6 +32,7 @@ fn mark(path: &str, kind: Kind, size: Size) -> Marked {
         files: 1,
         holds_shared_files: false,
         newest: Some(SystemTime::UNIX_EPOCH + Duration::from_secs(9)),
+        imprint: 7,
     }
 }
 
@@ -136,6 +137,7 @@ fn describe_entry(kind: EntryKind, shown: Option<Meta>) -> FolderEntry {
         files: 3,
         newest: None,
         holds_shared_files: true,
+        imprint: 7,
         shown,
     }
 }
@@ -173,7 +175,7 @@ fn only_what_was_read_whole_can_be_marked() {
 fn a_mark_is_unchanged_only_while_what_was_shown_is_true() {
     type Change = fn(&mut Marked);
     let path = "/home/zoe/videos/2019";
-    let changes: [(Change, [bool; 2]); 7] = [
+    let changes: [(Change, [bool; 2]); 8] = [
         (|_| (), [true, true]),
         (|mark| mark.shown.identity.file += 1, [false, false]),
         (
@@ -182,6 +184,7 @@ fn a_mark_is_unchanged_only_while_what_was_shown_is_true() {
         ),
         (|mark| mark.newest = None, [false, false]),
         (|mark| mark.files += 1, [false, false]),
+        (|mark| mark.imprint += 1, [false, false]),
         (|mark| mark.size = Size::Exact(9), [false, false]),
         (|mark| mark.shown.len += 4_096, [true, false]),
     ];

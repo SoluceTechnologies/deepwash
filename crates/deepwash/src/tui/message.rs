@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use deepwash_core::exec::{ApplyEvent, Report};
 use deepwash_core::model::{ScanEvent, Ticks, Tool};
+use deepwash_core::providers::analyze::Marked;
 use ratatui::crossterm::event::{KeyEvent, MouseEvent};
 
 use super::explorer::{ExplorerNews, ExplorerTask};
@@ -96,6 +97,7 @@ impl From<Findings> for Scanned {
 pub struct Approved {
     pub tool: Tool,
     pub findings: Arc<Findings>,
+    pub marked: Arc<[Marked]>,
     pub goes_on_without_journal: bool,
 }
 
@@ -103,6 +105,12 @@ pub struct Approved {
 pub enum NotStarted {
     WouldNotBeWrittenDown(String),
     Refused(Failure),
+}
+
+impl From<Failure> for NotStarted {
+    fn from(failure: Failure) -> Self {
+        Self::Refused(failure)
+    }
 }
 
 impl Screen {

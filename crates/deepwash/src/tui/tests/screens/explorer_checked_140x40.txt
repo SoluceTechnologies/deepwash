@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Analyze › ~                                                                               2 items selected, 30 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ 382 GB in 382,200 files
+  2 Clean               │ [ ] ████████████████████  55 %    212 GB  Videos/                                                      3 days ago
+  3 Docker              │ [?] █████████░░░░░░░░░░░  25 %     96 GB  Projects/                                                         today
+  4 Purge               │ [ ] ████░░░░░░░░░░░░░░░░  11 %     41 GB  Pictures/                                                   12 days ago
+› 5 Analyze             │ [x] ██░░░░░░░░░░░░░░░░░░   5 %     18 GB  Music/                                                     410 days ago
+  6 Status              │ [x] █░░░░░░░░░░░░░░░░░░░   3 %     12 GB  old-laptop.img                                            1204 days ago
+  7 History             │›[-] ░░░░░░░░░░░░░░░░░░░░  <1 %    3.2 GB  Documents/                                                    1 day ago
+                        │ [ ] ░░░░░░░░░░░░░░░░░░░░  <1 %    4.1 KB  notes.txt                                                    2 days ago
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ Documents/ ──────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ '/home/zoe/Documents' is '/home/zoe/Documents', which Deepwash never removes. If it must go, remove it yourself
+                        │ 3.2 GB; 3,200 files; Last change: 1 day ago
+                        │ /home/zoe/Documents
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter open  Space select  d trash  / filter  t largest  o old  s sort  c copy path  r read again  ? help  q quit

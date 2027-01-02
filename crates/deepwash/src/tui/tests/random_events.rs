@@ -80,7 +80,7 @@ fn choose_key(random: &mut RandomNumbers) -> KeyEvent {
     } else if random.draw_below(2) == 0 {
         random.choose(&[KeyCode::Enter, KeyCode::Char('y'), KeyCode::Char(' ')])
     } else {
-        let letters: Vec<char> = "anKkjhl/srgmtovc?123456Éz".chars().collect();
+        let letters: Vec<char> = "anKkjhl/srgmtovcd?123456Éz".chars().collect();
         KeyCode::Char(random.choose(&letters))
     };
     let modifiers = random.choose(&[KeyModifiers::NONE; 9])
@@ -114,7 +114,16 @@ fn choose_apply_event(random: &mut RandomNumbers, id: String) -> ApplyEvent {
     ApplyEvent::Finished { id, outcome, freed }
 }
 
-fn choose_explorer_news(random: &mut RandomNumbers, walk: u64) -> ExplorerNews {
+fn choose_explorer_news(random: &mut RandomNumbers, person: &Person) -> ExplorerNews {
+    let walk = find_walk(person);
+    let chosen = person.app.explorer.marks.list_with_the_awaited();
+    if let Some(mark) = chosen.first().filter(|_| random.draw_below(3) != 0) {
+        let objection = random.choose(&[None, None, Some("it is kept")]);
+        return ExplorerNews::Judged {
+            mark: Box::new(mark.clone()),
+            objection: objection.map(str::to_string),
+        };
+    }
     let folder = random.choose(&[ROOT, "/home/zoe/Videos", "/home/zoe/Projects"]);
     match random.draw_below(6) {
         0 => ExplorerNews::Started {
@@ -149,7 +158,7 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
     let tool = random.choose(Tool::OFFERED);
     match random.draw_below(26) {
         25 => Message::Sampled(judge(random.choose(&STATES)())),
-        22..=24 => Message::Explorer(choose_explorer_news(random, find_walk(person))),
+        22..=24 => Message::Explorer(choose_explorer_news(random, person)),
         20 => Message::DiskRead(DiskNews {
             free_space: random.choose(&[None, Some(0), Some(118_000_000_000)]),
             last_totals: vec![LastTotals {
@@ -214,14 +223,17 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
             Message::ScanDone(tool, Ok(finish(items, engines)))
         }
         6 => {
-            let ids = person.app.find_list().map_or(Vec::new(), |list| {
-                list.findings
-                    .plan
-                    .items
-                    .iter()
-                    .map(|item| item.id.clone())
-                    .collect()
-            });
+            let ids = person
+                .app
+                .find_shown_findings()
+                .map_or(Vec::new(), |findings| {
+                    findings
+                        .plan
+                        .items
+                        .iter()
+                        .map(|item| item.id.clone())
+                        .collect()
+                });
             let position = random.draw_below(ids.len().max(1));
             let id = ids.into_iter().nth(position).unwrap_or("unknown".into());
             Message::Apply(choose_apply_event(random, id))

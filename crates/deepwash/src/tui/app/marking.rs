@@ -3,7 +3,7 @@ use deepwash_core::sanitize::clean_text;
 
 use super::keys::Action;
 use super::{App, Focus};
-use crate::tui::explorer::Walk;
+use crate::tui::explorer::{Walk, name_folder};
 use crate::tui::message::Effect;
 use crate::tui::{text, view};
 
@@ -14,28 +14,47 @@ impl App {
         self.explorer.note_drawing(sight, rows);
     }
 
-    pub(super) fn toggle_mark_at_cursor(&mut self) {
-        let Some((path, entry)) = self.explorer.find_at_cursor() else {
-            return;
-        };
-        if self.explorer.walk != Walk::Ended {
-            return;
+    pub(super) fn toggle_mark_at_cursor(&mut self) -> Vec<Effect> {
+        if let Some(sentence) = self.explain_why_it_cannot_be_toggled() {
+            self.tell(sentence);
+            return Vec::new();
         }
-        if !self.explorer.was_cursor_drawn() {
-            return self.tell(text::ROW_HAS_CHANGED.into());
+        let task = self.explorer.toggle_mark();
+        task.map(Effect::Explore).into_iter().collect()
+    }
+
+    fn explain_why_it_cannot_be_toggled(&self) -> Option<String> {
+        let explorer = &self.explorer;
+        if let Some(reason) = &explorer.why_nothing_may_go {
+            return Some(text::say_nothing_may_go(reason));
         }
-        if self.explorer.marks.holds(&path, entry) {
-            return self.explorer.toggle_mark();
+        if explorer.walk != Walk::Ended {
+            return Some(text::WAIT_FOR_EVERY_FOLDER.into());
+        }
+        let (path, entry) = explorer.find_at_cursor()?;
+        if !explorer.was_cursor_drawn() {
+            return Some(text::ROW_HAS_CHANGED.into());
+        }
+        if explorer.marks.holds(&path, entry) {
+            return None;
         }
         if Marked::describe(&path, entry).is_err() {
-            let reason = text::explain_entry(&path, entry, false);
-            return self.warn(reason.unwrap_or_default());
+            return text::explain_entry(&path, entry, false);
         }
-        if let Some(around) = self.explorer.marks.find_around(&path) {
-            let around = self.shorten_home(&clean_text(around.as_os_str()));
-            return self.tell(text::say_inside_a_mark(&around));
+        let around = explorer.marks.find_around(&path)?;
+        let around = self.shorten_home(&clean_text(around.as_os_str()));
+        Some(text::say_inside_a_mark(&around))
+    }
+
+    pub(super) fn take_answer_about(&mut self, mark: &Marked, objection: Option<String>) {
+        let root = self.explorer.root.clone();
+        let refusal = objection.clone();
+        if self.explorer.marks.settle(&root, mark, objection)
+            && let Some(refusal) = refusal
+        {
+            let name = name_folder(&mark.path);
+            self.tell_in_the_explorer(text::say_not_selected(&name, &refusal), true);
         }
-        self.explorer.toggle_mark();
     }
 
     pub(super) fn click_in_the_explorer(&mut self, row: usize, is_on_the_box: bool) -> Vec<Effect> {

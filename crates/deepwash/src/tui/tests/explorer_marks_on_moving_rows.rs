@@ -4,19 +4,19 @@ use ratatui::crossterm::event::KeyCode;
 
 use super::explorations::{
     GB, ROOT, answer, build_entry, finish_walk, go_to, list_home, list_names, name_entry_at_cursor,
-    open_videos, read_request, refresh, see_home, start_exploring,
+    open_videos, read_request, refresh, see_home, select, start_exploring,
 };
 
 #[test]
 fn nothing_is_selected_while_the_folders_are_read() {
     let mut person = start_exploring();
-    person.type_key(' ');
+    select(&mut person);
     assert_eq!(person.app.explorer.marks.count(), 0);
     assert!(person.read_notice().contains("still being read"));
     person.click(28, 4);
     assert_eq!(person.app.explorer.marks.count(), 0);
     let mut person = see_home();
-    person.type_key(' ');
+    select(&mut person);
     person.type_key('r');
     for key in [' ', 'n'] {
         person.type_key(key);
@@ -43,7 +43,7 @@ fn a_mark_counts_only_for_the_entry_that_was_drawn_in_that_row() {
         assert_eq!(person.app.explorer.marks.count(), 0);
         let notice = person.read_notice();
         assert!(notice.contains("changed just before"), "{notice}");
-        person.type_key(' ');
+        select(&mut person);
         assert_eq!(person.app.explorer.marks.count(), 1);
     }
 }
@@ -82,7 +82,7 @@ fn going_back_twice_at_once_goes_back_twice() {
 #[test]
 fn the_cursor_stays_on_an_entry_that_was_selected() {
     let mut person = see_home();
-    person.type_key(' ');
+    select(&mut person);
     person.type_key('r');
     let mut entries = list_home(0);
     entries[2].size = Size::Exact(900 * GB);
@@ -109,7 +109,7 @@ fn when_its_entry_goes_the_cursor_takes_the_nearest_row() {
 #[test]
 fn what_is_inside_a_selected_folder_shows_it_at_every_size() {
     let mut person = see_home();
-    person.type_key(' ');
+    select(&mut person);
     open_videos(&mut person);
     for (width, height) in [(140, 40), (100, 30), (70, 24), (60, 16)] {
         person.resize(width, height);
@@ -120,7 +120,7 @@ fn what_is_inside_a_selected_folder_shows_it_at_every_size() {
         assert!(screen.contains(line), "{screen}");
     }
     person.resize(100, 30);
-    person.type_key(' ');
+    select(&mut person);
     assert_eq!(person.app.explorer.marks.count(), 1);
     assert!(person.read_notice().contains("inside '~/Videos'"));
 }
@@ -128,7 +128,7 @@ fn what_is_inside_a_selected_folder_shows_it_at_every_size() {
 #[test]
 fn a_file_of_the_largest_ones_shows_that_its_folder_is_selected() {
     let mut person = see_home();
-    person.type_key(' ');
+    select(&mut person);
     person.type_key('t');
     let screen = person.look();
     let rows = screen.lines().filter(|line| line.contains("Videos/2"));

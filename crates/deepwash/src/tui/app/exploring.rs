@@ -17,7 +17,7 @@ impl App {
         Vec::new()
     }
 
-    fn explore(&mut self) -> Vec<Effect> {
+    pub(super) fn explore(&mut self) -> Vec<Effect> {
         vec![Effect::Explore(self.explorer.start_walk())]
     }
 
@@ -61,6 +61,7 @@ impl App {
                     self.explorer.walk = Walk::Failed(failure);
                 }
             }
+            ExplorerNews::Judged { mark, objection } => self.take_answer_about(&mark, objection),
             ExplorerNews::Revealed(Ok(())) => {
                 self.tell_in_the_explorer(text::SHOWN_IN_THE_FILE_MANAGER.into(), false);
             }
@@ -75,7 +76,7 @@ impl App {
         }
     }
 
-    fn tell_in_the_explorer(&mut self, text: String, is_problem: bool) {
+    pub(super) fn tell_in_the_explorer(&mut self, text: String, is_problem: bool) {
         let is_shown = self.screen == Screen::Analyze && self.stage == Stage::List;
         let place = if is_shown {
             &mut self.notice
@@ -98,7 +99,7 @@ impl App {
             Action::Back if self.has_filter() => self.clear_filter(),
             Action::Back | Action::Left => return self.go_back_in_the_explorer(action),
             _ if !self.explorer.has_a_folder() => {}
-            Action::Tick | Action::TickNone if self.explorer.is_walking() => {
+            Action::Tick | Action::TickNone | Action::MoveToTrash if self.explorer.is_walking() => {
                 self.tell(text::WAIT_FOR_EVERY_FOLDER.into());
             }
             Action::Enter
@@ -121,7 +122,8 @@ impl App {
                 let order = text::name_order_of_entries(page.order);
                 self.tell(order.into());
             }
-            Action::Tick => self.toggle_mark_at_cursor(),
+            Action::Tick => return self.toggle_mark_at_cursor(),
+            Action::MoveToTrash => self.review_marks(),
             Action::TickNone => {
                 let count = self.explorer.marks.clear();
                 self.tell(text::say_unticked_many(count));

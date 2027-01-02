@@ -29,6 +29,10 @@ use crate::sanitize::clean_text;
 
 const SANDBOX: &str = "DEEPWASH_SANDBOX";
 
+pub fn explain_missing_trash(dirs: &Dirs) -> Option<String> {
+    Trash::of_this_account(dirs).place.err()
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct Trash {
     place: Result<PathBuf, String>,
