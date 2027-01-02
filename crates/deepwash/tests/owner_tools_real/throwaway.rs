@@ -9,6 +9,8 @@ const LIST_OF_WHAT_MUST_GO: &str = "DEEPWASH_REAL_OWNER_LIST_OF_WHAT_MUST_GO";
 const LIST_OF_WHAT_MUST_STAY: &str = "DEEPWASH_REAL_OWNER_LIST_OF_WHAT_MUST_STAY";
 const MARK: &str = if cfg!(windows) {
     r"C:\this-machine-may-lose-everything"
+} else if cfg!(target_os = "macos") {
+    "/private/var/db/this-machine-may-lose-everything"
 } else {
     "/this-machine-may-lose-everything"
 };

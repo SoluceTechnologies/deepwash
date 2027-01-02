@@ -1,3 +1,4 @@
+use deepwash_core::platform::read_elevation;
 use serde_json::Value;
 
 use crate::deepwash::{find_item, run};
@@ -70,6 +71,10 @@ fn a_real_task_runs_only_after_it_was_chosen() {
     let Some(role) = role.filter(is_about_a_task) else {
         return;
     };
+    println!(
+        "has the rights of the administrator: {:?}",
+        read_elevation()
+    );
     let id = role.rule.trim_start_matches(START_OF_A_TASK);
     let mut expected = EXPECTED.iter();
     let expected = expected.find(|task| task.id == id && task.system == std::env::consts::OS);

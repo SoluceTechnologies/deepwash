@@ -215,11 +215,11 @@ jobs:
         run: cargo test --locked -p deepwash --test owner_tools_real --no-run
       - name: Mark this machine as a throwaway one
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then
-            touch /c/this-machine-may-lose-everything
-          else
-            sudo touch /this-machine-may-lose-everything
-          fi
+          case "$RUNNER_OS" in
+            Windows) touch /c/this-machine-may-lose-everything ;;
+            macOS) sudo touch /private/var/db/this-machine-may-lose-everything ;;
+            *) sudo touch /this-machine-may-lose-everything ;;
+          esac
       - name: Make the task useful, and write down the state before
         run: |
           case "$THIS" in
