@@ -1,5 +1,6 @@
-use super::find_alone;
+use super::{find_alone, open_home};
 use crate::model::Risk;
+use crate::providers::caches::tests::fixtures::set_age;
 use crate::safety::System;
 
 const SAFE: [&str; 9] = [
@@ -13,7 +14,10 @@ const SAFE: [&str; 9] = [
     ".cache/pypoetry/artifacts",
     ".npm/_cacache",
 ];
-const COSTLY: [&str; 8] = [
+const COSTLY: [&str; 11] = [
+    ".cache/coursier/v1",
+    ".gradle/caches",
+    ".pub-cache/hosted",
     ".cache/bazel",
     ".cache/vcpkg/archives",
     ".bun/install/cache",
@@ -23,7 +27,11 @@ const COSTLY: [&str; 8] = [
     ".cache/yarn/v6",
     ".yarn/berry/cache",
 ];
-const DATA: [&str; 2] = [".cache/ms-playwright", ".cache/pre-commit"];
+const DATA: [&str; 3] = [
+    ".m2/repository",
+    ".cache/ms-playwright",
+    ".cache/pre-commit",
+];
 
 #[test]
 fn what_a_checksum_brings_back_is_ticked() {
@@ -50,4 +58,13 @@ fn a_folder_that_may_hold_the_work_or_a_login_of_a_person_is_data() {
         assert_eq!(item.risk, Risk::Data, "{cache}");
         assert!(!item.preselected, "{cache}");
     }
+}
+
+#[test]
+fn the_logs_of_the_last_days_are_not_ticked() {
+    let log = ".cache/Google/AndroidStudio2026.1/log";
+    let home = open_home(System::Linux);
+    set_age(&home.write(&format!("{log}/idea.log")), 2);
+    assert!(!home.find(&home.scan(), log).preselected);
+    assert!(find_alone(System::Linux, log).preselected);
 }

@@ -28,7 +28,7 @@ fn a_variable_that_leads_to_the_folders_of_a_person_offers_none_of_them() {
     let mut variables: Vec<&'static str> = moves.map(|moved| moved.variable.as_str()).collect();
     variables.sort_unstable();
     variables.dedup();
-    assert!(variables.len() > 6, "{variables:?}");
+    assert!(variables.len() > 10, "{variables:?}");
     for system in SYSTEMS {
         let mut home = open_home(system);
         for folder in FOLDERS_OF_A_PERSON {

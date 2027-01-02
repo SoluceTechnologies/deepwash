@@ -1,0 +1,60 @@
+[[rule]]
+id = "android-build-cache"
+name = "old Android build cache"
+family = "dev"
+risk = "safe"
+source = ["https://developer.android.com/build/releases/agp-4-1-0-release-notes", "https://android.googlesource.com/platform/tools/base/+/refs/tags/studio-4.0.0/build-system/gradle-core/src/main/java/com/android/build/gradle/internal/BuildCacheUtils.java", "https://android.googlesource.com/platform/tools/base/+/refs/tags/studio-4.0.0/common/src/main/java/com/android/prefs/AndroidLocation.java"]
+paths.linux = ["~/.android/build-cache"]
+paths.macos = ["~/.android/build-cache"]
+paths.windows = ["~/.android/build-cache"]
+
+[[rule]]
+id = "android-studio-logs"
+name = "Android Studio logs"
+family = "dev"
+risk = "safe"
+source = "https://developer.android.com/studio/troubleshoot"
+min_age_days = 7
+paths.linux = ["~/.cache/Google/*/log"]
+
+[[rule]]
+id = "cocoapods-cache"
+name = "CocoaPods cache"
+family = "dev"
+risk = "safe"
+source = ["https://guides.cocoapods.org/terminal/commands.html", "https://raw.githubusercontent.com/CocoaPods/CocoaPods/master/lib/cocoapods/config.rb", "https://raw.githubusercontent.com/CocoaPods/CocoaPods/master/lib/cocoapods/downloader/cache.rb"]
+paths.macos = ["~/Library/Caches/CocoaPods"]
+
+[[rule]]
+id = "xcode-derived-data"
+name = "Xcode derived data"
+family = "dev"
+risk = "costly"
+caution = "Xcode builds and indexes each project again, and the logs of earlier builds and tests do not come back"
+source = "https://help.apple.com/xcode/mac/current/en.lproj/deva52afe8a4.html"
+skip_if_running = ["Xcode", "xcodebuild"]
+paths.macos = ["~/Library/Developer/Xcode/DerivedData/*"]
+
+[[rule]]
+id = "pub-cache"
+name = "Dart and Flutter packages"
+family = "dev"
+risk = "costly"
+caution = "projects read their packages from here, so each one needs 'dart pub get' or 'flutter pub get' before it builds again, and a program that you activated for all projects may need it too"
+source = ["https://dart.dev/tools/pub/environment-variables", "https://dart.dev/tools/pub/cmd/pub-cache", "https://raw.githubusercontent.com/dart-lang/pub/master/doc/cache_layout.md"]
+skip_if_running = ["dart"]
+paths.linux = ["~/.pub-cache/git", "~/.pub-cache/hosted"]
+paths.macos = ["~/.pub-cache/git", "~/.pub-cache/hosted"]
+paths.windows = ["%LOCALAPPDATA%/Pub/Cache/git", "%LOCALAPPDATA%/Pub/Cache/hosted"]
+moved_by = { variable = "PUB_CACHE", replaces = { linux = "~/.pub-cache", macos = "~/.pub-cache", windows = "%LOCALAPPDATA%/Pub/Cache" } }
+proof = ["hosted", "hosted-hashes"]
+
+[[rule]]
+id = "expo-cache"
+name = "Expo downloads"
+family = "dev"
+risk = "safe"
+source = ["https://raw.githubusercontent.com/expo/expo/main/packages/@expo/cli/src/api/user/UserSettings.ts", "https://raw.githubusercontent.com/expo/expo/main/packages/@expo/cli/src/utils/downloadExpoGoAsync.ts", "https://raw.githubusercontent.com/expo/expo/main/packages/@expo/cli/src/api/getVersions.ts", "https://raw.githubusercontent.com/expo/expo/main/packages/@expo/cli/src/api/getNativeModuleVersions.ts", "https://raw.githubusercontent.com/expo/expo/main/packages/@expo/cli/src/api/rest/client.ts"]
+paths.linux = ["~/.expo/expo-go", "~/.expo/versions-cache", "~/.expo/native-modules-cache", "~/.expo/ios-simulator-app-cache", "~/.expo/android-apk-cache"]
+paths.macos = ["~/.expo/expo-go", "~/.expo/versions-cache", "~/.expo/native-modules-cache", "~/.expo/ios-simulator-app-cache", "~/.expo/android-apk-cache"]
+paths.windows = ["~/.expo/expo-go", "~/.expo/versions-cache", "~/.expo/native-modules-cache", "~/.expo/ios-simulator-app-cache", "~/.expo/android-apk-cache"]

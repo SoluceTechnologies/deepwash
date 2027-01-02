@@ -1,7 +1,11 @@
 use super::{Folder, SYSTEMS, check_that_only_the_caches_go};
 use crate::safety::System;
 
-const ON_EVERY_SYSTEM: [Folder; 5] = [
+const ON_EVERY_SYSTEM: [Folder; 6] = [
+    Folder {
+        caches: &[".gradle/caches"],
+        stays: &[".gradle/jdks/21/bin/java"],
+    },
     Folder {
         caches: &[".bun/install/cache"],
         stays: &[
@@ -38,7 +42,16 @@ const ON_EVERY_SYSTEM: [Folder; 5] = [
         stays: &[".ccache/ccache.conf"],
     },
 ];
-const ON_LINUX_AND_MACOS: [Folder; 2] = [
+const ON_LINUX_AND_MACOS: [Folder; 3] = [
+    Folder {
+        caches: &[".pub-cache/git", ".pub-cache/hosted"],
+        stays: &[
+            ".pub-cache/active_roots/one",
+            ".pub-cache/bin/tool",
+            ".pub-cache/credentials.json",
+            ".pub-cache/global_packages/tool/pubspec.lock",
+        ],
+    },
     Folder {
         caches: &[
             ".nvm/.cache/bin/node-v22.0.0",
@@ -153,4 +166,30 @@ fn what_programs_keep_with_their_caches_stays() {
     for folder in [of_deno, of_corepack] {
         check_that_only_the_caches_go(System::Linux, &folder);
     }
+}
+
+#[test]
+fn xcode_archives_are_not_offered() {
+    let folder = Folder {
+        caches: &["Library/Developer/Xcode/DerivedData/App-abc"],
+        stays: &[
+            "Library/Developer/CoreSimulator/Devices/1A2B/data/letter",
+            "Library/Developer/Xcode/Archives/2027-01-01/App.xcarchive/Info.plist",
+            "Library/Developer/Xcode/UserData/CodeSnippets/mine.codesnippet",
+            "Library/MobileDevice/Provisioning Profiles/mine.mobileprovision",
+        ],
+    };
+    check_that_only_the_caches_go(System::MacOs, &folder);
+}
+
+#[test]
+fn the_local_history_of_android_studio_stays() {
+    let folder = Folder {
+        caches: &[".cache/Google/AndroidStudio2026.1/log"],
+        stays: &[
+            ".cache/Google/AndroidStudio2026.1/LocalHistory/changes.storageData",
+            ".cache/Google/AndroidStudio2026.1/caches/content.dat",
+        ],
+    };
+    check_that_only_the_caches_go(System::Linux, &folder);
 }

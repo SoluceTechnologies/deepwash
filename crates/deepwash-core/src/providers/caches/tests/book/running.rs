@@ -11,7 +11,7 @@ use crate::providers::caches::tests::fixtures::Workshop;
 use crate::rules::RuleBook;
 use crate::safety::System;
 
-const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 18] = [
+const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 25] = [
     (
         "yarn-cache",
         "Yarn runs as node, and it downloads a package that is missing. The rule is not ticked",
@@ -53,6 +53,34 @@ const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 18] = [
     (
         "cypress-browsers",
         "Cypress runs from the cache itself, so a running one is found there",
+    ),
+    (
+        "gradle-cache",
+        "Gradle runs as java, as many other programs do. Its caution says to stop it first",
+    ),
+    (
+        "maven-repository",
+        "Maven runs as java, as many other programs do. The rule is data and never ticked",
+    ),
+    (
+        "coursier-cache",
+        "sbt and the build servers run as java. Its caution says to close them first",
+    ),
+    (
+        "android-build-cache",
+        "no version of the Android plugin since 2020 uses it, and the older ones run as java",
+    ),
+    (
+        "android-studio-logs",
+        "a running Android Studio changes its log every day, so that one is not ticked",
+    ),
+    (
+        "cocoapods-cache",
+        "CocoaPods runs as ruby, and it downloads a pod that is missing",
+    ),
+    (
+        "expo-cache",
+        "Expo runs as node, and it downloads what is missing",
     ),
     (
         "pyenv-cache",

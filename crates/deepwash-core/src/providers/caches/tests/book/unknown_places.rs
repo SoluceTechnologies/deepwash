@@ -2,7 +2,7 @@ use super::places::{Part, list_places, split_below_home};
 use super::{SYSTEMS, load_book, read_wrong_rule};
 use crate::rules::RuleBook;
 
-const PLACES_CHECKED_BY_HAND: [(&str, &str); 23] = [
+const PLACES_CHECKED_BY_HAND: [(&str, &str); 32] = [
     (
         "%LOCALAPPDATA%/ms-playwright",
         "the browsers that Playwright downloads, one folder for each, and its list of links to them",
@@ -86,6 +86,42 @@ const PLACES_CHECKED_BY_HAND: [(&str, &str); 23] = [
     (
         "%LOCALAPPDATA%/arduino",
         "the compiled cores and sketches of arduino-cli. The sketches themselves are in the folder of documents",
+    ),
+    (
+        "~/.gradle/wrapper/dists",
+        "the versions of Gradle that the wrapper of each project downloads. Passwords are in gradle.properties, elsewhere in ~/.gradle",
+    ),
+    (
+        "~/.m2/repository",
+        "the downloads of Maven, and what a person installed there by hand. It may be the only copy, so the rule is data",
+    ),
+    (
+        "%LOCALAPPDATA%/Coursier/Cache/v1",
+        "the dependencies that Coursier downloads, by address",
+    ),
+    (
+        "~/Library/Developer/Xcode/DerivedData/*",
+        "the indexes, logs and build products of each project. The archives are in 'Archives', beside it",
+    ),
+    (
+        "~/.pub-cache/git",
+        "the repositories that Dart packages come from. The activated programs are in 'global_packages' and 'bin', beside it",
+    ),
+    (
+        "~/.pub-cache/hosted",
+        "the Dart packages that were downloaded. The activated programs are in 'global_packages' and 'bin', beside it",
+    ),
+    (
+        "%LOCALAPPDATA%/Pub/Cache/git",
+        "the repositories that Dart packages come from. The activated programs are in 'global_packages' and 'bin', beside it",
+    ),
+    (
+        "%LOCALAPPDATA%/Pub/Cache/hosted",
+        "the Dart packages that were downloaded. The activated programs are in 'global_packages' and 'bin', beside it",
+    ),
+    (
+        "~/.expo/expo-go",
+        "the answers of the servers that the Expo tool keeps. The session is in state.json, beside it",
     ),
     (
         "~/.local/share/Trash",

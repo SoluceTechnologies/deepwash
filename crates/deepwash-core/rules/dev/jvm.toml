@@ -1,0 +1,34 @@
+[[rule]]
+id = "gradle-cache"
+name = "Gradle"
+family = "dev"
+risk = "costly"
+caution = "run 'gradle --stop' first, because a Gradle that waits in the background uses these folders, and then every project downloads its dependencies and its Gradle again, where a version such as '1.+' may come back newer"
+source = ["https://docs.gradle.org/current/userguide/directory_layout.html", "https://docs.gradle.org/current/userguide/dependency_caching.html", "https://docs.gradle.org/current/userguide/gradle_daemon.html"]
+paths.linux = ["~/.gradle/caches", "~/.gradle/wrapper/dists"]
+paths.macos = ["~/.gradle/caches", "~/.gradle/wrapper/dists"]
+paths.windows = ["~/.gradle/caches", "~/.gradle/wrapper/dists"]
+moved_by = { variable = "GRADLE_USER_HOME", replaces = { linux = "~/.gradle", macos = "~/.gradle", windows = "~/.gradle" } }
+proof = ["caches", "daemon"]
+
+[[rule]]
+id = "maven-repository"
+name = "Maven repository"
+family = "dev"
+risk = "data"
+caution = "what 'mvn install' and 'mvn install:install-file' put there may exist nowhere else, while the rest is downloaded again"
+source = ["https://maven.apache.org/settings.html", "https://maven.apache.org/guides/introduction/introduction-to-repositories.html", "https://maven.apache.org/guides/mini/guide-3rd-party-jars-local.html"]
+paths.linux = ["~/.m2/repository"]
+paths.macos = ["~/.m2/repository"]
+paths.windows = ["~/.m2/repository"]
+
+[[rule]]
+id = "coursier-cache"
+name = "Coursier cache"
+family = "dev"
+risk = "costly"
+caution = "close sbt and your editor first, because they use these files while they run, and then every Scala project downloads its dependencies again"
+source = "https://get-coursier.io/docs/cache"
+paths.linux = ["~/.cache/coursier/v1"]
+paths.macos = ["~/Library/Caches/Coursier/v1"]
+paths.windows = ["%LOCALAPPDATA%/Coursier/Cache/v1"]
