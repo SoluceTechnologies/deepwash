@@ -52,6 +52,11 @@ pub enum Command {
     History,
     #[command(about = "List the files of Deepwash and the program, or remove them with --apply")]
     Remove(RemoveArgs),
+    #[command(
+        about = "Ask GitHub whether a new version exists, and say how to get it",
+        after_help = "It changes nothing, and is the only command that asks for a new version. GitHub sees the address of your network and the word 'deepwash', nothing else. The variables HTTPS_PROXY, ALL_PROXY and NO_PROXY are honoured."
+    )]
+    Update,
     #[command(about = "Print the completion script of a shell")]
     Completion {
         #[arg(help = "Shell to print the script for")]
@@ -73,6 +78,7 @@ impl Command {
             Self::TouchId => "touchid",
             Self::History => "history",
             Self::Remove(_) => "remove",
+            Self::Update => "update",
             Self::Completion { .. } => "completion",
             Self::Config => "config",
         }
@@ -86,6 +92,7 @@ impl Command {
             | Self::Status(_)
             | Self::Rules { .. }
             | Self::History
+            | Self::Update
             | Self::Completion { .. }
             | Self::Config => false,
         }

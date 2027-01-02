@@ -18,6 +18,15 @@ const ON_WINDOWS: &str =
     "Windows does not remove a program that runs, so wait until this command has ended";
 const WITH_HOMEBREW: &str = "Deepwash does not start it, because Homebrew may then also remove other formulas that nothing needs any more";
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InstallSource {
+    Homebrew(String),
+    Cargo(PathBuf),
+    Apt,
+    AnotherPackage(String),
+    ByHand,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum OwnProgram {
     Package {
@@ -89,17 +98,9 @@ pub(super) struct Search<'a> {
 
 impl Search<'_> {
     pub fn find(&self) -> Result<OwnProgram, OwnRemovalError> {
-        let running = self.running.as_deref().map_err(ToString::to_string);
-        let found = running.and_then(|file| resolve_path(file).map_err(|error| error.to_string()));
-        let file = match found {
-            Ok(file) if is_named_as_deepwash(&file) => file,
-            Ok(other) => {
-                let other = clean_text(other.as_os_str());
-                return Ok(not_known(&format!(
-                    "'{other}' runs, which has another name"
-                )));
-            }
-            Err(error) => return Ok(not_known(&error)),
+        let file = match self.find_running_file() {
+            Ok(file) => file,
+            Err(why) => return Ok(not_known(&why)),
         };
         if is_in_a_build_folder(&file) {
             return Err(OwnRemovalError::BuildFolder { file });
@@ -112,49 +113,46 @@ impl Search<'_> {
             }))
     }
 
+    fn find_running_file(&self) -> Result<PathBuf, String> {
+        find_running_file(self.running.as_deref())
+    }
+
     fn choose_way(&self, file: &Path) -> Result<OwnProgram, Advice> {
-        if let Some(formula) = find_formula_of_homebrew(file) {
-            let formula = clean_text(formula);
-            return Err(Advice::run(
-                &format!("brew uninstall {formula}"),
-                WITH_HOMEBREW,
-            ));
-        }
-        let not_sure = |why: String| {
+        let source = find_source(file, self.system, self.ask).map_err(|why| {
             Advice::new(
                 "remove it in the way in which you installed it",
                 format!("it is not known whether a package manager did that: {why}"),
             )
-        };
-        if let Some(root) = find_root_of_cargo(file).map_err(not_sure)? {
-            let mut records = list_records_of_cargo(&root).into_iter();
-            let kept = records.find_map(|record| self.gate.check_is_not_kept(&record).err());
-            if let Some(refusal) = kept {
-                let given = root.as_os_str();
-                return Err(Advice::run(
-                    &self.tools.write_fixed(&REMOVE_CARGO_PACKAGE, given),
-                    format!("Cargo would change a file that you keep: {refusal}"),
-                ));
+        })?;
+        match source {
+            InstallSource::Homebrew(formula) => Err(Advice::run(
+                &format!("brew uninstall {formula}"),
+                WITH_HOMEBREW,
+            )),
+            InstallSource::Cargo(root) => {
+                let mut records = list_records_of_cargo(&root).into_iter();
+                let kept = records.find_map(|record| self.gate.check_is_not_kept(&record).err());
+                if let Some(refusal) = kept {
+                    let given = root.as_os_str();
+                    return Err(Advice::run(
+                        &self.tools.write_fixed(&REMOVE_CARGO_PACKAGE, given),
+                        format!("Cargo would change a file that you keep: {refusal}"),
+                    ));
+                }
+                self.use_manager(file, "Cargo", &REMOVE_CARGO_PACKAGE, root)
             }
-            return self.use_manager(file, "Cargo", &REMOVE_CARGO_PACKAGE, root);
-        }
-        let package = match self.system {
-            System::Linux => find_package_of(file, self.ask).map_err(not_sure)?,
-            System::MacOs | System::Windows => None,
-        };
-        match package {
-            Some((Source::Apt, package)) if package == PACKAGE => {
+            InstallSource::Apt => {
                 self.use_manager(file, "apt", &REMOVE_DEBIAN_PACKAGE, PathBuf::new())
             }
-            Some((_, package)) => Err(Advice::new(
+            InstallSource::AnotherPackage(package) => Err(Advice::new(
                 format!("remove the package '{package}' with your package manager"),
                 "this package holds the program",
             )),
-            None if self.system == System::Windows => Err(Advice::new(
+            InstallSource::ByHand if self.system == System::Windows => Err(Advice::new(
                 format!("delete this file: {}", file.display()),
                 ON_WINDOWS,
             )),
-            None => self.take_the_file(file),
+            InstallSource::ByHand => self.take_the_file(file),
         }
     }
 
@@ -210,6 +208,34 @@ impl Search<'_> {
         }
         Ok(())
     }
+}
+
+pub(super) fn find_running_file(running: Result<&Path, &io::Error>) -> Result<PathBuf, String> {
+    let running = running.map_err(ToString::to_string)?;
+    let file = resolve_path(running).map_err(|error| error.to_string())?;
+    if is_named_as_deepwash(&file) {
+        return Ok(file);
+    }
+    let other = clean_text(file.as_os_str());
+    Err(format!("'{other}' runs, which has another name"))
+}
+
+pub(super) fn find_source(file: &Path, system: System, ask: Ask) -> Result<InstallSource, String> {
+    if let Some(formula) = find_formula_of_homebrew(file) {
+        return Ok(InstallSource::Homebrew(clean_text(formula)));
+    }
+    if let Some(root) = find_root_of_cargo(file)? {
+        return Ok(InstallSource::Cargo(root));
+    }
+    let package = match system {
+        System::Linux => find_package_of(file, ask)?,
+        System::MacOs | System::Windows => None,
+    };
+    Ok(match package {
+        Some((Source::Apt, package)) if package == PACKAGE => InstallSource::Apt,
+        Some((_, package)) => InstallSource::AnotherPackage(package),
+        None => InstallSource::ByHand,
+    })
 }
 
 fn write_removal_of(file: &Path) -> String {

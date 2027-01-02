@@ -320,6 +320,17 @@ What shapes the code, and why, by subject.
 | `DEEPWASH_NO_OWNER_PROGRAMS` and the sandbox hide every program. They also hide another `deepwash` in the folders of the system from `remove`. In a debug build only, `DEEPWASH_TEST_SYSTEM` names a folder that stands for `/`, with its own `usr/bin` and `sudo`, and `user-bin` instead of `PATH` | Tests reach no program of the developer. A shipped program does not read that variable |
 | Not in the table, and why: Delivery Optimization (only a shell can start it, and its page names no folder), the simulators of Xcode (no page of Apple says what the command removes), DNF 4 (no page names its folder) | A guessed row runs the wrong program |
 
+### New versions
+
+| Decision | Reason |
+|---|---|
+| `update` is the only command that uses the network, apart from container engines that the person names. `tests/source_rules/network.rs` keeps the address, `curl` and the function that asks in their files | A tool that deletes files must not talk to a server by itself |
+| It changes nothing, and refuses `--apply`. The command of the package manager is printed | `apt-get` needs new lists first and may upgrade what Deepwash needs, `brew upgrade` also upgrades dependents and cleans up, and `cargo install` downloads and builds for minutes. Each changes more than Deepwash |
+| The address is the list of tags in the API of GitHub (`update/addresses.rs`), read as names only | One small answer for both channels: 4 KB today, where five releases take 57 KB, and the newest release leaves betas out. It needs no work at a release. Two limits: 60 questions an hour for one network address, and a tag stands there before its draft is published, so the text of a beta says that its page may still be empty. Publish or delete a draft soon |
+| The question goes through `curl` of the system, found as the programs of the administrator are, with `--disable`, `=https`, no redirect, 10 s, 60 KB, the user agent `deepwash` and a cleared environment that keeps the variables of a proxy and of its certificate | No library for the network enters the program. Every supported system has `curl`. Without it, the address of the page is shown |
+| A name counts only as `1.2.3` or `1.2.3-beta.4`, without leading zeros. A list without one is refused. A beta is offered only to a beta | The answer is text of somebody else, and goes into a command and an address |
+| `sudo deepwash update` is refused | Root would read the records of the account to find the package manager |
+
 ### Removing Deepwash itself
 
 | Decision | Reason |
@@ -653,6 +664,7 @@ Scripts depend on these, so changing one is a breaking change:
 - A line of the journal has `rule` only for a cache, and `command` only for an owner command. A line without them stays readable. The items of `history` have `command` too.
 - The identifier of a path item is its full path in the form of `escape_text`. In JSON, `path` is the exact path, and `null` when it is not valid Unicode: the identifier then stands for it. `--select` and `--exclude` accept both, and refuse a text that is the identifier of one item and the path of another.
 - `deepwash` alone never removes, and refuses the options that would. Its document has `command: null` and an `overview`: `free_space`, and for each tool `could_be_freed` (what could be ticked by hand), `ticked`, `not_available` and `problem`. It holds no list of items. It gives 0 when one tool answered, else the code of the last one, with every failure in `errors`. Its interface gives 0 when nothing was removed.
+- `update` adds `update` to the document: `installed`, `source` (`apt`, `cargo`, `homebrew`, `another_package`, `by_hand`, `unknown`), `newest`, `is_newer`, `command` and `page`. Without an answer, the last four are `null` and the exit code is 4.
 - `touchid` adds `touch_id` to the document (`state`, `skips_other_rules`, and `managed`, which is `null` when it is not known), and `remove` adds `own_removal` (`files`, `staying`, `program`, `other_programs`, and in `only_without_a_program` what to delete once the program is gone). Their `items` are empty.
 - `docker` adds `engines` to the document (`name`, `address`, `kind`, `local`, and `problem` when it was left out), and `kind` and `engine` to each item. `clean` and `purge` have none of them.
 - `analyze` has neither items nor `dry_run` nor `incomplete`. It adds `root`, `complete`, `tree`, `largest` and `old`. A folder of `tree` has `id`, `path`, `state` (`walking`, `read`, `partly_read`, `unreadable`, `mounted`, `network`, `not_read`), `size`, `files`, `newest`, `holds_shared_files`, `folders` and `files_listed`. The last two are `null` below the depth, never an empty list. A walk that could not read everything gives 0, and a path that is not a folder 2. `--apply` and the other options of a removal are refused with 2.

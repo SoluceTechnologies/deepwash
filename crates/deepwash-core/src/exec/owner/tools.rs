@@ -73,6 +73,10 @@ impl OwnerTools {
         self.find_named_program(row.program, row.needs_administrator)
     }
 
+    pub(in crate::exec) fn find_program_of_the_system(&self, name: &str) -> Option<PathBuf> {
+        self.find_named_program(name, true)
+    }
+
     pub(super) fn find_named_program(
         &self,
         name: &str,

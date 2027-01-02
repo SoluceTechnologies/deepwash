@@ -14,10 +14,11 @@ use super::remove::OwnRemovalEntry;
 use super::rules::RuleEntry;
 use super::status::StatusEntry;
 use super::touch_id::TouchIdEntry;
+use super::update::UpdateEntry;
 use crate::exit::{Exit, Failure};
 
 const SCHEMA_VERSION: u32 = 1;
-const WITHOUT_A_DRY_RUN: [&str; 4] = ["config", "history", "rules", "touchid"];
+const WITHOUT_A_DRY_RUN: [&str; 5] = ["config", "history", "rules", "touchid", "update"];
 
 #[derive(Debug, Serialize)]
 pub struct Document {
@@ -52,6 +53,8 @@ pub struct Document {
     pub touch_id: Option<TouchIdEntry>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub own_removal: Option<OwnRemovalEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub update: Option<UpdateEntry>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -115,6 +118,7 @@ impl Document {
             rules: None,
             touch_id: None,
             own_removal: None,
+            update: None,
         }
     }
 

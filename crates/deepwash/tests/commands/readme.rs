@@ -5,11 +5,12 @@ use std::path::PathBuf;
 use crate::support::MadeUpHome;
 
 const COMMAND_THAT_NEEDS_NO_WORD: &str = "help";
-const OPTIONS_OF_OTHER_PROGRAMS: [&str; 6] = [
+const OPTIONS_OF_OTHER_PROGRAMS: [&str; 7] = [
     "--check",
     "--git",
     "--ignore-missing",
     "--locked",
+    "--only-upgrade",
     "--repo",
     "--tag",
 ];

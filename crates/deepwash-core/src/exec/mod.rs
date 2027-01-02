@@ -14,7 +14,8 @@ pub use engine::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, I
 pub use own_files::{OwnFile, OwnFileError, OwnFileKind, Staying};
 pub(crate) use own_files::{number_file, replace_file, replace_private_file, rotate_files};
 pub use own_program::{
-    Advice, OwnProgram, OwnRemoval, OwnRemovalError, Step, plan_own_removal, remove_deepwash,
+    Advice, InstallSource, InstalledProgram, OwnProgram, OwnRemoval, OwnRemovalError, Step,
+    find_installed_program, plan_own_removal, remove_deepwash,
 };
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) use owner::tests::fixtures as owner_fixtures;
@@ -32,7 +33,9 @@ pub(crate) use probe::{
     SNAPS, TRIM_TIMER, UNNEEDED_DEBIAN_PACKAGES, UNNEEDED_DEBIAN_PACKAGES_FOR_AN_ADMINISTRATOR,
     UNNEEDED_PACMAN_PACKAGES, ask,
 };
-pub use probe::{ProbeError, Program, probe, probe_with_input};
+pub use probe::{
+    NoAnswer, ProbeError, Program, ask_for_the_newest_version, probe, probe_with_input,
+};
 pub(crate) use probe::{REPOSITORY_MARK, read_other_programs};
 use removal::{RemovalError, remove_path};
 pub use reveal::{RevealError, can_reveal, reveal};

@@ -31,7 +31,7 @@ Deepwash deletes files, and **what it removes is gone for good: it does not use 
 - Running containers, named images and volumes are never selected for you. The one command that takes them all asks you to type the name of the engine.
 - Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. **A folder that you selected yourself goes with what it holds at that moment**, also files written after you saw the list. There is one exception: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
 - What cannot be read stays. What is not certain is never selected for you.
-- It sends nothing anywhere. It uses the network only for a container engine that you name yourself. A command of another program does what that program does.
+- It sends nothing anywhere. It uses the network only for a container engine that you name yourself, and for `deepwash update`, which asks GitHub for the newest version when you type it. A command of another program does what that program does.
 
 A selected item can still be something that you wanted to keep, such as the packages of a project that you use without a network. Read the list before you confirm.
 
@@ -100,6 +100,19 @@ cargo install --locked --git https://github.com/SoluceTechnologies/deepwash --ta
 ### The stable version
 
 1.4 stays available with Homebrew, apt and `cargo install deepwash`: see [DISTRIBUTION.md](DISTRIBUTION.md). Its documentation is on the [branch `main`](https://github.com/SoluceTechnologies/deepwash/tree/main).
+
+### New versions
+
+```bash
+deepwash update
+```
+
+It says which version is installed and where it came from, whether a new one exists, and how to get it: `sudo apt-get install --only-upgrade deepwash`, `brew upgrade deepwash`, `cargo install`, or the page with the archives. **It changes nothing and never replaces the program**, because a package manager may upgrade more than Deepwash.
+
+- No other command asks, and neither does the interface. Deepwash never looks for a new version by itself.
+- GitHub sees the address of your network and the word `deepwash`, nothing else. The question goes through the `curl` of your system, and `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are honoured.
+- A beta is told only when you run a beta.
+- Without an answer, it says why, and the exit code is 4. In a script, read `update.is_newer` with `--json`.
 
 ### Completion
 
@@ -357,6 +370,7 @@ On macOS 14 or newer, `sudo` can ask for your fingerprint before your password, 
 | `deepwash touchid` | Whether `sudo` asks for Touch ID on macOS, and how to switch it yourself |
 | `deepwash history` | What the previous runs removed |
 | `deepwash config` | Settings in use, and what is wrong with them |
+| `deepwash update` | Whether a new version exists, and how to get it |
 | `deepwash remove` | Remove Deepwash itself, with its settings and its history |
 | `deepwash completion SHELL` | Completion script of a shell |
 
@@ -435,7 +449,7 @@ deepwash status --watch --interval 10 --json | jq -c '{at, score: .health.score}
 | 1 | Some items could not be removed |
 | 2 | The command is not written correctly |
 | 3 | Refused for safety, for example because the settings cannot be read |
-| 4 | Something is not available here, such as the container engine, or Touch ID outside macOS |
+| 4 | Something is not available here, such as the container engine, Touch ID outside macOS, or an answer about the newest version |
 | 130 | Cancelled with Ctrl-C |
 
 ## Settings
