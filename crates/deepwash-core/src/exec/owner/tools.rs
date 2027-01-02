@@ -102,10 +102,11 @@ impl OwnerTools {
     }
 
     pub(super) fn choose_search_path(&self, row: &OwnerRow) -> OsString {
-        if row.needs_administrator || self.is_administrator {
+        if row.needs_administrator || (cfg!(windows) && self.is_administrator) {
             return self.system_programs.write_search_path();
         }
-        let folders = env::split_paths(&self.search_path).filter(|folder| folder.is_absolute());
+        let folders = env::split_paths(&self.search_path)
+            .filter(|folder| folder.is_absolute() && self.is_trusted(folder));
         env::join_paths(folders).unwrap_or_default()
     }
 }

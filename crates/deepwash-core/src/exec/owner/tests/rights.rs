@@ -1,4 +1,4 @@
-use super::fixtures::{AGREEING_SUDO, MadeUpSystem, REFUSING_SUDO, read_words};
+use super::fixtures::{AGREEING_SUDO, MadeUpSystem, REFUSING_SUDO, make_folder, read_words};
 use super::running::run;
 use crate::exec::owner::{OwnerError, RightsError};
 use crate::model::{OwnerCommand, Size, Target};
@@ -181,45 +181,53 @@ fn a_root_login_starts_only_what_root_alone_can_change() {
 }
 
 #[test]
-fn a_root_login_gives_no_program_the_folders_of_path() {
+fn a_root_login_gives_a_program_only_the_folders_that_root_alone_can_change() {
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::PermissionsExt;
+
     let system = MadeUpSystem::new();
     system.fill(&system.in_home(".cache/uv"), 10);
     system.add_script("user-bin", "uv", "#!/usr/bin/env made-up-interpreter\n");
     let mut tools = system.tools();
-    let folders = ["other-bin", "user-bin"].map(|folder| system.in_root(folder));
+    let folders = ["open/bin", "local/bin", "user-bin", "missing"];
+    let folders = folders.map(|folder| system.in_root(folder));
     tools.search_path = std::env::join_paths(folders).unwrap();
-    let interpreter = |folder: &str, mark: &str| {
-        let script = format!("true > {mark}");
-        system.add_program(folder, "made-up-interpreter", &script);
-    };
-    interpreter("other-bin", "other-ran");
     tools.is_administrator = true;
+    for name in ["open", "local"] {
+        make_folder(&system.in_root(name));
+        let script = format!("true > {name}-ran");
+        system.add_program(&format!("{name}/bin"), "made-up-interpreter", &script);
+    }
     let mut offers = system
         .offer_with(&tools, OwnerCommand::UvCacheClean)
         .unwrap();
     let target = offers.remove(0);
-    let error = run(&tools, &target).unwrap_err();
-    assert!(!system.root.join("other-ran").exists(), "{error}");
-    interpreter("usr/bin", "system-ran");
+    for changeable in ["open/bin", "open"].map(|folder| system.in_root(folder)) {
+        fs::set_permissions(&changeable, Permissions::from_mode(0o777)).unwrap();
+        run(&tools, &target).unwrap();
+        assert!(system.root.join("local-ran").exists());
+        assert!(!system.root.join("open-ran").exists());
+        fs::set_permissions(&changeable, Permissions::from_mode(0o755)).unwrap();
+        fs::remove_file(system.root.join("local-ran")).unwrap();
+    }
     run(&tools, &target).unwrap();
-    assert!(system.root.join("system-ran").exists());
-    assert!(!system.root.join("other-ran").exists());
-    tools.is_administrator = false;
-    run(&tools, &target).unwrap();
-    assert!(system.root.join("other-ran").exists());
+    assert!(system.root.join("open-ran").exists());
 }
 
 #[test]
-fn a_root_login_gives_only_folders_of_the_system_to_every_row() {
+fn a_command_as_the_administrator_gets_only_folders_of_the_system() {
     let system = MadeUpSystem::new();
     let mut tools = system.tools();
-    tools.is_administrator = true;
-    for row in crate::exec::owner::table::TABLE {
-        let search_path = tools.choose_search_path(row);
-        for folder in std::env::split_paths(&search_path) {
-            let name = folder.strip_prefix(&system.root).unwrap();
-            let name = name.to_str().unwrap();
-            assert!(["usr/bin", "usr/sbin", "bin", "sbin"].contains(&name));
+    let rows = crate::exec::owner::table::TABLE.iter();
+    for row in rows.filter(|row| row.needs_administrator) {
+        for is_administrator in [false, true] {
+            tools.is_administrator = is_administrator;
+            let search_path = tools.choose_search_path(row);
+            for folder in std::env::split_paths(&search_path) {
+                let name = folder.strip_prefix(&system.root).unwrap();
+                let name = name.to_str().unwrap();
+                assert!(["usr/bin", "usr/sbin", "bin", "sbin"].contains(&name));
+            }
         }
     }
 }

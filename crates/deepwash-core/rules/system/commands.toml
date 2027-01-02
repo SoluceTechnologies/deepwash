@@ -48,7 +48,7 @@ id = "journal-vacuum"
 name = "system journal"
 family = "system"
 risk = "costly"
-caution = "only archived journal files of this computer go, but what it wrote down more than 14 days ago does not come back"
+caution = "only archived journal files go, but what was written down more than 14 days ago does not come back, and below /run/log/journal this may take files of another machine too"
 source = "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
 owner = "journal-vacuum"
 
