@@ -229,6 +229,20 @@ fn a_folder_deeper_in_a_server_is_still_asked_because_a_link_there_may_lead_back
     }
 }
 
+#[cfg(windows)]
+#[test]
+fn windows_takes_the_way_up_out_of_the_target_of_a_link() {
+    let server = Server::create();
+    let debug = server.place.with_file_name("app/target/debug");
+    fs::create_dir_all(&debug).unwrap();
+    link_to_folder(&debug, &server.place.join("current"));
+    let link = server.place.with_file_name("output");
+    link_to_folder(&server.place.join("current").join(".."), &link);
+    let real_place = fs::canonicalize(&link).unwrap();
+    assert_eq!(real_place, fs::canonicalize(&server.place).unwrap());
+}
+
+#[cfg(unix)]
 #[test]
 fn a_way_that_goes_up_from_inside_a_server_ends_at_the_real_place() {
     let server = Server::create();

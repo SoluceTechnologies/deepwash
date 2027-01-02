@@ -545,6 +545,7 @@ Windows code can be checked from Linux, without running it: `cargo clippy -p dee
 - On Windows the gate refuses a network share unless it holds the home folder: it may be another name of a local disk.
 - On Windows the system gives the working folder and the file of a program as they were typed, through a junction or with a short name, so the real paths are compared as well. Paths on a share are resolved too, because a home may be on one: a dead share can slow the scan, which is accepted. On macOS the file of a program is given as it was typed, through a link or relative, so `proc_pidpath` is asked as well; the working folder is already real.
 - On Windows a volume mounted in a folder looks like a junction. The mount table lists it, and the walk also reads where each junction leads, so an item that holds one is refused.
+- Windows takes the `..` of a link's full target out of the text when it makes the link, so `LINK/..` there is the folder that holds `LINK`. Linux and macOS follow `LINK` first.
 - Common traps: junctions on Windows are links; macOS and Windows ignore letter case; macOS privacy settings can hide a folder; bind mounts on Linux keep the same device; file names may not be valid Unicode.
 - On Windows the totals of `deepwash-bench` are file lengths, not allocated bytes, and a hard-linked file counts once per name.
 
