@@ -39,12 +39,9 @@ objc2-foundation = { version = "0.3.2", default-features = false }
 plist = "1"
 thiserror = "2"
 
-insta = "1"
 assert_cmd = "2.2"
 predicates = "3"
 tempfile = "3"
-proptest = "1"
-portable-pty = "0.9"
 
 [profile.release]
 strip = true
