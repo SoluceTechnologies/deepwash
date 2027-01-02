@@ -77,6 +77,8 @@ impl Collector {
                     kind: line.kind,
                     target: line.target,
                     rule: line.rule,
+                    command: line.command,
+                    variables_from_environment: line.variables_from_environment,
                     time,
                     outcome,
                     freed,

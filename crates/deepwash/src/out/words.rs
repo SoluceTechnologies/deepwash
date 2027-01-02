@@ -72,6 +72,8 @@ pub fn say_uptime(uptime: Duration) -> String {
     }
 }
 
+pub const SYSTEMS: [System; 3] = [System::Linux, System::MacOs, System::Windows];
+
 pub fn name_system(system: System) -> &'static str {
     match system {
         System::Linux => "Linux",

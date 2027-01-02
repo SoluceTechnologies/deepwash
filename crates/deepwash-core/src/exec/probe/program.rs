@@ -27,6 +27,7 @@ pub enum Program {
     Pacman,
     Snap,
     Mdls,
+    Paccache,
 }
 
 impl Program {
@@ -42,6 +43,7 @@ impl Program {
             Self::Pacman => "pacman",
             Self::Snap => "snap",
             Self::Mdls => "mdls",
+            Self::Paccache => "paccache",
         }
     }
 }
@@ -134,6 +136,22 @@ fn start(
         command.current_dir(folder);
     }
     run_within(program, command, input, limits, cancel)
+}
+
+#[allow(
+    clippy::disallowed_methods,
+    reason = "starts a program of the table of owner commands, for the question of its row"
+)]
+pub(in crate::exec) fn start_question(
+    program: Program,
+    file: &Path,
+    time: Duration,
+    cancel: &CancelToken,
+    prepare: impl FnOnce(&mut Command),
+) -> Result<Vec<u8>, ProbeError> {
+    let mut command = Command::new(file);
+    prepare(&mut command);
+    run_within(program, command, Vec::new(), &time_limits(time), cancel)
 }
 
 #[allow(

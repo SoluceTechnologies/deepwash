@@ -5,11 +5,30 @@ use std::path::{Path, PathBuf};
 
 use super::system::{normalize_for_comparison, read_mounts};
 
+mod mounted_there;
+
+pub(crate) use mounted_there::MountedThere;
+
 #[derive(Debug, Clone)]
 pub(crate) struct Mount {
     pub path: PathBuf,
     pub is_known_as_remote: bool,
     pub is_automount: bool,
+    pub shown: Option<ShownFolder>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct ShownFolder {
+    pub device: Vec<u8>,
+    pub folder: PathBuf,
+    pub is_a_top: bool,
+}
+
+#[cfg(test)]
+impl From<PathBuf> for Mount {
+    fn from(path: PathBuf) -> Self {
+        Self::on_a_local_disk(path)
+    }
 }
 
 #[cfg(test)]
@@ -26,6 +45,7 @@ impl Mount {
             path: path.into(),
             is_known_as_remote: false,
             is_automount: false,
+            shown: None,
         }
     }
 }
@@ -33,6 +53,7 @@ impl Mount {
 #[derive(Debug, Clone)]
 pub struct Mounts {
     by_normalized_path: BTreeMap<PathBuf, Mount>,
+    mounts: Vec<Mount>,
 }
 
 impl Mounts {
@@ -40,18 +61,22 @@ impl Mounts {
         Self::from_entries(read_mounts()?)
     }
 
-    pub(crate) fn from_entries(entries: Vec<Mount>) -> io::Result<Self> {
+    pub(crate) fn from_entries(entries: Vec<impl Into<Mount>>) -> io::Result<Self> {
         if entries.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "the system returned an empty list of mounted filesystems",
             ));
         }
-        let by_normalized_path = entries
-            .into_iter()
-            .map(|mount| (normalize_for_comparison(&mount.path), mount))
+        let mounts: Vec<Mount> = entries.into_iter().map(Into::into).collect();
+        let by_normalized_path = mounts
+            .iter()
+            .map(|mount| (normalize_for_comparison(&mount.path), mount.clone()))
             .collect();
-        Ok(Self { by_normalized_path })
+        Ok(Self {
+            by_normalized_path,
+            mounts,
+        })
     }
 
     pub fn at_or_below(&self, path: &Path) -> Option<&Path> {
@@ -101,12 +126,17 @@ impl Mounts {
     }
 
     pub(crate) fn has_mount_below(&self, folder: &Path) -> bool {
+        self.find_below(folder).is_some()
+    }
+
+    pub(crate) fn find_below(&self, folder: &Path) -> Option<&Path> {
         let folder = normalize_for_comparison(folder);
         let below_folder = (Bound::Excluded(folder.as_path()), Bound::Unbounded);
-        self.by_normalized_path
-            .range::<Path, _>(below_folder)
-            .next()
-            .is_some_and(|(candidate, _)| candidate.starts_with(&folder))
+        let mut mounts = self.by_normalized_path.range::<Path, _>(below_folder);
+        let (candidate, mount) = mounts.next()?;
+        candidate
+            .starts_with(&folder)
+            .then_some(mount.path.as_path())
     }
 }
 

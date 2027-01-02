@@ -25,10 +25,15 @@ pub(super) fn mark_items_refused_by(gate: Gate, plan: &mut Plan) {
         gate.with_guard(tool, Arc::new(AskedOnlyBeforeRemoval))
     });
     for item in &mut plan.items {
-        if item.state != State::Available || !matches!(item.target, Target::Path { .. }) {
+        if item.state != State::Available {
             continue;
         }
-        if let Err(refusal) = gate.check(item) {
+        let answer = match item.target {
+            Target::Path { .. } => gate.check(item).map(|_| ()),
+            Target::Owner { .. } => gate.check_folders_of_a_command(item),
+            Target::Docker { .. } => Ok(()),
+        };
+        if let Err(refusal) = answer {
             item.state = State::Protected(refusal.to_string());
         }
     }

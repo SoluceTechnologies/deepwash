@@ -2,7 +2,6 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 use super::Outcome;
-use super::line::PATH_KIND;
 use crate::model::Size;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -28,16 +27,14 @@ pub struct ItemRecord {
     pub target: String,
     pub path: Option<PathBuf>,
     pub rule: Option<String>,
+    pub command: Vec<String>,
+    pub variables_from_environment: Vec<String>,
     pub time: SystemTime,
     pub outcome: Option<Outcome>,
     pub freed: Size,
 }
 
 impl ItemRecord {
-    pub fn is_folder(&self) -> bool {
-        self.kind == PATH_KIND
-    }
-
     pub fn is_interrupted(&self) -> bool {
         self.outcome.is_none()
     }

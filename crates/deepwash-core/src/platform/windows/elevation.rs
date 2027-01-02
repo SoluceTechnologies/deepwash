@@ -10,11 +10,17 @@ pub fn is_elevated_by_sudo() -> bool {
     false
 }
 
+pub fn is_elevated() -> bool {
+    read_elevation() == Some(true)
+}
+
 pub fn has_administrator_rights() -> bool {
-    let token = open_process_token();
-    let elevation = token.and_then(|token| read_token_information(&token, TokenElevation));
-    elevation.is_none_or(|elevation| {
-        let elevation = unsafe { elevation.as_ptr().cast::<TOKEN_ELEVATION>().read() };
-        elevation.TokenIsElevated != 0
-    })
+    read_elevation() != Some(false)
+}
+
+fn read_elevation() -> Option<bool> {
+    let token = open_process_token()?;
+    let elevation = read_token_information(&token, TokenElevation)?;
+    let elevation = unsafe { elevation.as_ptr().cast::<TOKEN_ELEVATION>().read() };
+    Some(elevation.TokenIsElevated != 0)
 }

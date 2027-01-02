@@ -47,6 +47,7 @@ pub(super) fn describe_mount(filesystem: &libc::statfs) -> Mount {
         path: OsString::from_vec(read_text(&filesystem.f_mntonname)).into(),
         is_known_as_remote: is_remote_filesystem(&kind, is_local),
         is_automount: kind == AUTOMOUNT,
+        shown: None,
     }
 }
 

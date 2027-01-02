@@ -47,6 +47,24 @@ fn one_refused_name_among_thousands_costs_nothing_to_the_others() {
 }
 
 #[test]
+fn a_refused_object_keeps_its_name_beside_its_identifier() {
+    let mut item = describe_item("container:4f3a@docker");
+    item.label = "web-server".into();
+    item.state = State::Skipped("it runs".into());
+    let mut findings = Findings::default();
+    findings.plan.items.push(item);
+    let choice = ItemChoice {
+        select: vec!["container:4f3a@docker".into()],
+        ..ItemChoice::default()
+    };
+    choose(&mut findings, &choice, Filters::default(), false).unwrap();
+    let [refused] = findings.refused_choices.as_slice() else {
+        panic!("{:?}", findings.refused_choices);
+    };
+    assert_eq!(refused.reason, "web-server cannot be selected: it runs");
+}
+
+#[test]
 fn thousands_of_refused_names_keep_their_own_reason() {
     let findings = choose_all(|_| true);
     assert_eq!(findings.count_ticked(), 0);

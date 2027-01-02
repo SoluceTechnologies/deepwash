@@ -8,8 +8,7 @@ use crate::console::Console;
 use crate::exit::{Exit, Failure};
 use crate::out::json::{Document, RuleEntry};
 use crate::out::text::{count_rules, describe_rules, explain_rule};
-
-const SYSTEMS: [System; 3] = [System::Linux, System::MacOs, System::Windows];
+use crate::out::words::SYSTEMS;
 
 pub struct RulesReport {
     pub system: System,

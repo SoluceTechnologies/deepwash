@@ -1,5 +1,6 @@
 mod advice;
 mod choice;
+mod commands;
 mod fixtures;
 mod lock;
 mod order;

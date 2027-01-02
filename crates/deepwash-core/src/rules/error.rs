@@ -61,8 +61,12 @@ pub enum RuleProblem {
         "its risk is not 'safe' and it has no caution. Write in 'caution' why it is not ticked: a person will read it"
     )]
     NoCaution,
-    #[error("Deepwash knows no owner command yet. Remove 'owner', and write paths")]
-    OwnerCommand,
+    #[error(
+        "'{0}' is not an owner command. Write the name of a row of exec/owner/table.rs, such as 'uv-cache-clean'"
+    )]
+    UnknownOwner(String),
+    #[error("an elevated rule has no owner command. Remove 'owner' or 'elevated'")]
+    ElevatedOwner,
     #[error(
         "it names no path. Write one at least for each system that it lists, in paths.linux, paths.macos or paths.windows"
     )]

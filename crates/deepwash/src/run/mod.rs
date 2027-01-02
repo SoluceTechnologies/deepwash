@@ -2,12 +2,14 @@ mod advice;
 mod ages;
 mod cache_rule;
 mod choice;
+mod end_requests;
 mod engine_removal;
 mod engine_summary;
 mod engines;
 mod findings;
 mod headless;
 mod journal;
+mod leaving;
 mod lock;
 mod make_guard;
 mod names;
@@ -17,6 +19,7 @@ mod preparation;
 mod question;
 mod removal;
 mod results;
+mod rights;
 mod stakes;
 mod summary;
 mod verdict;
@@ -30,6 +33,7 @@ pub use engines::EngineSearch;
 pub use findings::{Findings, ItemResult, RefusedChoice};
 pub use headless::{Job, Work, run_headless, say_history_is_incomplete};
 pub use journal::open_journal;
+pub use leaving::{LEFT_AT_ONCE, say_what_goes_on};
 pub use lock::take_lock;
 pub use make_guard::MakeGuard;
 pub use observer::Observer;
@@ -37,10 +41,13 @@ pub use preparation::find_items;
 pub use question::{Agreement, describe_question, say_what_may_be_unique};
 pub use removal::{Removal, remove};
 pub use results::Results;
+pub use rights::{ask_for_rights, needs_a_password, say_why_a_password_is_asked};
 pub use stakes::{Stakes, find_kind, is_at};
 pub use summary::{Counted, Summary};
 pub use verdict::judge;
-pub use waiting::{PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited, tell_when_slow};
+pub use waiting::{
+    PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited, say_what_still_runs, tell_when_slow,
+};
 
 #[cfg(test)]
 mod tests;

@@ -15,6 +15,7 @@ pub fn read_mounts() -> io::Result<Vec<Mount>> {
         path,
         is_known_as_remote: false,
         is_automount: false,
+        shown: None,
     });
     Ok(mounts.collect())
 }

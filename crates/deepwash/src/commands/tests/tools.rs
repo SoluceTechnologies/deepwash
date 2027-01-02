@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use deepwash_core::config::Config;
+use deepwash_core::exec::OwnerTools;
 use deepwash_core::model::{CancelToken, Tool};
 use deepwash_core::safety::Guard;
 
@@ -50,6 +51,7 @@ fn settings_changed_before_the_removal_reach_the_guard() {
         journal: &mut opened.journal,
         goes_on_without_journal: false,
         observer: &mut Deaf,
+        owner_tools: &OwnerTools::of_this_computer(),
     };
     remove(&work, &Findings::default(), &[], removal).unwrap();
     assert_eq!(*guards.noted_days.lock().unwrap(), [60]);

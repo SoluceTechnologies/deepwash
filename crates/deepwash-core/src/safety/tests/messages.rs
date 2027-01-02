@@ -7,7 +7,7 @@ use crate::model::Tool;
 use crate::safety::Refusal;
 use crate::safety::forbidden_folder::Overlap;
 
-const VARIANTS: usize = 42;
+const VARIANTS: usize = 44;
 const NOTHING_TO_DO: &str = "";
 
 fn name_expected_advice(refusal: &Refusal) -> &'static str {
@@ -17,7 +17,9 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         | Refusal::BeingRemoved { .. }
         | Refusal::NotAvailable { .. }
         | Refusal::Guard { .. } => NOTHING_TO_DO,
-        Refusal::WrongTarget { .. } | Refusal::NoGuard { .. } => "please report it",
+        Refusal::WrongTarget { .. } | Refusal::NoGuard { .. } | Refusal::NoFolder { .. } => {
+            "please report it"
+        }
         Refusal::NotAbsolute { .. } => "Give its full path",
         Refusal::Traversal { .. } => "Give its full path without '..'",
         Refusal::ControlCharacter { .. } => "Rename it, then scan again",
@@ -59,7 +61,7 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         Refusal::OtherShare { .. } => "Clean it on the computer that holds it",
         Refusal::OutsideRoot { .. } => "Scan the folder that holds it",
         Refusal::Replaced { .. } => "Scan again to see its new content",
-        Refusal::MountInside { .. } => "Unmount it first",
+        Refusal::MountInside { .. } | Refusal::ShowsAnotherFolder { .. } => "Unmount it first",
         Refusal::NotOwner { .. } => "Ask its owner to remove it",
         Refusal::UndeterminedOwner { .. } => "Check that you can read its permissions",
         Refusal::UnknownKind { .. } => "Stop that program, then scan again",
@@ -106,6 +108,10 @@ fn list_refusals_about_a_path() -> Vec<Refusal> {
         Refusal::MountInside {
             path: path(),
             mount: "/work/app/target/disk".into(),
+        },
+        Refusal::ShowsAnotherFolder {
+            path: path(),
+            folder: "/work/documents".into(),
         },
         Refusal::OtherFilesystemInside {
             path: path(),
@@ -161,6 +167,7 @@ fn list_refusals_about_a_label() -> Vec<Refusal> {
     let reason = || "a reason".to_string();
     vec![
         Refusal::EngineReplaced { label: label() },
+        Refusal::NoFolder { label: label() },
         Refusal::UnshownDigest {
             label: label(),
             digest: "other@sha256:1".into(),

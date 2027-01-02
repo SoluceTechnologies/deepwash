@@ -1,0 +1,84 @@
+use std::io;
+use std::path::{Path, PathBuf};
+
+use super::answer::accepts_values;
+use super::command_line::fill;
+use super::system_program::SystemPrograms;
+use super::table::find_row;
+use crate::model::OwnerCommand;
+use crate::platform::{metadata, normalize_for_comparison, resolve_path};
+use crate::safety::{System, resolve_existing_part};
+
+const START_IN_THE_HOME: &str = "~/";
+const START_IN_LOCAL_DATA: &str = "%LOCALAPPDATA%/";
+const STARTS_IN_THE_SYSTEM: [&str; 2] = ["%SystemRoot%/", "/"];
+
+pub(crate) struct OwnerFolders<'a> {
+    pub home: &'a Path,
+    pub local_data: &'a Path,
+}
+
+impl OwnerFolders<'_> {
+    pub(super) fn locate(&self, pattern: &str, root: &Path, values: &[String]) -> Option<PathBuf> {
+        let below = |start: &str| pattern.strip_prefix(start);
+        let (folder, below) = below(START_IN_THE_HOME)
+            .map(|names| (self.home, names))
+            .or_else(|| Some((self.local_data, below(START_IN_LOCAL_DATA)?)))
+            .or_else(|| Some((root, find_below_the_system(pattern)?)))?;
+        Some(join(folder, below, values))
+    }
+}
+
+pub(crate) fn opens_system_folder(command: OwnerCommand, values: &[String], real: &Path) -> bool {
+    let Some(row) = find_row(command, System::CURRENT) else {
+        return false;
+    };
+    if !accepts_values(row.question.as_ref(), values) {
+        return false;
+    }
+    let root = SystemPrograms::of_this_computer().root;
+    let folders = row
+        .also_changes
+        .iter()
+        .copied()
+        .chain([row.empties.write()]);
+    let mut folders =
+        folders.filter_map(|pattern| Some(join(&root, find_below_the_system(pattern)?, values)));
+    let real = normalize_for_comparison(real);
+    folders.any(|folder| normalize_for_comparison(&folder) == real)
+}
+
+fn find_below_the_system(pattern: &str) -> Option<&str> {
+    let mut starts = STARTS_IN_THE_SYSTEM.iter();
+    starts.find_map(|start| pattern.strip_prefix(start))
+}
+
+fn join(folder: &Path, below: &str, values: &[String]) -> PathBuf {
+    let names = fill(below, "", values);
+    let names = names.split('/');
+    names.fold(folder.to_path_buf(), |path, name| path.join(name))
+}
+
+pub(super) fn add_its_end(folder: PathBuf) -> Vec<PathBuf> {
+    let real = resolve_existing_part(&folder);
+    if real == folder {
+        return vec![folder];
+    }
+    vec![folder, real]
+}
+
+pub(super) fn find_real_place(place: &Path) -> io::Result<Option<PathBuf>> {
+    let found = resolve_path(place).and_then(|real| metadata(&real).map(|_| real));
+    match found {
+        Ok(real) => Ok(Some(real)),
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+            ) =>
+        {
+            Ok(None)
+        }
+        Err(error) => Err(error),
+    }
+}

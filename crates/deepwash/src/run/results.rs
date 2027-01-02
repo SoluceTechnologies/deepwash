@@ -3,10 +3,12 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 
 use deepwash_core::exec::ApplyEvent;
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{CancelToken, Plan, Tool};
+use deepwash_core::model::{CancelToken, Item, Plan, Tool};
 
 use super::ItemResult;
-use super::waiting::{PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited};
+use super::waiting::{
+    PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited, say_what_still_runs,
+};
 use crate::console::Console;
 use crate::out::text::describe_result;
 
@@ -17,6 +19,7 @@ pub struct ResultPrinter<'run, 'console> {
     cancel: &'run CancelToken,
     labels: HashMap<&'run str, &'run str>,
     is_gate_open: bool,
+    commands: HashSet<&'run str>,
     at_work: Vec<String>,
     started: HashSet<String>,
     results: Results,
@@ -28,7 +31,10 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
         cancel: &'run CancelToken,
         console: &'run mut Console<'console>,
     ) -> Self {
-        let objects = plan.items.iter().filter(|item| item.tool == Tool::Docker);
+        let is_command = |item: &&Item| item.target.find_command_line().is_some();
+        let commands = plan.items.iter().filter(is_command);
+        let objects = plan.items.iter();
+        let objects = objects.filter(|item| item.tool == Tool::Docker || is_command(item));
         Self {
             console,
             cancel,
@@ -36,6 +42,7 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
                 .map(|item| (item.id.as_str(), item.label.as_str()))
                 .collect(),
             is_gate_open: false,
+            commands: commands.map(|item| item.id.as_str()).collect(),
             at_work: Vec::new(),
             started: HashSet::new(),
             results: Results::new(),
@@ -92,12 +99,13 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
             self.console.tell(&format!("{PROTECTED_FOLDERS_AWAITED}\n"));
             return;
         }
-        if self.labels.is_empty() {
-            return;
-        }
         let at_work = self.at_work.first().map(String::as_str);
         let label = at_work.map(|id| self.labels.get(id).copied().unwrap_or(id));
-        let message = say_what_is_awaited(label);
+        let message = match (at_work, label) {
+            (Some(id), Some(label)) if self.commands.contains(id) => say_what_still_runs(label),
+            _ if self.labels.len() == self.commands.len() => return,
+            _ => say_what_is_awaited(label),
+        };
         self.console.tell(&format!("{message}\n"));
     }
 }

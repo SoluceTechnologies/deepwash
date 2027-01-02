@@ -1,5 +1,5 @@
 use super::SelectionError;
-use crate::model::{Item, Target};
+use crate::model::Item;
 use crate::sanitize::clean_text;
 
 #[derive(Clone, Copy)]
@@ -39,15 +39,7 @@ impl<'plan> StaysInside<'plan> {
 }
 
 fn compare_methods(holder: &Item, held: &Item) -> Option<&'static str> {
-    match (&holder.target, &held.target) {
-        (
-            Target::Path { path, method, .. },
-            Target::Path {
-                path: held_path,
-                method: held_method,
-                ..
-            },
-        ) => method.explain_why_it_may_not_take(*held_method, path == held_path),
-        (Target::Docker { .. }, _) | (_, Target::Docker { .. }) => None,
-    }
+    let is_same_place = holder.find_path() == held.find_path();
+    let (holder, held) = (&holder.target, &held.target);
+    holder.explain_why_it_may_not_take(held, is_same_place)
 }

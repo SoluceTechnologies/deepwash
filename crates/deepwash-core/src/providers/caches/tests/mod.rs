@@ -1,5 +1,7 @@
 mod book;
 mod careful;
+#[cfg(target_os = "linux")]
+mod commands;
 mod doubles;
 mod fixtures;
 mod guard;
@@ -10,6 +12,8 @@ mod made_up_disk;
 mod moved;
 mod permission;
 mod programs;
+#[cfg(target_os = "linux")]
+mod refused_commands;
 mod remote_mounts;
 mod removal;
 mod scanning;

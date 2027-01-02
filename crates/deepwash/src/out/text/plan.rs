@@ -7,14 +7,13 @@ use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
 use super::engines::describe_engines;
-use super::facts::KIND;
 use super::mark::Mark;
 use super::painter::Colour;
 use super::stakes::describe_stakes;
-use crate::out::words::{find_width, name_family, say_age, say_count, say_size};
+use super::table::Table;
+use crate::out::words::{find_width, name_family, say_count, say_size};
 use crate::run::{Age, Findings, find_rule};
 
-const INDENT_OF_REASONS: &str = "        ";
 pub(super) const LEGEND: &str = "[x] selected   [ ] not selected   [-] not available\n";
 pub const NOTHING_FOUND: &str = "Nothing that can be removed was found.\n";
 
@@ -66,58 +65,15 @@ fn is_in_the_same_group(item: &Item, next: &Item) -> bool {
     item.group == next.group && read_rule_id(item) == read_rule_id(next)
 }
 
+fn is_command(item: &Item) -> bool {
+    item.target.find_command_line().is_some()
+}
+
 pub(super) fn describe_notes(findings: &Findings) -> String {
     let notes = findings.plan.notes.iter();
     notes
         .map(|note| format!("Note: {}\n", clean_text(note.as_ref())))
         .collect()
-}
-
-struct Table<'a> {
-    findings: &'a Findings,
-    painter: Painter,
-    now: SystemTime,
-    size_width: usize,
-}
-
-impl Table<'_> {
-    fn describe_group(&self, items: &[Item]) -> String {
-        let first = items.first();
-        let name = first.map_or("", |item| &item.group);
-        let name = self.painter.paint(Colour::Bold, &clean_text(name.as_ref()));
-        let name = match first.and_then(read_rule_id) {
-            Some(rule) => {
-                let rule = clean_text(rule.as_ref());
-                let all: Vec<&Item> = items.iter().collect();
-                let sum = (all.len() > 1).then(|| describe_items(&all, self.painter));
-                let sum = sum.map_or(String::new(), |sum| format!(": {sum}"));
-                format!("{name} (rule {rule}){sum}")
-            }
-            None => name,
-        };
-        let rows: String = items.iter().map(|item| self.describe_item(item)).collect();
-        format!("\n{name}\n{rows}")
-    }
-
-    fn describe_item(&self, item: &Item) -> String {
-        let mark = describe_mark(item, self.findings, self.painter);
-        let size = say_size(item.size);
-        let age = say_age(item.last_used, self.now);
-        let label = clean_text(item.label.as_ref());
-        let mut kinds = item.details.iter().filter(|(name, _)| name == KIND);
-        let kind = kinds.next().map_or(String::new(), |(_, kind)| {
-            format!(" ({})", clean_text(kind.as_ref()))
-        });
-        let width = self.size_width;
-        let mut row = format!("  {mark} {size:>width$}  {age:>13}  {label}{kind}\n");
-        for reason in explain(item, self.findings) {
-            let reason = self
-                .painter
-                .paint(Colour::Dim, &clean_text(reason.as_ref()));
-            row.push_str(&format!("{INDENT_OF_REASONS}{reason}\n"));
-        }
-        row
-    }
 }
 
 pub(super) fn describe_mark(item: &Item, findings: &Findings, painter: Painter) -> String {
@@ -204,6 +160,8 @@ pub(super) fn advise_to_choose(findings: &Findings) -> &'static str {
         ""
     } else if findings.takes_everything {
         "To keep something, give the last line below it, its identifier, to --exclude.\n"
+    } else if findings.plan.items.iter().any(is_command) {
+        "To change what is selected, give the full path of an item, or the line that starts with 'owner:' below a command, to --select or --exclude.\n"
     } else if findings.engines.is_empty() {
         "To change what is selected, give the full path of an item to --select or --exclude.\n"
     } else {
@@ -239,7 +197,7 @@ fn explain_hidden(findings: &Findings) -> String {
         .collect()
 }
 
-fn describe_items(items: &[&Item], painter: Painter) -> String {
+pub(super) fn describe_items(items: &[&Item], painter: Painter) -> String {
     let total = painter.write_size(add_sizes(items));
     format!("{}, {total}", say_count(items.len(), "item"))
 }

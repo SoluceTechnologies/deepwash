@@ -9,6 +9,7 @@ use crate::providers::read_rule_id;
 
 pub(super) const LINE_VERSION: u32 = 1;
 pub(super) const PATH_KIND: &str = "path";
+const COMMAND_KIND: &str = "command";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -54,6 +55,10 @@ pub(super) struct Line {
     pub references: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rule: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub command: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variables_from_environment: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<OutcomeName>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -81,6 +86,8 @@ impl Line {
             engine: None,
             references: Vec::new(),
             rule: read_rule_id(item).map(str::to_string),
+            command: Vec::new(),
+            variables_from_environment: Vec::new(),
             outcome: None,
             reason: None,
             bytes: None,
@@ -148,6 +155,17 @@ impl Line {
                 self.engine = Some(engine.clone());
                 self.references = refs.iter().cloned().collect();
                 (kind.name(), id.clone())
+            }
+            Target::Owner {
+                command,
+                command_line,
+                passed_on,
+                ..
+            } => {
+                self.command.clone_from(command_line);
+                let names = passed_on.iter().map(|variable| variable.name().to_string());
+                self.variables_from_environment = names.collect();
+                (COMMAND_KIND, command.name().to_string())
             }
         };
         self.kind = kind.to_string();

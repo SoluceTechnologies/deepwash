@@ -75,18 +75,15 @@ pub fn explain_misplaced_option(arguments: &[OsString]) -> Option<String> {
 
 pub fn explain_missing_verb(arguments: &[OsString]) -> Option<String> {
     let positional = list_positional(arguments);
-    let [command, word, ..] = positional.as_slice() else {
+    let [command, word, others @ ..] = positional.as_slice() else {
         return None;
     };
     if command != "rules" || VERBS_OF_RULES.contains(&word.as_str()) {
         return None;
     }
     let is_plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
-    let id = if word.chars().all(is_plain) {
-        word
-    } else {
-        "ID"
-    };
+    let is_an_id = others.is_empty() && !word.is_empty() && word.chars().all(is_plain);
+    let id = if is_an_id { word } else { "ID" };
     Some(format!(
         "'deepwash rules' only lists. To read about one rule, run 'deepwash rules explain {id}'"
     ))

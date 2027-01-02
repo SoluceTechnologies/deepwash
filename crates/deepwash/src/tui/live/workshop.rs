@@ -5,6 +5,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
+use deepwash_core::exec::OwnerTools;
 use deepwash_core::model::{CancelToken, Tool};
 use deepwash_core::sanitize::clean_text;
 
@@ -102,13 +103,18 @@ impl Workshop {
         start_task(HISTORY_THREAD, self.sender.clone(), move || drop(history)).map(|_| ())
     }
 
-    pub fn start_removal(&mut self, approved: Approved) -> io::Result<()> {
-        self.removal = CancelToken::new();
+    pub fn start_removal(
+        &mut self,
+        approved: Approved,
+        owner_tools: OwnerTools,
+        cancel: CancelToken,
+    ) -> io::Result<()> {
+        self.removal = cancel;
         let cancel = self.removal.clone();
         let tasks = Arc::clone(&self.tasks);
         let mut reporter = self.open_reporter(approved.tool);
         let remove = move || {
-            let result = tasks.remove(&approved, &mut reporter, &cancel);
+            let result = tasks.remove(&approved, &owner_tools, &mut reporter, &cancel);
             drop(approved);
             reporter.send(Message::Applied(result));
         };

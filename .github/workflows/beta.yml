@@ -66,6 +66,15 @@ jobs:
     with:
       ref: ${{ needs.check.outputs.commit }}
 
+  owner-tools:
+    name: Owner tools
+    needs: check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/owner-tools.yml
+    with:
+      ref: ${{ needs.check.outputs.commit }}
+
   notices:
     name: Licence notices
     needs: check
@@ -96,7 +105,7 @@ jobs:
 
   build:
     name: Test and build for ${{ matrix.system }} ${{ matrix.machine }}
-    needs: [ check, ci, real-engines, notices ]
+    needs: [ check, ci, real-engines, owner-tools, notices ]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     permissions:

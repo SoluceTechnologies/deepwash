@@ -23,10 +23,21 @@ pub struct LiveScreen {
 
 impl LiveScreen {
     pub fn enter() -> io::Result<Self> {
-        let screen = Self {
+        let mut screen = Self {
             terminal: Terminal::new(CrosstermBackend::new(stdout()))?,
             is_open: true,
         };
+        screen.take_the_terminal()?;
+        Ok(screen)
+    }
+
+    pub fn open_again(&mut self) -> io::Result<()> {
+        self.terminal = Terminal::new(CrosstermBackend::new(stdout()))?;
+        self.take_the_terminal()
+    }
+
+    fn take_the_terminal(&mut self) -> io::Result<()> {
+        self.is_open = true;
         enable_raw_mode()?;
         execute!(
             stdout(),
@@ -34,8 +45,7 @@ impl LiveScreen {
             Clear(ClearType::All),
             EnableMouseCapture,
             EnableBracketedPaste
-        )?;
-        Ok(screen)
+        )
     }
 
     pub fn draw(&mut self, app: &App) -> io::Result<()> {

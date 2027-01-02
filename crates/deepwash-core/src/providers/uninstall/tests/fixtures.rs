@@ -38,9 +38,8 @@ impl TestHome {
     pub fn mount(&mut self, place: &str, is_known_as_remote: bool) {
         let root = PathBuf::from(if cfg!(windows) { r"C:\" } else { "/" });
         let mount = Mount {
-            path: self.home.path(place),
             is_known_as_remote,
-            is_automount: false,
+            ..Mount::on_a_local_disk(self.home.path(place))
         };
         let mounts = Mounts::from_entries(vec![Mount::on_a_local_disk(root), mount]);
         self.mounts = Arc::new(mounts.unwrap());

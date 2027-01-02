@@ -15,12 +15,15 @@ pub(crate) use find::REPOSITORY_MARK;
 pub(super) use find::is_executable;
 #[cfg(unix)]
 pub(crate) use find::is_ssh_trusted;
+pub(super) use find::{Surroundings as ProgramSurroundings, find_program};
 pub(crate) use installed::{
     DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, LAST_USE, PACMAN_OWNERS,
     PACMAN_PACKAGES, Question, RPM_OWNERS, RPM_PACKAGES, SNAPS,
 };
+pub(super) use own_programs::OWN_PROGRAMS;
 pub(crate) use own_programs::read_other_programs;
 pub(crate) use program::ask;
+pub(super) use program::start_question;
 pub use program::{Program, probe, probe_with_input};
 
 #[cfg(test)]

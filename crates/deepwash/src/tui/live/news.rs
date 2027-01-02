@@ -1,11 +1,13 @@
 use std::any::Any;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use ratatui::crossterm::event::{Event, KeyEvent, read};
+use ratatui::crossterm::event::{Event, KeyEvent, poll, read};
 
 use super::panics::panic_when_a_test_asks;
 use crate::tui::message::Message;
@@ -23,12 +25,45 @@ pub enum News {
     Panicked(Box<dyn Any + Send>),
 }
 
-pub fn read_input(sender: Sender<News>) -> io::Result<()> {
+const LONGEST_WAIT_FOR_A_KEY: Duration = Duration::from_millis(50);
+const PAUSE_WHILE_ANOTHER_READS: Duration = Duration::from_millis(20);
+
+#[derive(Clone, Default)]
+pub struct InputGate {
+    is_closed: Arc<AtomicBool>,
+    reading: Arc<Mutex<()>>,
+}
+
+impl InputGate {
+    pub fn let_another_read<Answer>(&self, act: impl FnOnce() -> Answer) -> Answer {
+        self.is_closed.store(true, Ordering::SeqCst);
+        let reading = self.reading.lock().unwrap_or_else(PoisonError::into_inner);
+        let answer = act();
+        self.is_closed.store(false, Ordering::SeqCst);
+        drop(reading);
+        answer
+    }
+
+    fn read_next(&self) -> io::Result<Event> {
+        loop {
+            if self.is_closed.load(Ordering::SeqCst) {
+                thread::sleep(PAUSE_WHILE_ANOTHER_READS);
+                continue;
+            }
+            let _reading = self.reading.lock().unwrap_or_else(PoisonError::into_inner);
+            if !self.is_closed.load(Ordering::SeqCst) && poll(LONGEST_WAIT_FOR_A_KEY)? {
+                return read();
+            }
+        }
+    }
+}
+
+pub fn read_input(sender: Sender<News>, gate: InputGate) -> io::Result<()> {
     let forwarded = sender.clone();
     let forward = move || {
         panic_when_a_test_asks("input");
         loop {
-            let news = match read() {
+            let news = match gate.read_next() {
                 Ok(Event::Key(key)) => News::Key(key, Instant::now()),
                 Ok(Event::Mouse(mouse)) => News::Message(Message::Mouse(mouse)),
                 Ok(Event::Paste(text)) => News::Message(Message::Paste(text)),

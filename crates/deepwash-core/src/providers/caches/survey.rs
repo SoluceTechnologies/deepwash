@@ -25,7 +25,7 @@ pub struct Survey<'a> {
     pub(super) home: PathBuf,
     own_folders: Vec<PathBuf>,
     folder_variables: FolderVariables,
-    cancel: &'a CancelToken,
+    pub(super) cancel: &'a CancelToken,
     wanted: Option<PathBuf>,
     real_folders: RefCell<HashMap<PathBuf, Result<PathBuf, Problem>>>,
     listings: RefCell<HashMap<PathBuf, Result<Rc<Listing>, Problem>>>,
@@ -68,6 +68,10 @@ impl<'a> Survey<'a> {
 
     pub fn system(&self) -> System {
         self.surroundings.system
+    }
+
+    pub fn home(&self) -> &Path {
+        &self.home
     }
 
     pub fn starts(&self) -> Starts<'_> {

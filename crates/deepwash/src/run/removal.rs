@@ -2,7 +2,7 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 
 use deepwash_core::config::{Loaded, load};
-use deepwash_core::exec::{ApplyContext, EngineOps, Report, apply};
+use deepwash_core::exec::{ApplyContext, EngineOps, OwnerTools, Report, apply};
 use deepwash_core::journal::Journal;
 use deepwash_core::model::{CancelToken, Plan, Selection, Tool};
 use deepwash_core::providers::docker::Engine;
@@ -23,6 +23,7 @@ pub struct Removal<'run, 'lock> {
     pub journal: &'run mut Journal<'lock>,
     pub goes_on_without_journal: bool,
     pub observer: &'run mut dyn Observer,
+    pub owner_tools: &'run OwnerTools,
 }
 
 #[derive(Default)]
@@ -74,6 +75,7 @@ impl Removal<'_, '_> {
             goes_on_without_journal: self.goes_on_without_journal,
             cancel,
             engine,
+            owner_tools: self.owner_tools,
             events: sender,
         };
         thread::scope(|scope| {

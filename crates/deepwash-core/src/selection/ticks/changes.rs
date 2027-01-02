@@ -98,6 +98,13 @@ impl Ticks {
             Held::Hidden(_) => None,
         });
         let covered: Vec<usize> = covered.chain([position]).collect();
+        let exclusions = Exclusions::read(&selection.excluded_targets);
+        let items = plan.items.iter().enumerate();
+        let commands = items.filter(|(_, item)| {
+            matches!(item.target, Target::Owner { .. }) && exclusions.keep(item)
+        });
+        let commands = commands.map(|(position, _)| position);
+        let covered: Vec<usize> = covered.into_iter().chain(commands).collect();
         self.untick(plan, selection, covered)
     }
 

@@ -2,6 +2,7 @@ use std::ffi::OsString;
 
 use super::fixtures::Workshop;
 use super::made_up_disk::MadeUpDisk;
+use crate::exec::OwnerTools;
 use crate::exec::apply_fixtures::{self, Applied};
 use crate::model::{Item, Plan, Selection, Tool};
 use crate::platform::RunningPrograms;
@@ -14,6 +15,7 @@ struct GuardInAMadeUpHome {
     guard: CacheGuard,
     system: System,
     variables: Vec<(&'static str, OsString)>,
+    owner_tools: OwnerTools,
 }
 
 impl Guard for GuardInAMadeUpHome {
@@ -29,6 +31,7 @@ impl Guard for GuardInAMadeUpHome {
             disk: &MadeUpDisk::default(),
             mounts: self.guard.walker.mounts(),
             read_programs: &|| Some(RunningPrograms::make_up(&[], &[])),
+            owner_tools: self.owner_tools.clone(),
         };
         let answer = self.guard.check(item, &surroundings);
         answer.map_err(|objection| objection.to_string())
@@ -44,6 +47,7 @@ impl Removal {
     pub fn prepare(rules: &'static RuleBook, system: System) -> Self {
         let cleaner = apply_fixtures::Workshop::new();
         let mut workshop = Workshop::with_book(rules, system);
+        workshop.owner_tools = cleaner.owner_tools.clone();
         workshop.home.clone_from(&cleaner.home.dirs.home);
         workshop.shown_home.clone_from(&cleaner.home.dirs.home);
         Self { workshop, cleaner }
@@ -55,6 +59,7 @@ impl Removal {
             guard: self.workshop.guard(),
             system: self.workshop.system,
             variables: self.workshop.variables.clone(),
+            owner_tools: self.workshop.owner_tools.clone(),
         };
         self.cleaner.guard_tool_with(Tool::Clean, guard);
         let selection = choose(&self.cleaner.plan);

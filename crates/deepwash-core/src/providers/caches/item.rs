@@ -1,9 +1,10 @@
+use super::objection::Objection;
 use super::offer::Offer;
 use crate::model::{Item, Method, Size, State, Target, Tool};
 use crate::providers::folder_reasons::{describe_reasons, identify};
 
-const RULE: &str = "Rule";
-const FAMILY: &str = "Family";
+pub(super) const RULE: &str = "Rule";
+pub(super) const FAMILY: &str = "Family";
 
 pub fn describe(offer: &Offer) -> Item {
     let details = [
@@ -28,12 +29,16 @@ pub fn describe(offer: &Offer) -> Item {
         size: Size::Unknown,
         risk: offer.rule.risk,
         preselected: false,
-        state: match &offer.objection {
-            Some(objection) => State::Skipped(objection.to_string()),
-            None => State::Available,
-        },
+        state: describe_state(offer.objection.as_ref()),
         last_used: None,
         blocked_by: Vec::new(),
+    }
+}
+
+pub(super) fn describe_state(objection: Option<&Objection>) -> State {
+    match objection {
+        Some(objection) => State::Skipped(objection.to_string()),
+        None => State::Available,
     }
 }
 

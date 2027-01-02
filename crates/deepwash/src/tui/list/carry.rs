@@ -60,7 +60,7 @@ impl Choice {
 
 fn name_with_place(item: &Item) -> String {
     let name = match &item.target {
-        Target::Path { .. } => item.id.clone(),
+        Target::Path { .. } | Target::Owner { .. } => item.id.clone(),
         Target::Docker { .. } => format!("{} in {}", item.label, item.group),
     };
     clean_text(name.as_ref())

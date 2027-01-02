@@ -73,11 +73,7 @@ impl TestMachine {
     pub fn mount_a_server(&mut self, place: &str) {
         let path = self.root.join(place);
         fs::create_dir_all(&path).unwrap();
-        self.mounts.push(Mount {
-            path,
-            is_known_as_remote: true,
-            is_automount: false,
-        });
+        self.mounts.push(Mount::on_a_server(path));
     }
 
     pub fn answer(&mut self, question: &'static Question, text: &str) {
