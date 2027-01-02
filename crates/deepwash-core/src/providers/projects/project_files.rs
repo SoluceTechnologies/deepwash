@@ -88,3 +88,12 @@ pub fn is_project(listing: &[DirEntryMeta]) -> bool {
         .iter()
         .any(|names| holds_any(listing, names))
 }
+
+pub fn find_unread_project_file(listing: &[DirEntryMeta]) -> Option<&DirEntryMeta> {
+    let locks = [NODE_LOCKS, PYTHON_LOCKS, COMPOSER_WITH_LOCK];
+    let mut unread = listing.iter().filter(|entry| !entry.meta.was_asked());
+    unread.find(|entry| {
+        let mut names = EVERY_ECOSYSTEM.iter().chain(&locks).copied().flatten();
+        names.any(|name| name.names(entry))
+    })
+}

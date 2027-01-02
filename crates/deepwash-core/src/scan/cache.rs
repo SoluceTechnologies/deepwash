@@ -1,4 +1,3 @@
-use std::fs::File;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -9,7 +8,9 @@ use serde::{Deserialize, Serialize};
 use super::locking::lock;
 use crate::exec::replace_private_file;
 use crate::model::{Size, Tool};
-use crate::platform::{Dirs, Kind, Meta, can_hold_my_cache, metadata, resolve_path};
+use crate::platform::{
+    Dirs, Kind, Meta, can_hold_my_cache, metadata, open_ordinary_file, resolve_path,
+};
 
 const FILE_NAME: &str = "last_totals.json";
 const VERSION: u32 = 1;
@@ -102,7 +103,7 @@ fn read_file(file: &Path, now: SystemTime) -> Option<Vec<LastTotals>> {
         return None;
     }
     let mut contents = Vec::new();
-    let mut opened = File::open(file).ok()?.take(MOST_BYTES);
+    let mut opened = open_ordinary_file(file).ok()?.take(MOST_BYTES);
     opened.read_to_end(&mut contents).ok()?;
     let stored: StoredFile = serde_json::from_slice(&contents).ok()?;
     let totals = stored.totals.iter().filter_map(|total| total.read(now));

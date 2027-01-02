@@ -6,12 +6,13 @@ use super::candidate::Candidate;
 use super::contents::read_contents;
 use super::doubt::{Doubt, list_doubts_from_contents, list_doubts_from_use, list_known_doubts};
 use super::git::ask_git;
-use super::item::{describe, identify};
-use super::objection::{find_objection, find_objection_on_disk};
+use super::item::describe;
+use super::objection::{Objection, find_objection, find_objection_on_disk};
 use super::pending_item::PendingItem;
 use super::place::Batch;
 use crate::model::{CancelToken, ScanEvent};
 use crate::platform::RunningPrograms;
+use crate::providers::folder_reasons::identify;
 use crate::scan::Walker;
 use crate::scan::locking::lock;
 
@@ -55,19 +56,34 @@ impl Judge<'_> {
     }
 
     fn judge(&self, batch: Batch, offered: &Sender<Offered>) {
-        let answers = ask_git(batch.repository.as_deref(), &batch.candidates, self.cancel);
+        let mounts = self.walker.mounts();
+        let mut candidates = batch.candidates;
+        candidates.retain(|candidate| {
+            let objection = find_objection_on_disk(candidate, mounts);
+            if objection.is_some() {
+                self.announce(candidate, objection.as_ref(), &[]);
+            }
+            objection.is_none()
+        });
+        if candidates.is_empty() {
+            return;
+        }
+        let answers = ask_git(
+            batch.repository.as_deref(),
+            &candidates,
+            mounts,
+            self.cancel,
+        );
         if self.cancel.is_cancelled() {
             return;
         }
-        for (candidate, answer) in batch.candidates.into_iter().zip(answers) {
-            let objection = find_objection_on_disk(&candidate, self.walker.mounts())
-                .or_else(|| find_objection(&candidate, &answer));
+        for (candidate, answer) in candidates.into_iter().zip(answers) {
+            let objection = find_objection(&candidate, &answer);
             let known_doubts = match objection {
                 Some(_) => Vec::new(),
                 None => list_known_doubts(&candidate, &answer),
             };
-            let item = describe(&candidate, objection.as_ref(), &known_doubts);
-            let _ = self.events.send(ScanEvent::Item(item));
+            self.announce(&candidate, objection.as_ref(), &known_doubts);
             if objection.is_none() {
                 let _ = offered.send(Offered {
                     candidate,
@@ -75,6 +91,16 @@ impl Judge<'_> {
                 });
             }
         }
+    }
+
+    fn announce(
+        &self,
+        candidate: &Candidate,
+        objection: Option<&Objection>,
+        known_doubts: &[Doubt],
+    ) {
+        let item = describe(candidate, objection, known_doubts);
+        let _ = self.events.send(ScanEvent::Item(item));
     }
 
     fn measure(&self, offered: &Offered) {

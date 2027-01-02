@@ -15,6 +15,7 @@ use super::location::{Location, locate, locate_root};
 use super::protected::ProtectedPaths;
 use super::sandbox::locate_sandbox;
 use super::system::System;
+use super::unasked_mount::ServedMounts;
 use super::{Cleared, GateError, Guard, Refusal};
 use crate::config::Loaded;
 use crate::model::{Item, Target, Tool};
@@ -57,10 +58,12 @@ impl Gate {
             environment.variables,
         );
         protected.add_home_entries(homes.entries);
-        protected.learn_from_disk();
+        let served = ServedMounts::read(environment.read_served_mounts);
+        protected.learn_from_disk(&served);
+        let kept = loaded.config.keep.iter();
         Ok(Self {
             protected,
-            kept: loaded.config.keep.iter().map(|path| keep(path)).collect(),
+            kept: kept.map(|path| keep(path, &served)).collect(),
             load_mounts: environment.load_mounts,
             sandbox,
             link_names: LinkNames::new(System::CURRENT),
@@ -216,8 +219,8 @@ impl Gate {
     }
 }
 
-fn keep(path: &Path) -> ForbiddenFolder {
+fn keep(path: &Path, served: &ServedMounts) -> ForbiddenFolder {
     let mut kept = ForbiddenFolder::new(System::CURRENT, path.to_path_buf(), Reach::Subtree);
-    kept.learn_from_disk();
+    kept.learn_without_asking(served);
     kept
 }

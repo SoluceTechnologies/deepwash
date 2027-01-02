@@ -4,7 +4,7 @@ use deepwash_core::config::Config;
 use deepwash_core::model::{CancelToken, Tool};
 use deepwash_core::safety::Guard;
 
-use super::fixtures::{create_project, find_made_up_home};
+use super::fixtures::{create_cache, create_project, find_made_up_home};
 use super::incomplete_engines::Deaf;
 use super::late_settings::write_settings;
 use crate::cli::{ItemChoice, PurgeArgs};
@@ -63,12 +63,30 @@ fn a_tool_without_a_search_is_never_answered_by_another_one() {
     };
     create_project(&home);
     let arguments = SearchArguments::default();
-    for tool in [Tool::Clean, Tool::Installer, Tool::Analyze] {
+    for tool in [Tool::Installer, Tool::Analyze] {
         assert!(!Tool::OFFERED.contains(&tool));
         assert!(arguments.find_choice(tool).is_none());
         let choice = ItemChoice::default();
         let found = arguments.search(tool, &choice, &mut Deaf, &CancelToken::new());
         let failure = found.map(|_| ()).unwrap_err();
         assert!(failure.message.contains(tool.name()), "{}", failure.message);
+    }
+}
+
+#[test]
+fn each_offered_folder_tool_finds_its_own_items_only() {
+    let name = "commands::tests::tools::each_offered_folder_tool_finds_its_own_items_only";
+    let Some(home) = find_made_up_home(name) else {
+        return;
+    };
+    create_project(&home);
+    create_cache(&home);
+    let arguments = SearchArguments::default();
+    for tool in [Tool::Clean, Tool::Purge] {
+        let choice = ItemChoice::default();
+        let found = arguments.search(tool, &choice, &mut Deaf, &CancelToken::new());
+        let (_, findings) = found.unwrap();
+        let tools: Vec<Tool> = findings.plan.items.iter().map(|item| item.tool).collect();
+        assert_eq!(tools, [tool]);
     }
 }

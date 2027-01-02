@@ -7,6 +7,8 @@ fn the_help_names_the_commands_and_the_overview() {
     assert!(ran.results.contains("overview"), "{}", ran.results);
     assert_eq!(ran.code, 0);
     assert!(ran.results.contains("purge"), "{}", ran.results);
+    assert!(ran.results.contains("clean"), "{}", ran.results);
+    assert!(!ran.results.contains("not available"), "{}", ran.results);
     assert!(ran.results.contains("history"), "{}", ran.results);
 }
 

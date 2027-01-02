@@ -15,13 +15,16 @@ use crate::tui::view::lay_out_menu;
 #[test]
 fn the_state_is_read_only_while_its_page_is_open() {
     let mut person = Person::open(Screen::Overview);
-    assert!(matches!(person.type_key('5')[..], [Effect::StartWatching]));
+    assert!(matches!(
+        person.open_page(Screen::Status)[..],
+        [Effect::StartWatching]
+    ));
     assert!(person.look().contains("Reading the state of the computer"));
-    assert!(person.type_key('5').is_empty());
-    let effects = person.type_key('1');
+    assert!(person.open_page(Screen::Status).is_empty());
+    let effects = person.open_page(Screen::Overview);
     assert!(matches!(effects.last(), Some(Effect::StopWatching)));
     let mut person = Person::open(Screen::Overview);
-    person.type_key('5');
+    person.open_page(Screen::Status);
     let effects = person.press(KeyCode::Esc);
     assert!(matches!(effects.last(), Some(Effect::StopWatching)));
 }
@@ -184,7 +187,7 @@ fn what_the_engines_hold_comes_from_the_last_scan_of_the_session() {
     assert!(!calm.contains("Container engines"), "{calm}");
     let mut person = Person::open(Screen::Overview);
     person.finish_scan(Tool::Docker, list_objects());
-    person.type_key('5');
+    person.open_page(Screen::Status);
     let sample = judge(describe_laptop());
     person.app.update(Message::Sampled(sample));
     let screen = person.look();

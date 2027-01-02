@@ -115,7 +115,9 @@ fn describe_screen(screen: Screen) -> &'static str {
             Screen::Analyze => text::ABOUT_THE_EXPLORER,
             Screen::Status => text::ABOUT_THE_STATE,
             Screen::History => text::ABOUT_HISTORY,
-            Screen::Overview | Screen::Docker | Screen::Purge => text::ABOUT_THE_OVERVIEW,
+            Screen::Overview | Screen::Clean | Screen::Docker | Screen::Purge => {
+                text::ABOUT_THE_OVERVIEW
+            }
         },
     }
 }

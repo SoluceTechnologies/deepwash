@@ -1,4 +1,3 @@
-use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
@@ -7,7 +6,7 @@ use super::project_files::is_project;
 use super::rule_table::{EXTRA_NAME, RULES};
 use crate::exec::REPOSITORY_MARK;
 use crate::model::Risk;
-use crate::platform::{DirEntryMeta, Kind, metadata};
+use crate::platform::{DirEntryMeta, Kind, metadata, open_ordinary_file};
 
 const CACHE_TAG: &str = "CACHEDIR.TAG";
 const CACHE_TAG_SIGNATURE: &[u8; 43] = b"Signature: 8a477f597d28d172789f06886806bc55";
@@ -43,7 +42,8 @@ pub struct Surroundings<'a> {
 
 impl Surroundings<'_> {
     pub fn find_rule(&self, entry: &DirEntryMeta, extra_names: &[String]) -> Option<&'static Rule> {
-        if entry.meta.kind != Kind::Dir || entry.name == REPOSITORY_MARK {
+        let may_be_a_folder = entry.meta.kind == Kind::Dir || !entry.meta.was_asked();
+        if !may_be_a_folder || entry.name == REPOSITORY_MARK {
             return None;
         }
         let is_named = |name: &str| entry.name == name;
@@ -59,8 +59,11 @@ impl Surroundings<'_> {
         match rule.marker {
             Marker::AnyBeside(names) => holds_any(self.listing, names),
             Marker::AllBeside(names) => holds_each(self.listing, names),
-            Marker::FileInside(name) => metadata(&self.folder.join(&entry.name).join(name))
-                .is_ok_and(|found| found.kind == Kind::File),
+            Marker::FileInside(name) => {
+                let file = self.folder.join(&entry.name).join(name);
+                entry.meta.was_asked()
+                    && metadata(&file).is_ok_and(|found| found.kind == Kind::File)
+            }
             Marker::ProjectBeside => is_project(self.listing),
             Marker::ProjectAround => self.is_in_project,
             Marker::CacheTagInside => false,
@@ -74,7 +77,7 @@ pub fn is_tagged_cache(folder: &Path, listing: &[DirEntryMeta]) -> bool {
 
 fn has_signature(tag: &Path) -> bool {
     let mut start = [0; CACHE_TAG_SIGNATURE.len()];
-    File::open(tag)
+    open_ordinary_file(tag)
         .and_then(|mut file| file.read_exact(&mut start))
         .is_ok_and(|()| start == *CACHE_TAG_SIGNATURE)
 }

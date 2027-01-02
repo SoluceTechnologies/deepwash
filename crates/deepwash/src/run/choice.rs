@@ -80,7 +80,7 @@ fn tick_everything_else(plan: &mut Plan, selection: &mut Selection) -> Vec<Refus
 }
 
 fn report_refusal((id, error): (String, SelectionError)) -> RefusedChoice {
-    let reason = error.to_string();
+    let reason = error.explain();
     RefusedChoice { id, reason }
 }
 

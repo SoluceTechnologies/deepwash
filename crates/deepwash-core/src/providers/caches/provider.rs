@@ -1,0 +1,141 @@
+use std::collections::HashSet;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::mpsc::Sender;
+use std::time::SystemTime;
+
+use super::doubt::list_doubts_from_contents;
+use super::item::describe;
+use super::objection::Objection;
+use super::offer::Offer;
+use super::places::Remark;
+use super::surroundings::Surroundings;
+use super::survey::Survey;
+use crate::model::{CancelToken, Provider, ProviderError, ScanEvent, Tool};
+use crate::parallel::share_between_threads;
+use crate::platform::Dirs;
+use crate::providers::folder_reasons::{
+    describe_reasons, explain_unreadable_folders, identify, stop_if_cancelled,
+};
+use crate::rules::RuleBook;
+use crate::scan::Walker;
+
+const MEASURES_AT_ONCE: usize = 8;
+const MEASURE_THREAD: &str = "deepwash-sizes";
+const NO_PROGRAMS: &str = "The running programs could not be listed, so no cache is selected.";
+const PERMISSION_MISSING: &str = "macOS hides the folders of some programs, so caches may be \
+    missing from this list. Allow Full Disk Access for this terminal in System Settings, \
+    Privacy & Security, then scan again.";
+
+pub struct Caches {
+    pub rules: &'static RuleBook,
+    pub dirs: Dirs,
+    pub walker: Arc<Walker>,
+}
+
+impl Provider for Caches {
+    fn tool(&self) -> Tool {
+        Tool::Clean
+    }
+
+    fn scan(&self, cancel: &CancelToken, events: &Sender<ScanEvent>) -> Result<(), ProviderError> {
+        self.scan_in(
+            &Surroundings::of_this_computer(self.walker.mounts()),
+            cancel,
+            events,
+        )
+    }
+}
+
+impl Caches {
+    pub(super) fn scan_in(
+        &self,
+        surroundings: &Surroundings,
+        cancel: &CancelToken,
+        events: &Sender<ScanEvent>,
+    ) -> Result<(), ProviderError> {
+        let survey = Survey::new(&self.dirs, surroundings, cancel);
+        let mut reached = Vec::new();
+        let mut in_use = Vec::new();
+        let mut unreadable = HashSet::new();
+        let mut remarks = Vec::new();
+        for rule in self.rules.iterate_for(surroundings.system) {
+            stop_if_cancelled(cancel)?;
+            let found = survey.search(rule);
+            reached.extend(found.reached);
+            in_use.extend(found.in_use);
+            unreadable.extend(found.unreadable.into_iter().map(|(path, _)| path));
+            remarks.extend(found.remarks);
+        }
+        stop_if_cancelled(cancel)?;
+        let mut offers = survey.join(reached, &in_use);
+        offers.retain(|offer| offer.objection != Some(Objection::MustStay));
+        for offer in &offers {
+            let _ = events.send(ScanEvent::Item(describe(offer)));
+        }
+        let (refused, available): (Vec<Offer>, Vec<Offer>) = offers
+            .into_iter()
+            .partition(|offer| offer.objection.is_some());
+        share_between_threads(&available, MEASURES_AT_ONCE, MEASURE_THREAD, &|_, offer| {
+            self.measure(offer, cancel, events);
+        });
+        stop_if_cancelled(cancel)?;
+        let needs_permission = |offer: &Offer| offer.objection == Some(Objection::NeedsPermission);
+        if refused.iter().any(needs_permission) {
+            let _ = events.send(ScanEvent::Missed(PERMISSION_MISSING.into()));
+        }
+        send_notes(&survey, &unreadable, remarks, events);
+        Ok(())
+    }
+
+    fn measure(&self, offer: &Offer, cancel: &CancelToken, events: &Sender<ScanEvent>) {
+        if cancel.is_cancelled() {
+            return;
+        }
+        let measured = self.walker.measure(&offer.path, cancel);
+        if cancel.is_cancelled() {
+            return;
+        }
+        let min_age_days = offer.min_age_days;
+        let doubts = list_doubts_from_contents(&measured, SystemTime::now(), min_age_days);
+        let _ = events.send(ScanEvent::Sized {
+            id: identify(&offer.path),
+            size: measured.size,
+            last_used: measured.newest,
+            preselected: offer.doubts.is_empty() && doubts.is_empty(),
+            added_reasons: describe_reasons(&doubts),
+        });
+    }
+}
+
+fn tell(remark: &Remark) -> ScanEvent {
+    let text = remark.to_string();
+    match remark {
+        Remark::StrangeVariable { .. } | Remark::NoProof { .. } | Remark::RemoteMount(_) => {
+            ScanEvent::Missed(text)
+        }
+        Remark::Link(_) | Remark::AroundWhatMustStay(_) => ScanEvent::Note(text),
+    }
+}
+
+fn send_notes(
+    survey: &Survey,
+    unreadable: &HashSet<PathBuf>,
+    remarks: Vec<Remark>,
+    events: &Sender<ScanEvent>,
+) {
+    if !unreadable.is_empty() {
+        let note = explain_unreadable_folders(unreadable.len() as u64, "Caches");
+        let _ = events.send(ScanEvent::Missed(note));
+    }
+    let mut told = HashSet::new();
+    for remark in remarks {
+        if !told.contains(&remark) {
+            let _ = events.send(tell(&remark));
+            told.insert(remark);
+        }
+    }
+    if survey.has_failed_to_list_programs() {
+        let _ = events.send(ScanEvent::Note(NO_PROGRAMS.into()));
+    }
+}

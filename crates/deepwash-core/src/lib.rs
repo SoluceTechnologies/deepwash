@@ -23,3 +23,10 @@ mod test_dirs;
     reason = "tests build repositories in their own temporary folders"
 )]
 mod test_git;
+#[cfg(target_os = "linux")]
+#[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "tests put a pipe in the place of a file of their own temporary folder"
+)]
+mod test_pipe;

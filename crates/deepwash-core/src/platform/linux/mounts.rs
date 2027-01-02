@@ -10,6 +10,7 @@ const MOUNT_POINT_FIELD: usize = 4;
 const END_OF_OPTIONAL_FIELDS: &[u8] = b"-";
 const ESCAPE_LENGTH: usize = 4;
 
+const AUTOMOUNT: &[u8] = b"autofs";
 const NETWORK_FILESYSTEMS: [&[u8]; 18] = [
     b"9p",
     b"afs",
@@ -53,6 +54,7 @@ fn parse_mount(line: &[u8]) -> Option<Mount> {
     mount_point.starts_with(b"/").then(|| Mount {
         path: OsString::from_vec(restore_escaped_bytes(mount_point)).into(),
         is_known_as_remote: is_remote_filesystem(filesystem),
+        is_automount: filesystem == AUTOMOUNT,
     })
 }
 
@@ -88,7 +90,7 @@ fn decode_octal_escape(text: &[u8]) -> Option<u8> {
 
 pub(super) fn is_remote_filesystem(filesystem: &[u8]) -> bool {
     NETWORK_FILESYSTEMS.contains(&filesystem)
-        || filesystem == b"autofs"
+        || filesystem == AUTOMOUNT
         || filesystem == b"fuse"
         || filesystem.starts_with(b"fuse.")
 }

@@ -1,12 +1,12 @@
  ≈ deepwash VERSION     │ Status  100 of 100  nothing costs points                                                   started 4 days 1 h ago
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │─ Processor ───────────────────────────────────────────── ─ Network ───────────────────────────────────────────────
-  2 Docker              │ In use                               ███░░░░░░░░░  23 %   Received                                       1.2 MB/s
-  3 Purge               │   8 cores, the busiest at 87 %                            Sent                                            90 KB/s
-  4 Analyze             │   load 1.18, 2.82, 4.07                                  ─ Sensors and battery ───────────────────────────────────
-› 5 Status              │ Graphics                             █░░░░░░░░░░░  12 %   Hottest                                      62 degrees
-  6 History             │   made-up card                                              processor
-                        │   1.2 GB used of 8 GB                                       its limit is 100 degrees
+  2 Clean               │ In use                               ███░░░░░░░░░  23 %   Received                                       1.2 MB/s
+  3 Docker              │   8 cores, the busiest at 87 %                            Sent                                            90 KB/s
+  4 Purge               │   load 1.18, 2.82, 4.07                                  ─ Sensors and battery ───────────────────────────────────
+  5 Analyze             │ Graphics                             █░░░░░░░░░░░  12 %   Hottest                                      62 degrees
+› 6 Status              │   made-up card                                              processor
+  7 History             │   1.2 GB used of 8 GB                                       its limit is 100 degrees
                         │─ Memory ────────────────────────────────────────────────  Fans                               2,400 turns a minute
                         │ In use                               ███████░░░░░  62 %     the fastest of 2
                         │   12.4 GB available of 32 GB                              Battery                              ██████████░░  81 %

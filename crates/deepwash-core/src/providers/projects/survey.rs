@@ -87,7 +87,7 @@ impl<'a> Survey<'a> {
             let is_searched = if is_installed_software(self.home, folder, &entry.name) {
                 false
             } else if let Some(rule) = surroundings.find_rule(entry, self.extra_names) {
-                if self.is_new(&entry.meta) {
+                if !entry.meta.was_asked() || self.is_new(&entry.meta) {
                     let meta = entry.meta.clone();
                     let candidate = Candidate::new(path.clone(), meta, rule, listing, place);
                     place.destination.receive(candidate);
@@ -129,7 +129,8 @@ impl<'a> Survey<'a> {
 }
 
 fn list_subfolders(listing: &[DirEntryMeta]) -> impl Iterator<Item = &DirEntryMeta> {
-    listing.iter().filter(|entry| entry.meta.kind == Kind::Dir)
+    let entries = listing.iter();
+    entries.filter(|entry| entry.meta.kind == Kind::Dir || !entry.meta.was_asked())
 }
 
 fn check_only(place: &Place, folder: PathBuf) -> bool {

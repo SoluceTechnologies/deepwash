@@ -9,14 +9,23 @@ use super::system::{normalize_for_comparison, read_mounts};
 pub(crate) struct Mount {
     pub path: PathBuf,
     pub is_known_as_remote: bool,
+    pub is_automount: bool,
 }
 
 #[cfg(test)]
 impl Mount {
+    pub fn on_a_server(path: impl Into<PathBuf>) -> Self {
+        Self {
+            is_known_as_remote: true,
+            ..Self::on_a_local_disk(path)
+        }
+    }
+
     pub fn on_a_local_disk(path: impl Into<PathBuf>) -> Self {
         Self {
             path: path.into(),
             is_known_as_remote: false,
+            is_automount: false,
         }
     }
 }
@@ -64,6 +73,31 @@ impl Mounts {
         self.by_normalized_path
             .get(&normalize_for_comparison(mount_point))
             .is_some_and(|mount| mount.is_known_as_remote)
+    }
+
+    pub(crate) fn find_remote_around(&self, path: &Path, start: &Path) -> Option<&Path> {
+        let start = normalize_for_comparison(start);
+        let mounts_around = path.ancestors().filter_map(|folder| {
+            let folder = normalize_for_comparison(folder);
+            self.by_normalized_path.get(&folder)
+        });
+        let mut may_never_answer = mounts_around.enumerate().filter(|(distance, mount)| {
+            let has_done_its_work = mount.is_automount && *distance > 0;
+            mount.is_known_as_remote && !has_done_its_work
+        });
+        let (_, found) = may_never_answer
+            .find(|(_, mount)| !start.starts_with(normalize_for_comparison(&mount.path)))?;
+        Some(&found.path)
+    }
+
+    pub(crate) fn is_automount_in_use(&self, path: &Path) -> bool {
+        let mount = self.by_normalized_path.get(&normalize_for_comparison(path));
+        mount.is_some_and(|mount| mount.is_automount) && self.has_mount_below(path)
+    }
+
+    pub(crate) fn hold_a_remote_one(&self) -> bool {
+        let mut mounts = self.by_normalized_path.values();
+        mounts.any(|mount| mount.is_known_as_remote)
     }
 
     pub(crate) fn has_mount_below(&self, folder: &Path) -> bool {

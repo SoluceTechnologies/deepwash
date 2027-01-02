@@ -20,9 +20,10 @@ pub struct Workshop {
     pub cancel: CancelToken,
     pub loaded: Loaded,
     pub reads_real_mounts: bool,
+    pub mounted: Vec<PathBuf>,
     pub goes_on_without_journal: bool,
     pub sandbox: Option<PathBuf>,
-    guard: Option<Arc<dyn Guard>>,
+    guard: Option<(Tool, Arc<dyn Guard>)>,
 }
 
 pub struct Applied {
@@ -42,6 +43,7 @@ impl Workshop {
                 ..Loaded::default()
             },
             reads_real_mounts: false,
+            mounted: Vec::new(),
             goes_on_without_journal: false,
             sandbox: None,
             guard: None,
@@ -83,7 +85,11 @@ impl Workshop {
     }
 
     pub fn guard_with(&mut self, guard: impl Guard + 'static) {
-        self.guard = Some(Arc::new(guard));
+        self.guard_tool_with(Tool::Purge, guard);
+    }
+
+    pub fn guard_tool_with(&mut self, tool: Tool, guard: impl Guard + 'static) {
+        self.guard = Some((tool, Arc::new(guard)));
     }
 
     pub fn journal_file(&self) -> PathBuf {
@@ -97,11 +103,12 @@ impl Workshop {
     fn open_gate(&self) -> Gate {
         let gate = self.home.build_gate(GateOptions {
             reads_real_mounts: self.reads_real_mounts,
+            mounted: self.mounted.clone(),
             sandbox: self.sandbox.as_deref().map(Path::as_os_str),
             ..GateOptions::default()
         });
         match &self.guard {
-            Some(guard) => gate.with_guard(Tool::Purge, Arc::clone(guard)),
+            Some((tool, guard)) => gate.with_guard(*tool, Arc::clone(guard)),
             None => gate,
         }
     }
@@ -158,7 +165,7 @@ impl Workshop {
 
 fn read_outcome(event: &ApplyEvent) -> Option<(String, (Outcome, Size))> {
     match event {
-        ApplyEvent::Started(_) => None,
+        ApplyEvent::GateOpened | ApplyEvent::Started(_) => None,
         ApplyEvent::Finished { id, outcome, freed } => {
             Some((id.clone(), (outcome.clone(), *freed)))
         }
@@ -173,7 +180,7 @@ impl Applied {
     pub fn list_started(&self) -> Vec<&str> {
         let started = self.events.iter().filter_map(|event| match event {
             ApplyEvent::Started(id) => Some(id.as_str()),
-            ApplyEvent::Finished { .. } => None,
+            ApplyEvent::GateOpened | ApplyEvent::Finished { .. } => None,
         });
         started.collect()
     }

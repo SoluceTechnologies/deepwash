@@ -11,6 +11,7 @@ use crate::platform::{Dirs, Mount, Mounts, resolve_path};
 use crate::safety::environment::{AccountHomeLookup, Environment};
 use crate::safety::protected::ProtectedPaths;
 use crate::safety::system::System;
+use crate::safety::unasked_mount::ServedMountsReader;
 use crate::safety::{Gate, GateError, Guard};
 
 mod items;
@@ -39,6 +40,7 @@ pub struct GateOptions<'a> {
     pub sandbox: Option<&'a OsStr>,
     pub account_home: Option<PathBuf>,
     pub variables: Vec<(&'static str, PathBuf)>,
+    pub served: Option<ServedMountsReader>,
 }
 
 pub struct TemporaryHome {
@@ -115,7 +117,9 @@ impl TemporaryHome {
             let found = variables.find(|(name, _)| *name == wanted);
             found.map(|(_, value)| value.into())
         };
+        let nothing_served: ServedMountsReader = Arc::new(|| Ok(Vec::new()));
         let environment = Environment {
+            read_served_mounts: options.served.unwrap_or(nothing_served),
             sandbox: options.sandbox.map(OsStr::to_owned),
             find_account_home,
             variables: &find_variable,
@@ -143,6 +147,13 @@ pub fn create_mount_table(mount_points: &[PathBuf]) -> Arc<Mounts> {
     let root = PathBuf::from(if cfg!(windows) { r"C:\" } else { "/" });
     let entries = [root].into_iter().chain(mount_points.iter().cloned());
     Arc::new(Mounts::from_entries(entries.map(Mount::on_a_local_disk).collect()).unwrap())
+}
+
+pub fn create_mount_table_with_servers(servers: &[PathBuf]) -> Arc<Mounts> {
+    let root = PathBuf::from(if cfg!(windows) { r"C:\" } else { "/" });
+    let servers = servers.iter().map(Mount::on_a_server);
+    let mounts = [Mount::on_a_local_disk(root)].into_iter().chain(servers);
+    Arc::new(Mounts::from_entries(mounts.collect()).unwrap())
 }
 
 pub fn read_cleared_path(gate: &Gate, item: &Item) -> PathBuf {

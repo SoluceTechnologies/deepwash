@@ -16,6 +16,7 @@ use crate::run::{Counted, Findings};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
     Overview,
+    Clean,
     Docker,
     Purge,
     Analyze,
@@ -105,8 +106,9 @@ pub enum NotStarted {
 }
 
 impl Screen {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Overview,
+        Self::Clean,
         Self::Docker,
         Self::Purge,
         Self::Analyze,
@@ -117,6 +119,7 @@ impl Screen {
     pub fn name(self) -> &'static str {
         match self {
             Self::Overview => "Overview",
+            Self::Clean => "Clean",
             Self::Docker => "Docker",
             Self::Purge => "Purge",
             Self::Analyze => "Analyze",
@@ -127,14 +130,16 @@ impl Screen {
 
     pub fn of(tool: Tool) -> Option<Self> {
         match tool {
+            Tool::Clean => Some(Self::Clean),
             Tool::Docker => Some(Self::Docker),
             Tool::Purge => Some(Self::Purge),
-            Tool::Clean | Tool::Installer | Tool::Analyze => None,
+            Tool::Installer | Tool::Analyze => None,
         }
     }
 
     pub fn find_tool(self) -> Option<Tool> {
         match self {
+            Self::Clean => Some(Tool::Clean),
             Self::Docker => Some(Tool::Docker),
             Self::Purge => Some(Tool::Purge),
             Self::Overview | Self::Analyze | Self::Status | Self::History => None,

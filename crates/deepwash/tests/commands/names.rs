@@ -81,6 +81,8 @@ fn an_argument_never_acts_on_the_terminal_and_never_forges_a_message() {
         &["purge", "one", forged],
         &["purge", forged],
         &["completion", forged],
+        &["clean", forged],
+        &["rules", "explain", forged],
         &[forged],
     ] {
         let ran = home.run(arguments);

@@ -1,3 +1,4 @@
+use super::cache_names::find_database_beside;
 use super::{Family, PathPattern, Place};
 use crate::model::{OwnerCommand, Risk};
 use crate::safety::System;
@@ -17,6 +18,22 @@ pub struct Rule {
     pub keep: Vec<String>,
     pub versions: Option<Versions>,
     pub is_elevated: bool,
+}
+
+impl Rule {
+    pub(crate) fn keeps(&self, name: &str) -> bool {
+        let name = name.to_ascii_lowercase();
+        let database = find_database_beside(&name);
+        let mut kept = self.keep.iter();
+        kept.any(|kept| {
+            kept.eq_ignore_ascii_case(&name)
+                || database.is_some_and(|database| kept.eq_ignore_ascii_case(database))
+        })
+    }
+
+    pub(crate) fn keeps_something(&self) -> bool {
+        !self.keep.is_empty() || self.versions.is_some()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

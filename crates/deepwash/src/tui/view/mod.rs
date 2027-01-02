@@ -14,6 +14,7 @@ mod list;
 mod menu;
 mod meter;
 mod notice;
+mod out_of_sight;
 mod overview;
 mod page;
 mod pointing;
@@ -37,6 +38,7 @@ pub use fitting::wrap;
 #[cfg(test)]
 pub use menu::lay_out_menu;
 use notice::wrap_notice;
+use out_of_sight::{count_lines_below, count_lines_of_a_removal, count_tools_above};
 use page::Page;
 pub use pointing::{
     find_entry_at, find_row_at, find_rows_in_sight, find_run_at, find_screen_at,
@@ -62,6 +64,15 @@ pub fn draw(app: &App, frame: &mut Frame) {
         page.cover(areas.notice);
         let (width, height) = (areas.notice.width, areas.notice.height);
         page.put_all(areas.notice, wrap_notice(app, width.into(), height.into()));
+        let above = count_tools_above(app, &areas);
+        if above > 0 {
+            let more = format!(" {above} more above ");
+            page.put_right(
+                areas.title,
+                1,
+                &Line::styled(more, app.theme.palette.accent),
+            );
+        }
         let hidden = count_lines_below(app, &areas);
         if hidden > 0 {
             let more = format!(" {hidden} more below ");
@@ -132,51 +143,6 @@ fn keep_only_ascii(page: &mut Page, whole: Rect) {
 
 fn measure_window(app: &App) -> Rect {
     Rect::new(0, 0, app.size.0, app.size.1)
-}
-
-fn count_lines_below(app: &App, areas: &Areas) -> usize {
-    let width = usize::from(areas.body.width);
-    let height = usize::from(areas.body.height);
-    let is_history = app.screen == Screen::History && app.stage == Stage::List;
-    if is_history && app.overlay.is_none() {
-        return history::count_items_below(app, areas.body);
-    }
-    let (all, first, room) = if let Some(overlay) = app.overlay {
-        let count = list_overlay_lines(app, overlay.kind, width).len();
-        (count, overlay.first_line, height)
-    } else if app.stage == Stage::List && app.screen == Screen::Status {
-        let (count, room) = dashboard::count_lines(app, areas.body);
-        (count, app.dashboard.first_line, room)
-    } else if app.stage == Stage::List && app.screen == Screen::Analyze {
-        let page = app.explorer.page();
-        let count = if app.explorer.has_a_folder() {
-            page.rows.len()
-        } else {
-            0
-        };
-        (count, page.first_row, height)
-    } else if app.stage == Stage::List {
-        let view = app.find_list().map(|list| &list.view);
-        view.map_or((0, 0, 0), |view| (view.rows.len(), view.first_row, height))
-    } else {
-        let first = app.removal.as_ref().map_or(0, |removal| removal.first_row);
-        let (count, room) = count_lines_of_a_removal(app, areas.body);
-        (count, first, room)
-    };
-    all.saturating_sub(first + room)
-}
-
-fn count_lines_of_a_removal(app: &App, body: Rect) -> (usize, usize) {
-    let Some(removal) = &app.removal else {
-        return (0, 0);
-    };
-    match app.stage {
-        Stage::List => (0, 0),
-        Stage::Progress => progress::count_lines(app, body),
-        Stage::Review => review::count_lines(app, removal, body),
-        Stage::Confirm => question::count_lines(app, removal, body),
-        Stage::Result => result::count_lines(app, removal, body),
-    }
 }
 
 pub fn keep_in_sight(app: &mut App) {

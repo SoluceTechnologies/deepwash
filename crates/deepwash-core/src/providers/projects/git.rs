@@ -1,17 +1,22 @@
 use std::collections::HashSet;
 use std::ffi::OsStr;
-use std::path::Path;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::candidate::Candidate;
 use super::git_ignored::{Question, find_ignored};
 use super::git_work_tree::check_index_describes;
-use crate::exec::{ProbeError, Program, probe};
+use crate::exec::{ProbeError, Program, REPOSITORY_MARK, probe};
 use crate::model::CancelToken;
+use crate::platform::{Mounts, open_ordinary_file, read_path_from_output};
+use crate::providers::remote_way::leads_to_a_remote_mount;
 
 pub const LONGEST_ANSWER: Duration = Duration::from_secs(30);
 pub const SEPARATOR: u8 = b'/';
 pub const END_OF_PATH: u8 = 0;
+const START_OF_A_PLACE: &[u8] = b"gitdir:";
+const LONGEST_LINE: u64 = 8 * 1024;
 const ANY_NAME_OUTSIDE_ASCII: &[u8] = b"?";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +37,8 @@ pub enum GitSilence {
     AnotherFolder,
     #[error("the repository has no index, the list of the files that Git tracks")]
     NoIndex,
+    #[error("its history is on a network, or given by another program, so it may never answer")]
+    HistoryIsRemote,
     #[error(transparent)]
     Probe(#[from] ProbeError),
 }
@@ -39,18 +46,20 @@ pub enum GitSilence {
 pub fn ask_git(
     repository: Option<&Path>,
     candidates: &[Candidate],
+    mounts: &Mounts,
     cancel: &CancelToken,
 ) -> Vec<GitAnswer> {
     let Some(repository) = repository else {
         return vec![GitAnswer::NoRepository; candidates.len()];
     };
-    ask_repository(repository, candidates, cancel)
+    ask_repository(repository, candidates, mounts, cancel)
         .unwrap_or_else(|silence| vec![GitAnswer::Unknown(silence.to_string()); candidates.len()])
 }
 
 fn ask_repository(
     repository: &Path,
     candidates: &[Candidate],
+    mounts: &Mounts,
     cancel: &CancelToken,
 ) -> Result<Vec<GitAnswer>, GitSilence> {
     let paths = candidates
@@ -58,6 +67,9 @@ fn ask_repository(
         .map(|candidate| write_for_git(repository, &candidate.path))
         .collect::<Option<Vec<Vec<u8>>>>()
         .ok_or(GitSilence::OutsideRepository)?;
+    if is_history_remote(repository, mounts) {
+        return Err(GitSilence::HistoryIsRemote);
+    }
     check_index_describes(repository, cancel)?;
     let tracked = find_tracked(repository, &paths, cancel)?;
     let questions: Vec<Option<Question>> = candidates
@@ -65,7 +77,7 @@ fn ask_repository(
         .zip(&paths)
         .zip(&tracked)
         .map(|((candidate, path), is_tracked)| {
-            (!is_tracked).then(|| Question::about(&candidate.path, path))
+            (!is_tracked).then(|| Question::about(&candidate.path, path, mounts))
         })
         .collect();
     let ignored = find_ignored(repository, &questions, cancel);
@@ -79,6 +91,21 @@ fn ask_repository(
             },
         })
         .collect())
+}
+
+fn is_history_remote(repository: &Path, mounts: &Mounts) -> bool {
+    let is_remote = |path: &Path| leads_to_a_remote_mount(path, repository, mounts);
+    let history = repository.join(REPOSITORY_MARK);
+    is_remote(&history)
+        || read_place_of_history(&history).is_some_and(|place| is_remote(&repository.join(place)))
+}
+
+fn read_place_of_history(mark: &Path) -> Option<PathBuf> {
+    let mut line = Vec::new();
+    let file = open_ordinary_file(mark).ok()?;
+    file.take(LONGEST_LINE).read_to_end(&mut line).ok()?;
+    let place = line.strip_prefix(START_OF_A_PLACE)?.trim_ascii();
+    read_path_from_output(place)
 }
 
 fn find_tracked(

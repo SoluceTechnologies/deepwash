@@ -118,7 +118,8 @@ pub fn refuse_work_at_any_depth(
 fn is_bare_repository(listing: &[DirEntryMeta]) -> bool {
     let holds = |name: &str, kind: Kind| {
         let mut entries = listing.iter();
-        entries.any(|entry| entry.name == name && entry.meta.kind == kind)
+        entries
+            .any(|entry| entry.name == name && (entry.meta.kind == kind || !entry.meta.was_asked()))
     };
     holds(BARE_REPOSITORY_FILE, Kind::File)
         && BARE_REPOSITORY_FOLDERS

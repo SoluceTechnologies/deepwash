@@ -14,6 +14,7 @@ pub fn read_mounts() -> io::Result<Vec<Mount>> {
     let mounts = mounts.into_iter().map(|path| Mount {
         path,
         is_known_as_remote: false,
+        is_automount: false,
     });
     Ok(mounts.collect())
 }

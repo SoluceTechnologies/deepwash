@@ -16,6 +16,7 @@ mod template;
 mod words;
 
 pub use book::RuleBook;
+pub(crate) use cache_names::may_hold_data;
 pub use error::{PathProblem, RuleError, RuleProblem};
 pub use family::Family;
 pub use path_pattern::{Component, PathPattern, Start};

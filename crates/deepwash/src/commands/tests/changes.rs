@@ -3,6 +3,7 @@ use std::fs;
 use deepwash_core::model::CancelToken;
 
 use super::fixtures::{create_old_file, create_project, find_made_up_home, talk};
+use super::late_settings::write_settings;
 use crate::exit::Exit;
 
 #[test]
@@ -69,14 +70,7 @@ fn a_filter_holds_until_the_removal_for_an_item_ticked_by_hand_too() {
     ) else {
         return;
     };
-    let config = home.join(if cfg!(target_os = "macos") {
-        ".config"
-    } else {
-        "own"
-    });
-    let config = config.join("deepwash");
-    fs::create_dir_all(&config).unwrap();
-    fs::write(config.join("config.toml"), "recent_days = 0").unwrap();
+    write_settings("recent_days = 0");
     let target = create_project(&home);
     let write_and_accept = || {
         fs::write(target.join("written-meanwhile"), "").unwrap();

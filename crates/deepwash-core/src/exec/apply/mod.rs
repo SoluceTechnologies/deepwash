@@ -26,4 +26,4 @@ pub use run::apply;
     clippy::disallowed_methods,
     reason = "tests move and create entries inside their own temporary folders"
 )]
-mod tests;
+pub(crate) mod tests;

@@ -20,6 +20,7 @@ pub fn build_record(tool: &str, name: &str, outcome: Option<Outcome>, freed: Siz
         label: name.into(),
         kind: String::new(),
         path: None,
+        rule: None,
         time: tell_opening(),
         outcome,
         freed,

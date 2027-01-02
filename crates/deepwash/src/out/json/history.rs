@@ -1,4 +1,5 @@
 use deepwash_core::journal::{History, ItemRecord};
+use deepwash_core::model::Tool;
 use serde::Serialize;
 
 use super::entries::{FreedEntry, count_seconds, name_outcome};
@@ -17,6 +18,7 @@ pub struct RecordEntry {
     pub tool: String,
     pub kind: Option<String>,
     pub project: Option<String>,
+    pub rule: Option<String>,
     pub name: String,
     pub time: i64,
     pub outcome: &'static str,
@@ -44,8 +46,13 @@ fn describe_record(item: &ItemRecord) -> RecordEntry {
         path: path.map(str::to_string),
         tool: item.tool.clone(),
         kind: (!is_folder).then(|| item.kind.clone()),
-        project: is_folder.then(|| item.group.clone()),
-        name: item.label.clone(),
+        project: (item.tool == Tool::Purge.name()).then(|| item.group.clone()),
+        rule: item.rule.clone(),
+        name: if item.tool == Tool::Clean.name() {
+            item.group.clone()
+        } else {
+            item.label.clone()
+        },
         time: count_seconds(item.time),
         outcome,
         reason,

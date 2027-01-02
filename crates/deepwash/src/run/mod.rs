@@ -1,5 +1,6 @@
 mod advice;
 mod ages;
+mod cache_rule;
 mod choice;
 mod engine_removal;
 mod engine_summary;
@@ -23,6 +24,7 @@ mod waiting;
 
 pub use advice::{NOT_RUNNING, advise_to_start_any};
 pub use ages::Age;
+pub use cache_rule::find_rule;
 pub use engine_summary::EngineSummary;
 pub use engines::EngineSearch;
 pub use findings::{Findings, ItemResult, RefusedChoice};
@@ -38,7 +40,7 @@ pub use results::Results;
 pub use stakes::{Stakes, find_kind, is_at};
 pub use summary::{Counted, Summary};
 pub use verdict::judge;
-pub use waiting::{PATIENCE, say_what_is_awaited, tell_when_slow};
+pub use waiting::{PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited, tell_when_slow};
 
 #[cfg(test)]
 mod tests;

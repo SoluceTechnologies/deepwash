@@ -17,9 +17,13 @@ mod metadata;
 mod mounted_volumes;
 mod mounts;
 mod network_counter;
+mod ordinary_file;
 mod paths;
+#[cfg(test)]
+pub(crate) mod questions;
 mod raw_path;
 mod running_programs;
+mod served_mount;
 #[cfg(any(unix, test))]
 mod temperatures;
 #[cfg(not(target_os = "linux"))]
@@ -53,10 +57,18 @@ pub use metadata::{DirEntryMeta, Kind, Meta};
 pub(crate) use mounts::Mount;
 pub use mounts::Mounts;
 pub(crate) use network_counter::NetworkCounter;
+pub(crate) use ordinary_file::open_ordinary_file;
 pub(crate) use paths::read_path_from_output;
 pub(crate) use raw_path::RawPath;
 pub(crate) use running_programs::RunningPrograms;
+#[cfg(test)]
+pub(crate) use running_programs::tests::named::MadeUpProgram;
+pub(crate) use served_mount::ServedMount;
+#[cfg(not(target_os = "linux"))]
+pub(crate) use served_mount::read_served_mounts;
 pub use system::read_dir_meta;
+#[cfg(target_os = "linux")]
+pub(crate) use system::read_served_mounts;
 pub(crate) use system::{
     GraphicsReader, SensorReader, can_be_a_socket_address, normalize_for_comparison, read_battery,
     read_disk_activity, read_disks, read_load, read_network_counters, resolve_path,

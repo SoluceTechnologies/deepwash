@@ -7,9 +7,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use rayon::{Scope, ThreadPool};
 
 use super::folder::Folder;
+use super::listing::{Listed, describe_mount_point, list_folder};
 use super::locking::lock;
 use crate::model::CancelToken;
-use crate::platform::{DirEntryMeta, Kind, Mounts, read_dir_meta};
+use crate::platform::{DirEntryMeta, Kind, Mounts};
+
+const IS_EVERY_MOUNT_NOTED: bool = cfg!(windows);
 
 type Root<Context> = (PathBuf, Context);
 
@@ -121,16 +124,14 @@ impl<Context: FolderContext> DiscoveryWalk<'_, Context> {
         }
         let chosen_names: HashSet<OsString> = next.names.into_iter().collect();
         for entry in listing {
-            let may_be_a_volume = entry.meta.kind == Kind::Symlink;
-            let is_chosen = entry.meta.kind == Kind::Dir && chosen_names.contains(&entry.name);
-            if !is_chosen && !may_be_a_volume {
+            let is_chosen = chosen_names.contains(&entry.name);
+            if !entry.meta.was_asked() {
+                if is_chosen || IS_EVERY_MOUNT_NOTED {
+                    lock(&self.mounts_left_out).push(folder.path.join(&entry.name));
+                }
                 continue;
             }
-            if folder.is_mount_point(&entry.name, self.mounts) {
-                lock(&self.mounts_left_out).push(folder.path.join(&entry.name));
-                continue;
-            }
-            if !is_chosen {
+            if !is_chosen || entry.meta.kind != Kind::Dir {
                 continue;
             }
             let subfolder = folder.subfolder(&entry.name, self.mounts);
@@ -142,9 +143,12 @@ impl<Context: FolderContext> DiscoveryWalk<'_, Context> {
     fn list(&self, folder: &Folder) -> Option<(Vec<DirEntryMeta>, bool)> {
         let mut entries = Vec::new();
         let mut has_unreadable_entry = false;
-        let listing = read_dir_meta(&folder.path, &mut |entry| match entry {
-            Ok(entry) => entries.push(entry),
-            Err(_) => has_unreadable_entry = true,
+        let listing = list_folder(folder, self.mounts, &mut |listed| match listed {
+            Listed::Entry(entry) => entries.push(entry),
+            Listed::MountPoint(name) => {
+                entries.push(describe_mount_point(folder, name, self.mounts));
+            }
+            Listed::Unreadable(_) => has_unreadable_entry = true,
         });
         let is_whole = listing.is_ok() && !has_unreadable_entry;
         if !is_whole {

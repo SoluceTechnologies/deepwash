@@ -61,9 +61,10 @@ fn the_age_is_drawn_again_each_second_without_any_news() {
     }
     assert_eq!(drawings, 3);
     let mut elsewhere = see_state(describe_laptop());
-    elsewhere.type_key('1');
+    elsewhere.open_page(Screen::Overview);
     elsewhere.finish_scan(Tool::Docker, list_objects());
     elsewhere.finish_scan(Tool::Purge, Vec::new());
+    elsewhere.finish_scan(Tool::Clean, Vec::new());
     elsewhere.wait(Duration::from_secs(10));
     elsewhere.now += Duration::from_millis(400);
     elsewhere.app.update(Message::Tick(elsewhere.now));
@@ -194,7 +195,7 @@ fn what_the_engines_hold_is_at_least_when_something_is_missing() {
     person
         .app
         .update(Message::ScanDone(Tool::Docker, Ok(scanned)));
-    person.type_key('5');
+    person.open_page(Screen::Status);
     let sample = judge(describe_laptop());
     person.app.update(Message::Sampled(sample));
     assert!(person.look().contains("≥ 6 GB"), "{}", person.look());

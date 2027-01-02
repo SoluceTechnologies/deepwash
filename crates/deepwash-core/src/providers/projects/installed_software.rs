@@ -56,6 +56,9 @@ pub fn is_environment(listing: &[DirEntryMeta]) -> bool {
     listing.iter().any(|entry| match entry.meta.kind {
         Kind::File => entry.name == PYTHON_ENVIRONMENT_FILE,
         Kind::Dir => entry.name == CONDA_ENVIRONMENT_FOLDER,
+        Kind::Other if !entry.meta.was_asked() => {
+            entry.name == PYTHON_ENVIRONMENT_FILE || entry.name == CONDA_ENVIRONMENT_FOLDER
+        }
         Kind::Symlink | Kind::Other => false,
     })
 }

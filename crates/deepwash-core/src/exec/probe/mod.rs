@@ -11,10 +11,10 @@ mod program;
 mod run;
 
 pub use error::ProbeError;
+pub(crate) use find::REPOSITORY_MARK;
 pub(super) use find::is_executable;
 #[cfg(unix)]
 pub(crate) use find::is_ssh_trusted;
-pub(crate) use find::{REPOSITORY_MARK, find_repository};
 pub(crate) use installed::{
     DEBIAN_OWNERS, DEBIAN_PACKAGES, DEBIAN_PACKAGES_CHOSEN_BY_HAND, LAST_USE, PACMAN_OWNERS,
     PACMAN_PACKAGES, Question, RPM_OWNERS, RPM_PACKAGES, SNAPS,

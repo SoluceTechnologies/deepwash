@@ -5,6 +5,8 @@ mod probe;
 mod removal;
 mod reveal;
 
+#[cfg(test)]
+pub(crate) use apply::tests::fixtures as apply_fixtures;
 pub use apply::{ApplyContext, ApplyError, ApplyEvent, Report, apply};
 pub use engine::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
 pub use own_files::OwnFileError;
@@ -16,6 +18,6 @@ pub(crate) use probe::{
     PACMAN_PACKAGES, Question, RPM_OWNERS, RPM_PACKAGES, SNAPS, ask,
 };
 pub use probe::{ProbeError, Program, probe, probe_with_input};
-pub(crate) use probe::{REPOSITORY_MARK, find_repository, read_other_programs};
+pub(crate) use probe::{REPOSITORY_MARK, read_other_programs};
 use removal::{RemovalError, remove_path};
 pub use reveal::{RevealError, can_reveal, reveal};

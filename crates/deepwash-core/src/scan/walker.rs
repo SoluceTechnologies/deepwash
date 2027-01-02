@@ -26,7 +26,7 @@ impl Walker {
         Ok(Self { pool, mounts })
     }
 
-    pub(crate) fn mounts(&self) -> &Mounts {
+    pub(crate) fn mounts(&self) -> &Arc<Mounts> {
         &self.mounts
     }
 

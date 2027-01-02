@@ -68,10 +68,7 @@ fn only_the_exact_path_of_a_mount_is_a_mount_point() {
 
 #[test]
 fn only_a_mount_point_that_is_remote_counts_as_remote() {
-    let server = Mount {
-        path: "/work/server".into(),
-        is_known_as_remote: true,
-    };
+    let server = Mount::on_a_server("/work/server");
     let local = ["/", "/work/disk"].map(Mount::on_a_local_disk);
     let mounts = Mounts::from_entries(local.into_iter().chain([server]).collect()).unwrap();
     assert!(mounts.is_known_as_remote(Path::new("/work/server")));
@@ -81,13 +78,54 @@ fn only_a_mount_point_that_is_remote_counts_as_remote() {
 
 #[test]
 fn last_mount_wins_when_several_share_a_folder() {
-    let automount = Mount {
-        path: "/work".into(),
-        is_known_as_remote: true,
-    };
+    let automount = Mount::on_a_server("/work");
     let disk = Mount::on_a_local_disk("/work");
     let mounts = Mounts::from_entries(vec![automount, disk]).unwrap();
     assert!(!mounts.is_known_as_remote(Path::new("/work")));
+}
+
+#[test]
+fn a_remote_mount_is_found_around_a_path_unless_the_start_is_in_it() {
+    let remote = Mount::on_a_server;
+    let disk = Mount::on_a_local_disk("/home/me/disk");
+    let mounts = vec![
+        Mount::on_a_local_disk("/"),
+        remote("/home/me/server"),
+        disk,
+        remote("/net"),
+    ];
+    let mounts = Mounts::from_entries(mounts).unwrap();
+    let home = Path::new("/home/me");
+    let find = |path: &str, start: &Path| {
+        let found = mounts.find_remote_around(Path::new(path), start);
+        found.map(Path::to_path_buf)
+    };
+    let server = Some("/home/me/server".into());
+    assert_eq!(find("/home/me/server", home), server);
+    assert_eq!(find("/home/me/server/deep/file", home), server);
+    for near in ["/home/me", "/home/me/disk/file", "/home/me/servers", "/var"] {
+        assert_eq!(find(near, home), None, "{near}");
+    }
+    assert_eq!(find("/net/me/file", Path::new("/net/me")), None);
+}
+
+#[test]
+fn an_automount_counts_only_where_nothing_is_mounted_yet() {
+    let automount = Mount {
+        is_automount: true,
+        ..Mount::on_a_server("/misc")
+    };
+    let mounts = vec![
+        Mount::on_a_local_disk("/"),
+        automount,
+        Mount::on_a_local_disk("/misc/disk"),
+        Mount::on_a_server("/misc/server"),
+    ];
+    let mounts = Mounts::from_entries(mounts).unwrap();
+    let find = |path: &str| mounts.find_remote_around(Path::new(path), Path::new("/home/me"));
+    assert_eq!(find("/misc/disk/file"), None);
+    assert_eq!(find("/misc/other"), Some(Path::new("/misc")));
+    assert_eq!(find("/misc/server/file"), Some(Path::new("/misc/server")));
 }
 
 #[test]

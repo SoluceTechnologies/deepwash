@@ -1,0 +1,28 @@
+mod doubt;
+mod guard;
+mod item;
+mod listing;
+mod locate;
+mod mounted;
+mod moved_folders;
+mod objection;
+mod offer;
+mod places;
+mod proof;
+mod provider;
+mod spots;
+mod surroundings;
+mod survey;
+mod versions;
+
+pub use guard::CacheGuard;
+pub use item::read_rule_id;
+pub use provider::Caches;
+pub(super) use surroundings::{Disk, RealDisk};
+
+#[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "tests build caches, links and versions in their own temporary folders"
+)]
+mod tests;

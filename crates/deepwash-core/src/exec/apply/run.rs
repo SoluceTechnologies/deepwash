@@ -7,7 +7,7 @@ use super::free_space::TouchedVolumes;
 use super::path_items::remove_path_items;
 use super::recorder::Recorder;
 use super::unticked::refuse_holders_of_what_stays;
-use super::{ApplyContext, ApplyError, Report};
+use super::{ApplyContext, ApplyError, ApplyEvent, Report};
 use crate::model::{Item, Plan, Selection, Target};
 use crate::safety::Gate;
 use crate::scan::Walker;
@@ -21,6 +21,7 @@ pub fn apply(
     let gate = context.guards.iter().fold(gate, |gate, (tool, guard)| {
         gate.with_guard(*tool, Arc::clone(guard))
     });
+    let _ = context.events.send(ApplyEvent::GateOpened);
     apply_through(&gate, plan, selection, context)
 }
 
@@ -37,8 +38,9 @@ pub(super) fn apply_through(
         .accepted
         .into_iter()
         .partition(|item| matches!(item.target, Target::Path { .. }));
-    let not_excluded = refuse_what_is_excluded(path_items, selection);
-    let path_items = refuse_holders_of_what_stays(not_excluded.accepted, plan, selection);
+    let not_excluded = refuse_what_is_excluded(path_items, selection, walker.mounts());
+    let path_items =
+        refuse_holders_of_what_stays(not_excluded.accepted, plan, selection, walker.mounts());
     let volumes = TouchedVolumes::observe(&path_items.accepted);
     let recorder = Recorder::new(
         plan,

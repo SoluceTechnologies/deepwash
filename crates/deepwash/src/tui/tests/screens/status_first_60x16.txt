@@ -1,4 +1,4 @@
- ≈  1  2  3  4 [5 Status] 6
+ ≈  1  2  3  4  5 [6 Status] 7
  Status  100 of 100  nothing costs points
 ────────────────────────────────────────────────────────────
  Not checked: processor use

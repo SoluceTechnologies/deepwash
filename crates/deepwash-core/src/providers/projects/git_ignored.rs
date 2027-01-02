@@ -6,6 +6,7 @@ use super::folder_listing::list_folder;
 use super::git::{END_OF_PATH, LONGEST_ANSWER, SEPARATOR};
 use crate::exec::{ProbeError, Program, probe_with_input};
 use crate::model::CancelToken;
+use crate::platform::Mounts;
 
 const NOTHING_MATCHES: Option<i32> = Some(1);
 const HERE: &[u8] = b"./";
@@ -17,8 +18,8 @@ pub struct Question {
 }
 
 impl Question {
-    pub fn about(folder: &Path, path_in_repository: &[u8]) -> Self {
-        let listing = list_folder(folder).unwrap_or_default();
+    pub fn about(folder: &Path, path_in_repository: &[u8], mounts: &Mounts) -> Self {
+        let listing = list_folder(folder, mounts).unwrap_or_default();
         let name_inside = |name: &OsStr| {
             let names = [path_in_repository, name.as_encoded_bytes()];
             names.join(&SEPARATOR)

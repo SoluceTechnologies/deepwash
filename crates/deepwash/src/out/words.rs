@@ -2,9 +2,12 @@ use std::time::{Duration, SystemTime};
 
 use deepwash_core::metrics::{Part, Rate};
 use deepwash_core::model::{Size, Tool};
+use deepwash_core::rules::Family;
+use deepwash_core::safety::System;
 use deepwash_core::units::format_size;
 
 pub const AT_LEAST: &str = "≥";
+const OBSERVED: &str = "observed: ";
 const SECONDS_IN_A_DAY: u64 = 24 * 60 * 60;
 const DIGITS_OF_A_GROUP: usize = 3;
 const DAYS_IN_TEN_YEARS: u64 = 3_650;
@@ -21,7 +24,7 @@ pub fn name_tool(tool: Tool) -> &'static str {
 
 pub fn describe_tool(tool: Tool) -> &'static str {
     match tool {
-        Tool::Clean => "caches of the system and of applications",
+        Tool::Clean => "caches of your applications and developer tools",
         Tool::Docker => "containers, images and caches",
         Tool::Purge => "build output of your projects",
         Tool::Installer => "old installers in your downloads",
@@ -66,6 +69,36 @@ pub fn say_uptime(uptime: Duration) -> String {
         (0, _) => format!("{hours} h {minutes} min"),
         (1, _) => format!("1 day {hours} h"),
         _ => format!("{days} days {hours} h"),
+    }
+}
+
+pub fn name_system(system: System) -> &'static str {
+    match system {
+        System::Linux => "Linux",
+        System::MacOs => "macOS",
+        System::Windows => "Windows",
+    }
+}
+
+pub fn name_family(family: Family) -> &'static str {
+    match family {
+        Family::System => "System",
+        Family::Apps => "Applications",
+        Family::Browsers => "Browsers",
+        Family::Dev => "Developer tools",
+        Family::Ai => "AI tools",
+        Family::Games => "Games",
+        Family::Comms => "Communication",
+        Family::Media => "Media",
+        Family::Leftovers => "Leftovers of removed applications",
+        Family::Trash => "Trash",
+    }
+}
+
+pub fn say_source(source: &str) -> String {
+    match source.strip_prefix(OBSERVED) {
+        Some(program) => format!("observed with {program}"),
+        None => source.to_string(),
     }
 }
 

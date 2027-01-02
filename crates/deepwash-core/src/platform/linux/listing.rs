@@ -24,6 +24,8 @@ pub fn read_dir_meta(
 }
 
 fn describe_entry(entry: &fs::DirEntry) -> io::Result<DirEntryMeta> {
+    #[cfg(test)]
+    crate::platform::questions::note_question(&entry.path());
     Ok(DirEntryMeta {
         name: entry.file_name(),
         meta: describe(&entry.metadata()?)?,

@@ -21,6 +21,7 @@ mod refusal;
 mod sandbox;
 mod spelling;
 mod system;
+mod unasked_mount;
 mod volume_links;
 
 pub use cleared::Cleared;
@@ -31,7 +32,8 @@ pub use force_permit::ForcePermit;
 pub use forecast::mark_refused_items;
 pub use gate::Gate;
 pub use guard::Guard;
-pub(crate) use location::explain_read_error;
+pub(crate) use link_chain::walk_through_links;
+pub(crate) use location::{explain_read_error, resolve_existing_part};
 pub(crate) use protected::package_rows::{COMPULSORY_PART, Lock, NEEDED_FILES, NeededFile};
 pub use protected::packages::{find_protected_package, find_protection};
 pub(crate) use protected::packages::{fits, is_of_macos, mark_what_holds_deepwash};

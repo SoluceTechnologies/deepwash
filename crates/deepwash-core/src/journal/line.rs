@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::Outcome;
 use crate::model::{Item, Size, Target};
 use crate::platform::{RawPath, encode_raw_path};
+use crate::providers::read_rule_id;
 
 pub(super) const LINE_VERSION: u32 = 1;
 pub(super) const PATH_KIND: &str = "path";
@@ -52,6 +53,8 @@ pub(super) struct Line {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub references: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<OutcomeName>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
@@ -77,6 +80,7 @@ impl Line {
             target_raw: None,
             engine: None,
             references: Vec::new(),
+            rule: read_rule_id(item).map(str::to_string),
             outcome: None,
             reason: None,
             bytes: None,

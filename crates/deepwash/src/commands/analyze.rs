@@ -9,7 +9,7 @@ use deepwash_core::scan::{
     Exploration, Explored, FolderEntry, FolderFacts, FolderId, Tree, Walker,
 };
 
-use super::purge::{load_mounts, start_walker};
+use super::walker::{load_mounts, start_walker};
 use crate::cli::AnalyzeArgs;
 use crate::console::Console;
 use crate::exit::{Exit, Failure};

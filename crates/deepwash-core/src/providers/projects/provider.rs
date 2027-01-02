@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -10,6 +11,7 @@ use crate::config::Config;
 use crate::exec::read_other_programs;
 use crate::model::{CancelToken, Provider, ProviderError, ScanEvent, Tool};
 use crate::platform::resolve_path;
+use crate::providers::folder_reasons::{explain_unreadable_folders, stop_if_cancelled};
 use crate::sanitize::escape_text;
 use crate::scan::Walker;
 
@@ -20,6 +22,7 @@ const MEASURE_THREAD: &str = "deepwash-sizes";
 
 pub struct Projects {
     pub roots: Vec<PathBuf>,
+    pub mounts_left_out: Vec<PathBuf>,
     pub extra_names: Vec<String>,
     pub config: Config,
     pub home: PathBuf,
@@ -52,7 +55,13 @@ impl Projects {
         let home = resolve_path(&self.home).unwrap_or_else(|_| self.home.clone());
         let (batch_sender, batches) = mpsc::channel();
         let (offered_sender, offered) = mpsc::channel();
-        let starts = prepare_roots(&self.roots, &home, &batch_sender, events);
+        let starts = prepare_roots(
+            &self.roots,
+            &home,
+            self.walker.mounts(),
+            &batch_sender,
+            events,
+        );
         drop(batch_sender);
         let roots = starts.iter().map(|(root, _)| root.clone()).collect();
         let survey = Survey::new(&home, roots, &self.extra_names);
@@ -90,9 +99,16 @@ impl Projects {
         });
         stop_if_cancelled(cancel)?;
         if discovery.unreadable_folders > 0 {
-            note_missed(explain_unreadable_folders(discovery.unreadable_folders));
+            note_missed(explain_unreadable_folders(
+                discovery.unreadable_folders,
+                "Build output",
+            ));
         }
-        for mount in &discovery.mounts_left_out {
+        let mounts_left_out = self
+            .mounts_left_out
+            .iter()
+            .chain(&discovery.mounts_left_out);
+        for mount in BTreeSet::from_iter(mounts_left_out) {
             note_missed(explain_mount_left_out(mount));
         }
         if judge.find_programs().is_none() {
@@ -102,25 +118,10 @@ impl Projects {
     }
 }
 
-fn stop_if_cancelled(cancel: &CancelToken) -> Result<(), ProviderError> {
-    if cancel.is_cancelled() {
-        return Err(ProviderError::Cancelled);
-    }
-    Ok(())
-}
-
 fn explain_mount_left_out(mount: &Path) -> String {
     format!(
-        "'{}' is another disk or a mounted folder, so it was not searched. \
+        "'{}' is on, or leads to, another disk or a mounted folder, so it was not searched. \
          Give its path to 'deepwash purge' to search it.",
         escape_text(mount.as_os_str())
-    )
-}
-
-fn explain_unreadable_folders(count: u64) -> String {
-    let folders = if count == 1 { "folder" } else { "folders" };
-    format!(
-        "{count} {folders} could not be read completely, because access is denied or because \
-         something disappeared during the scan. Build output may be missing from this list."
     )
 }

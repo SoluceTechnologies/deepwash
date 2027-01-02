@@ -72,6 +72,7 @@ impl Workshop {
     pub fn projects(&self, roots: &[PathBuf], mounted: &[PathBuf]) -> Projects {
         Projects {
             roots: roots.to_vec(),
+            mounts_left_out: Vec::new(),
             extra_names: self.extra_names.clone(),
             config: Config::default(),
             home: self.home.clone(),

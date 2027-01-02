@@ -28,6 +28,33 @@ pub struct DirEntryMeta {
     pub meta: Meta,
 }
 
+impl Meta {
+    pub(crate) fn of_a_mount_point() -> Self {
+        Self {
+            identity: FileIdentity::NEVER_ASKED,
+            kind: Kind::Other,
+            allocated: None,
+            len: 0,
+            links: None,
+            modified: SystemTime::UNIX_EPOCH,
+            owner_is_me: None,
+        }
+    }
+
+    pub(crate) fn was_asked(&self) -> bool {
+        self.identity != FileIdentity::NEVER_ASKED
+    }
+}
+
+impl DirEntryMeta {
+    pub(crate) fn of_a_mount_point(name: OsString) -> Self {
+        Self {
+            name,
+            meta: Meta::of_a_mount_point(),
+        }
+    }
+}
+
 #[cfg(test)]
 #[allow(
     clippy::disallowed_methods,

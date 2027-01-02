@@ -1,9 +1,8 @@
-use std::path::Path;
-
 use super::candidate::Candidate;
 use super::doubt::Doubt;
 use super::objection::Objection;
-use crate::model::{Item, Method, Risk, Size, State, Target, Tool, WhyNotTicked};
+use crate::model::{Item, Method, Risk, Size, State, Target, Tool};
+use crate::providers::folder_reasons::{describe_reasons, identify};
 use crate::sanitize::escape_text;
 
 const KIND: &str = "Kind";
@@ -19,7 +18,7 @@ pub fn describe(
         group: escape_text(candidate.project.as_os_str()),
         label: write_label(candidate),
         details: vec![(KIND.to_string(), candidate.rule.kind.to_string())],
-        reasons_not_ticked: describe_doubts(known_doubts),
+        reasons_not_ticked: describe_reasons(known_doubts),
         target: Target::Path {
             path: candidate.path.clone(),
             root: candidate.root.to_path_buf(),
@@ -43,17 +42,6 @@ fn judge_risk(candidate: &Candidate, known_doubts: &[Doubt]) -> Risk {
     } else {
         candidate.risk()
     }
-}
-
-pub fn describe_doubts(doubts: &[Doubt]) -> Vec<WhyNotTicked> {
-    doubts
-        .iter()
-        .map(|doubt| WhyNotTicked::new(doubt.to_string(), doubt.weigh()))
-        .collect()
-}
-
-pub fn identify(path: &Path) -> String {
-    escape_text(path.as_os_str())
 }
 
 fn write_label(candidate: &Candidate) -> String {

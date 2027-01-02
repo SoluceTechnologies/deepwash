@@ -17,9 +17,10 @@ fn a_folder_reached_by_two_paths_is_reported_once() {
     let workshop = Workshop::new();
     workshop.write("app/Cargo.toml");
     workshop.write("app/target/output");
-    let listing = list_folder(&workshop.path("app")).unwrap();
+    let mounts = create_mount_table(&[]);
+    let listing = list_folder(&workshop.path("app"), &mounts).unwrap();
     let (sender, batches) = mpsc::channel();
-    let place = Place::start(&workshop.path(""), None, sender);
+    let place = Place::start(&workshop.path(""), None, sender, mounts);
     let survey = Survey::new(&workshop.home, Vec::new(), &[]);
     for path in [workshop.path("app"), workshop.path("same-folder-elsewhere")] {
         survey.visit(&path, &listing, &place);
@@ -50,6 +51,7 @@ fn git_cannot_vouch_for_a_folder_outside_the_repository() {
     let answers = ask_git(
         Some(&workshop.path("elsewhere")),
         &[candidate],
+        &create_mount_table(&[]),
         &CancelToken::new(),
     );
     assert!(
@@ -61,6 +63,7 @@ fn git_cannot_vouch_for_a_folder_outside_the_repository() {
 fn describe_candidate(workshop: &Workshop, relative: &str) -> Candidate {
     let path = workshop.path(relative);
     let meta = metadata(&path).unwrap();
-    let place = Place::start(&workshop.home, None, mpsc::channel().0);
+    let batches = mpsc::channel().0;
+    let place = Place::start(&workshop.home, None, batches, create_mount_table(&[]));
     Candidate::new(path, meta, &RULES[0], &[], &place)
 }

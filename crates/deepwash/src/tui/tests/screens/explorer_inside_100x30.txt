@@ -1,12 +1,12 @@
  ≈ deepwash VERSION     │ Analyze › ~/Videos                                1 item selected, 212 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ 212 GB in 212,000 files
-  2 Docker              │ '~/Videos' is selected, with everything inside it.
-  3 Purge               │›[+] ████████████  71 %    150 GB  2019/                     2000 days ago
-› 4 Analyze             │ [+] █████░░░░░░░  29 %     62 GB  2024/                        3 days ago
-  5 Status              │
-  6 History             │
-                        │
+  2 Clean               │ '~/Videos' is selected, with everything inside it.
+  3 Docker              │›[+] ████████████  71 %    150 GB  2019/                     2000 days ago
+  4 Purge               │ [+] █████░░░░░░░  29 %     62 GB  2024/                        3 days ago
+› 5 Analyze             │
+  6 Status              │
+  7 History             │
                         │
                         │
                         │

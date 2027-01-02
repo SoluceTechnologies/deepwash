@@ -1,9 +1,13 @@
- ≈ [1 Overview] 2 Docker  3 Purge  4 Analyze  5 Status  6 History
+ ≈ [1 Overview] 2  3  4  5  6  7
  Overview  what each tool could free
 ──────────────────────────────────────────────────────────────────────
  Free space on the disk of your home folder: 118 GB
 
-› Docker: not running
+› Clean  caches of your applications and developer tools
+   could be freed   ~4.5 GB  6 items
+   selected         ~3.4 GB  5 items
+
+  Docker: not running
    no container engine was found. Start Docker or Podman, or give
    … Enter shows the whole message
 
@@ -13,10 +17,6 @@
 
  Nothing is removed before you review and confirm it.
  Enter opens the list of a tool, where you change what is selected.
-
-
-
-
 
 
 

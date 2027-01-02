@@ -10,10 +10,12 @@ use super::engine::EngineEntry;
 use super::entries::{FreedEntry, ItemEntry, SizeEntry, SkippedEntry};
 use super::history::RunEntry;
 use super::overview::OverviewEntry;
+use super::rules::RuleEntry;
 use super::status::StatusEntry;
 use crate::exit::{Exit, Failure};
 
 const SCHEMA_VERSION: u32 = 1;
+const WITHOUT_A_DRY_RUN: [&str; 3] = ["config", "history", "rules"];
 
 #[derive(Debug, Serialize)]
 pub struct Document {
@@ -42,6 +44,8 @@ pub struct Document {
     pub analysis: Option<AnalysisEntry>,
     #[serde(flatten, skip_serializing_if = "Option::is_none")]
     pub status: Option<StatusEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rules: Option<Vec<RuleEntry>>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -59,6 +63,7 @@ pub struct RemovalTotals {
     pub removed: u32,
     pub skipped: u32,
     pub failed: u32,
+    pub trashed: u32,
     #[serde(flatten)]
     pub freed: FreedEntry,
     pub free_space_gain: Option<i64>,
@@ -101,6 +106,7 @@ impl Document {
             overview: None,
             analysis: None,
             status: None,
+            rules: None,
         }
     }
 
@@ -108,7 +114,9 @@ impl Document {
         Self {
             cancelled: failure.exit == Exit::Cancelled,
             errors: vec![failure.into()],
-            dry_run: Some(dry_run),
+            dry_run: command
+                .is_none_or(|name| !WITHOUT_A_DRY_RUN.contains(&name))
+                .then_some(dry_run),
             ..Self::new(command)
         }
     }

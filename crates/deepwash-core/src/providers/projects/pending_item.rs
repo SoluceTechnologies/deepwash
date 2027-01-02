@@ -4,9 +4,9 @@ use std::sync::mpsc::Sender;
 use std::time::SystemTime;
 
 use super::doubt::{Doubt, list_doubts_from_project};
-use super::item::describe_doubts;
 use super::open_project::Activity;
 use crate::model::{CancelToken, ScanEvent, Size};
+use crate::providers::folder_reasons::describe_reasons;
 
 pub struct PendingItem {
     pub id: String,
@@ -34,7 +34,7 @@ impl PendingItem {
             size: self.size,
             last_used: self.last_used,
             preselected: !self.has_known_doubts && self.doubts.is_empty(),
-            added_reasons: describe_doubts(&self.doubts),
+            added_reasons: describe_reasons(&self.doubts),
         });
     }
 }

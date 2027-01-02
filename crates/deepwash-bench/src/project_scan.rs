@@ -30,6 +30,7 @@ pub fn measure_project_scan(
     let threads = threads.unwrap_or_else(count_available_threads);
     let projects = Projects {
         roots: vec![home.clone()],
+        mounts_left_out: Vec::new(),
         extra_names: Vec::new(),
         config: Config::default(),
         home,

@@ -4,7 +4,6 @@ use std::path::PathBuf;
 
 use crate::support::MadeUpHome;
 
-const COMMAND_OF_A_LATER_BETA: &str = "clean";
 const COMMAND_THAT_NEEDS_NO_WORD: &str = "help";
 const OPTIONS_OF_OTHER_PROGRAMS: [&str; 6] = [
     "--check",
@@ -93,7 +92,6 @@ fn the_readme_names_every_command_and_no_other() {
             named.extend(word.take(1).filter(|word| !word.is_empty()));
         }
     }
-    assert!(named.remove(COMMAND_OF_A_LATER_BETA));
     assert_eq!(named, list_commands(&help));
 }
 

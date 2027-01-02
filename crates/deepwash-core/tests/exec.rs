@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, mpsc};
 
 use deepwash_core::config::load;
-use deepwash_core::exec::{ApplyContext, ApplyEvent, Report, apply};
+use deepwash_core::exec::{ApplyContext, ApplyError, ApplyEvent, Report, apply};
 use deepwash_core::journal::{Journal, Outcome};
 use deepwash_core::model::{
     CancelToken, Item, Method, Plan, Risk, Selection, Size, State, Target, Tool,
@@ -59,7 +59,7 @@ fn describe(id: &str, path: &Path, root: &Path) -> Item {
     }
 }
 
-fn apply_preselected(dirs: &Dirs, plan: &Plan) -> (Report, Vec<ApplyEvent>) {
+fn try_to_apply(dirs: &Dirs, plan: &Plan) -> (Result<Report, ApplyError>, Vec<ApplyEvent>) {
     let run_lock = lock(dirs).unwrap();
     let mut journal = Journal::open(dirs, &run_lock).unwrap();
     let (sender, receiver) = mpsc::channel();
@@ -73,8 +73,8 @@ fn apply_preselected(dirs: &Dirs, plan: &Plan) -> (Report, Vec<ApplyEvent>) {
         engine: None,
         events: sender,
     };
-    let report = apply(plan, &Selection::preselected(plan), context).unwrap();
-    (report, receiver.iter().collect())
+    let outcome = apply(plan, &Selection::preselected(plan), context);
+    (outcome, receiver.iter().collect())
 }
 
 #[test]
@@ -102,7 +102,9 @@ fn the_public_entry_opens_the_gate_and_removes_only_what_is_ticked() {
         ..Plan::default()
     };
 
-    let (report, events) = apply_preselected(&dirs, &plan);
+    let (outcome, events) = try_to_apply(&dirs, &plan);
+    let report = outcome.unwrap();
+    assert_eq!(events.first(), Some(&ApplyEvent::GateOpened));
 
     assert_eq!((report.removed, report.skipped), (1, 1), "{events:?}");
     assert!(events.iter().any(|event| matches!(
@@ -114,4 +116,22 @@ fn the_public_entry_opens_the_gate_and_removes_only_what_is_ticked() {
     for survivor in [source, unticked, kept] {
         assert_eq!(fs::read_to_string(survivor).unwrap(), "content");
     }
+}
+
+#[test]
+fn a_gate_that_cannot_open_is_never_told_as_open() {
+    let sandbox = TempDir::new_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let home = sandbox.path().join("home");
+    let built = create_file(home.join("projects/app/target/debug/app"));
+    let dirs = place_folders_in(home.clone());
+    fs::create_dir_all(&dirs.config).unwrap();
+    fs::write(dirs.config.join("config.toml"), "keeep = []").unwrap();
+    let plan = Plan {
+        items: vec![describe("app", &home.join("projects/app/target"), &home)],
+        ..Plan::default()
+    };
+    let (outcome, events) = try_to_apply(&dirs, &plan);
+    assert!(outcome.is_err());
+    assert!(events.is_empty(), "{events:?}");
+    assert!(built.exists());
 }

@@ -21,7 +21,7 @@ impl Tool {
         Self::Installer,
         Self::Analyze,
     ];
-    pub const OFFERED: &'static [Self] = &[Self::Docker, Self::Purge];
+    pub const OFFERED: &'static [Self] = &[Self::Clean, Self::Docker, Self::Purge];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -34,7 +34,7 @@ impl Tool {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Risk {
     Safe,
     Costly,

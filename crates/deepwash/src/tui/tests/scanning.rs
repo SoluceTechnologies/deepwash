@@ -7,6 +7,7 @@ use super::objects::{build_older_cache, list_objects};
 use super::person::Person;
 use super::plans::{list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
+use crate::run::PROTECTED_FOLDERS_AWAITED;
 use crate::tui::message::{Effect, Message, Screen, Stage};
 
 fn announce(person: &mut Person, count: usize) {
@@ -27,10 +28,10 @@ fn opening_a_tool_scans_it_once() {
     let mut person = Person::open(Screen::Purge);
     assert!(person.type_key('r').is_empty());
     assert!(matches!(
-        person.type_key('2')[..],
+        person.type_key('3')[..],
         [Effect::StartScan(Tool::Docker)]
     ));
-    assert!(person.type_key('3').is_empty());
+    assert!(person.type_key('4').is_empty());
     assert_eq!(person.app.screen, Screen::Purge);
 }
 
@@ -156,13 +157,13 @@ fn a_dropped_tick_is_said_on_the_page_of_its_tool_only() {
     person.type_key(' ');
     person.type_key(' ');
     scan_again(&mut person);
-    person.type_key('3');
+    person.type_key('4');
     let mut later = list_objects();
     later.pop();
     later.push(build_older_cache(tell_opening() + Duration::from_secs(60)));
     person.finish_scan(Tool::Docker, later);
     assert!(person.read_notice().is_empty());
-    person.type_key('2');
+    person.type_key('3');
     let screen = person.look();
     assert!(
         screen.contains("1 message, m to read: Your selection"),
@@ -204,4 +205,20 @@ fn an_event_that_comes_too_late_changes_nothing() {
     person.finish_scan(Tool::Purge, Vec::new());
     assert_eq!(person.list().findings.plan.items.len(), 7);
     assert_eq!(person.app.stage, Stage::Review);
+}
+
+#[test]
+fn what_the_scan_waits_for_is_shown_above_the_items_found_so_far() {
+    let mut person = Person::open(Screen::Purge);
+    announce(&mut person, 6);
+    assert!(!person.look().contains("Waiting for"));
+    let awaited = Message::ScanWaits(Tool::Purge, PROTECTED_FOLDERS_AWAITED.into());
+    person.app.update(awaited);
+    let screen = person.look();
+    assert!(
+        screen.contains("Waiting for the protected folders"),
+        "{screen}"
+    );
+    person.finish_scan(Tool::Purge, list_folders());
+    assert!(!person.look().contains("Waiting for"));
 }

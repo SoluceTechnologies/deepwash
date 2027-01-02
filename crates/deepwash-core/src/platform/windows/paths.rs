@@ -8,7 +8,12 @@ pub fn can_be_a_socket_address(_path: &Path) -> bool {
 }
 
 pub fn resolve_path(path: &Path) -> io::Result<PathBuf> {
-    Ok(simplify_verbatim_prefix(&fs::canonicalize(path)?))
+    #[cfg(test)]
+    crate::platform::questions::note_question(path);
+    let real_path = simplify_verbatim_prefix(&fs::canonicalize(path)?);
+    #[cfg(test)]
+    crate::platform::questions::note_question(&real_path);
+    Ok(real_path)
 }
 
 pub fn make_path_literal(path: &Path) -> io::Result<PathBuf> {

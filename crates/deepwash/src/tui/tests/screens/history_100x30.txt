@@ -1,12 +1,12 @@
  ≈ deepwash VERSION     │ History  what the previous runs did, in UTC
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ ! 2 lines of the journal could not be read, so this history is
-  2 Docker              │   incomplete.
-  3 Purge               │› 2027-01-15 08:00  purge   skipped 1, failed 1, not finished 1, removed …
-  4 Analyze             │  2027-01-03 08:00  docker  removed 1 item, 2.1 MB
-  5 Status              │  2026-10-17 08:00  purge   removed 1 item, 310 MB
-› 6 History             │
-                        │
+  2 Clean               │   incomplete.
+  3 Docker              │› 2027-01-15 08:00  purge   skipped 1, failed 1, not finished 1, removed …
+  4 Purge               │  2027-01-03 08:00  docker  removed 1 item, 2.1 MB
+  5 Analyze             │  2026-10-17 08:00  purge   removed 1 item, 310 MB
+  6 Status              │
+› 7 History             │
                         │
                         │
                         │

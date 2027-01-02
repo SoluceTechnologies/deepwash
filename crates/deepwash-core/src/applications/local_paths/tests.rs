@@ -22,6 +22,7 @@ fn start_with_a_server() -> Disk {
     let share = Mount {
         path: root.join("share"),
         is_known_as_remote: true,
+        is_automount: false,
     };
     let mounts = Mounts::from_entries(vec![Mount::on_a_local_disk("/"), share]).unwrap();
     Disk {

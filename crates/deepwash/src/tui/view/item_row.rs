@@ -112,7 +112,7 @@ impl ItemRow<'_> {
     }
 
     fn write_name(&self, app: &App, room: usize, has_a_hint: bool, line: &mut LineWriter) {
-        let label = clean_text(self.item.label.as_ref());
+        let label = app.write_label(&self.item.label);
         let fact = find_short_fact(self.item).map(|fact| clean_text(fact.as_ref()));
         let beside = if self.names_its_group {
             let group = self.item.group.as_str();

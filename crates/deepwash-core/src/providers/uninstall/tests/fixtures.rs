@@ -36,6 +36,7 @@ impl TestHome {
         let mount = Mount {
             path: self.home.path(place),
             is_known_as_remote,
+            is_automount: false,
         };
         let mounts = Mounts::from_entries(vec![Mount::on_a_local_disk(root), mount]);
         self.mounts = Arc::new(mounts.unwrap());

@@ -1,0 +1,42 @@
+use std::path::PathBuf;
+
+use super::doubt::Doubt;
+use super::places::Remark;
+use crate::sanitize::escape_text;
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum Objection {
+    #[error("{0} is running. Close it, then try again")]
+    Running(String),
+    #[error("{0} runs in this folder. Close it, then try again")]
+    RunsInside(String),
+    #[error("the running programs could not be listed, so its program may be running. Scan again")]
+    ProgramsUnknown,
+    #[error(
+        "needs permission: allow Full Disk Access for this terminal in System Settings, Privacy & Security"
+    )]
+    NeedsPermission,
+    #[error("the link to the version in use could not be followed, so this may be that one: {0}")]
+    CurrentUnknown(String),
+    #[error("no cleanup rule offers it any more. Scan again")]
+    NotOffered,
+    #[error(
+        "it must stay: it is the version in use, one of the newest, or a name that a cleanup rule keeps. Scan again"
+    )]
+    MustStay,
+    #[error(
+        "it is or holds '{}', which must stay: a cleanup rule keeps it, or it is the version in use",
+        escape_text(.0.as_os_str())
+    )]
+    HoldsWhatStays(PathBuf),
+    #[error("it could not be read: {0}")]
+    Unreadable(String),
+    #[error("{0}")]
+    LeftOutByTheScan(Remark),
+    #[error("the run was stopped before this could be checked")]
+    Stopped,
+    #[error("it changed, and no longer passes the size or the age that you asked for")]
+    LeftOutByTheFilters,
+    #[error("{0}. Scan again")]
+    Doubtful(Doubt),
+}

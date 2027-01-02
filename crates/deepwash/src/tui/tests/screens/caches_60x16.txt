@@ -1,0 +1,16 @@
+ ≈  1 [2 Clean] 3  4  5  6  7
+ Clean                            5 items selected, ~3.4 GB
+────────────────────────────────────────────────────────────
+ npm cache
+›[x]   2.3 GB  ~/.npm/_cacache
+ Playwright browsers
+ [ ]   1.1 GB  ~/.cache/ms-playwright       slow to rebuild
+ pnpm cache
+ [x]  ~410 MB  ~/.cache/pnpm
+ Google Chrome
+ [x]   620 MB  ~/.cache/google-chrome/Default/Cache
+ [x]    88 MB  ~/.cache/google-chrome/Profile 1/Code Cache
+ [x]     4 MB  ~/.var/app/com.google…e 1/DawnGraphiteCache
+ Slack
+───────────────────────────────────────────── 1 more below ─
+ Space select  Enter review  → details  ? help  q quit

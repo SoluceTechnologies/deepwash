@@ -20,6 +20,7 @@ pub struct Candidate {
     pub workspace: Option<Arc<Workspace>>,
     pub lacks_lock_file: bool,
     pub working_copy: Option<WorkingCopy>,
+    pub unread_project_file: Option<Arc<Path>>,
     project_end: Option<Arc<ProjectEnd>>,
 }
 
@@ -41,10 +42,12 @@ impl Candidate {
             workspace: None,
             lacks_lock_file: false,
             working_copy: place.working_copy.clone(),
+            unread_project_file: place.unread_project_file.clone(),
             project_end: place.open_project.as_deref().map(OpenProject::watch_end),
         };
         if !rule.lock_files.is_empty() {
-            let workspace = place.workspace.as_ref();
+            let was_asked = candidate.meta.was_asked();
+            let workspace = place.workspace.as_ref().filter(|_| was_asked);
             candidate.workspace = workspace
                 .filter(|workspace| workspace.covers(&candidate))
                 .cloned();

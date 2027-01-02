@@ -9,8 +9,10 @@ use ratatui::crossterm::event::{
     KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 
+use super::caches::list_caches;
 use super::objects::{build_engine, list_objects};
 use super::plans::{finish, list_folders, tell_opening};
+use crate::exit::{Exit, Failure};
 use crate::tui::app::App;
 use crate::tui::list::ToolList;
 use crate::tui::message::{Effect, Message, Screen};
@@ -76,6 +78,28 @@ impl Person {
             .update(Message::ScanDone(tool, Ok(finish(items, engines))));
     }
 
+    pub fn finish_every_scan(&mut self) {
+        self.finish_scan(Tool::Clean, list_caches());
+        self.finish_scan(Tool::Docker, list_objects());
+        self.finish_scan(Tool::Purge, list_folders());
+    }
+
+    pub fn finish_every_scan_with_a_warning(&mut self) {
+        for tool in Tool::OFFERED {
+            let mut scanned = finish(list_folders(), Vec::new());
+            scanned.findings.warnings = vec!["something to read".into()];
+            self.app.update(Message::ScanDone(*tool, Ok(scanned)));
+        }
+    }
+
+    pub fn fail_every_scan(&mut self) {
+        for tool in Tool::OFFERED {
+            let message = "a problem that is told with many words, ".repeat(5);
+            let failure = Failure::new(Exit::SomeFailed, message);
+            self.app.update(Message::ScanDone(*tool, Err(failure)));
+        }
+    }
+
     pub fn resize(&mut self, width: u16, height: u16) {
         self.app.update(Message::Resize(width, height));
     }
@@ -112,6 +136,12 @@ impl Person {
     pub fn press(&mut self, code: KeyCode) -> Vec<Effect> {
         self.wait(PATIENT);
         self.press_now(code)
+    }
+
+    pub fn open_page(&mut self, screen: Screen) -> Vec<Effect> {
+        let place = Screen::ALL.iter().position(|page| *page == screen);
+        let number = u32::try_from(place.unwrap() + 1).unwrap();
+        self.type_key(char::from_digit(number, 10).unwrap())
     }
 
     pub fn type_key(&mut self, letter: char) -> Vec<Effect> {

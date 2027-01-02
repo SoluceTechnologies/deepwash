@@ -20,6 +20,11 @@ pub enum Objection {
     NotIgnored,
     #[error("'{}' is mounted in it. Unmount it, then scan again", escape_text(.0.as_os_str()))]
     Mount(PathBuf),
+    #[error(
+        "'{}' is mounted there and could not be read, so the project around it is not known",
+        escape_text(.0.as_os_str())
+    )]
+    ProjectNotRead(PathBuf),
     #[error("it belongs to another user")]
     OtherOwner,
     #[error("nothing shows any more that it can be rebuilt. Scan again")]
@@ -41,6 +46,9 @@ pub enum Objection {
 }
 
 pub fn find_objection(candidate: &Candidate, answer: &GitAnswer) -> Option<Objection> {
+    if let Some(file) = &candidate.unread_project_file {
+        return Some(Objection::ProjectNotRead(file.to_path_buf()));
+    }
     if holds_repository(candidate) {
         return Some(Objection::Repository);
     }

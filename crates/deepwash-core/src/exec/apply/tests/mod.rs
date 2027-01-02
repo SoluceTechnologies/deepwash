@@ -17,12 +17,13 @@ mod engine;
 mod engine_changes;
 mod fake_engine;
 mod fake_objects;
-mod fixtures;
+pub(crate) mod fixtures;
 mod held_methods;
 mod journal;
 mod methods;
 #[cfg(target_os = "linux")]
 mod mounted_caches;
+mod mounted_items;
 #[cfg(target_os = "linux")]
 mod moving_user_data;
 #[cfg(target_os = "linux")]
@@ -33,5 +34,7 @@ mod panics;
 mod paths;
 mod replaced_engine;
 mod report;
+#[cfg(target_os = "linux")]
+mod server_in_the_home;
 mod unknown_sizes;
 mod uses;

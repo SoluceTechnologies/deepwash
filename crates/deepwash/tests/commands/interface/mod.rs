@@ -1,4 +1,5 @@
 mod active_projects;
+mod caches;
 mod choosing_text;
 mod engines;
 mod explorer;

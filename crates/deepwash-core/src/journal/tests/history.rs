@@ -1,6 +1,6 @@
 use super::fixtures::{Sandbox, make_folder_item, make_image_item};
 use crate::journal::{Journal, Outcome};
-use crate::model::Size;
+use crate::model::{Size, Tool};
 
 #[test]
 fn missing_journal_has_no_runs() {
@@ -200,4 +200,32 @@ fn an_outcome_of_a_later_version_is_an_unreadable_line_and_the_item_is_not_finis
     let history = other.history();
     assert_eq!(history.unreadable_lines, 1);
     assert!(history.runs[0].items[0].is_interrupted());
+}
+
+#[test]
+fn the_rule_of_a_cache_is_read_back_and_an_older_line_has_none() {
+    let sandbox = Sandbox::new();
+    let run_lock = sandbox.lock();
+    let folder = make_folder_item("folder", &sandbox.path("folder"));
+    let mut cache = make_folder_item("cache", &sandbox.path("cache"));
+    cache.tool = Tool::Clean;
+    cache.details = vec![("Rule".into(), "made-up".into())];
+    let mut other = make_folder_item("other", &sandbox.path("other"));
+    other.details.clone_from(&cache.details);
+    let mut journal = Journal::open(&sandbox.dirs, &run_lock).unwrap();
+    for item in [&folder, &cache, &other] {
+        journal.begin(item).unwrap();
+        journal
+            .end(item, &Outcome::Removed, Size::Exact(1))
+            .unwrap();
+    }
+    let lines = std::fs::read_to_string(sandbox.dirs.state.join("journal.jsonl")).unwrap();
+    assert_eq!(lines.matches("\"rule\"").count(), 2, "{lines}");
+
+    let history = sandbox.history();
+
+    assert_eq!(history.unreadable_lines, 0);
+    let items = history.runs[0].items.iter();
+    let rules: Vec<_> = items.map(|item| item.rule.as_deref()).collect();
+    assert_eq!(rules, [None, Some("made-up"), None]);
 }

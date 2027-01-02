@@ -9,7 +9,8 @@ use deepwash_core::safety::{GateError, mark_refused_items};
 
 use super::choice::{choose, note_what_stays};
 use super::engines::EngineScan;
-use super::order::put_biggest_projects_first;
+use super::order::put_biggest_groups_first;
+use super::waiting::{PROTECTED_FOLDERS_AWAITED, tell_when_slow};
 use super::{Findings, Job, Observer, Work};
 use crate::cli::{Global, ItemChoice};
 use crate::exit::{Exit, Failure};
@@ -72,7 +73,7 @@ fn scan_folders(
             .map_err(|_| Failure::new(Exit::SomeFailed, "the list could not be made. Try again"))?;
         outcome.map(|()| plan).map_err(explain)
     })?;
-    put_biggest_projects_first(&mut plan.items);
+    put_biggest_groups_first(&mut plan.items);
     Ok(plan)
 }
 
@@ -81,8 +82,9 @@ pub fn prepare(
     job: &Job,
     session: &Session,
     global: &Global,
+    observer: &mut dyn Observer,
 ) -> Result<(), Failure> {
-    if let Err(error) = mark_refused_items(&mut findings.plan, &session.dirs, &session.loaded) {
+    if let Err(error) = ask_the_gate(&mut findings.plan, session, observer) {
         if global.may_remove() {
             return Err(Failure::refused(error));
         }
@@ -111,7 +113,7 @@ pub fn find_items(
         ..Findings::default()
     };
     let engines = scan(work, false, cancel, observer, &mut findings)?;
-    if let Err(error) = mark_refused_items(&mut findings.plan, &session.dirs, &session.loaded) {
+    if let Err(error) = ask_the_gate(&mut findings.plan, session, observer) {
         findings
             .warnings
             .insert(0, explain_that_nothing_may_go(&error));
@@ -122,6 +124,16 @@ pub fn find_items(
     }
     choose(&mut findings, choice, filters, false)?;
     Ok((engines, findings))
+}
+
+fn ask_the_gate(
+    plan: &mut Plan,
+    session: &Session,
+    observer: &mut dyn Observer,
+) -> Result<(), GateError> {
+    tell_when_slow(observer, PROTECTED_FOLDERS_AWAITED, || {
+        mark_refused_items(plan, &session.dirs, &session.loaded)
+    })
 }
 
 fn explain_that_nothing_may_go(error: &GateError) -> String {

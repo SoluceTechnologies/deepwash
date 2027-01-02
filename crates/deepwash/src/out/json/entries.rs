@@ -1,12 +1,13 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use deepwash_core::journal::Outcome;
-use deepwash_core::model::{Item, Risk, Size, Target};
+use deepwash_core::model::{Item, Method, Risk, Size, Target, Tool};
+use deepwash_core::providers::read_rule_id;
 use serde::Serialize;
 
 use super::engine::ObjectEntry;
 use crate::out::text::find_compose_project;
-use crate::run::{EngineSummary, ItemResult};
+use crate::run::{EngineSummary, ItemResult, find_rule};
 
 #[derive(Debug, Serialize)]
 pub struct ItemEntry {
@@ -36,6 +37,10 @@ pub struct Identity {
     #[serde(flatten)]
     pub object: Option<ObjectEntry>,
     pub project: Option<String>,
+    pub rule: Option<String>,
+    pub family: Option<&'static str>,
+    pub method: Option<&'static str>,
+    pub command: Option<String>,
     pub name: String,
     pub details: Vec<DetailEntry>,
 }
@@ -86,11 +91,18 @@ impl Identity {
             },
             tool: item.tool.name(),
             object: ObjectEntry::describe(item, engines),
-            project: match &item.target {
-                Target::Path { .. } => Some(item.group.clone()),
-                Target::Docker { .. } => find_compose_project(item).map(str::to_string),
+            project: find_project(item),
+            rule: read_rule_id(item).map(str::to_string),
+            family: find_rule(item).map(|rule| rule.family.name()),
+            method: match &item.target {
+                Target::Path { method, .. } => Some(name_method(*method)),
+                Target::Docker { .. } => None,
             },
-            name: item.label.clone(),
+            command: None,
+            name: match item.tool {
+                Tool::Clean => item.group.clone(),
+                Tool::Docker | Tool::Purge | Tool::Installer | Tool::Analyze => item.label.clone(),
+            },
             details: item
                 .details
                 .iter()
@@ -100,6 +112,22 @@ impl Identity {
                 })
                 .collect(),
         }
+    }
+}
+
+fn find_project(item: &Item) -> Option<String> {
+    match item.tool {
+        Tool::Purge => Some(item.group.clone()),
+        Tool::Docker => find_compose_project(item).map(str::to_string),
+        Tool::Clean | Tool::Installer | Tool::Analyze => None,
+    }
+}
+
+fn name_method(method: Method) -> &'static str {
+    match method {
+        Method::Delete => "delete",
+        Method::EmptyContents => "empty",
+        Method::Trash => "trash",
     }
 }
 

@@ -1,14 +1,13 @@
 use std::iter;
 
 use deepwash_core::model::Tool;
-use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
 use super::fitting::cut_end;
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use super::result::write_done;
-use crate::run::{PATIENCE, say_what_is_awaited};
+use crate::run::{PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited};
 use crate::tui::app::App;
 use crate::tui::removal::Removal;
 use crate::tui::text;
@@ -52,12 +51,22 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
         lines.extend(wrap_with_mark(" ! ", text::STOPPING, width, palette.danger));
     }
     let waited = app.now.saturating_sub(removal.last_event_at);
-    if waited >= PATIENCE && removal.approved.tool == Tool::Docker {
-        let label = removal.at_work.first().map(|id| removal.find_label(id));
-        let awaited = format!("{} {}", say_what_is_awaited(label), text::LONGEST_WAITS);
+    if let Some(awaited) = name_what_is_awaited(removal).filter(|_| waited >= PATIENCE) {
         lines.extend(wrap_styled(&awaited, width, palette.accent));
     }
     lines
+}
+
+fn name_what_is_awaited(removal: &Removal) -> Option<String> {
+    if !removal.is_gate_open {
+        return Some(PROTECTED_FOLDERS_AWAITED.into());
+    }
+    if removal.approved.tool != Tool::Docker {
+        return None;
+    }
+    let label = removal.at_work.first().map(|id| removal.find_label(id));
+    let awaited = say_what_is_awaited(label);
+    Some(format!("{awaited} {}", text::LONGEST_WAITS))
 }
 
 fn write_gauge(app: &App, removal: &Removal) -> Line<'static> {
@@ -80,7 +89,7 @@ fn write_gauge(app: &App, removal: &Removal) -> Line<'static> {
 
 fn name_what_is_being_removed(app: &App, removal: &Removal, width: usize) -> Line<'static> {
     let labels = removal.at_work.iter().map(|id| removal.find_label(id));
-    let labels: Vec<String> = labels.map(|label| clean_text(label.as_ref())).collect();
+    let labels: Vec<String> = labels.map(|label| app.write_label(label)).collect();
     let now = if labels.is_empty() {
         text::CHECKING.to_string()
     } else {

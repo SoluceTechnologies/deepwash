@@ -5,21 +5,27 @@ use super::candidate::Candidate;
 use super::file_names::holds_any;
 use super::install_records::InstallRecord;
 use super::project_files::NODE_LOCKS;
-use crate::platform::{DirEntryMeta, Kind, metadata};
+use crate::platform::{DirEntryMeta, Kind, Mounts, metadata};
 
 const TOP: &str = "";
 
 #[derive(Debug)]
 pub struct Workspace {
     pub folder: Arc<Path>,
+    mounts: Arc<Mounts>,
     records: OnceLock<Vec<InstallRecord>>,
 }
 
 impl Workspace {
-    pub fn find_at(folder: &Path, listing: &[DirEntryMeta]) -> Option<Arc<Self>> {
+    pub fn find_at(
+        folder: &Path,
+        listing: &[DirEntryMeta],
+        mounts: &Arc<Mounts>,
+    ) -> Option<Arc<Self>> {
         holds_any(listing, NODE_LOCKS).then(|| {
             Arc::new(Self {
                 folder: folder.into(),
+                mounts: Arc::clone(mounts),
                 records: OnceLock::new(),
             })
         })
@@ -53,8 +59,9 @@ impl Workspace {
     }
 
     fn read_records(&self) -> &[InstallRecord] {
-        self.records
-            .get_or_init(|| InstallRecord::read_all(&self.folder.join("node_modules")))
+        self.records.get_or_init(|| {
+            InstallRecord::read_all(&self.folder.join("node_modules"), &self.mounts)
+        })
     }
 }
 

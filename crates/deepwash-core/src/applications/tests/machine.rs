@@ -75,6 +75,7 @@ impl TestMachine {
         self.mounts.push(Mount {
             path,
             is_known_as_remote: true,
+            is_automount: false,
         });
     }
 

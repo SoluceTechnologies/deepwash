@@ -1,9 +1,9 @@
 use deepwash_core::model::{ScanEvent, Tool};
 use ratatui::crossterm::event::KeyCode;
 
+use super::caches::list_caches;
 use super::grouping::list_containers_of_projects;
 use super::journals::{build_history, see_history};
-use super::objects::list_objects;
 use super::overviewing::{stop_docker, tell_last_time};
 use super::person::{Person, choose_theme};
 use super::plans::list_folders;
@@ -21,8 +21,7 @@ fn compare_every_size(mut person: Person, name: &str) {
 fn see_overview() -> Person {
     let mut person = Person::open(Screen::Overview);
     tell_last_time(&mut person);
-    person.finish_scan(Tool::Docker, list_objects());
-    person.finish_scan(Tool::Purge, list_folders());
+    person.finish_every_scan();
     person
 }
 
@@ -52,6 +51,7 @@ fn an_overview_without_an_engine() {
     let mut person = see_overview();
     person.type_key('r');
     stop_docker(&mut person);
+    person.finish_scan(Tool::Clean, list_caches());
     person.finish_scan(Tool::Purge, list_folders());
     compare_every_size(person, "overview_docker_down");
 }

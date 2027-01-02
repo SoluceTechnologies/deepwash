@@ -10,7 +10,7 @@ use deepwash_core::model::{
     CancelToken, Filters, Item, Plan, Provider, ScanEvent, Selection, Target, Tool,
 };
 use deepwash_core::platform::{Dirs, Mounts, metadata};
-use deepwash_core::providers::{ProjectGuard, Projects, default_roots};
+use deepwash_core::providers::{ProjectGuard, Projects, find_default_roots};
 use deepwash_core::run_lock::lock;
 use deepwash_core::scan::Walker;
 use tempfile::TempDir;
@@ -37,12 +37,14 @@ fn start_walker() -> Arc<Walker> {
 }
 
 fn scan(dirs: &Dirs) -> Plan {
+    let walker = start_walker();
     let projects = Projects {
-        roots: default_roots(dirs),
+        roots: find_default_roots(dirs, &walker).folders,
+        mounts_left_out: Vec::new(),
         extra_names: Vec::new(),
         config: Config::default(),
         home: dirs.home.clone(),
-        walker: start_walker(),
+        walker,
     };
     let (sender, receiver) = mpsc::channel();
     projects.scan(&CancelToken::new(), &sender).unwrap();

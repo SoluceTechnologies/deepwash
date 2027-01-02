@@ -11,6 +11,14 @@ pub struct FileIdentity {
     pub created: Option<SystemTime>,
 }
 
+impl FileIdentity {
+    pub(crate) const NEVER_ASKED: Self = Self {
+        volume: 0,
+        file: 0,
+        created: None,
+    };
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DockerKind {
     Container,

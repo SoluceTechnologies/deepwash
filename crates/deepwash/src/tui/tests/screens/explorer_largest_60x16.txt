@@ -1,4 +1,4 @@
- ≈  1  2  3 [4 Analyze] 5  6
+ ≈  1  2  3  4 [5 Analyze] 6  7
  Analyze › largest files
 ────────────────────────────────────────────────────────────
  The 5 files that take the most space, in every folder

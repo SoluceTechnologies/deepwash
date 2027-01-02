@@ -76,6 +76,7 @@ fn describe_item(item: &Item, findings: &Findings) -> ItemEntry {
 fn describe_removal(report: &Report) -> RemovalTotals {
     RemovalTotals {
         removed: report.removed,
+        trashed: report.trashed,
         skipped: report.skipped,
         failed: report.failed,
         freed: report.freed.into(),

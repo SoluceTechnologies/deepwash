@@ -100,7 +100,7 @@ fn a_folder_that_cannot_be_read_is_told_and_gives_its_code() {
     assert_eq!(person.app.conclude(), Exit::BadUsage);
     assert_eq!(person.type_key('r').len(), 1);
     let mut elsewhere = Person::open(Screen::Overview);
-    elsewhere.type_key('4');
+    elsewhere.open_page(Screen::Analyze);
     end_walk(&mut elsewhere, Err(failure));
     assert_eq!(elsewhere.app.conclude(), Exit::Success);
 }

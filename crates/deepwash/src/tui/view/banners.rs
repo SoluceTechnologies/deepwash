@@ -52,20 +52,29 @@ pub fn list_banners(app: &App, width: usize, most: usize) -> Vec<Line<'static>> 
     let messages = count_messages(app, list, width);
     let filter = describe_filter(app, list, width);
     let hidden = say_hidden(&list.findings);
-    let others = [messages.is_some(), filter.is_some(), hidden.is_some()];
+    let awaited = list.find_awaited().filter(|_| !list.view.rows.is_empty());
+    let others = [
+        messages.is_some(),
+        filter.is_some(),
+        hidden.is_some(),
+        awaited.is_some(),
+    ];
     let others = others.into_iter().filter(|is_there| *is_there).count();
     let mut lines = name_engines(app, list, width, most.saturating_sub(others));
     let room = 1 + most.saturating_sub(others + lines.len());
     lines.extend(messages);
-    let hidden = hidden.map(|hidden| wrap_hidden(app, &hidden, width, room));
-    lines.extend(hidden.into_iter().flatten());
+    let shares = 1 + usize::from(hidden.is_some() && awaited.is_some());
+    let sentences = [hidden, awaited.map(|awaited| clean_text(awaited.as_ref()))];
+    for sentence in sentences.iter().flatten() {
+        lines.extend(wrap_within(app, sentence, width, room / shares));
+    }
     lines.extend(filter);
     lines
 }
 
-fn wrap_hidden(app: &App, hidden: &str, width: usize, most: usize) -> Vec<Line<'static>> {
+fn wrap_within(app: &App, sentence: &str, width: usize, most: usize) -> Vec<Line<'static>> {
     let symbols = &app.theme.symbols;
-    let sentences = wrap(hidden, width.saturating_sub(2));
+    let sentences = wrap(sentence, width.saturating_sub(2));
     let (whole, rest) = sentences.split_at(sentences.len().min(most.saturating_sub(1)));
     let rest = cut_end(&rest.join(" "), width.saturating_sub(2), symbols);
     let lines = whole.iter().cloned().chain([rest]);
@@ -109,8 +118,10 @@ pub fn name_engines(app: &App, list: &ToolList, width: usize, most: usize) -> Ve
 pub fn list_messages(list: &ToolList) -> Vec<String> {
     let findings = &list.findings;
     let refused = findings.refused_choices.iter();
-    let refused =
-        refused.map(|refused| format!("'{}' is not selected: {}", refused.id, refused.reason));
+    let refused = refused.map(|refused| {
+        let id = list.view.home.shorten(&refused.id);
+        format!("'{id}' is not selected: {}", refused.reason)
+    });
     let written = findings.warnings.iter().chain(&findings.plan.notes);
     let all = written.cloned().chain(refused);
     all.map(|message| clean_text(message.as_ref())).collect()

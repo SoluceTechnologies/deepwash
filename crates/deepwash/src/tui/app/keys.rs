@@ -120,11 +120,12 @@ fn read_letter(letter: char, modifiers: KeyModifiers, is_typing: bool) -> Option
         'o' => Action::ShowOldest,
         'v' => Action::Reveal,
         'c' => Action::CopyPath,
-        _ => return find_screen(letter).map(Action::Open),
+        '1'..='9' => Action::Open(find_screen_of(letter)?),
+        _ => return None,
     })
 }
 
-fn find_screen(letter: char) -> Option<Screen> {
-    let number = usize::try_from(letter.to_digit(10)?).ok()?;
-    Screen::ALL.get(number.checked_sub(1)?).copied()
+fn find_screen_of(digit: char) -> Option<Screen> {
+    let place = usize::try_from(digit.to_digit(10)?).ok()?.checked_sub(1)?;
+    Screen::ALL.get(place).copied()
 }
