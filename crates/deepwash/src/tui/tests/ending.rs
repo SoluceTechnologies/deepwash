@@ -134,6 +134,7 @@ fn a_refused_removal_says_that_nothing_went() {
 fn a_slow_engine_is_named_as_what_is_awaited() {
     let mut person = Person::see_objects();
     confirm(&mut person);
+    person.app.update(Message::Apply(ApplyEvent::GateOpened));
     person.wait(Duration::from_secs(5));
     let screen = person.look();
     assert!(
@@ -147,6 +148,25 @@ fn a_slow_engine_is_named_as_what_is_awaited() {
     let screen = person.look();
     assert!(screen.contains("still removing shop-web-1"), "{screen}");
     assert!(screen.contains("30 minutes"), "{screen}");
+}
+
+#[test]
+fn a_gate_that_opens_slowly_is_named_as_what_is_awaited() {
+    for see in [Person::see_objects, Person::see_folders] {
+        let mut person = see();
+        confirm(&mut person);
+        assert!(!person.look().contains("protected folders of your home"));
+        person.wait(Duration::from_secs(5));
+        let screen = person.look();
+        assert!(
+            screen.contains("Waiting for the protected folders"),
+            "{screen}"
+        );
+        assert!(screen.contains("unmount it"), "{screen}");
+        person.app.update(Message::Apply(ApplyEvent::GateOpened));
+        person.wait(Duration::from_secs(5));
+        assert!(!person.look().contains("protected folders of your home"));
+    }
 }
 
 #[test]

@@ -21,6 +21,7 @@ pub struct ApplyContext<'run, 'lock> {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ApplyEvent {
+    GateOpened,
     Started(String),
     Finished {
         id: String,

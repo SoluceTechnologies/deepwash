@@ -7,6 +7,7 @@ use super::objects::{build_older_cache, list_objects};
 use super::person::Person;
 use super::plans::{list_folders, tell_opening};
 use crate::exit::{Exit, Failure};
+use crate::run::PROTECTED_FOLDERS_AWAITED;
 use crate::tui::message::{Effect, Message, Screen, Stage};
 
 fn announce(person: &mut Person, count: usize) {
@@ -204,4 +205,20 @@ fn an_event_that_comes_too_late_changes_nothing() {
     person.finish_scan(Tool::Purge, Vec::new());
     assert_eq!(person.list().findings.plan.items.len(), 7);
     assert_eq!(person.app.stage, Stage::Review);
+}
+
+#[test]
+fn what_the_scan_waits_for_is_shown_above_the_items_found_so_far() {
+    let mut person = Person::open(Screen::Purge);
+    announce(&mut person, 6);
+    assert!(!person.look().contains("Waiting for"));
+    let awaited = Message::ScanWaits(Tool::Purge, PROTECTED_FOLDERS_AWAITED.into());
+    person.app.update(awaited);
+    let screen = person.look();
+    assert!(
+        screen.contains("Waiting for the protected folders"),
+        "{screen}"
+    );
+    person.finish_scan(Tool::Purge, list_folders());
+    assert!(!person.look().contains("Waiting for"));
 }

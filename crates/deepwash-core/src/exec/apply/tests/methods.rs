@@ -84,7 +84,7 @@ fn only_the_report_keeps_what_waits_in_the_trash() {
     assert_eq!(report.freed, Size::Exact(0));
     let freed = events.iter().find_map(|event| match event {
         ApplyEvent::Finished { freed, .. } => Some(freed),
-        ApplyEvent::Started(_) => None,
+        ApplyEvent::GateOpened | ApplyEvent::Started(_) => None,
     });
     assert_eq!(freed, Some(Size::Exact(0)));
     let history = history(dirs).unwrap();

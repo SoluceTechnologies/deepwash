@@ -103,6 +103,7 @@ fn the_public_entry_opens_the_gate_and_removes_only_what_is_ticked() {
     };
 
     let (report, events) = apply_preselected(&dirs, &plan);
+    assert_eq!(events.first(), Some(&ApplyEvent::GateOpened));
 
     assert_eq!((report.removed, report.skipped), (1, 1), "{events:?}");
     assert!(events.iter().any(|event| matches!(

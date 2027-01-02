@@ -165,7 +165,7 @@ impl Workshop {
 
 fn read_outcome(event: &ApplyEvent) -> Option<(String, (Outcome, Size))> {
     match event {
-        ApplyEvent::Started(_) => None,
+        ApplyEvent::GateOpened | ApplyEvent::Started(_) => None,
         ApplyEvent::Finished { id, outcome, freed } => {
             Some((id.clone(), (outcome.clone(), *freed)))
         }
@@ -180,7 +180,7 @@ impl Applied {
     pub fn list_started(&self) -> Vec<&str> {
         let started = self.events.iter().filter_map(|event| match event {
             ApplyEvent::Started(id) => Some(id.as_str()),
-            ApplyEvent::Finished { .. } => None,
+            ApplyEvent::GateOpened | ApplyEvent::Finished { .. } => None,
         });
         started.collect()
     }

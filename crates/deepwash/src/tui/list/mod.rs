@@ -110,6 +110,13 @@ impl ToolList {
         }
     }
 
+    pub fn find_awaited(&self) -> Option<&str> {
+        match &self.phase {
+            Phase::Scanning { awaited, .. } => awaited.as_deref(),
+            Phase::NotStarted | Phase::Ready | Phase::Failed(_) => None,
+        }
+    }
+
     pub fn record(&mut self, event: ScanEvent) {
         if !self.is_scanning() {
             return;

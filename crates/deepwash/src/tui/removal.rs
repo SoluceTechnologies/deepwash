@@ -57,6 +57,7 @@ pub struct Removal {
     pub left_by_the_scan: usize,
     pub started_at: Duration,
     pub last_event_at: Duration,
+    pub is_gate_open: bool,
     pub is_stopping: bool,
     pub at_work: Vec<String>,
     pub done: Vec<DoneItem>,
@@ -91,6 +92,7 @@ impl Removal {
             left_by_the_scan,
             started_at: Duration::ZERO,
             last_event_at: Duration::ZERO,
+            is_gate_open: false,
             is_stopping: false,
             at_work: Vec::new(),
             done: Vec::new(),
@@ -117,6 +119,7 @@ impl Removal {
         self.first_row = 0;
         self.started_at = now;
         self.last_event_at = now;
+        self.is_gate_open = false;
         self.is_stopping = false;
     }
 
@@ -142,7 +145,9 @@ impl Removal {
 
     pub fn follow(&mut self, event: ApplyEvent, now: Duration) {
         self.last_event_at = now;
+        self.is_gate_open = true;
         match event {
+            ApplyEvent::GateOpened => {}
             ApplyEvent::Started(id) => self.at_work.push(id),
             ApplyEvent::Finished { id, outcome, freed } => {
                 self.at_work.retain(|started| *started != id);

@@ -6,7 +6,7 @@ use deepwash_core::journal::Outcome;
 use deepwash_core::model::{CancelToken, Plan, Tool};
 
 use super::ItemResult;
-use super::waiting::{PATIENCE, say_what_is_awaited};
+use super::waiting::{PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited};
 use crate::console::Console;
 use crate::out::text::describe_result;
 
@@ -16,6 +16,7 @@ pub struct ResultPrinter<'run, 'console> {
     console: &'run mut Console<'console>,
     cancel: &'run CancelToken,
     labels: HashMap<&'run str, &'run str>,
+    is_gate_open: bool,
     at_work: Vec<String>,
     started: HashSet<String>,
     results: Results,
@@ -34,6 +35,7 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
             labels: objects
                 .map(|item| (item.id.as_str(), item.label.as_str()))
                 .collect(),
+            is_gate_open: false,
             at_work: Vec::new(),
             started: HashSet::new(),
             results: Results::new(),
@@ -59,7 +61,9 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
     }
 
     fn note(&mut self, event: ApplyEvent) {
+        self.is_gate_open = true;
         match event {
+            ApplyEvent::GateOpened => {}
             ApplyEvent::Started(id) => {
                 self.at_work.push(id.clone());
                 self.started.insert(id);
@@ -84,6 +88,10 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
     }
 
     fn tell_what_is_awaited(&mut self) {
+        if !self.is_gate_open {
+            self.console.tell(&format!("{PROTECTED_FOLDERS_AWAITED}\n"));
+            return;
+        }
         if self.labels.is_empty() {
             return;
         }

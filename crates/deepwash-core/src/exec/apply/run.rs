@@ -7,7 +7,7 @@ use super::free_space::TouchedVolumes;
 use super::path_items::remove_path_items;
 use super::recorder::Recorder;
 use super::unticked::refuse_holders_of_what_stays;
-use super::{ApplyContext, ApplyError, Report};
+use super::{ApplyContext, ApplyError, ApplyEvent, Report};
 use crate::model::{Item, Plan, Selection, Target};
 use crate::safety::Gate;
 use crate::scan::Walker;
@@ -21,6 +21,7 @@ pub fn apply(
     let gate = context.guards.iter().fold(gate, |gate, (tool, guard)| {
         gate.with_guard(*tool, Arc::clone(guard))
     });
+    let _ = context.events.send(ApplyEvent::GateOpened);
     apply_through(&gate, plan, selection, context)
 }
 

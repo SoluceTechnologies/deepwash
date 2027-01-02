@@ -214,7 +214,7 @@ fn find_items(
         console,
         findings,
     )?;
-    let outcome = prepare(findings, job, session, global);
+    let outcome = prepare(findings, job, session, global, console);
     for warning in &findings.warnings {
         console.warn(warning);
     }

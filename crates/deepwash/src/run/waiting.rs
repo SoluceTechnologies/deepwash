@@ -7,6 +7,8 @@ use deepwash_core::sanitize::clean_text;
 use super::Observer;
 
 pub const PATIENCE: Duration = Duration::from_secs(2);
+pub const PROTECTED_FOLDERS_AWAITED: &str = "Waiting for the protected folders of your home. \
+    One may be on a server that does not answer: connect it, or unmount it.";
 const WATCHER_THREAD: &str = "deepwash-watcher";
 
 pub fn tell_when_slow<Answer>(
