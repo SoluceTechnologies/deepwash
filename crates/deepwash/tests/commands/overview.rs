@@ -221,7 +221,7 @@ fn a_folder_that_cannot_be_read_makes_the_total_a_lower_bound() {
     assert_eq!(purge["could_be_freed"]["size"]["certainty"], "at_least");
     assert_eq!(purge["ticked"]["size"]["certainty"], "exact");
     let notes = document["notes"].to_string();
-    assert!(notes.contains("1 folder could not be read"), "{notes}");
+    assert!(notes.contains("closed' could not be read"), "{notes}");
 }
 
 #[test]
