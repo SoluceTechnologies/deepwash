@@ -1,16 +1,18 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
-use super::application_item::{describe_verdict, identify_application};
+use super::application_item::describe_verdict;
 use super::computer::{Computer, ONLY_OF_THE_SYSTEM, look_at_this_computer};
+use super::doubt::Doubt;
 use super::objection::Objection;
 use super::verdict::Verdict;
-use crate::applications::{Application, Installed, Source};
+use crate::applications::{Application, Installed};
 use crate::exec::OwnerTools;
-use crate::model::{CancelToken, Provider, ProviderError, ScanEvent, Tool};
+use crate::model::{CancelToken, Item, Plan, Provider, ProviderError, ScanEvent, Tool};
 use crate::parallel::share_between_threads;
 use crate::platform::Dirs;
-use crate::providers::folder_reasons::stop_if_cancelled;
+use crate::providers::folder_reasons::{describe_reasons, find_unreadable_part, stop_if_cancelled};
 use crate::scan::Walker;
 
 const QUESTIONS_AT_ONCE: usize = 8;
@@ -20,6 +22,24 @@ pub struct Uninstall {
     pub dirs: Dirs,
     pub walker: Arc<Walker>,
     pub tools: OwnerTools,
+}
+
+impl Uninstall {
+    pub fn list_what_was_not_shown(
+        &self,
+        plan: &Plan,
+        gone: &[String],
+        cancel: &CancelToken,
+    ) -> Result<Vec<PathBuf>, String> {
+        let Self {
+            dirs,
+            walker,
+            tools,
+        } = self;
+        look_at_this_computer(dirs, walker, tools, cancel, |_, computer| {
+            Ok(computer?.list_what_was_not_shown(plan, gone))
+        })
+    }
 }
 
 impl Provider for Uninstall {
@@ -71,8 +91,7 @@ pub(super) fn scan_in(computer: &Computer, events: &Sender<ScanEvent>) {
             if computer.cancel.is_cancelled() {
                 return;
             }
-            send(computer.judge(application), events);
-            tell_size(computer, application, events);
+            describe_all(computer, application, events);
         },
     );
 }
@@ -84,18 +103,41 @@ fn list_as_not_available(installed: &Installed, why: &str, events: &Sender<ScanE
     }
 }
 
-fn tell_size(computer: &Computer, application: &Application, events: &Sender<ScanEvent>) {
-    let place = application.place.as_deref();
-    let place = place.filter(|_| application.source == Source::Bundle);
-    let Some((place, id)) = place.zip(identify_application(application)) else {
+fn describe_all(computer: &Computer, application: &Application, events: &Sender<ScanEvent>) {
+    let Some(verdict) = computer.judge(application) else {
         return;
     };
+    let goes = verdict.objection.is_none();
+    let Some(mut item) = describe_verdict(verdict) else {
+        return;
+    };
+    let beside = computer.describe_what_is_left(application, goes);
+    item.details.extend(beside.facts);
+    let all: Vec<Item> = [item].into_iter().chain(beside.items).collect();
+    for item in &all {
+        let _ = events.send(ScanEvent::Item(item.clone()));
+    }
+    for item in &all {
+        tell_size(computer, item, events);
+    }
+}
+
+fn tell_size(computer: &Computer, item: &Item, events: &Sender<ScanEvent>) {
+    let Some(place) = item.find_path() else {
+        return;
+    };
+    let measured = computer.walker.measure(place, computer.cancel);
+    let is_left_behind = !item.blocked_by.is_empty();
+    let doubt = find_unreadable_part(&measured).filter(|_| is_left_behind);
+    let doubt = doubt.map(|_| Doubt::PartlyUnreadable);
     let _ = events.send(ScanEvent::Sized {
-        id,
-        size: computer.walker.measure(place, computer.cancel).size,
-        last_used: application.last_used,
+        id: item.id.clone(),
+        size: measured.size,
+        last_used: item
+            .last_used
+            .or(measured.newest.filter(|_| is_left_behind)),
         preselected: false,
-        added_reasons: Vec::new(),
+        added_reasons: describe_reasons(doubt.as_slice()),
     });
 }
 

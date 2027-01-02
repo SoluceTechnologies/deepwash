@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::{Arc, mpsc};
 
 use deepwash_core::config::load;
@@ -45,9 +46,9 @@ impl Computer {
         plan
     }
 
-    pub fn remove(&self, plan: &Plan, id: &str) -> Outcome {
+    pub fn remove(&self, plan: &Plan, ids: &[String]) -> Vec<Outcome> {
         let mut selection = Selection::default();
-        selection.apply_flags(plan, &[id.into()], &[]).unwrap();
+        selection.apply_flags(plan, ids, &[]).unwrap();
         let guard = UninstallGuard {
             dirs: self.dirs.clone(),
             walker: Arc::clone(&self.walker),
@@ -69,13 +70,12 @@ impl Computer {
             events: sender,
         };
         apply(plan, &selection, context).unwrap();
-        let outcomes = events.iter().filter_map(|event| match event {
-            ApplyEvent::Finished {
-                id: of, outcome, ..
-            } if of == id => Some(outcome),
+        let finished = events.iter().filter_map(|event| match event {
+            ApplyEvent::Finished { id, outcome, .. } => Some((id, outcome)),
             _ => None,
         });
-        outcomes.last().unwrap()
+        let outcomes: HashMap<String, Outcome> = finished.collect();
+        ids.iter().map(|id| outcomes[id].clone()).collect()
     }
 }
 

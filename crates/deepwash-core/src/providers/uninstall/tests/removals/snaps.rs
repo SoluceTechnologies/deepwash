@@ -24,7 +24,12 @@ pub fn prepare() -> Removals {
 #[test]
 fn a_snap_goes_with_its_data_and_says_so() {
     let mut removals = prepare();
+    removals.workshop.home.create_file("snap/draw/common/notes");
     let item = removals.find("draw");
+    assert_eq!(removals.scan().items.len(), 1);
+    let mut details = item.details.iter();
+    let too = details.find(|(name, _)| name == "Goes too");
+    assert!(too.unwrap().1.contains("keeps a copy for about 30 days"));
     assert_eq!(item.state, State::Available);
     assert_eq!(item.risk, Risk::Data);
     let mut reasons = item.list_reasons_not_ticked();

@@ -8,13 +8,15 @@ impl<'a> Neighbours<'a> {
         Self(entries.collect())
     }
 
-    pub fn of(application: &Application, entries: impl Iterator<Item = &'a Application>) -> Self {
-        let mut own_entry_is_left_out = false;
+    pub fn of(owners: &[&Application], entries: impl Iterator<Item = &'a Application>) -> Self {
+        let mut awaited = owners.to_vec();
         let is_another = |found: &&Application| {
-            let is_in_the_same_bundle = found.place.is_some() && found.place == application.place;
-            let is_own_entry = !own_entry_is_left_out && *found == application;
-            own_entry_is_left_out |= is_own_entry;
-            !is_in_the_same_bundle && !is_own_entry
+            let is_in_the_same_bundle = |owner: &&Application| owner.place == found.place;
+            if found.place.is_some() && owners.iter().any(is_in_the_same_bundle) {
+                return false;
+            }
+            let own_entry = awaited.iter().position(|owner| *owner == *found);
+            own_entry.map(|own| awaited.swap_remove(own)).is_none()
         };
         Self(entries.filter(is_another).collect())
     }

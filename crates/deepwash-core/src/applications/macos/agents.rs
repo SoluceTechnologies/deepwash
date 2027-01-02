@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use plist::Value;
 
 use super::binary_list::{TopDictionary, is_binary};
-use crate::applications::local_paths::LocalPaths;
+use crate::applications::local_paths::{LocalPaths, NotLocal};
 
 const ENDING: &str = "plist";
 const LABEL: &str = "Label";
@@ -31,6 +31,19 @@ pub(crate) fn find_agents(
     };
     let agents = describe_all(local, folder)?.into_iter();
     Ok(agents.filter(is_inside).collect())
+}
+
+pub(crate) fn find_agents_without_their_program(
+    local: &LocalPaths,
+    folder: &Path,
+) -> Result<Vec<Agent>, String> {
+    let is_gone = |agent: &Agent| {
+        let real = local.resolve(&agent.program);
+        agent.program.is_absolute()
+            && matches!(real, Err(NotLocal::Missing | NotLocal::LeadsNowhere(_)))
+    };
+    let agents = describe_all(local, folder)?.into_iter();
+    Ok(agents.filter(is_gone).collect())
 }
 
 pub(crate) fn list_labels(local: &LocalPaths, folder: &Path) -> Result<Vec<String>, String> {

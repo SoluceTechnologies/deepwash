@@ -12,6 +12,9 @@ use crate::safety::System;
 pub const PROGRAM: &str = "Applications/Draw.app/Contents/MacOS/draw";
 pub const HELPER: &str = "Applications/Draw.app/Contents/MacOS/helper";
 pub const DRAW: &str = "Applications/Draw.app";
+pub const CACHE: &str = "Library/Caches/com.acme.draw";
+pub const SETTINGS: &str = "Library/Preferences/com.acme.draw.plist";
+pub const DATA: &str = "Library/Application Support/com.acme.draw";
 pub const AGENT: &str = "Library/LaunchAgents/com.acme.draw.agent.plist";
 
 pub struct Bundles {
@@ -100,12 +103,16 @@ impl Bundles {
     }
 
     pub fn apply(&mut self, change: impl FnOnce(&mut Self)) -> Applied {
+        let draw = self.identify();
+        self.apply_all_of(&[draw], change)
+    }
+
+    pub fn apply_all_of(&mut self, ids: &[String], change: impl FnOnce(&mut Self)) -> Applied {
         self.workshop.plan = self.scan();
         change(self);
         let mut selection = Selection::default();
-        let id = self.identify();
         selection
-            .apply_flags(&self.workshop.plan, &[id], &[])
+            .apply_flags(&self.workshop.plan, ids, &[])
             .unwrap();
         self.workshop.guard_tool_with(Tool::Uninstall, self.view());
         self.workshop.apply_selection(&selection, None, |_| {})
@@ -114,6 +121,29 @@ impl Bundles {
     pub fn identify(&self) -> String {
         let draw = self.workshop.home.path(DRAW);
         format!("application:bundle:com.acme.draw@{}", draw.display())
+    }
+
+    pub fn plant_leftovers(&self) -> [String; 4] {
+        self.write_agent(AGENT, "com.acme.draw.agent", HELPER);
+        [CACHE, SETTINGS, DATA, AGENT].map(|place| {
+            let home = &self.workshop.home;
+            match place {
+                AGENT => home.path(place),
+                SETTINGS => home.create_file(place),
+                _ => home
+                    .create_file(&format!("{place}/file"))
+                    .parent()
+                    .unwrap()
+                    .into(),
+            }
+            .display()
+            .to_string()
+        })
+    }
+
+    pub fn find_by_id(&self, id: &str) -> Item {
+        let mut items = self.scan().items.into_iter();
+        items.find(|item| item.id == id).unwrap()
     }
 
     pub fn in_the_trash(&self) -> PathBuf {

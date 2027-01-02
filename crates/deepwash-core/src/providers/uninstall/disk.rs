@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
-use std::io;
+use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -14,6 +14,7 @@ use crate::scan::locking::lock;
 const ANOTHER_DISK: &str = "another disk is mounted there";
 const FOLDER_IS_A_LINK: &str = "it is a link, and what it leads to may belong to something else";
 const NOT_ORDINARY: &str = "it is neither a file, a folder nor a link";
+const NEEDS_PERMISSION: &str = "it needs permission: allow Full Disk Access for this terminal in System Settings, Privacy & Security";
 const NOT_LISTED: &str = "its folder does not list it under this name";
 
 type Listing = Arc<Vec<OsString>>;
@@ -167,5 +168,10 @@ fn explain(path: &Path, problem: &NotLocal) -> LeftAlone {
         NotLocal::OnServer(mount) => mount,
         _ => path,
     };
+    if cfg!(target_os = "macos")
+        && matches!(problem, NotLocal::Unreadable(error) if error.kind() == ErrorKind::PermissionDenied)
+    {
+        return LeftAlone::new(path, NEEDS_PERMISSION);
+    }
     LeftAlone::new(path, format!("it {problem}"))
 }

@@ -9,6 +9,7 @@ WORK=$(mktemp -d)
 
 touch /Users/Shared/this-machine-may-lose-everything
 mkdir -p "$BUNDLE/Contents/MacOS" "$HOME/Library/LaunchAgents" "$HOME/Library/Caches/$IDENTIFIER"
+plutil -create xml1 "$HOME/Library/Preferences/$IDENTIFIER.plist"
 echo 'int pause(void); int main(void) { for (;;) pause(); }' > "$WORK/wait.c"
 cc -o "$BUNDLE/Contents/MacOS/draw" "$WORK/wait.c"
 cc -o "$BUNDLE/Contents/MacOS/helper" "$WORK/wait.c"

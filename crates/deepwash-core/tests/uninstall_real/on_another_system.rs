@@ -1,4 +1,5 @@
 use std::env;
+use std::path::Path;
 use std::time::Instant;
 
 use deepwash_core::journal::Outcome;
@@ -8,6 +9,7 @@ use super::removal::{Computer, describe};
 use super::throwaway::{LAST_LINE, Role, find_role};
 
 const ENDS: &str = "DEEPWASH_REAL_REMOVAL_ENDS";
+const LEFTOVERS_THAT_WERE_PLANTED: usize = 3;
 const SAYS: &str = "DEEPWASH_REAL_REMOVAL_SAYS";
 
 #[test]
@@ -43,8 +45,20 @@ fn a_real_application_ends_as_this_machine_expects() {
 fn remove(computer: &Computer, plan: &Plan, item: &Item, ends: &str) -> (String, bool) {
     assert_eq!(item.state, State::Available);
     let beginning = Instant::now();
-    let outcome = computer.remove(plan, &item.id);
-    println!("{outcome:?} after {:?}", beginning.elapsed());
+    let mut chosen = vec![item.id.clone()];
+    if ends == "trashed" {
+        let leftovers = plan.items.iter();
+        let leftovers = leftovers.filter(|one| one.blocked_by == [item.id.clone()]);
+        chosen.extend(leftovers.map(|one| one.id.clone()));
+        assert_eq!(chosen.len(), 1 + LEFTOVERS_THAT_WERE_PLANTED, "{chosen:?}");
+    }
+    let mut outcomes = computer.remove(plan, &chosen);
+    println!("{outcomes:?} after {:?}", beginning.elapsed());
+    let outcome = outcomes.remove(0);
+    for (outcome, id) in outcomes.iter().zip(&chosen[1..]) {
+        assert_eq!(*outcome, Outcome::Trashed, "{id}");
+        assert!(Path::new(id).symlink_metadata().is_err(), "{id}");
+    }
     match (ends, outcome) {
         ("removed", Outcome::Removed) | ("trashed", Outcome::Trashed) => (String::new(), true),
         ("stays", Outcome::Skipped(reason)) => (reason, false),

@@ -55,6 +55,8 @@ pub(super) enum Objection {
     WorksOutside(&'static str),
     #[error("the running programs could not be listed, so it may be open. Try again")]
     ProgramsUnknown,
+    #[error("'{0}' is still installed, so what belongs to it stays")]
+    ApplicationStillThere(String),
     #[error("it is not installed any more")]
     NotInstalled,
     #[error("the packages that would go are no longer the ones that were shown. Scan again")]

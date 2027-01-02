@@ -10,6 +10,8 @@ mod font_caches;
 mod gone;
 mod guard;
 mod judging;
+mod leftover_guard;
+mod leftover_items;
 mod leftovers;
 mod looking;
 mod mentions;

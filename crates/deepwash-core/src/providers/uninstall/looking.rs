@@ -6,7 +6,7 @@ use super::neighbours::{Neighbours, bears_identifier};
 use super::places::{HOME, LOCAL_DATA_OF_WINDOWS, Place, ROOT, WrittenPlace};
 use super::shared::Claim;
 use super::{LeftAlone, Leftover, LeftoverKind, Search, ShownAgent};
-use crate::applications::{Application, TraceKind, find_agents};
+use crate::applications::{Application, TraceKind, find_agents, find_agents_without_their_program};
 use crate::platform::Kind;
 
 const LINK_THAT_GOES: &str =
@@ -74,7 +74,7 @@ impl Search<'_> {
         claim: &Claim,
         findings: &mut Findings,
     ) {
-        let (Some(written), Some(bundle)) = (place.write(""), application.place.as_deref()) else {
+        let Some(written) = place.write("") else {
             return;
         };
         let folder = match self.disk.enter(&self.home, &written.folders) {
@@ -82,7 +82,12 @@ impl Search<'_> {
             Ok(None) => return,
             Err(problem) => return findings.mention(problem),
         };
-        let agents = match find_agents(&self.disk.local, &folder, bundle) {
+        let local = &self.disk.local;
+        let agents = match application.place.as_deref() {
+            Some(bundle) => find_agents(local, &folder, bundle),
+            None => find_agents_without_their_program(local, &folder),
+        };
+        let agents = match agents {
             Ok(agents) => agents,
             Err(why) => return findings.mention(LeftAlone::new(&folder, why)),
         };

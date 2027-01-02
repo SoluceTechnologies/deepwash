@@ -6,7 +6,7 @@ mod information;
 mod last_use;
 mod nested;
 
-pub(crate) use self::agents::{find_agents, list_labels};
+pub(crate) use self::agents::{find_agents, find_agents_without_their_program, list_labels};
 pub(crate) use self::information::find_main_program;
 use super::machine::Machine;
 use super::{Installed, TraceKind};

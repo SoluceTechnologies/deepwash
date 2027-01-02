@@ -43,9 +43,8 @@ impl Computer<'_> {
 
     pub(super) fn list_files_that_start_it(&self, bundle: &Path) -> Vec<String> {
         let local = &self.search.disk.local;
-        let (home, root) = (&self.search.home, &self.search.root);
-        let folders = [(home, AGENTS[1]), (root, AGENTS[1]), (root, DAEMONS)];
-        let folders = folders.map(|(start, name)| start.join(AGENTS[0]).join(name));
+        let library = self.search.root.join(AGENTS[0]);
+        let folders = [AGENTS[1], DAEMONS].map(|name| library.join(name));
         let found = folders.iter().flat_map(|folder| {
             let agents = find_agents(local, folder, bundle).unwrap_or_default();
             agents

@@ -10,10 +10,11 @@ use crate::safety::Guard;
 fn a_service_of_the_bundle_is_a_part_of_its_removal_and_no_choice_of_its_own() {
     let bundles = Bundles::new();
     bundles.write_agent(AGENT, "com.acme.draw.agent", HELPER);
-    let plan = bundles.scan();
-    let [draw] = &plan.items[..] else {
-        panic!("{plan:?}");
-    };
+    let file = bundles.workshop.home.path(AGENT);
+    let (draw, agent) = (
+        &bundles.find("Draw"),
+        bundles.find("Background service of Draw"),
+    );
     let [service] = &draw.stops_first[..] else {
         panic!("{draw:?}");
     };
@@ -30,8 +31,8 @@ fn a_service_of_the_bundle_is_a_part_of_its_removal_and_no_choice_of_its_own() {
     let first = find_detail(draw, "Stops first");
     assert!(first.contains("launchctl bootout gui/"), "{first}");
     let stays = find_detail(draw, "What stays");
-    let agent = bundles.workshop.home.path(AGENT);
-    assert!(stays.contains(agent.to_str().unwrap()), "{stays}");
+    assert!(!stays.contains("LaunchAgents"), "{stays}");
+    assert_eq!(agent.id, file.to_str().unwrap());
     let view = bundles.view();
     assert_eq!(view.still_ok(service), Ok(()));
     assert_eq!(view.still_ok(draw), Ok(()));

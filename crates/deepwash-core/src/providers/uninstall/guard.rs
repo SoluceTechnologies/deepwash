@@ -42,7 +42,11 @@ pub(super) fn check_again(item: &Item, computer: &Computer) -> Result<(), Object
         .iter()
         .find(|one| identify_application(one).is_some_and(|id| id == item.id));
     let Some(application) = named else {
-        return check_service_again(item, computer);
+        return if item.blocked_by.is_empty() {
+            check_service_again(item, computer)
+        } else {
+            computer.check_leftover_again(item)
+        };
     };
     let verdict = computer.judge(application).ok_or(Objection::NotInstalled)?;
     if computer.cancel.is_cancelled() {

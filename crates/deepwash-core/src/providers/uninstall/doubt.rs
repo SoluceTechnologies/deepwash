@@ -19,7 +19,27 @@ pub(super) enum Doubt {
     LosesItsDataForGood,
     #[error("Deepwash does not know what its uninstaller deletes")]
     UnknownToDeepwash,
+    #[error("it stays when its application goes, unless you choose it too")]
+    IsLeftBehind,
+    #[error("it holds settings, such as accounts and licences")]
+    HoldsSettings,
+    #[error("it may hold files that exist nowhere else")]
+    MayBeUnique,
+    #[error("its label is not the one of the application, so a person may have written it")]
+    MaybeWrittenByHand,
+    #[error("it belongs to {}, and goes only when all of them go", name_all(.0))]
+    WaitsForAll(Vec<String>),
+    #[error("{0}")]
+    HasACaution(&'static str),
+    #[error("a part of it cannot be read, so it would stay{ADVICE_ABOUT_PERMISSION}")]
+    PartlyUnreadable,
 }
+
+const ADVICE_ABOUT_PERMISSION: &str = if cfg!(target_os = "macos") {
+    ". It needs permission: allow Full Disk Access for this terminal in System Settings, Privacy & Security"
+} else {
+    ""
+};
 
 impl Doubt {
     pub fn find_risk(&self) -> Risk {
@@ -27,10 +47,17 @@ impl Doubt {
             Self::TakesApplications(_)
             | Self::LosesItsData
             | Self::LosesItsDataForGood
-            | Self::UnknownToDeepwash => Risk::Data,
-            Self::OnlyWhenChosen | Self::StopsWithItsApplication | Self::NeedsAdministrator => {
-                Risk::Costly
-            }
+            | Self::UnknownToDeepwash
+            | Self::HoldsSettings
+            | Self::MayBeUnique
+            | Self::MaybeWrittenByHand
+            | Self::HasACaution(_) => Risk::Data,
+            Self::OnlyWhenChosen
+            | Self::StopsWithItsApplication
+            | Self::NeedsAdministrator
+            | Self::IsLeftBehind
+            | Self::WaitsForAll(_)
+            | Self::PartlyUnreadable => Risk::Costly,
         }
     }
 }
@@ -38,12 +65,18 @@ impl Doubt {
 impl Reason for Doubt {
     fn weigh(&self) -> Weight {
         match self {
-            Self::LosesItsData | Self::LosesItsDataForGood => Weight::OnlyCopy,
+            Self::LosesItsData | Self::LosesItsDataForGood | Self::MayBeUnique => Weight::OnlyCopy,
             Self::OnlyWhenChosen
             | Self::StopsWithItsApplication
             | Self::NeedsAdministrator
             | Self::UnknownToDeepwash
-            | Self::TakesApplications(_) => Weight::Lasting,
+            | Self::TakesApplications(_)
+            | Self::IsLeftBehind
+            | Self::HoldsSettings
+            | Self::MaybeWrittenByHand
+            | Self::WaitsForAll(_)
+            | Self::HasACaution(_)
+            | Self::PartlyUnreadable => Weight::Lasting,
         }
     }
 }

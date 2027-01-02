@@ -186,6 +186,8 @@ fn a_store_application_loses_its_data_and_says_so() {
     let first = item.list_reasons_not_ticked().next().unwrap();
     assert!(first.contains("keeps no copy"), "{first}");
     assert!(find_detail(&item, "May go too").contains("frameworks"));
+    assert!(find_detail(&item, "Goes too").contains(FAMILY));
+    assert_eq!(registered.scan().items.len(), 1);
 }
 
 #[test]

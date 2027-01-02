@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::slice;
 
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Item, Risk, State};
@@ -33,7 +34,7 @@ fn a_real_application_goes_with_what_was_shown_and_nothing_else() {
         assert!(matches!(item.state, State::Skipped(_)), "{:?}", item.state);
     } else {
         check_item(item, &role);
-        let outcome = computer.remove(&plan, &item.id);
+        let outcome = computer.remove(&plan, slice::from_ref(&item.id)).remove(0);
         assert_eq!(outcome, Outcome::Removed);
         check_what_went(item, &before, &manager.list_packages(), &role);
         check_marks(&marks, &manager);

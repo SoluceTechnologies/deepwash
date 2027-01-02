@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use crate::applications::{Application, Identifier, Installed, Locked, Marking, Source};
+use crate::applications::{Application, Identifier, Installed, Locked, Marking, Source, TraceKind};
 use crate::exec::OwnerTools;
 use crate::exec::apply_fixtures::{Applied, Workshop};
 use crate::exec::owner_fixtures::{AGREEING_SUDO, MadeUpSystem};
@@ -177,7 +177,12 @@ impl View {
     }
 
     pub fn look<Answer>(&self, act: impl FnOnce(&Computer) -> Answer) -> Answer {
-        let installed = self.known.clone().unwrap_or_else(|| self.list());
+        let mut installed = self.known.clone().unwrap_or_else(|| self.list());
+        if self.system == System::MacOs {
+            let is_there = |place: &PathBuf| place.symlink_metadata().is_ok();
+            let listed = &mut installed.applications;
+            listed.retain(|one| one.place.as_ref().is_some_and(is_there));
+        }
         let options = GateOptions {
             keep: self.keep.clone(),
             ..GateOptions::default()
@@ -234,18 +239,26 @@ impl View {
                 installed.applications.push(application);
             }
         }
+        if matches!(self.source, Source::Flatpak { .. }) {
+            installed.readable_traces.insert(TraceKind::FlatpakData);
+        }
         installed.finish(System::Linux, None)
     }
 
     fn describe(&self, name: &str, version: &str, marks: &[&str]) -> Application {
-        let identifier = match self.source {
-            Source::Snap => Identifier::SnapName(name.into()),
-            _ => Identifier::Package(name.into()),
+        let package = Identifier::Package(name.into());
+        let identifiers = match self.source {
+            Source::Snap => vec![Identifier::SnapName(name.into())],
+            Source::Flatpak { .. } => {
+                let identifier = name.split('/').next().unwrap();
+                vec![Identifier::FlatpakId(identifier.into()), package]
+            }
+            _ => vec![package],
         };
         let mut place = marks.iter().filter_map(|mark| mark.strip_prefix("at="));
         Application {
             version: Some(version.into()),
-            identifiers: vec![identifier],
+            identifiers,
             size: Size::Estimated(1_000),
             marking: if marks.contains(&"needed") {
                 Marking::Needed("its package says that the system needs it")

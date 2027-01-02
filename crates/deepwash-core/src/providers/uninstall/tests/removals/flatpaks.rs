@@ -7,7 +7,7 @@ use crate::journal::Outcome;
 use crate::model::State;
 use crate::safety::Guard;
 
-const REFERENCE: &str = "org.acme.Draw/x86_64/stable";
+pub const REFERENCE: &str = "org.acme.Draw/x86_64/stable";
 const FLATPAK: &str = "printf '%s\\n' \"$*\" \"$FLATPAK_USER_DIR\" > ran; echo done >> order";
 
 fn deploy(removals: &Removals, installation: &str, commit: &str) -> PathBuf {
@@ -20,7 +20,7 @@ fn deploy(removals: &Removals, installation: &str, commit: &str) -> PathBuf {
     place
 }
 
-fn prepare(installation: &str) -> Removals {
+pub fn prepare(installation: &str) -> Removals {
     let removals = Removals::of(Source::Flatpak { user: true });
     removals.system.add_user_program("flatpak", FLATPAK);
     deploy(&removals, installation, "aaaa");

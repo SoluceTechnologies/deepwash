@@ -7,7 +7,7 @@ use crate::providers::WHAT_GOES;
 use crate::providers::folder_reasons::{describe_reasons, identify};
 use crate::sanitize::escape_text;
 
-const START_OF_AN_APPLICATION: &str = "application";
+pub(super) const START_OF_AN_APPLICATION: &str = "application";
 const PACKAGE: &str = "Package";
 const REGISTRY_KEY: &str = "Registry key";
 const WINDOW: &str = "Window";
@@ -184,11 +184,11 @@ fn name_what_stays(source: Source) -> Option<&'static str> {
             "the settings that you changed, as .pacsave files, its files in your home folder, and the packages that only it needed",
         ),
         Source::Bundle => Some(
-            "its settings and its data in the Library of your home folder, and the helpers that it copied elsewhere, such as in /Library/PrivilegedHelperTools",
+            "its settings and its data, unless you choose them too, and the helpers that it copied elsewhere, such as in /Library/PrivilegedHelperTools",
         ),
-        Source::Flatpak { .. } => {
-            Some("its data in ~/.var/app, and its extensions, such as translations")
-        }
+        Source::Flatpak { .. } => Some(
+            "its data in ~/.var/app, unless you choose it too, and its extensions, such as translations",
+        ),
         _ => None,
     }
 }

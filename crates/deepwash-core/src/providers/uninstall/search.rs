@@ -89,7 +89,15 @@ impl<'a> Search<'a> {
     }
 
     pub fn find_left_by(&self, application: &Application) -> Leftovers {
-        let neighbours = Neighbours::of(application, self.list_entries());
+        self.find_left_when_all_go(application, &[application])
+    }
+
+    pub(super) fn find_left_when_all_go(
+        &self,
+        application: &Application,
+        owners: &[&Application],
+    ) -> Leftovers {
+        let neighbours = Neighbours::of(owners, self.list_entries());
         let stays =
             application.locked.is_some() || find_protection(self.system, application).is_some();
         let mut findings = Findings::default();
