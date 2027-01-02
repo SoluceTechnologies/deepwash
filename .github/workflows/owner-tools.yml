@@ -175,55 +175,6 @@ jobs:
             EXPECTED=(--regexp "$LAST_LINE_OF_A_LIST" --regexp "$LAST_LINE_OF_A_REFUSAL")
           fi
           tr -d '\r' < "$RUNNER_TEMP/output.txt" | grep --fixed-strings --line-regexp "${EXPECTED[@]}"
-      - name: Watch where DISM puts its temporary files while it cleans the component store
-        if: matrix.rule == 'component-store'
-        shell: pwsh
-        timeout-minutes: 25
-        run: |
-          $mark = 'C:\this-machine-may-lose-everything'
-          if ($env:DEEPWASH_REAL_OWNER_TOOLS -ne '1' -or -not (Test-Path -PathType Leaf $mark)) {
-            throw 'Somebody may use this machine. Nothing was started'
-          }
-          $chosen = Join-Path $env:RUNNER_TEMP 'temporary-folder-of-dism'
-          New-Item -ItemType Directory -Path $chosen | Out-Null
-          $watched = @($chosen, 'C:\Windows\Temp')
-          function Find-Entries {
-            Get-ChildItem -LiteralPath $watched -Recurse -Force -ErrorAction SilentlyContinue
-          }
-          $known = [System.Collections.Generic.HashSet[string]]::new()
-          Find-Entries | ForEach-Object { [void]$known.Add($_.FullName) }
-          $appeared = [System.Collections.Generic.List[string]]::new()
-          $hosts = [System.Collections.Generic.HashSet[string]]::new()
-          $env:TEMP = $chosen
-          $env:TMP = $chosen
-          $words = '/Online', '/Cleanup-Image', '/StartComponentCleanup'
-          $dism = Start-Process 'C:\Windows\System32\Dism.exe' $words -NoNewWindow -PassThru
-          [void]$dism.Handle
-          $limit = (Get-Date).AddMinutes(20)
-          do {
-            $hasEnded = $dism.WaitForExit(200)
-            foreach ($entry in Find-Entries) {
-              if ($known.Add($entry.FullName)) {
-                $rights = Get-Acl -LiteralPath $entry.FullName -ErrorAction SilentlyContinue
-                $appeared.Add("$($entry.FullName) (owner: $($rights.Owner))")
-              }
-            }
-            foreach ($program in Get-Process DismHost -ErrorAction SilentlyContinue) {
-              if ($program.Path) { [void]$hosts.Add($program.Path) }
-            }
-          } until ($hasEnded -or (Get-Date) -gt $limit)
-          if ($hasEnded) {
-            "DISM ended with code $($dism.ExitCode)"
-          } else {
-            'DISM did not end within 20 minutes, and is no longer watched'
-          }
-          foreach ($folder in $watched) {
-            $inside = @($appeared | Where-Object { $_.StartsWith("$folder\") })
-            "$($inside.Count) entries appeared in $folder"
-            $inside
-          }
-          "DismHost ran from $($hosts.Count) places"
-          $hosts
 
   in-a-container:
     name: ${{ matrix.rule }} (container)
