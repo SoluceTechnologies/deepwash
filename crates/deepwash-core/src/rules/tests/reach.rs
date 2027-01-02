@@ -100,11 +100,23 @@ fn a_shared_folder_is_never_taken_whole() {
         "%LOCALAPPDATA%/Microsoft",
         "%LOCALAPPDATA%/Packages",
         "%LOCALAPPDATA%/Programs",
-        "%LOCALAPPDATA%/Temp",
-        "%LOCALAPPDATA%/temp",
         "%APPDATA%/Microsoft",
     ] {
         refuse_shared_folder("windows", folder);
+    }
+}
+
+#[test]
+fn the_temporary_folder_is_reached_by_one_path_only() {
+    accept_path("windows", "%LOCALAPPDATA%/Temp/*");
+    for path in [
+        "%LOCALAPPDATA%/Temp",
+        "%LOCALAPPDATA%/temp",
+        "%LOCALAPPDATA%/temp/*",
+        "%LOCALAPPDATA%/Temp/*/*",
+        "%LOCALAPPDATA%/Temp/*/Cache",
+    ] {
+        refuse_path("windows", path, "folder that programs share");
     }
 }
 

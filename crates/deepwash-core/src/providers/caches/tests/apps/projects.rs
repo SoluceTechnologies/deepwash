@@ -71,7 +71,6 @@ const ENGINES_ON_MACOS: [Folder; 2] = [
 const ENGINES_ON_WINDOWS: [Folder; 1] = [Folder {
     caches: &["AppData/Local/Unity/cache/upm/db"],
     stays: &[
-        "AppData/Local/Temp/Godot/one",
         "AppData/Local/Unity/cache/npm/one",
         "AppData/Local/Unity/licenses/UnityEntitlementLicense.xml",
         "AppData/Roaming/Godot/app_userdata/Game/save.dat",

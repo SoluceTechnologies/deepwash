@@ -178,6 +178,26 @@ pub const RULES_WITHOUT_A_PROGRAM: &[(&str, &str)] = &[
         "component-store",
         "its page names no program that must be closed",
     ),
+    (
+        "thumbnails",
+        "every file manager reads them, and makes a picture again when it is missing",
+    ),
+    (
+        "mesa-shader-cache",
+        "every program that draws uses it, and compiles a shader again when it is missing",
+    ),
+    (
+        "nvidia-shader-cache",
+        "every program that draws uses it, and the driver fills an empty one again",
+    ),
+    (
+        "error-reports",
+        "the program that made a report has crashed, and a report of the last days is not ticked",
+    ),
+    (
+        "user-temp",
+        "any program may write there. One that runs from there is found, and the rule is not ticked",
+    ),
     ("trash", "the Trash belongs to no program"),
     (
         "recycle-bin",

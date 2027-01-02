@@ -3,6 +3,7 @@ use crate::safety::System;
 
 const FEWEST_COMPONENTS_BELOW_HOME: usize = 2;
 const TRASH_OF_MACOS: &str = ".Trash";
+const TEMPORARY_FOLDER_OF_WINDOWS: &str = "Temp";
 const FOLDERS_THAT_PROGRAMS_SHARE: [&str; 27] = [
     ".cache",
     ".config",
@@ -80,7 +81,7 @@ pub(super) fn describe_folders_accepted_below_library() -> String {
 }
 
 pub(super) fn check_reach(system: System, pattern: &PathPattern) -> Result<(), PathProblem> {
-    if system == System::MacOs && is_the_trash(pattern) {
+    if system == System::MacOs && is_the_trash(pattern) || is_in_the_temporary_folder(pattern) {
         return Ok(());
     }
     let is_below_home = pattern.start() == Start::Home;
@@ -99,6 +100,14 @@ pub(super) fn check_reach(system: System, pattern: &PathPattern) -> Result<(), P
 fn is_the_trash(pattern: &PathPattern) -> bool {
     let trash = [Component::Name(TRASH_OF_MACOS.into())];
     pattern.start() == Start::Home && *pattern.components() == trash
+}
+
+fn is_in_the_temporary_folder(pattern: &PathPattern) -> bool {
+    let entries = [
+        Component::Name(TEMPORARY_FOLDER_OF_WINDOWS.into()),
+        Component::Wildcard,
+    ];
+    pattern.start() == Start::LocalAppData && *pattern.components() == entries
 }
 
 fn find_shared_folder(pattern: &PathPattern) -> Option<&'static str> {

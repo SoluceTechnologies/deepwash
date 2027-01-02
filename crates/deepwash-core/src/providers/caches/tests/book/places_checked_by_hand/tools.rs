@@ -107,4 +107,12 @@ pub const PLACES_OF_TOOLS: &[(&str, &str)] = &[
         "~/.config/gcloud/logs/*",
         "the logs of the Google Cloud CLI, one folder for each day. The credentials are beside 'logs'",
     ),
+    (
+        "%LOCALAPPDATA%/CrashDumps/*",
+        "the dumps that Windows writes when a program crashes, 10 at most, once an administrator asked for them",
+    ),
+    (
+        "%LOCALAPPDATA%/Temp/*",
+        "the temporary files of every program. A file opened from an archive is edited there, so the rule is costly and never ticked",
+    ),
 ];
