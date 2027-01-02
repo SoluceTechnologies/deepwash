@@ -20,6 +20,7 @@ mod refusal;
 mod sandbox;
 mod spelling;
 mod system;
+mod unasked_mount;
 mod volume_links;
 
 pub use cleared::Cleared;

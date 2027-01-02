@@ -29,6 +29,7 @@ use super::comparable_path::ComparablePath;
 use super::forbidden_folder::{ForbiddenFolder, Overlap, Reach};
 use super::location::{Location, explain_read_error};
 use super::system::System;
+use super::unasked_mount::ServedMounts;
 use crate::platform::{Dirs, Kind, VariableLookup};
 
 #[derive(Debug)]
@@ -83,9 +84,9 @@ impl ProtectedPaths {
         self.folders.extend(entries.into_iter().map(protect_entry));
     }
 
-    pub fn learn_from_disk(&mut self) {
+    pub fn learn_from_disk(&mut self, served: &ServedMounts) {
         for folder in &mut self.folders {
-            folder.learn_from_disk();
+            folder.learn_without_asking(served);
         }
         for folder in &mut self.folders_of_homes {
             folder.learn_from_disk();

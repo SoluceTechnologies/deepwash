@@ -8,6 +8,7 @@ use super::link_chain::list_links_to;
 use super::location::resolve_existing_part;
 use super::protected::open_caches::{ExactSpellings, OpenCaches};
 use super::system::System;
+use super::unasked_mount::{ServedMounts, UnaskedMount};
 use crate::platform::metadata;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,6 +24,7 @@ pub enum Overlap {
     Inside,
     DirectlyInside,
     Holds,
+    MayBe,
 }
 
 impl Display for Overlap {
@@ -32,6 +34,7 @@ impl Display for Overlap {
             Self::Inside => "is inside",
             Self::DirectlyInside => "is at the top level of",
             Self::Holds => "contains",
+            Self::MayBe => "may be another name of",
         })
     }
 }
@@ -47,6 +50,7 @@ pub(super) struct ForbiddenFolder {
     open_caches: Option<OpenCaches>,
     identities: HashSet<DiskIdentity>,
     holders: HashSet<DiskIdentity>,
+    unasked: Option<UnaskedMount>,
 }
 
 impl ForbiddenFolder {
@@ -61,6 +65,7 @@ impl ForbiddenFolder {
             open_caches: None,
             identities: HashSet::new(),
             holders: HashSet::new(),
+            unasked: None,
         }
     }
 
@@ -83,6 +88,23 @@ impl ForbiddenFolder {
 
     pub fn path(&self) -> &Path {
         &self.path
+    }
+
+    pub fn learn_without_asking(&mut self, served: &ServedMounts) {
+        let way = served.find_way_to(&self.path);
+        let Some(way) = way.filter(|_| self.open_caches.is_none()) else {
+            return self.learn_from_disk();
+        };
+        let mount = way.mount.place().to_path_buf();
+        self.places.push(ComparablePath::new(self.system, &mount));
+        for link in &way.links {
+            self.identities.extend(read_identity(link));
+        }
+        for place in way.links.iter().chain([&self.path, &mount]) {
+            self.holders
+                .extend(place.ancestors().skip(1).filter_map(read_identity));
+        }
+        self.unasked = Some(way.mount);
     }
 
     pub fn learn_from_disk(&mut self) {
@@ -125,7 +147,8 @@ impl ForbiddenFolder {
         } else if self.holders.contains(&found.own) {
             Some(Overlap::Holds)
         } else {
-            self.find_folder_above(found)
+            let known = self.find_folder_above(found, |folder| self.identities.contains(folder));
+            known.or_else(|| self.find_overlap_with_the_unasked(found))
         }
     }
 
@@ -155,17 +178,31 @@ impl ForbiddenFolder {
         Some(position + 1)
     }
 
-    fn find_folder_above(&self, found: &DiskPlace) -> Option<Overlap> {
+    fn find_overlap_with_the_unasked(&self, found: &DiskPlace) -> Option<Overlap> {
+        let unasked = self.unasked.as_ref()?;
+        if !found.touches(unasked.device()) {
+            return None;
+        }
+        match unasked.ask() {
+            None => Some(Overlap::MayBe),
+            Some(identity) if identity == found.own => Some(Overlap::Same),
+            Some(identity) => self.find_folder_above(found, |folder| *folder == identity),
+        }
+    }
+
+    fn find_folder_above(
+        &self,
+        found: &DiskPlace,
+        is_it: impl Fn(&DiskIdentity) -> bool,
+    ) -> Option<Overlap> {
         let mut folders_above = found.folders_above.iter();
         match self.reach {
             Reach::Exact => None,
             Reach::DirectContents => folders_above
                 .next()
-                .is_some_and(|parent| self.identities.contains(parent))
+                .is_some_and(is_it)
                 .then_some(Overlap::DirectlyInside),
-            Reach::Subtree => folders_above
-                .any(|folder| self.identities.contains(folder))
-                .then_some(Overlap::Inside),
+            Reach::Subtree => folders_above.any(is_it).then_some(Overlap::Inside),
         }
     }
 

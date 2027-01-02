@@ -193,6 +193,9 @@ pub enum Refusal {
 fn advise(overlap: Overlap) -> &'static str {
     match overlap {
         Overlap::Holds => "Choose folders inside it instead",
+        Overlap::MayBe => {
+            "Nobody can tell while that folder does not answer. Try again when it does"
+        }
         Overlap::Same | Overlap::Inside | Overlap::DirectlyInside => {
             "If it must go, remove it yourself"
         }

@@ -30,6 +30,26 @@ pub(super) fn list_links_to(path: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+pub(super) struct FollowedWay {
+    pub links: Vec<PathBuf>,
+    pub real_place: PathBuf,
+}
+
+pub(super) fn follow_links(path: &Path, read_target: TargetReader) -> io::Result<FollowedWay> {
+    let mut walk = LinkWalk::start(path, read_target);
+    let mut links = Vec::new();
+    while let Some(link) = walk.follow_next_link()? {
+        if links.len() >= LONGEST_CHAIN {
+            return Err(io::Error::other("too many links lead to it"));
+        }
+        links.push(link.path);
+    }
+    Ok(FollowedWay {
+        links,
+        real_place: walk.real_folder,
+    })
+}
+
 pub(crate) fn walk_through_links(path: &Path, read_target: TargetReader) -> io::Result<()> {
     let mut walk = LinkWalk::start(path, read_target);
     for _ in 0..=LONGEST_CHAIN {
@@ -40,7 +60,9 @@ pub(crate) fn walk_through_links(path: &Path, read_target: TargetReader) -> io::
     Err(io::Error::other("too many links lead to it"))
 }
 
-fn read_target_on_disk(path: &Path) -> io::Result<Option<PathBuf>> {
+pub(super) fn read_target_on_disk(path: &Path) -> io::Result<Option<PathBuf>> {
+    #[cfg(test)]
+    crate::platform::questions::note_question(path);
     if fs::symlink_metadata(path)?.is_symlink() {
         fs::read_link(path).map(Some)
     } else {

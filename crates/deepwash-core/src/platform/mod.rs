@@ -21,6 +21,7 @@ mod paths;
 pub(crate) mod questions;
 mod raw_path;
 mod running_programs;
+mod served_mount;
 #[cfg(any(unix, test))]
 mod temperatures;
 #[cfg(not(target_os = "linux"))]
@@ -56,7 +57,12 @@ pub(crate) use raw_path::RawPath;
 pub(crate) use running_programs::RunningPrograms;
 #[cfg(test)]
 pub(crate) use running_programs::tests::named::MadeUpProgram;
+pub(crate) use served_mount::ServedMount;
+#[cfg(not(target_os = "linux"))]
+pub(crate) use served_mount::read_served_mounts;
 pub use system::read_dir_meta;
+#[cfg(target_os = "linux")]
+pub(crate) use system::read_served_mounts;
 pub(crate) use system::{
     GraphicsReader, SensorReader, can_be_a_socket_address, normalize_for_comparison, read_battery,
     read_disk_activity, read_disks, read_load, read_network_counters, resolve_path,

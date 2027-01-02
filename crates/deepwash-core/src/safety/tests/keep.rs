@@ -97,6 +97,7 @@ fn a_broken_config_gives_no_gate() {
         ..Loaded::default()
     };
     let environment = Environment {
+        read_served_mounts: std::sync::Arc::new(|| Ok(Vec::new())),
         sandbox: None,
         find_account_home: &|| panic!("the config is checked first"),
         variables: &|_| None,

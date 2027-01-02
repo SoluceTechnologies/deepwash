@@ -15,6 +15,7 @@ use super::location::{Location, locate, locate_root};
 use super::protected::ProtectedPaths;
 use super::sandbox::locate_sandbox;
 use super::system::System;
+use super::unasked_mount::ServedMounts;
 use super::{Cleared, GateError, Guard, Refusal};
 use crate::config::Loaded;
 use crate::model::{Item, Target, Tool};
@@ -57,7 +58,7 @@ impl Gate {
             environment.variables,
         );
         protected.add_home_entries(homes.entries);
-        protected.learn_from_disk();
+        protected.learn_from_disk(&ServedMounts::read(environment.read_served_mounts));
         Ok(Self {
             protected,
             kept: loaded.config.keep.iter().map(|path| keep(path)).collect(),

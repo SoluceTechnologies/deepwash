@@ -26,6 +26,11 @@ pub(super) struct DiskPlace {
 }
 
 impl DiskPlace {
+    pub fn touches(&self, device: u64) -> bool {
+        let mut folders = self.folders_above.iter().chain([&self.own]);
+        folders.any(|folder| folder.volume == device)
+    }
+
     pub fn observe(path: &Path, meta: &Meta) -> io::Result<Self> {
         Ok(Self {
             own: meta.identity.into(),

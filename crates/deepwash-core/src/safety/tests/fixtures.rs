@@ -11,6 +11,7 @@ use crate::platform::{Dirs, Mount, Mounts, resolve_path};
 use crate::safety::environment::{AccountHomeLookup, Environment};
 use crate::safety::protected::ProtectedPaths;
 use crate::safety::system::System;
+use crate::safety::unasked_mount::ServedMountsReader;
 use crate::safety::{Gate, GateError, Guard};
 
 mod items;
@@ -39,6 +40,7 @@ pub struct GateOptions<'a> {
     pub sandbox: Option<&'a OsStr>,
     pub account_home: Option<PathBuf>,
     pub variables: Vec<(&'static str, PathBuf)>,
+    pub served: Option<ServedMountsReader>,
 }
 
 pub struct TemporaryHome {
@@ -115,7 +117,9 @@ impl TemporaryHome {
             let found = variables.find(|(name, _)| *name == wanted);
             found.map(|(_, value)| value.into())
         };
+        let nothing_served: ServedMountsReader = Arc::new(|| Ok(Vec::new()));
         let environment = Environment {
+            read_served_mounts: options.served.unwrap_or(nothing_served),
             sandbox: options.sandbox.map(OsStr::to_owned),
             find_account_home,
             variables: &find_variable,
