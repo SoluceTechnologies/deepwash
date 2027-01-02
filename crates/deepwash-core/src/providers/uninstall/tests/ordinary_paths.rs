@@ -6,27 +6,22 @@ use crate::safety::System;
 fn a_place_on_another_disk_is_left_alone_and_told() {
     let draw = make_bundle("Draw", "com.acme.draw");
     let installed = list_one(&draw);
-    for (mount, place) in [
-        ("Library", "Library"),
-        ("Library/Caches", "Library/Caches"),
-        (
-            "Library/Caches/com.acme.draw",
-            "Library/Caches/com.acme.draw",
-        ),
-        (
-            "Library/Caches/com.acme.draw/a/b",
-            "Library/Caches/com.acme.draw",
-        ),
+    let place = "Library/Caches/com.acme.draw";
+    for (mount, told, word_for_a_server) in [
+        ("Library", "Library", "on a server"),
+        ("Library/Caches", "Library/Caches", "on a server"),
+        (place, place, "another disk"),
+        ("Library/Caches/com.acme.draw/a/b", place, "another disk"),
     ] {
-        for is_remote in [false, true] {
+        for (is_remote, word) in [(false, "another disk"), (true, word_for_a_server)] {
             let mut home = TestHome::with(&["Library/Caches/com.acme.draw/file"]);
             home.mount(mount, is_remote);
             let leftovers = home.find(System::MacOs, &draw, &installed);
             assert_eq!(leftovers.found, [], "{mount}");
             let reasons = home.read_reasons(&leftovers);
             assert_eq!(reasons.len(), 1, "{mount}");
-            assert_eq!(reasons[0].0, place);
-            assert!(reasons[0].1.contains("another disk"));
+            assert_eq!(reasons[0].0, told);
+            assert!(reasons[0].1.contains(word), "{}", reasons[0].1);
         }
     }
 }
@@ -76,10 +71,10 @@ fn the_search_of_this_computer_reads_its_own_mounts() {
     let home = TestHome::with(&["snap/draw/file"]);
     let draw = make_snap("draw");
     let installed = list_one(&draw);
-    let leftovers = find_leftovers(&draw, &installed, &home.home.dirs);
+    let leftovers = find_leftovers(&draw, &installed, None, &home.home.dirs);
     assert_eq!(leftovers.left_alone, []);
     let count = usize::from(System::CURRENT == System::Linux);
     assert_eq!(leftovers.found.len(), count);
-    let nothing = find_leftovers(&make_snap("gone"), &installed, &home.home.dirs);
+    let nothing = find_leftovers(&make_snap("gone"), &installed, None, &home.home.dirs);
     assert_eq!(nothing, Default::default());
 }

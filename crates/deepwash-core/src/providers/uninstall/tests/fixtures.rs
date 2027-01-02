@@ -3,8 +3,8 @@ use std::sync::Arc;
 
 use crate::applications::{Application, Identifier, Installed, Source, TraceKind};
 use crate::platform::{Mount, Mounts};
-use crate::providers::uninstall::search::Search;
-use crate::providers::uninstall::{LeftoverKind, Leftovers};
+use crate::providers::uninstall::search::Surroundings;
+use crate::providers::uninstall::{LeftAlone, LeftoverKind, Leftovers, Search, SearchedElsewhere};
 use crate::safety::System;
 use crate::safety::tests::fixtures::{TemporaryHome, create_mount_table};
 
@@ -47,15 +47,46 @@ impl TestHome {
         application: &Application,
         installed: &Installed,
     ) -> Leftovers {
-        let search = Search {
+        let elsewhere = SearchedElsewhere::default();
+        self.find_with(system, application, installed, Some(&elsewhere))
+    }
+
+    pub fn find_with(
+        &self,
+        system: System,
+        application: &Application,
+        installed: &Installed,
+        elsewhere: Option<&SearchedElsewhere>,
+    ) -> Leftovers {
+        let leftovers = match self.start_search(system, installed, elsewhere) {
+            Ok(search) => search.find_left_by(application),
+            Err(problem) => Leftovers {
+                left_alone: vec![problem],
+                ..Leftovers::default()
+            },
+        };
+        for offered in &leftovers.found {
+            let mut left_alone = leftovers.left_alone.iter();
+            assert!(!left_alone.any(|place| place.path == offered.path));
+        }
+        leftovers
+    }
+
+    pub fn start_search<'a>(
+        &self,
+        system: System,
+        installed: &'a Installed,
+        elsewhere: Option<&'a SearchedElsewhere>,
+    ) -> Result<Search<'a>, LeftAlone> {
+        let surroundings = Surroundings {
             system,
             dirs: &self.home.dirs,
-            mounts: &self.mounts,
+            mounts: Mounts::clone(&self.mounts),
             find_variable: &|name| {
                 (name == "LOCALAPPDATA").then(|| self.home.path(LOCAL_DATA).into())
             },
         };
-        search.find(application, installed)
+        Search::build(surroundings, installed, elsewhere)
     }
 
     pub fn list(
@@ -65,6 +96,10 @@ impl TestHome {
         installed: &Installed,
     ) -> Vec<(String, LeftoverKind)> {
         let leftovers = self.find(system, application, installed);
+        self.shorten_all(&leftovers)
+    }
+
+    pub fn shorten_all(&self, leftovers: &Leftovers) -> Vec<(String, LeftoverKind)> {
         let found = leftovers.found.iter();
         found
             .map(|leftover| (self.shorten(&leftover.path), leftover.kind))

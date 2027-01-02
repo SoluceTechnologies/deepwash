@@ -1,6 +1,10 @@
 #[cfg(unix)]
 mod agents;
+mod applications_inside;
+mod doubts;
+mod findings;
 mod fixtures;
+mod gone;
 #[cfg(unix)]
 mod links;
 mod names;

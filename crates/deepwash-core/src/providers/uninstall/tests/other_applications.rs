@@ -149,28 +149,35 @@ fn an_incomplete_list_offers_only_caches() {
 }
 
 #[test]
-fn what_cannot_be_uninstalled_leaves_nothing_behind() {
+fn the_places_of_an_application_that_stays_are_named() {
     let app = make_bundle("App", "com.acme.app");
-    for locked in [
+    let mut staying: Vec<Application> = [
         Locked::System("it is needed"),
         Locked::OtherOwner,
         Locked::NoUninstaller,
-    ] {
-        let app = Application {
-            locked: Some(locked),
-            ..app.clone()
-        };
-        assert_eq!(list(&app, &list_one(&app)), []);
-    }
-    let needed = Application {
+    ]
+    .map(|locked| Application {
+        locked: Some(locked),
+        ..app.clone()
+    })
+    .into();
+    staying.push(Application {
         marking: Marking::Unknown,
         ..app
-    };
-    assert_eq!(list(&needed, &list_one(&needed)), []);
+    });
+    let home = make_home();
+    for app in staying {
+        let leftovers = home.find(System::MacOs, &app, &list_one(&app));
+        assert_eq!(leftovers.found, []);
+        let reasons = home.read_reasons(&leftovers);
+        let places: Vec<&str> = reasons.iter().map(|(place, _)| place.as_str()).collect();
+        assert_eq!(places, [CACHE, DATA]);
+        assert!(reasons.iter().all(|(_, why)| why.contains("still there")));
+    }
     let home = TestHome::with(&["Library/Caches/com.apple.Draw/file"]);
     let of_apple = make_bundle("Draw", "com.Apple.Draw");
-    let installed = list_one(&of_apple);
-    assert_eq!(home.list(System::MacOs, &of_apple, &installed), []);
+    let found = home.list(System::MacOs, &of_apple, &list_one(&of_apple));
+    assert_eq!(found, []);
 }
 
 #[test]

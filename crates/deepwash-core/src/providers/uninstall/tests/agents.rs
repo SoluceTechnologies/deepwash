@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use super::fixtures::{TestHome, list_one, make_bundle};
 use crate::applications::Application;
-use crate::providers::uninstall::{LeftoverKind, Tie};
+use crate::providers::uninstall::{LeftoverKind, ShownAgent, Tie};
 use crate::safety::System;
 use crate::safety::tests::fixtures::{link_to_folder, report_not_run};
 
@@ -61,6 +61,29 @@ fn an_agent_whose_program_is_inside_the_bundle_is_found() {
     let agents = AgentHome::new();
     agents.write_agent(AGENT, "draw.agent", "Apps/Draw.app/Contents/MacOS/draw");
     assert_eq!(agents.list(&[]), [agents.home.home.path(AGENT)]);
+}
+
+#[test]
+fn an_agent_keeps_its_label_and_its_program() {
+    for (label, bears_the_identifier) in [
+        ("com.acme.draw", true),
+        ("com.Acme.draw.agent", true),
+        ("com.acme.draw2", false),
+        ("com.acme", false),
+        ("own.script", false),
+    ] {
+        let agents = AgentHome::new();
+        let program = "Apps/Draw.app/Contents/MacOS/draw";
+        agents.write_agent(AGENT, label, program);
+        let installed = list_one(&agents.draw);
+        let leftovers = agents.home.find(System::MacOs, &agents.draw, &installed);
+        let expected = ShownAgent {
+            label: label.into(),
+            program: agents.home.home.path(program),
+            bears_the_identifier,
+        };
+        assert_eq!(leftovers.found[0].agent, Some(expected));
+    }
 }
 
 #[test]

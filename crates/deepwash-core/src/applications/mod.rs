@@ -13,7 +13,8 @@ mod windows;
 pub use application::{Application, Locked, Marking, Source};
 pub use identifier::{Identifier, PackageName, RegistryKey, RegistryView};
 pub use installed::{Installed, SourceProblem, TraceKind};
-pub(crate) use macos::{Agent, find_agents};
+pub(crate) use local_paths::{LocalPaths, NotLocal};
+pub(crate) use macos::find_agents;
 pub(crate) use names::leave_out_architecture;
 pub use sources::list_installed;
 

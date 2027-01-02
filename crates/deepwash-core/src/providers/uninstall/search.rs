@@ -1,174 +1,189 @@
+use std::collections::HashSet;
+use std::env;
 use std::path::PathBuf;
 
-use super::ordinary_path::{enter_folders, find_entry, resolve_start};
-use super::places::{HOME, LOCAL_DATA_OF_WINDOWS, Place, list_places};
-use super::shared::{Claim, Neighbours, read_trace};
-use super::{LeftAlone, Leftover, Leftovers, Tie};
-use crate::applications::{Agent, Application, Installed, find_agents};
-use crate::platform::{Dirs, Mounts, VariableLookup, resolve_path};
+use super::disk::Disk;
+use super::findings::Findings;
+use super::neighbours::Neighbours;
+use super::places::{Place, list_places};
+use super::shared::{Claim, WhatIsKnown, judge, read_trace};
+use super::{LeftAlone, Leftovers, SearchedElsewhere, Tie};
+use crate::applications::{Application, Identifier, Installed, Source, TraceKind};
+use crate::platform::{Dirs, Mounts, VariableLookup};
 use crate::safety::{ProtectionForecast, System, find_protection};
 
 const VARIABLE_OF_LOCAL_DATA: &str = "LOCALAPPDATA";
+const STILL_THERE: &str = "the application is still there";
+const PART_OF_THE_SYSTEM: &str = "it belongs to a part of the system";
 
-pub(super) struct Search<'a> {
+pub(super) struct Surroundings<'a> {
     pub system: System,
     pub dirs: &'a Dirs,
-    pub mounts: &'a Mounts,
+    pub mounts: Mounts,
     pub find_variable: VariableLookup<'a>,
 }
 
-impl Search<'_> {
-    pub fn find(&self, application: &Application, installed: &Installed) -> Leftovers {
-        let mut leftovers = Leftovers::default();
-        let stays = application.locked.is_some();
-        if stays || find_protection(self.system, application).is_some() {
-            return leftovers;
-        }
-        let neighbours = Neighbours::of(application, installed);
+pub struct Search<'a> {
+    system: System,
+    pub(super) disk: Disk,
+    pub(super) home: PathBuf,
+    pub(super) local_data: Option<PathBuf>,
+    pub(super) protection: ProtectionForecast,
+    installed: &'a Installed,
+    elsewhere: Option<&'a SearchedElsewhere>,
+    pub(super) places_of_applications: Vec<(PathBuf, &'a str)>,
+}
+
+impl<'a> Search<'a> {
+    pub fn new(
+        installed: &'a Installed,
+        elsewhere: Option<&'a SearchedElsewhere>,
+        dirs: &Dirs,
+    ) -> Result<Self, LeftAlone> {
+        let mounts = Mounts::load().map_err(|error| {
+            let why = format!("the list of mounted disks cannot be read: {error}");
+            LeftAlone::new(&dirs.home, why)
+        })?;
+        let surroundings = Surroundings {
+            system: System::CURRENT,
+            dirs,
+            mounts,
+            find_variable: &|name| env::var_os(name),
+        };
+        Self::build(surroundings, installed, elsewhere)
+    }
+
+    pub(super) fn build(
+        surroundings: Surroundings,
+        installed: &'a Installed,
+        elsewhere: Option<&'a SearchedElsewhere>,
+    ) -> Result<Self, LeftAlone> {
+        let Surroundings {
+            system,
+            dirs,
+            mounts,
+            find_variable,
+        } = surroundings;
+        let disk = Disk::new(mounts);
+        let home = disk.resolve(&dirs.home)?;
+        let local_data = find_variable(VARIABLE_OF_LOCAL_DATA).map(PathBuf::from);
+        let dirs = Dirs {
+            home: home.clone(),
+            ..dirs.clone()
+        };
+        let mut search = Self {
+            system,
+            disk,
+            home,
+            local_data: local_data.filter(|folder| folder.is_absolute()),
+            protection: ProtectionForecast::new(system, &dirs, find_variable),
+            installed,
+            elsewhere,
+            places_of_applications: Vec::new(),
+        };
+        search.places_of_applications = search.locate_applications();
+        Ok(search)
+    }
+
+    pub fn find_left_by(&self, application: &Application) -> Leftovers {
+        let neighbours = Neighbours::of(application, self.list_entries());
+        let stays =
+            application.locked.is_some() || find_protection(self.system, application).is_some();
+        let mut findings = Findings::default();
         for identifier in &application.identifiers {
-            let Some((trace, text)) = read_trace(identifier) else {
+            let Some((trace, text)) = self.read_well_formed(identifier) else {
                 continue;
             };
-            let places = list_places(self.system).iter();
-            let mut places = places.filter(|place| place.trace == trace).peekable();
-            if places.peek().is_none() {
-                continue;
-            }
-            let claim = neighbours.judge_identifier(trace, text);
-            for place in places {
-                let found = match place.tie {
-                    Tie::Identifier => self.look_at(place, text, &claim),
-                    Tie::NameInInformation => {
-                        self.look_at_name(place, application, &neighbours, &claim)
+            let claim = if stays {
+                Claim::Refused(STILL_THERE.into())
+            } else {
+                judge(trace, text, &neighbours, &self.tell_what_is_known(trace))
+            };
+            for place in self.list_places_of(trace) {
+                match place.tie {
+                    Tie::Identifier => self.look_at(place, text, None, &claim, &mut findings),
+                    Tie::Program => {
+                        self.look_at_agents(place, application, &neighbours, &claim, &mut findings);
                     }
-                    Tie::Program => self.look_at_agents(place, application, &neighbours, &claim),
-                };
-                leftovers.take(found);
+                }
+            }
+            if trace == TraceKind::BundleIdentifier && self.system == System::MacOs {
+                self.mention_group_containers(text, &mut findings);
             }
         }
-        self.leave_protected_places_alone(leftovers)
+        if self.system == System::MacOs {
+            self.mention_folder_by_name(application, &mut findings);
+        }
+        findings.finish()
     }
 
-    fn look_at_name(
+    pub fn find_left_by_what_is_gone(&self, identifier: &Identifier) -> Leftovers {
+        let mut findings = Findings::default();
+        let Some((trace, text)) = self.read_well_formed(identifier) else {
+            return findings.finish();
+        };
+        let gone = Application {
+            identifiers: vec![identifier.clone()],
+            ..Application::new(name_source(trace), text.into())
+        };
+        let claim = if find_protection(self.system, &gone).is_some() {
+            Claim::Refused(PART_OF_THE_SYSTEM.into())
+        } else {
+            let neighbours = Neighbours::of_nobody(self.list_entries());
+            judge(trace, text, &neighbours, &self.tell_what_is_known(trace)).refuse_every_doubt()
+        };
+        let places = self.list_places_of(trace);
+        for place in places.filter(|place| place.tie == Tie::Identifier) {
+            self.look_at(place, text, None, &claim, &mut findings);
+        }
+        findings.finish()
+    }
+
+    fn read_well_formed<'text>(
         &self,
-        place: &Place,
-        application: &Application,
-        neighbours: &Neighbours,
-        claim_to_the_identifier: &Claim,
-    ) -> Leftovers {
-        let Some(name) = application.name_in_information.as_deref() else {
-            return Leftovers::default();
-        };
-        match claim_to_the_identifier {
-            Claim::Alone => self.look_at(place, name, &neighbours.judge_name(name)),
-            claim => self.look_at(place, name, claim),
+        identifier: &'text Identifier,
+    ) -> Option<(TraceKind, &'text str)> {
+        read_trace(identifier).filter(|_| identifier.is_well_formed())
+    }
+
+    fn list_places_of(&self, trace: TraceKind) -> impl Iterator<Item = &'static Place> {
+        let places = list_places(self.system).iter();
+        places.filter(move |place| place.trace == trace)
+    }
+
+    fn list_entries(&self) -> impl Iterator<Item = &'a Application> {
+        let elsewhere = self.elsewhere.iter().flat_map(|searched| &searched.found);
+        let installed = self.installed;
+        let listed = installed.applications.iter().chain(&installed.others);
+        listed.chain(elsewhere)
+    }
+
+    fn tell_what_is_known(&self, trace: TraceKind) -> WhatIsKnown {
+        let is_whole = |searched: &SearchedElsewhere| searched.unreadable.is_empty();
+        WhatIsKnown {
+            is_list_whole: self.installed.can_tell_what_is_gone(trace),
+            is_searched_elsewhere: self.elsewhere.is_some_and(is_whole),
         }
     }
 
-    fn look_at_agents(
-        &self,
-        place: &Place,
-        application: &Application,
-        neighbours: &Neighbours,
-        claim: &Claim,
-    ) -> Leftovers {
-        let mut leftovers = Leftovers::default();
-        let folder = match self.locate_folder(place) {
-            Ok(folder) => folder,
-            Err(problem) => {
-                leftovers.leave_alone(problem);
-                return leftovers;
-            }
-        };
-        let (Some(folder), Some(bundle)) = (folder, application.place.as_deref()) else {
-            return leftovers;
-        };
-        let agents = match find_agents(self.mounts, &folder, bundle) {
-            Ok(agents) => agents,
-            Err(why) => {
-                leftovers.leave_alone(LeftAlone::new(&folder, why));
-                return leftovers;
-            }
-        };
-        for Agent { file, label } in agents {
-            let stem = file.trim_end_matches(".plist");
-            let owner = neighbours.find_owner_of_agent(&[&label, stem]);
-            let claim = owner.map_or_else(
-                || claim.clone(),
-                |owner| Claim::Shared(format!("its name says that it belongs to '{}'", owner.name)),
-            );
-            leftovers.take(self.look_at(place, &file, &claim));
-        }
-        leftovers
-    }
-
-    fn look_at(&self, place: &Place, text: &str, claim: &Claim) -> Leftovers {
-        let mut leftovers = Leftovers::default();
-        match self.locate(place, text) {
-            Ok(None) => {}
-            Ok(Some(path)) => match claim.find_objection(place.kind) {
-                Some(why) => leftovers.leave_alone(LeftAlone::new(&path, why)),
-                None => leftovers.add(Leftover {
-                    path,
-                    kind: place.kind,
-                    tie: place.tie,
-                }),
-            },
-            Err(problem) => leftovers.leave_alone(problem),
-        }
-        leftovers
-    }
-
-    fn locate(&self, place: &Place, text: &str) -> Result<Option<PathBuf>, LeftAlone> {
-        let (Some(start), Some(names)) = (self.find_start(place), place.write_names(text)) else {
-            return Ok(None);
-        };
-        find_entry(self.mounts, &resolve_start(self.mounts, &start)?, &names)
-    }
-
-    fn locate_folder(&self, place: &Place) -> Result<Option<PathBuf>, LeftAlone> {
-        let Some(start) = self.find_start(place) else {
-            return Ok(None);
-        };
-        let start = resolve_start(self.mounts, &start)?;
-        enter_folders(self.mounts, &start, &place.list_shared_folders())
-    }
-
-    fn find_start(&self, place: &Place) -> Option<PathBuf> {
-        match place.start() {
-            HOME => Some(self.dirs.home.clone()),
-            LOCAL_DATA_OF_WINDOWS => {
-                let folder = (self.find_variable)(VARIABLE_OF_LOCAL_DATA).map(PathBuf::from);
-                folder.filter(|folder| folder.is_absolute())
-            }
-            _ => None,
-        }
-    }
-
-    fn leave_protected_places_alone(&self, mut leftovers: Leftovers) -> Leftovers {
-        if leftovers.found.is_empty() {
-            return leftovers;
-        }
-        let home = resolve_path(&self.dirs.home).unwrap_or_else(|_| self.dirs.home.clone());
-        let dirs = Dirs {
-            home,
-            ..self.dirs.clone()
-        };
-        let protection = ProtectionForecast::new(self.system, &dirs, self.find_variable);
-        for leftover in std::mem::take(&mut leftovers.found) {
-            match protection.find_refusal(&leftover.path) {
-                Some(why) => leftovers.leave_alone(LeftAlone::new(&leftover.path, why)),
-                None => leftovers.add(leftover),
-            }
-        }
-        leftovers
+    fn locate_applications(&self) -> Vec<(PathBuf, &'a str)> {
+        let mut known = HashSet::new();
+        let entries = self.list_entries();
+        let places = entries.filter_map(|entry| Some((entry.place.as_deref()?, &entry.name)));
+        let places = places.filter(|(place, _)| known.insert(*place));
+        let spelled = places.flat_map(|(place, name)| {
+            let spellings = self.disk.list_spellings(place).into_iter();
+            spellings.map(move |spelling| (spelling, name.as_str()))
+        });
+        spelled.collect()
     }
 }
 
-impl Leftovers {
-    fn take(&mut self, more: Self) {
-        more.found.into_iter().for_each(|found| self.add(found));
-        let left_alone = more.left_alone.into_iter();
-        left_alone.for_each(|place| self.leave_alone(place));
+fn name_source(trace: TraceKind) -> Source {
+    match trace {
+        TraceKind::FlatpakData => Source::Flatpak { user: false },
+        TraceKind::SnapData => Source::Snap,
+        TraceKind::BundleIdentifier => Source::Bundle,
+        TraceKind::StoreData => Source::Store,
     }
 }

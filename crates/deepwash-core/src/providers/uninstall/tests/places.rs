@@ -2,7 +2,7 @@ use super::fixtures::{
     TestHome, list_all, list_one, make_bundle, make_flatpak, make_snap, make_store_application,
 };
 use crate::applications::Application;
-use crate::providers::uninstall::{LeftoverKind, Tie, list_places};
+use crate::providers::uninstall::{LeftoverKind, Tie, WhenItGoes, list_places};
 use crate::safety::System;
 
 const SYSTEMS: [System; 3] = [System::Linux, System::MacOs, System::Windows];
@@ -12,7 +12,7 @@ const WHO_MAY_BE_ASKED: [&str; 6] = [
     "https://github.com/WebKit/WebKit/",
     "https://learn.microsoft.com/",
     "https://snapcraft.io/docs/",
-    "https://specifications.freedesktop.org/",
+    "launchd.plist(5)",
 ];
 
 fn check(system: System, application: &Application, expected: &[(&str, LeftoverKind)]) {
@@ -43,8 +43,8 @@ fn every_row_names_the_page_that_gives_its_place() {
             assert_eq!(place.path.matches("{}").count(), 1, "{place:?}");
             let starts = ["~/", "%LOCALAPPDATA%/"];
             assert!(starts.iter().any(|start| place.path.starts_with(start)));
-            let is_by_name = place.tie == Tie::NameInInformation;
-            assert!(!is_by_name || place.kind == LeftoverKind::Data);
+            let is_an_agent = place.kind == LeftoverKind::Agent;
+            assert_eq!(is_an_agent, place.tie == Tie::Program);
         }
     }
 }
@@ -68,7 +68,6 @@ fn every_row_is_written_here_too() {
             "~/Library/Containers/{}",
             "~/Library/Application Scripts/{}",
             "~/Library/WebKit/{}",
-            "~/Library/Application Support/{}",
             "~/Library/LaunchAgents/{}",
         ]
     );
@@ -129,6 +128,35 @@ fn the_place_of_a_store_application_is_found() {
 }
 
 #[test]
+fn what_goes_with_its_application_says_so() {
+    let home = TestHome::with(&[
+        "snap/draw/file",
+        ".var/app/org.acme.Draw/file",
+        "AppData/Local/Packages/Acme.Draw_0123456789abc/file",
+    ]);
+    for (system, application, expected) in [
+        (
+            System::Linux,
+            make_snap("draw"),
+            WhenItGoes::WithTheApplicationButASnapshotStays { days: 30 },
+        ),
+        (
+            System::Linux,
+            make_flatpak(true, "org.acme.Draw"),
+            WhenItGoes::OnlyWhenChosen,
+        ),
+        (
+            System::Windows,
+            make_store_application("Acme.Draw_0123456789abc"),
+            WhenItGoes::WithTheApplication,
+        ),
+    ] {
+        let leftovers = home.find(system, &application, &list_one(&application));
+        assert_eq!(leftovers.found[0].goes, expected);
+    }
+}
+
+#[test]
 fn an_application_is_never_looked_for_in_the_places_of_another_system() {
     let home = TestHome::with(&[
         "snap/draw/file",
@@ -146,9 +174,6 @@ fn an_application_is_never_looked_for_in_the_places_of_another_system() {
 #[test]
 fn what_cannot_be_tied_by_a_page_is_never_offered() {
     let home = TestHome::with(&[
-        "Library/Group Containers/ABCDE12345.com.acme.draw/file",
-        "Library/Group Containers/group.com.acme.draw/file",
-        "Library/Group Containers/com.acme.draw/file",
         "Library/Preferences/ByHost/com.acme.draw.00000000-0000-0000-0000-000000000000.plist",
         "Library/com.acme.draw/file",
     ]);

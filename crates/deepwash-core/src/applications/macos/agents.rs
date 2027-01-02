@@ -17,6 +17,7 @@ const LARGEST_FILE: u64 = 1_000_000;
 pub(crate) struct Agent {
     pub file: String,
     pub label: String,
+    pub program: PathBuf,
 }
 
 pub(crate) fn find_agents(
@@ -39,6 +40,7 @@ pub(crate) fn find_agents(
         (is_inside && is_a_list).then(|| Agent {
             file: name.to_string(),
             label,
+            program,
         })
     });
     Ok(agents.collect())

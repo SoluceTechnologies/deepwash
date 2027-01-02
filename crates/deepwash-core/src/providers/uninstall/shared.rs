@@ -1,19 +1,26 @@
 use super::LeftoverKind;
-use crate::applications::{Application, Identifier, Installed, TraceKind};
+use super::neighbours::Neighbours;
+use crate::applications::{Identifier, TraceKind};
 
 const LIST_NOT_COMPLETE: &str =
     "the list of installed applications is not complete, so another one may use it";
-const NAME_OF_THE_MAKER: &str =
-    "it may be the folder of the company, whose other programs may use it too";
-const NAME_WITH_SEVERAL_SPELLINGS: &str = "its letters can be written in several ways, so the name of another application may be the same";
-const NAME_LIKE_AN_IDENTIFIER: &str =
-    "the application calls itself by what may be the identifier of another one";
+const NOT_SEARCHED_ELSEWHERE: &str =
+    "another copy of the application may stand outside the usual folders, and may use it";
+const DEFAULT_OF_A_PACKAGER: &str =
+    "its identifier is the one that a packaging program gives to every application";
+const DEFAULT_IDENTIFIERS: [&str; 5] = [
+    "com.electron.*",
+    "com.example.*",
+    "com.github.Electron",
+    "com.tauri.dev",
+    "org.pythonmac.unspecified.*",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Claim {
     Alone,
     Unclear(String),
-    Shared(String),
+    Refused(String),
 }
 
 impl Claim {
@@ -21,9 +28,21 @@ impl Claim {
         match self {
             Self::Alone => None,
             Self::Unclear(_) if kind == LeftoverKind::Cache => None,
-            Self::Unclear(why) | Self::Shared(why) => Some(why),
+            Self::Unclear(why) | Self::Refused(why) => Some(why),
         }
     }
+
+    pub fn refuse_every_doubt(self) -> Self {
+        match self {
+            Self::Unclear(why) => Self::Refused(why),
+            claim => claim,
+        }
+    }
+}
+
+pub(super) struct WhatIsKnown {
+    pub is_list_whole: bool,
+    pub is_searched_elsewhere: bool,
 }
 
 pub(super) fn read_trace(identifier: &Identifier) -> Option<(TraceKind, &str)> {
@@ -36,146 +55,44 @@ pub(super) fn read_trace(identifier: &Identifier) -> Option<(TraceKind, &str)> {
     }
 }
 
-pub(super) struct Neighbours<'a> {
-    application: &'a Application,
-    others: Vec<&'a Application>,
-    installed: &'a Installed,
-}
-
-impl<'a> Neighbours<'a> {
-    pub fn of(application: &'a Application, installed: &'a Installed) -> Self {
-        let mut own_entry_is_left_out = false;
-        let is_another = |found: &&Application| {
-            let is_in_the_same_bundle = found.place.is_some() && found.place == application.place;
-            let is_own_entry = !own_entry_is_left_out && *found == application;
-            own_entry_is_left_out |= is_own_entry;
-            !is_in_the_same_bundle && !is_own_entry
-        };
-        let all = installed.applications.iter().chain(&installed.others);
-        Self {
-            application,
-            others: all.filter(is_another).collect(),
-            installed,
-        }
+pub(super) fn judge(
+    trace: TraceKind,
+    text: &str,
+    neighbours: &Neighbours,
+    known: &WhatIsKnown,
+) -> Claim {
+    if let Some(other) = neighbours.find_same(trace, text) {
+        let name = &other.name;
+        return Claim::Refused(format!(
+            "'{name}' is installed too and has the same identifier"
+        ));
     }
-
-    pub fn judge_identifier(&self, trace: TraceKind, text: &str) -> Claim {
-        let mut others = self.others.iter();
-        if let Some(other) = others.find(|other| claims(other, trace, text)) {
-            let name = &other.name;
-            return Claim::Shared(format!(
-                "'{name}' is installed too and has the same identifier"
-            ));
-        }
-        if !self.installed.can_tell_what_is_gone(trace) {
-            return Claim::Unclear(LIST_NOT_COMPLETE.into());
-        }
-        let mut others = self.others.iter();
-        let related = others.find(|other| is_related(other, trace, text));
-        related.map_or(Claim::Alone, |other| {
-            let name = &other.name;
-            Claim::Unclear(format!(
-                "'{name}' is installed too, and one of the two identifiers begins with the other"
-            ))
-        })
+    let is_a_bundle = trace == TraceKind::BundleIdentifier;
+    if is_a_bundle && is_a_default(text) {
+        return Claim::Refused(DEFAULT_OF_A_PACKAGER.into());
     }
-
-    pub fn judge_name(&self, name: &str) -> Claim {
-        if name.contains('.') {
-            return Claim::Shared(NAME_LIKE_AN_IDENTIFIER.into());
-        }
-        if !name.is_ascii() {
-            return Claim::Shared(NAME_WITH_SEVERAL_SPELLINGS.into());
-        }
-        let wanted = keep_letters(name);
-        let mut others = self.others.iter();
-        let other = others.find(|other| {
-            let mut texts = list_texts(other).into_iter();
-            texts.any(|text| keep_letters(text).starts_with(&wanted))
-        });
-        if let Some(other) = other {
-            let other = &other.name;
-            return Claim::Shared(format!(
-                "'{other}' is installed too, and may use a folder of this name"
-            ));
-        }
-        if self.is_name_of_the_maker(&wanted) {
-            return Claim::Shared(NAME_OF_THE_MAKER.into());
-        }
-        Claim::Alone
+    if !known.is_list_whole {
+        return Claim::Unclear(LIST_NOT_COMPLETE.into());
     }
-
-    pub fn find_owner_of_agent(&self, names: &[&str]) -> Option<&Application> {
-        let mut others = self.others.iter();
-        let owner = others.find(|other| {
-            list_bundle_identifiers(other).any(|identifier| {
-                let mut names = names.iter();
-                names
-                    .any(|name| name.eq_ignore_ascii_case(identifier) || is_below(name, identifier))
-            })
-        });
-        owner.copied()
+    if is_a_bundle && !known.is_searched_elsewhere {
+        return Claim::Unclear(NOT_SEARCHED_ELSEWHERE.into());
     }
-
-    fn is_name_of_the_maker(&self, wanted: &str) -> bool {
-        list_bundle_identifiers(self.application).any(|identifier| {
-            let before_the_last = identifier.rsplit_once('.').map_or("", |(start, _)| start);
-            let mut parts = before_the_last.split('.');
-            parts.any(|part| keep_letters(part) == wanted)
-        })
-    }
-}
-
-fn claims(other: &Application, trace: TraceKind, text: &str) -> bool {
-    let mut identifiers = other.identifiers.iter().filter_map(read_trace);
-    let has_it = identifiers
-        .any(|(found_trace, found)| found_trace == trace && found.eq_ignore_ascii_case(text));
-    let is_its_name = trace == TraceKind::BundleIdentifier
-        && list_names(other).any(|name| name.eq_ignore_ascii_case(text));
-    has_it || is_its_name
-}
-
-fn is_related(other: &Application, trace: TraceKind, text: &str) -> bool {
-    trace == TraceKind::BundleIdentifier
-        && list_bundle_identifiers(other)
-            .any(|identifier| is_below(text, identifier) || is_below(identifier, text))
-}
-
-fn is_below(text: &str, identifier: &str) -> bool {
-    let text = text.as_bytes();
-    let identifier = identifier.as_bytes();
-    text.get(identifier.len()) == Some(&b'.')
-        && text[..identifier.len()].eq_ignore_ascii_case(identifier)
-}
-
-fn list_bundle_identifiers(application: &Application) -> impl Iterator<Item = &str> {
-    let identifiers = application.identifiers.iter();
-    identifiers.filter_map(|identifier| match identifier {
-        Identifier::BundleId(text) => Some(text.as_str()),
-        _ => None,
+    let related = neighbours.find_related(text).filter(|_| is_a_bundle);
+    related.map_or(Claim::Alone, |other| {
+        let name = &other.name;
+        Claim::Unclear(format!(
+            "'{name}' is installed too, and one of the two identifiers begins with the other"
+        ))
     })
 }
 
-fn list_names(application: &Application) -> impl Iterator<Item = &str> {
-    let in_information = application.name_in_information.as_deref();
-    [application.name.as_str()]
-        .into_iter()
-        .chain(in_information)
-}
-
-fn list_texts(application: &Application) -> Vec<&str> {
-    let identifiers = application.identifiers.iter().filter_map(|identifier| {
-        let package = match identifier {
-            Identifier::Package(text) => Some(text.as_str()),
-            _ => None,
-        };
-        package.or_else(|| read_trace(identifier).map(|(_, text)| text))
-    });
-    let parts = identifiers.flat_map(|text| text.split('.').chain([text]));
-    list_names(application).chain(parts).collect()
-}
-
-fn keep_letters(text: &str) -> String {
-    let letters = text.chars().filter(|letter| letter.is_alphanumeric());
-    letters.flat_map(char::to_lowercase).collect()
+fn is_a_default(identifier: &str) -> bool {
+    let identifier = identifier.to_lowercase();
+    DEFAULT_IDENTIFIERS.iter().any(|known| {
+        let known = known.to_lowercase();
+        match known.strip_suffix('*') {
+            Some(start) => identifier.starts_with(start),
+            None => identifier == known,
+        }
+    })
 }

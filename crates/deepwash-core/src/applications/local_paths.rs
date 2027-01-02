@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use std::fmt::{self, Display, Formatter};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use crate::platform::Mounts;
 use crate::sanitize::clean_text;
@@ -11,12 +11,12 @@ use crate::sanitize::clean_text;
 const MOST_LINKS: usize = 64;
 const FOLDER_ABOVE: &str = "..";
 
-pub(super) struct LocalPaths {
+pub(crate) struct LocalPaths {
     mounts: Mounts,
 }
 
 #[derive(Debug)]
-pub(super) enum NotLocal {
+pub(crate) enum NotLocal {
     OnServer(PathBuf),
     Missing,
     LeadsNowhere(PathBuf),
@@ -42,6 +42,10 @@ impl LocalPaths {
                 continue;
             }
             let entered = real.join(step);
+            if is_a_drive_alone(&entered) {
+                real = entered;
+                continue;
+            }
             if self.mounts.is_known_as_remote(&entered) {
                 return Err(NotLocal::OnServer(entered));
             }
@@ -98,6 +102,10 @@ impl LocalPaths {
         paths.sort();
         Ok(paths)
     }
+}
+
+fn is_a_drive_alone(path: &Path) -> bool {
+    matches!(path.components().next_back(), Some(Component::Prefix(_)))
 }
 
 fn list_steps(path: &Path) -> VecDeque<OsString> {

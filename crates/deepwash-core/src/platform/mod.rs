@@ -58,17 +58,14 @@ pub(crate) use raw_path::RawPath;
 pub(crate) use running_programs::RunningPrograms;
 pub use system::read_dir_meta;
 pub(crate) use system::{
-    GraphicsReader, SensorReader, can_be_a_socket_address, read_battery, read_disk_activity,
-    read_disks, read_load, read_network_counters, resolve_path,
+    GraphicsReader, SensorReader, can_be_a_socket_address, normalize_for_comparison, read_battery,
+    read_disk_activity, read_disks, read_load, read_network_counters, resolve_path,
 };
 
 #[cfg(windows)]
 pub(crate) use self::windows::{read_registry, read_store_packages};
 #[cfg(not(windows))]
 pub(crate) use without_registry::{read_registry, read_store_packages};
-
-#[cfg(test)]
-pub(crate) use system::normalize_for_comparison;
 
 #[cfg(unix)]
 pub use self::unix::{

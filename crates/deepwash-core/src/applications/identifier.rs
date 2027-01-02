@@ -1,4 +1,5 @@
 use super::Source;
+use super::names::{is_bundle_identifier, is_flatpak, is_product_code, is_snap, is_store_family};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Identifier {
@@ -9,6 +10,19 @@ pub enum Identifier {
     ProductCode(String),
     StoreFamily(String),
     RegistryKey(RegistryKey),
+}
+
+impl Identifier {
+    pub(crate) fn is_well_formed(&self) -> bool {
+        match self {
+            Self::BundleId(text) => is_bundle_identifier(text),
+            Self::SnapName(text) => is_snap(text),
+            Self::FlatpakId(text) => is_flatpak(text),
+            Self::ProductCode(text) => is_product_code(text),
+            Self::StoreFamily(text) => is_store_family(text),
+            Self::Package(_) | Self::RegistryKey(_) => false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

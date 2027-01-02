@@ -389,6 +389,8 @@ macos   | protected    | ~/Documents/Parallels                                  
 macos   | protected    | ~/Documents/Virtual Machines                                         | ~/Documents/Virtual Machines/machine.vmwarevm
 macos   | protected    | ~/Documents/Virtual Machines.localized                               | ~/Documents/Virtual Machines.localized/machine.vmwarevm
 macos   | protected    | ~/Library/Application Support/MobileSync/Backup                      | ~/Library/Application Support/MobileSync/Backup/00008030-000A/Manifest.db
+macos   | protected    | ~/Library/Application Support/AddressBook                            | ~/Library/Application Support/AddressBook/Sources/0A1B/AddressBook-v22.abcddb
+macos   | protected    | ~/Library/Application Support/CallHistoryDB                          | ~/Library/Application Support/CallHistoryDB/CallHistory.storedata
 macos   | protected    | ~/Library/Containers/com.apple.Notes                                 | ~/Library/Containers/com.apple.Notes/Data
 macos   | protected    | ~/Library/Containers/com.docker.docker                               | ~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw
 macos   | protected    | ~/Library/Containers/com.utmapp.UTM                                  | ~/Library/Containers/com.utmapp.UTM/Data/Documents/machine.utm

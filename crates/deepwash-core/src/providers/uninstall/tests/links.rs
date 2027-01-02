@@ -69,3 +69,16 @@ fn a_folder_that_cannot_be_read_is_told_and_keeps_the_others() {
     assert_eq!(reasons.len(), 1);
     assert!(reasons[0].1.contains("cannot be read"));
 }
+
+#[test]
+fn a_home_behind_a_link_to_a_server_is_never_asked() {
+    let mut home = TestHome::with(&["server/home/snap/draw/file"]);
+    home.mount("server", true);
+    let link = home.home.path("link");
+    link_to_folder(&home.home.path("server/home"), &link);
+    home.home.dirs.home = link;
+    let draw = make_snap("draw");
+    let installed = list_one(&draw);
+    let problem = home.start_search(System::Linux, &installed, None).err();
+    assert!(problem.unwrap().why.contains("on a server"));
+}
