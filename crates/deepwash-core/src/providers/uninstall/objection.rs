@@ -65,6 +65,10 @@ pub(super) enum Objection {
     ProgramsUnknown,
     #[error("'{0}' is still installed, so what belongs to it stays")]
     ApplicationStillThere(String),
+    #[error(
+        "nothing shows that everything with its identifier is unchanged for 30 days, so its application may only be between two versions"
+    )]
+    PerhapsRecent,
     #[error("it is not installed any more")]
     NotInstalled,
     #[error("the packages that would go are no longer the ones that were shown. Scan again")]
@@ -90,6 +94,7 @@ impl Objection {
             | Self::ServiceStillRuns(_) => "running",
             Self::NoProgram { .. } | Self::CannotRun(_) => "only by hand",
             Self::NothingCanBeTold(_) | Self::Unknown(_) | Self::ProgramsUnknown => "not clear",
+            Self::PerhapsRecent => "maybe recent",
             Self::StillLookedAt
             | Self::Locked(_)
             | Self::AnotherInstallation

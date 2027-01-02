@@ -135,7 +135,8 @@ impl ItemRow<'_> {
 
     fn write_name(&self, app: &App, room: usize, has_a_hint: bool, line: &mut LineWriter) {
         let label = app.write_label(&self.item.label);
-        let is_below = is_left_behind(self.item) && self.mark.is_some();
+        let is_below =
+            !self.item.blocked_by.is_empty() && is_left_behind(self.item) && self.mark.is_some();
         let label = if is_below {
             format!("  {label}")
         } else {

@@ -10,8 +10,8 @@
   8 Status              │ Cannot be uninstalled from here
   9 History             │ [-]  ~310 MB                 Chat                                Snap                                     running
                         │ [-]    ~9 MB                 Files                               apt                         needed by the system
-                        │
-                        │
+                        │ Left behind by applications that are gone
+                        │ [ ]    86 MB   210 days ago  org.acme.OldPaint                   ~/.var/app/org.acme.OldPaint       may be unique
                         │
                         │
                         │

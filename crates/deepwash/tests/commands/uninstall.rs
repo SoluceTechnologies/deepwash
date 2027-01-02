@@ -1,11 +1,12 @@
-use std::fs;
+use std::fs::{self, File};
 use std::path::PathBuf;
 use std::process::Command;
+use std::time::{Duration, SystemTime};
 
 use serde_json::Value;
 
 use crate::made_up_system::{MadeUpSystem, write};
-use crate::support::{PROGRAM, Ran, is_there};
+use crate::support::{PROGRAM, Ran, create_file, is_there};
 
 const REFERENCE: &str = "org.acme.Draw/x86_64/stable";
 const DRAW: &str = "application:flatpak-user:org.acme.Draw/x86_64/stable";
@@ -315,4 +316,47 @@ fn a_manager_that_removes_nothing_is_a_failure_that_says_so() {
     let ran = applications.run(&["uninstall", "org.acme.Draw", "--apply"]);
     assert_eq!(ran.code, 1, "{}", ran.results);
     assert!(ran.results.contains("still installed"), "{}", ran.results);
+}
+
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
+fn what_a_gone_application_left_is_listed_last_and_named_by_its_identifier() {
+    let applications = Applications::new();
+    let data = applications.leave_behind("org.gone.Paint");
+    let plant = || {
+        create_file(&data.join("config").join("settings"), 40, 100);
+        for folder in [data.join("config"), data.clone()] {
+            let date = SystemTime::now() - Duration::from_secs(40 * 24 * 60 * 60);
+            File::open(folder).unwrap().set_modified(date).unwrap();
+        }
+    };
+    plant();
+    let text = applications.run(&["uninstall"]).results;
+    let (_, group) = text
+        .split_once("Left behind by applications that are gone")
+        .unwrap();
+    for part in ["org.gone.Paint, changed 40 days ago", write(&data)] {
+        assert!(group.contains(part), "{part}: {text}");
+    }
+    assert!(!group.contains("org.acme"), "{text}");
+    let document = applications.read_document(&["uninstall", "org.gone.paint", "--json"]);
+    let item = &document["items"][0];
+    assert_eq!(item["source"], Value::Null, "{document:#}");
+    assert_eq!(item["leftover_of"], serde_json::json!([]));
+    assert_eq!(
+        (&item["ticked"], &item["method"]),
+        (&true.into(), &"trash".into())
+    );
+    assert!(is_there(&data));
+    let ran = applications.run(&["uninstall", "org.gone.Paint", "--apply"]);
+    assert_eq!(ran.code, 0, "{}{}", ran.messages, ran.results);
+    assert!(!is_there(&data) && applications.is_installed("org.acme.Draw"));
+    plant();
+    applications.install("org.gone.Paint");
+    let ran = applications.run(&["uninstall", "org.gone.Paint", "--no-tui"]);
+    assert!(!ran.results.contains("applications that are gone"));
+    assert!(is_there(&data));
 }

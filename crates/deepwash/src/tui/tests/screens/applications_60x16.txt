@@ -11,6 +11,6 @@
  Cannot be uninstalled from here
  [-]  ~310 MB  Chat                Snap             running
  [-]    ~9 MB  Files               apt needed by the system
-
-────────────────────────────────────────────────────────────
+ Left behind by applications that are gone
+───────────────────────────────────────────── 1 more below ─
  Space select  Enter review  → details  ? help  q quit

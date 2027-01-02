@@ -39,6 +39,17 @@ impl<'a> Neighbours<'a> {
         })
     }
 
+    pub fn find_one_that_begins_with(
+        &self,
+        trace: TraceKind,
+        text: &str,
+    ) -> Option<&'a Application> {
+        self.find(|other| {
+            let mut identifiers = other.identifiers.iter().filter_map(read_trace);
+            identifiers.any(|found| found.0 == trace && is_below(found.1, text))
+        })
+    }
+
     pub fn find_part_of(&self, trace: TraceKind, text: &str) -> Option<&'a Application> {
         self.find(|other| {
             let mut identifiers = other.identifiers.iter().filter_map(read_trace);

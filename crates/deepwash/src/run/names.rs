@@ -2,6 +2,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path;
 
 use deepwash_core::model::Item;
+use deepwash_core::providers::uninstall::is_left_by_what_is_gone;
 use deepwash_core::sanitize::clean_text;
 
 use super::{hold_applications, is_an_application};
@@ -23,7 +24,8 @@ impl<'plan> ItemNames<'plan> {
                 ids_by_name.entry(name).or_default().insert(&item.id);
             }
         }
-        let applications = items.iter().filter(|item| is_an_application(item));
+        let is_named = |item: &&Item| is_an_application(item) || is_left_by_what_is_gone(item);
+        let applications = items.iter().filter(is_named);
         let mut applications_by_name: HashMap<String, Vec<&Item>> = HashMap::new();
         for item in applications {
             let package = item.details.first().map(|(_, name)| name.as_str());
@@ -45,13 +47,14 @@ impl<'plan> ItemNames<'plan> {
         let mut ids = Vec::new();
         for text in given {
             match self.find_id(text)? {
-                Some(id) => ids.push(id),
-                None => {
+                found if !found.is_empty() => ids.extend(found),
+                _ => {
                     for part in text.split(',') {
-                        ids.push(
-                            self.find_id(part)?
-                                .ok_or_else(|| self.explain_unknown(part))?,
-                        );
+                        let found = self.find_id(part)?;
+                        if found.is_empty() {
+                            return Err(self.explain_unknown(part));
+                        }
+                        ids.extend(found);
                     }
                 }
             }
@@ -59,7 +62,7 @@ impl<'plan> ItemNames<'plan> {
         Ok(ids)
     }
 
-    fn find_id(&self, text: &str) -> Result<Option<String>, Failure> {
+    fn find_id(&self, text: &str) -> Result<Vec<String>, Failure> {
         let without_end = text.trim_end_matches(path::is_separator);
         let mut spellings = [text, without_end].into_iter();
         let found = spellings.find_map(|spelling| self.ids_by_name.get(spelling));
@@ -69,14 +72,17 @@ impl<'plan> ItemNames<'plan> {
         if ids.len() > 1 {
             return Err(explain_ambiguous(text, ids));
         }
-        Ok(ids.first().map(|id| id.to_string()))
+        Ok(ids.iter().map(ToString::to_string).collect())
     }
 
-    fn find_application(&self, text: &str) -> Result<Option<String>, Failure> {
+    fn find_application(&self, text: &str) -> Result<Vec<String>, Failure> {
         let named = self.applications_by_name.get(&text.to_lowercase());
         match named.map_or(&[][..], Vec::as_slice) {
-            [] => Ok(None),
-            [only] => Ok(Some(only.id.clone())),
+            [] => Ok(Vec::new()),
+            [only] => Ok(vec![only.id.clone()]),
+            traces if traces.iter().all(|item| is_left_by_what_is_gone(item)) => {
+                Ok(traces.iter().map(|item| item.id.clone()).collect())
+            }
             several => Err(explain_several(text, several)),
         }
     }

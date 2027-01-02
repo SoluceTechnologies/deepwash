@@ -208,6 +208,7 @@ Some caches must be cleaned by the program that owns them: apt, DNF 5, Zypper, p
 - On Windows, in a terminal opened as administrator, it lists the files directly in `C:\Windows\Temp` that belong to the system and did not change for 7 days. Folders there are left alone.
 - Not tried yet on a real computer: the commands of rpm-ostree and of the Flatpak programs of the whole system, and a cleaning of the component store of Windows that Deepwash started.
 - Deepwash looks at the usual folder of each program. A cache that you moved with a variable is not listed here. When a program is installed but its folder of the system is missing, `clean` says so.
+- What applications left behind that are gone is not listed here, but by [`deepwash uninstall`](#applications).
 
 `deepwash rules` lists the caches that Deepwash knows on your system, and `deepwash rules explain ID` says for one of them which folders it looks at or which command it runs on each system, what keeps it from being selected, which program must be closed, and where this knowledge comes from. Neither looks at your files.
 
@@ -333,6 +334,7 @@ deepwash uninstall vlc --apply
 - The package manager, or the uninstaller that belongs to the application, removes it. Deepwash shows the command, everything that goes with it, and what stays. Settings in `/etc`, and packages that only this application needed, stay.
 - A name can be the one of the application, of its package, or its identifier. When it fits several applications, they are listed and nothing is removed.
 - What an application leaves behind is known by the whole identifier of the application, never by a name that looks alike. It goes only with its application, only once that one is gone, and always to the Trash. In scripts, give its full path to `--select`.
+- The last group, "Left behind by applications that are gone", holds what applications left that you uninstalled before. It is never selected for you: a command line tool, or an application on another disk, may still use it. Name it by its identifier, such as `deepwash uninstall org.example.Paint`. What changed in the last 30 days stays, and when the list of applications is not complete, a note says so instead. On Windows it is only listed.
 - An application that runs cannot be uninstalled: close it first. Deepwash ends no program. On macOS, it stops the background services of a bundle before it moves it.
 - Data is chosen together with the cache inside it, because one folder holds both.
 - The result names what is still there and why, also files that appeared while the uninstaller worked. A package manager that says "done" while the application stays counts as failed.

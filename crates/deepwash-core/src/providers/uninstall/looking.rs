@@ -112,6 +112,16 @@ impl Search<'_> {
     }
 
     pub(super) fn locate(&self, place: &WrittenPlace) -> Result<Option<Entry>, LeftAlone> {
+        match self.find_folder_of(place)? {
+            Some(folder) => self.disk.find(&folder, &place.name),
+            None => Ok(None),
+        }
+    }
+
+    pub(super) fn find_folder_of(
+        &self,
+        place: &WrittenPlace,
+    ) -> Result<Option<PathBuf>, LeftAlone> {
         let start = match place.start {
             HOME => self.home.clone(),
             LOCAL_DATA_OF_WINDOWS => match &self.local_data {
@@ -120,10 +130,7 @@ impl Search<'_> {
             },
             _ => return Ok(None),
         };
-        match self.enter(&start, &place.folders)? {
-            Some(folder) => self.disk.find(&folder, &place.name),
-            None => Ok(None),
-        }
+        self.enter(&start, &place.folders)
     }
 
     pub(super) fn enter(

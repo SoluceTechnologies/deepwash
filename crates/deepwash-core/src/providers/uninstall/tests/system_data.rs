@@ -86,7 +86,6 @@ fn a_locked_snap_keeps_its_folder_and_a_gone_one_shows_none() {
     let remnants = search.find_left_by_what_is_gone(&nothing);
     assert_eq!(remnants.shown, []);
     assert_eq!(remnants.left_alone, []);
-    assert!(remnants.caution.contains("may still use it"));
 }
 
 #[cfg(unix)]

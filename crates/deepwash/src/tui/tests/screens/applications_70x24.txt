@@ -12,8 +12,8 @@
  Cannot be uninstalled from here
  [-]  ~310 MB  Chat                    Snap                   running
  [-]    ~9 MB  Files                   apt       needed by the system
-
-
+ Left behind by applications that are gone
+ [ ]    86 MB  org.acme.OldPaint  ~/.var/app…e.OldPaint may be unique
 ─ Video Studio ───────────────────────────────────────── more with → ─
  ~1.9 GB; Package: org.acme.VideoStudio/x86_64/stable; What goes:
  org.acme.VideoStudio/x86_64/stable; May go too: a runtime that is

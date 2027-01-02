@@ -208,3 +208,13 @@ fn a_remnant_that_holds_a_program_or_is_an_agent_is_not_shown() {
     assert_eq!(remnants.left_alone.len(), 1);
     assert!(remnants.left_alone[0].why.contains("'Game'"));
 }
+
+#[test]
+fn the_beginning_of_an_installed_identifier_is_not_gone() {
+    let home = TestHome::with(&[".var/app/org.acme.Draw/config/file"]);
+    let draw = Identifier::FlatpakId("org.acme.Draw".into());
+    let installed = list_all(&[make_flatpak(true, "org.acme.Draw.Devel")]);
+    let remnants = find(&home, System::Linux, &draw, &installed);
+    assert_eq!(remnants.shown, []);
+    assert!(remnants.left_alone[0].why.contains("begins with this one"));
+}

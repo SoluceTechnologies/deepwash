@@ -4,6 +4,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Item, Method, Risk, Size, Target, Tool};
 use deepwash_core::providers::read_rule_id;
+use deepwash_core::providers::uninstall::is_left_by_what_is_gone;
 use serde::Serialize;
 
 use super::engine::ObjectEntry;
@@ -52,7 +53,7 @@ pub struct Identity {
 
 #[derive(Debug, Serialize)]
 pub struct ApplicationEntry {
-    pub source: String,
+    pub source: Option<String>,
     pub version: Option<String>,
     pub leftover_of: Option<Vec<String>>,
 }
@@ -132,7 +133,7 @@ impl ApplicationEntry {
     fn describe(item: &Item) -> Option<Self> {
         let is_known = item.tool == Tool::Uninstall;
         is_known.then(|| Self {
-            source: item.group.clone(),
+            source: (!is_left_by_what_is_gone(item)).then(|| item.group.clone()),
             version: find_fact(item, VERSION).map(str::to_string),
             leftover_of: is_left_behind(item).then(|| item.blocked_by.clone()),
         })

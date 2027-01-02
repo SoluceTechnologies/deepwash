@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use deepwash_core::model::{
     Item, Method, OwnerCommand, Risk, Size, State, Target, Tool, WhyNotAvailable,
 };
+use deepwash_core::providers::uninstall::LEFT_BY_WHAT_IS_GONE;
 use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
@@ -177,7 +178,23 @@ pub fn list_applications() -> Vec<Item> {
         "chat is running. Close it first, then try again",
         "running",
     );
-    vec![video, cache, data, office, photo, notes, chat, files]
+    let place = "/home/zoe/.var/app/org.acme.OldPaint";
+    let gone = leave_behind(&video, "Data", place, 86_000_000, 210);
+    let gone = Item {
+        group: LEFT_BY_WHAT_IS_GONE.into(),
+        label: "org.acme.OldPaint".into(),
+        details: vec![
+            ("Identifier".into(), "org.acme.OldPaint".into()),
+            ("Path".into(), place.into()),
+        ],
+        blocked_by: Vec::new(),
+        ..leave_unticked(
+            gone,
+            Risk::Data,
+            "no application in the list has this identifier, but a command line tool, or an application on another disk, may still use it",
+        )
+    };
+    vec![video, cache, data, office, photo, notes, chat, files, gone]
 }
 
 pub fn see_applications() -> Person {

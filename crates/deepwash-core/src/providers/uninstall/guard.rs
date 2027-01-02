@@ -3,6 +3,7 @@ use std::sync::Arc;
 use super::application_item::{VERSION, identify_application, list_items};
 use super::computer::{Computer, look_at_this_computer};
 use super::objection::Objection;
+use super::remnant_items::is_left_by_what_is_gone;
 use super::verdict::Verdict;
 use crate::applications::{PackageName, Source, Times};
 use crate::exec::{OwnerTools, fits_what_was_shown};
@@ -37,6 +38,9 @@ impl Guard for UninstallGuard {
 pub(super) fn check_again(item: &Item, computer: &Computer) -> Result<(), Objection> {
     if computer.cancel.is_cancelled() {
         return Err(Objection::Stopped);
+    }
+    if is_left_by_what_is_gone(item) {
+        return computer.check_remnant_again(item);
     }
     let applications = &computer.installed.applications;
     let named = applications

@@ -96,7 +96,7 @@ fn a_result_names_what_stays_and_what_appeared() {
 #[test]
 fn applications_appear_while_their_package_manager_is_still_asked() {
     let mut person = Person::open(Screen::Uninstall);
-    let [video, .., files] = &list_applications()[..] else {
+    let [video, .., files, _] = &list_applications()[..] else {
         panic!();
     };
     let seen = |item: &Item| refuse(item.clone(), "Deepwash still looks at it", "not available");

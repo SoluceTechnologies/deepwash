@@ -11,7 +11,7 @@ use deepwash_core::model::{Item, PlanRecorder, ScanEvent, Size, Ticks, Tool};
 pub use carry::ChangedTicks;
 use carry::{ChoicesOfAbsentItems, Earlier};
 pub use choices::TickedMany;
-pub use rows::{Grouping, Row, Sort, name_group, name_state_of_an_application, put_titles_between};
+pub use rows::{Grouping, Row, Sort, name_group, put_titles_between};
 pub use view::View;
 
 use super::message::Scanned;

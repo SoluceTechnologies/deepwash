@@ -21,6 +21,7 @@ mod objection;
 mod package_files;
 mod places;
 mod provider;
+mod remnant_items;
 mod removal;
 mod search;
 mod services;
@@ -36,6 +37,7 @@ pub use leftovers::{
 };
 pub use places::{Place, list_places};
 pub use provider::Uninstall;
+pub use remnant_items::{LEFT_BY_WHAT_IS_GONE, is_left_by_what_is_gone};
 pub use search::Search;
 
 #[cfg(test)]

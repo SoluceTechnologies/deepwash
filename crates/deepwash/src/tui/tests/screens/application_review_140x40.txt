@@ -1,7 +1,7 @@
  ≈ deepwash VERSION     │ Uninstall › review                                                                        4 items selected, ~6 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   1 Overview            │ Selected: 4 items, ~6 GB
-  2 Clean               │ Not selected: 2 items, ~688 MB
+  2 Clean               │ Not selected: 3 items, ~774 MB
   3 Docker              │ Not available: 2 items
   4 Purge               │ What goes to the Trash frees its space only when the Trash is emptied.
   5 Installer           │ ! 1 application may take more than itself: read what goes with it. 1 item may hold something that exists nowhere

@@ -1,7 +1,8 @@
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::time::SystemTime;
 
 use deepwash_core::model::{Item, State};
+use deepwash_core::providers::uninstall::{LEFT_BY_WHAT_IS_GONE, is_left_by_what_is_gone};
 use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
@@ -19,6 +20,14 @@ const HOW_TO_NAME_ONE: &str = "To uninstall an application, give its name, such 
 const HOW_TO_TAKE_MORE: &str =
     "What an application leaves behind goes only when you give its full path to --select.\n";
 
+pub fn name_state_of_an_application(item: &Item) -> &'static str {
+    match item.state {
+        _ if is_left_by_what_is_gone(item) => LEFT_BY_WHAT_IS_GONE,
+        State::Available => CAN_GO,
+        _ => CANNOT_GO,
+    }
+}
+
 pub fn describe_applications(findings: &Findings, painter: Painter) -> String {
     let items = &findings.plan.items;
     let table = Table {
@@ -27,14 +36,17 @@ pub fn describe_applications(findings: &Findings, painter: Painter) -> String {
         now: SystemTime::now(),
         size_width: find_width(items.iter().map(|item| say_size(item.size))),
     };
-    let stays = items.iter().filter(|item| item.state != State::Available);
-    let stays: HashSet<&str> = stays.map(|item| item.id.as_str()).collect();
-    let (staying, going): (Vec<&Item>, Vec<&Item>) = items.iter().partition(|item| {
-        let application = item.blocked_by.first().unwrap_or(&item.id);
-        stays.contains(application.as_str())
-    });
+    let titles = items.iter();
+    let titles: HashMap<&str, &str> = titles
+        .map(|item| (item.id.as_str(), name_state_of_an_application(item)))
+        .collect();
     let mut text = LEGEND.to_string();
-    for (title, items) in [(CAN_GO, going), (CANNOT_GO, staying)] {
+    for title in [CAN_GO, CANNOT_GO, LEFT_BY_WHAT_IS_GONE] {
+        let is_in_it = |item: &&Item| {
+            let application = item.blocked_by.first().unwrap_or(&item.id);
+            *titles.get(application.as_str()).unwrap_or(&CAN_GO) == title
+        };
+        let items: Vec<&Item> = items.iter().filter(is_in_it).collect();
         if !items.is_empty() {
             text.push_str(&format!("\n{}\n", painter.paint(Colour::Bold, title)));
             let rows = items.iter().map(|item| table.describe_item(item));
@@ -46,7 +58,7 @@ pub fn describe_applications(findings: &Findings, painter: Painter) -> String {
     if findings.is_about_named_ones {
         let could_take_more = items
             .iter()
-            .any(|item| is_left_behind(item) && !findings.selection.holds(item));
+            .any(|item| !item.blocked_by.is_empty() && !findings.selection.holds(item));
         text.push_str(if could_take_more {
             HOW_TO_TAKE_MORE
         } else {
@@ -77,7 +89,12 @@ impl Table<'_> {
         let is_below = is_left_behind(item);
         let (indent, beside) = if is_below {
             let age = age.map(|age| format!(", changed {age}"));
-            ("    ", age.unwrap_or_default())
+            let indent = if item.blocked_by.is_empty() {
+                ""
+            } else {
+                "    "
+            };
+            (indent, age.unwrap_or_default())
         } else {
             let age = age.map(|age| format!(", last used {age}"));
             let source = clean_text(name_source_of_applications(&item.group).as_ref());

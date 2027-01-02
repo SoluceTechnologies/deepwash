@@ -10,6 +10,7 @@ use super::application_samples::{
 };
 use super::person::Person;
 use super::plans::finish;
+use crate::run::is_an_application;
 use crate::tui::message::{Effect, Message, Screen, Stage};
 
 #[test]
@@ -59,6 +60,7 @@ fn sorting_and_filtering_keep_leftovers_below_their_application() {
         "Notes",
         "Chat",
         "Files",
+        "org.acme.OldPaint",
     ];
     assert_eq!(list_shown(&person), by_size);
     person.type_key('s');
@@ -72,6 +74,7 @@ fn sorting_and_filtering_keep_leftovers_below_their_application() {
         "Data of Video Studio",
         "Chat",
         "Files",
+        "org.acme.OldPaint",
     ];
     assert_eq!(list_shown(&person), by_name);
     person.type_key('s');
@@ -118,7 +121,7 @@ fn the_cursor_stays_on_its_application_when_the_scan_ends() {
     let arriving = applications
         .iter()
         .rev()
-        .filter(|one| one.blocked_by.is_empty());
+        .filter(|one| is_an_application(one));
     for item in arriving {
         let event = ScanEvent::Seen(item.clone());
         person.app.update(Message::Scan(Tool::Uninstall, event));
@@ -165,4 +168,23 @@ fn a_slow_removal_says_what_it_does_and_the_second_look_is_named() {
         screen.contains("Looking at what is still there."),
         "{screen}"
     );
+}
+
+#[test]
+fn what_a_gone_application_left_is_chosen_alone_and_confirmed_with_y() {
+    let mut person = see_applications();
+    let place = "/home/zoe/.var/app/org.acme.OldPaint";
+    select(&mut person, &[place]);
+    assert_eq!(person.list_ticked(), [place]);
+    person.press(KeyCode::Enter);
+    person.press(KeyCode::Enter);
+    let question = person.look();
+    assert!(question.contains("1 item"), "{question}");
+    assert!(
+        question.contains("Press y to move to the Trash"),
+        "{question}"
+    );
+    assert!(person.press(KeyCode::Enter).is_empty());
+    let effects = person.type_key('y');
+    assert!(matches!(effects[..], [Effect::Apply(_)]));
 }

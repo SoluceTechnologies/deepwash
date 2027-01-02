@@ -1,12 +1,12 @@
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
-use deepwash_core::model::{DockerKind, Item, Plan, State, Target, Tool};
+use deepwash_core::model::{DockerKind, Item, Plan, Target, Tool};
 
-use crate::out::text::{CAN_GO, CANNOT_GO, COMPOSE_PROJECT, find_compose_project};
+use crate::out::text::{COMPOSE_PROJECT, find_compose_project, name_state_of_an_application};
 use crate::run::{
-    EngineSummary, compare_names, compare_sizes, find_rule, goes_to_the_trash, is_an_application,
-    is_at, put_leftovers_below,
+    EngineSummary, compare_names, compare_sizes, find_rule, goes_to_the_trash, is_at,
+    put_leftovers_below,
 };
 use crate::tui::text;
 
@@ -176,7 +176,7 @@ pub fn put_applications_in_rows(plan: &Plan, shown: &[usize], sort: Sort) -> Vec
         let item = plan
             .items
             .get(position)
-            .filter(|item| is_an_application(item));
+            .filter(|item| item.blocked_by.is_empty());
         let new_title = item.map(name_state_of_an_application);
         if new_title.is_some() && new_title != title {
             title = new_title;
@@ -185,14 +185,6 @@ pub fn put_applications_in_rows(plan: &Plan, shown: &[usize], sort: Sort) -> Vec
         rows.push(Row::Item(position));
     }
     rows
-}
-
-pub fn name_state_of_an_application(item: &Item) -> &'static str {
-    if item.state == State::Available {
-        CAN_GO
-    } else {
-        CANNOT_GO
-    }
 }
 
 pub fn put_families_above(plan: &Plan, rows: Vec<Row>) -> Vec<Row> {

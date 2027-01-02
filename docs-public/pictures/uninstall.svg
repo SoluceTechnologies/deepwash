@@ -168,7 +168,13 @@
 <text x="642.0" y="249.9" fill="#9aa5a8" xml:space="preserve" textLength="25.2">apt</text>
 <text x="675.6" y="249.9" fill="#9aa5a8" xml:space="preserve" textLength="168.0">needed by the system</text>
 <path d="M217.8 256.8L217.8 277.2" stroke="#4fd1c5"/>
+<text x="222.0" y="270.3" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="352.8"> Left behind by applications that are gone</text>
 <path d="M217.8 277.2L217.8 297.6" stroke="#4fd1c5"/>
+<text x="230.4" y="290.7" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
+<text x="255.6" y="290.7" fill="#f2c14e" xml:space="preserve" textLength="92.4">    86 MB  </text>
+<text x="348.0" y="290.7" fill="#9aa5a8" xml:space="preserve" textLength="126.0"> 210 days ago  </text>
+<text x="474.0" y="290.7" fill="#d7dee0" xml:space="preserve" textLength="260.4">org.acme.OldPaint              </text>
+<text x="734.4" y="290.7" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
 <path d="M217.8 297.6L217.8 318.0" stroke="#4fd1c5"/>
 <path d="M217.8 318.0L217.8 338.4" stroke="#4fd1c5"/>
 <path d="M217.8 338.4L217.8 358.8" stroke="#4fd1c5"/>

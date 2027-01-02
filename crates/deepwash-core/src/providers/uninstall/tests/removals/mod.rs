@@ -10,6 +10,7 @@ mod kept;
 mod leftovers;
 mod leftovers_again;
 mod refused;
+mod remnants;
 mod running;
 mod services;
 mod several;

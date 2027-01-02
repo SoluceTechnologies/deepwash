@@ -6,11 +6,12 @@ use ratatui::text::{Line, Span};
 use super::fitting::{cut_middle, measure};
 use super::item_row::ItemRow;
 use super::page::{Page, wrap_styled, wrap_with_mark};
+use crate::out::text::name_state_of_an_application;
 use crate::out::text::{COULD_BE_FREED, Mark, NOTHING_FOUND, NOTHING_PASSES, name_section};
 use crate::out::words::name_family;
 use crate::run::{Findings, find_rule, is_left_behind};
 use crate::tui::app::{App, Focus};
-use crate::tui::list::{Phase, Row, Sort, ToolList, name_group, name_state_of_an_application};
+use crate::tui::list::{Phase, Row, Sort, ToolList, name_group};
 use crate::tui::text;
 
 pub fn draw(app: &App, page: &mut Page, area: Rect) {

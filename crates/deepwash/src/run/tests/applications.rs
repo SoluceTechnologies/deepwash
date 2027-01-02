@@ -126,6 +126,16 @@ fn what_cannot_go_in_the_middle_of_the_list_moves_nothing_else_with_it() {
 }
 
 #[test]
+fn a_leftover_whose_application_a_filter_hides_is_still_listed() {
+    let plan = Plan {
+        items: vec![leave_behind("data of hidden", &["hidden"])],
+        ..Plan::default()
+    };
+    let text = describe_plan(&find(plan), Painter::plain());
+    assert!(text.contains("data of hidden"), "{text}");
+}
+
+#[test]
 fn two_applications_of_one_name_are_told_apart() {
     let describe = |package: &str| Item {
         label: "Draw".into(),

@@ -15,7 +15,7 @@ mod status;
 mod table;
 
 pub use analyze::{describe_analysis, name_entry, say_state};
-pub use applications::{CAN_GO, CANNOT_GO};
+pub use applications::name_state_of_an_application;
 pub use config::describe_config;
 pub use engines::{NOTHING_PASSES, has_a_size, name_engine, name_section};
 pub use facts::{

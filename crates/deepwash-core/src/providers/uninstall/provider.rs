@@ -108,6 +108,7 @@ pub(super) fn scan_in(computer: &Computer, events: &Sender<ScanEvent>) {
             describe_all(computer, application, events);
         },
     );
+    computer.tell_what_is_left_by_what_is_gone(events);
 }
 
 fn list_as_not_available(installed: &Installed, why: &str, events: &Sender<ScanEvent>) {

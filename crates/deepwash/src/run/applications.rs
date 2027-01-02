@@ -5,6 +5,8 @@ use deepwash_core::exec::StillThere;
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::{CancelToken, Item, Provider, Risk, State, Tool};
 
+use deepwash_core::providers::uninstall::is_left_by_what_is_gone;
+
 use super::waiting::tell_when_slow;
 use super::{Done, Findings, Observer, may_be_the_only_copy};
 
@@ -13,15 +15,16 @@ pub const MAY_TAKE_MORE: &str = "may take more";
 pub const WHAT_IS_STILL_THERE: &str = "Looking at what is still there.";
 
 pub fn is_an_application(item: &Item) -> bool {
-    item.tool == Tool::Uninstall && item.blocked_by.is_empty()
+    item.tool == Tool::Uninstall && !is_left_behind(item)
 }
 
 pub fn is_left_behind(item: &Item) -> bool {
-    item.tool == Tool::Uninstall && !item.blocked_by.is_empty()
+    let has_an_application = !item.blocked_by.is_empty();
+    item.tool == Tool::Uninstall && (has_an_application || is_left_by_what_is_gone(item))
 }
 
 pub fn hold_applications(items: &[Item]) -> bool {
-    items.iter().any(is_an_application)
+    items.iter().any(|item| item.tool == Tool::Uninstall)
 }
 
 pub fn compare_sizes(item: &Item, other: &Item) -> Ordering {
@@ -59,9 +62,14 @@ pub fn put_leftovers_below(
     let mut applications: Vec<usize> = below.keys().copied().collect();
     applications.sort_by(|one, other| {
         let (one, other) = (&items[*one], &items[*other]);
-        let cannot_go = |item: &Item| item.state != State::Available;
-        let by_state = cannot_go(one).cmp(&cannot_go(other));
-        by_state.then_with(|| compare(one, other))
+        let rank = |item: &Item| {
+            (
+                is_left_by_what_is_gone(item),
+                item.state != State::Available,
+            )
+        };
+        let by_group = rank(one).cmp(&rank(other));
+        by_group.then_with(|| compare(one, other))
     });
     let with_what_is_below = applications.into_iter().flat_map(|position| {
         let leftovers = below.remove(&position).unwrap_or_default();
@@ -129,7 +137,8 @@ pub fn list_what_is_still_there(
         return;
     }
     let leftovers = findings.plan.items.iter().filter(|item| {
-        is_left_behind(item) && item.blocked_by.iter().all(has_gone) && !has_gone(&item.id)
+        let waited = !item.blocked_by.is_empty() && item.blocked_by.iter().all(has_gone);
+        waited && !has_gone(&item.id)
     });
     let not_tried = leftovers.filter(|item| !findings.selection.holds(item));
     let not_tried = not_tried.filter_map(|item| {

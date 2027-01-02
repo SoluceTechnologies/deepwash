@@ -23,6 +23,10 @@ pub(super) enum Doubt {
     UnknownToDeepwash,
     #[error("it holds settings, such as accounts and licences")]
     HoldsSettings,
+    #[error(
+        "no application in the list has this identifier, but a command line tool, or an application on another disk, may still use it"
+    )]
+    PerhapsStillInUse,
     #[error("it may hold files that exist nowhere else")]
     MayBeUnique,
     #[error("its label is not the one of the application, so a person may have written it")]
@@ -50,6 +54,7 @@ impl Doubt {
             | Self::LosesItsDataForGood
             | Self::UnknownToDeepwash
             | Self::HoldsSettings
+            | Self::PerhapsStillInUse
             | Self::MayBeUnique
             | Self::MaybeWrittenByHand
             | Self::HasACaution(_) => Risk::Data,
@@ -64,7 +69,10 @@ impl Doubt {
 impl Reason for Doubt {
     fn weigh(&self) -> Weight {
         match self {
-            Self::LosesItsData | Self::LosesItsDataForGood | Self::MayBeUnique => Weight::OnlyCopy,
+            Self::LosesItsData
+            | Self::LosesItsDataForGood
+            | Self::MayBeUnique
+            | Self::PerhapsStillInUse => Weight::OnlyCopy,
             Self::StopsWithItsApplication
             | Self::NeedsAdministrator
             | Self::UnknownToDeepwash
