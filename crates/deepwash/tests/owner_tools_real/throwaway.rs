@@ -19,16 +19,16 @@ pub struct Role {
     pub must_stay: Vec<PathBuf>,
 }
 
-pub fn find_role() -> Option<Role> {
+pub fn find_role() -> Result<Option<Role>, String> {
     let agreement = env::var(AGREEMENT).ok();
     let rule = env::var(RULE).ok();
     let rule = choose_rule(agreement.as_deref(), Path::new(MARK).is_file(), rule)?;
-    Some(Role {
+    Ok(rule.map(|rule| Role {
         rule,
         only_previews: env::var_os(ONLY_PREVIEW).is_some(),
         must_go: read_places(MUST_GO),
         must_stay: read_places(MUST_STAY),
-    })
+    }))
 }
 
 fn read_places(variable: &str) -> Vec<PathBuf> {
@@ -41,36 +41,44 @@ fn choose_rule(
     agreement: Option<&str>,
     has_the_mark: bool,
     rule: Option<String>,
-) -> Option<String> {
-    let agreement = agreement?;
-    assert_eq!(agreement, "1", "{AGREEMENT} accepts 1 only");
-    assert!(
-        has_the_mark,
-        "this machine has no file '{MARK}', so somebody may use it. Nothing was started"
-    );
-    Some(rule.unwrap_or_else(|| panic!("{RULE} names no rule")))
+) -> Result<Option<String>, String> {
+    match agreement {
+        None => Ok(None),
+        Some("1") if !has_the_mark => Err(format!(
+            "this machine has no file '{MARK}', so somebody may use it. Nothing was started"
+        )),
+        Some("1") => match rule {
+            Some(rule) => Ok(Some(rule)),
+            None => Err(format!("{RULE} names no rule")),
+        },
+        Some(other) => Err(format!("{AGREEMENT} accepts 1 only, not '{other}'")),
+    }
 }
 
 #[test]
 fn nothing_starts_without_the_variable() {
-    assert_eq!(choose_rule(None, true, Some("apt-clean".into())), None);
-    assert_eq!(choose_rule(None, false, None), None);
+    for has_the_mark in [true, false] {
+        let chosen = choose_rule(None, has_the_mark, Some("apt-clean".into()));
+        assert_eq!(chosen, Ok(None));
+    }
 }
 
 #[test]
 fn both_signs_together_give_the_rule() {
-    let rule = choose_rule(Some("1"), true, Some("apt-clean".into()));
-    assert_eq!(rule.as_deref(), Some("apt-clean"));
+    let chosen = choose_rule(Some("1"), true, Some("apt-clean".into()));
+    assert_eq!(chosen, Ok(Some("apt-clean".into())));
 }
 
 #[test]
-#[should_panic(expected = "somebody may use it")]
-fn a_machine_without_the_mark_is_refused() {
-    choose_rule(Some("1"), false, Some("apt-clean".into()));
-}
-
-#[test]
-#[should_panic(expected = "accepts 1 only")]
-fn another_value_is_refused() {
-    choose_rule(Some("0"), true, Some("apt-clean".into()));
+fn everything_else_is_refused() {
+    let rule = || Some("apt-clean".to_string());
+    for (agreement, has_the_mark, rule, expected) in [
+        ("1", false, rule(), "somebody may use it"),
+        ("0", true, rule(), "accepts 1 only"),
+        ("", true, rule(), "accepts 1 only"),
+        ("1", true, None, "names no rule"),
+    ] {
+        let reason = choose_rule(Some(agreement), has_the_mark, rule).unwrap_err();
+        assert!(reason.contains(expected), "{reason}");
+    }
 }

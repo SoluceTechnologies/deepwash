@@ -21,6 +21,8 @@ defaults:
 env:
   DEEPWASH_REAL_OWNER_TOOLS: "1"
   LAST_LINE: THE REAL TOOL WAS CHECKED TO THE END
+  LAST_LINE_OF_A_LIST: ONLY THE LIST WAS CHECKED, NO TOOL WAS STARTED
+  LAST_LINE_OF_A_REFUSAL: ONLY THE REFUSAL WAS CHECKED, THIS MACHINE GIVES NO RIGHTS OF THE ADMINISTRATOR
 
 jobs:
   on-this-machine:
@@ -141,12 +143,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends nix-bin
-          sudo mkdir -p /nix
+          sudo mkdir -p /nix/var/nix
           sudo chown -R "$USER" /nix
           head -c 3000000 /dev/urandom > "$RUNNER_TEMP/dead"
           head -c 3000000 /dev/urandom > "$RUNNER_TEMP/reached"
           DEAD=$(nix-store --add "$RUNNER_TEMP/dead")
           REACHED=$(nix-store --add "$RUNNER_TEMP/reached")
+          test -e "$DEAD" && test -e "$REACHED"
           mkdir -p /nix/var/nix/gcroots
           ln -s "$REACHED" /nix/var/nix/gcroots/throwaway
           echo "DEEPWASH_REAL_OWNER_MUST_GO=$DEAD" >> "$GITHUB_ENV"
@@ -158,7 +161,11 @@ jobs:
         run: |
           cargo test --locked -p deepwash --test owner_tools_real -- --nocapture --test-threads=1 \
             | tee "$RUNNER_TEMP/output.txt"
-          tr -d '\r' < "$RUNNER_TEMP/output.txt" | grep --fixed-strings --line-regexp "$LAST_LINE"
+          EXPECTED=(--regexp "$LAST_LINE")
+          if [ "$DEEPWASH_REAL_OWNER_RULE" = component-store ]; then
+            EXPECTED=(--regexp "$LAST_LINE_OF_A_LIST" --regexp "$LAST_LINE_OF_A_REFUSAL")
+          fi
+          tr -d '\r' < "$RUNNER_TEMP/output.txt" | grep --fixed-strings --line-regexp "${EXPECTED[@]}"
 
   in-a-container:
     name: ${{ matrix.rule }} (container)
