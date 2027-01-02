@@ -5,7 +5,11 @@ mod dirs;
 mod error;
 mod metadata;
 mod mounts;
+mod online_only;
+mod ordinary_file;
 mod paths;
+#[cfg(test)]
+pub(crate) mod questions;
 mod raw_path;
 mod running_programs;
 
@@ -32,6 +36,8 @@ pub use error::PlatformError;
 pub use metadata::{DirEntryMeta, Kind, Meta};
 pub(crate) use mounts::MountedThere;
 pub use mounts::Mounts;
+pub(crate) use online_only::is_online_only;
+pub(crate) use ordinary_file::open_ordinary_file;
 pub(crate) use paths::read_path_from_output;
 pub(crate) use raw_path::RawPath;
 pub(crate) use running_programs::RunningPrograms;
@@ -40,7 +46,9 @@ pub(crate) use running_programs::tests::named::MadeUpProgram;
 pub use system::read_dir_meta;
 #[cfg(target_os = "linux")]
 pub(crate) use system::write_local_time;
-pub(crate) use system::{can_be_a_socket_address, normalize_for_comparison, resolve_path};
+pub(crate) use system::{
+    can_be_a_socket_address, locate_download_folders, normalize_for_comparison, resolve_path,
+};
 
 #[cfg(unix)]
 pub use self::unix::{

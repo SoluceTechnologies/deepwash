@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+use super::fixtures::report_not_run;
 use super::fixtures::{GateOptions, TemporaryHome, describe_engine_object, with_method};
 use crate::exec::Trash;
 use crate::model::{DockerKind, Item, Method, Plan, Selection, State, Tool};
@@ -128,5 +130,30 @@ fn what_the_trash_cannot_take_is_not_available_and_says_why() {
         let plan = forecast(&home, GateOptions::default(), item(Method::Trash));
         assert_eq!(plan.items[0].state, State::Available);
         assert!(!home.path(".local").exists());
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_trash_on_another_disk_refuses_and_names_permanent() {
+    let home = TemporaryHome::new();
+    let file = home.create_file("Downloads/setup.deb");
+    let item = with_method(home.describe(&file), Method::Trash);
+    let Ok(memory) = tempfile::TempDir::new_in("/dev/shm") else {
+        return report_not_run("no folder can be made in /dev/shm");
+    };
+    let trash = Trash::at(&memory.path().join("Trash"));
+    for (tool, is_named) in [(Tool::Installer, true), (Tool::Clean, false)] {
+        let item = Item {
+            tool,
+            ..item.clone()
+        };
+        let plan = forecast_with(&trash, &home, GateOptions::default(), vec![item]);
+        let State::Skipped(reason) = &plan.items[0].state else {
+            panic!("{:?}", plan.items[0].state);
+        };
+        assert!(reason.contains("another disk or filesystem"), "{reason}");
+        let names_it = reason.contains("'deepwash installer --permanent'");
+        assert_eq!(names_it, is_named, "{reason}");
     }
 }

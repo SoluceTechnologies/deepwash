@@ -7,7 +7,7 @@ use crate::config::Loaded;
 use crate::exec::Trash;
 use crate::model::{Item, Method, Plan, State, Target, Tool};
 use crate::platform::Dirs;
-use crate::providers::is_unknown_folder;
+use crate::providers::{HOW_TO_REMOVE_FOR_GOOD, is_unknown_folder};
 
 struct AskedOnlyBeforeRemoval;
 
@@ -66,7 +66,13 @@ fn explain_why_the_trash_refuses(item: &Item, trash: &Trash) -> Option<String> {
             identity,
             method: Method::Trash,
             ..
-        } => trash.explain_why_it_stays(path, identity),
+        } => {
+            let reason = trash.explain_why_it_stays(path, identity)?;
+            Some(match item.tool {
+                Tool::Installer => format!("{reason}. {HOW_TO_REMOVE_FOR_GOOD}"),
+                Tool::Clean | Tool::Docker | Tool::Purge => reason,
+            })
+        }
         Target::Path { .. } | Target::Owner { .. } | Target::Docker { .. } => None,
     }
 }

@@ -30,10 +30,12 @@ mod version_control;
 mod workspace;
 
 pub use guard::ProjectGuard;
+pub(super) use project_files::is_project;
 pub use provider::Projects;
 pub use roots::default_roots;
 #[cfg(test)]
 pub(crate) use rule_table::RULES;
+pub(super) use version_control::{find_working_copy, is_repository};
 
 #[cfg(test)]
 #[allow(
