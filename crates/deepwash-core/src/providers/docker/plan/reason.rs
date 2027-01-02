@@ -67,6 +67,20 @@ pub enum Reason {
 }
 
 impl Reason {
+    pub fn say_in_short(&self) -> &'static str {
+        match self {
+            Self::Running => "running",
+            Self::Paused => "paused",
+            Self::Restarting => "restarting",
+            Self::BeingRemoved => "being removed",
+            Self::UsedByActiveContainer { .. }
+            | Self::UsedByUnlisted
+            | Self::UsedByContainers(_) => "in use",
+            Self::UsedByUnclear | Self::MayHaveOtherUsers | Self::UseUnknown => "may be in use",
+            _ => "not available",
+        }
+    }
+
     pub fn weigh(&self) -> Weight {
         match self {
             Self::HalfRemoved

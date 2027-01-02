@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 use std::path::Path;
 use std::time::SystemTime;
 
-use super::{Size, Target, WhyNotTicked};
+use super::{Size, Target, WhyNotAvailable, WhyNotTicked};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tool {
@@ -36,8 +36,8 @@ pub enum Risk {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum State {
     Available,
-    Protected(String),
-    Skipped(String),
+    Protected(WhyNotAvailable),
+    Skipped(WhyNotAvailable),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

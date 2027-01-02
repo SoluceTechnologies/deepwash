@@ -66,10 +66,10 @@ impl Workshop {
             has_scanned.fetch_or(result.is_ok(), Ordering::SeqCst);
             let found = result.as_ref().ok();
             let found = found.filter(|scanned| !scanned.findings.is_nothing_removable);
-            let found = found.map(|scanned| scanned.could_be_freed);
+            let found = found.map(|scanned| scanned.could_be_freed.size);
             reporter.send(Message::ScanDone(tool, result));
             if let Some(found) = found {
-                tasks.save_total(tool, found.size);
+                tasks.save_total(tool, found);
             }
         };
         start_task(SCAN_THREAD, self.sender.clone(), scan).map(|_| ())

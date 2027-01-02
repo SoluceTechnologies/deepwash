@@ -4,8 +4,9 @@ use deepwash_core::model::{Item, Method, Plan, Selection, State, Target};
 
 use super::fixtures::describe_item;
 use crate::out::text::{Painter, describe_plan};
+use crate::run::Findings;
 use crate::run::fates::advise_to_apply;
-use crate::run::{Findings, describe_question};
+use crate::run::question::describe_question;
 
 const WHEN_IT_IS_FREE: &str =
     "What goes to the Trash frees its space only when the Trash is emptied.";

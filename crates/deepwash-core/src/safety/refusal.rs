@@ -2,7 +2,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::Overlap;
-use crate::model::Tool;
+use crate::model::{Tool, WhyNotAvailable};
 use crate::sanitize::clean_text;
 
 #[non_exhaustive]
@@ -194,6 +194,23 @@ pub enum Refusal {
         clean(.label)
     )]
     CacheAgeUnknown { label: String },
+}
+
+impl Refusal {
+    pub(super) fn describe(&self) -> WhyNotAvailable {
+        let in_short = match self {
+            Self::Kept { .. } => "kept",
+            Self::Protected { .. } => "protected",
+            Self::NotOwner { .. } => "not yours",
+            Self::UndeterminedOwner { .. } => "unknown owner",
+            Self::MountInside { .. }
+            | Self::OtherFilesystemInside { .. }
+            | Self::ShowsAnotherFolder { .. } => "holds a mount",
+            Self::Unreadable { .. } | Self::UnresolvedParent { .. } => "cannot be read",
+            _ => "not available",
+        };
+        WhyNotAvailable::new(self.to_string(), in_short)
+    }
 }
 
 fn advise(overlap: Overlap) -> &'static str {

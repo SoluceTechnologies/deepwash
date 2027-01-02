@@ -40,12 +40,12 @@ pub use lock::take_lock;
 pub use make_guard::MakeGuard;
 pub use observer::Observer;
 pub use preparation::find_items;
-pub use question::{Agreement, describe_question, say_what_may_be_unique};
+pub use question::{Agreement, describe_last_question, say_what_may_be_unique};
 pub use removal::{Removal, remove};
 pub use results::Results;
 pub use rights::{ask_for_rights, needs_a_password, say_why_a_password_is_asked};
 pub use stakes::{Stakes, find_kind, is_at};
-pub use summary::{Counted, Summary};
+pub use summary::{Counted, Reclaimable, Summary, Total};
 pub use verdict::judge;
 pub use waiting::{PATIENCE, say_what_is_awaited, say_what_still_runs};
 

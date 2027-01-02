@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use deepwash_core::model::{Item, Method, Target};
+use deepwash_core::model::{Item, Method, Target, Tool};
 
 use super::Findings;
 
@@ -9,6 +9,8 @@ pub const WHEN_THE_TRASH_FREES: &str =
     "What goes to the Trash frees its space only when the Trash is emptied.";
 
 const USE_APPLY: &str = "Nothing was removed. Use --apply to remove.\n";
+const USE_APPLY_FOR_GOOD: &str =
+    "Nothing was removed. Use --apply to remove what is selected for good.\n";
 const USE_APPLY_TO_MOVE: &str =
     "Nothing was moved. Use --apply to move what is selected to the Trash.\n";
 const USE_APPLY_FOR_BOTH: &str = "Nothing was removed. Use --apply to remove what is selected, or move it to the Trash where the list says so.\n";
@@ -54,10 +56,16 @@ impl<'findings> Fates<'findings> {
 
 pub fn advise_to_apply(findings: &Findings) -> &'static str {
     match Fates::read(findings).choose_way_out() {
+        WayOut::ForGood if are_installers(findings) => USE_APPLY_FOR_GOOD,
         WayOut::ForGood => USE_APPLY,
         WayOut::ToTheTrash => USE_APPLY_TO_MOVE,
         WayOut::InTwoWays => USE_APPLY_FOR_BOTH,
     }
+}
+
+fn are_installers(findings: &Findings) -> bool {
+    let mut ticked = findings.iterate_ticked();
+    ticked.any(|item| item.tool == Tool::Installer)
 }
 
 pub fn goes_to_the_trash(item: &Item) -> bool {

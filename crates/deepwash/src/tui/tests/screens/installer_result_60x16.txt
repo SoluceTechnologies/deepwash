@@ -1,0 +1,16 @@
+ 1 Overview 2 Clean 3 Docker 4 Purge [5 Installer] 6 History
+ Installer › result
+────────────────────────────────────────────────────────────
+ Removed 0 items, 0 B. Skipped: 0. Failed: 0.
+ Moved to the Trash at ~/.local/share/Trash: 1 item, 412
+ MB. That space is free when the Trash is emptied.
+
+ trashed Editor-4.2.msi  in the Trash  ~/Downloads
+
+
+
+
+
+
+────────────────────────────────────────────────────────────
+ Enter back to the list, scanned again  ? help  q quit

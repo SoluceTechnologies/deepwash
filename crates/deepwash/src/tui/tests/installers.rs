@@ -1,12 +1,14 @@
 use std::path::PathBuf;
 
+use deepwash_core::exec::{ApplyEvent, Report};
+use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Item, Method, Risk, Size, Target, Tool};
 use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
 use super::plans::{build_folder, leave_unticked, protect};
 use super::recorded::compare;
-use crate::tui::message::Stage;
+use crate::tui::message::{Message, Stage};
 
 const SIZES: [(u16, u16); 4] = [(140, 40), (100, 30), (70, 24), (60, 16)];
 const AGAIN: &str = "you have to find it again when you need it: this version may no longer be offered, and one that you made yourself does not come back";
@@ -72,6 +74,7 @@ pub fn list_installers() -> Vec<Item> {
         protect(
             painter,
             "a launcher of your desktop or a link to your programs starts this file, so it is a program that you use",
+            "in use",
         ),
         leave_unticked(setup, Risk::Costly, AGAIN),
     ]
@@ -98,6 +101,32 @@ fn a_review_of_installers() {
     }
     person.press(KeyCode::Enter);
     compare_every_size(person, "installer_review");
+}
+
+#[test]
+fn a_result_with_installers_that_wait_in_the_trash() {
+    let mut person = Person::see(Tool::Installer, list_installers());
+    person.go_to("Editor");
+    person.type_key(' ');
+    for _ in 0..3 {
+        person.press(KeyCode::Enter);
+    }
+    let id = "/home/zoe/Downloads/Editor-4.2.msi".to_string();
+    let started = ApplyEvent::Started(id.clone());
+    person.app.update(Message::Apply(started));
+    person.app.update(Message::Apply(ApplyEvent::Finished {
+        id,
+        outcome: Outcome::Trashed,
+        freed: Size::Exact(0),
+    }));
+    let report = Report {
+        trashed: 1,
+        in_trash: Size::Exact(412_000_000),
+        in_trash_at: Some("/home/zoe/.local/share/Trash".into()),
+        ..Report::default()
+    };
+    person.app.update(Message::Applied(Ok(report)));
+    compare_every_size(person, "installer_result");
 }
 
 #[test]

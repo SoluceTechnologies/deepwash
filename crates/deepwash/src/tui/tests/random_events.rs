@@ -103,6 +103,7 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
     match random.draw_below(22) {
         20 => Message::DiskRead(DiskNews {
             free_space: random.choose(&[None, Some(0), Some(118_000_000_000)]),
+            total_space: random.choose(&[None, Some(0), Some(u64::MAX)]),
             last_totals: vec![LastTotals {
                 tool,
                 size: random.choose(&[Size::Exact(0), Size::AtLeast(u64::MAX)]),

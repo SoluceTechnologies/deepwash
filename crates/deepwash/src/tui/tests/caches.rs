@@ -71,6 +71,7 @@ pub fn list_caches() -> Vec<Item> {
         protect(
             build_cache("slack-cache", ".config/Slack/Cache", Size::Unknown, 0),
             "slack is running. Close it, then try again",
+            "in use",
         ),
     ]
 }
@@ -196,49 +197,4 @@ fn what_is_approved_belongs_to_clean() {
     };
     assert_eq!(approved.tool, Tool::Clean);
     assert_eq!(person.app.stage, Stage::Progress);
-}
-
-#[test]
-fn a_low_overview_says_what_it_leaves_out() {
-    let mut person = Person::open(Screen::Overview);
-    person.finish_every_scan_with_a_warning();
-    compare(&mut person, "overview_low_first", (60, 16));
-    person.press(KeyCode::End);
-    compare(&mut person, "overview_low_last", (60, 16));
-}
-
-#[test]
-fn the_pointed_tool_stays_in_sight_on_a_low_page() {
-    for scans in [false, true] {
-        let mut person = Person::open(Screen::Overview);
-        if scans {
-            person.finish_every_scan_with_a_warning();
-        } else {
-            person.fail_every_scan();
-        }
-        person.resize(60, 16);
-        for name in ["Clean", "Docker", "Purge"] {
-            let screen = person.look();
-            let lines: Vec<&str> = screen.lines().collect();
-            let title = format!("› {name}");
-            let place = lines.iter().position(|line| line.starts_with(&title));
-            let place = place.unwrap_or_else(|| panic!("{title}\n{screen}"));
-            let end = lines
-                .iter()
-                .rposition(|line| line.contains("────"))
-                .unwrap();
-            assert!(place + 3 <= end, "{screen}");
-            assert!(screen.contains("Free space on the disk"), "{screen}");
-            let is_shown = |tool: &&str| {
-                let mut lines = lines.iter().skip(3);
-                lines.any(|line| line.trim_start_matches(['›', ' ']).starts_with(*tool))
-            };
-            let tools = ["Clean", "Docker", "Purge"];
-            let above = tools.iter().take_while(|tool| !is_shown(tool)).count();
-            assert_eq!(screen.contains("more above"), above > 0, "{screen}");
-            let says = screen.contains(&format!(" {above} more above "));
-            assert!(above == 0 || says, "{screen}");
-            person.press(KeyCode::Down);
-        }
-    }
 }

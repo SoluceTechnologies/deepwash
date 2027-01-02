@@ -27,7 +27,7 @@ fn forecast_with(
 
 fn read_refusal(item: &Item) -> &str {
     match &item.state {
-        State::Protected(reason) => reason,
+        State::Protected(reason) => &reason.text,
         other => panic!("a refusal was expected, not {other:?}"),
     }
 }
@@ -51,6 +51,11 @@ fn a_kept_or_protected_item_says_so_before_the_removal_and_cannot_be_ticked() {
 
     assert!(read_refusal(&plan.items[0]).contains("your keep list"));
     assert!(read_refusal(&plan.items[1]).contains("never removes"));
+    let in_short = [0, 1].map(|index| match &plan.items[index].state {
+        State::Protected(reason) => reason.in_short,
+        other => panic!("{other:?}"),
+    });
+    assert_eq!(in_short, ["kept", "protected"]);
     assert_eq!(plan.items[2], items[2]);
     let mut selection = Selection::preselected(&plan);
     assert!(selection.holds(&plan.items[2]));
@@ -122,6 +127,7 @@ fn what_the_trash_cannot_take_is_not_available_and_says_why() {
     let State::Skipped(reason) = &plan.items[0].state else {
         panic!("{:?}", plan.items[0].state);
     };
+    let reason = &reason.text;
     assert!(reason.contains("cannot go to the Trash"), "{reason}");
     assert!(!Selection::preselected(&plan).holds(&plan.items[0]));
     let plan = forecast_with(&trash, &home, GateOptions::default(), item(Method::Delete));
@@ -152,6 +158,7 @@ fn a_trash_on_another_disk_refuses_and_names_permanent() {
         let State::Skipped(reason) = &plan.items[0].state else {
             panic!("{:?}", plan.items[0].state);
         };
+        let reason = &reason.text;
         assert!(reason.contains("another disk or filesystem"), "{reason}");
         let names_it = reason.contains("'deepwash installer --permanent'");
         assert_eq!(names_it, is_named, "{reason}");

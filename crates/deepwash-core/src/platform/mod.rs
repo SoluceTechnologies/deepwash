@@ -58,12 +58,12 @@ pub(crate) use system::{gives_rights_beyond_its_mode, is_held_by_the_system};
 #[cfg(unix)]
 pub use self::unix::{
     forget_typed_input, free_space, give_terminal_back, is_elevated, is_elevated_by_sudo,
-    is_root_user, is_terminal_gone, metadata, read_elevation, remember_terminal,
+    is_root_user, is_terminal_gone, metadata, read_elevation, remember_terminal, total_space,
 };
 #[cfg(windows)]
 pub use self::windows::{
     forget_typed_input, free_space, give_terminal_back, is_elevated, is_elevated_by_sudo,
-    is_root_user, is_terminal_gone, metadata, read_elevation, remember_terminal,
+    is_root_user, is_terminal_gone, metadata, read_elevation, remember_terminal, total_space,
 };
 
 #[cfg(unix)]

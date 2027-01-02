@@ -4,7 +4,7 @@
  REMOTE Docker engine 'production' at tcp://build.example.net:2376
  ! 1 message, m to read: one engine is left out: it does not answer
  Containers (default)
-›[-]     3 MB  shop-api-1              running          not available
+›[-]     3 MB  shop-api-1                                     running
  [x]   2.1 MB  shop-web-1              stopped        loses its files
  Images (default)
  [x]  ~640 MB  image without a name, 0ld0ld0ld0ld

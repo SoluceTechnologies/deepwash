@@ -1,16 +1,16 @@
  [1 Overview] 2 Clean 3 Docker 4 Purge 5 Installer 6 History
  Overview  what each tool could free
 ────────────────────────────────────────────────────────────
- Free space on the disk of your home folder: 118 GB
-› Clean  caches of your applications and developer tools
-   could be freed   ~4.5 GB  6 items
-   selected         ~3.4 GB  5 items
-  Docker: not running
-   no container engine was found. Start Docker or Podman,
+ Disk    ███████████████░░░░░  76 % used, 118 GB free
+ Total   ≥ 8.1 GB could be freed, ≥ 5.6 GB selected
+                    could be freed   selected
+› Clean     ████████████   ~4.5 GB    ~3.4 GB  5 of 6 items
+  Docker    not running
+  Purge     █████████     ≥ 3.6 GB   ≥ 2.2 GB  3 of 6 items
+  Installer ⠴ looking, 0 items    last time 3.4 GB, today
+ Clean: caches of your applications and developer tools
+ ! Docker: no container engine was found. Start Docker or
    … Enter shows the whole message
-  Purge  build output of your projects
-   could be freed  ≥ 3.6 GB  6 items
-   selected        ≥ 2.2 GB  3 items
  Nothing is removed before you review and confirm it.
-───────────────────────────────────────────── 1 more below ─
+────────────────────────────────────────────────────────────
  Enter open  ↑↓ choose  r scan again  ? help  q quit

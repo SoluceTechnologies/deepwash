@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use super::listing::Problem;
 use super::moved_folders::{Trust, is_at_or_below};
 use super::survey::Survey;
-use crate::model::{FileIdentity, Item, Method, Risk, State, Target, Tool};
+use crate::model::{FileIdentity, Item, Method, Risk, State, Target, Tool, WhyNotAvailable};
 use crate::platform::{Kind, Meta, Mounts};
 use crate::providers::folder_reasons::identify;
 use crate::rules::RuleBook;
@@ -15,6 +15,7 @@ pub(super) const SMALLEST_UNKNOWN_FOLDER: u64 = 100_000_000;
 pub const NO_RULE_KNOWS_THEM: &str = "Large folders that no rule knows";
 const NO_RULE: &str = "no cleanup rule knows this folder, so Deepwash never removes it. Look at \
     what is in it: when you need nothing of it, you can remove it by hand";
+const ONLY_SHOWN: &str = "only shown";
 const SOURCE: &str = "Source";
 const CACHE_OF_A_PROGRAM: &str = "cache";
 
@@ -210,7 +211,7 @@ impl FolderToReport {
             size: measured.size,
             risk: Risk::Data,
             preselected: false,
-            state: State::Skipped(reason.into()),
+            state: State::Skipped(WhyNotAvailable::new(reason, ONLY_SHOWN)),
             last_used: measured.newest,
             blocked_by: Vec::new(),
         })

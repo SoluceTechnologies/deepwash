@@ -2,7 +2,7 @@
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ Docker engine 'default' at unix:///var/run/made-up.sock
   2 Clean               │ Containers
-› 3 Docker      ~1.8 GB │ [-]     3 MB                 shop-api-1          running    not available
+› 3 Docker      ~1.8 GB │ [-]     3 MB                 shop-api-1                           running
   4 Purge               │ [x]   2.1 MB    41 days ago  shop-web-1          stopped  loses its files
   5 Installer           │ Images
   6 History             │ [x]  ~640 MB                 image without a name, 0ld0ld0ld0ld

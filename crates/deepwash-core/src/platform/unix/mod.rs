@@ -32,6 +32,6 @@ pub use one_by_one::{describe_inside, list_one_by_one};
 pub use paths::{can_be_a_socket_address, make_path_literal, resolve_path};
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
-pub use space::free_space;
+pub use space::{free_space, total_space};
 #[cfg(target_os = "macos")]
 pub use status::to_system_time;

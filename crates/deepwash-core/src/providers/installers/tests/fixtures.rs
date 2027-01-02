@@ -154,7 +154,7 @@ impl Downloads {
 
 pub fn explain_skip(item: &Item) -> &str {
     match &item.state {
-        State::Skipped(reason) => reason,
+        State::Skipped(reason) => &reason.text,
         other => panic!("{other:?}"),
     }
 }

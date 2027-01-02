@@ -52,7 +52,7 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
         .collect()
 }
 
-pub fn write_what_was_left(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
+fn write_what_was_left(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
     if removal.left_by_the_scan == 0 {
         return Vec::new();
     }

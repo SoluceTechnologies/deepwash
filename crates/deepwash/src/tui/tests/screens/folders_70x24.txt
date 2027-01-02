@@ -8,7 +8,7 @@
  [ ]   980 MB  target                  Rust build output
  ~/Projects/old-game
  [x] ≥ 640 MB  target                  Rust build output
- [-]    52 MB  assets/node_modules     npm packages     not available
+ [-]    52 MB  assets/node_modules     npm packages              kept
  ~/Projects/data-lab
  [ ]   410 MB  .venv               Python environment slow to rebuild
  [ ]    12 MB  .terragrunt-cache       Terragrunt cache may be unique

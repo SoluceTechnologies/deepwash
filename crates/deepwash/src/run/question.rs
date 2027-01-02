@@ -1,9 +1,10 @@
 use deepwash_core::model::{DockerKind, Item, Risk, add_sizes};
 use deepwash_core::sanitize::clean_text;
 
-use super::{EngineSummary, Fates, Findings, WHEN_THE_TRASH_FREES, find_kind, is_at};
+use super::{EngineSummary, Fates, Findings, Stakes, WHEN_THE_TRASH_FREES, find_kind, is_at};
 use crate::out::text::{
-    Painter, describe_stakes, name_engine, removes_one_path, say_what_else_changes, say_what_runs,
+    Painter, describe_stakes, name_engine, removes_one_path, say_own_files, say_volumes,
+    say_what_else_changes, say_what_runs,
 };
 use crate::out::words::say_count;
 
@@ -65,9 +66,7 @@ pub fn describe_question(
     let fates = Fates::read(findings);
     let mut question = String::new();
     if let Some(problem) = journal_problem {
-        question.push_str(&format!(
-            "What is removed will not be written down: {problem}.\n"
-        ));
+        question.push_str(&format!("{}\n", say_what_is_not_written_down(problem)));
     }
     question.push_str(&count_from_each_engine(findings, painter));
     question.push_str(&list_commands(findings));
@@ -80,6 +79,26 @@ pub fn describe_question(
     }
     question.push_str(&ask_what_may_happen(&fates, painter));
     question
+}
+
+pub fn describe_last_question(
+    findings: &Findings,
+    journal_problem: Option<&str>,
+    painter: Painter,
+) -> Vec<String> {
+    let stakes = Stakes::read(findings);
+    let warnings = [
+        journal_problem.map(say_what_is_not_written_down),
+        say_what_may_be_unique(findings),
+        say_volumes(&stakes),
+        say_own_files(&stakes, painter),
+    ];
+    let question = ask_what_may_happen(&Fates::read(findings), painter);
+    warnings.into_iter().flatten().chain([question]).collect()
+}
+
+fn say_what_is_not_written_down(problem: &str) -> String {
+    format!("What is removed will not be written down: {problem}.")
 }
 
 fn ask_what_may_happen(fates: &Fates, painter: Painter) -> String {

@@ -41,7 +41,7 @@ pub fn describe(installer: &Installer, method: Method) -> Item {
             .objection
             .as_ref()
             .map_or(State::Available, |objection| {
-                State::Skipped(objection.to_string())
+                State::Skipped(objection.describe())
             }),
         last_used: Some(installer.newest),
         blocked_by: Vec::new(),

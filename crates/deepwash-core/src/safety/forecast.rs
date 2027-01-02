@@ -5,9 +5,11 @@ use super::location::locate;
 use super::{Gate, GateError, Guard};
 use crate::config::Loaded;
 use crate::exec::Trash;
-use crate::model::{Item, Method, Plan, State, Target, Tool};
+use crate::model::{Item, Method, Plan, State, Target, Tool, WhyNotAvailable};
 use crate::platform::Dirs;
 use crate::providers::{HOW_TO_REMOVE_FOR_GOOD, is_unknown_folder};
+
+const NO_TRASH: &str = "no Trash for it";
 
 struct AskedOnlyBeforeRemoval;
 
@@ -43,9 +45,9 @@ pub(super) fn mark_items_refused_by(gate: Gate, trash: &Trash, plan: &mut Plan) 
             Target::Docker { .. } => Ok(()),
         };
         if let Err(refusal) = answer {
-            item.state = State::Protected(refusal.to_string());
+            item.state = State::Protected(refusal.describe());
         } else if let Some(reason) = explain_why_the_trash_refuses(item, trash) {
-            item.state = State::Skipped(reason);
+            item.state = State::Skipped(WhyNotAvailable::new(reason, NO_TRASH));
         }
     }
 }

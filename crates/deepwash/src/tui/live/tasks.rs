@@ -6,7 +6,7 @@ use deepwash_core::config::{add_keep, locate_config_file};
 use deepwash_core::exec::{OwnerTools, Report};
 use deepwash_core::journal::history;
 use deepwash_core::model::{CancelToken, Size, Tool};
-use deepwash_core::platform::{Dirs, free_space};
+use deepwash_core::platform::{Dirs, free_space, total_space};
 use deepwash_core::providers::docker::Engine;
 use deepwash_core::sanitize::clean_text;
 use deepwash_core::scan::{LastTotals, load_totals, remember_total};
@@ -61,6 +61,7 @@ impl Tasks {
                 Vec::new()
             },
             free_space: free_space(&dirs.home).ok(),
+            total_space: total_space(&dirs.home).ok(),
         }
     }
 

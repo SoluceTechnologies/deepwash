@@ -5,6 +5,7 @@ use super::candidate::Candidate;
 use super::doubt::Doubt;
 use super::git::GitAnswer;
 use crate::exec::REPOSITORY_MARK;
+use crate::model::WhyNotAvailable;
 use crate::platform::{Mounts, metadata};
 use crate::sanitize::escape_text;
 
@@ -38,6 +39,25 @@ pub enum Objection {
     Stopped,
     #[error("{0}. Scan again")]
     Doubtful(Doubt),
+}
+
+impl Objection {
+    pub fn describe(&self) -> WhyNotAvailable {
+        let in_short = match self {
+            Self::Repository => "a repository",
+            Self::Work => "holds a project",
+            Self::TrackedFiles => "tracked by Git",
+            Self::NotIgnored => "not ignored",
+            Self::Mount(_) => "holds a mount",
+            Self::OtherOwner => "not yours",
+            Self::Unreadable(_) => "cannot be read",
+            Self::GitSilent(_) => "no Git answer",
+            Self::InUse(_) => "in use",
+            Self::ProgramsUnknown => "may be in use",
+            Self::NoMarker | Self::LeftOut | Self::Stopped | Self::Doubtful(_) => "not available",
+        };
+        WhyNotAvailable::new(self.to_string(), in_short)
+    }
 }
 
 pub fn find_objection(candidate: &Candidate, answer: &GitAnswer) -> Option<Objection> {

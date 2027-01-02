@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Installer › result
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Removed 0 items, 0 B. Skipped: 0. Failed: 0.
+  2 Clean               │ Moved to the Trash at ~/.local/share/Trash: 1 item, 412 MB. That space is free when the Trash is emptied.
+  3 Docker              │
+  4 Purge               │ trashed Editor-4.2.msi  in the Trash  ~/Downloads
+› 5 Installer     ended │
+  6 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter back to the list, scanned again  ↑↓ scroll  ? help  q quit

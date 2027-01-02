@@ -10,7 +10,7 @@
  npm cache
  [x]   2.3 GB  ~/.npm/_cacache
       Last change: 3 days ago
- apt packages
- [x] ≥ 730 MB  sudo -H /usr/bin/apt-…he/apt/archives clean
+ pnpm store
+ [x]  unknown  ~/.local/bin/p…e store prune slow to rebuild
 ──────────────────────────────────────────── 16 more below ─
  Enter go on  Esc back  ↑↓ scroll  ? help  q quit

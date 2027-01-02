@@ -2,21 +2,9 @@ use ratatui::layout::Rect;
 
 use super::areas::Areas;
 use super::documents::list_overlay_lines;
-use super::{history, overview, progress, question, result, review};
+use super::{history, progress, question, result, review};
 use crate::tui::app::App;
 use crate::tui::message::{Screen, Stage};
-
-fn shows_the_overview(app: &App) -> bool {
-    app.screen == Screen::Overview && app.overlay.is_none() && app.stage == Stage::List
-}
-
-pub fn count_tools_above(app: &App, areas: &Areas) -> usize {
-    if shows_the_overview(app) {
-        overview::count_tools_above(app, areas.body)
-    } else {
-        0
-    }
-}
 
 pub fn count_lines_below(app: &App, areas: &Areas) -> usize {
     let width = usize::from(areas.body.width);
@@ -24,9 +12,6 @@ pub fn count_lines_below(app: &App, areas: &Areas) -> usize {
     let is_history = app.screen == Screen::History && app.stage == Stage::List;
     if is_history && app.overlay.is_none() {
         return history::count_items_below(app, areas.body);
-    }
-    if shows_the_overview(app) {
-        return overview::count_tools_below(app, areas.body);
     }
     let (all, first, room) = if let Some(overlay) = app.overlay {
         let count = list_overlay_lines(app, overlay.kind, width).len();

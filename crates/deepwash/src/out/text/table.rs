@@ -1,6 +1,6 @@
 use std::time::SystemTime;
 
-use deepwash_core::model::{Item, State};
+use deepwash_core::model::{Item, State, Tool};
 use deepwash_core::providers::read_rule_id;
 use deepwash_core::sanitize::clean_text;
 
@@ -13,6 +13,7 @@ use crate::run::{Findings, goes_to_the_trash};
 
 const INDENT_OF_REASONS: &str = "        ";
 const GOES_TO_THE_TRASH: &str = "goes to the Trash";
+const GOES_FOR_GOOD: &str = "removed for good";
 
 pub(super) struct Table<'a> {
     pub findings: &'a Findings,
@@ -46,9 +47,8 @@ impl Table<'_> {
         let age = say_age(item.last_used, self.now);
         let label = clean_text(item.label.as_ref());
         let kind = find_fact(item, KIND).map(|kind| clean_text(kind.as_ref()));
-        let may_go_to_the_trash = item.state == State::Available && goes_to_the_trash(item);
-        let trash = may_go_to_the_trash.then(|| GOES_TO_THE_TRASH.to_string());
-        let beside: Vec<String> = kind.into_iter().chain(trash).collect();
+        let fate = say_where_it_goes(item).map(str::to_string);
+        let beside: Vec<String> = kind.into_iter().chain(fate).collect();
         let beside = if beside.is_empty() {
             String::new()
         } else {
@@ -70,5 +70,15 @@ impl Table<'_> {
             row.push_str(&format!("{INDENT_OF_REASONS}{reason}\n"));
         }
         row
+    }
+}
+
+fn say_where_it_goes(item: &Item) -> Option<&'static str> {
+    if item.state != State::Available {
+        None
+    } else if goes_to_the_trash(item) {
+        Some(GOES_TO_THE_TRASH)
+    } else {
+        (item.tool == Tool::Installer).then_some(GOES_FOR_GOOD)
     }
 }

@@ -7,7 +7,7 @@
   5 Installer           │ [ ]   980 MB          today  target                              Rust build output
   6 History             │ ~/Projects/old-game
                         │ [x] ≥ 640 MB   400 days ago  target                              Rust build output
-                        │ [-]    52 MB   380 days ago  assets/node_modules                 npm packages                       not available
+                        │ [-]    52 MB   380 days ago  assets/node_modules                 npm packages                                kept
                         │ ~/Projects/data-lab
                         │ [ ]   410 MB    90 days ago  .venv                               Python environment               slow to rebuild
                         │ [ ]    12 MB    90 days ago  .terragrunt-cache                   Terragrunt cache                   may be unique

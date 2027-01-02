@@ -64,7 +64,7 @@ fn docker_down_does_not_hide_purge() {
     let Some(terminal) = open(&home, "", DEEPWASH) else {
         return;
     };
-    terminal.wait_for("Docker: not running");
+    terminal.wait_for("Docker    not running");
     terminal.wait_for("1 item");
     quit(terminal);
 }

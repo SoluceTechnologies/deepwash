@@ -40,5 +40,5 @@ pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
 pub(crate) use recycle_bin::{BinContents, find_recycle_bin, measure_recycle_bin};
 pub(crate) use shell_thread::run_with_the_shell;
-pub use space::free_space;
+pub use space::{free_space, total_space};
 pub use user_folders::locate_download_folders;

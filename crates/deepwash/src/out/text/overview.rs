@@ -7,19 +7,37 @@ use super::plan::describe_notes;
 use crate::commands::{OverviewReport, ToolReport};
 use crate::exit::Failure;
 use crate::out::words::{describe_tool, find_width, name_tool, say_count, say_size};
-use crate::run::{Counted, Summary};
+use crate::run::{Summary, Total, WHEN_THE_TRASH_FREES};
 
 pub const COULD_BE_FREED: &str = "could be freed";
 pub const TICKED: &str = "selected";
+pub const TO_THE_TRASH: &str = "to the Trash";
 pub const FREE_SPACE: &str = "Free space on the disk of your home folder:";
 const LABEL_WIDTH: usize = COULD_BE_FREED.len();
 
 pub fn describe_overview(report: &OverviewReport, painter: Painter) -> String {
-    let tools = report.tools.iter();
-    let mut text: String = tools.map(|tool| describe_report(tool, painter)).collect();
+    let read = |tool: &ToolReport| tool.outcome.as_ref().ok().map(Summary::read);
+    let summaries: Vec<Option<Summary>> = report.tools.iter().map(read).collect();
+    let tools = report.tools.iter().zip(&summaries);
+    let mut text: String = tools
+        .map(|(tool, summary)| describe_report(tool, summary.as_ref(), painter))
+        .collect();
+    let answers = summaries.iter().map(|summary| {
+        let summary = summary.as_ref()?;
+        Some((&summary.could_be_freed, summary.ticked.size))
+    });
+    let total = Total::add_up(answers);
+    text.push_str(&format!(
+        "Total: {} {COULD_BE_FREED}, {} {TICKED}\n",
+        say_size(total.could_be_freed),
+        say_size(total.ticked)
+    ));
     if let Some(free) = report.free_space {
         let free = say_size(Size::Exact(free));
-        text.push_str(&format!("{FREE_SPACE} {free}\n"));
+        let total = report.total_space.filter(|total| *total > 0);
+        let total = total.map(|total| format!(" of {}", say_size(Size::Exact(total))));
+        let total = total.unwrap_or_default();
+        text.push_str(&format!("{FREE_SPACE} {free}{total}\n"));
     }
     text.push_str(
         "The selected items are what --apply would remove, with 'deepwash clean', 'deepwash docker', 'deepwash installer' or 'deepwash purge'.\nNothing was removed. Without --apply, these commands only list the items and say why each is selected or not.\n",
@@ -27,7 +45,7 @@ pub fn describe_overview(report: &OverviewReport, painter: Painter) -> String {
     text
 }
 
-fn describe_report(report: &ToolReport, painter: Painter) -> String {
+fn describe_report(report: &ToolReport, summary: Option<&Summary>, painter: Painter) -> String {
     let name = name_tool(report.tool);
     let findings = match &report.outcome {
         Ok(findings) => findings,
@@ -40,20 +58,30 @@ fn describe_report(report: &ToolReport, painter: Painter) -> String {
     };
     let name = painter.paint(Colour::Bold, name);
     let about = describe_tool(report.tool);
-    let summary = Summary::read(findings);
-    let rows = [
-        (COULD_BE_FREED, summary.could_be_freed),
-        (TICKED, summary.ticked),
-    ];
-    let width = find_width(rows.iter().map(|(_, counted)| say_size(counted.size)));
-    let write = |(label, counted): (&str, Counted)| {
-        let (size, count) = (say_size(counted.size), say_count(counted.items, "item"));
-        format!("  {label:<LABEL_WIDTH$}  {size:>width$}  {count}\n")
-    };
-    let rows: String = rows.map(write).concat();
+    let rows = summary.map_or(String::new(), write_rows);
     let notes = describe_notes(findings);
     let notes: String = notes.lines().map(|note| format!("  {note}\n")).collect();
     format!("{name}  {about}\n{rows}{notes}\n")
+}
+
+fn write_rows(summary: &Summary) -> String {
+    let could_be_freed = &summary.could_be_freed;
+    let ticked = summary.ticked;
+    let (label, end) = if could_be_freed.goes_to_the_trash {
+        (TO_THE_TRASH, format!("  {WHEN_THE_TRASH_FREES}\n"))
+    } else {
+        (COULD_BE_FREED, String::new())
+    };
+    let rows = [
+        (label, could_be_freed.size, could_be_freed.items),
+        (TICKED, ticked.size, ticked.items),
+    ];
+    let width = find_width(rows.iter().map(|(_, size, _)| say_size(*size)));
+    let write = |(label, size, items): (&str, Size, usize)| {
+        let (size, count) = (say_size(size), say_count(items, "item"));
+        format!("  {label:<LABEL_WIDTH$}  {size:>width$}  {count}\n")
+    };
+    format!("{}{end}", rows.map(write).concat())
 }
 
 pub fn say_problem(name: &str, failure: &Failure) -> String {

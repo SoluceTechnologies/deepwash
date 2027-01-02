@@ -12,7 +12,7 @@ use super::view::wrap;
 use crate::exit::Failure;
 use crate::out::text::{Painter, count_what_goes_and_stays, describe_stakes, name_outcome};
 use crate::run::{
-    Fates, Findings, ItemResult, WHEN_THE_TRASH_FREES, WayOut, describe_question,
+    Fates, Findings, ItemResult, WHEN_THE_TRASH_FREES, WayOut, describe_last_question,
     say_what_may_be_unique,
 };
 
@@ -131,7 +131,7 @@ impl Removal {
     }
 
     pub fn prepare_question(&mut self) {
-        self.question = ask(&self.approved.findings, None, self.painter);
+        self.question = describe_last_question(&self.approved.findings, None, self.painter);
         self.approved.goes_on_without_journal = false;
         self.first_row = 0;
     }
@@ -145,7 +145,8 @@ impl Removal {
     }
 
     pub fn ask_again_without_journal(&mut self, problem: String) {
-        self.question = ask(&self.approved.findings, Some(&problem), self.painter);
+        self.question =
+            describe_last_question(&self.approved.findings, Some(&problem), self.painter);
         self.approved.goes_on_without_journal = true;
         self.first_row = 0;
     }
@@ -208,11 +209,6 @@ impl Removal {
     }
 }
 
-fn ask(findings: &Findings, journal_problem: Option<&str>, painter: Painter) -> Vec<String> {
-    let question = describe_question(findings, journal_problem, painter);
-    question.lines().map(Into::into).collect()
-}
-
 fn list_what_goes(findings: &Findings, ticks: &Ticks) -> Vec<Going> {
     let plan = &findings.plan;
     let ticked = (0..plan.items.len()).filter(|position| ticks.holds(*position));
@@ -221,7 +217,7 @@ fn list_what_goes(findings: &Findings, ticks: &Ticks) -> Vec<Going> {
     let group = |positions: &[usize]| {
         let rows = put_titles_between(plan, positions, Grouping::ByKind).into_iter();
         rows.map(|row| match row {
-            Row::Title(position) => Going::Group(position),
+            Row::Title(position) | Row::Family(position) => Going::Group(position),
             Row::Item(position) => Going::Item(position),
         })
     };

@@ -9,7 +9,7 @@ use ratatui::crossterm::event::{KeyEvent, MouseEvent};
 use super::history::ReadHistory;
 use super::overview::DiskNews;
 use crate::exit::Failure;
-use crate::run::{Counted, Findings};
+use crate::run::{Findings, Reclaimable};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
@@ -70,14 +70,14 @@ pub enum Effect {
 pub struct Scanned {
     pub findings: Findings,
     pub ticks: Ticks,
-    pub could_be_freed: Counted,
+    pub could_be_freed: Reclaimable,
 }
 
 impl From<Findings> for Scanned {
     fn from(findings: Findings) -> Self {
         let ticks = Ticks::read(&findings.plan, &findings.selection);
         Self {
-            could_be_freed: Counted::count_what_could_be_freed(&findings, &ticks),
+            could_be_freed: Reclaimable::read(&findings, &ticks),
             findings,
             ticks,
         }

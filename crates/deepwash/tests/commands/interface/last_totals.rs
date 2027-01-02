@@ -86,7 +86,7 @@ fn only_the_overview_writes_the_totals() {
         if !command.contains("--") {
             terminal.wait_for("selected, ");
             terminal.type_text("1");
-            terminal.wait_for("Free space on the disk");
+            terminal.wait_for(" % used, ");
             terminal.wait_for("1 item");
             terminal.wait_for("7 items");
             terminal.type_text("q");
@@ -156,7 +156,7 @@ fn unusable_settings_are_named_first_and_leave_no_total() {
     terminal.type_text("4");
     terminal.wait_for("[-]");
     terminal.type_text("1");
-    terminal.wait_for("Free space");
+    terminal.wait_for(" % used, ");
     quit(terminal);
     assert!(!is_there(&locate_totals(&home)));
 }

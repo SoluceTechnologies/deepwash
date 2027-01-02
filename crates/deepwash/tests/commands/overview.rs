@@ -70,7 +70,9 @@ fn the_summary_holds_the_numbers_of_the_commands() {
     assert_eq!(summary["command"], Value::Null);
     assert_eq!(summary["dry_run"], true);
     assert_eq!(summary["incomplete"], false);
-    assert!(summary["overview"]["free_space"].as_u64().unwrap() > 0);
+    let free_space = summary["overview"]["free_space"].as_u64().unwrap();
+    assert!(free_space > 0);
+    assert!(summary["overview"]["total_space"].as_u64().unwrap() > free_space);
     let tools = summary["overview"]["tools"].as_array().unwrap();
     let mut ticked = 0;
     for (tool, name) in tools.iter().zip(["clean", "docker", "purge", "installer"]) {

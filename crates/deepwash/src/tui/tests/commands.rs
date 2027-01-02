@@ -12,7 +12,7 @@ use super::plans::leave_unticked;
 use super::recorded::compare;
 use crate::tui::message::{Effect, Message};
 
-const SIZES: [(u16, u16); 2] = [(100, 30), (60, 16)];
+const SIZES: [(u16, u16); 4] = [(140, 40), (100, 30), (70, 24), (60, 16)];
 const APT: &str = "sudo -H /usr/bin/apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean";
 const PNPM: &str =
     "/home/zoe/.local/bin/pnpm --config.store-dir=/home/zoe/.local/share/pnpm/store store prune";
@@ -68,7 +68,7 @@ fn list_commands() -> Vec<Item> {
     pnpm.size = Size::Unknown;
     let reason = "pnpm decides what goes, and Deepwash cannot list it before";
     let pnpm = leave_unticked(pnpm, Risk::Costly, reason);
-    vec![list_caches().remove(0), apt, pnpm]
+    vec![list_caches().remove(0), pnpm, apt]
 }
 
 fn compare_every_size(mut person: Person, name: &str) {
@@ -110,15 +110,23 @@ fn a_review_of_commands() {
 fn a_question_about_commands() {
     let mut person = see_the_commands_ticked();
     person.press(KeyCode::Enter);
+    let read = |person: &Person| -> String {
+        let screen = person.look();
+        let panel = screen.lines().filter_map(|line| line.split('│').nth(1));
+        let words: Vec<&str> = panel.flat_map(str::split_whitespace).collect();
+        words.join(" ")
+    };
+    let review = read(&person);
+    assert!(review.contains(APT), "{review}");
+    assert!(review.contains("after sudo asks for your password: 1"));
     person.wait(Duration::from_secs(2));
     person.press(KeyCode::Enter);
-    let screen = person.look();
-    let words: Vec<&str> = screen.split_whitespace().collect();
-    let text = words.join(" ");
+    let question = read(&person);
     assert!(
-        text.contains("Runs: sudo -H /usr/bin/apt-get -o"),
-        "{screen}"
+        question.contains("Permanently remove 3 items"),
+        "{question}"
     );
+    assert!(!question.contains("apt-get"), "{question}");
     compare_every_size(person, "command_question");
 }
 

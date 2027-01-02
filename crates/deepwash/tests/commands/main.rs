@@ -15,6 +15,7 @@ mod elevated_as_root;
 #[cfg(target_os = "macos")]
 mod elevated_on_macos;
 mod environment;
+mod families;
 mod filters;
 #[cfg(target_os = "linux")]
 mod full_disk;
@@ -34,6 +35,7 @@ mod legacy;
 mod made_up_system;
 mod names;
 mod nested;
+mod overlaps;
 mod overview;
 #[cfg(target_os = "linux")]
 mod owner;

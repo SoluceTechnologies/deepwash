@@ -32,11 +32,6 @@ pub fn list_banners(app: &App, width: usize, most: usize) -> Vec<Line<'static>> 
             ..
         })
     );
-    let is_named_in_the_question =
-        app.stage == Stage::Confirm && list.findings.find_only_engine().is_none();
-    if is_named_in_the_question {
-        return Vec::new();
-    }
     if app.stage != Stage::List || is_help {
         return name_engines(app, list, width, most);
     }

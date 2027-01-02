@@ -3,7 +3,7 @@
 ────────────────────────────────────────────────────────────
  Docker engine 'default' at unix:///var/run/made-up.sock
  Containers
-›[-]     3 MB  shop-api-1          running    not available
+›[-]     3 MB  shop-api-1                           running
  [x]   2.1 MB  shop-web-1          stopped  loses its files
  Images
  [x]  ~640 MB  image without a name, 0ld0ld0ld0ld

@@ -12,6 +12,7 @@ mod plan;
 mod provider;
 mod size;
 mod target;
+mod why_not_available;
 mod why_not_ticked;
 
 pub use crate::selection::{Selection, SelectionError, Ticks};
@@ -29,4 +30,5 @@ pub use plan::{Plan, PlanRecorder};
 pub use provider::{Provider, ProviderError, ScanEvent};
 pub use size::Size;
 pub use target::{DockerKind, FileIdentity, SUDO, Target};
+pub use why_not_available::WhyNotAvailable;
 pub use why_not_ticked::{Weight, WhyNotTicked};

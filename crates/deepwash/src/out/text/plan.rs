@@ -102,7 +102,7 @@ pub(super) fn explain(item: &Item, findings: &Findings) -> Vec<String> {
 
 pub fn explain_mark(item: &Item, is_ticked: bool) -> Vec<String> {
     if let State::Protected(reason) | State::Skipped(reason) = &item.state {
-        return vec![format!("not available: {reason}")];
+        return vec![format!("not available: {}", reason.text)];
     }
     let start = if is_ticked {
         "selected, although"

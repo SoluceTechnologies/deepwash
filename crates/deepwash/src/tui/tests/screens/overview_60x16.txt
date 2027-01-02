@@ -1,16 +1,16 @@
  [1 Overview] 2 Clean 3 Docker 4 Purge 5 Installer 6 History
  Overview  what each tool could free
 ────────────────────────────────────────────────────────────
- Free space on the disk of your home folder: 118 GB
-› Clean  caches of your applications and developer tools
-   could be freed   ~4.5 GB  6 items
-   selected         ~3.4 GB  5 items
-  Docker  containers, images and caches
-   could be freed   ~2.4 GB  5 items
-   selected         ~1.8 GB  3 items
-  Purge  build output of your projects
-   could be freed  ≥ 3.6 GB  6 items
-   selected        ≥ 2.2 GB  3 items
+ Disk    ███████████████░░░░░  76 % used, 118 GB free
+ Total   ≥ 10.5 GB could be freed, ≥ 7.5 GB selected
+                    could be freed   selected
+› Clean     ████████████   ~4.5 GB    ~3.4 GB  5 of 6 items
+  Docker    ██████         ~2.4 GB    ~1.8 GB  3 of 5 items
+  Purge     █████████     ≥ 3.6 GB   ≥ 2.2 GB  3 of 6 items
+  Installer to the Trash    3.4 GB        0 B  0 of 3 items
+ Clean: caches of your applications and developer tools
+ What goes to the Trash frees its space only when the
+ Trash is emptied.
  Nothing is removed before you review and confirm it.
-───────────────────────────────────────────── 1 more below ─
+────────────────────────────────────────────────────────────
  Enter open  ↑↓ choose  r scan again  ? help  q quit

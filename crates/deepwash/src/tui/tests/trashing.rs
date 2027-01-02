@@ -34,7 +34,6 @@ fn a_review_says_that_everything_goes_to_the_trash() {
     person.press(KeyCode::Enter);
     let page = person.look();
     assert!(page.contains("Move 1 item (1 MB) to the Trash?"), "{page}");
-    assert!(page.contains(WHEN_IT_IS_FREE), "{page}");
 }
 
 #[test]

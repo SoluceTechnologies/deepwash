@@ -1,3 +1,5 @@
+use crate::model::WhyNotAvailable;
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Objection {
     #[error("{0} runs from this file. Close it, then try again")]
@@ -18,4 +20,19 @@ pub enum Objection {
     Stopped,
     #[error("it changed, and no longer passes the size or the age that you asked for")]
     LeftOutByTheFilters,
+}
+
+impl Objection {
+    pub fn describe(&self) -> WhyNotAvailable {
+        let in_short = match self {
+            Self::Running(_) => "running",
+            Self::ProgramsUnknown => "may be running",
+            Self::Integrated => "in use",
+            Self::LaunchersUnknown(_) => "may be in use",
+            Self::Changed | Self::NotOffered | Self::Stopped | Self::LeftOutByTheFilters => {
+                "not available"
+            }
+        };
+        WhyNotAvailable::new(self.to_string(), in_short)
+    }
 }

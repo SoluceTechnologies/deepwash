@@ -117,6 +117,14 @@ fn permanent_removes() {
     let mut items = document["items"].as_array().unwrap().iter();
     let item = items.find(|item| item["name"] == "a.deb").unwrap();
     let id = item["id"].as_str().unwrap();
+    let preview = run_with(&home, "installer --permanent --select", &[id]).results;
+    for expected in [
+        "a.deb (Debian package, removed for good)",
+        "Use --apply to remove what is selected for good.",
+    ] {
+        assert!(preview.contains(expected), "{expected}: {preview}");
+    }
+    assert!(!preview.contains("Trash"), "{preview}");
     let ran = run_with(&home, "installer --permanent --apply --select", &[id]);
     assert_eq!(ran.code, 0, "{}", ran.messages);
     assert!(ran.results.contains("Removed 1 item"), "{}", ran.results);

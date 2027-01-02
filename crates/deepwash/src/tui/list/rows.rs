@@ -1,14 +1,15 @@
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
-use deepwash_core::model::{DockerKind, Item, Plan, Target};
+use deepwash_core::model::{DockerKind, Item, Plan, Target, Tool};
 
 use crate::out::text::{COMPOSE_PROJECT, find_compose_project};
-use crate::run::{EngineSummary, is_at};
+use crate::run::{EngineSummary, find_rule, is_at};
 use crate::tui::text;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Row {
+    Family(usize),
     Title(usize),
     Item(usize),
 }
@@ -138,4 +139,23 @@ pub fn put_titles_between(plan: &Plan, positions: &[usize], grouping: Grouping) 
         rows.extend(members.into_iter().map(Row::Item));
     }
     rows
+}
+
+pub fn put_families_above(plan: &Plan, rows: Vec<Row>) -> Vec<Row> {
+    let mut last = None;
+    let mut with_families = Vec::with_capacity(rows.len());
+    for row in rows {
+        if let Row::Title(position) = row
+            && let Some(item) = plan.items.get(position)
+            && item.tool == Tool::Clean
+        {
+            let family = Some(find_rule(item).map(|rule| rule.family));
+            if family != last {
+                with_families.push(Row::Family(position));
+                last = family;
+            }
+        }
+        with_families.push(row);
+    }
+    with_families
 }

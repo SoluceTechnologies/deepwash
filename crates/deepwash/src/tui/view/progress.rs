@@ -5,6 +5,7 @@ use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
 use super::fitting::cut_end;
+use super::gauge::write_gauge;
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use super::result::write_done;
 use crate::run::{PATIENCE, say_what_is_awaited, say_what_still_runs};
@@ -45,7 +46,7 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
 
 fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
     let palette = &app.theme.palette;
-    let mut lines = vec![write_gauge(app, removal)];
+    let mut lines = vec![write_progress(app, removal)];
     lines.push(name_what_is_being_removed(app, removal, width));
     if removal.is_stopping {
         lines.extend(wrap_with_mark(" ! ", text::STOPPING, width, palette.danger));
@@ -69,18 +70,17 @@ fn say_what_takes_long(removal: &Removal) -> Option<String> {
     is_about_an_engine.then(|| format!("{} {}", say_what_is_awaited(label), text::LONGEST_WAITS))
 }
 
-fn write_gauge(app: &App, removal: &Removal) -> Line<'static> {
+fn write_progress(app: &App, removal: &Removal) -> Line<'static> {
     let palette = &app.theme.palette;
     let symbols = &app.theme.symbols;
     let done = removal.done.len();
     let full = WIDTH_OF_THE_GAUGE * done.min(removal.count) / removal.count.max(1);
     let seconds = app.now.saturating_sub(removal.started_at).as_secs();
+    let [done_part, rest] = write_gauge(app, full, WIDTH_OF_THE_GAUGE);
     Line::from(vec![
-        Span::styled(format!(" {}", symbols.full.repeat(full)), palette.accent),
-        Span::styled(
-            symbols.empty.repeat(WIDTH_OF_THE_GAUGE - full),
-            palette.faint,
-        ),
+        Span::raw(" "),
+        done_part,
+        rest,
         Span::raw(format!(" {done} of {} done, ", removal.count)),
         Span::styled(symbols.write_size(removal.freed), palette.size),
         Span::raw(format!(" freed, {seconds} s")),
