@@ -202,3 +202,17 @@ fn a_program_that_runs_from_its_folder_must_be_closed_first() {
     let why = registered.explain("Draw");
     assert!(why.contains("is running"), "{why}");
 }
+
+#[test]
+fn without_a_folder_in_the_registry_the_one_of_the_uninstaller_is_checked() {
+    let mut registered = Registered::new();
+    registered.add("Draw", RegistryView::User);
+    assert_eq!(registered.explain("Draw"), "");
+    let own: PathBuf = std::env::current_exe().unwrap();
+    let Target::Owner { command_line, .. } = &mut registered.offers[0].1 else {
+        panic!("{:?}", registered.offers);
+    };
+    *command_line = vec![format!(r"{}\unins000.exe", own.parent().unwrap().display())];
+    let why = registered.explain("Draw");
+    assert!(why.contains("is running"), "{why}");
+}
