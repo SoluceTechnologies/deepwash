@@ -205,6 +205,81 @@ fn a_folder_deeper_in_a_server_is_still_asked_because_a_link_there_may_lead_back
 }
 
 #[test]
+fn a_way_that_goes_up_from_inside_a_server_ends_at_the_real_place() {
+    let server = Server::create();
+    let debug = server.place.with_file_name("app/target/debug");
+    let real = debug.parent().unwrap().to_path_buf();
+    fs::create_dir_all(&debug).unwrap();
+    link_to_folder(&debug, &server.place.join("current"));
+    let other = server.place.with_file_name("other");
+    fs::create_dir(&other).unwrap();
+    let real_other = real.with_file_name("other");
+    fs::create_dir(&real_other).unwrap();
+    let mounts = [&server.place, &other].map(|place| describe_mount(place, ANOTHER_DEVICE));
+    for (way, expected) in [("current/..", &real), ("current/../../other", &real_other)] {
+        let link = server
+            .place
+            .with_file_name("output")
+            .with_extension(way.len().to_string());
+        link_to_folder(&server.place.join(way), &link);
+        let folder = protect(&link, Reach::Exact, serve(mounts.to_vec()));
+        assert_eq!(
+            find_under_another_name(&folder, &observe(expected)),
+            Some(Overlap::Same),
+            "{way}"
+        );
+    }
+}
+
+#[test]
+fn the_folders_that_hold_a_server_or_a_link_to_it_are_known_without_asking() {
+    let home = TemporaryHome::new();
+    let server = home.create_folder("around/server");
+    let holder_of_the_link = home.create_folder("links");
+    let link = holder_of_the_link.join("link");
+    link_to_folder(&server, &link);
+    let entry = home.path("entry");
+    link_to_folder(&link, &entry);
+    let mount = describe_mount(&server, ANOTHER_DEVICE);
+    let watched = WatchedPlace::start(&server);
+    let folder = protect(&entry, Reach::Exact, serve(vec![mount]));
+    watched.assert_never_asked();
+    for holder in [&holder_of_the_link, &home.path("around"), &home.path("")] {
+        let found = find_under_another_name(&folder, &observe(holder));
+        assert_eq!(found, Some(Overlap::Holds), "{}", holder.display());
+    }
+}
+
+#[test]
+fn a_server_directly_inside_another_one_is_asked_as_before() {
+    let server = Server::create();
+    let mounts = [&server.place, &server.data].map(|place| describe_mount(place, ANOTHER_DEVICE));
+    let folder = protect(&server.data, Reach::Exact, serve(mounts.into()));
+    assert_eq!(
+        find_under_another_name(&folder, &observe(&server.data)),
+        Some(Overlap::Same)
+    );
+}
+
+#[test]
+fn an_item_on_another_disk_mounted_inside_a_server_is_known_by_the_folders_above() {
+    let server = Server::create();
+    let folder = protect(
+        &server.place,
+        Reach::Subtree,
+        serve(vec![server.describe()]),
+    );
+    let item = DiskPlace {
+        folders_above: observe(&server.data).folders_above,
+        ..make_up_place_on(ANOTHER_DEVICE)
+    };
+    assert_eq!(
+        find_under_another_name(&folder, &item),
+        Some(Overlap::Inside)
+    );
+}
+
+#[test]
 fn a_server_inside_another_one_is_still_asked_because_the_way_may_be_a_link_now() {
     let server = Server::create();
     let elsewhere = server.place.with_file_name("elsewhere");
@@ -243,4 +318,18 @@ fn the_gate_opens_beside_a_server_that_never_answers() {
     fs::remove_dir(&server).unwrap();
     let refusal = gate.check(&home.describe(&target)).unwrap_err().to_string();
     assert!(refusal.contains("may be another name of"), "{refusal}");
+}
+
+#[test]
+fn a_protected_row_without_an_open_cache_is_not_asked_either() {
+    let home = TemporaryHome::new();
+    let machines = home.create_folder("VirtualBox VMs");
+    let target = home.create_folder("projects/app/target");
+    let watched = WatchedPlace::start(&machines);
+    let gate = home.build_gate(GateOptions {
+        served: Some(serve(vec![describe_mount(&machines, ANOTHER_DEVICE)])),
+        ..GateOptions::default()
+    });
+    assert_eq!(read_cleared_path(&gate, &home.describe(&target)), target);
+    watched.assert_never_asked();
 }

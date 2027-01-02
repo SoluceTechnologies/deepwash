@@ -79,9 +79,11 @@ impl ForbiddenFolder {
 
     pub fn open_caches_of_row(self, row: &str) -> Self {
         let mut open_caches = OpenCaches::of_row(self.system, row);
-        open_caches.add_place(&self.path);
+        if let Some(open_caches) = &mut open_caches {
+            open_caches.add_place(&self.path);
+        }
         Self {
-            open_caches: Some(open_caches),
+            open_caches,
             ..self
         }
     }

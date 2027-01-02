@@ -25,13 +25,14 @@ pub(in crate::safety) struct OpenCaches {
 }
 
 impl OpenCaches {
-    pub fn of_row(system: System, row: &str) -> Self {
+    pub fn of_row(system: System, row: &str) -> Option<Self> {
         let caches = list_profile_caches(system).iter();
-        Self {
+        let caches: Vec<_> = caches.filter(|caches| caches.profiles == row).collect();
+        (!caches.is_empty()).then_some(Self {
             system,
             places: Vec::new(),
-            caches: caches.filter(|caches| caches.profiles == row).collect(),
-        }
+            caches,
+        })
     }
 
     pub fn add_place(&mut self, place: &Path) {

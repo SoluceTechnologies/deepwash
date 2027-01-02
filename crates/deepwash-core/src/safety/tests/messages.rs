@@ -42,6 +42,10 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
             overlap: Overlap::Holds,
             ..
         } => "Choose folders inside it instead",
+        Refusal::Protected {
+            overlap: Overlap::MayBe,
+            ..
+        } => "Try again when it does",
         Refusal::Protected { .. } | Refusal::LastRunUnknown { .. } => {
             "If it must go, remove it yourself"
         }
@@ -126,6 +130,7 @@ fn list_refusals_with_an_overlap() -> Vec<Refusal> {
         Overlap::Inside,
         Overlap::DirectlyInside,
         Overlap::Holds,
+        Overlap::MayBe,
     ]
     .into_iter()
     .flat_map(|overlap| {

@@ -37,8 +37,10 @@ impl ServedMounts {
             return None;
         }
         let way = follow_links(path, &|entered| {
-            if self.hold(entered) {
+            if self.find_at(entered).is_some() {
                 Ok(None)
+            } else if self.hold(entered) {
+                Err(io::ErrorKind::CrossesDevices.into())
             } else {
                 read_target_on_disk(entered)
             }

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use rustix::fs::makedev;
 
-use super::{MountLine, list_served_mounts};
+use super::{MountLine, list_served_mounts, read_served_mounts};
 use crate::platform::metadata;
 
 const ROOT: &str = "30 1 259:2 / / rw shared:1 - ext4 /dev/nvme0n1p2 rw\n";
@@ -80,4 +80,24 @@ fn the_device_of_the_table_is_the_one_that_files_give() {
         }
     }
     assert!(compared > 0);
+}
+
+#[test]
+fn the_servers_of_this_computer_give_the_device_of_the_table() {
+    if std::env::var_os("DEEPWASH_TEST_RUN_ALL").is_none() {
+        eprintln!("NOT RUN: it asks the servers of this computer. CI sets DEEPWASH_TEST_RUN_ALL");
+        return;
+    }
+    let served = read_served_mounts().unwrap();
+    let answers = served
+        .iter()
+        .filter_map(|mount| Some((mount, metadata(&mount.place).ok()?)));
+    let mut compared = 0;
+    for (mount, found) in answers {
+        assert_eq!(found.identity.volume, mount.device, "{mount:?}");
+        compared += 1;
+    }
+    if compared == 0 {
+        eprintln!("NOT RUN: no server of this computer answers");
+    }
 }
