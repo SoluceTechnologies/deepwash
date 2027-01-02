@@ -2,10 +2,12 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
+use deepwash_core::model::Tool;
 use ratatui::buffer::{Buffer, Cell};
 use ratatui::crossterm::event::KeyCode;
 use ratatui::style::{Color, Modifier};
 
+use super::applications::list_applications;
 use super::explorations::{go_to, see_home, select};
 use super::overviewing::tell_last_time;
 use super::person::{Person, choose_theme};
@@ -147,6 +149,11 @@ fn write_the_pictures_of_the_readme() {
             "containers",
             "List of containers, images, networks, volumes and build cache",
             Person::see_objects(),
+        ),
+        (
+            "uninstall",
+            "List of applications, with what one of them leaves behind below it",
+            Person::see(Tool::Uninstall, list_applications()),
         ),
         (
             "analyze",

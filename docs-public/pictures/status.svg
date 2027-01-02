@@ -200,15 +200,15 @@
 <text x="373.2" y="147.9" fill="#4fd1c5" xml:space="preserve" textLength="8.4">█</text>
 <text x="381.6" y="147.9" fill="#9aa5a8" xml:space="preserve" textLength="92.4">░░░░░░░░░░░</text>
 <text x="474.0" y="147.9" fill="#d7dee0" xml:space="preserve" textLength="378.0">  12 %   Hottest                  62 degrees </text>
-<text x="12.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="92.4">  6 Analyze</text>
+<text x="12.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="109.2">  6 Uninstall</text>
 <path d="M217.8 154.8L217.8 175.2" stroke="#4fd1c5"/>
 <text x="222.0" y="168.3" fill="#9aa5a8" xml:space="preserve" textLength="126.0">   made-up card</text>
 <text x="541.2" y="168.3" fill="#9aa5a8" xml:space="preserve" textLength="100.8">   processor</text>
-<text x="12.0" y="188.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="84.0">› 7 Status</text>
+<text x="12.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="92.4">  7 Analyze</text>
 <path d="M217.8 175.2L217.8 195.6" stroke="#4fd1c5"/>
 <text x="222.0" y="188.7" fill="#9aa5a8" xml:space="preserve" textLength="184.8">   1.2 GB used of 8 GB</text>
 <text x="541.2" y="188.7" fill="#9aa5a8" xml:space="preserve" textLength="226.8">   its limit is 100 degrees</text>
-<text x="12.0" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="92.4">  8 History</text>
+<text x="12.0" y="209.1" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="84.0">› 8 Status</text>
 <path d="M217.8 195.6L217.8 216.0" stroke="#4fd1c5"/>
 <path d="M222.0 205.8L230.4 205.8" stroke="#4fd1c5"/>
 <text x="230.4" y="209.1" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="67.2"> Memory </text>
@@ -241,6 +241,7 @@
 <path d="M516.0 205.8L524.4 205.8" stroke="#4fd1c5"/>
 <path d="M524.4 205.8L532.8 205.8" stroke="#4fd1c5"/>
 <text x="532.8" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="319.2">  Fans           2,400 turns a minute </text>
+<text x="12.0" y="229.5" fill="#d7dee0" xml:space="preserve" textLength="92.4">  9 History</text>
 <path d="M217.8 216.0L217.8 236.4" stroke="#4fd1c5"/>
 <text x="222.0" y="229.5" fill="#d7dee0" xml:space="preserve" textLength="151.2"> In use           </text>
 <text x="373.2" y="229.5" fill="#4fd1c5" xml:space="preserve" textLength="58.8">███████</text>

@@ -131,20 +131,21 @@
 <text x="12.0" y="147.9" fill="#d7dee0" xml:space="preserve" textLength="109.2">  5 Installer</text>
 <path d="M217.8 134.4L217.8 154.8" stroke="#4fd1c5"/>
 <text x="222.0" y="147.9" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="58.8"> Images</text>
-<text x="12.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="92.4">  6 Analyze</text>
+<text x="12.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="109.2">  6 Uninstall</text>
 <path d="M217.8 154.8L217.8 175.2" stroke="#4fd1c5"/>
 <text x="230.4" y="168.3" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="168.3" fill="#f2c14e" xml:space="preserve" textLength="92.4">  ~640 MB  </text>
 <text x="474.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="378.0">image without a name, 0ld0ld0ld0ld           </text>
-<text x="12.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="84.0">  7 Status</text>
+<text x="12.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="92.4">  7 Analyze</text>
 <path d="M217.8 175.2L217.8 195.6" stroke="#4fd1c5"/>
 <text x="230.4" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="188.7" fill="#f2c14e" xml:space="preserve" textLength="92.4">   ~90 MB  </text>
 <text x="474.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="260.4">shop/web:1                     </text>
 <text x="734.4" y="188.7" fill="#ff7a70" font-weight="bold" xml:space="preserve" textLength="109.2">may be unique</text>
-<text x="12.0" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="92.4">  8 History</text>
+<text x="12.0" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="84.0">  8 Status</text>
 <path d="M217.8 195.6L217.8 216.0" stroke="#4fd1c5"/>
 <text x="222.0" y="209.1" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="117.6"> Named volumes</text>
+<text x="12.0" y="229.5" fill="#d7dee0" xml:space="preserve" textLength="92.4">  9 History</text>
 <path d="M217.8 216.0L217.8 236.4" stroke="#4fd1c5"/>
 <text x="230.4" y="229.5" fill="#d7dee0" xml:space="preserve" textLength="25.2">[ ]</text>
 <text x="255.6" y="229.5" fill="#f2c14e" xml:space="preserve" textLength="92.4">   480 MB  </text>
