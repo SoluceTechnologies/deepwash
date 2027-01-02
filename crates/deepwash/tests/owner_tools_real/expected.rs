@@ -69,7 +69,7 @@ pub const EXPECTED: [Expected; 12] = [
     Expected {
         rule: "journal-vacuum",
         program: "journalctl",
-        arguments: &["--directory=/var/log/journal", "--vacuum-time=14days"],
+        arguments: &["--vacuum-time=14days"],
         place: "/var/log/journal",
         watched: None,
     },

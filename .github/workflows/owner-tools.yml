@@ -92,17 +92,20 @@ jobs:
           pnpm store path
           cd ..
           rm -r project
-      - name: Plant a journal file of 2014 beside the active one
+      - name: Plant a journal file of 2014 beside the active one, and one of another machine
         if: matrix.rule == 'journal-vacuum'
         run: |
           JOURNAL="/var/log/journal/$(cat /etc/machine-id)"
-          OLD="$JOURNAL/system@00000000000000000000000000000001-0000000000000001-0005000000000000.journal"
+          OTHER="/var/log/journal/0123456789abcdef0123456789abcdef"
+          NAME="system@00000000000000000000000000000001-0000000000000001-0005000000000000.journal"
           sudo journalctl --flush
-          sudo cp "$JOURNAL/system.journal" "$OLD"
-          sudo chmod a+rX /var/log/journal "$JOURNAL"
-          sudo ls -l "$JOURNAL"
-          echo "DEEPWASH_REAL_OWNER_MUST_GO=$OLD" >> "$GITHUB_ENV"
-          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$JOURNAL/system.journal" >> "$GITHUB_ENV"
+          sudo mkdir "$OTHER"
+          sudo cp "$JOURNAL/system.journal" "$JOURNAL/$NAME"
+          sudo cp "$JOURNAL/system.journal" "$OTHER/$NAME"
+          sudo chmod a+rX /var/log/journal "$JOURNAL" "$OTHER"
+          sudo ls -l "$JOURNAL" "$OTHER"
+          echo "DEEPWASH_REAL_OWNER_MUST_GO=$JOURNAL/$NAME" >> "$GITHUB_ENV"
+          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$JOURNAL/system.journal:$OTHER/$NAME" >> "$GITHUB_ENV"
       - name: Leave an old revision of a snap
         if: matrix.rule == 'snap-old-revisions'
         run: |
