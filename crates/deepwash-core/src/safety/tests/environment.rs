@@ -26,4 +26,7 @@ fn the_system_environment_reads_the_real_servers() {
     let environment = read_system_environment();
     let found = (environment.read_served_mounts)().unwrap();
     assert_eq!(found, read_served_mounts().unwrap());
+    if found.is_empty() {
+        eprintln!("NOT RUN: this computer has no server, so a reader that finds none passes too");
+    }
 }

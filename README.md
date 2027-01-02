@@ -461,6 +461,7 @@ To remove Deepwash, delete the program, these three folders, and the completion 
 - `deepwash clean` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta. `clean` knows few applications yet.
 - Not in it yet: old installers, and the Trash.
 - A server that does not answer any more can hold up `clean`, `purge` and `docker`, because Deepwash first looks at the folders that it must never remove. On Linux this happens when a link in your home, or a folder in `keep`, leads to a folder *inside* the server, such as `~/Music` to `/mnt/nas/Music`. On macOS and Windows, a server mounted directly in your home is enough. Deepwash then says what it waits for: connect the server, or unmount it.
+- A folder in `keep` that the system mounts only when it is needed is known by its path alone until then. Deepwash does not recognise it under another name, such as the same folder on a second mount.
 
 The [release notes](docs-public/release-notes/2.0.0-beta.1.md) list the known limits and say how to go back to 1.4.
 

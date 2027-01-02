@@ -45,6 +45,10 @@ fn name_expected_advice(refusal: &Refusal) -> &'static str {
         Refusal::Protected {
             overlap: Overlap::MayBe,
             ..
+        }
+        | Refusal::Kept {
+            overlap: Overlap::MayBe,
+            ..
         } => "Try again when it does",
         Refusal::Protected { .. } | Refusal::LastRunUnknown { .. } => {
             "If it must go, remove it yourself"

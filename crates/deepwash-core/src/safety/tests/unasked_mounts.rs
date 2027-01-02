@@ -13,6 +13,7 @@ use crate::safety::disk_place::{DiskIdentity, DiskPlace};
 use crate::safety::forbidden_folder::{ForbiddenFolder, Overlap, Reach};
 use crate::safety::system::System;
 use crate::safety::unasked_mount::{ServedMounts, ServedMountsReader};
+use crate::safety::{Gate, Refusal};
 
 const ANOTHER_DEVICE: u64 = u64::MAX;
 
@@ -34,12 +35,16 @@ fn serve(mounts: Vec<ServedMount>) -> ServedMountsReader {
 
 fn serve_then(
     first: Vec<ServedMount>,
+    first_answers: usize,
     later: fn() -> io::Result<Vec<ServedMount>>,
 ) -> ServedMountsReader {
     let count = AtomicUsize::new(0);
-    Arc::new(move || match count.fetch_add(1, Ordering::Relaxed) {
-        0 => Ok(first.clone()),
-        _ => later(),
+    Arc::new(move || {
+        if count.fetch_add(1, Ordering::Relaxed) < first_answers {
+            Ok(first.clone())
+        } else {
+            later()
+        }
     })
 }
 
@@ -147,7 +152,7 @@ fn what_cannot_be_told_from_a_server_is_refused() {
     ];
     for later in changes {
         let server = Server::create();
-        let reader = serve_then(vec![server.describe()], later);
+        let reader = serve_then(vec![server.describe()], 2, later);
         let folder = protect(&server.place, Reach::Exact, reader);
         let item = observe(&server.data);
         assert_eq!(
@@ -164,6 +169,26 @@ fn what_cannot_be_told_from_a_server_is_refused() {
         find_under_another_name(&folder, &item),
         Some(Overlap::MayBe)
     );
+}
+
+#[test]
+fn a_server_replaced_while_the_gate_opens_is_asked_as_before() {
+    let changes: [fn() -> io::Result<Vec<ServedMount>>; 3] = [
+        || Ok(Vec::new()),
+        || Ok(vec![describe_mount(Path::new("/another"), ANOTHER_DEVICE)]),
+        || Err(io::ErrorKind::PermissionDenied.into()),
+    ];
+    for later in changes {
+        let server = Server::create();
+        let mount = describe_mount(&server.place, ANOTHER_DEVICE);
+        let folder = protect(
+            &server.place,
+            Reach::Subtree,
+            serve_then(vec![mount], 1, later),
+        );
+        let found = find_under_another_name(&folder, &observe(&server.data));
+        assert_eq!(found, Some(Overlap::Inside));
+    }
 }
 
 #[test]
@@ -332,4 +357,35 @@ fn a_protected_row_without_an_open_cache_is_not_asked_either() {
     });
     assert_eq!(read_cleared_path(&gate, &home.describe(&target)), target);
     watched.assert_never_asked();
+}
+
+#[test]
+fn a_kept_server_is_not_asked_by_the_gate_and_keeps_what_it_cannot_tell() {
+    let home = TemporaryHome::new();
+    let server = home.create_folder("somewhere/server");
+    let inside = home.create_folder("somewhere/server/app/target");
+    let target = home.create_folder("projects/app/target");
+    let open_gate = |device| {
+        home.build_gate(GateOptions {
+            keep: vec![server.clone()],
+            served: Some(serve(vec![describe_mount(&server, device)])),
+            ..GateOptions::default()
+        })
+    };
+    let find_kept = |gate: &Gate, item: &Path| match gate.check(&home.describe(item)) {
+        Ok(_) => None,
+        Err(Refusal::Kept { overlap, .. }) => Some(overlap),
+        Err(refusal) => panic!("{refusal}"),
+    };
+
+    let watched = WatchedPlace::start(&server);
+    let gate = open_gate(ANOTHER_DEVICE);
+    assert_eq!(find_kept(&gate, &target), None);
+    watched.assert_never_asked();
+    assert_eq!(find_kept(&gate, &inside), Some(Overlap::Inside));
+
+    let gate = open_gate(find_device(&target));
+    assert_eq!(find_kept(&gate, &target), None);
+    fs::remove_dir_all(&server).unwrap();
+    assert_eq!(find_kept(&gate, &target), Some(Overlap::MayBe));
 }

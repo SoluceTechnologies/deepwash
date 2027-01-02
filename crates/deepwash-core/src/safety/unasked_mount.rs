@@ -47,7 +47,8 @@ impl ServedMounts {
         });
         let way = way.ok()?;
         let mount = self.find_at(&way.real_place)?;
-        if self.hold(mount.place.parent()?) {
+        let is_still_there = (self.read)().is_ok_and(|now| now.contains(mount));
+        if !is_still_there || self.hold(mount.place.parent()?) {
             return None;
         }
         Some(WayToAMount {

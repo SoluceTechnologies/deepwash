@@ -114,9 +114,10 @@ pub enum Refusal {
     #[error("'{}' was left alone: {}", clean(.label), clean(.reason))]
     Guard { label: String, reason: String },
     #[error(
-        "'{}' {overlap} '{}', which is in your keep list. Remove it from 'keep' in the config file if it may go",
+        "'{}' {overlap} '{}', which is in your keep list. {}",
         show(.path),
-        show(.folder)
+        show(.folder),
+        advise_about_a_kept_folder(*.overlap)
     )]
     Kept {
         path: PathBuf,
@@ -198,6 +199,15 @@ fn advise(overlap: Overlap) -> &'static str {
         }
         Overlap::Same | Overlap::Inside | Overlap::DirectlyInside => {
             "If it must go, remove it yourself"
+        }
+    }
+}
+
+fn advise_about_a_kept_folder(overlap: Overlap) -> &'static str {
+    match overlap {
+        Overlap::MayBe => advise(overlap),
+        Overlap::Same | Overlap::Inside | Overlap::DirectlyInside | Overlap::Holds => {
+            "Remove it from 'keep' in the config file if it may go"
         }
     }
 }
