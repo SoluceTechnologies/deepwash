@@ -1,7 +1,9 @@
+use std::collections::BTreeSet;
 use std::fs;
 
 use super::fixtures::{Project, exists};
 use crate::exec::removal::remove_path;
+use crate::exec::removal::system::OpenItem;
 
 #[test]
 fn a_folder_goes_with_everything_inside_and_its_neighbours_stay() {
@@ -80,4 +82,18 @@ fn name_with_invalid_unicode_is_removed() {
     remove_path(project.clear(&folder)).unwrap();
     assert!(!exists(&folder));
     project.assert_neighbours_are_intact();
+}
+
+#[test]
+fn an_open_folder_is_listed_from_its_beginning_each_time() {
+    let project = Project::new();
+    let item = OpenItem::open(&project.target).unwrap();
+    let folders = item.open_folders().unwrap();
+    let list = || {
+        let names = folders.list().unwrap().into_iter().map(|entry| entry.name);
+        names.collect::<BTreeSet<_>>()
+    };
+    assert_eq!(list().len(), 3);
+    fs::write(project.target.join("late"), "content").unwrap();
+    assert_eq!(list().len(), 4);
 }

@@ -1,8 +1,10 @@
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 use super::doubt::Doubt;
 use super::listing::Problem;
 use super::places::Remark;
+use crate::safety::explain_an_only_copy;
 use crate::sanitize::escape_text;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -38,10 +40,8 @@ pub enum Objection {
         escape_text(.0.as_os_str())
     )]
     HoldsWhatStays(PathBuf),
-    #[error(
-        "it holds '{0}', which may exist nowhere else. Look at it, move or remove it yourself, then scan again"
-    )]
-    HoldsAnOnlyCopy(String),
+    #[error("{}", explain_an_only_copy(.0))]
+    HoldsAnOnlyCopy(OsString),
     #[error("it could not be read: {0}")]
     Unreadable(String),
     #[error("{0}")]

@@ -38,6 +38,10 @@ impl RemovalError {
             source,
             has_removed,
         } = obstacle;
+        let source = match source.downcast::<Refusal>() {
+            Ok(refusal) => return Self::Refused(refusal),
+            Err(source) => source,
+        };
         let item = item.to_path_buf();
         let place = if place.as_os_str().is_empty() {
             item.clone()

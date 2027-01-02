@@ -10,7 +10,6 @@ use super::versions::is_version;
 use crate::model::FileIdentity;
 use crate::platform::{Kind, normalize_for_comparison};
 use crate::rules::Rule;
-use crate::sanitize::clean_text;
 
 const NEVER_LOOKED_AT: FileIdentity = FileIdentity {
     volume: 0,
@@ -174,10 +173,10 @@ impl Survey<'_> {
             Err(problem) => return Some(Objection::from(problem)),
         };
         let names = listing.entries.iter();
-        let names = names.map(|entry| entry.name.to_string_lossy());
+        let names = names.map(|entry| &entry.name);
         let held = names.filter(|name| rule.is_held_back_by(name)).min();
         let unreadable = listing.unreadable_entry.clone().map(Objection::Unreadable);
-        held.map(|name| Objection::HoldsAnOnlyCopy(clean_text(name.as_ref().as_ref())))
+        held.map(|name| Objection::HoldsAnOnlyCopy(name.clone()))
             .or(unreadable)
     }
 

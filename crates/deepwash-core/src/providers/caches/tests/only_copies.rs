@@ -1,11 +1,14 @@
 use std::fs;
+use std::path::Path;
 
 use super::fixtures::{TOOL, Workshop, explain_skip};
 use super::removal::Removal;
 use crate::model::Selection;
 use crate::platform::MadeUpProgram;
+use crate::providers::folder_reasons::identify;
 use crate::rules::RuleBook;
 use crate::safety::System;
+use crate::safety::tests::fixtures::link_to_folder;
 
 const WITH_PATCHES: &str = "paths.linux = ['~/.cache/tool']\nunless_it_holds = ['patch', 'MCP-']";
 
@@ -108,4 +111,57 @@ fn a_folder_that_cannot_be_listed_is_not_available() {
     allow(0o700);
     let item = workshop.find(&plan, ".cache/tool");
     assert!(explain_skip(&item).contains("could not be read"));
+}
+
+#[test]
+fn a_patch_written_after_the_guard_stays_with_its_cache() {
+    let mut removal = Removal::prepare(RuleBook::load().unwrap(), System::Linux);
+    let hook = removal.workshop.write(".cache/pre-commit/repo/hook");
+    let patch = removal.workshop.path(".cache/pre-commit/patch17-1");
+    let appeared = patch.clone();
+    removal.after_the_guard = Some(Box::new(move || {
+        fs::write(&appeared, "the only copy").unwrap();
+    }));
+    let applied = removal.remove(|plan| {
+        let mut selection = Selection::default();
+        let id = [plan.items[0].id.clone()];
+        assert!(selection.tick_what_may_go(plan, &id).is_empty());
+        selection
+    });
+    assert_eq!(applied.report.skipped, 1, "{:?}", applied.outcomes);
+    assert_eq!(fs::read(&patch).unwrap(), b"the only copy");
+    assert!(hook.exists());
+    let reason = applied.explain_skip(&write_id(&patch));
+    assert!(
+        reason.contains("it holds 'patch17-1', which may exist nowhere else"),
+        "{reason}"
+    );
+}
+
+#[test]
+fn the_beginnings_of_every_rule_that_reaches_a_folder_count() {
+    let other = "paths.linux = ['~/.cache/tool']";
+    let workshop = Workshop::new(&[
+        ("tool", WITH_PATCHES),
+        (
+            "linked",
+            "paths.linux = ['~/.linked/tool']\nunless_it_holds = ['draft']",
+        ),
+        ("free", &other.replace("tool", "free")),
+    ]);
+    workshop.write(".cache/tool/entry");
+    workshop.write(".cache/free/entry");
+    link_to_folder(&workshop.path(".cache"), &workshop.path(".linked"));
+    let plan = workshop.scan();
+    let list = |place: &str| {
+        let item = workshop.find(&plan, place);
+        workshop
+            .with_surroundings(|surroundings| workshop.guard().list_beginnings(&item, surroundings))
+    };
+    assert_eq!(list(".cache/tool"), ["patch", "MCP-", "draft"]);
+    assert!(list(".cache/free").is_empty());
+}
+
+fn write_id(entry: &Path) -> String {
+    identify(entry.parent().unwrap())
 }

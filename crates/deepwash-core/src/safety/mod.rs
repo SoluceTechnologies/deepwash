@@ -15,6 +15,7 @@ mod homes;
 mod link_chain;
 mod link_names;
 mod location;
+mod only_copies;
 mod owner;
 mod protected;
 mod refusal;
@@ -33,6 +34,7 @@ pub use gate::Gate;
 pub use guard::Guard;
 pub(crate) use link_chain::walk_through_links;
 pub(crate) use location::{explain_read_error, resolve_existing_part};
+pub(crate) use only_copies::{explain_an_only_copy, may_be_an_only_copy};
 pub use refusal::Refusal;
 pub use system::System;
 

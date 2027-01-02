@@ -120,10 +120,10 @@ impl Gate {
             identity: *identity,
             method: *method,
         };
-        self.check_path_guards(item, &real_target, &location.path)?;
+        let beginnings = self.check_path_guards(item, &real_target, &location.path)?;
         self.check_keep_list(&location)?;
         let protected_names = self.protected.list_names_inside(&location.path);
-        Ok(Cleared::new(real_target, protected_names))
+        Ok(Cleared::new(real_target, protected_names).with_only_copies(beginnings))
     }
 
     pub fn load_mounts(&self) -> io::Result<Arc<Mounts>> {
@@ -184,12 +184,16 @@ impl Gate {
         item: &Item,
         real_target: &Target,
         path: &Path,
-    ) -> Result<(), Refusal> {
+    ) -> Result<Vec<String>, Refusal> {
         self.check_has_a_guard(item, path)?;
-        self.ask_guards(&Item {
+        let item = Item {
             target: real_target.clone(),
             ..item.clone()
-        })
+        };
+        self.ask_guards(&item)?;
+        let guards = self.guards.iter().filter(|(tool, _)| *tool == item.tool);
+        let beginnings = guards.flat_map(|(_, guard)| guard.list_beginnings_of_only_copies(&item));
+        Ok(beginnings.collect())
     }
 
     pub(super) fn check_has_a_guard(&self, item: &Item, path: &Path) -> Result<(), Refusal> {

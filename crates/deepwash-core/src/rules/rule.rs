@@ -1,8 +1,10 @@
+use std::ffi::OsStr;
+
 use super::cache_names::find_database_beside;
 use super::{Family, PathPattern, Place};
 use crate::exec::{OwnerRow, find_owner_row};
 use crate::model::{Method, OwnerCommand, Risk};
-use crate::safety::System;
+use crate::safety::{System, may_be_an_only_copy};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rule {
@@ -54,10 +56,8 @@ impl Rule {
         })
     }
 
-    pub(crate) fn is_held_back_by(&self, name: &str) -> bool {
-        let name = name.to_ascii_lowercase();
-        let mut beginnings = self.unless_it_holds.iter();
-        beginnings.any(|beginning| name.starts_with(&beginning.to_ascii_lowercase()))
+    pub(crate) fn is_held_back_by(&self, name: &OsStr) -> bool {
+        may_be_an_only_copy(&self.unless_it_holds, name)
     }
 
     pub(crate) fn keeps_something(&self) -> bool {
