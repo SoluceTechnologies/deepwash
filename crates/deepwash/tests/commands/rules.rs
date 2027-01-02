@@ -27,7 +27,10 @@ fn rules_list_names_every_rule_of_this_system() {
             .iterate_for(System::CURRENT)
             .any(|own| own.id == rule.id);
         assert_eq!(ids.contains(&rule.id.as_str()), is_of_this_system);
-        assert_eq!(list.results.contains(&rule.name), is_of_this_system);
+        let row = format!("] {} ", rule.id);
+        let is_its_row = |line: &str| line.contains(&row) && line.ends_with(&rule.name);
+        let is_listed = list.results.lines().any(is_its_row);
+        assert_eq!(is_listed, is_of_this_system, "{}", rule.id);
     }
     let others = book.iterate_for(System::MacOs).count();
     let expected = format!("{others} for macOS");

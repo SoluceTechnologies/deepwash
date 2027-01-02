@@ -145,7 +145,7 @@ fn a_lost_end_stops_the_run_even_when_the_journal_works_again() {
     });
     assert!(!was_started);
 
-    let report = recorder.conclude(None);
+    let report = recorder.conclude(None, None);
     assert_eq!((report.removed, report.failed), (1, 1));
     assert!(!journal_file.exists());
 }
@@ -186,7 +186,7 @@ fn a_last_line_that_cannot_be_written_turns_off_a_journal_that_may_be_lost() {
         Ok(Gone::ForGood(Size::Exact(1)))
     });
 
-    let report = recorder.conclude(None);
+    let report = recorder.conclude(None, None);
     assert_eq!((report.removed, report.failed), (2, 0));
     assert_eq!(report.journal_failure, None);
     assert!(report.journal_turned_off.is_some());
@@ -215,7 +215,7 @@ fn a_journal_turned_off_by_a_first_line_stays_off_when_it_works_again() {
         Ok(Gone::ForGood(Size::Exact(1)))
     });
 
-    let report = recorder.conclude(None);
+    let report = recorder.conclude(None, None);
     assert_eq!((report.removed, report.failed), (2, 0));
     assert!(report.journal_turned_off.is_some());
     assert!(!journal_file.exists());

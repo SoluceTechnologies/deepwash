@@ -1,8 +1,8 @@
 use std::fs::{self, Permissions};
 use std::os::unix::fs::{PermissionsExt, symlink};
 
-use super::commands::{APT, NIX, PACMAN, SNAP, SNAPS, UV, find_detail, prepare};
-use super::fixtures::Workshop;
+use super::commands::{APT, NIX, PACMAN, SNAP, SNAPS, UV, prepare};
+use super::fixtures::{Workshop, find_detail};
 use crate::exec::owner_fixtures::{MadeUpSystem, keep_in_the_cache_of_snap, plant_snap};
 use crate::model::Size;
 

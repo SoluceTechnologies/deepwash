@@ -54,14 +54,10 @@ impl RealTrash {
 }
 
 pub fn take_back(place: &Path) {
-    let name = place.file_name().unwrap().to_str().unwrap();
     if place.is_dir() {
         fs::remove_dir_all(place).unwrap();
     } else {
         fs::remove_file(place).unwrap();
-    }
-    if let Some(end) = name.strip_prefix("$R").filter(|_| cfg!(windows)) {
-        fs::remove_file(place.with_file_name(format!("$I{end}"))).unwrap();
     }
 }
 
@@ -102,12 +98,7 @@ fn a_file_and_a_folder_reach_the_real_trash_and_keep_their_identity() {
             place.join(inside)
         };
         assert_eq!(fs::read_to_string(content).unwrap(), "content");
-        if cfg!(target_os = "macos") {
-            assert_eq!(place.parent().unwrap(), home.join(".Trash"));
-        } else {
-            let text = place.to_str().unwrap().to_lowercase();
-            assert!(text.contains(r"\$recycle.bin\"), "{text}");
-        }
+        assert_eq!(place.parent().unwrap(), home.join(".Trash"));
         take_back(&place);
     }
 }

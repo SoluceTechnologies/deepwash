@@ -1,3 +1,4 @@
+#[cfg(unix)]
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -13,6 +14,7 @@ pub enum TrashError {
         show(.item),
         show(.trash)
     )]
+    #[cfg(unix)]
     OtherFilesystem { item: PathBuf, trash: PathBuf },
     #[error("'{}' cannot go to the Trash, so it was left alone: {reason}", show(.item))]
     NotAccepted { item: PathBuf, reason: String },
@@ -20,8 +22,10 @@ pub enum TrashError {
         "'{}' was left where it is, because it could not be moved to the Trash: {source}. Check its permissions and those of its folder, and that no program uses it",
         show(.item)
     )]
+    #[cfg(unix)]
     NotMoved { item: PathBuf, source: io::Error },
     #[error("'{}' is maybe no longer there: {reason}", show(.item))]
+    #[cfg(unix)]
     Unclear { item: PathBuf, reason: String },
 }
 
@@ -33,6 +37,7 @@ impl TrashError {
         }
     }
 
+    #[cfg(unix)]
     pub(super) fn left_there(item: &Path, source: impl Into<io::Error>) -> Self {
         Self::NotMoved {
             item: item.to_path_buf(),

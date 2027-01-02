@@ -47,7 +47,9 @@ fn a_trash_that_others_can_change_is_refused() {
             scene.make_trash();
             let folder = scene.place.join(folder);
             fs::set_permissions(&folder, Permissions::from_mode(mode)).unwrap();
-            expect_refusal(&scene, "can be changed by other accounts");
+            let shown = folder.to_str().unwrap().trim_end_matches('/');
+            let advice = format!("chmod go-w '{shown}'");
+            expect_refusal(&scene, &advice);
             assert!(scene.list("files").is_empty() && scene.list("info").is_empty());
         }
     }

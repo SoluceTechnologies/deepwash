@@ -1,9 +1,14 @@
 use std::time::{Duration, UNIX_EPOCH};
 
+use deepwash_core::exec::Report;
 use deepwash_core::model::Size;
 
+use super::describe_run;
 use super::document::{RemovalTotals, Totals, escape_hidden_characters};
 use super::entries::{Certainty, FreedEntry, SizeEntry, count_seconds};
+use crate::cli::Global;
+use crate::exit::Exit;
+use crate::run::Findings;
 
 #[test]
 fn an_unknown_size_has_no_number() {
@@ -47,10 +52,30 @@ fn an_exact_removal_reads_as_it_always_did() {
         trashed: 6,
         freed: Size::Exact(4).into(),
         free_space_gain: Some(5),
+        in_trash_at: None,
     };
     let expected =
         r#"{"removed":1,"skipped":2,"failed":3,"trashed":6,"bytes":4,"free_space_gain":5}"#;
     assert_eq!(serde_json::to_string(&totals).unwrap(), expected);
+}
+
+#[test]
+fn the_trash_that_was_used_is_named_in_the_document() {
+    let report = Report {
+        trashed: 1,
+        in_trash_at: Some("/home/zoe/.local/share/Trash".into()),
+        ..Report::default()
+    };
+    let findings = Findings {
+        report: Some(report),
+        ..Findings::default()
+    };
+    let document = describe_run("clean", &Global::default(), &findings, None, Exit::Success);
+    let text = document.render().unwrap();
+    assert!(
+        text.contains(r#""in_trash_at": "/home/zoe/.local/share/Trash""#),
+        "{text}"
+    );
 }
 
 #[test]

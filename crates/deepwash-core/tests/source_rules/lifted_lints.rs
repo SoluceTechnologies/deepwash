@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use super::sources::{find_repository, list_files};
 
-const BANNED_LINT: &str = "disallowed_methods";
+const BANNED_LINTS: [&str; 2] = ["disallowed_methods", "disallowed_macros"];
 const LINT_GROUPS: [&str; 3] = ["clippy::all", "clippy::style", "warnings"];
 const TEST_MARKER: &str = "#[cfg(test)]";
 const REDIRECTIONS: [&str; 5] = ["#[path", "#![path", ",path=\"", ",path=r", "include!("];
@@ -25,7 +25,8 @@ fn find_test_only_attributes(source: &str) -> Vec<Range<usize>> {
 }
 
 fn find_banned_lint_mentions(source: &str) -> impl Iterator<Item = usize> {
-    source.match_indices(BANNED_LINT).map(|(start, _)| start)
+    let lints = BANNED_LINTS.into_iter();
+    lints.flat_map(|lint| source.match_indices(lint).map(|(start, _)| start))
 }
 
 fn lifts_a_lint_group(text_after_keyword: &str) -> bool {
@@ -94,7 +95,7 @@ fn find_lifted_ban_lines(source: &str) -> Vec<usize> {
 
 #[test]
 fn an_allow_is_reported() {
-    for silencer in [BANNED_LINT].into_iter().chain(LINT_GROUPS) {
+    for silencer in BANNED_LINTS.into_iter().chain(LINT_GROUPS) {
         let source = format!("fn a() {{}}\n#[allow({silencer})]\nfn b() {{}}\n");
         assert_eq!(find_lifted_ban_lines(&source), [2], "{silencer}");
     }

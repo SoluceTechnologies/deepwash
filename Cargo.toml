@@ -34,7 +34,6 @@ sysinfo = { version = "0.38", default-features = false }
 rustix = "1"
 libc = "0.2"
 windows = "0.101"
-windows-core = "0.101"
 objc2 = { version = "0.6.4", default-features = false }
 objc2-foundation = { version = "0.3.2", default-features = false }
 plist = "1"

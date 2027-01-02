@@ -78,7 +78,13 @@ impl Caches {
         let mut offers = survey.join(reached, &in_use);
         offers.retain(|offer| offer.objection != Some(Objection::MustStay));
         for offer in &offers {
-            let _ = events.send(ScanEvent::Item(describe(offer, survey.system())));
+            let mut item = describe(offer, survey.system());
+            if offer.objection.is_none() {
+                let in_it = survey.describe_trash(offer.rule, &offer.path);
+                let in_it = in_it.map(|(key, value)| (key.to_string(), value));
+                item.details.extend(in_it);
+            }
+            let _ = events.send(ScanEvent::Item(item));
         }
         let (refused, available): (Vec<Offer>, Vec<Offer>) = offers
             .into_iter()

@@ -1,4 +1,4 @@
-use super::fixtures::{Workshop, explain_skip, list_reasons};
+use super::fixtures::{Workshop, explain_skip, find_detail, list_reasons};
 #[cfg(unix)]
 use super::removal::Removal;
 #[cfg(unix)]
@@ -78,6 +78,29 @@ fn a_home_without_a_trash_lists_none() {
     for system in [System::Linux, System::MacOs, System::Windows] {
         assert!(open(system).scan().items.is_empty(), "{system:?}");
     }
+}
+
+#[test]
+fn a_trash_that_changed_since_it_was_shown_is_not_emptied() {
+    let change = |workshop: &Workshop, trash: &str, added: &str| {
+        throw_away(workshop, trash);
+        let item = workshop.find_only();
+        let shown = find_detail(&item, "In it").unwrap();
+        assert!(shown.starts_with(if trash == TRASH_OF_LINUX {
+            "1 thing, "
+        } else {
+            "2 things, "
+        }));
+        workshop.ask_guard(&item).unwrap();
+        workshop.write(&format!("{trash}/{added}"));
+        workshop.refuse(&item, "was put in the Trash or taken out of it");
+        let again = workshop.find_only();
+        workshop.ask_guard(&again).unwrap();
+    };
+    for added in ["files/new", "info/new.trashinfo"] {
+        change(&open(System::Linux), TRASH_OF_LINUX, added);
+    }
+    change(&open(System::MacOs), TRASH_OF_MACOS, "new");
 }
 
 #[test]

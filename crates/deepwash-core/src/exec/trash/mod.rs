@@ -1,5 +1,7 @@
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(target_os = "macos")]
 mod account;
+#[cfg(unix)]
+mod arrival;
 mod error;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -20,8 +22,6 @@ use self::linux as system;
 use self::macos as system;
 #[cfg(windows)]
 use self::windows as system;
-#[cfg(windows)]
-pub(super) use self::windows::empty_recycle_bin;
 use crate::model::{FileIdentity, Method, Target};
 use crate::platform::{Dirs, normalize_for_comparison};
 use crate::safety::{Cleared, Refusal, resolve_existing_part};

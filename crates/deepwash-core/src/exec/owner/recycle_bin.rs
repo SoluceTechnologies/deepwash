@@ -1,12 +1,16 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use windows::Win32::UI::Shell::{
+    SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW,
+};
+use windows::core::HSTRING;
+
 use crate::exec::owner::offer::{NotOffered, OwnerOffer};
 use crate::exec::owner::row::OwnerRow;
 use crate::exec::owner::{OwnerError, OwnerFolders, OwnerTools};
-use crate::exec::trash::empty_recycle_bin;
 use crate::model::{Size, Target};
-use crate::platform::{BinContents, find_recycle_bin, measure_recycle_bin};
+use crate::platform::{BinContents, find_recycle_bin, measure_recycle_bin, run_with_the_shell};
 
 const NAME: &str = "the Recycle Bin";
 
@@ -57,7 +61,7 @@ pub fn empty_the_recycle_bin(tools: &OwnerTools, target: &Target) -> Result<Size
         return Err(OwnerError::Changed);
     }
     let emptied = find_disk(place).map_or(Err(io::ErrorKind::NotFound.into()), |disk| {
-        empty_recycle_bin(&disk)
+        run_with_the_shell(|| empty(&disk))
     });
     emptied.map_err(|error| OwnerError::Lost {
         program: NAME.into(),
@@ -65,6 +69,16 @@ pub fn empty_the_recycle_bin(tools: &OwnerTools, target: &Target) -> Result<Size
     })?;
     let left = look_into(place).map_or(0, |contents| contents.bytes);
     Ok(Size::Estimated(before.bytes.saturating_sub(left)))
+}
+
+#[allow(
+    clippy::disallowed_methods,
+    reason = "empties the Recycle Bin of this account, which the gate has cleared"
+)]
+fn empty(disk: &Path) -> io::Result<()> {
+    let without_windows = SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND;
+    unsafe { SHEmptyRecycleBinW(None, &HSTRING::from(disk), without_windows) }?;
+    Ok(())
 }
 
 fn look_into(place: &Path) -> io::Result<BinContents> {

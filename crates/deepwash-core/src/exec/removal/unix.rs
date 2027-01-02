@@ -77,19 +77,6 @@ impl OpenItem {
         &self.name
     }
 
-    #[cfg(target_os = "linux")]
-    pub fn is_still_there(&self) -> bool {
-        self.is_now_in(&self.holder, &self.name)
-    }
-
-    #[cfg(target_os = "linux")]
-    pub fn is_now_in(&self, folder: &File, name: &OsStr) -> bool {
-        let found = open_on_same_mount(folder, name, ANY_ENTRY);
-        found.is_ok_and(|found| {
-            describe_open_file(&found).is_ok_and(|found| found.identity == self.meta.identity)
-        })
-    }
-
     pub fn remove(self) -> io::Result<()> {
         let is_folder = self.meta.kind == Kind::Dir;
         Ok(unlink(&self.holder, &self.name, is_folder)?)
@@ -143,6 +130,12 @@ impl OpenFolders {
         Ok(true)
     }
 
+    pub fn may_hold_beside(&self, name: &OsStr) -> bool {
+        let beside = Path::new(FOLDER_ABOVE).join(name);
+        let found = statat(&self.current, &beside, AtFlags::SYMLINK_NOFOLLOW);
+        !matches!(found, Err(Errno::NOENT))
+    }
+
     pub fn remove_file(&self, name: &OsStr) -> io::Result<()> {
         self.remove_entry(name, false)
     }
@@ -183,6 +176,12 @@ impl OpenFolders {
         let found = statat(&self.current, name, AtFlags::SYMLINK_NOFOLLOW)?;
         Ok(FileType::from_raw_mode(found.st_mode) == FileType::Directory)
     }
+}
+
+#[cfg(target_os = "linux")]
+pub fn identify_in(folder: &File, name: &OsStr) -> io::Result<FileIdentity> {
+    let found = open_on_same_mount(folder, name, ANY_ENTRY)?;
+    Ok(describe_open_file(&found)?.identity)
 }
 
 #[cfg(target_os = "linux")]

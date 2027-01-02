@@ -85,11 +85,10 @@ pub fn read_folder_variables(
 }
 
 #[cfg(target_os = "linux")]
-pub fn find_trusted_data_folder(home: &Path, variables: VariableLookup) -> Option<PathBuf> {
+pub fn find_moved_data_folder(home: &Path, variables: VariableLookup) -> Option<MovedFolder> {
     let found = read_folder_variables(System::Linux, home, variables);
     let mut moved = found.moved.into_iter();
-    let folder = moved.find(|moved| moved.variable == DATA_FOLDER)?;
-    (folder.trust != Trust::Strange).then_some(folder.folder)
+    moved.find(|moved| moved.variable == DATA_FOLDER && moved.folder.is_absolute())
 }
 
 fn list_shared_folders(given: &[Given], moved: &[MovedFolder]) -> Vec<SharedFolder> {

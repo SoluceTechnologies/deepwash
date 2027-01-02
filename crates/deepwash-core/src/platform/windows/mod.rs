@@ -15,6 +15,7 @@ mod privacy;
 mod raw_path;
 mod recycle_bin;
 mod reparse;
+mod shell_thread;
 mod space;
 mod times;
 mod volumes;
@@ -36,7 +37,6 @@ pub use paths::{
 };
 pub(crate) use privacy::{restrict_file_to_owner, restrict_folder_to_owner};
 pub(crate) use raw_path::{decode_raw_path, encode_raw_path};
-pub(crate) use recycle_bin::{
-    BinContents, find_recycle_bin, is_on_a_fixed_disk, measure_recycle_bin,
-};
+pub(crate) use recycle_bin::{BinContents, find_recycle_bin, measure_recycle_bin};
+pub(crate) use shell_thread::run_with_the_shell;
 pub use space::free_space;

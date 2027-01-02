@@ -66,10 +66,14 @@ pub fn goes_to_the_trash(item: &Item) -> bool {
 pub fn explain_trash(error: TrashError) -> Unfinished {
     let reason = error.to_string();
     match error {
-        TrashError::Refused(_)
-        | TrashError::OtherFilesystem { .. }
-        | TrashError::NotAccepted { .. } => Unfinished::left_whole(Outcome::Skipped(reason)),
+        TrashError::Refused(_) | TrashError::NotAccepted { .. } => {
+            Unfinished::left_whole(Outcome::Skipped(reason))
+        }
+        #[cfg(unix)]
+        TrashError::OtherFilesystem { .. } => Unfinished::left_whole(Outcome::Skipped(reason)),
+        #[cfg(unix)]
         TrashError::NotMoved { .. } => Unfinished::left_whole(Outcome::Failed(reason)),
+        #[cfg(unix)]
         TrashError::Unclear { .. } => Unfinished::maybe_partly_gone(reason),
     }
 }

@@ -23,6 +23,15 @@ fn add_installer(workshop: &mut Workshop) -> PathBuf {
     file
 }
 
+fn assert_it_waits_in_the_trash(workshop: &Workshop, file: &Path) -> PathBuf {
+    let waiting = workshop.home.path(TRASH).join("files/setup.pkg");
+    assert!(!file.exists());
+    assert_eq!(fs::read(&waiting).unwrap().len(), 10_000);
+    let note = workshop.home.path(TRASH).join("info/setup.pkg.trashinfo");
+    assert!(note.exists());
+    waiting
+}
+
 #[test]
 fn a_trashed_item_frees_nothing_and_says_what_waits() {
     let mut workshop = Workshop::with_projects(&["app"]);
@@ -36,16 +45,19 @@ fn a_trashed_item_frees_nothing_and_says_what_waits() {
     assert_eq!((report.removed, report.trashed), (1, 1));
     assert!(matches!(report.in_trash, Size::Exact(10_000..)));
     assert_eq!(report.freed, applied.outcomes["app"].1);
-    assert!(!file.exists());
-    let waiting = workshop.home.path(TRASH).join("files/setup.pkg");
-    assert_eq!(fs::read(waiting).unwrap().len(), 10_000);
+    assert_it_waits_in_the_trash(&workshop, &file);
 }
 
 #[test]
 fn the_journal_says_trashed() {
     let mut workshop = Workshop::new();
-    add_installer(&mut workshop);
-    workshop.apply_everything();
+    let file = add_installer(&mut workshop);
+    let applied = workshop.apply_everything();
+    let waiting = assert_it_waits_in_the_trash(&workshop, &file);
+    assert_eq!(
+        applied.report.in_trash_at,
+        waiting.ancestors().nth(2).map(Into::into)
+    );
     let journal = workshop.read_journal();
     let end = journal.lines().last().unwrap();
     assert!(end.contains("\"outcome\":\"trashed\",\"bytes\":0"), "{end}");
@@ -58,10 +70,12 @@ fn the_journal_says_trashed() {
 #[test]
 fn what_waits_for_a_trashed_item_goes_after_it() {
     let mut workshop = Workshop::new();
-    add_installer(&mut workshop);
+    let file = add_installer(&mut workshop);
     let target = workshop.add_project("app");
     workshop.plan.items[1].blocked_by = vec!["installer".into()];
     let applied = workshop.apply_everything();
+    assert_it_waits_in_the_trash(&workshop, &file);
+    assert_eq!(applied.list_started(), ["installer", "app"]);
     assert_eq!(*applied.outcome("app"), Outcome::Removed);
     assert!(!target.exists());
     let mut workshop = Workshop::new();

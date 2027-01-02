@@ -1,5 +1,5 @@
-use super::commands::{APT, SNAP, SNAPS, find_detail, open_system, prepare, prepare_uv};
-use super::fixtures::{Workshop, explain_skip};
+use super::commands::{APT, SNAP, SNAPS, open_system, prepare, prepare_uv};
+use super::fixtures::{Workshop, explain_skip, find_detail};
 use crate::exec::owner_fixtures::plant_snap;
 use crate::model::{Filters, Risk, Size, Target};
 use crate::platform::MadeUpProgram;

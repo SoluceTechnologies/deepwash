@@ -12,6 +12,13 @@ pub enum Step {
     ComparingAgain,
     #[cfg(target_os = "linux")]
     GivingBack,
+    #[cfg(target_os = "linux")]
+    LookingAtWhatArrived,
+    #[cfg(target_os = "linux")]
+    CheckingNote,
+    #[cfg(target_os = "linux")]
+    RemovingNote,
+    #[cfg(unix)]
     MovingToTrash,
 }
 

@@ -121,6 +121,12 @@ impl OpenFolders {
         Ok(true)
     }
 
+    pub fn may_hold_beside(&self, name: &OsStr) -> bool {
+        let above = self.nested.iter().rev().nth(1);
+        let found = above.map(|above| open_inside(above, name, FILE_READ_ATTRIBUTES, SHARED));
+        !matches!(found, Some(Err(error)) if error.kind() == io::ErrorKind::NotFound)
+    }
+
     pub fn remove_file(&self, name: &OsStr) -> io::Result<()> {
         let folder = self.current()?;
         let file = retry_while(ERROR_SHARING_VIOLATION, || {

@@ -4,7 +4,7 @@ use toml_edit::{DocumentMut, Value};
 
 use super::sources::find_repository;
 
-const BANNED_CALLS: [&str; 77] = [
+const BANNED_CALLS: [&str; 83] = [
     "std::fs::File::set_len",
     "std::fs::remove_dir",
     "std::fs::remove_dir_all",
@@ -49,6 +49,9 @@ const BANNED_CALLS: [&str; 77] = [
     "objc2_foundation::NSFileManager::removeItemAtPath_error",
     "objc2_foundation::NSFileManager::removeItemAtURL_error",
     "objc2_foundation::NSFileManager::replaceItemAtURL_withItemAtURL_backupItemName_options_resultingItemURL_error",
+    "objc2_foundation::NSFileManager::movePath_toPath_handler",
+    "objc2_foundation::NSFileManager::removeFileAtPath_handler",
+    "objc2_foundation::NSFileManager::setUbiquitous_itemAtURL_destinationURL_error",
     "objc2_foundation::NSFileManager::trashItemAtURL_resultingItemURL_error",
     "windows::Wdk::Storage::FileSystem::NtCreateFile",
     "windows::Wdk::Storage::FileSystem::NtDeleteFile",
@@ -76,6 +79,9 @@ const BANNED_CALLS: [&str; 77] = [
     "windows::Win32::UI::Shell::IFileOperation::PerformOperations",
     "windows::Win32::UI::Shell::IFileOperation::RenameItem",
     "windows::Win32::UI::Shell::IFileOperation::RenameItems",
+    "windows::Win32::UI::Shell::ITransferSource::MoveItem",
+    "windows::Win32::UI::Shell::ITransferSource::RecycleItem",
+    "windows::Win32::UI::Shell::ITransferSource::RemoveItem",
     "windows::Win32::UI::Shell::SHEmptyRecycleBinA",
     "windows::Win32::UI::Shell::SHEmptyRecycleBinW",
     "windows::Win32::UI::Shell::SHFileOperationA",
@@ -101,8 +107,12 @@ const CONNECTIONS_THAT_CHOOSE_BY_THEMSELVES: [&str; 13] = [
 ];
 
 fn list_banned_paths(settings: &str) -> Vec<String> {
+    list_paths(settings, "disallowed-methods")
+}
+
+fn list_paths(settings: &str, list: &str) -> Vec<String> {
     let settings: DocumentMut = settings.parse().unwrap();
-    let rows = settings["disallowed-methods"].as_array().unwrap().iter();
+    let rows = settings[list].as_array().unwrap().iter();
     let paths = rows.filter_map(|row| row.as_inline_table()?.get("path"));
     let paths = paths.filter_map(Value::as_str);
     paths.map(str::to_string).collect()
@@ -131,4 +141,11 @@ fn every_connection_that_could_reach_a_remote_engine_unasked_is_banned() {
         let path = format!("bollard::Docker::{connection}");
         assert!(banned.contains(&path), "'{path}' is not in clippy.toml");
     }
+}
+
+#[test]
+fn the_macro_that_calls_anything_of_macos_is_banned() {
+    let settings = fs::read_to_string(find_repository().join("clippy.toml")).unwrap();
+    let banned = list_paths(&settings, "disallowed-macros");
+    assert_eq!(banned, ["objc2::msg_send"]);
 }

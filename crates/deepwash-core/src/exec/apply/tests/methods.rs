@@ -77,7 +77,7 @@ fn only_the_report_keeps_what_waits_in_the_trash() {
     recorder.process(&workshop.plan.items[0], || {
         Ok(Gone::ToTheTrash(Size::Exact(70)))
     });
-    let report = recorder.conclude(None);
+    let report = recorder.conclude(None, None);
     assert_eq!((report.trashed, report.in_trash), (1, Size::Exact(70)));
     assert_eq!(report.freed, Size::Exact(0));
     let freed = events.iter().find_map(|event| match event {

@@ -86,7 +86,7 @@ pub(super) fn apply_through(
         &recorder,
         context.cancel,
     );
-    Ok(recorder.conclude(volumes.measure_gain()))
+    Ok(recorder.conclude(volumes.measure_gain(), trash.find_place()))
 }
 
 fn is_path(item: &Item) -> bool {

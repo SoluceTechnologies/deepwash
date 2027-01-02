@@ -44,6 +44,9 @@ disallowed-methods = [
     { path = "objc2_foundation::NSFileManager::copyItemAtURL_toURL_error", reason = "only deepwash-core::exec may change the contents of a file", allow-invalid = true },
     { path = "objc2_foundation::NSFileManager::replaceItemAtURL_withItemAtURL_backupItemName_options_resultingItemURL_error", reason = "only deepwash-core::exec may rename", allow-invalid = true },
     { path = "objc2_foundation::NSFileManager::createFileAtPath_contents_attributes", reason = "only deepwash-core::exec may change the contents of a file", allow-invalid = true },
+    { path = "objc2_foundation::NSFileManager::movePath_toPath_handler", reason = "only deepwash-core::exec may rename", allow-invalid = true },
+    { path = "objc2_foundation::NSFileManager::removeFileAtPath_handler", reason = "only deepwash-core::exec may delete", allow-invalid = true },
+    { path = "objc2_foundation::NSFileManager::setUbiquitous_itemAtURL_destinationURL_error", reason = "only deepwash-core::exec may rename", allow-invalid = true },
     { path = "windows::Win32::Storage::FileSystem::SetFileInformationByHandle", reason = "only deepwash-core::exec may delete", allow-invalid = true },
     { path = "windows::Win32::Storage::FileSystem::DeleteFileW", reason = "only deepwash-core::exec may delete", allow-invalid = true },
     { path = "windows::Win32::Storage::FileSystem::RemoveDirectoryW", reason = "only deepwash-core::exec may delete", allow-invalid = true },
@@ -70,6 +73,9 @@ disallowed-methods = [
     { path = "windows::Win32::UI::Shell::IFileOperation::PerformOperations", reason = "only deepwash-core::exec may trash", allow-invalid = true },
     { path = "windows::Win32::UI::Shell::SHEmptyRecycleBinA", reason = "only deepwash-core::exec may delete", allow-invalid = true },
     { path = "windows::Win32::UI::Shell::SHEmptyRecycleBinW", reason = "only deepwash-core::exec may delete", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::ITransferSource::MoveItem", reason = "only deepwash-core::exec may rename", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::ITransferSource::RecycleItem", reason = "only deepwash-core::exec may trash", allow-invalid = true },
+    { path = "windows::Win32::UI::Shell::ITransferSource::RemoveItem", reason = "only deepwash-core::exec may delete", allow-invalid = true },
     { path = "windows::Win32::UI::Shell::SHFileOperationA", reason = "only deepwash-core::exec may delete", allow-invalid = true },
     { path = "windows::Win32::UI::Shell::SHFileOperationW", reason = "only deepwash-core::exec may delete", allow-invalid = true },
     { path = "windows::Win32::System::Threading::CreateProcessW", reason = "only deepwash-core::exec may start a process", allow-invalid = true },
@@ -153,4 +159,7 @@ disallowed-methods = [
     { path = "bollard::Docker::connect_with_context", reason = "it reads the environment by itself, so a remote engine could be reached unasked", allow-invalid = true },
     { path = "bollard::Docker::connect_with_podman_defaults", reason = "it reads the environment by itself, so a remote engine could be reached unasked", allow-invalid = true },
     { path = "bollard::Docker::connect_with_ssh", reason = "it accepts the key of an unknown server, connect_with_ssh_options does not have to", allow-invalid = true },
+]
+disallowed-macros = [
+    { path = "objc2::msg_send", reason = "it can call anything of macOS, unseen by every other row", allow-invalid = true },
 ]

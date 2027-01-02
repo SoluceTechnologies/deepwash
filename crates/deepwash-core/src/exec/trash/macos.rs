@@ -5,6 +5,7 @@ use objc2::rc::autoreleasepool;
 use objc2_foundation::{NSFileManager, NSURL};
 
 use super::account::find_home_of_the_account;
+use super::arrival::Arrival;
 use super::{TrashError, show};
 use crate::exec::removal::open_same_item;
 #[cfg(test)]
@@ -48,7 +49,7 @@ pub(super) fn move_there(
     #[cfg(test)]
     reach(Step::MovingToTrash);
     let place = autoreleasepool(|_| give_to_macos(&address));
-    let place = place.map_err(|reason| TrashError::left_there(path, io::Error::other(reason)))?;
+    let place = place.map_err(|reason| explain_failure(path, identity, reason))?;
     check_what_arrived(path, identity, place)
 }
 
@@ -69,22 +70,52 @@ fn check_what_arrived(
     identity: &FileIdentity,
     place: Option<PathBuf>,
 ) -> Result<PathBuf, TrashError> {
-    let unclear = |reason: String| TrashError::Unclear {
-        item: path.to_path_buf(),
-        reason,
-    };
     let Some(place) = place else {
         let reason = "macOS says that it is in the Trash, but not where. Look there";
-        return Err(unclear(reason.into()));
+        return Err(say_unclear(path, reason.into()));
     };
-    match metadata(&place) {
-        Ok(found) if found.identity == *identity => Ok(place),
-        Err(error) if error.kind() == io::ErrorKind::PermissionDenied && !path.exists() => {
-            Ok(place)
+    let found = metadata(&place).map(|found| found.identity);
+    let shown = show(&place);
+    let reason = match Arrival::compare(found, *identity) {
+        Arrival::Same => return Ok(place),
+        Arrival::Other => format!(
+            "something else took its place at the last moment, and that is now in the Trash at '{shown}'. Look at both places"
+        ),
+        Arrival::Missing => format!(
+            "it went to the Trash at '{shown}', and another program took it out of the Trash at the same moment, or emptied the Trash"
+        ),
+        Arrival::Unreadable(error) if is_hidden_by_macos(&error) && is_gone(path) => {
+            return Ok(place);
         }
-        Ok(_) | Err(_) => Err(unclear(format!(
-            "something else took its place at the last moment, and that is now in the Trash at '{}'. Look at both places",
-            show(&place)
-        ))),
+        Arrival::Unreadable(error) => format!(
+            "it went to the Trash at '{shown}', and cannot be read there: {error}. Look in the Trash"
+        ),
+    };
+    Err(say_unclear(path, reason))
+}
+
+fn explain_failure(path: &Path, identity: &FileIdentity, problem: String) -> TrashError {
+    let found = metadata(path).map(|found| found.identity);
+    match Arrival::compare(found, *identity) {
+        Arrival::Same => TrashError::left_there(path, io::Error::other(problem)),
+        Arrival::Other | Arrival::Missing | Arrival::Unreadable(_) => say_unclear(
+            path,
+            format!("macOS did not move it, and it is no longer where it was: {problem}"),
+        ),
     }
+}
+
+fn say_unclear(path: &Path, reason: String) -> TrashError {
+    TrashError::Unclear {
+        item: path.to_path_buf(),
+        reason,
+    }
+}
+
+fn is_hidden_by_macos(error: &io::Error) -> bool {
+    error.kind() == io::ErrorKind::PermissionDenied
+}
+
+fn is_gone(path: &Path) -> bool {
+    metadata(path).is_err_and(|error| error.kind() == io::ErrorKind::NotFound)
 }

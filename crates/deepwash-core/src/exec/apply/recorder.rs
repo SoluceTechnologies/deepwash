@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
 
@@ -108,18 +109,20 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         self.finish(id, Outcome::Skipped(reason.to_string()), NOTHING_FREED);
     }
 
-    pub fn conclude(self, free_space_gain: Option<i64>) -> Report {
+    pub fn conclude(self, free_space_gain: Option<i64>, trash: Option<&Path>) -> Report {
         let failure = self.journal_failure.into_inner();
         let (journal_turned_off, journal_failure) = if self.goes_on_without_journal {
             (failure, None)
         } else {
             (None, failure)
         };
+        let counted = lock(&self.report).clone();
         Report {
             free_space_gain,
             journal_failure,
             journal_turned_off,
-            ..lock(&self.report).clone()
+            in_trash_at: trash.filter(|_| counted.trashed > 0).map(Into::into),
+            ..counted
         }
     }
 

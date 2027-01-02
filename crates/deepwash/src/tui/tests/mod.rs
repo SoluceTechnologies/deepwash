@@ -27,5 +27,6 @@ mod screens;
 mod sizes;
 mod speed;
 mod strange_names;
+mod trashing;
 mod unoffered;
 mod wording;

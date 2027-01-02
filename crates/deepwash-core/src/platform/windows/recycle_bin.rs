@@ -20,7 +20,7 @@ pub fn find_recycle_bin(home: &Path) -> Option<PathBuf> {
     is_on_a_fixed_disk(disk).then(|| disk.join(FOLDER_OF_THE_BINS))
 }
 
-pub fn is_on_a_fixed_disk(path: &Path) -> bool {
+fn is_on_a_fixed_disk(path: &Path) -> bool {
     let mut top = [0; MAX_PATH as usize];
     let found = unsafe { GetVolumePathNameW(&HSTRING::from(path), &mut top) };
     let length = top.iter().position(|letter| *letter == 0);

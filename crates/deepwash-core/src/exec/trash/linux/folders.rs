@@ -8,8 +8,11 @@ use rustix::fs::{AtFlags, CWD, Mode, OFlags, fstat, mkdirat, openat, unlinkat};
 use rustix::io::Errno;
 
 use super::note::END_OF_A_NOTE;
-use crate::exec::removal::check_may_be_changed;
+#[cfg(test)]
+use crate::exec::removal::race::{Step, reach};
+use crate::exec::removal::{check_may_be_changed, identify_in};
 use crate::exec::trash::TrashError;
+use crate::exec::trash::arrival::Arrival;
 use crate::exec::trash::error::show;
 use crate::platform::{FOLDER, describe_open_file, metadata};
 
@@ -45,28 +48,40 @@ impl TrashFolders {
         visit.open()?.ok_or_else(missing)
     }
 
-    pub fn write_note(&self, name: &OsStr, text: &[u8]) -> io::Result<bool> {
+    pub fn write_note(&self, name: &OsStr, text: &[u8]) -> io::Result<Option<File>> {
         let flags =
             OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
         let note = openat(&self.notes, name_note(name), flags, Mode::RUSR | Mode::WUSR);
         let mut note = match note {
             Ok(note) => File::from(note),
-            Err(Errno::EXIST) => return Ok(false),
+            Err(Errno::EXIST) => return Ok(None),
             Err(error) => return Err(error.into()),
         };
         let written = note.write_all(text).and_then(|()| note.sync_all());
         if written.is_err() {
-            self.remove_note(name);
+            self.remove_note(name, &note);
         }
-        written.map(|()| true)
+        written.map(|()| Some(note))
+    }
+
+    pub fn look_at_note(&self, name: &OsStr, note: &File) -> Arrival {
+        let wanted = match describe_open_file(note) {
+            Ok(wanted) => wanted.identity,
+            Err(error) => return Arrival::Unreadable(error),
+        };
+        Arrival::compare(identify_in(&self.notes, &name_note(name)), wanted)
     }
 
     #[allow(
         clippy::disallowed_methods,
-        reason = "removes the note that this run has just made, for an item that did not move"
+        reason = "removes the note that this run has just made and still holds open, for an item that did not move"
     )]
-    pub fn remove_note(&self, name: &OsStr) {
-        let _ = unlinkat(&self.notes, name_note(name), AtFlags::empty());
+    pub fn remove_note(&self, name: &OsStr, note: &File) {
+        #[cfg(test)]
+        reach(Step::RemovingNote);
+        if matches!(self.look_at_note(name, note), Arrival::Same) {
+            let _ = unlinkat(&self.notes, name_note(name), AtFlags::empty());
+        }
     }
 }
 
@@ -154,10 +169,11 @@ impl Visit<'_> {
             .map_err(|error| explain(error.into()))?
             .st_mode;
         if Mode::from_raw_mode(mode).intersects(WRITABLE_BY_OTHERS) {
-            return Err(self.say(
-                place,
-                "can be changed by other accounts. Take this right away from them, then scan again",
-            ));
+            let quoted = show(place).replace('\'', r"'\''");
+            let problem = format!(
+                "can be changed by other accounts. To take this right away from them, run: chmod go-w '{quoted}'. Then scan again"
+            );
+            return Err(self.say(place, &problem));
         }
         check_may_be_changed(folder).map_err(explain)
     }

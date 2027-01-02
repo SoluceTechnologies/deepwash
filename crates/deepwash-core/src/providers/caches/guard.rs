@@ -64,6 +64,9 @@ impl CacheGuard {
         if let Some(objection) = offer.objection {
             return Err(objection);
         }
+        if !survey.is_trash_as_shown(item, offer.rule, &offer.path) {
+            return Err(Objection::TrashChanged);
+        }
         if survey.find_programs().is_none() {
             return Err(Objection::ProgramsUnknown);
         }
