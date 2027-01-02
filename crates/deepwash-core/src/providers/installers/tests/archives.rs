@@ -28,6 +28,9 @@ fn an_archive_with_anything_else_is_not_one() {
         &["one.dmg", "two.dmg"],
         &["Editor.dmg", "photo.jpg"],
         &["Editor.dmg", "letter.docx"],
+        &["setup.exe", "thesis.rtf"],
+        &["setup.exe", "notes/diary.md"],
+        &["setup.exe", "__MACOSX/thesis.docx"],
         &["Editor.dmg", ".env"],
         &["putty.exe"],
         &["uninstall.exe"],
@@ -43,21 +46,19 @@ fn an_archive_with_anything_else_is_not_one() {
 #[test]
 fn a_zip_with_a_million_entries_is_given_up() {
     let name = "n".repeat(60_000);
-    let texts: Vec<String> = (0..20)
-        .map(|number| format!("{name}{number}.txt"))
-        .collect();
-    let mut names: Vec<&str> = texts.iter().map(String::as_str).collect();
+    let folders: Vec<String> = (0..20).map(|number| format!("{name}{number}/")).collect();
+    let mut names: Vec<&str> = folders.iter().map(String::as_str).collect();
     names.push("a.dmg");
     assert!(names.iter().map(|name| name.len()).sum::<usize>() > LONGEST_DIRECTORY);
     assert!(!is_one(&names));
     assert!(is_one(&names[15..]));
-    let many = vec!["a.txt"; usize::from(u16::MAX)];
+    let many = vec!["a/"; usize::from(u16::MAX)];
     assert!(!is_one(&many));
 }
 
 #[test]
 fn a_directory_that_contradicts_itself_is_given_up() {
-    let good = archive(&["a.dmg", "b.txt"]);
+    let good = archive(&["a.dmg", "README.txt"]);
     assert!(recognise_bytes("file.zip", &good).is_some());
     let end = good.len() - 22;
     for (position, value) in [(4, 1), (6, 1), (8, 1), (10, 1), (12, 9), (16, 9), (20, 1)] {
@@ -67,5 +68,8 @@ fn a_directory_that_contradicts_itself_is_given_up() {
     }
     let mut file = good.clone();
     file.extend(b"added later");
+    assert_eq!(recognise_bytes("file.zip", &file), None);
+    let mut file = good.clone();
+    file.splice(end..end, *b"between the directory and its end");
     assert_eq!(recognise_bytes("file.zip", &file), None);
 }

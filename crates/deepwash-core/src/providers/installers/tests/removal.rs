@@ -1,7 +1,7 @@
 use std::fs;
 
 use super::fixtures::Downloads;
-use super::samples::{app_image, disk_image};
+use super::samples::{app_image, debian};
 use crate::exec::Trash;
 use crate::exec::apply_fixtures::Workshop;
 use crate::journal::Outcome;
@@ -29,17 +29,17 @@ fn prepare(is_permanent: bool, name: &str, content: &[u8]) -> (Workshop, Item) {
 
 #[test]
 fn installer_apply_moves_to_the_trash() {
-    let (workshop, item) = prepare(false, "Downloads/a.dmg", &disk_image());
+    let (workshop, item) = prepare(false, "Downloads/a.deb", &debian());
     let applied = workshop.apply_everything();
     assert_eq!(*applied.outcome(&item.id), Outcome::Trashed);
-    let waiting = workshop.home.path(".local/share/Trash/files/a.dmg");
-    assert_eq!(fs::read(waiting).unwrap(), disk_image());
+    let waiting = workshop.home.path(".local/share/Trash/files/a.deb");
+    assert_eq!(fs::read(waiting).unwrap(), debian());
     assert!(!item.find_path().unwrap().exists());
 }
 
 #[test]
 fn permanent_removes() {
-    let (workshop, item) = prepare(true, "Downloads/a.dmg", &disk_image());
+    let (workshop, item) = prepare(true, "Downloads/a.deb", &debian());
     let applied = workshop.apply_everything();
     assert_eq!(*applied.outcome(&item.id), Outcome::Removed);
     assert!(!item.find_path().unwrap().exists());
@@ -61,7 +61,7 @@ fn an_appimage_integrated_after_the_scan_stays() {
 
 #[test]
 fn a_closed_trash_removes_nothing() {
-    let (mut workshop, item) = prepare(false, "Downloads/a.dmg", &disk_image());
+    let (mut workshop, item) = prepare(false, "Downloads/a.deb", &debian());
     workshop.trash = Trash::closed();
     let applied = workshop.apply_everything();
     assert!(applied.explain_skip(&item.id).contains("no Trash"));

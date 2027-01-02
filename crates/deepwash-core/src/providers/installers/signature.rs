@@ -7,10 +7,19 @@ use super::reading::read_at;
 use super::windows_program::holds_the_mark_of_an_installer;
 
 const MANIFEST_OF_A_PACKAGE: &str = "AppxManifest.xml";
-const OF_MACOS_ONLY: &str = "__MACOSX/";
+const NOTES_OF_MACOS: &str = "__MACOSX/";
+const START_OF_A_NOTE_OF_MACOS: &str = "._";
 const PORTABLE: &str = "portable";
-const TEXTS: [&str; 3] = ["txt", "md", "rtf"];
-const TEXTS_WITHOUT_AN_END: [&str; 3] = ["license", "readme", "copying"];
+const ENDS_OF_TEXTS: [&str; 3] = ["txt", "md", "rtf"];
+const TEXTS_BESIDE_A_PROGRAM: [&str; 7] = [
+    "readme",
+    "read me",
+    "license",
+    "licence",
+    "copying",
+    "notice",
+    "changelog",
+];
 const LENGTH_OF_THE_END_OF_A_DISK_IMAGE: usize = 512;
 const END_OF_A_DISK_IMAGE: &[u8] = b"koly\0\0\0\x04\0\0\x02\0";
 const FIRST_DESCRIPTOR_OF_AN_ISO: u64 = 32_769;
@@ -100,7 +109,7 @@ fn has_at(file: &File, position: u64, mark: &[u8]) -> bool {
 
 fn holds_one(names: &[String]) -> bool {
     let is_a_file = |name: &&String| {
-        !name.ends_with('/') && !name.starts_with(OF_MACOS_ONLY) && !is_a_text(name)
+        !name.ends_with('/') && !is_a_note_of_macos(name) && !is_a_text_beside_a_program(name)
     };
     let files: Vec<&String> = names.iter().filter(is_a_file).collect();
     let [only] = files[..] else {
@@ -120,12 +129,17 @@ fn is_named_as_a_setup(name: &str) -> bool {
     name.contains("setup") || says_install
 }
 
-fn is_a_text(name: &str) -> bool {
+fn is_a_note_of_macos(name: &str) -> bool {
+    let last = name.rsplit('/').next().unwrap_or(name);
+    name.starts_with(NOTES_OF_MACOS) && last.starts_with(START_OF_A_NOTE_OF_MACOS)
+}
+
+fn is_a_text_beside_a_program(name: &str) -> bool {
     let name = name.to_lowercase();
     let path = Path::new(&name);
-    let (first, end) = (path.file_stem(), path.extension());
-    match end {
-        Some(end) => TEXTS.iter().any(|text| end == *text),
-        None => first.is_some_and(|first| TEXTS_WITHOUT_AN_END.iter().any(|text| first == *text)),
-    }
+    let is_a_text = path
+        .extension()
+        .is_none_or(|end| ENDS_OF_TEXTS.iter().any(|text| end == *text));
+    let first = path.file_stem();
+    is_a_text && first.is_some_and(|first| TEXTS_BESIDE_A_PROGRAM.iter().any(|text| first == *text))
 }

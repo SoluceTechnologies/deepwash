@@ -2,7 +2,7 @@ use std::fs::File;
 use std::time::{Duration, SystemTime};
 
 use super::fixtures::{Downloads, LATER, explain_skip};
-use super::samples::{KINDS, app_image, disk_image, iso};
+use super::samples::{KINDS, app_image, debian, disk_image, iso};
 use crate::model::{Item, Method, Risk, Size, Target, Tool};
 use crate::platform::MadeUpProgram;
 use crate::platform::questions::WatchedPlace;
@@ -32,9 +32,10 @@ fn nothing_is_ticked_and_every_item_says_why() {
 }
 
 #[test]
-fn an_installer_is_costly_and_an_iso_is_data() {
+fn a_package_is_costly_and_a_disk_image_is_data() {
     for (name, content, risk, expected) in [
-        ("a.dmg", disk_image(), Risk::Costly, "downloaded again"),
+        ("a.deb", debian(), Risk::Costly, "find it again"),
+        ("a.dmg", disk_image(), Risk::Data, "made yourself"),
         ("a.iso", iso(), Risk::Data, "made yourself"),
     ] {
         let downloads = Downloads::new();

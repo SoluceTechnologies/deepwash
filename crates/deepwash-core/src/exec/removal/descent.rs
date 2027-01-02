@@ -50,8 +50,8 @@ pub fn empty_folder(folders: OpenFolders, cleared: &Cleared) -> Result<bool, Obs
     Ok(descent.has_removed)
 }
 
-fn may_be_a_trash(subfolders: &[OsString]) -> bool {
-    subfolders.iter().any(|name| name == NOTES)
+fn may_be_a_trash(subfolders: &[OsString], files: &[OsString]) -> bool {
+    subfolders.iter().any(|name| name == NOTES) && files.iter().all(|name| name != FILES)
 }
 
 fn order_in_a_trash(name: &OsStr) -> u8 {
@@ -118,7 +118,7 @@ impl Descent<'_> {
         let list_names = |entries: Vec<Entry>| entries.into_iter().map(|entry| entry.name);
         let mut subfolders: Vec<OsString> = list_names(subfolders).collect();
         let files: Vec<OsString> = list_names(files).collect();
-        if self.levels.len() == 1 && may_be_a_trash(&subfolders) {
+        if self.levels.len() == 1 && may_be_a_trash(&subfolders, &files) {
             self.may_be_a_trash = true;
             subfolders.sort_by_key(|name| order_in_a_trash(name));
             if let Some(level) = self.levels.last_mut() {

@@ -10,11 +10,11 @@
                         │ Will be moved to the Trash
                         │ ~/Desktop
                         │ [x]   2.9 GB   400 days ago  rescue.iso                          ISO image                          may be unique
-                        │      although an ISO image may be one that you made yourself, or the only copy that you have
+                        │      although a disk image may be one that you made yourself, or the only copy that you have
                         │ ~/Downloads
-                        │ [x]   412 MB    48 days ago  Editor-4.2.dmg                      disk image of macOS            to download again
-                        │      although it has to be downloaded again when you need it, and may no longer be offered in this version
-                        │
+                        │ [x]   412 MB    48 days ago  Editor-4.2.msi                      Windows Installer package      to download again
+                        │      although you have to find it again when you need it: this version may no longer be offered, and one that
+                        │      you made yourself does not come back
                         │
                         │
                         │

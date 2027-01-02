@@ -9,8 +9,7 @@ use super::recorded::compare;
 use crate::tui::message::Stage;
 
 const SIZES: [(u16, u16); 4] = [(140, 40), (100, 30), (70, 24), (60, 16)];
-const AGAIN: &str =
-    "it has to be downloaded again when you need it, and may no longer be offered in this version";
+const AGAIN: &str = "you have to find it again when you need it: this version may no longer be offered, and one that you made yourself does not come back";
 
 fn build_installer(folder: &str, name: &str, kind: &str, size: Size, days: u32) -> Item {
     let mut item = build_folder("", "", kind, size, days);
@@ -34,10 +33,10 @@ fn build_installer(folder: &str, name: &str, kind: &str, size: Size, days: u32) 
 }
 
 pub fn list_installers() -> Vec<Item> {
-    let image = "disk image of macOS";
+    let image = "Windows Installer package";
     let editor = build_installer(
         "Downloads",
-        "Editor-4.2.dmg",
+        "Editor-4.2.msi",
         image,
         Size::Exact(412_000_000),
         48,
@@ -67,7 +66,7 @@ pub fn list_installers() -> Vec<Item> {
         leave_unticked(
             disc,
             Risk::Data,
-            "an ISO image may be one that you made yourself, or the only copy that you have",
+            "a disk image may be one that you made yourself, or the only copy that you have",
         ),
         leave_unticked(editor, Risk::Costly, AGAIN),
         protect(

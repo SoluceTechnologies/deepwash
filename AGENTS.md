@@ -300,7 +300,7 @@ What shapes the code, and why, by subject.
 | The scan and the guard use the same `Survey::look_at`, and the guard compares the whole item with what was shown | One code for both, so the guard cannot forget a condition |
 | The newest of the change date and the creation date counts for the 14 days. Without a creation date nothing is listed | Some programs keep the date of the server, so a file of today looks old |
 | A file is opened only when its name is the one of an installer and its content is on the disk, and never through a pipe or a device (`platform/ordinary_file.rs`) | Opening an online-only file downloads it, and a pipe waits for ever |
-| Nothing is selected by default. An AppImage that can be started and an ISO image are `Data`, everything else is `Costly` | An AppImage is the program itself, and an image may be made by the person |
+| Nothing is selected by default. An AppImage that can be started and a disk image (`.dmg`, `.iso`) are `Data`, everything else is `Costly` | An AppImage is the program itself, and an image may be made by the person |
 | An AppImage is left alone when its file name stands anywhere in `Exec` or `TryExec` of a launcher of the person | A loose match costs a refusal only |
 | Only the download folder and the desktop are searched, two levels deep. A repository there, and a subfolder that is a project, are left out. A project file directly in the download folder is not a project | People download a `package.json` too, and it must not hide every installer |
 | `--permanent` belongs to this command only | Elsewhere nothing goes to the Trash, and an option without effect misleads |

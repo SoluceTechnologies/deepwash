@@ -12,5 +12,5 @@
  Will be moved to the Trash
  ~/Desktop
  [x]   2.9 GB  rescue.iso          ISO image  may be unique
-───────────────────────────────────────────── 8 more below ─
+───────────────────────────────────────────── 9 more below ─
  Enter go on  Esc back  ↑↓ scroll  ? help  q quit

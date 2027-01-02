@@ -11,10 +11,10 @@ pub const HOW_TO_REMOVE_FOR_GOOD: &str =
 const KIND: &str = "Kind";
 const LENGTH: &str = "Length";
 const WRITTEN: &str = "Written";
-const DOWNLOAD_AGAIN: &str =
-    "it has to be downloaded again when you need it, and may no longer be offered in this version";
+const MAY_NOT_COME_BACK: &str = "you have to find it again when you need it: this version may no \
+    longer be offered, and one that you made yourself does not come back";
 const MAY_BE_YOURS: &str =
-    "an ISO image may be one that you made yourself, or the only copy that you have";
+    "a disk image may be one that you made yourself, or the only copy that you have";
 const MAY_BE_THE_PROGRAM: &str =
     "this AppImage can be started as it is, so it may be the program that you use";
 
@@ -57,7 +57,10 @@ pub fn choose_method(is_permanent: bool) -> Method {
 }
 
 fn judge(installer: &Installer) -> (Risk, WhyNotTicked) {
-    if installer.kind == InstallerKind::Iso {
+    if matches!(
+        installer.kind,
+        InstallerKind::Iso | InstallerKind::DiskImage
+    ) {
         return (
             Risk::Data,
             WhyNotTicked::new(MAY_BE_YOURS, Weight::OnlyCopy),
@@ -67,7 +70,7 @@ fn judge(installer: &Installer) -> (Risk, WhyNotTicked) {
         let reason = WhyNotTicked::new(MAY_BE_THE_PROGRAM, Weight::Lasting);
         return (Risk::Data, reason);
     }
-    let reason = WhyNotTicked::new(DOWNLOAD_AGAIN, Weight::Lasting);
+    let reason = WhyNotTicked::new(MAY_NOT_COME_BACK, Weight::Lasting);
     (Risk::Costly, reason)
 }
 

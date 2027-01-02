@@ -89,6 +89,11 @@ fn a_folder_that_only_looks_a_little_like_a_trash_goes_as_any_other() {
     project.home.create_file("projects/app/target/b");
     project.remove_target().unwrap();
     assert!(!project.target.exists());
+    let project = Project::new();
+    project.home.create_file("projects/app/target/info/a");
+    project.home.create_file("projects/app/target/files");
+    project.remove_target().unwrap();
+    assert!(!project.target.exists());
 }
 
 #[test]
