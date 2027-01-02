@@ -154,6 +154,20 @@ fn without_the_folder_of_the_running_kernel_every_kernel_is_locked() {
 }
 
 #[test]
+fn a_folder_of_kernels_that_cannot_be_read_is_skipped_alone() {
+    let mut machine = TestMachine::new();
+    machine.write("usr/lib/modules/7.1.0-new/pkgbase", "");
+    machine.mount_a_server("boot");
+    let installed = list_without_the_owner(
+        machine,
+        "acme-kernel",
+        &["acme-new-kernel", "acme-draw"],
+        "acme-new-kernel: {root}/lib/modules/7.1.0-new\n",
+    );
+    assert_eq!(list_locked(&installed), ["acme-new-kernel"]);
+}
+
+#[test]
 fn another_kernel_is_free_when_the_running_one_has_an_owner() {
     let machine = TestMachine::new();
     machine.write("usr/lib/modules/6.0.0-old/pkgbase", "");
@@ -222,4 +236,7 @@ fn when_no_shell_can_be_read_everything_is_locked() {
     machine.shell = None;
     let installed = list_without_the_owner(machine, "nobody", &["acme-draw"], "");
     assert_eq!(installed.others[0].marking, Marking::Unknown);
+    let problems = installed.unreadable.iter();
+    let mut reasons = problems.map(|problem| problem.why.as_str());
+    assert!(reasons.any(|why| why.contains("shell")));
 }

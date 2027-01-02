@@ -42,6 +42,27 @@ fn a_package_that_only_looks_like_a_protected_one_can_go() {
 }
 
 #[test]
+fn what_builds_the_start_image_or_opens_the_root_disk_is_protected() {
+    for (source, name) in [
+        (Source::Apt, "initramfs-tools"),
+        (Source::Apt, "initramfs-tools-core"),
+        (Source::Apt, "dracut"),
+        (Source::Apt, "cryptsetup-initramfs"),
+        (Source::Apt, "lvm2:amd64"),
+        (Source::Dnf, "dracut.x86_64"),
+        (Source::Zypper, "lvm2.x86_64"),
+        (Source::Pacman, "mkinitcpio"),
+        (Source::Pacman, "cryptsetup"),
+    ] {
+        let application = write_package(source, name);
+        assert!(
+            find_protection(System::Linux, &application).is_some(),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn an_unknown_marking_refuses() {
     let application = Application {
         marking: Marking::Unknown,

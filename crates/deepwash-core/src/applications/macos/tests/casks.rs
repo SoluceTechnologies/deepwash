@@ -182,3 +182,62 @@ fn a_cask_whose_bundle_is_not_there_is_a_doubt() {
         assert!(!installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
     }
 }
+
+#[test]
+fn the_folder_of_a_version_may_be_a_link() {
+    let machine = TestMachine::new();
+    add_bundle(&machine, "Applications/Draw.app", "com.acme.draw");
+    let bundle = machine.root.join("Applications/Draw.app");
+    machine.link("disk/casks/draw/Draw.app", bundle);
+    let version = format!("{CASKS}/acme-draw/2.1");
+    machine.link(&version, machine.root.join("disk/casks/draw"));
+    register(&machine, CASKS, "acme-draw", "json");
+    let installed = machine.list(list);
+    assert_eq!(installed.unreadable, []);
+    assert_eq!(list_names(&installed.applications), ["Draw"]);
+    assert_eq!(installed.applications[0].source, Source::Cask);
+}
+
+#[test]
+fn a_version_that_holds_another_disk_is_a_doubt_and_is_not_read() {
+    let mut machine = TestMachine::new();
+    machine.mount_a_server("disk/share");
+    add_bundle(&machine, "disk/share/Far.app", "com.acme.far");
+    let disk = machine.root.join("disk");
+    machine.link(&format!("{CASKS}/acme-draw/2.1"), disk);
+    register(&machine, CASKS, "acme-draw", "json");
+    let installed = machine.list(list);
+    assert_eq!(installed.applications, []);
+    assert!(installed.unreadable[0].why.contains("another disk"));
+}
+
+#[test]
+fn a_version_behind_a_link_that_leads_nowhere_is_a_doubt() {
+    let machine = TestMachine::new();
+    machine.link(&format!("{CASKS}/acme-draw/2.1"), "/Volumes/Gone/draw");
+    register(&machine, CASKS, "acme-draw", "json");
+    let installed = machine.list(list);
+    assert_eq!(installed.unreadable[0].source, Some(Source::Cask));
+    assert!(!installed.can_tell_what_is_gone(TraceKind::BundleIdentifier));
+}
+
+#[test]
+fn a_link_to_a_folder_that_many_applications_share_ties_nothing() {
+    for shared in [
+        "Applications",
+        "Applications/Utilities",
+        "home/lena/Applications",
+        "home/lena/Applications/Utilities",
+    ] {
+        for link in ["2.1/Shared", "2.1"] {
+            let machine = TestMachine::new();
+            add_bundle(&machine, &format!("{shared}/Other.app"), "com.acme.other");
+            let link = format!("{CASKS}/acme-draw/{link}");
+            machine.link(&link, machine.root.join(shared));
+            register(&machine, CASKS, "acme-draw", "json");
+            let installed = machine.list(list);
+            let other = find(&installed.applications, "Other");
+            assert_eq!(other.source, Source::Bundle, "{link} to {shared}");
+        }
+    }
+}

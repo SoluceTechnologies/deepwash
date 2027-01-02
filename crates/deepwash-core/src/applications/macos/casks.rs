@@ -12,6 +12,8 @@ use crate::sanitize::clean_text;
 
 const CASK_FOLDERS: [&str; 2] = ["opt/homebrew/Caskroom", "usr/local/Caskroom"];
 
+const UTILITIES: &str = "Utilities";
+
 const RECORDS: &str = ".metadata";
 const FOLDER_OF_A_RECORD: &str = "Casks";
 const RECORD_ENDINGS: [&str; 3] = ["json", "internal.json", "rb"];
@@ -111,10 +113,19 @@ fn has_record(machine: &Machine, folder: &Path, token: &str) -> Result<bool, Str
 }
 
 fn add_linked(machine: &Machine, version: &Path, linked: &mut Linked) -> Result<(), String> {
-    if !machine.local.is_folder(version).unwrap_or(false) || version.is_symlink() {
+    let version = machine.local.resolve(version);
+    let version = version.map_err(|problem| problem.to_string())?;
+    if !version.is_dir() || is_shared_folder(machine, &version) {
         return Ok(());
     }
-    let entries = list_inside(version, |entry| {
+    if is_a_bundle(&version) {
+        linked.bundles.push(version);
+        return Ok(());
+    }
+    if machine.local.has_mount_below(&version) {
+        return Err("holds another disk, which was not read".into());
+    }
+    let entries = list_inside(&version, |entry| {
         entry.is_link || (entry.is_folder && is_a_bundle(&entry.path))
     });
     let entries = entries.map_err(|error| format!("cannot be read: {error}"))?;
@@ -137,9 +148,17 @@ fn add_linked(machine: &Machine, version: &Path, linked: &mut Linked) -> Result<
 }
 
 fn is_below_applications(machine: &Machine, folder: &Path) -> bool {
-    let places = [machine.root, machine.home].map(|place| place.join(FOLDER));
-    let mut places = places.iter();
-    places.any(|place| folder != place && folder.starts_with(place))
+    let mut places = list_application_folders(machine).into_iter();
+    places.any(|place| folder.starts_with(place)) && !is_shared_folder(machine, folder)
+}
+
+fn is_shared_folder(machine: &Machine, folder: &Path) -> bool {
+    let mut places = list_application_folders(machine).into_iter();
+    places.any(|place| folder == place || folder == place.join(UTILITIES))
+}
+
+fn list_application_folders(machine: &Machine) -> [PathBuf; 2] {
+    [machine.root, machine.home].map(|place| place.join(FOLDER))
 }
 
 pub(super) fn tie(machine: &Machine, installed: &mut Installed, cask: Cask) {

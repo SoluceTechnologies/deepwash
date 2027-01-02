@@ -12,6 +12,7 @@ const KERNEL: &str = "{kernel}";
 const SHELL: &str = "{shell}";
 const DEEPWASH: &str = "{deepwash}";
 const EVERY_FILE: &str = "*";
+const NO_SHELL: &str = "The shell of this account or of the administrator cannot be read, so nobody can tell which package holds it, and every package is locked";
 const MERGED_FOLDERS: [&str; 4] = ["bin", "lib", "lib64", "sbin"];
 const FOLDER_OF_MERGED_FOLDERS: &str = "usr";
 
@@ -46,7 +47,7 @@ pub(super) fn list_needed_files(machine: &Machine) -> Result<Vec<Needed>, String
     let mut needed = Vec::new();
     for row in NEEDED_FILES {
         if row.places.contains(&SHELL) {
-            needed.extend(list_shells(machine, row));
+            needed.extend(list_shells(machine, row)?);
             continue;
         }
         needed.push(Needed {
@@ -56,10 +57,10 @@ pub(super) fn list_needed_files(machine: &Machine) -> Result<Vec<Needed>, String
                 Lock::Nothing | Lock::PackagesOfItsNames(_) => Otherwise::Nothing,
                 Lock::Everything => Otherwise::Everything,
                 Lock::OwnersOf(places, reason) => {
-                    let places = find_places(machine, places, &kernel);
-                    places.map_or(Otherwise::Everything, |places| {
-                        Otherwise::OwnersOf(places, reason)
-                    })
+                    let readable = places
+                        .iter()
+                        .filter_map(|place| find_places(machine, &[place], &kernel).ok());
+                    Otherwise::OwnersOf(readable.flatten().collect(), reason)
                 }
             },
         });
@@ -74,14 +75,8 @@ pub(super) fn list_needed_files(machine: &Machine) -> Result<Vec<Needed>, String
     Ok(needed)
 }
 
-fn list_shells(machine: &Machine, row: &NeededFile) -> Vec<Needed> {
-    let Some(shells) = &machine.shells else {
-        return vec![Needed {
-            places: BTreeSet::new(),
-            reason: row.reason,
-            without_owner: Otherwise::Everything,
-        }];
-    };
+fn list_shells(machine: &Machine, row: &NeededFile) -> Result<Vec<Needed>, String> {
+    let shells = machine.shells.as_ref().ok_or(NO_SHELL)?;
     let describe = |shell: &PathBuf| {
         let shell = machine.root.join(shell.strip_prefix("/").unwrap_or(shell));
         let places = add_spellings(machine, vec![shell]);
@@ -98,7 +93,7 @@ fn list_shells(machine: &Machine, row: &NeededFile) -> Vec<Needed> {
             },
         }
     };
-    shells.iter().map(describe).collect()
+    Ok(shells.iter().map(describe).collect())
 }
 
 fn find_places(

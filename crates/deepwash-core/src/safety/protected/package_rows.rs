@@ -4,6 +4,7 @@ const NETWORK: &str = "it connects the computer to the network";
 const LOGIN_PAGE: &str = "it shows the login page";
 const DESKTOP: &str = "the desktop needs it";
 const START: &str = "the computer needs it to start";
+const ROOT_DISK: &str = "it may open the disk that holds the system";
 const KERNEL: &str = "it holds the kernel that runs";
 const SECURITY: &str = "it shows whether the computer is protected";
 const RUNTIME: &str = "programs made with it cannot start without it";
@@ -120,6 +121,15 @@ pub(in crate::safety) const DEBIAN: &[PackageRow] = &[
     ("systemd", START),
     ("systemd-sysv", START),
     ("systemd-boot*", START),
+    ("initramfs-tools", START),
+    ("initramfs-tools-core", START),
+    ("dracut", START),
+    ("dracut-core", START),
+    ("cryptsetup", ROOT_DISK),
+    ("cryptsetup-initramfs", ROOT_DISK),
+    ("lvm2", ROOT_DISK),
+    ("mdadm", ROOT_DISK),
+    ("zfs-initramfs", ROOT_DISK),
     ("grub-common", START),
     ("grub-efi", START),
     ("grub-efi-*", START),
@@ -158,6 +168,10 @@ pub(in crate::safety) const RPM: &[PackageRow] = &[
     ("glibc", START),
     ("systemd", START),
     ("systemd-boot*", START),
+    ("dracut", START),
+    ("cryptsetup", ROOT_DISK),
+    ("lvm2", ROOT_DISK),
+    ("mdadm", ROOT_DISK),
     ("grub2*", START),
     ("shim*", START),
 ];
@@ -183,6 +197,12 @@ pub(in crate::safety) const PACMAN: &[PackageRow] = &[
     ("xfce4-session", DESKTOP),
     ("glibc", START),
     ("systemd", START),
+    ("mkinitcpio", START),
+    ("dracut", START),
+    ("booster", START),
+    ("cryptsetup", ROOT_DISK),
+    ("lvm2", ROOT_DISK),
+    ("mdadm", ROOT_DISK),
     ("grub", START),
     ("refind", START),
 ];

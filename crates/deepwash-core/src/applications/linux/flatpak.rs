@@ -10,6 +10,9 @@ use crate::applications::{Application, Identifier, Installed, Locked, Source, Tr
 use crate::sanitize::clean_text;
 
 const APPLICATIONS: &str = "app";
+const REPOSITORY: &str = "repo";
+const NOTHING_INSIDE: &str =
+    "is a named Flatpak installation that holds nothing, as when its disk is not connected";
 const LEVELS_OF_A_REFERENCE: [&str; 3] = ["identifier", "architecture", "branch"];
 const DEPLOYED: &str = "active";
 const DEPLOYMENT: &str = "deploy";
@@ -33,6 +36,10 @@ pub(super) fn list(machine: &Machine) -> Installed {
         let folder = &installation.folder;
         match machine.local.resolve(folder) {
             Ok(real) if !known.insert(real.clone()) => continue,
+            Ok(real) if installation.must_be_there && is_empty(machine, &real) => {
+                add_problem(&mut installed, folder, NOTHING_INSIDE);
+                continue;
+            }
             Ok(_) => {}
             Err(NotLocal::Missing) if !installation.must_be_there => continue,
             Err(problem) => {
@@ -54,6 +61,14 @@ pub(super) fn list(machine: &Machine) -> Installed {
         Err(problem) => add_problem(&mut installed, &data, &problem.to_string()),
     }
     installed.tell_when_whole(TraceKind::FlatpakData)
+}
+
+fn is_empty(machine: &Machine, installation: &Path) -> bool {
+    let is_missing = |name: &str| {
+        let found = machine.local.resolve(&installation.join(name));
+        matches!(found, Err(NotLocal::Missing))
+    };
+    is_missing(APPLICATIONS) && is_missing(REPOSITORY)
 }
 
 fn add_problem(installed: &mut Installed, place: &Path, why: &str) {

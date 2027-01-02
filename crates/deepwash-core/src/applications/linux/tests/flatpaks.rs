@@ -204,3 +204,24 @@ fn a_reference_that_is_not_deployed_is_not_installed() {
     assert_eq!(installed.applications, []);
     assert!(can_tell(&installed));
 }
+
+#[test]
+fn an_empty_place_of_a_named_installation_is_a_doubt() {
+    for (inside, is_known) in [
+        ("", false),
+        ("lost+found", false),
+        ("repo", true),
+        ("app", true),
+    ] {
+        let machine = TestMachine::new();
+        let place = machine.root.join("media/disk");
+        fs::create_dir_all(place.join(inside)).unwrap();
+        let extra = format!("[Installation \"extra\"]\nPath={}\n", place.display());
+        machine.write("etc/flatpak/installations.d/extra.conf", extra);
+        let installed = machine.list(list);
+        assert_eq!(can_tell(&installed), is_known, "{inside}");
+    }
+    let machine = TestMachine::new();
+    fs::create_dir_all(machine.root.join(SYSTEM)).unwrap();
+    assert!(can_tell(&machine.list(list)));
+}
