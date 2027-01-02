@@ -2,7 +2,7 @@ use std::fs;
 
 use toml_edit::{DocumentMut, Value};
 
-use super::sources::find_repository;
+use super::sources::{find_repository, list_shipped_sources};
 
 const BANNED_CALLS: [&str; 83] = [
     "std::fs::File::set_len",
@@ -148,4 +148,42 @@ fn the_macro_that_calls_anything_of_macos_is_banned() {
     let settings = fs::read_to_string(find_repository().join("clippy.toml")).unwrap();
     let banned = list_paths(&settings, "disallowed-macros");
     assert_eq!(banned, ["objc2::msg_send"]);
+}
+
+const SHELL_OF_WINDOWS: &str = "windows::Win32::UI::Shell::";
+const EMPTIES_THE_RECYCLE_BIN: &str = "SHEmptyRecycleBin";
+const NOBODY_MAY_USE_IT: &str = "nothing may use it";
+
+fn list_calls_of_the_shell(settings: &str) -> Vec<(String, String)> {
+    let settings: DocumentMut = settings.parse().unwrap();
+    let rows = settings["disallowed-methods"].as_array().unwrap().iter();
+    let rows = rows.filter_map(|row| {
+        let read = |key| row.as_inline_table()?.get(key)?.as_str();
+        let call = read("path")?.strip_prefix(SHELL_OF_WINDOWS)?;
+        Some((call.to_string(), read("reason")?.to_string()))
+    });
+    rows.collect()
+}
+
+#[test]
+fn nothing_uses_the_shell_of_windows_except_to_empty_the_recycle_bin() {
+    let repository = find_repository();
+    let settings = fs::read_to_string(repository.join("clippy.toml")).unwrap();
+    let calls = list_calls_of_the_shell(&settings);
+    assert!(calls.len() > 10, "{calls:?}");
+    let emptying = repository.join("crates/deepwash-core/src/exec/owner/recycle_bin.rs");
+    let sources = list_shipped_sources().into_iter();
+    let sources: Vec<_> = sources
+        .map(|path| (fs::read_to_string(&path).unwrap(), path))
+        .collect();
+    for (call, reason) in calls {
+        let may_empty = call.starts_with(EMPTIES_THE_RECYCLE_BIN);
+        assert_eq!(reason.contains(NOBODY_MAY_USE_IT), !may_empty, "{call}");
+        let name = call.split("::").next().unwrap();
+        for (source, path) in &sources {
+            let is_allowed = may_empty && *path == emptying;
+            let is_used = source.contains(name);
+            assert!(!is_used || is_allowed, "{name}: {}", path.display());
+        }
+    }
 }

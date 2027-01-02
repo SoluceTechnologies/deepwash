@@ -12,7 +12,7 @@ use super::painter::Colour;
 use super::stakes::describe_stakes;
 use super::table::Table;
 use crate::out::words::{find_width, name_family, say_count, say_size};
-use crate::run::{Age, Findings, find_rule};
+use crate::run::{Age, Findings, find_rule, goes_to_the_trash};
 
 pub(super) const LEGEND: &str = "[x] selected   [ ] not selected   [-] not available\n";
 pub const NOTHING_FOUND: &str = "Nothing that can be removed was found.\n";
@@ -90,7 +90,12 @@ pub(super) fn explain(item: &Item, findings: &Findings) -> Vec<String> {
     let is_ticked = findings.selection.holds(item);
     let mut reasons = explain_mark(item, is_ticked);
     if !is_ticked && reasons.is_empty() {
-        reasons.push("not selected: name it with --select to remove it".into());
+        let does = if goes_to_the_trash(item) {
+            "move it to the Trash"
+        } else {
+            "remove it"
+        };
+        reasons.push(format!("not selected: name it with --select to {does}"));
     }
     reasons
 }

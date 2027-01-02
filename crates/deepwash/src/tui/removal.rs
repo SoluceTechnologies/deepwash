@@ -8,12 +8,12 @@ use deepwash_core::sanitize::clean_text;
 
 use super::list::{Grouping, Row, ToolList, put_titles_between};
 use super::message::Approved;
-use super::text;
 use super::view::wrap;
 use crate::exit::Failure;
 use crate::out::text::{Painter, count_what_goes_and_stays, describe_stakes, name_outcome};
 use crate::run::{
-    Fates, Findings, ItemResult, WHEN_THE_TRASH_FREES, describe_question, say_what_may_be_unique,
+    Fates, Findings, ItemResult, WHEN_THE_TRASH_FREES, WayOut, describe_question,
+    say_what_may_be_unique,
 };
 
 pub const INDENT: usize = 9;
@@ -52,7 +52,7 @@ pub struct Removal {
     pub totals: Vec<String>,
     pub warnings: Vec<String>,
     pub question: Vec<String>,
-    pub what_happens: &'static str,
+    pub way_out: WayOut,
     pub going: Vec<Going>,
     pub review_rows: Vec<ReviewRow>,
     pub width_of_the_review: usize,
@@ -79,11 +79,7 @@ impl Removal {
         let stakes = describe_stakes(&findings, painter);
         let mut totals = count_what_goes_and_stays(&findings, painter);
         let fates = Fates::read(&findings);
-        let what_happens = match (fates.for_good.is_empty(), fates.to_the_trash.is_empty()) {
-            (_, true) => text::GOES,
-            (true, false) => text::GOES_TO_THE_TRASH,
-            (false, false) => text::GOES_IN_TWO_WAYS,
-        };
+        let way_out = fates.choose_way_out();
         if !fates.to_the_trash.is_empty() {
             totals = format!("{}\n{WHEN_THE_TRASH_FREES}", totals.trim_end());
         }
@@ -96,7 +92,7 @@ impl Removal {
             totals: totals.lines().map(Into::into).collect(),
             warnings: warnings.collect(),
             question: Vec::new(),
-            what_happens,
+            way_out,
             going: list_what_goes(&findings, &list.ticks),
             review_rows: Vec::new(),
             width_of_the_review: 0,

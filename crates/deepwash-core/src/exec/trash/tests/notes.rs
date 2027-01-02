@@ -110,3 +110,21 @@ fn the_note_of_another_program_is_never_removed() {
     outcome.unwrap_err();
     assert_eq!(scene.read_note("setup.pkg"), OF_ANOTHER_PROGRAM);
 }
+
+#[test]
+fn a_note_of_something_else_is_named_when_the_item_cannot_go_back() {
+    let scene = Scene::new();
+    let (file, note) = (scene.file.clone(), locate_note(&scene));
+    let cleared = scene.clear(&file);
+    let change = move |step| match step {
+        Step::CheckingNote => replace(&note),
+        Step::GivingBack => fs::write(&file, "another").unwrap(),
+        _ => {}
+    };
+    let (outcome, _) = interfere(change, || Trash::at(&scene.place).take(&cleared));
+    let error = outcome.unwrap_err();
+    assert!(matches!(error, TrashError::Unclear { .. }), "{error}");
+    let expected = "the note there belongs to something else";
+    assert!(error.to_string().contains(expected), "{error}");
+    assert_eq!(scene.read_note("setup.pkg"), OF_ANOTHER_PROGRAM);
+}

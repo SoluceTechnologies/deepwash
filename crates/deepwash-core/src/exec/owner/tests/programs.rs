@@ -1,5 +1,6 @@
 use std::fs::{self, Permissions};
 use std::os::unix::fs::{PermissionsExt, symlink};
+use std::path::Path;
 
 use super::fixtures::{MadeUpSystem, OLD_PACKAGE, make_folder, plant_snap, read_words};
 use crate::exec::owner::NotOffered;
@@ -125,4 +126,28 @@ fn a_computer_without_a_snap_is_asked_nothing() {
     let answer = system.offer(OwnerCommand::SnapOldRevisions);
     assert_eq!(answer, Err(NotOffered::NothingToDo));
     assert!(!system.root.join("asked").exists());
+}
+
+#[test]
+fn a_usual_folder_that_was_never_made_is_named_when_a_variable_moved_it() {
+    let system = MadeUpSystem::new();
+    system.add_user_program("uv", "exit 0");
+    let usual = system.in_home(".cache/uv");
+    let offer_with = |name: &'static str, value: &Path| {
+        let mut tools = system.tools();
+        tools.moving = vec![(name, value.as_os_str().to_os_string())];
+        system.offer_with(&tools, OwnerCommand::UvCacheClean)
+    };
+    let silent = || Err(NotOffered::NothingToDo);
+    let named = || Err(NotOffered::NoPlace(usual.clone()));
+    assert_eq!(system.offer(OwnerCommand::UvCacheClean), silent());
+    let elsewhere = system.in_home("elsewhere");
+    assert_eq!(offer_with("UV_CACHE_DIR", &elsewhere), named());
+    assert_eq!(offer_with("XDG_CACHE_HOME", &elsewhere), named());
+    assert_eq!(offer_with("XDG_DATA_HOME", &elsewhere), silent());
+    assert_eq!(offer_with("UV_CACHE_DIR", &usual), silent());
+    assert_eq!(
+        offer_with("XDG_CACHE_HOME", &system.in_home(".cache")),
+        silent()
+    );
 }

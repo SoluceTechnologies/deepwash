@@ -98,6 +98,7 @@ fn what_may_be_the_only_copy_stays_when_it_appears_in_the_middle() {
             error.to_string().contains("which may exist nowhere else"),
             "{error}"
         );
+        assert!(!error.to_string().contains("permissions"), "{error}");
         assert!(exists(&patch));
     }
 }

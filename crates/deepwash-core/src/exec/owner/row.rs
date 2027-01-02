@@ -34,6 +34,7 @@ pub struct OwnerRow {
     pub arguments: &'static [&'static str],
     pub needs_administrator: bool,
     pub empties: Emptied,
+    pub moved_by: &'static [&'static str],
     pub also_changes: &'static [&'static str],
     pub question: Option<OwnerQuestion>,
     pub kept_variables: &'static [&'static str],

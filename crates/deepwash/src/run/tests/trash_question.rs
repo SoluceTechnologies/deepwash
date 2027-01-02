@@ -1,9 +1,10 @@
 use std::path::PathBuf;
 
-use deepwash_core::model::{Item, Method, Plan, Selection, Target};
+use deepwash_core::model::{Item, Method, Plan, Selection, State, Target};
 
 use super::fixtures::describe_item;
-use crate::out::text::Painter;
+use crate::out::text::{Painter, describe_plan};
+use crate::run::fates::advise_to_apply;
 use crate::run::{Findings, describe_question};
 
 const WHEN_IT_IS_FREE: &str =
@@ -18,17 +19,20 @@ fn throw_away(place: &str) -> Item {
     item
 }
 
-fn ask(items: Vec<Item>) -> String {
+fn find(items: Vec<Item>) -> Findings {
     let plan = Plan {
         items,
         ..Plan::default()
     };
-    let findings = Findings {
+    Findings {
         selection: Selection::preselected(&plan),
         plan,
         ..Findings::default()
-    };
-    describe_question(&findings, None, Painter::plain())
+    }
+}
+
+fn ask(items: Vec<Item>) -> String {
+    describe_question(&find(items), None, Painter::plain())
 }
 
 #[test]
@@ -57,4 +61,42 @@ fn what_is_inside_an_item_of_the_trash_goes_there_with_it() {
     assert_eq!(question, expected);
     let question = ask(vec![describe_item("/caches/a")]);
     assert_eq!(question, "Permanently remove 1 item (10 B)?");
+}
+
+#[test]
+fn the_list_says_what_goes_to_the_trash() {
+    let list = |items| describe_plan(&find(items), Painter::plain());
+    let text = list(vec![throw_away("/downloads/a")]);
+    assert!(
+        text.contains("/downloads/a (goes to the Trash)\n"),
+        "{text}"
+    );
+    let mut stays = throw_away("/downloads/b");
+    stays.state = State::Skipped("it is in use".into());
+    let mut unticked = throw_away("/downloads/c");
+    unticked.preselected = false;
+    let text = list(vec![stays, unticked, describe_item("/caches/a")]);
+    assert_eq!(text.matches("goes to the Trash").count(), 1, "{text}");
+    let advice = "not selected: name it with --select to move it to the Trash\n";
+    assert!(text.contains(advice), "{text}");
+}
+
+#[test]
+fn the_last_line_of_a_list_names_the_trash_only_where_it_is_true() {
+    let advise = |items| {
+        let findings = find(items);
+        advise_to_apply(&findings)
+    };
+    assert_eq!(
+        advise(vec![throw_away("/downloads/a")]),
+        "Nothing was moved. Use --apply to move what is selected to the Trash.\n"
+    );
+    assert_eq!(
+        advise(vec![throw_away("/downloads/a"), describe_item("/caches/a")]),
+        "Nothing was removed. Use --apply to remove what is selected, or move it to the Trash where the list says so.\n"
+    );
+    assert_eq!(
+        advise(vec![describe_item("/caches/a")]),
+        "Nothing was removed. Use --apply to remove.\n"
+    );
 }

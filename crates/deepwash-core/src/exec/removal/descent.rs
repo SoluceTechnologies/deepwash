@@ -43,16 +43,15 @@ pub fn empty_folder(folders: OpenFolders, cleared: &Cleared) -> Result<bool, Obs
         folders,
         cleared,
         levels: Vec::new(),
-        is_a_trash: false,
+        may_be_a_trash: false,
         has_removed: false,
     };
     descent.empty()?;
     Ok(descent.has_removed)
 }
 
-fn is_a_trash(subfolders: &[OsString]) -> bool {
-    let holds = |wanted: &str| subfolders.iter().any(|name| name == wanted);
-    holds(FILES) && holds(NOTES)
+fn may_be_a_trash(subfolders: &[OsString]) -> bool {
+    subfolders.iter().any(|name| name == NOTES)
 }
 
 fn order_in_a_trash(name: &OsStr) -> u8 {
@@ -67,7 +66,7 @@ struct Descent<'a> {
     folders: OpenFolders,
     cleared: &'a Cleared,
     levels: Vec<Level>,
-    is_a_trash: bool,
+    may_be_a_trash: bool,
     has_removed: bool,
 }
 
@@ -119,8 +118,8 @@ impl Descent<'_> {
         let list_names = |entries: Vec<Entry>| entries.into_iter().map(|entry| entry.name);
         let mut subfolders: Vec<OsString> = list_names(subfolders).collect();
         let files: Vec<OsString> = list_names(files).collect();
-        if self.levels.len() == 1 && is_a_trash(&subfolders) {
-            self.is_a_trash = true;
+        if self.levels.len() == 1 && may_be_a_trash(&subfolders) {
+            self.may_be_a_trash = true;
             subfolders.sort_by_key(|name| order_in_a_trash(name));
             if let Some(level) = self.levels.last_mut() {
                 level.remaining_subfolders = subfolders;
@@ -166,7 +165,7 @@ impl Descent<'_> {
     }
 
     fn check_notes_may_go(&self) -> Result<(), Obstacle> {
-        let is_in_the_notes = self.is_a_trash
+        let is_in_the_notes = self.may_be_a_trash
             && self.levels.len() == 2
             && self.levels.last().is_some_and(|level| level.name == NOTES);
         if is_in_the_notes && self.folders.may_hold_beside(FILES.as_ref()) {

@@ -90,3 +90,33 @@ fn a_folder_that_only_looks_a_little_like_a_trash_goes_as_any_other() {
     project.remove_target().unwrap();
     assert!(!project.target.exists());
 }
+
+#[test]
+fn a_trash_that_holds_only_notes_keeps_the_note_of_what_arrives() {
+    let project = Project::new();
+    for name in ["info/a.trashinfo", "directorysizes", "expunged/old"] {
+        project.home.create_file(&format!("data/Trash/{name}"));
+    }
+    let place = project.home.path("data/Trash");
+    let arrives = place.clone();
+    let mut is_first = true;
+    let change = move |step| {
+        if step == Step::EnteringSubfolder && is_first {
+            is_first = false;
+            fs::create_dir(arrives.join("files")).unwrap();
+            fs::write(arrives.join("files/new"), "the only copy").unwrap();
+            fs::write(arrives.join("info/new.trashinfo"), "note").unwrap();
+        }
+    };
+    let cleared = project.clear(&place);
+    let error = interfere(change, || remove_path(cleared)).0.unwrap_err();
+    assert!(error.to_string().contains("stays with its note"), "{error}");
+    for name in [
+        "files/new",
+        "info/new.trashinfo",
+        "directorysizes",
+        "expunged/old",
+    ] {
+        assert!(place.join(name).exists(), "{name}");
+    }
+}

@@ -70,13 +70,9 @@ fn write_stakes(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>
 fn write_question(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
     let question = removal.question.last().map_or("", String::as_str);
     let bold = Style::new().add_modifier(Modifier::BOLD);
-    let keys = if removal.is_enter_enough() {
-        text::PRESS_ENTER_OR_Y
-    } else {
-        text::PRESS_ONLY_Y
-    };
+    let keys = text::say_which_keys(removal.way_out, removal.is_enter_enough());
     let mut lines = vec![Line::raw("")];
     lines.extend(wrap_styled(question, width, bold));
-    lines.extend(wrap_styled(keys, width, app.theme.palette.accent));
+    lines.extend(wrap_styled(&keys, width, app.theme.palette.accent));
     lines
 }

@@ -6,6 +6,7 @@ use deepwash_core::model::{CancelToken, Filters, Provider};
 use deepwash_core::providers::docker::Engine;
 
 use super::engines::EngineSearch;
+use super::fates::advise_to_apply;
 use super::journal::open_journal;
 use super::lock::take_lock;
 use super::make_guard::MakeGuard;
@@ -94,7 +95,7 @@ fn show_what_would_go(
     } else if findings.count_ticked() == 0 {
         NOTHING_TICKED
     } else {
-        "Nothing was removed. Use --apply to remove.\n"
+        advise_to_apply(findings)
     });
     match console.show(&text) {
         Err(error) if error.kind() != io::ErrorKind::BrokenPipe => Err(Failure::new(

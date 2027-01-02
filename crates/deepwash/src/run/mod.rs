@@ -31,7 +31,7 @@ pub use ages::Age;
 pub use cache_rule::find_rule;
 pub use engine_summary::EngineSummary;
 pub use engines::EngineSearch;
-pub use fates::{Fates, WHEN_THE_TRASH_FREES};
+pub use fates::{Fates, WHEN_THE_TRASH_FREES, WayOut, goes_to_the_trash};
 pub use findings::{Findings, ItemResult, RefusedChoice};
 pub use headless::{Job, Work, run_headless, say_history_is_incomplete};
 pub use journal::open_journal;

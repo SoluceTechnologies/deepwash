@@ -1,6 +1,6 @@
 use std::time::SystemTime;
 
-use deepwash_core::model::Item;
+use deepwash_core::model::{Item, State};
 use deepwash_core::providers::read_rule_id;
 use deepwash_core::sanitize::clean_text;
 
@@ -9,9 +9,10 @@ use super::facts::{KIND, find_fact, list_facts_of_a_command};
 use super::painter::Colour;
 use super::plan::{describe_items, describe_mark, explain};
 use crate::out::words::{say_age, say_size};
-use crate::run::Findings;
+use crate::run::{Findings, goes_to_the_trash};
 
 const INDENT_OF_REASONS: &str = "        ";
+const GOES_TO_THE_TRASH: &str = "goes to the Trash";
 
 pub(super) struct Table<'a> {
     pub findings: &'a Findings,
@@ -44,12 +45,17 @@ impl Table<'_> {
         let size = say_size(item.size);
         let age = say_age(item.last_used, self.now);
         let label = clean_text(item.label.as_ref());
-        let kind = find_fact(item, KIND);
-        let kind = kind.map_or(String::new(), |kind| {
-            format!(" ({})", clean_text(kind.as_ref()))
-        });
+        let kind = find_fact(item, KIND).map(|kind| clean_text(kind.as_ref()));
+        let may_go_to_the_trash = item.state == State::Available && goes_to_the_trash(item);
+        let trash = may_go_to_the_trash.then(|| GOES_TO_THE_TRASH.to_string());
+        let beside: Vec<String> = kind.into_iter().chain(trash).collect();
+        let beside = if beside.is_empty() {
+            String::new()
+        } else {
+            format!(" ({})", beside.join(", "))
+        };
         let width = self.size_width;
-        let mut row = format!("  {mark} {size:>width$}  {age:>13}  {label}{kind}\n");
+        let mut row = format!("  {mark} {size:>width$}  {age:>13}  {label}{beside}\n");
         if item.target.find_command_line().is_some() {
             let id = [item.id.clone()].into_iter();
             for line in id.chain(list_facts_of_a_command(item)) {

@@ -27,6 +27,7 @@ pub struct OwnerTools {
     pub(super) kept: Variables,
     pub(super) refused_rights: Option<String>,
     pub(super) variables: Vec<PassedOn>,
+    pub(super) moving: Variables,
     pub(super) asks_the_system: bool,
     pub(super) is_closed: bool,
 }
@@ -36,6 +37,7 @@ impl OwnerTools {
         if let Some(root) = find_made_up_system() {
             return Self {
                 variables: read_kept_variables(),
+                moving: read_moving_variables(),
                 ..Self::in_folder(&root)
             };
         }
@@ -50,6 +52,7 @@ impl OwnerTools {
             kept: read_kept(),
             refused_rights: None,
             variables: read_kept_variables(),
+            moving: read_moving_variables(),
             asks_the_system: cfg!(windows) && !is_closed,
             is_closed,
         }
@@ -68,6 +71,7 @@ impl OwnerTools {
             is_administrator: false,
             refused_rights: None,
             variables: Vec::new(),
+            moving: Vec::new(),
             asks_the_system: false,
             is_closed: false,
         }
@@ -108,6 +112,13 @@ impl OwnerTools {
         kept.filter(|variable| row.kept_variables.contains(&variable.name()))
             .cloned()
             .collect()
+    }
+
+    pub(super) fn is_moved_elsewhere(&self, row: &OwnerRow, usual: &Path) -> bool {
+        let mut moving = self.moving.iter();
+        moving.any(|(name, value)| {
+            row.moved_by.contains(name) && !value.is_empty() && !usual.starts_with(value)
+        })
     }
 
     pub(super) fn find_sudo(&self) -> Option<PathBuf> {
@@ -159,15 +170,21 @@ fn read_entry_of_root() -> Option<AccountEntry> {
 }
 
 fn read_kept_variables() -> Vec<PassedOn> {
-    let mut names: Vec<&str> = TABLE
-        .iter()
-        .flat_map(|row| row.kept_variables)
-        .copied()
-        .collect();
+    let kept = read_variables(|row| row.kept_variables).into_iter();
+    kept.map(|(name, value)| PassedOn::new(name, value))
+        .collect()
+}
+
+fn read_moving_variables() -> Variables {
+    read_variables(|row| row.moved_by)
+}
+
+fn read_variables(list: fn(&OwnerRow) -> &'static [&'static str]) -> Variables {
+    let mut names: Vec<&str> = TABLE.iter().flat_map(list).copied().collect();
     names.sort_unstable();
     names.dedup();
     let names = names.into_iter();
     names
-        .filter_map(|name| Some(PassedOn::new(name, env::var_os(name)?)))
+        .filter_map(|name| Some((name, env::var_os(name)?)))
         .collect()
 }

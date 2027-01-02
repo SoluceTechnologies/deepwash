@@ -1,9 +1,9 @@
 use deepwash_core::exec::Report;
-use deepwash_core::model::{Item, Method, Size, Target, Tool};
+use deepwash_core::model::{Item, Method, Risk, Size, Target, Tool};
 use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
-use super::plans::build_folder;
+use super::plans::{build_folder, leave_unticked};
 use crate::tui::message::Message;
 
 const WHEN_IT_IS_FREE: &str =
@@ -76,4 +76,47 @@ fn the_result_names_the_trash_that_was_used() {
         page.contains("Moved to the Trash at ~/.local/share/Trash: 1 item"),
         "{page}"
     );
+}
+
+#[test]
+fn the_keys_under_the_question_say_what_they_do() {
+    let keep = |chosen: &[Method]| {
+        let names = ["old", "older"].into_iter().zip(chosen);
+        names.map(|(name, chosen)| build(name, *chosen)).collect()
+    };
+    for (chosen, expected) in [
+        (
+            &[Method::Trash][..],
+            "Press Enter or y to move to the Trash, Esc to go back.",
+        ),
+        (
+            &[Method::Delete],
+            "Press Enter or y to remove, Esc to go back.",
+        ),
+        (
+            &[Method::Trash, Method::Delete],
+            "Press Enter or y to go on, Esc to go back.",
+        ),
+    ] {
+        let (mut person, _) = review(keep(chosen));
+        person.press(KeyCode::Enter);
+        let page = person.look();
+        assert!(page.contains(expected), "{page}");
+    }
+}
+
+#[test]
+fn what_may_be_unique_goes_to_the_trash_with_y_only() {
+    let item = build("old", Method::Trash);
+    let item = leave_unticked(item, Risk::Data, "it may be unique");
+    let mut person = Person::see(Tool::Purge, vec![item]);
+    person.resize(140, 40);
+    person.type_key(' ');
+    person.press(KeyCode::Enter);
+    person.press(KeyCode::Enter);
+    let page = person.look();
+    assert!(page.contains("Press y to move to the Trash, Esc"), "{page}");
+    person.press(KeyCode::Enter);
+    let notice = person.read_notice();
+    assert!(notice.contains("Press y to move to the Trash"), "{notice}");
 }

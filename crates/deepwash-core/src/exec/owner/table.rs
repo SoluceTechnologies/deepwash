@@ -16,6 +16,7 @@ const NO_ROW: OwnerRow = OwnerRow {
     arguments: &[],
     needs_administrator: false,
     empties: Emptied::Part(""),
+    moved_by: &[],
     also_changes: &[],
     question: None,
     kept_variables: &[],
@@ -28,6 +29,7 @@ const UV: OwnerRow = OwnerRow {
     program: "uv",
     arguments: &["cache", "clean", "--cache-dir", "{place}"],
     empties: Emptied::Whole("~/.cache/uv"),
+    moved_by: &["UV_CACHE_DIR", "XDG_CACHE_HOME"],
     longest_time: TIME_WITH_A_LOCK,
     sources: &["https://docs.astral.sh/uv/reference/cli/"],
     ..NO_ROW
@@ -38,6 +40,12 @@ const PNPM: OwnerRow = OwnerRow {
     program: "pnpm",
     arguments: &["--config.store-dir={place}", "store", "prune"],
     empties: Emptied::Part("~/.local/share/pnpm/store"),
+    moved_by: &[
+        "PNPM_HOME",
+        "XDG_DATA_HOME",
+        "npm_config_store_dir",
+        "pnpm_config_store_dir",
+    ],
     also_changes: &["~/.cache/pnpm", "~/.local/share/pnpm/package-manager-store"],
     longest_time: TIME_WITH_A_LOCK,
     sources: &["https://pnpm.io/cli/store"],
@@ -158,6 +166,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
         arguments: &["uninstall", "--unused", "--noninteractive", "--user"],
         needs_administrator: false,
         empties: Emptied::Part("~/.local/share/flatpak"),
+        moved_by: &["FLATPAK_USER_DIR", "XDG_DATA_HOME"],
         ..FLATPAK
     },
     OwnerRow {

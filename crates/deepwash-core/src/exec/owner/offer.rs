@@ -107,7 +107,9 @@ impl OwnerTools {
                     known_size: None,
                 }),
                 Err(NotOffered::NoPlace(folder))
-                    if is_in_the_home(row.empties.write()) && was_never_made(&folder) => {}
+                    if is_in_the_home(row.empties.write())
+                        && was_never_made(&folder)
+                        && !self.is_moved_elsewhere(row, &folder) => {}
                 Err(NotOffered::NoPlace(file)) if !row.empties_a_folder() => {
                     let told = going.told.join(", ");
                     let file = file.display();

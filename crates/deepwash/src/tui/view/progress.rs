@@ -93,7 +93,8 @@ fn name_what_is_being_removed(app: &App, removal: &Removal, width: usize) -> Lin
     let now = if labels.is_empty() {
         text::CHECKING.to_string()
     } else {
-        format!("{} {}", text::REMOVING, labels.join(", "))
+        let happens = text::say_what_happens_now(removal.way_out);
+        format!("{happens} {}", labels.join(", "))
     };
     let room = width.saturating_sub(15);
     Line::from(vec![

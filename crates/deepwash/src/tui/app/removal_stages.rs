@@ -54,7 +54,10 @@ impl App {
                 removal.first_row = 0;
                 self.go_to_stage(Stage::Review);
             }
-            Action::Enter if !is_agreed => self.tell(text::ENTER_DOES_NOT_COUNT.into()),
+            Action::Enter if !is_agreed => {
+                let notice = text::say_enter_does_not_count(removal.way_out);
+                self.tell(notice);
+            }
             Action::Enter | Action::Yes if !self.pace.is_last_press_deliberate() => {
                 self.tell(text::TOO_FAST.into());
             }
