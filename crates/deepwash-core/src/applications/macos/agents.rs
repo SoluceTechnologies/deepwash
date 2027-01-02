@@ -34,8 +34,17 @@ pub(crate) fn find_agents(
 }
 
 pub(crate) fn list_labels(local: &LocalPaths, folder: &Path) -> Result<Vec<String>, String> {
-    let described = describe_all(local, folder)?.into_iter();
-    Ok(described.map(|one| one.label).collect())
+    let files = local.list_folder(folder);
+    let files = files.map_err(|problem| format!("it {problem}"))?;
+    let lists = files
+        .iter()
+        .filter(|file| file.extension().is_some_and(|ending| ending == ENDING));
+    let labels = lists.map(|file| {
+        let content = local.read_start(file, LARGEST_FILE).ok();
+        let label = content.and_then(|content| read_texts(&content)?.0);
+        label.ok_or_else(|| format!("'{}' cannot be read", file.display()))
+    });
+    labels.collect()
 }
 
 fn describe_all(local: &LocalPaths, folder: &Path) -> Result<Vec<Agent>, String> {
@@ -56,7 +65,12 @@ fn describe_all(local: &LocalPaths, folder: &Path) -> Result<Vec<Agent>, String>
 }
 
 fn read_agent(content: &[u8]) -> Option<(String, PathBuf)> {
-    let (label, program) = if is_binary(content) {
+    let (label, program) = read_texts(content)?;
+    Some((label?, program?.into()))
+}
+
+fn read_texts(content: &[u8]) -> Option<(Option<String>, Option<String>)> {
+    Some(if is_binary(content) {
         let list = TopDictionary::read(content)?;
         let program = list.find_text(PROGRAM);
         let program = program.or_else(|| list.find_first_text(PROGRAM_AND_ARGUMENTS));
@@ -68,6 +82,5 @@ fn read_agent(content: &[u8]) -> Option<(String, PathBuf)> {
         let first = || read(list.get(PROGRAM_AND_ARGUMENTS)?.as_array()?.first()?);
         let program = list.get(PROGRAM).and_then(read).or_else(first);
         (list.get(LABEL).and_then(read), program)
-    };
-    Some((label?, program?.into()))
+    })
 }

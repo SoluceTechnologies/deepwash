@@ -7,7 +7,7 @@ use super::filling_trash::refuse_to_empty_a_trash_that_fills;
 use super::free_space::TouchedVolumes;
 use super::held_items::make_holders_wait;
 use super::owner_items::run_owner_items;
-use super::path_items::remove_path_items;
+use super::path_items::{Hands, remove_path_items};
 use super::recorder::Recorder;
 use super::rounds::Rounds;
 use super::unticked::refuse_holders_of_what_stays;
@@ -81,7 +81,13 @@ pub(super) fn apply_through(
         .collect();
     let rounds = Rounds::split(&path_items, &owner_items);
     let (early, late) = (&rounds.before_the_commands, &rounds.after_the_commands);
-    remove_path_items(early, late, (gate, &walker, trash), &recorder);
+    let hands = Hands {
+        gate,
+        walker: &walker,
+        trash,
+        tools: context.owner_tools,
+    };
+    remove_path_items(early, late, &hands, &recorder);
     run_owner_items(
         &owner_items,
         &ticked_paths,
@@ -90,7 +96,7 @@ pub(super) fn apply_through(
         context.owner_tools,
         &recorder,
     );
-    remove_path_items(late, early, (gate, &walker, trash), &recorder);
+    remove_path_items(late, early, &hands, &recorder);
     remove_engine_items(
         &engine_items,
         gate,

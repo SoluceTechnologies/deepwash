@@ -87,6 +87,7 @@ impl Draft {
             preselected,
             state,
             last_used: self.last_used,
+            stops_first: Vec::new(),
             blocked_by: blockers
                 .map(|(kind, object)| identify(*kind, object, engine))
                 .collect(),

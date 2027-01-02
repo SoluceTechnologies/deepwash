@@ -42,6 +42,7 @@ impl Computer<'_> {
             doubts: vec![Doubt::OnlyWhenChosen, find_doubt(&target)],
             target,
             services: Vec::new(),
+            files_that_stay: Vec::new(),
             objection: None,
         }))
     }

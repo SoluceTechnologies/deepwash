@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use super::answer::accepts_values;
 use super::command_line::fill;
 use super::system_program::SystemPrograms;
-use super::table::find_row;
+use super::table::{find_row, find_row_here};
 use crate::model::OwnerCommand;
 use crate::platform::{Kind, metadata, normalize_for_comparison, resolve_path};
 use crate::safety::{System, resolve_existing_part};
@@ -30,7 +30,7 @@ impl OwnerFolders<'_> {
 }
 
 pub(crate) fn accepts_values_of(command: OwnerCommand, values: &[String]) -> bool {
-    find_row(command, System::CURRENT).is_some_and(|row| accepts_values(row, values))
+    find_row_here(command).is_some_and(|row| accepts_values(row, values))
 }
 
 pub(crate) fn opens_system_folder(command: OwnerCommand, values: &[String], real: &Path) -> bool {

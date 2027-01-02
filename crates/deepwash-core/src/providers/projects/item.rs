@@ -33,6 +33,7 @@ pub fn describe(
         }),
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 

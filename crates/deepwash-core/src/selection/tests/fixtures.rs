@@ -32,6 +32,7 @@ pub fn build_item(id: &str) -> Item {
         state: State::Available,
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 

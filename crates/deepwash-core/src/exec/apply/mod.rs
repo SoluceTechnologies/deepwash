@@ -18,6 +18,7 @@ mod recorder;
 mod report;
 mod rounds;
 mod run;
+mod services;
 mod unfinished;
 mod unticked;
 

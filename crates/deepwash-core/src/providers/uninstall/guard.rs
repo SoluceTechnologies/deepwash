@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::application_item::{VERSION, identify_application, list_services};
+use super::application_item::{VERSION, identify_application, list_items};
 use super::computer::{Computer, look_at_this_computer};
 use super::objection::Objection;
 use super::verdict::Verdict;
@@ -53,7 +53,7 @@ pub(super) fn check_again(item: &Item, computer: &Computer) -> Result<(), Object
         return Err(objection.clone());
     }
     if application.source == Source::Bundle {
-        return check_bundle_again(item, &verdict);
+        return check_bundle_again(item, &verdict, computer);
     }
     if matches!(application.source, Source::Registered | Source::Store) {
         let is_the_same = risk <= item.risk && verdict.target == item.target;
@@ -73,13 +73,20 @@ pub(super) fn check_again(item: &Item, computer: &Computer) -> Result<(), Object
     Ok(())
 }
 
-fn check_bundle_again(item: &Item, now: &Verdict) -> Result<(), Objection> {
+fn check_bundle_again(item: &Item, now: &Verdict, computer: &Computer) -> Result<(), Objection> {
     let mut details = item.details.iter();
     let version = details.find(|(key, _)| key == VERSION);
     let version = version.map(|(_, version)| version.as_str());
-    let is_the_same = item.target == now.target
-        && version == now.application.version.as_deref()
-        && item.blocked_by == list_services(&now.services);
+    if item.target != now.target || version != now.application.version.as_deref() {
+        return Err(Objection::Updated);
+    }
+    if item.stops_first.is_empty() {
+        let place = item.find_path().ok_or(Objection::Updated)?;
+        return computer.wait_until_nothing_runs_in(place);
+    }
+    let services = list_items(&now.services);
+    let now = services.iter().map(|service| &service.target);
+    let is_the_same = item.stops_first.iter().map(|one| &one.target).eq(now);
     is_the_same.then_some(()).ok_or(Objection::Updated)
 }
 

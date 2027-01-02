@@ -73,7 +73,7 @@ fn find_what_stayed(
     ))
 }
 
-fn run_owner_item(
+pub fn run_owner_item(
     item: &Item,
     gate: &Gate,
     walker: &Walker,

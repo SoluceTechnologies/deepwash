@@ -69,6 +69,7 @@ impl Computer<'_> {
             doubts: self.list_doubts(application, &going, offer.row.needs_administrator),
             target: offer.target,
             services: Vec::new(),
+            files_that_stay: Vec::new(),
             objection: None,
         };
         Ok(Some(verdict))

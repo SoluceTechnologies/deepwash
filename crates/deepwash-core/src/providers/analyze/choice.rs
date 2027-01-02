@@ -111,6 +111,7 @@ fn describe(root: &Path, mark: &Marked) -> Item {
         }),
         last_used: mark.newest,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 

@@ -33,6 +33,7 @@ pub fn describe(offer: &Offer, system: System) -> Item {
         state: describe_state(offer.objection.as_ref()),
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 

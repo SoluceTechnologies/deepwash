@@ -15,7 +15,7 @@ pub use application::{Application, Locked, Marking, Source};
 pub use identifier::{Identifier, PackageName, RegistryKey, RegistryView};
 pub use installed::{Installed, SourceProblem, TraceKind};
 pub(crate) use local_paths::{LocalPaths, NotLocal};
-pub(crate) use macos::{find_agents, list_labels};
+pub(crate) use macos::{find_agents, find_main_program, list_labels};
 pub(crate) use names::{
     is_package_name, is_product_code, is_service_label, is_store_package, leave_out_architecture,
 };

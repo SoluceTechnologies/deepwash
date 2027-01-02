@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use super::computer::Computer;
 use super::doubt::Doubt;
 use super::{Leftover, ShownAgent};
-use crate::applications::{Application, is_service_label, list_labels};
+use crate::applications::{Application, find_agents, is_service_label, list_labels};
 use crate::exec::Wanted;
 use crate::model::{Item, OwnerCommand, Risk, Size, State, Tool};
 use crate::platform::find_account_number;
@@ -12,6 +12,7 @@ use crate::sanitize::clean_text;
 
 const START_OF_A_SERVICE: &str = "service";
 const AGENTS: [&str; 2] = ["Library", "LaunchAgents"];
+const DAEMONS: &str = "LaunchDaemons";
 const WRITTEN_IN: &str = "Written in";
 const PROGRAM: &str = "Program";
 
@@ -38,6 +39,20 @@ impl Computer<'_> {
         agents
             .filter_map(|(file, agent)| self.describe_service(bundle, group, &file, agent))
             .collect()
+    }
+
+    pub(super) fn list_files_that_start_it(&self, bundle: &Path) -> Vec<String> {
+        let local = &self.search.disk.local;
+        let (home, root) = (&self.search.home, &self.search.root);
+        let folders = [(home, AGENTS[1]), (root, AGENTS[1]), (root, DAEMONS)];
+        let folders = folders.map(|(start, name)| start.join(AGENTS[0]).join(name));
+        let found = folders.iter().flat_map(|folder| {
+            let agents = find_agents(local, folder, bundle).unwrap_or_default();
+            agents
+                .into_iter()
+                .map(|agent| clean_text(folder.join(agent.file).as_os_str()))
+        });
+        found.collect()
     }
 
     fn list_labels_of_agents(&self) -> Option<Vec<String>> {
@@ -85,6 +100,7 @@ impl Computer<'_> {
             state: State::Available,
             last_used: None,
             blocked_by: Vec::new(),
+            stops_first: Vec::new(),
         };
         Some(Service { item, program })
     }

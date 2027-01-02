@@ -14,6 +14,7 @@ pub(super) struct Verdict<'a> {
     pub size: Size,
     pub doubts: Vec<Doubt>,
     pub services: Vec<Service>,
+    pub files_that_stay: Vec<String>,
     pub objection: Option<Objection>,
 }
 
@@ -28,6 +29,7 @@ impl<'a> Verdict<'a> {
             size: application.size,
             doubts: Vec::new(),
             services: Vec::new(),
+            files_that_stay: Vec::new(),
             objection: Some(objection),
         })
     }

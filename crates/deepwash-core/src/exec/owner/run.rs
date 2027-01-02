@@ -9,11 +9,11 @@ use super::command_line::{CommandLine, write_for_a_person, write_with_variables}
 use super::environment::clear_environment;
 use super::last_words::{self, LastWords};
 use super::row::OwnerRow;
-use super::table::find_row;
+use super::table::find_row_here;
 use super::wait::run_to_its_end;
 use super::{OwnerError, OwnerTools};
 use crate::model::{CancelToken, PassedOn, SUDO, Size, Target};
-use crate::safety::{Cleared, System};
+use crate::safety::Cleared;
 use crate::scan::Walker;
 
 const LONGEST_CHECK_OF_THE_RIGHT: Duration = Duration::from_secs(60);
@@ -129,7 +129,7 @@ impl<'target> Shown<'target> {
         else {
             return Err(OwnerError::WrongTarget("another item".into()));
         };
-        let row = find_row(*command, System::CURRENT);
+        let row = find_row_here(*command);
         let row =
             row.filter(|row| accepts_values(row, extra) && command.uninstalls() == place.is_none());
         Ok(Self {

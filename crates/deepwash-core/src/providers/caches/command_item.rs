@@ -41,6 +41,7 @@ pub fn describe_command(offer: &CommandOffer, measured: &Measured) -> Item {
         state: describe_state(offer.objection.as_ref()),
         last_used: None,
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 

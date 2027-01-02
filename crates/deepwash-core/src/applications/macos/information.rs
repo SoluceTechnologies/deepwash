@@ -1,5 +1,5 @@
 use std::io::Cursor;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use plist::Value;
 
@@ -21,6 +21,8 @@ const KEYS: [&str; 4] = [
     "CFBundleVersion",
     "CFBundleName",
 ];
+const MAIN_PROGRAM: &str = "CFBundleExecutable";
+const FOLDER_OF_PROGRAMS: &str = "Contents/MacOS";
 const LARGEST_FILE: u64 = 4_000_000;
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -48,6 +50,22 @@ pub(super) fn read_of_bundle(
         }
     }
     Ok(None)
+}
+
+pub(crate) fn find_main_program(local: &LocalPaths, bundle: &Path) -> Option<PathBuf> {
+    let content = local
+        .read_start(&bundle.join(PLACES[0]), LARGEST_FILE)
+        .ok()?;
+    let name = if is_binary(&content) {
+        TopDictionary::read(&content)?.find_text(MAIN_PROGRAM)?
+    } else {
+        let list = Value::from_reader_xml(Cursor::new(content)).ok()?;
+        let name = list.as_dictionary()?.get(MAIN_PROGRAM)?;
+        name.as_string()?.to_string()
+    };
+    local
+        .resolve(&bundle.join(FOLDER_OF_PROGRAMS).join(name))
+        .ok()
 }
 
 fn read_information(content: &[u8]) -> Option<Information> {

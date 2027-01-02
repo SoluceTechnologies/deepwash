@@ -66,6 +66,7 @@ pub struct Item {
     pub state: State,
     pub last_used: Option<SystemTime>,
     pub blocked_by: Vec<String>,
+    pub stops_first: Vec<Self>,
 }
 
 impl Item {

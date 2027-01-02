@@ -103,9 +103,6 @@ fn send(verdict: Option<Verdict>, events: &Sender<ScanEvent>) {
     let Some(verdict) = verdict else {
         return;
     };
-    for service in &verdict.services {
-        let _ = events.send(ScanEvent::Item(service.item.clone()));
-    }
     if let Some(item) = describe_verdict(verdict) {
         let _ = events.send(ScanEvent::Item(item));
     }

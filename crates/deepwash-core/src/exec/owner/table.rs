@@ -241,6 +241,13 @@ pub(super) const TABLE: &[OwnerRow] = &[
     },
 ];
 
+pub fn find_row_here(command: OwnerCommand) -> Option<&'static OwnerRow> {
+    let row = find_row(command, System::CURRENT);
+    #[cfg(test)]
+    let row = row.or_else(|| find_row(command, System::MacOs));
+    row
+}
+
 pub fn find_row(command: OwnerCommand, system: System) -> Option<&'static OwnerRow> {
     let mut rows = TABLE.iter().chain(REMOVALS);
     rows.find(|row| row.command == command && row.system == system)

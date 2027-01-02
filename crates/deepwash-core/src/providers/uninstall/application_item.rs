@@ -11,6 +11,7 @@ const START_OF_AN_APPLICATION: &str = "application";
 const PACKAGE: &str = "Package";
 const REGISTRY_KEY: &str = "Registry key";
 const WINDOW: &str = "Window";
+const STOPS_FIRST: &str = "Stops first";
 const STARTS: &str = "Starts";
 const IDENTIFIER: &str = "Identifier";
 pub(super) const VERSION: &str = "Version";
@@ -56,19 +57,31 @@ pub(super) fn describe_verdict(verdict: Verdict) -> Option<Item> {
         preselected: false,
         state,
         last_used: application.last_used,
-        blocked_by: list_services(&verdict.services),
+        blocked_by: Vec::new(),
+        stops_first: list_items(&verdict.services),
     })
 }
 
-pub(super) fn list_services(services: &[Service]) -> Vec<String> {
+pub(super) fn list_items(services: &[Service]) -> Vec<Item> {
     let services = services.iter();
-    services.map(|service| service.item.id.clone()).collect()
+    services.map(|service| service.item.clone()).collect()
 }
 
 fn list_details(verdict: &Verdict) -> Vec<(String, String)> {
     let application = verdict.application;
     let goes = (!verdict.what_goes.is_empty()).then(|| verdict.what_goes.join(", "));
     let stays = goes.as_ref().and(name_what_stays(application.source));
+    let stays = stays.map(|stays| {
+        let files = verdict.files_that_stay.iter();
+        let all = [stays.to_string()].into_iter().chain(files.cloned());
+        all.collect::<Vec<_>>().join("; ")
+    });
+    let stopped = verdict.services.iter().filter_map(|service| {
+        let command = write_what_starts(&service.item.target)?;
+        Some(format!("{}, with: {command}", service.item.label))
+    });
+    let stopped: Vec<String> = stopped.collect();
+    let stopped = (!stopped.is_empty()).then(|| stopped.join("; "));
     let may_go_too = goes.as_ref().and(name_what_may_go_too(application.source));
     let rights = verdict.target.needs_a_password();
     let details = [
@@ -78,10 +91,11 @@ fn list_details(verdict: &Verdict) -> Vec<(String, String)> {
         ),
         (VERSION, application.version.clone()),
         (WHAT_GOES, goes),
+        (STOPS_FIRST, stopped),
         (STARTS, write_what_starts(&verdict.target)),
         (WINDOW, name_window(&verdict.target).map(str::to_string)),
         (MAY_GO_TOO, may_go_too.map(str::to_string)),
-        (STAYS, stays.map(str::to_string)),
+        (STAYS, stays),
         (RIGHTS, rights.then(|| ADMINISTRATOR.to_string())),
     ];
     let given = details.into_iter();
@@ -169,7 +183,9 @@ fn name_what_stays(source: Source) -> Option<&'static str> {
         Source::Pacman => Some(
             "the settings that you changed, as .pacsave files, its files in your home folder, and the packages that only it needed",
         ),
-        Source::Bundle => Some("its settings and its data in the Library of your home folder"),
+        Source::Bundle => Some(
+            "its settings and its data in the Library of your home folder, and the helpers that it copied elsewhere, such as in /Library/PrivilegedHelperTools",
+        ),
         Source::Flatpak { .. } => {
             Some("its data in ~/.var/app, and its extensions, such as translations")
         }

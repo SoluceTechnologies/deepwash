@@ -41,6 +41,18 @@ pub(super) enum Objection {
     CannotRun(String),
     #[error("{0} is running. Close it first, then try again")]
     Running(String),
+    #[error(
+        "{0} is running. Close it first, also in the menu bar. When it comes back by itself, turn it off in the settings of macOS, under 'General' and 'Login Items'. Then try again"
+    )]
+    BundleIsRunning(String),
+    #[error(
+        "its background service {0} did not end, so it stays. Turn it off in the settings of macOS, under 'General' and 'Login Items', then try again"
+    )]
+    ServiceStillRuns(String),
+    #[error(
+        "it holds '{0}', so a part of it works outside of its bundle. Use its own uninstaller, or move it to the Trash in the Finder, which tells macOS"
+    )]
+    WorksOutside(&'static str),
     #[error("the running programs could not be listed, so it may be open. Try again")]
     ProgramsUnknown,
     #[error("it is not installed any more")]

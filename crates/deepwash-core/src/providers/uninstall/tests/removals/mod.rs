@@ -1,4 +1,5 @@
 mod afterwards;
+mod bundle_fixtures;
 mod bundles;
 mod dnf;
 mod fixtures;
@@ -8,6 +9,7 @@ mod going;
 mod kept;
 mod refused;
 mod running;
+mod services;
 mod several;
 mod snaps;
 mod unavailable;

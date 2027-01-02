@@ -41,6 +41,7 @@ pub fn build_folder(project: &str, name: &str, kind: &str, size: Size, days: u32
         state: State::Available,
         last_used: Some(tell_opening() - ONE_DAY * days),
         blocked_by: Vec::new(),
+        stops_first: Vec::new(),
     }
 }
 
