@@ -1,8 +1,9 @@
-use super::row::{FIRST_VALUE, OwnerRow, PLACE, SECOND_VALUE};
+use super::row::{FIRST_VALUE, OwnerRow, PLACE, PRIVATE_FOLDER, SECOND_VALUE};
 use crate::model::{PassedOn, SUDO};
 use crate::safety::System;
 use crate::sanitize::clean_text;
 
+const NAME_OF_A_PRIVATE_FOLDER: &str = "TRANSACTION";
 const PLAIN_IN_A_WORD: &str = "-_.:/=+,@%{}\\";
 
 pub(super) struct CommandLine {
@@ -27,9 +28,32 @@ impl CommandLine {
         variables
             .chain(sudo)
             .chain([program.to_string()])
-            .chain(self.arguments.iter().cloned())
+            .chain(
+                self.arguments
+                    .iter()
+                    .map(|argument| write_private_folder(argument)),
+            )
             .collect()
     }
+
+    pub fn put_folder(&mut self, folder: &str) {
+        for argument in &mut self.arguments {
+            *argument = argument.replace(PRIVATE_FOLDER, folder);
+        }
+    }
+}
+
+fn write_private_folder(argument: &str) -> String {
+    argument.replace(PRIVATE_FOLDER, NAME_OF_A_PRIVATE_FOLDER)
+}
+
+pub(super) fn write_by_hand(row: &OwnerRow, words: &[String], values: &[String]) -> String {
+    if row.by_hand.is_empty() {
+        return write_for_a_person(words);
+    }
+    let sudo = words.iter().filter(|word| *word == SUDO).cloned();
+    let own = fill_all(row.by_hand, "", values);
+    write_for_a_person(&sudo.chain(own).collect::<Vec<_>>())
 }
 
 pub(super) fn fill_all(arguments: &[&str], place: &str, extra: &[String]) -> Vec<String> {

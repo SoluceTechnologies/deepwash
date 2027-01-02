@@ -8,7 +8,10 @@ const START_OF_AN_APPLICATION: &str = "application";
 const PACKAGE: &str = "Package";
 const VERSION: &str = "Version";
 const STAYS: &str = "What stays";
+const MAY_GO_TOO: &str = "May go too";
+const TRANSACTION: &str = "TRANSACTION";
 const RIGHTS: &str = "Rights";
+const ABOUT_THE_TRANSACTION: &str = "a folder that Deepwash makes, with these packages and versions. DNF stops when anything differs";
 const ADMINISTRATOR: &str = "administrator";
 
 pub(super) fn identify_application(application: &Application) -> Option<String> {
@@ -48,11 +51,16 @@ fn list_details(verdict: &Verdict) -> Vec<(String, String)> {
     let application = verdict.application;
     let goes = (!verdict.what_goes.is_empty()).then(|| verdict.what_goes.join(", "));
     let stays = goes.as_ref().and(name_what_stays(application.source));
+    let may_go_too = goes.as_ref().and(name_what_may_go_too(application.source));
+    let replays = application.source == Source::Dnf && goes.is_some();
+    let transaction = replays.then_some(ABOUT_THE_TRANSACTION);
     let rights = verdict.target.needs_a_password();
     let details = [
         (PACKAGE, Some(verdict.name.to_string())),
         (VERSION, application.version.clone()),
         (WHAT_GOES, goes),
+        (MAY_GO_TOO, may_go_too.map(str::to_string)),
+        (TRANSACTION, transaction.map(str::to_string)),
         (STAYS, stays.map(str::to_string)),
         (RIGHTS, rights.then(|| ADMINISTRATOR.to_string())),
     ];
@@ -77,6 +85,15 @@ fn name_source(source: Source) -> &'static str {
         Source::Bundle => "bundle",
         Source::Registered => "registered",
         Source::Store => "store",
+    }
+}
+
+fn name_what_may_go_too(source: Source) -> Option<&'static str> {
+    match source {
+        Source::Flatpak { .. } => Some(
+            "a runtime that is out of support, when nothing needs it any more. Flatpak decides, and does not tell before",
+        ),
+        _ => None,
     }
 }
 

@@ -5,9 +5,10 @@ use std::time::Duration;
 
 use super::answer::accepts_values;
 use super::at_work::AtWork;
-use super::command_line::{CommandLine, write_for_a_person, write_with_variables};
+use super::command_line::{CommandLine, write_by_hand, write_with_variables};
 use super::environment::clear_environment;
 use super::last_words::{self, LastWords};
+use super::private_folder::PrivateFolder;
 use super::row::OwnerRow;
 use super::table::find_row;
 use super::wait::run_to_its_end;
@@ -25,13 +26,17 @@ pub fn run_owner_command(
 ) -> Result<Size, OwnerError> {
     let shown = Shown::read(cleared.target())?;
     let row = shown.row;
-    let mut command = tools.prepare_command(&shown)?;
+    let mut command = tools.prepare_command(&shown, None)?;
     let measure_place = || shown.place.map(|place| measure(walker, place));
     let before = measure_place();
     if tools.uses_sudo_for(row) {
         tools.check_the_right(&shown)?;
-        let program = tools.find_program(row).ok_or(OwnerError::Changed)?;
-        tools.ask_again_with_its_rights(row, &program, (shown.values, shown.what_goes))?;
+    }
+    let program = tools.find_program(row).ok_or(OwnerError::Changed)?;
+    let folder = tools.ask_right_before(row, &program, (shown.values, shown.what_goes))?;
+    if row.needs_a_private_folder() {
+        let folder = folder.as_ref().ok_or(OwnerError::Changed)?;
+        command = tools.prepare_command(&shown, Some(folder))?;
     }
     let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
     let ended = run_to_its_end(&mut command, row.program, row.longest_time, Some(at_work))?;
@@ -92,7 +97,7 @@ impl<'target> Shown<'target> {
     }
 
     fn lack_rights(&self, cause: &str) -> OwnerError {
-        let command = write_for_a_person(self.words);
+        let command = write_by_hand(self.row, self.words, self.values);
         OwnerError::NoRights {
             cause: cause.to_string(),
             command: if self.row.command.uninstalls() {
@@ -105,7 +110,11 @@ impl<'target> Shown<'target> {
 }
 
 impl OwnerTools {
-    fn prepare_command(&self, shown: &Shown) -> Result<Command, OwnerError> {
+    fn prepare_command(
+        &self,
+        shown: &Shown,
+        folder: Option<&PrivateFolder>,
+    ) -> Result<Command, OwnerError> {
         let row = shown.row;
         let uses_sudo = self.uses_sudo_for(row);
         let program = self.find_program(row).ok_or(OwnerError::Changed)?;
@@ -115,12 +124,15 @@ impl OwnerTools {
         let program_as_text = program.to_str().ok_or(OwnerError::Changed)?;
         let place = shown.place.unwrap_or(Path::new(""));
         let place = place.to_str().ok_or(OwnerError::Changed)?;
-        let command_line = CommandLine::fill(row, place, shown.values);
+        let mut command_line = CommandLine::fill(row, place, shown.values);
         let passed_on = self.list_passed_on(row);
         if command_line.list_words(program_as_text, uses_sudo) != shown.words
             || passed_on != shown.passed_on
         {
             return Err(OwnerError::Changed);
+        }
+        if let Some(folder) = folder {
+            command_line.put_folder(folder.path().to_str().ok_or(OwnerError::Changed)?);
         }
         let mut command = if uses_sudo {
             let mut command = self.start_sudo(shown)?;

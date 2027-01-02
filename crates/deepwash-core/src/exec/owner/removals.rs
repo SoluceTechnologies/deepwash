@@ -1,11 +1,11 @@
-use super::row::{Emptied, OwnerQuestion, OwnerRow, Reading, RemovalForm};
+use super::row::{AskedAgain, Emptied, OwnerQuestion, OwnerRow, Reading, RemovalForm};
 use super::table::{LONG_TIME, NO_QUESTION, NO_ROW};
 use crate::model::OwnerCommand;
 
 const MANUAL_OF_FLATPAK: &str =
     "https://docs.flatpak.org/en/latest/flatpak-command-reference.html#flatpak-uninstall";
 const SOURCE_OF_FLATPAK: &str =
-    "https://github.com/flatpak/flatpak/blob/main/app/flatpak-builtins-uninstall.c";
+    "https://github.com/flatpak/flatpak/blob/main/common/flatpak-transaction.c";
 
 const NOTHING_EMPTIED: OwnerRow = OwnerRow {
     empties: Emptied::Nothing,
@@ -46,7 +46,7 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
                 "--simulate",
             ],
             ends_with_the_command: true,
-            is_asked_again_with_its_rights: true,
+            asked_again: AskedAgain::WithTheRightsOfTheCommand,
             reading: Reading::Removal(RemovalForm::Apt),
             ..NO_QUESTION
         }),
@@ -63,32 +63,37 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
         program: "dnf5",
         arguments: &[
             "--setopt=clean_requirements_on_remove=False",
+            "--disable-repo=*",
             "--assumeyes",
-            "remove",
-            "{0}",
+            "replay",
+            "{private}",
         ],
         needs_administrator: true,
+        by_hand: &["dnf5", "remove", "--no-autoremove", "{0}"],
         question: Some(OwnerQuestion {
-            variables: &[("DNF5_FORCE_COLUMNS", "500")],
             arguments: &[
-                "--setopt=logdir={private}",
-                "--setopt=cachedir={private}",
-                "--setopt=system_cachedir={private}",
+                "--setopt=logdir={private}/log",
+                "--setopt=cachedir={private}/cache",
+                "--setopt=system_cachedir={private}/cache",
+                "--setopt=tsflags=test",
                 "--no-plugins",
                 "--setopt=clean_requirements_on_remove=False",
-                "--assumeno",
+                "--assumeyes",
                 "remove",
+                "--store={private}",
                 "{0}",
             ],
-            code_of_an_answer: Some(1),
+            asked_again: AskedAgain::ForItsFolder,
+            answers_in_a_file: Some("transaction.json"),
             reading: Reading::Removal(RemovalForm::Dnf),
             ..NO_QUESTION
         }),
         sources: &[
             "https://dnf5.readthedocs.io/en/latest/commands/remove.8.html",
-            "https://dnf5.readthedocs.io/en/latest/dnf5.8.html",
+            "https://dnf5.readthedocs.io/en/latest/commands/replay.8.html",
             "https://dnf5.readthedocs.io/en/latest/dnf5.conf.5.html",
-            "https://github.com/rpm-software-management/dnf5/blob/main/libdnf5-cli/output/transaction_table.cpp",
+            "https://github.com/rpm-software-management/dnf5/blob/main/libdnf5/transaction/transaction_sr.cpp",
+            "https://github.com/rpm-software-management/dnf5/blob/main/libdnf5/base/transaction.cpp",
         ],
         ..NOTHING_EMPTIED
     },
@@ -117,6 +122,7 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
                 "{0}",
             ],
             needs_administrator: true,
+            asked_again: AskedAgain::WithTheRightsOfTheCommand,
             reading: Reading::Removal(RemovalForm::Zypper),
             ..NO_QUESTION
         }),
@@ -125,6 +131,8 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
             "https://github.com/openSUSE/zypper/blob/master/src/Summary.cc",
             "https://github.com/openSUSE/zypper/blob/master/src/commands/conditions.cc",
             "https://github.com/openSUSE/zypper/blob/master/src/main.cc",
+            "https://man7.org/linux/man-pages/man8/rpm.8.html",
+            "https://github.com/rpm-software-management/rpm/blob/master/lib/rpmprob.cc",
         ],
         ..NOTHING_EMPTIED
     },
@@ -157,7 +165,7 @@ pub(super) const REMOVALS: &[OwnerRow] = &[
         }),
         sources: &[
             "https://manpages.debian.org/unstable/snapd/snap.8.en.html",
-            "https://github.com/canonical/snapd/blob/master/snap/backend/snapdata.go",
+            "https://github.com/canonical/snapd/blob/master/overlord/snapstate/backend/snapdata.go",
         ],
         ..NOTHING_EMPTIED
     },

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use super::OwnerTools;
 use super::answer::Going;
 use super::ask::{read_place, write_as_text};
-use super::command_line::{CommandLine, write_for_a_person};
+use super::command_line::{CommandLine, write_by_hand};
 use super::folders::{OwnerFolders, add_its_end};
 use super::row::OwnerRow;
 use super::table::find_row;
@@ -127,7 +127,8 @@ impl OwnerTools {
             return None;
         }
         let words = target.find_command_line().unwrap_or_default();
-        let command = write_for_a_person(words.get(1..).unwrap_or_default());
+        let words = words.get(1..).unwrap_or_default();
+        let command = write_by_hand(row, words, target.list_packages_that_go());
         Some(format!(
             "it needs the rights of the administrator, and no sudo that only the administrator can change was found. As the administrator, run: {command}"
         ))

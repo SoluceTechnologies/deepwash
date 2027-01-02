@@ -77,6 +77,7 @@ fn start(role: &str, time: Duration) -> Result<String, ProbeError> {
 
 fn start_with_input(role: &str, time: Duration, input: Vec<u8>) -> Result<String, ProbeError> {
     let limits = Limits {
+        answers_with_messages: false,
         time,
         output_bytes: ONE_MEGABYTE,
         accepts_code: &|_| false,
@@ -94,6 +95,7 @@ fn start_with_input(role: &str, time: Duration, input: Vec<u8>) -> Result<String
 #[test]
 fn an_accepted_code_keeps_what_was_written() {
     let limits = Limits {
+        answers_with_messages: false,
         time: LONG_ENOUGH,
         output_bytes: ONE_MEGABYTE,
         accepts_code: &|code| code == 1,
@@ -132,6 +134,7 @@ fn a_program_that_closes_its_output_and_goes_on_is_stopped() {
     let mut command = Command::new("/bin/sh");
     command.args(["-c", "exec >&- 2>&-; sleep 60"]);
     let limits = Limits {
+        answers_with_messages: false,
         time: SHORT,
         output_bytes: ONE_MEGABYTE,
         accepts_code: &|_| false,
@@ -211,6 +214,7 @@ fn a_long_error_message_is_cut_and_does_not_block_the_program() {
 #[test]
 fn a_program_that_cannot_be_started_is_a_failure_without_a_code() {
     let limits = Limits {
+        answers_with_messages: false,
         time: LONG_ENOUGH,
         output_bytes: ONE_MEGABYTE,
         accepts_code: &|_| false,
@@ -234,6 +238,7 @@ fn processes_started_by_a_stopped_program_are_stopped_too() {
     let mut command = play("parent");
     command.env(HEARTBEATS, &heartbeats);
     let limits = Limits {
+        answers_with_messages: false,
         time: LONG_ENOUGH,
         output_bytes: ONE_MEGABYTE,
         accepts_code: &|_| false,

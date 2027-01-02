@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use super::removal_answers::read_removal;
-use super::row::{OwnerRow, Reading};
+use super::row::{OwnerRow, Reading, RemovalForm};
 use crate::applications::{Source, is_package_name};
 use crate::sanitize::clean_text;
 
@@ -36,7 +36,8 @@ pub(super) fn read_answer(
     wanted: &str,
 ) -> Result<Vec<Going>, &'static str> {
     let text = str::from_utf8(answer).map_err(|_| "its answer is not valid text")?;
-    if !text.ends_with('\n') {
+    let is_checked_by_its_form = reading == Reading::Removal(RemovalForm::Dnf);
+    if !text.ends_with('\n') && !is_checked_by_its_form {
         return Err(CUT);
     }
     match reading {

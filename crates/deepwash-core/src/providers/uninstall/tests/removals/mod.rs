@@ -1,3 +1,4 @@
+mod dnf;
 mod fixtures;
 mod flatpaks;
 mod goes_on;
@@ -8,3 +9,4 @@ mod running;
 mod several;
 mod snaps;
 mod unavailable;
+mod zypper;

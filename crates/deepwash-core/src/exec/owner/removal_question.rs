@@ -1,16 +1,16 @@
 use std::path::Path;
 
+use super::OwnerTools;
 use super::answer::{Going, accepts_values, read_answer};
 use super::ask::{Question, write_as_text};
 use super::command_line::fill_all;
-use super::fits::fits_what_was_shown;
 use super::private_folder::PrivateFolder;
 use super::removal_offer::NoRemoval;
 use super::row::{OwnerQuestion, OwnerRow, PRIVATE_FOLDER, Reading, RemovalForm};
-use super::still_installed::is_among;
-use super::{OwnerError, OwnerTools};
 use crate::exec::probe::Program;
 use crate::model::CancelToken;
+
+const NOTHING_TO_DO: &str = "Nothing to do.";
 
 pub(super) struct Asked<'a> {
     pub row: &'a OwnerRow,
@@ -25,11 +25,11 @@ impl OwnerTools {
         &self,
         asked: &Asked,
         cancel: &CancelToken,
-    ) -> Result<Going, NoRemoval> {
+    ) -> Result<(Going, Option<PrivateFolder>), NoRemoval> {
         let Asked { row, question, .. } = *asked;
         let is_administrator = self.is_administrator || asked.sudo.is_some();
         if question.needs_administrator && !is_administrator {
-            return Err(NoRemoval::OnlyForTheAdministrator);
+            return Ok((self.ask_rpm_what_goes(asked.wanted, cancel)?, None));
         }
         let Reading::Removal(form) = question.reading else {
             return Err(NoRemoval::NotInstalled);
@@ -42,61 +42,27 @@ impl OwnerTools {
             file: asked.sudo.unwrap_or(asked.program),
             arguments,
             variables: question.variables,
-            code_of_an_answer: question.code_of_an_answer,
+            answers_by_failing: false,
             search_path: self.choose_search_path(row),
         };
         let answer = self.ask(own, cancel);
         let answer = answer.map_err(|error| NoRemoval::Unknown(error.to_string()))?;
-        let fail = |problem| NoRemoval::Unknown(format!("{name}: {problem}"));
-        let going = read_answer(question.reading, &answer, asked.wanted).map_err(fail)?;
+        let fail = |problem: String| NoRemoval::Unknown(format!("{name}: {problem}"));
+        let answer = match (question.answers_in_a_file, &folder) {
+            (Some(file), Some(folder)) => match folder.read(file).map_err(&fail)? {
+                Some(answer) => answer,
+                None if says_nothing_to_do(&answer) => return Err(NoRemoval::NotInstalled),
+                None => return Err(fail("it stored no transaction".into())),
+            },
+            _ => answer,
+        };
+        let going = read_answer(question.reading, &answer, asked.wanted);
+        let going = going.map_err(|problem| fail(problem.into()))?;
         let going = going.into_iter().next().ok_or(NoRemoval::NotInstalled)?;
         if accepts_values(row, &going.values) {
-            return Ok(going);
+            return Ok((going, folder));
         }
-        Err(fail("its answer holds a name in a strange form"))
-    }
-
-    pub(super) fn ask_again_with_its_rights(
-        &self,
-        row: &OwnerRow,
-        program: &Path,
-        (values, shown): (&[String], Option<&str>),
-    ) -> Result<(), OwnerError> {
-        let question = row.question.as_ref();
-        let question = question.filter(|question| question.is_asked_again_with_its_rights);
-        let Some((question, wanted)) = question.zip(values.first()) else {
-            return Ok(());
-        };
-        if !self.uses_sudo_for(row) {
-            return Ok(());
-        }
-        let sudo = self.find_sudo().ok_or(OwnerError::Changed)?;
-        let asked = Asked {
-            row,
-            question,
-            program,
-            wanted,
-            sudo: Some(&sudo),
-        };
-        match self.ask_what_goes(&asked, &CancelToken::new()) {
-            Ok(going) => self.compare_again(row, shown.unwrap_or_default(), &going),
-            Err(NoRemoval::Unknown(cause)) => Err(OwnerError::NotAskedAgain(cause)),
-            Err(_) => Err(OwnerError::Changed),
-        }
-    }
-
-    fn compare_again(&self, row: &OwnerRow, shown: &str, going: &Going) -> Result<(), OwnerError> {
-        if going.compared == shown {
-            return Ok(());
-        }
-        let source = row.command.find_source().ok_or(OwnerError::Changed)?;
-        let installed = self.list_installed_packages(source, &CancelToken::new());
-        let installed = installed.map_err(OwnerError::NotAskedAgain)?;
-        let is_still_installed = |name: &str| is_among(&installed, source, name);
-        if fits_what_was_shown(shown, &going.compared, &is_still_installed) {
-            return Ok(());
-        }
-        Err(OwnerError::Changed)
+        Err(fail("its answer holds a name in a strange form".into()))
     }
 
     fn make_private_folder(
@@ -114,6 +80,11 @@ impl OwnerTools {
             ))
         })
     }
+}
+
+fn says_nothing_to_do(answer: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(answer);
+    text.lines().any(|line| line.trim() == NOTHING_TO_DO)
 }
 
 fn list_arguments(asked: &Asked, folder: Option<&PrivateFolder>) -> Result<Vec<String>, NoRemoval> {

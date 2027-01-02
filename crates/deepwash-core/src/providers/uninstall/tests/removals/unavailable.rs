@@ -24,27 +24,20 @@ fn a_cask_is_listed_with_its_command_and_never_removed() {
 }
 
 #[test]
-fn a_missing_program_and_a_question_for_the_administrator_name_the_command() {
-    for (source, program, command) in [
-        (
-            Source::Dnf,
-            None,
-            "sudo dnf remove --noautoremove draw.x86_64",
-        ),
-        (
-            Source::Zypper,
-            Some("zypper"),
-            "sudo zypper remove --no-clean-deps draw.x86_64",
-        ),
+fn without_dnf_5_or_with_an_old_one_the_command_is_named() {
+    for program in [
+        None,
+        Some("echo 'Unknown argument \"--store\"' >&2; exit 2"),
     ] {
-        let removals = Removals::of(source);
+        let removals = Removals::of(Source::Dnf);
         removals.install("draw.x86_64", "");
-        if let Some(program) = program {
-            removals.system.add_system_program(program, "true > ran");
+        if let Some(script) = program {
+            removals.system.add_system_program("dnf5", script);
         }
         let why = removals.explain("draw.x86_64");
-        assert!(why.contains(command) && why.contains("lists every package"));
-        assert!(!removals.system.root.join("ran").exists());
+        let command = "sudo dnf remove --setopt=clean_requirements_on_remove=False draw.x86_64";
+        assert!(why.contains(command), "{why}");
+        assert!(why.contains("lists every package"), "{why}");
     }
 }
 

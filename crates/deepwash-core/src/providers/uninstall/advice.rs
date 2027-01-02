@@ -12,7 +12,9 @@ impl Advice {
     pub fn about(source: Source, name: &str) -> Self {
         let command = match source {
             Source::Apt => format!("sudo apt-get remove {name}'. {LISTS_AND_ASKS}"),
-            Source::Dnf => format!("sudo dnf remove --noautoremove {name}'. {LISTS_AND_ASKS}"),
+            Source::Dnf => format!(
+                "sudo dnf remove --setopt=clean_requirements_on_remove=False {name}'. {LISTS_AND_ASKS}"
+            ),
             Source::Zypper => {
                 format!("sudo zypper remove --no-clean-deps {name}'. {LISTS_AND_ASKS}")
             }

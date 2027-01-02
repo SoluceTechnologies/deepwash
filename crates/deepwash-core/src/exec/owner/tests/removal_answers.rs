@@ -1,5 +1,6 @@
 use crate::exec::owner::answer::{Going, read_answer};
 use crate::exec::owner::row::{Reading, RemovalForm};
+use crate::exec::owner::rpm_simulation::read_what_needs_them;
 
 const APT_INTRODUCTION: &str = "Reading package lists...
 Building dependency tree...
@@ -9,7 +10,6 @@ Use 'sudo apt autoremove' to remove it.
 The following packages will be REMOVED:
   draw draw-data
 ";
-const DNF_TITLES: &str = "Package  Arch  Version  Repository  Size\n";
 
 fn read(form: RemovalForm, answer: &str, wanted: &str) -> Result<Vec<Going>, &'static str> {
     read_answer(Reading::Removal(form), answer.as_bytes(), wanted)
@@ -20,8 +20,8 @@ fn read_apt(steps: &str, wanted: &str) -> Result<Vec<Going>, &'static str> {
     read(RemovalForm::Apt, &answer, wanted)
 }
 
-fn read_dnf(rest: &str) -> Result<Vec<Going>, &'static str> {
-    let answer = format!("{DNF_TITLES}{rest}\n");
+fn read_dnf(packages: &str) -> Result<Vec<Going>, &'static str> {
+    let answer = format!(r#"{{ "version": "1.0", "rpms": [{packages}] }}"#);
     read(RemovalForm::Dnf, &answer, "draw.x86_64")
 }
 
@@ -98,48 +98,72 @@ fn an_answer_of_apt_that_changes_more_or_has_another_form_is_refused() {
 #[test]
 fn dnf_names_every_package_that_goes() {
     let going = read_dnf(
-        "Removing:
- draw         x86_64  2.1-1.fc43   made-up  12.0 MiB
-Removing dependent packages:
- zoom-draw    noarch  0:1.0-3.fc43 @System   1.0 KiB
-
-Transaction Summary:
- Removing:           2 packages
-
-After this operation, 12 MiB will be freed (install 0 B, remove 12 MiB).",
+        r#"{ "nevra": "draw-0:2.1-1.fc43.x86_64", "action": "Remove", "reason": "User", "repo_id": "@System" },
+        { "nevra": "lib-draw-3:1.0~rc1-3.fc43.noarch", "action": "Remove", "reason": "Dependency" }"#,
     );
     let going = going.unwrap().remove(0);
-    assert_eq!(going.values, ["draw.x86_64", "zoom-draw.noarch"]);
+    assert_eq!(going.values, ["draw.x86_64", "lib-draw.noarch"]);
     assert_eq!(
         going.compared,
-        "draw.x86_64 2.1-1.fc43\nzoom-draw.noarch 0:1.0-3.fc43"
-    );
-    let nothing = "No packages to remove for argument: draw\n\nNothing to do.\n";
-    assert_eq!(
-        read(RemovalForm::Dnf, nothing, "draw.x86_64"),
-        Ok(Vec::new())
+        "draw.x86_64 2.1-1.fc43\nlib-draw.noarch 3:1.0~rc1-3.fc43"
     );
 }
 
 #[test]
-fn an_answer_of_dnf_that_changes_more_or_has_another_form_is_refused() {
-    let row = "Removing:\n draw x86_64 1-1 made-up 1 MiB\n";
-    let one = "\nTransaction Summary:\n Removing: 1 package\n";
-    assert!(read_dnf(&format!("{row}{one}")).is_ok());
+fn a_transaction_of_dnf_that_changes_more_or_has_another_form_is_refused() {
+    let step = |nevra: &str, action: &str, reason: &str| {
+        format!(r#"{{ "nevra": "{nevra}", "action": "{action}", "reason": "{reason}" }}"#)
+    };
+    let draw = step("draw-1-1.x86_64", "Remove", "User");
+    assert!(read_dnf(&draw).is_ok());
     for rest in [
+        format!("{draw}, {}", step("lib-1-1.x86_64", "Remove", "Clean")),
+        format!("{draw}, {}", step("new-1-1.x86_64", "Install", "User")),
+        format!("{draw}, {}", step("old-1-1.x86_64", "Replaced", "User")),
         format!(
-            "{row}Removing unused dependencies:\n lib x86_64 1-1 made-up 1 MiB\n\nTransaction Summary:\n Removing: 2 packages\n"
+            "{draw}, {}",
+            step("old-1-1.x86_64", "Reason Change", "User")
         ),
-        format!("{row}Installing:\n other x86_64 1-1 made-up 1 MiB\n{one}"),
-        format!("{row}Changing reason:\n other x86_64 1-1 made-up 1 MiB\n{one}"),
-        format!("{row}\nTransaction Summary:\n Removing: 1 package\n Installing: 1 package\n"),
-        format!("{row}\nTransaction Summary:\n Removing: 2 packages\n"),
-        row.to_string(),
-        format!("draw x86_64 1-1 made-up 1 MiB\n{one}"),
-        format!("Removing:\n other x86_64 1-1 made-up 1 MiB\n{one}"),
-        format!("Removing:\n draw x86_64\n{one}"),
+        format!("{draw}, {}", step("--all", "Remove", "User")),
+        format!("{draw}, {}", step("a b-1-1.x86_64", "Remove", "User")),
+        format!("{draw}, {}", step("old-1-1 2.x86_64", "Remove", "User")),
+        step("other-1-1.x86_64", "Remove", "User"),
+        r#"{ "action": "Remove" }"#.into(),
     ] {
         assert!(read_dnf(&rest).is_err(), "{rest}");
+    }
+    for answer in [
+        format!(r#"{{ "version": "2.0", "rpms": [{draw}] }}"#),
+        format!(r#"{{ "rpms": [{draw}] }}"#),
+        format!(r#"{{ "version": "1.0", "rpms": [{draw}], "groups": [{{}}] }}"#),
+        format!(r#"{{ "version": "1.0", "rpms": [{draw}], "surprise": 1 }}"#),
+        format!(r#"{{ "version": "1.0", "rpms": [{draw}"#),
+        r#"{ "version": "1.0" }"#.into(),
+        String::new(),
+    ] {
+        assert!(
+            read(RemovalForm::Dnf, &answer, "draw.x86_64").is_err(),
+            "{answer}"
+        );
+    }
+}
+
+#[test]
+fn rpm_names_what_still_needs_the_packages() {
+    let answer = "error: Failed dependencies:
+\tdraw is needed by (installed) zoom-draw-1:1.0-3.noarch
+\tlibdraw.so.1()(64bit) is needed by (installed) paint-2-1.fc43.x86_64
+";
+    let needing = read_what_needs_them(answer).unwrap();
+    assert_eq!(needing, ["zoom-draw.noarch", "paint.x86_64"]);
+    for answer in [
+        "error: package draw is not installed\n",
+        "error: Failed dependencies:\n\tdraw conflicts with paint-2-1.x86_64\n",
+        "error: Failed dependencies:\n\tdraw is needed by paint-2-1.x86_64\n",
+        "warning: something\nerror: Failed dependencies:\n",
+        "",
+    ] {
+        assert_eq!(read_what_needs_them(answer), None, "{answer}");
     }
 }
 

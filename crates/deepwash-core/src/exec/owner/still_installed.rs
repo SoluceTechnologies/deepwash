@@ -5,14 +5,30 @@ use crate::exec::probe::Program;
 use crate::model::CancelToken;
 
 const IS_GONE: [&str; 2] = ["not-installed", "config-files"];
-const DEBIAN: (Program, &str, [&str; 2]) = (
-    Program::DpkgQuery,
-    "dpkg-query",
-    [
+const DEBIAN: Listing = Listing {
+    name: Program::DpkgQuery,
+    program: "dpkg-query",
+    arguments: &[
         "--show",
         r"--showformat=${db:Status-Status}\t${binary:Package}\n",
     ],
-);
+};
+const RPM: Listing = Listing {
+    name: Program::Rpm,
+    program: "rpm",
+    arguments: &[
+        "--query",
+        "--all",
+        "--queryformat",
+        r"installed\t%{NAME}.%{ARCH}\n",
+    ],
+};
+
+struct Listing {
+    name: Program,
+    program: &'static str,
+    arguments: &'static [&'static str],
+}
 
 impl OwnerTools {
     pub(super) fn list_installed_packages(
@@ -20,23 +36,23 @@ impl OwnerTools {
         source: Source,
         cancel: &CancelToken,
     ) -> Result<Vec<String>, String> {
-        let Source::Apt = source else {
-            return Err("nobody can be asked what is still installed".into());
+        let listing = match source {
+            Source::Apt => DEBIAN,
+            Source::Dnf | Source::Zypper => RPM,
+            _ => return Err("nobody can be asked what is still installed".into()),
         };
-        let (name, program, arguments) = DEBIAN;
-        let file = self.system_programs.find(program);
-        let file = file.ok_or_else(|| format!("{program} was not found"))?;
+        let file = self.system_programs.find(listing.program);
+        let file = file.ok_or_else(|| format!("{} was not found", listing.program))?;
         let question = Question {
-            name,
+            name: listing.name,
             file: &file,
-            arguments: arguments.map(str::to_string).to_vec(),
+            arguments: listing.arguments.iter().map(ToString::to_string).collect(),
             variables: &[],
-            code_of_an_answer: None,
+            answers_by_failing: false,
             search_path: self.system_programs.write_search_path(),
         };
-        let answer = self
-            .ask(question, cancel)
-            .map_err(|error| error.to_string())?;
+        let answer = self.ask(question, cancel);
+        let answer = answer.map_err(|error| error.to_string())?;
         Ok(read_installed(&String::from_utf8_lossy(&answer)))
     }
 }

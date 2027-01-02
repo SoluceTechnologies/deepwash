@@ -32,6 +32,8 @@ fn a_flatpak_application_goes_alone_from_the_installation_that_was_shown() {
     let item = removals.find(REFERENCE);
     assert_eq!(item.state, State::Available);
     assert!(!item.target.needs_a_password());
+    let too = item.details.iter().find(|(name, _)| name == "May go too");
+    assert!(too.unwrap().1.contains("out of support"));
     let applied = removals.apply(&[REFERENCE]);
     let id = removals.identify(REFERENCE);
     assert_eq!(*applied.outcome(&id), Outcome::Removed);

@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use super::removals::REMOVALS;
-use super::row::{Emptied, OwnerQuestion, OwnerRow, Reading};
+use super::row::{AskedAgain, Emptied, OwnerQuestion, OwnerRow, Reading};
 use crate::model::OwnerCommand;
 use crate::safety::System;
 
@@ -19,6 +19,7 @@ pub(super) const NO_ROW: OwnerRow = OwnerRow {
     empties: Emptied::Part(""),
     also_changes: &[],
     question: None,
+    by_hand: &[],
     kept_variables: &[],
     longest_time: USUAL_TIME,
     sources: &[],
@@ -29,8 +30,8 @@ pub(super) const NO_QUESTION: OwnerQuestion = OwnerQuestion {
     arguments: &[],
     ends_with_the_command: false,
     needs_administrator: false,
-    is_asked_again_with_its_rights: false,
-    code_of_an_answer: None,
+    asked_again: AskedAgain::ByTheGuardOnly,
+    answers_in_a_file: None,
     reading: Reading::OldPackages,
 };
 

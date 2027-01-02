@@ -1,5 +1,6 @@
 mod apt;
 mod dnf;
+mod nevra;
 mod pacman;
 mod snap;
 mod zypper;
@@ -7,6 +8,8 @@ mod zypper;
 use std::env::consts::ARCH;
 
 use super::answer::Going;
+pub(super) use nevra::{read_nevra, read_package};
+
 use super::row::RemovalForm;
 use crate::applications::Source;
 
@@ -25,9 +28,9 @@ const TAKES_ORPHANS: &str =
 const ANOTHER_ONE: &str = "it would remove other packages, and not the one that was asked for";
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct Removed {
-    name: String,
-    version: String,
+pub(super) struct Removed {
+    pub name: String,
+    pub version: String,
 }
 
 type Answer = Result<Vec<Removed>, &'static str>;
@@ -37,7 +40,7 @@ pub(super) fn read_removal(
     text: &str,
     wanted: &str,
 ) -> Result<Vec<Going>, &'static str> {
-    let (source, mut removed) = match form {
+    let (source, removed) = match form {
         RemovalForm::Apt => (Source::Apt, apt::read(text)?),
         RemovalForm::Dnf => (Source::Dnf, dnf::read(text)?),
         RemovalForm::Zypper => (Source::Zypper, zypper::read(text)?),
@@ -47,6 +50,14 @@ pub(super) fn read_removal(
     if removed.is_empty() {
         return Ok(Vec::new());
     }
+    Ok(vec![describe_removed(source, wanted, removed)?])
+}
+
+pub(super) fn describe_removed(
+    source: Source,
+    wanted: &str,
+    mut removed: Vec<Removed>,
+) -> Result<Going, &'static str> {
     let short_name = (source == Source::Apt)
         .then(|| find_short_name(wanted))
         .flatten();
@@ -55,7 +66,7 @@ pub(super) fn read_removal(
     if !removed.first().is_some_and(is_wanted) {
         return Err(ANOTHER_ONE);
     }
-    Ok(vec![describe(wanted, &removed, is_wanted)])
+    Ok(describe(wanted, &removed, is_wanted))
 }
 
 fn find_short_name(wanted: &str) -> Option<&str> {

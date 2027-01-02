@@ -1,3 +1,4 @@
+use std::fs;
 use std::path::Path;
 
 use crate::applications::LocalPaths;
@@ -33,9 +34,30 @@ impl<'a> FontCaches<'a> {
         };
         self.is_an_ordinary_folder
             && folder == FOLDER
-            && name.to_str().is_some_and(is_written_by_fontconfig)
-            && metadata(file).is_ok_and(|found| found.kind == Kind::File)
+            && name
+                .to_str()
+                .is_some_and(|name| is_a_known_file(file, name) || is_a_link_to_a_cache(file, name))
     }
+}
+
+fn is_a_known_file(file: &Path, name: &str) -> bool {
+    is_written_by_fontconfig(name) && metadata(file).is_ok_and(|found| found.kind == Kind::File)
+}
+
+fn is_a_link_to_a_cache(link: &Path, name: &str) -> bool {
+    let target = fs::read_link(link).ok();
+    let Some(target) = target.as_deref().and_then(Path::to_str) else {
+        return false;
+    };
+    let is_of_the_same_fonts = is_a_cache(name) == Some(true)
+        && is_a_cache(target) == Some(true)
+        && name_fonts(name) == name_fonts(target);
+    is_of_the_same_fonts && is_a_known_file(&link.with_file_name(target), target)
+}
+
+fn name_fonts(cache: &str) -> Option<&str> {
+    let (fonts, _) = cache.split_once(BEFORE_THE_VERSION)?;
+    Some(fonts)
 }
 
 fn is_written_by_fontconfig(name: &str) -> bool {

@@ -114,6 +114,7 @@ fn time_limits(time: Duration) -> Limits<'static> {
         time,
         output_bytes: LARGEST_OUTPUT,
         accepts_code: &|_| false,
+        answers_with_messages: false,
     }
 }
 
@@ -151,14 +152,15 @@ fn start(
 pub(in crate::exec) fn start_question(
     program: Program,
     file: &Path,
-    (time, code_of_an_answer): (Duration, Option<i32>),
+    (time, answers_by_failing): (Duration, bool),
     cancel: &CancelToken,
     prepare: impl FnOnce(&mut Command),
 ) -> Result<Vec<u8>, ProbeError> {
     let mut command = Command::new(file);
     prepare(&mut command);
     let limits = Limits {
-        accepts_code: &|code| code_of_an_answer == Some(code),
+        accepts_code: &|_| answers_by_failing,
+        answers_with_messages: answers_by_failing,
         ..time_limits(time)
     };
     run_within(program, command, Vec::new(), &limits, cancel)

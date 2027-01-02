@@ -1,12 +1,13 @@
 use std::env;
-use std::fs;
-use std::io;
+use std::fs::{self, File};
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
 static MADE_COUNT: AtomicU64 = AtomicU64::new(0);
+const LARGEST_ANSWER: u64 = 16_000_000;
 const SHARED_FOLDER_OF_UNIX: &str = "/tmp";
 
 pub(super) struct PrivateFolder(PathBuf);
@@ -28,6 +29,18 @@ impl PrivateFolder {
         let folder = holder.join(name);
         make_for_this_account_only(&folder)?;
         Ok(Self(folder))
+    }
+
+    pub fn read(&self, name: &str) -> Result<Option<Vec<u8>>, String> {
+        let file = match File::open(self.0.join(name)) {
+            Ok(file) => file,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error.to_string()),
+        };
+        let mut content = Vec::new();
+        let read = file.take(LARGEST_ANSWER).read_to_end(&mut content);
+        read.map(|_| Some(content))
+            .map_err(|error| error.to_string())
     }
 
     pub fn path(&self) -> &Path {

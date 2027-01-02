@@ -15,8 +15,6 @@ pub(super) enum Objection {
         program: &'static str,
         advice: Advice,
     },
-    #[error("only the administrator may ask zypper what it would remove{0}")]
-    OnlyForTheAdministrator(Advice),
     #[error(
         "Homebrew follows the instructions of the cask, which may delete folders, stop services and run scripts. Nobody can list them before{0}"
     )]

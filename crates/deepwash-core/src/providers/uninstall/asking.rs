@@ -50,7 +50,9 @@ impl Computer<'_> {
                 advice: advise(),
             },
             NoRemoval::NotInstalled => Objection::NotInstalled,
-            NoRemoval::OnlyForTheAdministrator => Objection::OnlyForTheAdministrator(advise()),
+            NoRemoval::Unknown(cause) if source == Source::Dnf => {
+                Objection::Unknown(format!("{cause}{}", advise()))
+            }
             NoRemoval::Unknown(cause) => Objection::Unknown(cause),
         })
     }

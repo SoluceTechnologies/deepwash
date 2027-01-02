@@ -31,14 +31,21 @@ pub enum RemovalForm {
     Snap,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AskedAgain {
+    ByTheGuardOnly,
+    WithTheRightsOfTheCommand,
+    ForItsFolder,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct OwnerQuestion {
     pub variables: &'static [(&'static str, &'static str)],
     pub arguments: &'static [&'static str],
     pub ends_with_the_command: bool,
     pub needs_administrator: bool,
-    pub is_asked_again_with_its_rights: bool,
-    pub code_of_an_answer: Option<i32>,
+    pub asked_again: AskedAgain,
+    pub answers_in_a_file: Option<&'static str>,
     pub reading: Reading,
 }
 
@@ -53,6 +60,7 @@ pub struct OwnerRow {
     pub empties: Emptied,
     pub also_changes: &'static [&'static str],
     pub question: Option<OwnerQuestion>,
+    pub by_hand: &'static [&'static str],
     pub kept_variables: &'static [&'static str],
     pub longest_time: Duration,
     pub sources: &'static [&'static str],
@@ -68,6 +76,11 @@ impl Emptied {
 }
 
 impl OwnerRow {
+    pub fn needs_a_private_folder(&self) -> bool {
+        let mut arguments = self.arguments.iter();
+        arguments.any(|argument| argument.contains(PRIVATE_FOLDER))
+    }
+
     pub fn empties_a_folder(&self) -> bool {
         !self.empties.write().contains(FIRST_VALUE)
     }

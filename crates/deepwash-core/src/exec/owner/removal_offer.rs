@@ -10,7 +10,6 @@ use crate::safety::System;
 pub(crate) enum NoRemoval {
     NoProgram(&'static str),
     NotInstalled,
-    OnlyForTheAdministrator,
     Unknown(String),
 }
 
@@ -67,7 +66,7 @@ impl OwnerTools {
                     wanted: &wanted.name,
                     sudo: None,
                 };
-                self.ask_what_goes(&asked, cancel)?
+                self.ask_what_goes(&asked, cancel)?.0
             }
             (None, Some(known)) => Going {
                 values,

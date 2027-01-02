@@ -59,7 +59,8 @@ fn no_removal_takes_settings_orphans_or_data() {
         assert!(row.kept_variables.is_empty() && !row.sources.is_empty());
         assert!(row.variables.is_empty() || !row.needs_administrator);
         let named = row.arguments.last().unwrap();
-        assert!(named.ends_with(FIRST_VALUE), "{row:?}");
+        let is_named = named.ends_with(FIRST_VALUE) || row.needs_a_private_folder();
+        assert!(is_named, "{row:?}");
     }
 }
 
@@ -91,7 +92,7 @@ fn orphans_stay_whatever_the_settings_say() {
 fn a_question_has_every_option_of_its_removal_and_changes_nothing() {
     for (command, only_asks, left_out) in [
         (OwnerCommand::AptRemove, "--simulate", ""),
-        (OwnerCommand::DnfRemove, "--assumeno", "--assumeyes"),
+        (OwnerCommand::DnfRemove, "--store={private}", ""),
         (OwnerCommand::ZypperRemove, "--dry-run", ""),
         (OwnerCommand::PacmanRemove, "--print", "--noconfirm"),
         (OwnerCommand::SnapRemove, "list", ""),
@@ -100,7 +101,7 @@ fn a_question_has_every_option_of_its_removal_and_changes_nothing() {
         let question = row.question.as_ref().unwrap();
         assert!(question.arguments.contains(&only_asks), "{command:?}");
         assert!(!row.arguments.contains(&only_asks));
-        if command == OwnerCommand::SnapRemove {
+        if command == OwnerCommand::SnapRemove || row.needs_a_private_folder() {
             continue;
         }
         if question.ends_with_the_command {
@@ -120,7 +121,11 @@ fn only_names_in_the_strict_form_of_their_source_are_accepted() {
         let values: Vec<String> = values.iter().map(ToString::to_string).collect();
         accepts_values(find_row(command, System::Linux).unwrap(), &values)
     };
-    let folder = "/home/zoe/.local/share/flatpak";
+    let folder = if cfg!(windows) {
+        r"C:\Users\zoe\flatpak"
+    } else {
+        "/home/zoe/.local/share/flatpak"
+    };
     for (command, values) in [
         (
             OwnerCommand::AptRemove,

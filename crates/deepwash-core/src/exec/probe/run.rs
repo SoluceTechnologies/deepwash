@@ -19,6 +19,7 @@ pub(super) struct Limits<'a> {
     pub time: Duration,
     pub output_bytes: u64,
     pub accepts_code: &'a (dyn Fn(i32) -> bool + Sync),
+    pub answers_with_messages: bool,
 }
 
 pub(super) fn run_within(
@@ -38,8 +39,19 @@ pub(super) fn run_within(
 
     let mut running = RunningProgram::start(&mut command, !input.is_empty()).map_err(fail)?;
     write_in_background(running.child.stdin.take(), input);
-    let output = read_in_background(running.child.stdout.take(), limits.output_bytes + 1);
-    let message = read_in_background(running.child.stderr.take(), LONGEST_MESSAGE);
+    let (output, messages) = (running.child.stdout.take(), running.child.stderr.take());
+    let most = limits.output_bytes + 1;
+    let (output, message) = if limits.answers_with_messages {
+        (
+            read_in_background(messages, most),
+            read_in_background(output, LONGEST_MESSAGE),
+        )
+    } else {
+        (
+            read_in_background(output, most),
+            read_in_background(messages, LONGEST_MESSAGE),
+        )
+    };
 
     let output = patience.receive(&output)?.map_err(fail)?;
     if output.len() as u64 > limits.output_bytes {

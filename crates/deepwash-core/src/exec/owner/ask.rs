@@ -21,7 +21,7 @@ pub(super) struct Question<'a> {
     pub file: &'a Path,
     pub arguments: Vec<String>,
     pub variables: &'a [(&'a str, &'a str)],
-    pub code_of_an_answer: Option<i32>,
+    pub answers_by_failing: bool,
     pub search_path: OsString,
 }
 
@@ -31,7 +31,7 @@ impl OwnerTools {
         question: Question,
         cancel: &CancelToken,
     ) -> Result<Vec<u8>, ProbeError> {
-        let limits = (LONGEST_QUESTION, question.code_of_an_answer);
+        let limits = (LONGEST_QUESTION, question.answers_by_failing);
         start_question(question.name, question.file, limits, cancel, |asked| {
             clear_environment(asked, &question.search_path);
             asked
@@ -66,7 +66,7 @@ impl OwnerTools {
             file: program,
             arguments: fill_all(question.arguments, &place, &[]),
             variables: question.variables,
-            code_of_an_answer: question.code_of_an_answer,
+            answers_by_failing: false,
             search_path: self.choose_search_path(row),
         };
         let answer = self.ask(asked, cancel);
