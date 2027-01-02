@@ -1,0 +1,33 @@
+name: Thin applications
+
+on:
+  push:
+    branches: [ stage-5 ]
+    paths:
+      - .github/workflows/thin-applications.yml
+      - .github/workflows/thin-applications.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: thin-applications
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    name: What thinning would save
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      HOMEBREW_AUTO_UPDATE_SECS: "86400"
+      HOMEBREW_NO_ANALYTICS: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      NONINTERACTIVE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install, thin and verify
+        run: python3 -u .github/workflows/thin-applications.py
