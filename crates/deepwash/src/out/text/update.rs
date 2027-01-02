@@ -4,6 +4,7 @@ use deepwash_core::update::{PROJECT, Version, locate_page_of};
 
 use crate::commands::UpdateReport;
 
+const NOT_READY: &str = "While that page holds no archive for your system, only source code, this version is not ready: wait.";
 const WHY_NOT_APT: &str =
     "apt reads all its lists again, and may upgrade what Deepwash needs as well";
 const WHY_NOT_CARGO: &str =
@@ -38,7 +39,7 @@ pub fn describe_newest(report: &UpdateReport) -> String {
         let page = locate_page_of(newer);
         let steps = describe_steps(report, newer);
         return format!(
-            "Newest:    {newer}\n\nWhat is new: {page}\n{steps}\nNothing was changed.\n"
+            "Newest:    {newer}\n\nWhat is new: {page}\n{NOT_READY}\n{steps}\nNothing was changed.\n"
         );
     }
     let judgement = if *newest == report.installed {
@@ -62,22 +63,21 @@ fn describe_steps(report: &UpdateReport, newer: &Version) -> String {
             "\nTo get it, run:\n  {command}\nDeepwash does not run it itself: {why}. A package manager may have the new version some days later than that page.\n"
         );
     }
-    if let Some(InstallSource::AnotherPackage(package)) = source {
-        let package = clean_text(package.as_ref());
-        return format!(
-            "\nTo get it, upgrade the package '{package}' with your package manager, which may have it some days later than that page.\n"
-        );
+    match source {
+        Some(InstallSource::AnotherPackage(package)) if !newer.is_a_beta() => {
+            let package = clean_text(package.as_ref());
+            format!(
+                "\nTo get it, upgrade the package '{package}' with your package manager, which may have it some days later than that page.\n"
+            )
+        }
+        Some(InstallSource::ByHand) => {
+            let file = report.program.file.as_ref();
+            let place = file.map(|file| clean_text(file.as_os_str()));
+            format!(
+                "\nTo get it:\n  1. Take the archive of your system from that page.\n  2. Check that this project built it: gh attestation verify ARCHIVE --repo SoluceTechnologies/deepwash\n  3. Close every Deepwash, then put the new program in the place of '{}'.\n",
+                place.unwrap_or_default()
+            )
+        }
+        _ => String::new(),
     }
-    let file = report.program.file.as_ref();
-    let place = file.map_or("your program".into(), |file| {
-        format!("'{}'", clean_text(file.as_os_str()))
-    });
-    let ready = if newer.is_a_beta() {
-        " When it holds none yet, this version is still being prepared."
-    } else {
-        ""
-    };
-    format!(
-        "\nTo get it:\n  1. Take the archive of your system from that page.{ready}\n  2. Check that this project built it: gh attestation verify ARCHIVE --repo SoluceTechnologies/deepwash\n  3. Close every Deepwash, then put the new program in the place of {place}.\n"
-    )
 }

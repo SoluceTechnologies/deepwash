@@ -57,6 +57,21 @@ fn every_usual_failure_is_told_in_words_for_a_person() {
         (22, "The requested URL returned error: 429", "in an hour"),
         (22, "The requested URL returned error: 500", "error: 500"),
         (28, "Operation timed out", "within 10 s"),
+        (
+            56,
+            "Received HTTP code 407 from proxy after CONNECT",
+            "name and a password",
+        ),
+        (
+            7,
+            "Failed to connect to api.invalid port 443 after 407 ms",
+            "no connection",
+        ),
+        (
+            28,
+            "Operation timed out after 10407 milliseconds",
+            "within 10 s",
+        ),
         (35, "TLS connect error", "date and the time"),
         (
             56,

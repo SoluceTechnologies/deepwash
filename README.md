@@ -107,11 +107,12 @@ cargo install --locked --git https://github.com/SoluceTechnologies/deepwash --ta
 deepwash update
 ```
 
-It says which version is installed and where it came from, whether a new one exists, and how to get it: `sudo apt-get install --only-upgrade deepwash`, `brew upgrade deepwash`, `cargo install`, or the page with the archives. **It changes nothing and never replaces the program**, because a package manager may upgrade more than Deepwash.
+It says which version is installed and where it came from, whether a new one exists, and how to get it: `sudo apt-get update && sudo apt-get install --only-upgrade deepwash`, `brew upgrade deepwash`, `cargo install`, or the page with the archives. **It changes nothing and never replaces the program**, because a package manager may upgrade more than Deepwash.
 
 - No other command asks, and neither does the interface. Deepwash never looks for a new version by itself.
 - GitHub sees the address of your network and the word `deepwash`, nothing else. The question goes through the `curl` of your system, and `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are honoured.
-- A beta is told only when you run a beta.
+- The page of a version can be there before its archives. While it holds only source code, the version is not ready, so wait.
+- A beta is told only when you run a beta, and with its page only: no package manager has it.
 - Without an answer, it says why, and the exit code is 4. In a script, read `update.is_newer` with `--json`.
 
 ### Completion
@@ -502,7 +503,7 @@ deepwash remove --apply   # asks first
 
 This takes the totals of the last scan, the program, the settings and the history, and nothing else. `--keep-settings` leaves the settings.
 
-- **The settings and the history go only when the program is really gone.** A Deepwash that stays needs them: without your keep list, the next run could remove a folder that you keep. So they stay when the program cannot be removed, when you stop the run before, and when a file `deepwash` is found somewhere else, in your `PATH` or in the usual folders. It may be another copy, which a scheduled task starts. The preview and the result then say what to do, in this order: first the program, then the folders.
+- **The settings and the history go only when the program is really gone.** A Deepwash that stays needs them: without your keep list, the next run could remove a folder that you keep. So they stay when the program cannot be removed, when you stop the run before, and when a file `deepwash` is found somewhere else, in your `PATH` or in the usual folders. It may be another copy, which a scheduled task starts. Version 1.x does not know `remove` and does not need these files. The preview and the result then say what to do, in this order: first the program, then the folders.
 - **Before you start**, close every other Deepwash and stop the scheduled ones. A copy under another name is not seen. The settings are those of this home folder: when other computers or containers use the same one, they lose their keep list too.
 - **The program goes the way it came.** A package of apt goes through `dpkg`, which asks for the rights of the administrator and removes it for every account of the computer. One of Cargo goes through `cargo uninstall`. With Homebrew, the command is shown and you run it, because `brew uninstall` may also remove other formulas that nothing needs any more. A file that you copied yourself is removed by Deepwash, unless it stands in a folder of the system or is in your keep list.
 - **On Windows**, a program that runs cannot be removed. Delete `deepwash.exe` yourself when the command has ended, and then the two folders that it names.

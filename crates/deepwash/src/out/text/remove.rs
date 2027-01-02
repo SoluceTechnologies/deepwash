@@ -26,6 +26,7 @@ const QUESTION: &str = "Permanently remove Deepwash and the files under 'Goes'? 
 const QUESTION_WHEN_IT_STAYS: &str =
     "Remove only the files under 'Goes'? The program and its settings are left for you. [y/N] ";
 const TRY_AGAIN: &str = "Run 'deepwash remove --apply' again. If that fails too,";
+const NOT_IN_VERSION_ONE: &str = "Version 1.x does not know this command and does not need these files: then go on with the next step.";
 const INSIDE_A_STEP: &str = "\n       ";
 const STATE_OF_ROOT: &str = if cfg!(target_os = "macos") {
     "/var/root/Library/Logs/deepwash"
@@ -138,7 +139,7 @@ fn describe_what_is_left(report: &RemoveReport) -> String {
         ];
         let command = write_with_variables(&words, &[]);
         steps.push(format!(
-            "'{}' may be another Deepwash. If it is, run: {command}",
+            "'{}' may be another Deepwash. If it is, run: {command}{INSIDE_A_STEP}{NOT_IN_VERSION_ONE}",
             show(other)
         ));
     }

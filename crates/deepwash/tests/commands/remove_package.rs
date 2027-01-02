@@ -170,3 +170,25 @@ fn a_manager_that_fails_is_tried_again_before_the_manual_way() {
     assert!(again < by_hand, "{left}");
     assert!(packaged.has_history());
 }
+
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
+fn somebody_with_version_one_beside_a_beta_is_told_to_go_on() {
+    let packaged = Packaged::new();
+    let other = packaged.root.join("user-bin/deepwash");
+    std::fs::copy(packaged.root.join("usr/bin/dpkg"), other).unwrap();
+    let Some(ran) = packaged.run("n\n") else {
+        return;
+    };
+    let (_, left) = ran.text.split_once("Left for you").unwrap();
+    let old = "Version 1.x does not know this command and does not need these files: then go on with the next step.";
+    let order = [" remove --apply", old, "Only after that, delete"];
+    let find = |words: &str| {
+        left.find(words)
+            .unwrap_or_else(|| panic!("{words}: {left}"))
+    };
+    assert!(order.map(find).is_sorted(), "{left}");
+}

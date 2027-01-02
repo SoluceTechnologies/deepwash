@@ -4,7 +4,7 @@ use deepwash_core::exec::{
 };
 use deepwash_core::model::CancelToken;
 use deepwash_core::platform::is_elevated_by_sudo;
-use deepwash_core::update::{PROJECT, Version, choose_newest};
+use deepwash_core::update::{Version, choose_newest};
 
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -83,27 +83,17 @@ impl UpdateReport {
     }
 
     pub fn write_command(&self) -> Option<String> {
-        let newer = self.find_newer()?;
-        let source = self.program.source.as_ref().ok()?;
+        self.find_newer().filter(|newer| !newer.is_a_beta())?;
         let write = |words: &[&str]| {
             let words: Vec<String> = words.iter().map(ToString::to_string).collect();
             Some(write_with_variables(&words, &[]))
         };
-        match source {
-            InstallSource::Cargo(root) => {
-                let root = root.to_string_lossy();
-                let start = ["cargo", "install", "--locked", "--root", &root];
-                let version = newer.to_string();
-                let from_git = ["--git", PROJECT, "--tag", &version];
-                let from_git = if newer.is_a_beta() {
-                    &from_git[..]
-                } else {
-                    &[]
-                };
-                write(&[&start, from_git, &["deepwash"]].concat())
-            }
-            _ if newer.is_a_beta() => None,
+        match self.program.source.as_ref().ok()? {
             InstallSource::Apt => Some(WITH_APT.into()),
+            InstallSource::Cargo(root) => {
+                let root = root.to_str()?;
+                write(&["cargo", "install", "--locked", "--root", root, "deepwash"])
+            }
             InstallSource::Homebrew(formula) => write(&["brew", "upgrade", formula]),
             InstallSource::AnotherPackage(_) | InstallSource::ByHand => None,
         }

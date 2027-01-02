@@ -1,8 +1,8 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::install_source::Search;
 use super::plan::{ONLY_WITHOUT_A_PROGRAM, plan_with, search_this_computer};
+use super::search::Search;
 use super::{OwnProgram, OwnRemoval, OwnRemovalError};
 use crate::exec::own_files::remove_empty_folder;
 use crate::exec::{OwnFile, OwnFileKind, OwnerTools, remove_path};

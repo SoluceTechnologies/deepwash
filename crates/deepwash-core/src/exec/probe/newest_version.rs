@@ -44,7 +44,7 @@ const REFUSED_BY_THE_SERVER: i32 = 22;
 const TOO_SLOW: i32 = 28;
 const NO_SAFE_CONNECTION: i32 = 35;
 const WRONG_CERTIFICATE: i32 = 60;
-const PROXY_WANTS_A_NAME: &str = "407";
+const PROXY_WANTS_A_NAME: [&str; 2] = ["response 407", "code 407 from proxy"];
 const TOO_MANY_QUESTIONS: [&str; 2] = ["403", "429"];
 
 #[derive(Debug, thiserror::Error)]
@@ -99,8 +99,10 @@ pub(super) fn explain(error: ProbeError) -> NoAnswer {
         other => return NoAnswer::Failed(other.to_string()),
     };
     let has = |status: &str| message.contains(&format!("error: {status}"));
+    let mut words = PROXY_WANTS_A_NAME.into_iter();
+    let proxy_wants_a_name = words.any(|words| message.contains(words));
     let cause = match code {
-        _ if message.contains(PROXY_WANTS_A_NAME) => {
+        _ if proxy_wants_a_name => {
             "the proxy of your network asks for a name and a password, which Deepwash does not know"
         }
         NO_NAME_OF_THE_PROXY => {

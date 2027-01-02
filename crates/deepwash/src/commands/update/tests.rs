@@ -35,39 +35,86 @@ fn list_sources() -> [Result<InstallSource, String>; 6] {
 #[test]
 fn each_source_gets_its_command_and_it_is_never_run() {
     let expected = [
-        Some("sudo apt-get update && sudo apt-get install --only-upgrade deepwash"),
-        Some("brew upgrade deepwash"),
-        Some("cargo install --locked --root /place deepwash"),
-        None,
-        None,
-        None,
+        (
+            Some("sudo apt-get update && sudo apt-get install --only-upgrade deepwash"),
+            "Deepwash does not run it itself: apt",
+        ),
+        (
+            Some("brew upgrade deepwash"),
+            "Deepwash does not run it itself: Homebrew",
+        ),
+        (
+            Some("cargo install --locked --root /place deepwash"),
+            "Deepwash does not run it itself: Cargo",
+        ),
+        (
+            None,
+            "upgrade the package 'toolbox' with your package manager",
+        ),
+        (None, "in the place of '/place/bin/deepwash'"),
+        (None, "What is new"),
     ];
-    for (source, command) in list_sources().into_iter().zip(expected) {
+    for (source, (command, told)) in list_sources().into_iter().zip(expected) {
         let report = make_report(source, "2.0.0", "2.0.1");
         assert_eq!(report.write_command().as_deref(), command);
         let text = describe_newest(&report);
-        assert!(text.contains(command.unwrap_or("To ")), "{text}");
+        assert!(
+            text.contains(command.unwrap_or(told)) && text.contains(told),
+            "{text}"
+        );
         assert!(text.contains("Nothing was changed."), "{text}");
         assert!(text.contains("/releases/tag/2.0.1"), "{text}");
     }
 }
 
 #[test]
-fn a_beta_comes_from_its_page_or_from_git_and_never_from_a_stable_channel() {
+fn a_beta_comes_from_its_page_and_never_from_a_command() {
     for source in list_sources() {
         let report = make_report(source.clone(), "2.0.0-beta.1", "2.0.0-beta.2");
-        let command = report.write_command();
-        if source != Ok(InstallSource::Cargo("/place".into())) {
-            assert_eq!(command, None, "{source:?}");
-            continue;
+        assert_eq!(report.write_command(), None, "{source:?}");
+        let text = describe_newest(&report);
+        assert!(text.contains("/releases/tag/2.0.0-beta.2"), "{text}");
+        for command in ["cargo install", "apt-get", "brew", "package manager"] {
+            assert!(!text.contains(command), "{source:?}: {text}");
         }
-        let command = command.unwrap();
-        assert!(command.contains("--git https://github.com/"), "{command}");
-        assert!(
-            command.ends_with("--tag 2.0.0-beta.2 deepwash"),
-            "{command}"
-        );
     }
+}
+
+#[test]
+fn a_page_without_files_means_wait_and_this_comes_before_everything_else() {
+    for newest in ["2.0.0", "2.0.0-beta.2"] {
+        for source in list_sources() {
+            let text = describe_newest(&make_report(source, "2.0.0-beta.1", newest));
+            let page = text.find("/releases/tag/").unwrap();
+            let wait = text.find("only source code, this version is not ready: wait.");
+            let wait = wait.unwrap_or_else(|| panic!("{text}"));
+            let next = text.find("To get it").unwrap_or(text.len());
+            assert!(page < wait && wait < next, "{text}");
+        }
+    }
+}
+
+#[test]
+fn only_a_copied_file_gets_the_steps_for_an_archive() {
+    for newest in ["2.0.0", "2.0.0-beta.2"] {
+        for source in list_sources() {
+            let is_by_hand = source == Ok(InstallSource::ByHand);
+            let text = describe_newest(&make_report(source, "2.0.0-beta.1", newest));
+            assert_eq!(text.contains("in the place of"), is_by_hand, "{text}");
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_of_cargo_that_is_no_valid_text_gives_no_command() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let root = PathBuf::from(OsStr::from_bytes(b"/caf\xe9"));
+    let report = make_report(Ok(InstallSource::Cargo(root)), "2.0.0", "2.0.1");
+    assert_eq!(report.write_command(), None);
+    assert!(!describe_newest(&report).contains("cargo install"));
 }
 
 #[test]
