@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use super::doubt::Doubt;
+use super::listing::Problem;
 use super::places::Remark;
 use crate::sanitize::escape_text;
 
@@ -37,6 +38,10 @@ pub enum Objection {
         escape_text(.0.as_os_str())
     )]
     HoldsWhatStays(PathBuf),
+    #[error(
+        "it holds '{0}', which may exist nowhere else. Look at it, move or remove it yourself, then scan again"
+    )]
+    HoldsAnOnlyCopy(String),
     #[error("it could not be read: {0}")]
     Unreadable(String),
     #[error("{0}")]
@@ -47,4 +52,14 @@ pub enum Objection {
     LeftOutByTheFilters,
     #[error("{0}. Scan again")]
     Doubtful(Doubt),
+}
+
+impl From<Problem> for Objection {
+    fn from(problem: Problem) -> Self {
+        match problem {
+            Problem::Missing => Self::NotOffered,
+            Problem::NeedsPermission => Self::NeedsPermission,
+            Problem::Unreadable(reason) => Self::Unreadable(reason),
+        }
+    }
 }

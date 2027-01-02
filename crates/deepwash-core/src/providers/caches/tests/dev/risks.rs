@@ -27,11 +27,7 @@ const COSTLY: [&str; 11] = [
     ".cache/yarn/v6",
     ".yarn/berry/cache",
 ];
-const DATA: [&str; 3] = [
-    ".m2/repository",
-    ".cache/ms-playwright",
-    ".cache/pre-commit",
-];
+const DATA: [&str; 2] = [".m2/repository", ".cache/ms-playwright"];
 
 #[test]
 fn what_a_checksum_brings_back_is_ticked() {

@@ -92,6 +92,7 @@ impl Template {
             skip_if_running: written.skip_if_running,
             min_age_days: 0,
             keep: Vec::new(),
+            unless_it_holds: Vec::new(),
             versions: None,
             elevated: false,
         })?;

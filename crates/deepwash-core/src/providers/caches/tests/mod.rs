@@ -11,6 +11,7 @@ mod kept;
 mod links;
 mod made_up_disk;
 mod moved;
+mod only_copies;
 mod permission;
 mod programs;
 #[cfg(target_os = "linux")]

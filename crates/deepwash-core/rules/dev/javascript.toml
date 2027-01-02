@@ -133,6 +133,7 @@ source = ["https://playwright.dev/docs/browsers", "observed: Playwright 1.66.0, 
 paths.linux = ["~/.cache/ms-playwright"]
 paths.macos = ["~/Library/Caches/ms-playwright"]
 paths.windows = ["%LOCALAPPDATA%/ms-playwright"]
+unless_it_holds = ["mcp-"]
 
 [[rule]]
 id = "puppeteer-browsers"

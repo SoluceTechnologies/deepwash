@@ -81,6 +81,7 @@ fn rules_explain_says_what_and_why_then_the_places_then_the_sources() {
             "playwright-browsers  Playwright browsers\n",
             "Family: Developer tools\n",
             "Not selected by default: these browsers run the tests of your projects",
+            "Left alone while it holds a name that starts with: mcp-\n",
             &first_places,
             "\nSources:\n  https://playwright.dev/docs/browsers\n  observed with Playwright",
         ],
@@ -160,6 +161,7 @@ fn a_rule_as_a_document_has_all_its_fields() {
     assert!(rule["caution"].as_str().unwrap().contains("npx playwright"));
     assert_eq!(rule["running"], serde_json::json!([]));
     assert_eq!(rule["min_age_days"], 0);
+    assert_eq!(rule["unless_it_holds"], serde_json::json!(["mcp-"]));
     let (_, document) = home.run_json(&["rules", "explain", "npm-cache"]);
     let rule = &document["rules"][0];
     assert_eq!(rule["caution"], Value::Null);

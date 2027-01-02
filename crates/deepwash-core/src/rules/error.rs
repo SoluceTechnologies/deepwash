@@ -78,6 +78,10 @@ pub enum RuleProblem {
     )]
     NotAName { key: &'static str, name: String },
     #[error(
+        "'{0}' in 'unless_it_holds' is not the beginning of a name. Write its first letters, without separator and without '*'"
+    )]
+    NotABeginning(String),
+    #[error(
         "'{0}' needs paths that end with '/*', and only such paths. Write the others in another rule"
     )]
     NoMatchToKeep(&'static str),

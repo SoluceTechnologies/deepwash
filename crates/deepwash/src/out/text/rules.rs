@@ -65,6 +65,12 @@ pub fn explain_rule(rule: &Rule, system: System, painter: Painter) -> String {
         let names = rule.keep.join(", ");
         text.push_str(&format!("These names stay: {names}\n"));
     }
+    if !rule.unless_it_holds.is_empty() {
+        let beginnings = rule.unless_it_holds.join(", ");
+        text.push_str(&format!(
+            "Left alone while it holds a name that starts with: {beginnings}\n"
+        ));
+    }
     if rule.versions.is_some() {
         text.push_str(KEPT_VERSIONS);
     }

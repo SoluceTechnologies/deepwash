@@ -17,6 +17,7 @@ pub struct Rule {
     pub skip_if_running: Vec<String>,
     pub min_age_days: u32,
     pub keep: Vec<String>,
+    pub unless_it_holds: Vec<String>,
     pub versions: Option<Versions>,
     pub is_elevated: bool,
 }
@@ -51,6 +52,12 @@ impl Rule {
             kept.eq_ignore_ascii_case(&name)
                 || database.is_some_and(|database| kept.eq_ignore_ascii_case(database))
         })
+    }
+
+    pub(crate) fn is_held_back_by(&self, name: &str) -> bool {
+        let name = name.to_ascii_lowercase();
+        let mut beginnings = self.unless_it_holds.iter();
+        beginnings.any(|beginning| name.starts_with(&beginning.to_ascii_lowercase()))
     }
 
     pub(crate) fn keeps_something(&self) -> bool {
