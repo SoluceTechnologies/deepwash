@@ -24,7 +24,7 @@ fn clean_json_has_the_rule_of_each_item() {
     assert_eq!(document["totals"]["removal"], Value::Null);
     for (rule, name, risk) in [
         ("pnpm-cache", "pnpm cache", "safe"),
-        ("playwright-browsers", "Playwright browsers", "costly"),
+        ("cypress-browsers", "Cypress", "costly"),
     ] {
         let item = find_entry(&document["items"], rule);
         assert_eq!(item["tool"], "clean");

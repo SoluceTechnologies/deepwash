@@ -11,6 +11,7 @@ const COSTLY: [&str; 6] = [
     ".cache/yarn/v6",
     ".yarn/berry/cache",
 ];
+const DATA: [&str; 1] = [".cache/ms-playwright"];
 
 #[test]
 fn what_a_checksum_brings_back_is_ticked() {
@@ -26,6 +27,15 @@ fn what_projects_run_from_and_large_downloads_are_costly() {
     for cache in COSTLY {
         let item = find_alone(System::Linux, cache);
         assert_eq!(item.risk, Risk::Costly, "{cache}");
+        assert!(!item.preselected, "{cache}");
+    }
+}
+
+#[test]
+fn a_folder_that_may_hold_the_work_or_a_login_of_a_person_is_data() {
+    for cache in DATA {
+        let item = find_alone(System::Linux, cache);
+        assert_eq!(item.risk, Risk::Data, "{cache}");
         assert!(!item.preselected, "{cache}");
     }
 }

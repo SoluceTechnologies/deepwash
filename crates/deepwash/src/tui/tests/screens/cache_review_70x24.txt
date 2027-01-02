@@ -9,12 +9,12 @@
  npm cache
  [x]   2.3 GB  ~/.npm/_cacache
       Last change: 3 days ago
- Playwright browsers
- [x]   1.1 GB  ~/.cache/ms-playwright                 slow to rebuild
+ Puppeteer browsers
+ [x]   1.1 GB  ~/.cache/puppeteer                     slow to rebuild
       Last change: 60 days ago
-      although these browsers run the tests of your projects, and
-      'npx playwright install' downloads several hundred megabytes
-      to get them back
+      although these browsers run the scripts and tests of your
+      projects, and each project needs 'npx puppeteer browsers
+      install' to download them again
  pnpm cache
  [x]  ~410 MB  ~/.cache/pnpm
       Last change: 12 days ago

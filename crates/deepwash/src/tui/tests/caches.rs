@@ -42,12 +42,12 @@ fn build_cache(rule: &str, place: &str, size: Size, days: u32) -> Item {
 
 pub fn list_caches() -> Vec<Item> {
     let browsers = build_cache(
-        "playwright-browsers",
-        ".cache/ms-playwright",
+        "puppeteer-browsers",
+        ".cache/puppeteer",
         Size::Exact(1_100_000_000),
         60,
     );
-    let caution = RuleBook::load().unwrap().find("playwright-browsers");
+    let caution = RuleBook::load().unwrap().find("puppeteer-browsers");
     let caution = caution.unwrap().caution.clone().unwrap();
     let chrome = |place: &str, megabytes: u64| {
         let size = Size::Exact(megabytes * 1_000_000);
@@ -89,7 +89,7 @@ fn a_complete_list_of_caches() {
 #[test]
 fn the_details_of_a_cache() {
     let mut person = Person::see(Tool::Clean, list_caches());
-    person.go_to("ms-playwright");
+    person.go_to("puppeteer");
     person.press(KeyCode::Right);
     compare_every_size(person, "cache_details");
 }
@@ -97,7 +97,7 @@ fn the_details_of_a_cache() {
 #[test]
 fn a_review_of_caches() {
     let mut person = Person::see(Tool::Clean, list_caches());
-    person.go_to("ms-playwright");
+    person.go_to("puppeteer");
     person.type_key(' ');
     person.press(KeyCode::Enter);
     compare_every_size(person, "cache_review");
@@ -157,7 +157,7 @@ fn caches_are_filtered_by_application_and_by_path() {
     for (typed, expected) in [
         ("google", 3),
         ("~/.npm", 1),
-        (".cache/ms", 1),
+        (".cache/pup", 1),
         ("npm cache", 2),
         ("nothing like this", 0),
     ] {

@@ -91,8 +91,13 @@ impl MadeUpHome {
     }
 
     pub fn create_costly_cache(&self) -> PathBuf {
-        let cache = self.locate_cache_folder().join("ms-playwright");
-        create_file(&cache.join("chromium").join("program"), OLD, 90_000);
+        let folder = self.locate_cache_folder().join("Cypress");
+        let cache = if cfg!(windows) {
+            folder.join("Cache")
+        } else {
+            folder
+        };
+        create_file(&cache.join("15.0.0").join("program"), OLD, 90_000);
         cache
     }
 

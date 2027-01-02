@@ -145,7 +145,7 @@ fn a_rule_as_a_document_has_all_its_fields() {
     assert_eq!(rule["id"], "playwright-browsers");
     assert_eq!(rule["name"], "Playwright browsers");
     assert_eq!(rule["family"], "dev");
-    assert_eq!(rule["risk"], "costly");
+    assert_eq!(rule["risk"], "data");
     assert_eq!(
         rule["systems"],
         serde_json::json!(["linux", "macos", "windows"])
