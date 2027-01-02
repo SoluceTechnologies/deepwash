@@ -3,7 +3,7 @@ name: Real engines
 on:
   pull_request:
   push:
-    branches: [ v2 ]
+    branches: [ main ]
   workflow_call:
     inputs:
       ref:

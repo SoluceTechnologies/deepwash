@@ -2,6 +2,7 @@
   "github": {
     "release": true,
     "draft": true,
+    "releaseNotes": "packaging/release-notes.sh ${version}",
     "tokenRef": "GITHUB_TOKEN"
   },
   "git": {

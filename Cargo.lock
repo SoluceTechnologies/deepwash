@@ -429,7 +429,7 @@ dependencies = [
 
 [[package]]
 name = "deepwash"
-version = "2.0.0-beta.1"
+version = "1.4.0"
 dependencies = [
  "assert_cmd",
  "clap",
@@ -448,7 +448,7 @@ dependencies = [
 
 [[package]]
 name = "deepwash-bench"
-version = "2.0.0-beta.1"
+version = "1.4.0"
 dependencies = [
  "assert_cmd",
  "clap",
@@ -464,7 +464,7 @@ dependencies = [
 
 [[package]]
 name = "deepwash-core"
-version = "2.0.0-beta.1"
+version = "1.4.0"
 dependencies = [
  "bollard",
  "deepwash-fake-engine",
@@ -488,7 +488,7 @@ dependencies = [
 
 [[package]]
 name = "deepwash-fake-engine"
-version = "2.0.0-beta.1"
+version = "1.4.0"
 dependencies = [
  "serde_json",
  "tempfile",

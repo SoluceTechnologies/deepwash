@@ -3,7 +3,7 @@ members = ["crates/*"]
 resolver = "3"
 
 [workspace.package]
-version = "2.0.0-beta.1"
+version = "1.4.0"
 edition = "2024"
 rust-version = "1.90"
 license = "AGPL-3.0-or-later"
@@ -12,7 +12,7 @@ repository = "https://github.com/SoluceTechnologies/deepwash.git"
 homepage = "https://github.com/SoluceTechnologies/deepwash"
 
 [workspace.dependencies]
-deepwash-core = { path = "crates/deepwash-core", version = "=2.0.0-beta.1" }
+deepwash-core = { path = "crates/deepwash-core", version = "=1.4.0" }
 deepwash-fake-engine = { path = "crates/deepwash-fake-engine" }
 
 clap = { version = "4.6", features = ["derive"] }

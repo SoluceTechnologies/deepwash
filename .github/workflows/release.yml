@@ -1,4 +1,4 @@
-name: Auto Release & Publish
+name: Release
 
 on:
   pull_request:
@@ -9,6 +9,8 @@ on:
 permissions:
   contents: write
   packages: write
+  id-token: write
+  attestations: write
 
 jobs:
 

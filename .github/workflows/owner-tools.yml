@@ -1,8 +1,8 @@
-name: Owner tools
+name: Real systems
 
 on:
-  push:
-    branches: [ v2, stage-2, stage-4, stage-5 ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
   workflow_call:
     inputs:
