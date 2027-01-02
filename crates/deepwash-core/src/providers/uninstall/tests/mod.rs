@@ -4,6 +4,7 @@ mod applications_inside;
 mod doubts;
 mod findings;
 mod fixtures;
+mod font_caches;
 mod gone;
 #[cfg(unix)]
 mod links;

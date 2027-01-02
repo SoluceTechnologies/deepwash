@@ -92,7 +92,11 @@ impl Disk {
         Ok(names)
     }
 
-    pub fn find_file_below(&self, folder: &Path) -> Result<Option<PathBuf>, LeftAlone> {
+    pub fn find_file_below(
+        &self,
+        folder: &Path,
+        says_nothing: impl Fn(&Path) -> bool,
+    ) -> Result<Option<PathBuf>, LeftAlone> {
         let mut folders = vec![folder.to_path_buf()];
         while let Some(folder) = folders.pop() {
             let entries = match self.local.list_folder(&folder) {
@@ -103,6 +107,7 @@ impl Disk {
             for entry in entries {
                 match look_at(&entry)?.map(|found| found.kind) {
                     None => {}
+                    Some(_) if says_nothing(&entry) => {}
                     Some(Kind::Dir) => folders.push(entry),
                     Some(Kind::File | Kind::Symlink | Kind::Other) => return Ok(Some(entry)),
                 }

@@ -113,6 +113,19 @@ impl ProtectedPaths {
         self.check_spelling(path, path, &item)
     }
 
+    pub fn find_what_it_is_or_holds(&self, place: &Path) -> Option<PathBuf> {
+        let names = ComparablePath::new(self.system, place);
+        if names.is_filesystem_root() {
+            return Some(place.to_path_buf());
+        }
+        let mut folders = self.folders.iter();
+        if let Some(folder) = folders.find(|folder| folder.is_at_or_below(&names)) {
+            return Some(folder.path().to_path_buf());
+        }
+        let mut homes = self.folders_of_homes.iter();
+        homes.find_map(|homes| homes.find_what_it_is_or_holds(place, &names))
+    }
+
     pub fn list_names_inside(&self, folder: &Path) -> &[&'static str] {
         let drives = self.windows_drives.as_ref();
         let windows_names = drives.and_then(|drives| drives.list_names_for(folder));

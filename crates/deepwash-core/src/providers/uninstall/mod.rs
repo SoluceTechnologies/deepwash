@@ -1,5 +1,6 @@
 mod disk;
 mod findings;
+mod font_caches;
 mod gone;
 mod leftovers;
 mod looking;

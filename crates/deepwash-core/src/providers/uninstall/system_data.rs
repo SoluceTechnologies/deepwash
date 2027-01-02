@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::findings::Findings;
+use super::font_caches::FontCaches;
 use super::looking::find_caution;
 use super::places::{Place, WrittenPlace};
 use super::shared::Claim;
@@ -74,14 +75,17 @@ impl Search<'_> {
     fn find_what_stands_in(&self, folder: &Path) -> Result<Option<String>, LeftAlone> {
         self.disk.list(folder)?;
         let current = folder.join(CURRENT);
-        let revision = match self.disk.local.resolve(&current) {
-            Ok(revision) if revision.starts_with(folder) => Some(revision),
+        let common = folder.join(COMMON);
+        let searched = match self.disk.local.resolve(&current) {
+            Ok(revision) if revision.starts_with(folder) => vec![common.clone(), revision],
             Ok(_) => return Ok(Some(LEADS_ELSEWHERE.into())),
-            Err(NotLocal::Missing | NotLocal::LeadsNowhere(_)) => None,
+            Err(NotLocal::Missing | NotLocal::LeadsNowhere(_)) => vec![folder.to_path_buf()],
             Err(problem) => return Err(LeftAlone::new(&current, format!("it {problem}"))),
         };
-        for inside in [Some(folder.join(COMMON)), revision].into_iter().flatten() {
-            if let Some(file) = self.disk.find_file_below(&inside)? {
+        let fonts = FontCaches::in_common_data(&common, &self.disk.local);
+        let says_nothing = |file: &Path| file == current || fonts.hold(file);
+        for inside in searched {
+            if let Some(file) = self.disk.find_file_below(&inside, says_nothing)? {
                 let shown = clean_text(file.strip_prefix(folder).unwrap_or(&file).as_os_str());
                 return Ok(Some(format!(
                     "it holds files, such as '{shown}'. Containers, virtual machines and the data of servers may stand there"

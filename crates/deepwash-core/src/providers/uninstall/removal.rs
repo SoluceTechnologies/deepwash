@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::{Leftovers, Search};
 use crate::applications::{Application, Identifier, NotLocal, Source};
@@ -40,12 +40,25 @@ impl Search<'_> {
             Err(NotLocal::Missing) => return None,
             Err(problem) => return Some(write_reason(place, &format!("it {problem}"))),
         };
+        if application.source == Source::Registered
+            && let Some(around) = self.find_what_it_is_around(place)
+        {
+            let shown = clean_text(around.as_os_str());
+            let why = format!("it is or holds '{shown}', which Deepwash never removes");
+            return Some(write_reason(place, &why));
+        }
         if let Some(other) = self.find_listed_inside(application, place) {
             let why = format!("'{}' is installed there", other.name);
             return Some(write_reason(place, &why));
         }
         let refusal = gate.check_that_nothing_kept_goes_with(&real).err();
         refusal.map(|refusal| write_reason(place, &refusal.to_string()))
+    }
+
+    fn find_what_it_is_around(&self, place: &Path) -> Option<PathBuf> {
+        let spellings = self.disk.list_spellings_of_a_place(place);
+        let mut spellings = spellings.iter();
+        spellings.find_map(|place| self.protection.find_what_it_is_or_holds(place))
     }
 
     fn find_listed_inside(&self, own: &Application, place: &Path) -> Option<&Application> {

@@ -44,6 +44,18 @@ fn files_of_the_system_data_of_a_snap_make_it_stay() {
 }
 
 #[test]
+fn without_a_current_revision_every_folder_of_the_snap_counts() {
+    for file in ["97/file", "97/a/b/file", "x3/file", "file"] {
+        let home = TestHome::with(&[&format!("{FOLDER}/{file}")]);
+        create_empty(&home, &["common"]);
+        let leftovers = find(&home);
+        assert_eq!(leftovers.found, [], "{file}");
+        let why = home.read_reasons(&leftovers)[0].1.replace('\\', "/");
+        assert!(why.contains(file), "{why}");
+    }
+}
+
+#[test]
 fn files_of_another_snap_or_of_an_old_revision_say_nothing() {
     let home = TestHome::with(&[
         "computer/var/snap/drawing/common/file",
@@ -90,7 +102,7 @@ mod links {
         for (target, is_offered) in [
             ("97", false),
             ("98", true),
-            ("99", true),
+            ("99", false),
             ("../elsewhere", false),
         ] {
             let home = TestHome::with(&[&format!("{FOLDER}/97/file")]);
@@ -100,6 +112,15 @@ mod links {
             let leftovers = find(&home);
             assert_eq!(!leftovers.found.is_empty(), is_offered, "{target}");
         }
+    }
+
+    #[test]
+    fn a_link_to_a_revision_that_is_gone_is_no_file_by_itself() {
+        let home = TestHome::new();
+        create_empty(&home, &["common", "97"]);
+        let link = home.home.path(FOLDER).join("current");
+        link_to_folder(std::path::Path::new("99"), &link);
+        assert_eq!(find(&home).found.len(), 1);
     }
 
     #[test]
