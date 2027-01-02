@@ -1,4 +1,6 @@
 mod answers;
+#[cfg(unix)]
+mod environment;
 #[cfg(target_os = "linux")]
 pub mod fixtures;
 #[cfg(target_os = "linux")]
@@ -11,6 +13,8 @@ mod programs;
 mod recycle_bin;
 #[cfg(target_os = "linux")]
 mod rights;
+#[cfg(target_os = "linux")]
+mod root_sessions;
 #[cfg(target_os = "linux")]
 mod running;
 #[cfg(target_os = "linux")]

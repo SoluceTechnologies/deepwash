@@ -1,7 +1,7 @@
  ≈  1 Overview  [2 Clean]  3 Docker   4 Purge   5 History
  Clean › details                    1 item selected, 2.3 GB
 ────────────────────────────────────────────────────────────
- sudo /usr/bin/apt-get -o
+ sudo -H /usr/bin/apt-get -o
  Dir::Cache::Archives=/var/cache/apt/archives clean
  not selected: it needs the rights of the administrator
  ≥ 730 MB; Rule: apt-clean; Family: System; Folder:

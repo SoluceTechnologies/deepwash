@@ -3,7 +3,7 @@
   1 Overview            │ npm cache
 › 2 Clean        2.3 GB │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
   3 Docker              │ apt packages
-  4 Purge               │ [ ] ≥ 730 MB    unknown age  sudo /usr/bin/apt-get…he/apt/archives clean
+  4 Purge               │ [ ] ≥ 730 MB    unknown age  sudo -H /usr/bin/apt-…he/apt/archives clean
   5 History             │ pnpm store
                         │ [ ]  unknown    unknown age  ~/.local/bin/p…e store prune slow to rebuild
                         │

@@ -13,7 +13,7 @@ use crate::safety::System;
 pub const AGREEING_SUDO: &str = "printf '%s\\n' \"$*\" >> sudo.log
 [ \"$1\" = -v ] && exit 0
 [ \"$2\" = -v ] && exit 0
-shift 2
+shift 3
 exec \"$@\"";
 pub const REFUSING_SUDO: &str = "printf '%s\\n' \"$*\" >> sudo.log
 echo 'sudo: a password is required' >&2

@@ -3,6 +3,8 @@ use crate::model::{PassedOn, SUDO};
 use crate::safety::System;
 use crate::sanitize::clean_text;
 
+pub(super) const HOME_OF_ROOT: &str = "-H";
+pub(super) const SUDO_AS_SHOWN: [&str; 2] = [SUDO, HOME_OF_ROOT];
 const PLAIN_IN_A_WORD: &str = "-_.:/=+,@%{}\\";
 
 pub(super) struct CommandLine {
@@ -23,9 +25,9 @@ impl CommandLine {
     pub fn list_words(&self, program: &str, uses_sudo: bool) -> Vec<String> {
         let variables = self.variables.iter();
         let variables = variables.map(|(name, value)| format!("{name}={value}"));
-        let sudo = uses_sudo.then(|| SUDO.to_string());
+        let sudo = uses_sudo.then_some(SUDO_AS_SHOWN).into_iter().flatten();
         variables
-            .chain(sudo)
+            .chain(sudo.map(str::to_string))
             .chain([program.to_string()])
             .chain(self.arguments.iter().cloned())
             .collect()

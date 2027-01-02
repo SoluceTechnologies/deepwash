@@ -2,7 +2,7 @@
  Clean › confirm                   3 items selected, ≥ 3 GB
 ────────────────────────────────────────────────────────────
  ! 2 of these items were not selected by default.
- ! Runs: sudo /usr/bin/apt-get -o
+ ! Runs: sudo -H /usr/bin/apt-get -o
    Dir::Cache::Archives=/var/cache/apt/archives clean
  ! Runs: /home/zoe/.local/bin/pnpm
    --config.store-dir=/home/zoe/.local/share/pnpm/store

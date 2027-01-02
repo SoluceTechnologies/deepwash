@@ -2,12 +2,13 @@ use std::env;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use super::environment::{Variables, read_kept};
 use super::row::OwnerRow;
 use super::system_program::SystemPrograms;
 use super::table::TABLE;
 use crate::exec::probe::{ProgramSurroundings, find_program};
 use crate::model::PassedOn;
-use crate::platform::is_elevated;
+use crate::platform::{AccountEntry, is_elevated};
 use crate::safety::System;
 
 const NO_PROGRAMS: &str = "DEEPWASH_NO_OWNER_PROGRAMS";
@@ -15,12 +16,15 @@ const SANDBOX: &str = "DEEPWASH_SANDBOX";
 const MADE_UP_SYSTEM: &str = "DEEPWASH_TEST_SYSTEM";
 pub(super) const PROGRAMS_OF_THE_USER: &str = "user-bin";
 pub(super) const SUDO_PROGRAM: &str = "sudo";
+const ROOT: &str = "root";
 
 #[derive(Debug, Clone)]
 pub struct OwnerTools {
     pub(super) system_programs: SystemPrograms,
     pub(super) search_path: OsString,
     pub(super) is_administrator: bool,
+    pub(super) entry_of_root: Option<AccountEntry>,
+    pub(super) kept: Variables,
     pub(super) refused_rights: Option<String>,
     pub(super) variables: Vec<PassedOn>,
     pub(super) asks_the_system: bool,
@@ -42,6 +46,8 @@ impl OwnerTools {
             system_programs: SystemPrograms::of_this_computer(),
             search_path: env::var_os("PATH").unwrap_or_default(),
             is_administrator: is_elevated(),
+            entry_of_root: read_entry_of_root(),
+            kept: read_kept(),
             refused_rights: None,
             variables: read_kept_variables(),
             asks_the_system: cfg!(windows) && !is_closed,
@@ -50,8 +56,14 @@ impl OwnerTools {
     }
 
     pub(crate) fn in_folder(root: &Path) -> Self {
+        let system_programs = SystemPrograms::in_folder(root);
         Self {
-            system_programs: SystemPrograms::in_folder(root),
+            entry_of_root: Some(AccountEntry {
+                name: ROOT.into(),
+                home: system_programs.root.join(ROOT),
+            }),
+            kept: read_kept(),
+            system_programs,
             search_path: root.join(PROGRAMS_OF_THE_USER).into(),
             is_administrator: false,
             refused_rights: None,
@@ -114,6 +126,19 @@ fn find_made_up_system() -> Option<PathBuf> {
         return None;
     }
     env::var_os(MADE_UP_SYSTEM).map(PathBuf::from)
+}
+
+#[cfg(unix)]
+fn read_entry_of_root() -> Option<AccountEntry> {
+    use crate::platform::{is_root_user, read_account_entry};
+
+    let entry = is_root_user().then(read_account_entry)?;
+    entry.ok()?.filter(|entry| entry.home.is_absolute())
+}
+
+#[cfg(windows)]
+fn read_entry_of_root() -> Option<AccountEntry> {
+    None
 }
 
 fn read_kept_variables() -> Vec<PassedOn> {

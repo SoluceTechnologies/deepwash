@@ -75,7 +75,7 @@ fn a_command_as_the_administrator_is_never_ticked_by_default() {
         ["it needs the rights of the administrator"]
     );
     assert_eq!(find_detail(&item, "Rights"), Some("administrator"));
-    assert!(item.label.starts_with("sudo /"), "{}", item.label);
+    assert!(item.label.starts_with("sudo -H /"), "{}", item.label);
     let plan = workshop.scan();
     assert!(!Selection::preselected(&plan).holds(&plan.items[0]));
     workshop.ask_guard(&item).unwrap();

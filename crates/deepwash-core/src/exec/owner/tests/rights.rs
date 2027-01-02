@@ -20,13 +20,43 @@ fn a_command_as_the_administrator_runs_through_sudo_without_a_question() {
     let program = system.in_root("usr/bin/apt-get");
     let archives = system.in_root("var/cache/apt/archives");
     let expected = format!(
-        "-n -- {} -o Dir::Cache::Archives={} clean\n",
+        "-H -n -- {} -o Dir::Cache::Archives={} clean\n",
         program.display(),
         archives.display()
     );
     assert_eq!(system.read("sudo.log"), format!("-n -v\n{expected}"));
-    assert_eq!(read_words(&target)[0], "sudo");
+    assert_eq!(read_words(&target)[..2], ["sudo", "-H"]);
     assert!(target.needs_a_password());
+}
+
+#[test]
+fn sudo_gets_no_variable_of_the_account() {
+    let system = prepare("exit 1");
+    let root = system.root.display();
+    let script = format!("cd '{root}'\n/usr/bin/env > \"variables$1$2\"\n{AGREEING_SUDO}");
+    system.add_system_program("sudo", &script);
+    let target = system.offer_only(OwnerCommand::AptClean);
+    let mut tools = system.tools();
+    tools.ask_for_administrator_rights(&|| false).unwrap();
+    run(&tools, &target).unwrap();
+    for (file, is_the_question) in [
+        ("variables-v", true),
+        ("variables-n-v", false),
+        ("variables-H-n", false),
+    ] {
+        let variables = system.read(file);
+        assert!(
+            variables.contains("LC_ALL=C.UTF-8\n"),
+            "{file}: {variables}"
+        );
+        for line in variables.lines() {
+            let name = line.split('=').next().unwrap();
+            let is_from_the_shell = ["PWD", "OLDPWD", "SHLVL", "_"].contains(&name);
+            let is_expected = ["PATH", "LC_ALL"].contains(&name) || is_from_the_shell;
+            let is_terminal = is_the_question && name == "TERM";
+            assert!(is_expected || is_terminal, "{file}: {line}");
+        }
+    }
 }
 
 #[test]
@@ -50,7 +80,7 @@ fn without_a_terminal_a_refused_sudo_skips_the_item_and_prints_the_command() {
     let error = run(&system.tools(), &target).unwrap_err();
     assert!(matches!(error, OwnerError::NoRights { .. }), "{error}");
     let by_hand = format!(
-        "the right to run it could not be tested: sudo: a password is required. To do it yourself, run: sudo {} -o Dir::Cache::Archives={} clean",
+        "the right to run it could not be tested: sudo: a password is required. To do it yourself, run: sudo -H {} -o Dir::Cache::Archives={} clean",
         system.in_root("usr/bin/apt-get").display(),
         system.in_root("var/cache/apt/archives").display()
     );
@@ -61,7 +91,7 @@ fn without_a_terminal_a_refused_sudo_skips_the_item_and_prints_the_command() {
 #[test]
 fn a_refused_password_starts_nothing_afterwards() {
     let system = prepare(
-        "[ \"$1\" = -v ] && exit 1; printf '%s\\n' \"$*\" >> sudo.log; shift 2; exec \"$@\"",
+        "[ \"$1\" = -v ] && exit 1; printf '%s\\n' \"$*\" >> sudo.log; shift 3; exec \"$@\"",
     );
     let target = system.offer_only(OwnerCommand::AptClean);
     let mut tools = system.tools();
@@ -114,6 +144,7 @@ fn a_value_in_another_form_never_reaches_a_command() {
     let run_with = |name: &str, revision: &str| {
         let words = [
             "sudo",
+            "-H",
             snap.to_str().unwrap(),
             "remove",
             &format!("--revision={revision}"),

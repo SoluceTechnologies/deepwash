@@ -9,8 +9,8 @@
                         │ npm cache
                         │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
                         │ apt packages
-                        │ [x] ≥ 730 MB    unknown age  sudo /usr/bin/apt-get…he/apt/archives clean
-                        │      sudo /usr/bin/apt-get -o
+                        │ [x] ≥ 730 MB    unknown age  sudo -H /usr/bin/apt-…he/apt/archives clean
+                        │      sudo -H /usr/bin/apt-get -o
                         │      Dir::Cache::Archives=/var/cache/apt/archives clean
                         │      Rule: apt-clean; Family: System; Folder: /var/cache/apt/archives;
                         │      Rights: administrator

@@ -28,7 +28,7 @@ fn move_behind_a_link(system: &MadeUpSystem, folder: &Path) {
     symlink(folder, &cache).unwrap();
 }
 
-fn offer(system: &MadeUpSystem, tools: &OwnerTools, command: OwnerCommand) -> OwnerOffer {
+pub fn offer(system: &MadeUpSystem, tools: &OwnerTools, command: OwnerCommand) -> OwnerOffer {
     let folders = OwnerFolders {
         home: &system.home,
         local_data: &system.home,

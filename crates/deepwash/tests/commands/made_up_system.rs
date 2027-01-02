@@ -22,7 +22,8 @@ if [ ! -e \"$SYSTEM/granted\" ]; then
 fi
 [ \"$2\" = -v ] && exit 0
 echo \"$*\" > \"$SYSTEM/sudo.log\"
-shift 2
+/usr/bin/env > \"$SYSTEM/variables\"
+shift 3
 exec \"$@\"";
 const APT: &str = "echo ran > \"$SYSTEM/apt.log\"; /bin/rm \"${2#*=}/package.deb\"";
 pub const LASTING: &str = "echo started > \"$SYSTEM/started\"

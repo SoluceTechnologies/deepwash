@@ -1,3 +1,4 @@
+mod account_entry;
 #[cfg(any(target_os = "macos", test))]
 mod bulk_listing;
 mod dirs;
@@ -24,6 +25,7 @@ use self::macos as system;
 #[cfg(windows)]
 use self::windows as system;
 
+pub(crate) use account_entry::AccountEntry;
 pub use dirs::Dirs;
 pub(crate) use dirs::VariableLookup;
 pub use error::PlatformError;
@@ -54,7 +56,8 @@ pub use self::windows::{
 #[cfg(unix)]
 pub(crate) use self::unix::{
     ANY_ENTRY, FOLDER, can_hold_my_cache, decode_raw_path, describe_open_file, encode_raw_path,
-    make_path_literal, read_account_home, restrict_file_to_owner, restrict_folder_to_owner,
+    make_path_literal, read_account_entry, read_account_home, restrict_file_to_owner,
+    restrict_folder_to_owner,
 };
 #[cfg(windows)]
 pub(crate) use self::windows::{

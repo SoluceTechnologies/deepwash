@@ -24,7 +24,7 @@ fn an_administrator_program_is_never_taken_from_path() {
     );
     let program = system.add_system_program("apt-get", "exit 0");
     let target = system.offer_only(OwnerCommand::AptClean);
-    assert_eq!(read_words(&target)[1], program.to_str().unwrap());
+    assert_eq!(read_words(&target)[2], program.to_str().unwrap());
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn a_question_has_fixed_arguments_and_a_clean_environment() {
     assert!(variables.contains("LC_ALL=C.UTF-8\n"), "{variables}");
     let search_path = variables.lines().find(|line| line.starts_with("PATH="));
     assert!(!search_path.unwrap().contains("user-bin"), "{variables}");
-    assert_eq!(read_words(&target)[2], "--remove");
+    assert_eq!(read_words(&target)[3], "--remove");
 }
 
 #[test]

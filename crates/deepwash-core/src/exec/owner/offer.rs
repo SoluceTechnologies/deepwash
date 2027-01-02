@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use super::OwnerTools;
 use super::answer::{Answer, Going};
 use super::ask::{not_located, read_place, write_as_text};
-use super::command_line::{CommandLine, write_for_a_person};
+use super::command_line::{CommandLine, SUDO_AS_SHOWN, write_for_a_person};
 use super::folders::{OwnerFolders, add_its_end, is_in_the_home, was_never_made};
 use super::row::OwnerRow;
 use super::table::find_row;
@@ -71,10 +71,7 @@ impl OwnerTools {
             });
         }
         let program = self.find_program(row).ok_or(NotOffered::NoProgram)?;
-        let place = folders.locate(row.empties.write(), self.root(), &[]);
-        let why_it_cannot_run = self
-            .explain_untrusted_program(&program)
-            .or_else(|| place.and_then(|place| self.explain_untrusted_place(row, &place)));
+        let why_it_cannot_run = self.explain_danger_as_the_administrator(row, &program, folders);
         let may_ask = !self.is_administrator || why_it_cannot_run.is_none();
         let answer = match &row.question {
             Some(question) if may_ask => self.ask(row, question, &program, folders, cancel)?,
@@ -150,7 +147,7 @@ impl OwnerTools {
             return None;
         }
         let words = target.find_command_line().unwrap_or_default();
-        let command = write_for_a_person(words.get(1..).unwrap_or_default());
+        let command = write_for_a_person(words.get(SUDO_AS_SHOWN.len()..).unwrap_or_default());
         Some(format!(
             "it needs the rights of the administrator, and no sudo that only the administrator can change was found. As the administrator, run: {command}"
         ))

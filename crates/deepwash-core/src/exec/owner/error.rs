@@ -26,6 +26,10 @@ pub enum OwnerError {
     NotTrusted(String),
     #[error("{0}")]
     PlaceNotTrusted(String),
+    #[error(
+        "the account entry of root cannot be read, so its home is not known and nothing is started as root"
+    )]
+    NoEntryOfRoot,
     #[error("{cause}. To do it yourself, run: {command}")]
     NoRights { cause: String, command: String },
     #[error("{program} could not be started: {cause}")]
