@@ -49,6 +49,10 @@ jobs:
             os: ubuntu-24.04
           - rule: component-store
             os: windows-latest
+          - rule: windows-temp
+            os: windows-latest
+          - rule: system-caches
+            os: macos-latest
     env:
       DEEPWASH_REAL_OWNER_RULE: ${{ matrix.rule }}
     steps:
@@ -155,6 +159,67 @@ jobs:
           ln -s "$REACHED" /nix/var/nix/gcroots/throwaway
           echo "$DEAD" >> "$RUNNER_TEMP/must-go"
           echo "$REACHED" >> "$RUNNER_TEMP/must-stay"
+      - name: Plant an old file of the administrators in the temporary folder of Windows, and others that must stay
+        if: matrix.rule == 'windows-temp'
+        shell: pwsh
+        run: |
+          $TEMPORARY = "$env:SystemRoot\Temp"
+          icacls $TEMPORARY
+          function New-Planted($NAME, $OWNER, $DAYS, $LIST) {
+            $FILE = "$TEMPORARY\$NAME"
+            [IO.File]::WriteAllBytes($FILE, [byte[]]::new(3000000))
+            $DATE = (Get-Date).AddDays(-$DAYS)
+            [IO.File]::SetCreationTime($FILE, $DATE)
+            [IO.File]::SetLastWriteTime($FILE, $DATE)
+            icacls $FILE /setowner $OWNER
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Get-Acl $FILE | Format-List Path, Owner, AccessToString
+            Add-Content -Encoding ascii -Path "$env:RUNNER_TEMP\must-$LIST" -Value $FILE
+          }
+          New-Planted deepwash-throwaway.log "*S-1-5-32-544" 30 go
+          New-Planted deepwash-new.log "*S-1-5-32-544" 1 stay
+          New-Planted deepwash-of-an-account.log "*S-1-5-32-545" 30 stay
+      - name: Plant an old cache of root in the shared caches of macOS, and others that must stay
+        if: matrix.rule == 'system-caches'
+        run: |
+          ls -lde / /Library /Library/Caches /opt
+          ls -leO@ /Library/Caches
+          CACHES=/Library/Caches
+          OLD=202001010000
+          for NAME in deepwash-throwaway deepwash-new deepwash-open deepwash-with-a-list; do
+            sudo mkdir -m 755 "$CACHES/com.example.$NAME"
+            sudo dd if=/dev/urandom of="$CACHES/com.example.$NAME/data" bs=1000000 count=3
+            sudo chown -R root:wheel "$CACHES/com.example.$NAME"
+            sudo chmod 644 "$CACHES/com.example.$NAME/data"
+          done
+          sudo chmod 666 "$CACHES/com.example.deepwash-open/data"
+          sudo chmod +a "everyone allow write" "$CACHES/com.example.deepwash-with-a-list/data"
+          mkdir "$CACHES/com.example.deepwash-of-an-account"
+          echo data > "$CACHES/com.example.deepwash-of-an-account/data"
+          ln -s /Library/Fonts "$CACHES/com.example.deepwash-link"
+          for NAME in throwaway open with-a-list of-an-account; do
+            sudo touch -t "$OLD" "$CACHES/com.example.deepwash-$NAME/data" "$CACHES/com.example.deepwash-$NAME"
+          done
+          ls -lde "$CACHES"/com.example.*
+          echo "$CACHES/com.example.deepwash-throwaway" >> "$RUNNER_TEMP/must-go"
+          for NAME in new open with-a-list of-an-account link; do
+            echo "$CACHES/com.example.deepwash-$NAME" >> "$RUNNER_TEMP/must-stay"
+          done
+      - name: Install Deepwash where only root can change it
+        if: matrix.rule == 'system-caches'
+        run: |
+          cargo build --locked -p deepwash
+          INSTALLED=/opt/deepwash-throwaway
+          sudo mkdir -m 755 "$INSTALLED"
+          sudo install -o root -g wheel -m 755 target/debug/deepwash "$INSTALLED/deepwash"
+          ls -le "$INSTALLED"
+          echo "DEEPWASH_REAL_OWNER_INSTALLED_PROGRAM=$INSTALLED/deepwash" >> "$GITHUB_ENV"
+      - name: Let sudo test its right without a password, because this account is also in the group admin
+        if: matrix.rule == 'system-caches'
+        run: |
+          echo 'Defaults verifypw = any' | sudo tee /etc/sudoers.d/throwaway
+          sudo -k
+          sudo -n -v
       - name: Name the lists of what was planted, because Nix keeps every path of its store that it finds in an environment
         run: |
           if [ -e "$RUNNER_TEMP/must-go" ]; then

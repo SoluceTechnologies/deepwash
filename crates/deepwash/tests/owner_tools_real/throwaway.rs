@@ -7,6 +7,7 @@ const RULE: &str = "DEEPWASH_REAL_OWNER_RULE";
 const ONLY_PREVIEW: &str = "DEEPWASH_REAL_OWNER_PREVIEW_ONLY";
 const LIST_OF_WHAT_MUST_GO: &str = "DEEPWASH_REAL_OWNER_LIST_OF_WHAT_MUST_GO";
 const LIST_OF_WHAT_MUST_STAY: &str = "DEEPWASH_REAL_OWNER_LIST_OF_WHAT_MUST_STAY";
+const INSTALLED_PROGRAM: &str = "DEEPWASH_REAL_OWNER_INSTALLED_PROGRAM";
 const MARK: &str = if cfg!(windows) {
     r"C:\this-machine-may-lose-everything"
 } else {
@@ -16,6 +17,7 @@ const MARK: &str = if cfg!(windows) {
 pub struct Role {
     pub rule: String,
     pub only_previews: bool,
+    pub installed_program: Option<PathBuf>,
     pub must_go: Vec<PathBuf>,
     pub must_stay: Vec<PathBuf>,
 }
@@ -30,6 +32,7 @@ pub fn find_role() -> Result<Option<Role>, String> {
     Ok(Some(Role {
         rule,
         only_previews: env::var_os(ONLY_PREVIEW).is_some(),
+        installed_program: env::var_os(INSTALLED_PROGRAM).map(PathBuf::from),
         must_go: read_list_named_by(LIST_OF_WHAT_MUST_GO)?,
         must_stay: read_list_named_by(LIST_OF_WHAT_MUST_STAY)?,
     }))
