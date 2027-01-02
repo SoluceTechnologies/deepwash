@@ -13,7 +13,7 @@ struct Waiting {
 fn prepare(script: &str) -> Waiting {
     let mut cleaning = Cleaning::new();
     cleaning.add_uv(script);
-    let folder = cleaning.system.in_home(".config/made-up-settings");
+    let folder = cleaning.system.in_home(".config/made-up/settings");
     add(&mut cleaning, &folder, COMMAND);
     Waiting { cleaning, folder }
 }
@@ -88,4 +88,48 @@ fn folders_that_wait_for_each_other_and_a_command_end_the_run() {
     let applied = waiting.cleaning.workshop.apply_everything();
     assert_eq!(applied.report.removed, 1);
     assert!(waiting.folder.exists() && second.exists());
+}
+
+#[test]
+fn a_folder_that_holds_a_waiting_one_waits_for_the_same_command() {
+    for (script, goes) in [("echo uv >> order", true), ("exit 1", false)] {
+        let mut waiting = prepare(script);
+        let around = waiting.folder.parent().unwrap().to_path_buf();
+        waiting.cleaning.add_cache(&around);
+        let applied = waiting.cleaning.workshop.apply_everything();
+        assert_eq!(around.exists(), !goes, "{:?}", applied.outcomes);
+        if goes {
+            assert_eq!(applied.list_started(), [COMMAND, write(&around)]);
+        } else {
+            let why = applied.explain_skip(write(&around));
+            assert!(why.contains("must go first"), "{why}");
+        }
+    }
+}
+
+#[test]
+fn a_folder_reached_through_a_link_waits_for_what_it_really_holds() {
+    let mut waiting = prepare("exit 1");
+    let around = waiting.folder.parent().unwrap().to_path_buf();
+    let link = waiting.cleaning.system.in_home("link");
+    std::os::unix::fs::symlink(&around, &link).unwrap();
+    let name = waiting.folder.file_name().unwrap();
+    let item = waiting.cleaning.workshop.plan.items.last_mut().unwrap();
+    if let crate::model::Target::Path { path, .. } = &mut item.target {
+        *path = link.join(name);
+    }
+    waiting.cleaning.add_cache(&around);
+    let applied = waiting.cleaning.workshop.apply_everything();
+    assert!(waiting.folder.exists(), "{:?}", applied.outcomes);
+}
+
+#[test]
+fn a_folder_waits_for_the_folder_outside_that_blocks_what_it_holds() {
+    let mut waiting = prepare("exit 1");
+    let inside = waiting.cleaning.system.in_home(".cache/around/inside");
+    add(&mut waiting.cleaning, &inside, write(&waiting.folder));
+    let around = inside.parent().unwrap().to_path_buf();
+    waiting.cleaning.add_cache(&around);
+    let applied = waiting.cleaning.workshop.apply_everything();
+    assert!(inside.exists(), "{:?}", applied.outcomes);
 }

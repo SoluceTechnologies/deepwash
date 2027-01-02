@@ -5,6 +5,7 @@ use super::engine_items::remove_engine_items;
 use super::excluded::refuse_what_is_excluded;
 use super::filling_trash::refuse_to_empty_a_trash_that_fills;
 use super::free_space::TouchedVolumes;
+use super::held_items::make_holders_wait;
 use super::owner_items::run_owner_items;
 use super::path_items::remove_path_items;
 use super::recorder::Recorder;
@@ -73,6 +74,11 @@ pub(super) fn apply_through(
     for (id, reason) in refused.chain(&folder_items.refused) {
         recorder.skip(id, reason);
     }
+    let waiting = make_holders_wait(&path_items, walker.mounts());
+    let path_items: Vec<&Item> = path_items
+        .iter()
+        .map(|item| waiting.get(&item.id).unwrap_or(item))
+        .collect();
     let rounds = Rounds::split(&path_items, &owner_items);
     let (early, late) = (&rounds.before_the_commands, &rounds.after_the_commands);
     remove_path_items(early, late, (gate, &walker, trash), &recorder);

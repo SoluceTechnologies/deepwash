@@ -128,19 +128,22 @@ fn list_what_the_row_leaves_out(
     let is_command = item.target.find_command_line().is_some();
     let facts = match item.tool {
         Tool::Clean if is_command => list_facts_and_age(app, item, findings),
-        Tool::Docker => list_facts_and_age(app, item, findings),
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Uninstall
-            if shows_an_age(width) =>
-        {
+        Tool::Docker | Tool::Uninstall => list_facts_and_age(app, item, findings),
+        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze if shows_an_age(width) => {
             Vec::new()
         }
-        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Uninstall => {
+        Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze => {
             let mut facts = list_facts_and_age(app, item, findings);
             facts.truncate(1);
             facts
         }
     };
-    let facts = (!facts.is_empty()).then(|| clean_text(facts.join("; ").as_ref()));
+    let facts = match item.tool {
+        Tool::Uninstall => facts,
+        _ if facts.is_empty() => Vec::new(),
+        _ => vec![facts.join("; ")],
+    };
+    let facts = facts.iter().map(|fact| clean_text(fact.as_ref()));
     let label = is_label_cut.then_some(label);
     let sentences = label.into_iter().chain(facts);
     let room = width.saturating_sub(INDENT + 1);

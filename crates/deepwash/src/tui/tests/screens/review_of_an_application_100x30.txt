@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Purge › review                                     1 item selected, ~9 MB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Selected: 1 item, ~9 MB
+  2 Clean               │
+  3 Docker              │ Will be removed permanently
+› 4 Purge         ~9 MB │ ~/Projects/draw
+  5 Analyze             │ [x]    ~9 MB    41 days ago  Draw                         slow to rebuild
+  6 Status              │      Last change: 41 days ago
+  7 History             │      Package: draw
+                        │      What goes: draw 1.0, draw-data 1.0, draw-plugins 1.0,
+                        │      desktop-helper 2.0
+                        │      Starts: sudo /usr/bin/apt-get remove draw:native
+                        │      Window: its own uninstaller opens, and asks there
+                        │      May go too: what a plugin adds
+                        │      What stays: its settings in /etc
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

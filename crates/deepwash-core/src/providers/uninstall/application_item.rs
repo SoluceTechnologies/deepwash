@@ -1,15 +1,17 @@
 use super::services::Service;
 use super::verdict::{Verdict, find_name};
 use crate::applications::{Application, Identifier, Source};
+use crate::exec::write_with_variables;
 use crate::model::{Item, OwnerCommand, State, Target, Tool};
 use crate::providers::WHAT_GOES;
 use crate::providers::folder_reasons::{describe_reasons, identify};
-use crate::sanitize::escape_text;
+use crate::sanitize::{clean_text, escape_text};
 
 const START_OF_AN_APPLICATION: &str = "application";
 const PACKAGE: &str = "Package";
 const REGISTRY_KEY: &str = "Registry key";
 const WINDOW: &str = "Window";
+const STARTS: &str = "Starts";
 const IDENTIFIER: &str = "Identifier";
 pub(super) const VERSION: &str = "Version";
 const STAYS: &str = "What stays";
@@ -76,6 +78,7 @@ fn list_details(verdict: &Verdict) -> Vec<(String, String)> {
         ),
         (VERSION, application.version.clone()),
         (WHAT_GOES, goes),
+        (STARTS, write_what_starts(&verdict.target)),
         (WINDOW, name_window(&verdict.target).map(str::to_string)),
         (MAY_GO_TOO, may_go_too.map(str::to_string)),
         (STAYS, stays.map(str::to_string)),
@@ -111,6 +114,18 @@ pub(super) fn name_source(source: Source) -> &'static str {
         Source::Registered => "registered",
         Source::Store => "store",
     }
+}
+
+pub(super) fn write_what_starts(target: &Target) -> Option<String> {
+    let words = target.find_command_line()?;
+    let Target::Owner { command, .. } = target else {
+        return None;
+    };
+    let text = match command {
+        OwnerCommand::RegisteredUninstaller => clean_text(words.join(" ").as_ref()),
+        _ => write_with_variables(words, target.list_variables_passed_on()),
+    };
+    (!text.is_empty()).then_some(text)
 }
 
 fn name_window(target: &Target) -> Option<&'static str> {

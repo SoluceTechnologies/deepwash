@@ -1,6 +1,7 @@
 use super::fixtures::Removals;
 use crate::journal::Outcome;
-use crate::model::{Risk, Selection, Size, Ticks};
+use crate::model::{Item, Method, Risk, Selection, Size, Ticks};
+use crate::safety::tests::fixtures::with_method;
 
 #[test]
 fn every_package_that_goes_is_shown() {
@@ -127,4 +128,20 @@ shift 2; exec \"$@\"";
         assert!(why.contains(expected), "{why}");
         assert_eq!(removals.count_runs(), 0);
     }
+}
+
+#[test]
+fn a_removal_is_not_held_back_by_what_goes_to_the_trash() {
+    let mut removals = Removals::with_apt();
+    removals.install("draw", "");
+    removals.workshop.plan = removals.scan();
+    let folder = removals.workshop.home.create_folder("Downloads/old");
+    let old = with_method(removals.workshop.home.describe(&folder), Method::Trash);
+    removals.workshop.add_item(Item {
+        label: "old".into(),
+        ..old
+    });
+    let applied = removals.apply_plan(&["draw", "old"]);
+    let draw = removals.identify("draw");
+    assert_eq!(*applied.outcome(&draw), Outcome::Removed);
 }

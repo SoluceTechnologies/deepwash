@@ -1,8 +1,8 @@
-use deepwash_core::model::{DockerKind, Item, Risk, add_sizes};
+use deepwash_core::model::{DockerKind, Item, Risk, Tool, add_sizes};
 use deepwash_core::sanitize::clean_text;
 
 use super::{EngineSummary, Fates, Findings, WHEN_THE_TRASH_FREES, find_kind, is_at};
-use crate::out::text::{Painter, describe_stakes, name_engine, say_what_else_changes};
+use crate::out::text::{Painter, describe_stakes, list_facts, name_engine, say_what_else_changes};
 use crate::out::words::say_count;
 
 const NAMED_KINDS: [(DockerKind, &str); 5] = [
@@ -98,7 +98,17 @@ fn ask_what_may_happen(fates: &Fates, painter: Painter) -> String {
 
 fn list_commands(findings: &Findings) -> String {
     let ticked = findings.iterate_ticked();
-    let commands = ticked.filter(|item| item.target.find_command_line().is_some());
+    let (applications, others): (Vec<&Item>, Vec<&Item>) =
+        ticked.partition(|item| item.tool == Tool::Uninstall);
+    let applications = applications.into_iter().flat_map(|item| {
+        let facts = list_facts(item).into_iter();
+        let facts = facts.map(|fact| Some(format!("  {fact}")));
+        [Some(format!("Uninstall: {}", item.label))]
+            .into_iter()
+            .chain(facts)
+    });
+    let others = others.into_iter();
+    let commands = others.filter(|item| item.target.find_command_line().is_some());
     let lines = commands.flat_map(|item| {
         let starts_a_program = item
             .target
@@ -108,7 +118,8 @@ fn list_commands(findings: &Findings) -> String {
         let runs = format!("{verb}: {}", item.label);
         [Some(runs), say_what_else_changes(item)]
     });
-    lines
+    applications
+        .chain(lines)
         .flatten()
         .map(|line| format!("{}\n", clean_text(line.as_ref())))
         .collect()

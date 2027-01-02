@@ -7,6 +7,7 @@ mod excluded;
 mod filling_trash;
 mod free_space;
 mod gone;
+mod held_items;
 mod live_states;
 mod order;
 mod overlap;

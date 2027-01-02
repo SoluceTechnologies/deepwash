@@ -1,11 +1,11 @@
 use std::time::SystemTime;
 
-use deepwash_core::model::Item;
+use deepwash_core::model::{Item, Tool};
 use deepwash_core::providers::read_rule_id;
 use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
-use super::facts::{KIND, find_fact, list_facts_of_a_command};
+use super::facts::{KIND, find_fact, list_facts, list_facts_of_a_command};
 use super::painter::Colour;
 use super::plan::{describe_items, describe_mark, explain};
 use crate::out::words::{say_age, say_size};
@@ -50,9 +50,14 @@ impl Table<'_> {
         });
         let width = self.size_width;
         let mut row = format!("  {mark} {size:>width$}  {age:>13}  {label}{kind}\n");
-        if item.target.find_command_line().is_some() {
+        let facts = if item.tool == Tool::Uninstall {
+            list_facts(item)
+        } else {
+            list_facts_of_a_command(item).collect()
+        };
+        if item.tool == Tool::Uninstall || item.target.find_command_line().is_some() {
             let id = [item.id.clone()].into_iter();
-            for line in id.chain(list_facts_of_a_command(item)) {
+            for line in id.chain(facts) {
                 let line = self.painter.paint(Colour::Dim, &clean_text(line.as_ref()));
                 row.push_str(&format!("{INDENT_OF_REASONS}{line}\n"));
             }

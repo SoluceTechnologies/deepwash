@@ -71,3 +71,32 @@ fn the_question_names_what_else_a_selected_command_changes() {
     assert!(question.starts_with(expected), "{question}");
     assert!(!ask(false).contains("Runs: "));
 }
+
+#[test]
+fn every_fact_of_an_application_is_in_the_list_and_in_the_question() {
+    let facts = [
+        (
+            WHAT_GOES,
+            "draw 1.0, draw-data 1.0, draw-plugins 1.0, helper 2.0",
+        ),
+        ("Starts", LINE),
+        ("May go too", "what a plugin adds"),
+        ("What stays", "its settings in /etc"),
+        ("Window", "its own uninstaller opens, and asks there"),
+    ];
+    let mut findings = find_a_command(true);
+    let item = &mut findings.plan.items[0];
+    item.tool = Tool::Uninstall;
+    item.label = "Draw".into();
+    item.details = facts
+        .map(|(name, value)| (name.into(), value.into()))
+        .into();
+    let list = describe_plan(&findings, Painter::plain());
+    let question = write_question(&findings, &Agreement::YesOrNo, None, Painter::plain());
+    for (name, value) in facts {
+        let fact = format!("{name}: {value}");
+        assert!(list.contains(&fact), "{list}");
+        assert!(question.contains(&fact), "{question}");
+    }
+    assert!(question.contains("Uninstall: Draw"), "{question}");
+}
