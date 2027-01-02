@@ -60,6 +60,18 @@ pub const PLACES_OF_APPLICATIONS: &[(&str, &str)] = &[
         "songs that Spotify played or downloaded, so the rule is data. The login is beside it",
     ),
     (
+        "~/.minecraft/logs/*",
+        "the logs of Minecraft. They hold the chat, so the rule is data. The worlds are in 'saves', beside 'logs'",
+    ),
+    (
+        "~/Library/Application Support/minecraft/logs/*",
+        "the logs of Minecraft. They hold the chat, so the rule is data. The worlds are in 'saves', beside 'logs'",
+    ),
+    (
+        "%APPDATA%/.minecraft/logs/*",
+        "the logs of Minecraft. They hold the chat, so the rule is data. The worlds are in 'saves', beside 'logs'",
+    ),
+    (
         "%LOCALAPPDATA%/Unity/cache/upm/db",
         "the packages that Unity downloaded from a registry",
     ),

@@ -150,6 +150,10 @@ pub const RULES_WITHOUT_A_PROGRAM: &[(&str, &str)] = &[
         "the Google Cloud CLI runs as python, and a log of the last days is not ticked",
     ),
     (
+        "minecraft-logs",
+        "Minecraft runs as java, as many other programs do. The rule is data and never ticked",
+    ),
+    (
         "obs-logs",
         "a running OBS Studio changes its log every day, so that one is not ticked",
     ),
