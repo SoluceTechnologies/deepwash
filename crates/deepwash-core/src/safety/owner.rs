@@ -2,7 +2,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::checks::{check_is_available, refuse_target};
-use super::location::{Location, explain_read_error, locate, resolve_existing_part};
+use super::location::{
+    Location, explain_read_error, find_link_that_leads_nowhere, locate, resolve_existing_part,
+};
 use super::{Cleared, Gate, Refusal};
 use crate::exec::opens_system_folder;
 use crate::model::{Item, Target};
@@ -61,6 +63,11 @@ impl Gate {
         self.check_sandbox(&real)?;
         folders.try_for_each(|folder| {
             self.check_sandbox(folder)?;
+            if let Some(link) = find_link_that_leads_nowhere(folder) {
+                return Err(Refusal::Gone {
+                    path: link.to_path_buf(),
+                });
+            }
             self.check_sandbox(&resolve_existing_part(folder))
         })
     }

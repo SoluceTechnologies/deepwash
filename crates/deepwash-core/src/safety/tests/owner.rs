@@ -172,6 +172,15 @@ fn a_link_in_the_sandbox_to_a_program_or_a_folder_outside_is_refused() {
             "{refusal}"
         );
     }
+    std::fs::remove_file(computer.path("bin/uv")).unwrap();
+    std::fs::remove_dir(computer.path("bin")).unwrap();
+    for folder in [link.clone(), link.join("missing"), link.join("a/b")] {
+        let refusal = gate.check_owner(&describe(&inside, &folder)).unwrap_err();
+        assert!(
+            matches!(&refusal, Refusal::Gone { path } if *path == link),
+            "{refusal}"
+        );
+    }
 }
 
 #[test]
