@@ -12,14 +12,13 @@ const MOUNT_THEN_RUN: &str = "mount -t tmpfs -o size=4k,nr_inodes=1 tmpfs \"$XDG
 )]
 fn run_on_a_full_disk(home: &MadeUpHome, program: &[&str]) -> Option<Output> {
     let user = std::fs::metadata("/proc/self").unwrap();
-    let output = Command::new("unshare")
+    let output = home
+        .isolate(Command::new("unshare"))
         .args(["--user", "--map-root-user", "--mount"])
         .args(["sh", "-c", MOUNT_THEN_RUN, "sh"])
         .args(program)
-        .envs(home.list_variables())
         .env("USER_ID", user.uid().to_string())
         .env("GROUP_ID", user.gid().to_string())
-        .env_remove("SUDO_UID")
         .output();
     output.ok()
 }

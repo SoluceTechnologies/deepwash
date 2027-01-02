@@ -13,7 +13,7 @@ use super::recorded::compare;
 use crate::tui::message::{Effect, Message};
 
 const SIZES: [(u16, u16); 2] = [(100, 30), (60, 16)];
-const APT: &str = "sudo /usr/bin/apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean";
+const APT: &str = "sudo -H /usr/bin/apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean";
 const PNPM: &str =
     "/home/zoe/.local/bin/pnpm --config.store-dir=/home/zoe/.local/share/pnpm/store store prune";
 
@@ -115,7 +115,10 @@ fn a_question_about_commands() {
     let screen = person.look();
     let words: Vec<&str> = screen.split_whitespace().collect();
     let text = words.join(" ");
-    assert!(text.contains("Runs: sudo /usr/bin/apt-get -o"), "{screen}");
+    assert!(
+        text.contains("Runs: sudo -H /usr/bin/apt-get -o"),
+        "{screen}"
+    );
     compare_every_size(person, "command_question");
 }
 

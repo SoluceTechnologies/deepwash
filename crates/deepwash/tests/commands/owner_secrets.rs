@@ -24,7 +24,6 @@ fn run(system: &MadeUpSystem, arguments: &[&str]) -> String {
     let mut command = system.home.command();
     command
         .current_dir("/")
-        .env_remove("DEEPWASH_SANDBOX")
         .env("DEEPWASH_TEST_SYSTEM", &system.root)
         .env(NAMES_THE_VARIABLE, SETTINGS)
         .args(arguments);
@@ -90,7 +89,6 @@ fn a_secret_in_the_settings_of_nix_is_not_in_the_question() {
             ("DEEPWASH_TEST_SYSTEM", system.write_root()),
             (NAMES_THE_VARIABLE, SETTINGS),
         ],
-        is_in_sandbox: false,
         ..Settings::default()
     };
     let command = format!("cd /; \"$DEEPWASH\" clean --apply --select {NIX}");

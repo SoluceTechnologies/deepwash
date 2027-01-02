@@ -1,8 +1,10 @@
+use std::ffi::OsStr;
+
 use super::cache_names::find_database_beside;
 use super::{Family, PathPattern, Place};
 use crate::exec::{OwnerRow, find_owner_row};
 use crate::model::{Method, OwnerCommand, Risk};
-use crate::safety::System;
+use crate::safety::{System, may_be_an_only_copy};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rule {
@@ -17,6 +19,7 @@ pub struct Rule {
     pub skip_if_running: Vec<String>,
     pub min_age_days: u32,
     pub keep: Vec<String>,
+    pub unless_it_holds: Vec<String>,
     pub versions: Option<Versions>,
     pub is_elevated: bool,
 }
@@ -51,6 +54,10 @@ impl Rule {
             kept.eq_ignore_ascii_case(&name)
                 || database.is_some_and(|database| kept.eq_ignore_ascii_case(database))
         })
+    }
+
+    pub(crate) fn is_held_back_by(&self, name: &OsStr) -> bool {
+        may_be_an_only_copy(&self.unless_it_holds, name)
     }
 
     pub(crate) fn keeps_something(&self) -> bool {

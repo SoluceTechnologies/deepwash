@@ -1,0 +1,34 @@
+[[rule]]
+id = "go-build-cache"
+name = "Go build cache"
+family = "dev"
+risk = "costly"
+caution = "the values that 'go test -fuzz' found are in it and do not come back, so fuzzing starts anew, and packages are compiled again"
+source = ["https://pkg.go.dev/cmd/go", "https://pkg.go.dev/os", "https://raw.githubusercontent.com/golang/go/master/src/cmd/go/internal/cache/default.go", "https://raw.githubusercontent.com/golang/go/master/src/cmd/go/internal/cache/cache.go"]
+skip_if_running = ["go", "gopls"]
+paths.linux = ["~/.cache/go-build"]
+paths.macos = ["~/Library/Caches/go-build"]
+paths.windows = ["%LOCALAPPDATA%/go-build"]
+
+[[rule]]
+id = "go-module-cache"
+name = "Go modules"
+family = "dev"
+risk = "safe"
+caution = "the Go toolchains that the go command downloaded go too and are downloaded again. Only ~/go/pkg/mod is looked at, not another place that GOPATH or GOMODCACHE names"
+source = ["https://pkg.go.dev/cmd/go", "https://go.dev/ref/mod", "https://go.dev/doc/toolchain"]
+skip_if_running = ["go", "gopls"]
+paths.linux = ["~/go/pkg/mod"]
+paths.macos = ["~/go/pkg/mod"]
+paths.windows = ["~/go/pkg/mod"]
+
+[[rule]]
+id = "golangci-lint-cache"
+name = "golangci-lint cache"
+family = "dev"
+risk = "safe"
+source = ["https://golangci-lint.run/docs/configuration/cli/", "https://pkg.go.dev/os", "https://raw.githubusercontent.com/golangci/golangci-lint/main/internal/go/cache/default.go", "https://raw.githubusercontent.com/golangci/golangci-lint/main/internal/go/cache/cache.go"]
+skip_if_running = ["golangci-lint"]
+paths.linux = ["~/.cache/golangci-lint"]
+paths.macos = ["~/Library/Caches/golangci-lint"]
+paths.windows = ["%LOCALAPPDATA%/golangci-lint"]

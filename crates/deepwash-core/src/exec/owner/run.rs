@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use super::answer::accepts_values;
 use super::at_work::AtWork;
-use super::command_line::{CommandLine, write_for_a_person, write_with_variables};
-use super::environment::clear_environment;
+use super::command_line::{CommandLine, HOME_OF_ROOT, write_for_a_person, write_with_variables};
+use super::environment::Environment;
 use super::last_words::{self, LastWords};
 use super::row::OwnerRow;
 use super::table::find_row;
@@ -33,6 +33,9 @@ pub fn run_owner_command(
     let before = measure(walker, shown.place);
     if tools.uses_sudo_for(row) {
         tools.check_the_right(&shown)?;
+    }
+    if let Some(reason) = tools.explain_refused_place(row, shown.place, shown.words) {
+        return Err(OwnerError::PlaceNotTrusted(reason));
     }
     let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
     let ended = run_to_its_end(&mut command, row.program, row.longest_time, Some(at_work))?;
@@ -96,10 +99,10 @@ impl OwnerTools {
     fn prepare_command(&self, shown: &Shown) -> Result<Command, OwnerError> {
         let row = shown.row;
         let uses_sudo = self.uses_sudo_for(row);
-        let program = self.find_program(row).ok_or(OwnerError::Changed)?;
-        if !self.is_trusted(&program) {
-            return Err(OwnerError::NotTrusted(row.program.into()));
+        if self.leaves_to_its_account(row) {
+            return Err(OwnerError::LeftToItsAccount);
         }
+        let program = self.find_program(row).ok_or(OwnerError::Changed)?;
         let program_as_text = program.to_str().ok_or(OwnerError::Changed)?;
         let place = shown.place.to_str().ok_or(OwnerError::Changed)?;
         let command_line = CommandLine::fill(row, place, shown.values);
@@ -111,11 +114,11 @@ impl OwnerTools {
         }
         let mut command = if uses_sudo {
             let mut command = self.start_sudo(shown)?;
-            command.arg("--").arg(&program);
+            command.args([HOME_OF_ROOT, "-n", "--"]).arg(&program);
             command
         } else {
             let mut command = start_with(&program);
-            clear_environment(&mut command, &self.choose_search_path(row));
+            self.choose_environment(row)?.replace_that_of(&mut command);
             command
         };
         let passed_on = passed_on.iter();
@@ -134,14 +137,15 @@ impl OwnerTools {
         let sudo = self.find_sudo();
         let sudo = sudo.ok_or_else(|| shown.lack_rights("sudo was not found"))?;
         let mut command = start_with(&sudo);
-        clear_environment(&mut command, &self.choose_search_path(shown.row));
-        command.arg("-n").current_dir(self.root());
+        let search_path = self.choose_search_path(shown.row);
+        Environment::of_sudo(search_path).replace_that_of(&mut command);
+        command.current_dir(self.root());
         Ok(command)
     }
 
     fn check_the_right(&self, shown: &Shown) -> Result<(), OwnerError> {
         let mut asked = self.start_sudo(shown)?;
-        asked.arg("-v");
+        asked.args(["-n", "-v"]);
         let answer = match run_to_its_end(&mut asked, SUDO, LONGEST_CHECK_OF_THE_RIGHT, None) {
             Ok(ended) if ended.status.success() => return Ok(()),
             Ok(ended) => last_words::cut(&ended.message.unwrap_or_default()),

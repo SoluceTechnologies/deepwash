@@ -16,7 +16,7 @@ mod space;
 #[cfg(target_os = "macos")]
 mod status;
 
-pub(crate) use account::read_account_home;
+pub(crate) use account::{read_account_entry, read_account_home};
 pub(crate) use elevation::has_administrator_rights;
 pub use elevation::{is_elevated, is_elevated_by_sudo, is_root_user, read_elevation};
 pub(crate) use handles::{ANY_ENTRY, FOLDER};

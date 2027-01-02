@@ -5,11 +5,8 @@ use serde_json::Value;
 use crate::support::{MadeUpHome, Ran, is_there};
 
 fn start(home: &MadeUpHome, engine: &str, arguments: &[&str]) -> Command {
-    let mut command = home.command();
-    command
-        .env("DOCKER_HOST", engine)
-        .env_remove("DEEPWASH_SANDBOX")
-        .args(arguments);
+    let mut command = home.command_for_an_engine();
+    command.env("DOCKER_HOST", engine).args(arguments);
     command
 }
 
@@ -168,11 +165,10 @@ mod interrupted {
         let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
         let too_late = Reply::Late(MUCH_LONGER_THAN_THE_TEST, Box::new(Reply::HangsUp));
         engine.reply("/system/df", too_late);
-        let mut program = Command::new(env!("CARGO_BIN_EXE_deepwash"))
+        let mut program = home
+            .isolate(Command::new(env!("CARGO_BIN_EXE_deepwash")))
             .arg("--json")
-            .envs(home.list_variables())
             .env("DOCKER_HOST", &engine.host)
-            .env_remove("SUDO_UID")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

@@ -21,9 +21,9 @@ impl Drop for RunningProgram {
 fn start_a_program_named(home: &MadeUpHome, name: &str) -> RunningProgram {
     let program = home.sandbox.join(name);
     fs::copy("/bin/sh", &program).unwrap();
-    let started = Command::new(&program)
+    let started = home
+        .isolate(Command::new(&program))
         .args(["-c", "echo started; read line"])
-        .envs(home.list_variables())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn();

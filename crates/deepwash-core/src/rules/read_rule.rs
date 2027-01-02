@@ -38,6 +38,7 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
         skip_if_running: written.skip_if_running,
         min_age_days: written.min_age_days,
         keep: written.keep,
+        unless_it_holds: written.unless_it_holds,
         is_elevated: written.elevated,
     })
 }
@@ -98,6 +99,10 @@ fn check_names(written: &WrittenRule) -> Result<(), RuleProblem> {
             let name = name.clone();
             return Err(RuleProblem::NotAName { key, name });
         }
+    }
+    let mut beginnings = written.unless_it_holds.iter();
+    if let Some(beginning) = beginnings.find(|beginning| !is_plain_name(beginning)) {
+        return Err(RuleProblem::NotABeginning(beginning.clone()));
     }
     let mut programs = written.skip_if_running.iter();
     match programs.find(|name| name.to_ascii_lowercase().ends_with(".exe")) {

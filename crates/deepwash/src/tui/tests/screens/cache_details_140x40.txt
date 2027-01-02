@@ -1,13 +1,13 @@
  ≈ deepwash VERSION     │ Clean › details                                                                         5 items selected, ~3.4 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  1 Overview            │ not selected: these browsers run the tests of your projects, and 'npx playwright install' downloads several
-› 2 Clean       ~3.4 GB │ hundred megabytes to get them back
-  3 Docker              │ 1.1 GB; Last change: 60 days ago; Rule: playwright-browsers; Family: Developer tools
-  4 Purge               │ /home/zoe/.cache/ms-playwright
+  1 Overview            │ not selected: these browsers run the scripts and tests of your projects, and each project needs 'npx puppeteer
+› 2 Clean       ~3.4 GB │ browsers install' to download them again
+  3 Docker              │ 1.1 GB; Last change: 60 days ago; Rule: puppeteer-browsers; Family: Developer tools
+  4 Purge               │ /home/zoe/.cache/puppeteer
   5 Analyze             │ Sources:
-  6 Status              │ https://playwright.dev/docs/browsers
-  7 History             │ observed with Playwright 1.66.0, Linux, 2027-01-01
-                        │
+  6 Status              │ https://pptr.dev/guides/configuration
+  7 History             │ https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/puppeteer/src/getConfiguration.ts
+                        │ https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/browsers/src/Cache.ts
                         │
                         │
                         │

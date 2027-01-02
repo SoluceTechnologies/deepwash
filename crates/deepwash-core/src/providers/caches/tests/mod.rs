@@ -2,6 +2,7 @@ mod book;
 mod careful;
 #[cfg(target_os = "linux")]
 mod commands;
+mod dev;
 mod doubles;
 mod fixtures;
 mod guard;
@@ -10,6 +11,7 @@ mod kept;
 mod links;
 mod made_up_disk;
 mod moved;
+mod only_copies;
 mod permission;
 mod programs;
 #[cfg(target_os = "linux")]

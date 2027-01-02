@@ -12,7 +12,15 @@ pub const AT_ONCE: Duration = Duration::from_secs(5);
 pub fn open(home: &MadeUpHome, engine: &str, command: &str) -> Option<LiveTerminal> {
     let settings = Settings {
         variables: &[("DOCKER_HOST", engine)],
-        is_in_sandbox: false,
+        ..Settings::default()
+    };
+    LiveTerminal::open_with(home, command, &settings)
+}
+
+pub fn open_to_remove_from(home: &MadeUpHome, engine: &str, command: &str) -> Option<LiveTerminal> {
+    let settings = Settings {
+        variables: &[("DOCKER_HOST", engine)],
+        is_for_an_engine: true,
         ..Settings::default()
     };
     LiveTerminal::open_with(home, command, &settings)
@@ -98,7 +106,7 @@ fn ctrl_c_once_stops_after_current_item() {
     let (home, engine) = (MadeUpHome::new(), Stock::usual().serve());
     let slow = Reply::Late(Duration::from_secs(2), Box::new(Reply::Nothing(204)));
     engine.reply(&format!("DELETE /containers/{STOPPED}"), slow);
-    let Some(mut terminal) = open(&home, &engine.host, DEEPWASH) else {
+    let Some(mut terminal) = open_to_remove_from(&home, &engine.host, DEEPWASH) else {
         return;
     };
     terminal.wait_for("7 items");

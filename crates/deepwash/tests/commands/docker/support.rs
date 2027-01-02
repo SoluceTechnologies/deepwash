@@ -5,9 +5,8 @@ use serde_json::Value;
 use crate::support::{MadeUpHome, Ran};
 
 pub fn command(home: &MadeUpHome, engine: &FakeEngine, arguments: &[&str]) -> Command {
-    let mut command = home.command();
+    let mut command = home.command_for_an_engine();
     command
-        .env_remove("DEEPWASH_SANDBOX")
         .args(["docker", "--host", &engine.host])
         .args(arguments);
     command

@@ -103,12 +103,10 @@ fn a_cache_folder_replaced_by_a_link_is_refused() {
 
 #[test]
 fn a_proof_removed_after_the_scan_is_refused() {
-    let rule = format!(
-        "{TOOL}\nproof = ['index']
-moved_by = {{ variable = 'TOOL_CACHE', replaces = {{ linux = '~/.cache/tool' }} }}"
-    );
-    let mut workshop = Workshop::new(&[("tool", &rule)]);
-    workshop.write("moved/entry");
+    let rule = "paths.linux = ['~/.cache/tool/pages']\nproof = ['index']
+moved_by = { variable = 'TOOL_CACHE', replaces = { linux = '~/.cache/tool' } }";
+    let mut workshop = Workshop::new(&[("tool", rule)]);
+    workshop.write("moved/pages/entry");
     let proof = workshop.write("moved/index");
     workshop.set_variable("TOOL_CACHE", workshop.path("moved"));
     let item = workshop.find_only();

@@ -3,8 +3,8 @@
 ────────────────────────────────────────────────────────────
  npm cache
 ›[x]   2.3 GB  ~/.npm/_cacache
- Playwright browsers
- [ ]   1.1 GB  ~/.cache/ms-playwright       slow to rebuild
+ Puppeteer browsers
+ [ ]   1.1 GB  ~/.cache/puppeteer           slow to rebuild
  pnpm cache
  [x]  ~410 MB  ~/.cache/pnpm
  Google Chrome

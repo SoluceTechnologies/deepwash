@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use super::fixtures::Project;
 use crate::exec::removal::race::{Step, interfere};
 use crate::exec::removal::{RemovalError, remove_path};
+use crate::safety::Cleared;
 
 pub struct Precious {
     pub folder: PathBuf,
@@ -58,7 +59,14 @@ pub fn remove_with_interference(
     wanted: Step,
     change: impl FnOnce() + 'static,
 ) -> Result<(), RemovalError> {
-    let cleared = project.clear(&project.target);
+    interfere_once(project.clear(&project.target), wanted, change)
+}
+
+pub fn interfere_once(
+    cleared: Cleared,
+    wanted: Step,
+    change: impl FnOnce() + 'static,
+) -> Result<(), RemovalError> {
     let mut change = Some(change);
     let (outcome, happened) = interfere(
         move |step| {

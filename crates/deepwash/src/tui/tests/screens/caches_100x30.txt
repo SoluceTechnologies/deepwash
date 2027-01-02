@@ -2,8 +2,8 @@
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ npm cache
 › 2 Clean       ~3.4 GB │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
-  3 Docker              │ Playwright browsers
-  4 Purge               │ [ ]   1.1 GB    60 days ago  ~/.cache/ms-playwright       slow to rebuild
+  3 Docker              │ Puppeteer browsers
+  4 Purge               │ [ ]   1.1 GB    60 days ago  ~/.cache/puppeteer           slow to rebuild
   5 Analyze             │ pnpm cache
   6 Status              │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
   7 History             │ Google Chrome

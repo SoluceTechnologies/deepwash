@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use super::answer::{Answer, read_answer};
 use super::command_line::fill_all;
-use super::environment::clear_environment;
 use super::folders::{OwnerFolders, find_real_place};
 use super::row::{OwnerQuestion, OwnerRow, Reading};
 use super::{NotOffered, OwnerTools};
@@ -34,8 +33,10 @@ impl OwnerTools {
         };
         let place = write_as_text(&place)?;
         let arguments = fill_all(question.arguments, &place, &[]);
+        let environment = self.choose_environment(row);
+        let environment = environment.map_err(|error| NotOffered::Unknown(error.to_string()))?;
         let answer = start_question(name, program, LONGEST_QUESTION, cancel, |asked| {
-            clear_environment(asked, &self.choose_search_path(row));
+            environment.replace_that_of(asked);
             asked.current_dir(self.root()).args(&arguments);
         });
         let answer = answer.map_err(|error| NotOffered::Unknown(error.to_string()))?;

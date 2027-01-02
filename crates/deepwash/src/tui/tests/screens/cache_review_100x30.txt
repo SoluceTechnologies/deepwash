@@ -7,11 +7,11 @@
   5 Analyze             │ Will be removed permanently
   6 Status              │ npm cache
   7 History             │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
-                        │ Playwright browsers
-                        │ [x]   1.1 GB    60 days ago  ~/.cache/ms-playwright       slow to rebuild
-                        │      although these browsers run the tests of your projects, and 'npx
-                        │      playwright install' downloads several hundred megabytes to get them
-                        │      back
+                        │ Puppeteer browsers
+                        │ [x]   1.1 GB    60 days ago  ~/.cache/puppeteer           slow to rebuild
+                        │      although these browsers run the scripts and tests of your projects,
+                        │      and each project needs 'npx puppeteer browsers install' to download
+                        │      them again
                         │ pnpm cache
                         │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
                         │ Google Chrome

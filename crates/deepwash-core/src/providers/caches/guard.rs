@@ -13,7 +13,7 @@ use crate::exec::NotOffered;
 use crate::model::{CancelToken, Filters, Item, Target};
 use crate::platform::Dirs;
 use crate::providers::folder_reasons::Reason;
-use crate::rules::RuleBook;
+use crate::rules::{Rule, RuleBook};
 use crate::safety::{Guard, System};
 use crate::scan::Walker;
 
@@ -30,6 +30,10 @@ impl Guard for CacheGuard {
     fn still_ok(&self, item: &Item) -> Result<(), String> {
         self.check(item, &Surroundings::of_this_computer(self.walker.mounts()))
             .map_err(|objection| objection.to_string())
+    }
+
+    fn list_beginnings_of_only_copies(&self, item: &Item) -> Vec<String> {
+        self.list_beginnings(item, &Surroundings::of_this_computer(self.walker.mounts()))
     }
 }
 
@@ -77,6 +81,23 @@ impl CacheGuard {
         answer
     }
 
+    pub(super) fn list_beginnings(&self, item: &Item, surroundings: &Surroundings) -> Vec<String> {
+        let Target::Path { path, .. } = &item.target else {
+            return Vec::new();
+        };
+        let survey = Survey::new(&self.dirs, surroundings, &self.cancel).looking_only_for(path);
+        let reaches_it = |rule: &&Rule| {
+            let places = survey.locate(rule).located;
+            read_rule_id(item) == Some(&rule.id) || places.iter().any(|place| place.path == *path)
+        };
+        let rules = self.rules.iterate_for(surroundings.system);
+        let rules = rules.filter(|rule| !rule.unless_it_holds.is_empty());
+        let beginnings = rules.filter(reaches_it);
+        beginnings
+            .flat_map(|rule| rule.unless_it_holds.clone())
+            .collect()
+    }
+
     fn check_command(&self, item: &Item, surroundings: &Surroundings) -> Result<(), Objection> {
         let survey = Survey::new(&self.dirs, surroundings, &self.cancel);
         let mut rules = self.rules.iterate_for(surroundings.system);
@@ -85,6 +106,7 @@ impl CacheGuard {
         let offers = survey.find_commands(rule).map_err(|cause| match cause {
             NotOffered::NoProgram => Objection::NotOffered,
             NotOffered::NothingToDo | NotOffered::NoPlace(_) => Objection::CommandChanged,
+            NotOffered::LeftToItsAccount(reason) => Objection::CannotRun(reason),
             NotOffered::Unknown(reason) => Objection::CommandUnknown(reason),
         })?;
         if self.cancel.is_cancelled() {

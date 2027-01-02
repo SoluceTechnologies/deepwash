@@ -28,6 +28,8 @@ impl OwnerTools {
         use std::thread;
         use std::time::Duration;
 
+        use super::environment::Environment;
+
         const TYPE_OF_THE_TERMINAL: &str = "TERM";
         const CTRL_C: i32 = rustix::process::Signal::INT.as_raw();
         const PAUSE_BETWEEN_CHECKS: Duration = Duration::from_millis(10);
@@ -35,10 +37,11 @@ impl OwnerTools {
         let sudo = self.find_sudo().ok_or(RightsError::NoSudo)?;
         let mut asking = Command::new(sudo);
         let search_path = self.system_programs.write_search_path();
-        super::environment::clear_environment(&mut asking, &search_path);
+        let mut environment = Environment::of_sudo(search_path);
         if let Some(terminal) = env::var_os(TYPE_OF_THE_TERMINAL) {
-            asking.env(TYPE_OF_THE_TERMINAL, terminal);
+            environment.add(TYPE_OF_THE_TERMINAL, terminal);
         }
+        environment.replace_that_of(&mut asking);
         let asking = asking.arg("-v").stdout(Stdio::null());
         let mut asking = asking.spawn().map_err(fail)?;
         loop {

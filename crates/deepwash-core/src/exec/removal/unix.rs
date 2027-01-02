@@ -5,8 +5,8 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 use rustix::fs::{
-    Access, AtFlags, CWD, Dir, FileType, Mode, OFlags, accessat, fchmod, fstat, openat, statat,
-    unlinkat,
+    Access, AtFlags, CWD, Dir, FileType, Mode, OFlags, SeekFrom, accessat, fchmod, fstat, openat,
+    seek, statat, unlinkat,
 };
 #[cfg(target_os = "linux")]
 use rustix::fs::{ResolveFlags, openat2};
@@ -92,6 +92,7 @@ pub struct OpenFolders {
 impl OpenFolders {
     pub fn list(&self) -> io::Result<Vec<Entry>> {
         let mut entries = Vec::new();
+        seek(&self.current, SeekFrom::Start(0))?;
         for entry in Dir::new(self.current.try_clone()?)? {
             let entry = entry?;
             let name = OsStr::from_bytes(entry.file_name().to_bytes());

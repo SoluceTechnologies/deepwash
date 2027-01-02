@@ -12,6 +12,8 @@ mod windows;
 
 use std::env;
 use std::ffi::OsStr;
+use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 
 pub(super) use self::error::TrashError;
@@ -24,7 +26,7 @@ use self::macos as system;
 use self::windows as system;
 use crate::model::{FileIdentity, Method, Target};
 use crate::platform::{Dirs, normalize_for_comparison};
-use crate::safety::{Cleared, Refusal, resolve_existing_part};
+use crate::safety::{Cleared, Refusal, explain_an_only_copy, resolve_existing_part};
 use crate::sanitize::clean_text;
 
 const SANDBOX: &str = "DEEPWASH_SANDBOX";
@@ -66,7 +68,11 @@ impl Trash {
                 identity,
                 method: Method::Trash,
                 ..
-            } => system::move_there(self.find_usable_place(path)?, path, identity),
+            } => {
+                let place = self.find_usable_place(path)?;
+                refuse_only_copies(cleared, path)?;
+                system::move_there(place, path, identity)
+            }
             Target::Path { path, .. } => Err(refuse_target(&show(path))),
             Target::Docker { id, .. } => Err(refuse_target(id)),
             Target::Owner { command, .. } => Err(refuse_target(command.name())),
@@ -110,6 +116,20 @@ impl Trash {
             Self::closed()
         }
     }
+}
+
+fn refuse_only_copies(cleared: &Cleared, path: &Path) -> Result<(), TrashError> {
+    if !cleared.watches_for_only_copies() || path.is_symlink() || !path.is_dir() {
+        return Ok(());
+    }
+    let explain = |error: io::Error| TrashError::refuse(path, error.to_string());
+    for entry in fs::read_dir(path).map_err(explain)? {
+        let name = entry.map_err(explain)?.file_name();
+        if cleared.may_be_an_only_copy(&name) {
+            return Err(TrashError::refuse(path, explain_an_only_copy(&name)));
+        }
+    }
+    Ok(())
 }
 
 fn refuse_target(label: &str) -> TrashError {

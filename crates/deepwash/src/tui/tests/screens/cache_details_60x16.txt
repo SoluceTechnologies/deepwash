@@ -1,16 +1,16 @@
  ≈  1 [2 Clean] 3  4  5  6  7
  Clean › details                  5 items selected, ~3.4 GB
 ────────────────────────────────────────────────────────────
- not selected: these browsers run the tests of your
- projects, and 'npx playwright install' downloads several
- hundred megabytes to get them back
+ not selected: these browsers run the scripts and tests of
+ your projects, and each project needs 'npx puppeteer
+ browsers install' to download them again
  1.1 GB; Last change: 60 days ago; Rule:
- playwright-browsers; Family: Developer tools
- /home/zoe/.cache/ms-playwright
+ puppeteer-browsers; Family: Developer tools
+ /home/zoe/.cache/puppeteer
  Sources:
- https://playwright.dev/docs/browsers
- observed with Playwright 1.66.0, Linux, 2027-01-01
-
-
-────────────────────────────────────────────────────────────
+ https://pptr.dev/guides/configuration
+ https://raw.githubusercontent.com/puppeteer/puppeteer/main
+ /packages/puppeteer/src/getConfiguration.ts
+ https://raw.githubusercontent.com/puppeteer/puppeteer/main
+───────────────────────────────────────────── 1 more below ─
  Esc close  ↑↓ scroll  ? help  q quit

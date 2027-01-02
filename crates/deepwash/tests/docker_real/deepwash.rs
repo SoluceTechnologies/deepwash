@@ -1,3 +1,6 @@
+use std::env;
+
+use assert_cmd::Command;
 use assert_cmd::cargo::cargo_bin_cmd;
 use serde_json::Value;
 use tempfile::TempDir;
@@ -12,6 +15,14 @@ pub struct Deepwash {
 pub struct Run {
     pub code: i32,
     pub document: Value,
+}
+
+fn isolate(mut command: Command) -> Command {
+    command.env_clear();
+    if let Some(search_path) = env::var_os("PATH") {
+        command.env("PATH", search_path);
+    }
+    command
 }
 
 impl Deepwash {
@@ -39,7 +50,7 @@ impl Deepwash {
     fn run(&self, options: &[&str]) -> Run {
         println!("$ deepwash docker --json {}", options.join(" "));
         let own = |name: &str| self.home.path().join(name);
-        let output = cargo_bin_cmd!("deepwash")
+        let output = isolate(cargo_bin_cmd!("deepwash"))
             .args(["docker", "--json", "--debug", "--host", &self.host])
             .args(options)
             .envs(
@@ -52,9 +63,6 @@ impl Deepwash {
                 "DOCKER_HOST",
                 "tcp://only-the-named-engine-counts.invalid:1",
             )
-            .env_remove("DOCKER_CONTEXT")
-            .env_remove("DEEPWASH_SANDBOX")
-            .env_remove("SUDO_UID")
             .output()
             .unwrap();
         println!("{}", String::from_utf8_lossy(&output.stderr));

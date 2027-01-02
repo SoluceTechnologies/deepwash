@@ -54,6 +54,13 @@ pub(crate) fn resolve_existing_part(path: &Path) -> PathBuf {
         .unwrap_or_else(|| path.to_path_buf())
 }
 
+pub(super) fn find_link_that_leads_nowhere(path: &Path) -> Option<&Path> {
+    let unresolved = path
+        .ancestors()
+        .take_while(|part| resolve_path(part).is_err());
+    unresolved.filter(|part| metadata(part).is_ok()).last()
+}
+
 pub(crate) fn explain_read_error(path: &Path, source: io::Error) -> Refusal {
     let path = path.to_path_buf();
     if source.kind() == io::ErrorKind::NotFound {
