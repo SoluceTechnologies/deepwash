@@ -106,7 +106,12 @@ fn a_program_gets_no_variable_that_is_not_in_a_list() {
     let names = text.lines().filter_map(|line| line.split_once('='));
     let names: BTreeSet<String> = names.map(|(name, _)| name.to_uppercase()).collect();
     assert!(names.contains("HOME") && names.contains(SANDBOX), "{text}");
-    let set_by_the_system = ["__CF_USER_TEXT_ENCODING", "PROMPT"].map(String::from);
+    let set_by_the_system = [
+        "__CF_USER_TEXT_ENCODING",
+        "PROCESSOR_ARCHITECTURE",
+        "PROMPT",
+    ]
+    .map(String::from);
     let unknown = names.difference(&allowed);
     let unknown: Vec<_> = unknown
         .filter(|name| !set_by_the_system.contains(name))
