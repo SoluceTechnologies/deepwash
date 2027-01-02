@@ -30,6 +30,10 @@ fn an_application_goes_through_its_package_manager() {
     let id = removals.identify("draw");
     assert_eq!(*applied.outcome(&id), Outcome::Removed);
     assert_eq!(applied.outcomes[&id].1, Size::Estimated(1_000));
+    assert_eq!(
+        (applied.report.trashed, applied.report.in_trash_at),
+        (0, None)
+    );
     assert_eq!(removals.system.read("installed"), "paint 1.0 \n");
     assert_eq!(removals.system.read("order"), "draw\n");
 }

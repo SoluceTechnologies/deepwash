@@ -3,7 +3,8 @@ use std::sync::Arc;
 
 use super::{Gate, GateError, Guard};
 use crate::config::Loaded;
-use crate::model::{Item, Plan, State, Target, Tool};
+use crate::exec::Trash;
+use crate::model::{Item, Method, Plan, State, Target, Tool};
 use crate::platform::Dirs;
 
 struct AskedOnlyBeforeRemoval;
@@ -15,11 +16,15 @@ impl Guard for AskedOnlyBeforeRemoval {
 }
 
 pub fn mark_refused_items(plan: &mut Plan, dirs: &Dirs, loaded: &Loaded) -> Result<(), GateError> {
-    mark_items_refused_by(Gate::new(dirs, loaded)?, plan);
+    mark_items_refused_by(
+        Gate::new(dirs, loaded)?,
+        &Trash::of_this_account(dirs),
+        plan,
+    );
     Ok(())
 }
 
-pub(super) fn mark_items_refused_by(gate: Gate, plan: &mut Plan) {
+pub(super) fn mark_items_refused_by(gate: Gate, trash: &Trash, plan: &mut Plan) {
     let tools: HashSet<Tool> = plan.items.iter().map(|item| item.tool).collect();
     let gate = tools.into_iter().fold(gate, |gate, tool| {
         gate.with_guard(tool, Arc::new(AskedOnlyBeforeRemoval))
@@ -35,6 +40,20 @@ pub(super) fn mark_items_refused_by(gate: Gate, plan: &mut Plan) {
         };
         if let Err(refusal) = answer {
             item.state = State::Protected(refusal.to_string());
+        } else if let Some(reason) = explain_why_the_trash_refuses(item, trash) {
+            item.state = State::Skipped(reason);
         }
+    }
+}
+
+fn explain_why_the_trash_refuses(item: &Item, trash: &Trash) -> Option<String> {
+    match &item.target {
+        Target::Path {
+            path,
+            identity,
+            method: Method::Trash,
+            ..
+        } => trash.explain_why_it_stays(path, identity),
+        Target::Path { .. } | Target::Owner { .. } | Target::Docker { .. } => None,
     }
 }

@@ -16,6 +16,7 @@ pub enum OwnerCommand {
     UvCacheClean,
     PnpmStorePrune,
     ComponentStore,
+    RecycleBin,
     AptRemove,
     DnfRemove,
     ZypperRemove,
@@ -27,7 +28,7 @@ pub enum OwnerCommand {
 }
 
 impl OwnerCommand {
-    pub const CLEANING: [Self; 14] = [
+    pub const CLEANING: [Self; 15] = [
         Self::AptClean,
         Self::DnfClean,
         Self::ZypperClean,
@@ -42,6 +43,7 @@ impl OwnerCommand {
         Self::UvCacheClean,
         Self::PnpmStorePrune,
         Self::ComponentStore,
+        Self::RecycleBin,
     ];
     pub const UNINSTALLING: [Self; 8] = [
         Self::AptRemove,
@@ -78,6 +80,7 @@ impl OwnerCommand {
             Self::FlatpakUninstall => "flatpak-uninstall",
             Self::FlatpakUninstallOfTheUser => "flatpak-uninstall-user",
             Self::BrewUninstallCask => "brew-uninstall-cask",
+            Self::RecycleBin => "recycle-bin",
         }
     }
 
@@ -113,7 +116,8 @@ impl OwnerCommand {
             | Self::RpmOstreeClean
             | Self::UvCacheClean
             | Self::PnpmStorePrune
-            | Self::ComponentStore => None,
+            | Self::ComponentStore
+            | Self::RecycleBin => None,
         }
     }
 

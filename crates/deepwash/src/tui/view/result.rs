@@ -1,3 +1,4 @@
+use deepwash_core::exec::Report;
 use deepwash_core::journal::Outcome;
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
@@ -46,7 +47,13 @@ fn write_head_of_result(app: &App, removal: &Removal, width: usize) -> Vec<Line<
             message.chain(end).collect()
         }
         Some(Ok(report)) => {
-            let described = describe_report(report, app.theme.symbols.choose_painter());
+            let trash = report.in_trash_at.as_deref();
+            let trash = trash.map(|trash| app.shorten_home(&trash.to_string_lossy()).into());
+            let shown = Report {
+                in_trash_at: trash,
+                ..report.clone()
+            };
+            let described = describe_report(&shown, app.theme.symbols.choose_painter());
             let mut sentences = described.trim().lines();
             let first = sentences.next().unwrap_or_default();
             let mut lines = wrap_styled(first, width, palette.title);

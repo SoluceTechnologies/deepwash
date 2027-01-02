@@ -22,6 +22,8 @@ env:
   DEEPWASH_REAL_OWNER_TOOLS: "1"
   LAST_LINE: THE REAL TOOL WAS CHECKED TO THE END
   LAST_LINE_OF_A_REMOVAL: THE REAL REMOVAL WAS CHECKED TO THE END
+  LAST_LINE_OF_A_LIST: ONLY THE LIST WAS CHECKED, NO TOOL WAS STARTED
+  LAST_LINE_OF_A_REFUSAL: ONLY THE REFUSAL WAS CHECKED, THIS MACHINE GIVES NO RIGHTS OF THE ADMINISTRATOR
 
 jobs:
   on-this-machine:
@@ -105,8 +107,9 @@ jobs:
           sudo cp "$JOURNAL/system.journal" "$OTHER/$NAME"
           sudo chmod a+rX /var/log/journal "$JOURNAL" "$OTHER"
           sudo ls -l "$JOURNAL" "$OTHER"
-          echo "DEEPWASH_REAL_OWNER_MUST_GO=$JOURNAL/$NAME" >> "$GITHUB_ENV"
-          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$JOURNAL/system.journal:$OTHER/$NAME" >> "$GITHUB_ENV"
+          echo "$JOURNAL/$NAME" >> "$RUNNER_TEMP/must-go"
+          echo "$JOURNAL/system.journal" >> "$RUNNER_TEMP/must-stay"
+          echo "$OTHER/$NAME" >> "$RUNNER_TEMP/must-stay"
       - name: Leave an old revision of a snap
         if: matrix.rule == 'snap-old-revisions'
         run: |
@@ -119,7 +122,7 @@ jobs:
             echo "::error::Both channels hold the same revision, so nothing old could be planted."
             exit 1
           fi
-          echo "DEEPWASH_REAL_OWNER_MUST_STAY=/var/lib/snapd/snaps/core22_$ACTIVE.snap" >> "$GITHUB_ENV"
+          echo "/var/lib/snapd/snaps/core22_$ACTIVE.snap" >> "$RUNNER_TEMP/must-stay"
       - name: Install an unused runtime of Flatpak and a pinned one
         if: matrix.rule == 'flatpak-unused-user'
         env:
@@ -135,23 +138,32 @@ jobs:
           flatpak pin --user --remove "runtime/$RUNTIME/2.4.1"
           flatpak pin --user
           FOLDER="$HOME/.local/share/flatpak/runtime/$RUNTIME"
-          echo "DEEPWASH_REAL_OWNER_MUST_GO=$FOLDER/2.4.1" >> "$GITHUB_ENV"
-          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$FOLDER/2.5.1" >> "$GITHUB_ENV"
+          echo "$FOLDER/2.4.1" >> "$RUNNER_TEMP/must-go"
+          echo "$FOLDER/2.5.1" >> "$RUNNER_TEMP/must-stay"
       - name: Put a path that nothing reaches in the store of Nix, and one with a root
         if: matrix.rule == 'nix-garbage'
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends nix-bin
-          sudo mkdir -p /nix
+          sudo mkdir -p /nix/var/nix
           sudo chown -R "$USER" /nix
           head -c 3000000 /dev/urandom > "$RUNNER_TEMP/dead"
           head -c 3000000 /dev/urandom > "$RUNNER_TEMP/reached"
           DEAD=$(nix-store --add "$RUNNER_TEMP/dead")
           REACHED=$(nix-store --add "$RUNNER_TEMP/reached")
+          test -e "$DEAD" && test -e "$REACHED"
           mkdir -p /nix/var/nix/gcroots
           ln -s "$REACHED" /nix/var/nix/gcroots/throwaway
-          echo "DEEPWASH_REAL_OWNER_MUST_GO=$DEAD" >> "$GITHUB_ENV"
-          echo "DEEPWASH_REAL_OWNER_MUST_STAY=$REACHED" >> "$GITHUB_ENV"
+          echo "$DEAD" >> "$RUNNER_TEMP/must-go"
+          echo "$REACHED" >> "$RUNNER_TEMP/must-stay"
+      - name: Name the lists of what was planted, because Nix keeps every path of its store that it finds in an environment
+        run: |
+          if [ -e "$RUNNER_TEMP/must-go" ]; then
+            echo "DEEPWASH_REAL_OWNER_LIST_OF_WHAT_MUST_GO=$RUNNER_TEMP/must-go" >> "$GITHUB_ENV"
+          fi
+          if [ -e "$RUNNER_TEMP/must-stay" ]; then
+            echo "DEEPWASH_REAL_OWNER_LIST_OF_WHAT_MUST_STAY=$RUNNER_TEMP/must-stay" >> "$GITHUB_ENV"
+          fi
       - name: Only look, because the component store takes too long
         if: matrix.rule == 'component-store'
         run: echo "DEEPWASH_REAL_OWNER_PREVIEW_ONLY=1" >> "$GITHUB_ENV"
@@ -159,7 +171,11 @@ jobs:
         run: |
           cargo test --locked -p deepwash --test owner_tools_real -- --nocapture --test-threads=1 \
             | tee "$RUNNER_TEMP/output.txt"
-          tr -d '\r' < "$RUNNER_TEMP/output.txt" | grep --fixed-strings --line-regexp "$LAST_LINE"
+          EXPECTED=(--regexp "$LAST_LINE")
+          if [ "$DEEPWASH_REAL_OWNER_RULE" = component-store ]; then
+            EXPECTED=(--regexp "$LAST_LINE_OF_A_LIST" --regexp "$LAST_LINE_OF_A_REFUSAL")
+          fi
+          tr -d '\r' < "$RUNNER_TEMP/output.txt" | grep --fixed-strings --line-regexp "${EXPECTED[@]}"
 
   in-a-container:
     name: ${{ matrix.rule }} (container)

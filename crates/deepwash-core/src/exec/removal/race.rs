@@ -6,6 +6,20 @@ pub enum Step {
     EnteringSubfolder,
     LeavingSubfolder,
     RemovingItem,
+    #[cfg(target_os = "linux")]
+    WritingNote,
+    #[cfg(target_os = "linux")]
+    ComparingAgain,
+    #[cfg(target_os = "linux")]
+    GivingBack,
+    #[cfg(target_os = "linux")]
+    LookingAtWhatArrived,
+    #[cfg(target_os = "linux")]
+    CheckingNote,
+    #[cfg(target_os = "linux")]
+    RemovingNote,
+    #[cfg(unix)]
+    MovingToTrash,
 }
 
 struct Interference {

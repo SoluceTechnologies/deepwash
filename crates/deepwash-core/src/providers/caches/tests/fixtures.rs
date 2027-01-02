@@ -227,6 +227,12 @@ pub fn explain_skip(item: &Item) -> &str {
     }
 }
 
+pub fn find_detail<'item>(item: &'item Item, name: &str) -> Option<&'item str> {
+    let mut details = item.details.iter();
+    let (_, value) = details.find(|(key, _)| key == name)?;
+    Some(value)
+}
+
 pub fn list_reasons(item: &Item) -> Vec<&str> {
     item.list_reasons_not_ticked().collect()
 }

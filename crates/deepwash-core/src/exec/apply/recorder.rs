@@ -1,7 +1,9 @@
+use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
 
 use super::blockers::Blockers;
+use super::gone::Gone;
 use super::panics::turn_panic_into_failure;
 use super::report::NOTHING_FREED;
 use super::unfinished::Unfinished;
@@ -47,7 +49,7 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         self.cancel.is_cancelled() || self.blockers.explain_what_blocks(item).is_some()
     }
 
-    pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<Size, Unfinished>) {
+    pub fn process(&self, item: &Item, remove: impl FnOnce() -> Result<Gone, Unfinished>) {
         if self.cancel.is_cancelled() {
             lock(&self.report).cancelled = true;
             return self.skip(&item.id, "the run was cancelled before it started");
@@ -59,15 +61,15 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
             return self.finish(&item.id, Outcome::Failed(reason), NOTHING_FREED);
         }
         self.send(ApplyEvent::Started(item.id.clone()));
-        let (outcome, freed) = match turn_panic_into_failure(remove) {
-            Ok(freed) => {
+        let (outcome, size) = match turn_panic_into_failure(remove) {
+            Ok(gone) => {
                 self.blockers.note_removed(&item.id);
-                (Outcome::Removed, freed)
+                gone.describe()
             }
             Err(unfinished) => (unfinished.outcome, unfinished.freed),
         };
-        self.write_end(item, &outcome, freed);
-        self.finish(&item.id, outcome, freed);
+        self.write_end(item, &outcome, size);
+        self.finish(&item.id, outcome, size);
     }
 
     fn write_begin(&self, item: &Item) -> Result<(), String> {
@@ -107,18 +109,20 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         self.finish(id, Outcome::Skipped(reason.to_string()), NOTHING_FREED);
     }
 
-    pub fn conclude(self, free_space_gain: Option<i64>) -> Report {
+    pub fn conclude(self, free_space_gain: Option<i64>, trash: Option<&Path>) -> Report {
         let failure = self.journal_failure.into_inner();
         let (journal_turned_off, journal_failure) = if self.goes_on_without_journal {
             (failure, None)
         } else {
             (None, failure)
         };
+        let counted = lock(&self.report).clone();
         Report {
             free_space_gain,
             journal_failure,
             journal_turned_off,
-            ..lock(&self.report).clone()
+            in_trash_at: trash.filter(|_| counted.trashed > 0).map(Into::into),
+            ..counted
         }
     }
 

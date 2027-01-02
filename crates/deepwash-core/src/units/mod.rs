@@ -7,6 +7,7 @@ mod parse;
 
 pub use age::{count_days, has_reached_age};
 pub use date::format_date;
+pub(crate) use date::format_date_with_seconds;
 pub use error::ParseSizeError;
 pub use format::format_size;
 pub(crate) use human_size::read_human_size;

@@ -17,6 +17,10 @@ impl From<NotOffered> for NoRemoval {
     fn from(problem: NotOffered) -> Self {
         match problem {
             NotOffered::NoProgram | NotOffered::NothingToDo => Self::NotInstalled,
+            NotOffered::NoPlace(folder) => {
+                let folder = folder.display();
+                Self::Unknown(format!("its folder '{folder}' does not exist"))
+            }
             NotOffered::Unknown(cause) => Self::Unknown(cause),
         }
     }
@@ -82,6 +86,7 @@ impl OwnerTools {
             why_it_cannot_run: self.explain_why_it_cannot_run(row, &program, &target),
             target,
             what_goes: going.told,
+            known_size: None,
         })
     }
 }

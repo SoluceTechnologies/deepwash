@@ -11,6 +11,8 @@ mod offer;
 mod output;
 mod private_file;
 mod private_folder;
+#[cfg(windows)]
+mod recycle_bin;
 mod removal_again;
 mod removal_answers;
 mod removal_offer;
@@ -24,6 +26,7 @@ mod still_installed;
 mod system_program;
 mod table;
 mod tools;
+mod unusable;
 mod wait;
 
 pub use at_work::list_commands_at_work;

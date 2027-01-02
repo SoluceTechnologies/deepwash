@@ -12,7 +12,9 @@ The following packages will be REMOVED:
 ";
 
 fn read(form: RemovalForm, answer: &str, wanted: &str) -> Result<Vec<Going>, &'static str> {
-    read_answer(Reading::Removal(form), answer.as_bytes(), wanted)
+    let answer = read_answer(Reading::Removal(form), answer.as_bytes(), wanted)?;
+    assert!(answer.left_alone.is_empty());
+    Ok(answer.going)
 }
 
 fn read_apt(steps: &str, wanted: &str) -> Result<Vec<Going>, &'static str> {

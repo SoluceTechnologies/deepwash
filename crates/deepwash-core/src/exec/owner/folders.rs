@@ -6,7 +6,7 @@ use super::command_line::fill;
 use super::system_program::SystemPrograms;
 use super::table::find_row;
 use crate::model::OwnerCommand;
-use crate::platform::{metadata, normalize_for_comparison, resolve_path};
+use crate::platform::{Kind, metadata, normalize_for_comparison, resolve_path};
 use crate::safety::{System, resolve_existing_part};
 
 const START_IN_THE_HOME: &str = "~/";
@@ -50,6 +50,17 @@ pub(crate) fn opens_system_folder(command: OwnerCommand, values: &[String], real
         folders.filter_map(|pattern| Some(join(&root, find_below_the_system(pattern)?, values)));
     let real = normalize_for_comparison(real);
     folders.any(|folder| normalize_for_comparison(&folder) == real)
+}
+
+pub(super) fn is_in_the_home(pattern: &str) -> bool {
+    let mut starts = [START_IN_THE_HOME, START_IN_LOCAL_DATA].into_iter();
+    starts.any(|start| pattern.starts_with(start))
+}
+
+pub(super) fn was_never_made(folder: &Path) -> bool {
+    let mut way = folder.ancestors();
+    let nearest = way.find_map(|above| metadata(above).ok());
+    nearest.is_some_and(|nearest| nearest.kind == Kind::Dir)
 }
 
 fn find_below_the_system(pattern: &str) -> Option<&str> {

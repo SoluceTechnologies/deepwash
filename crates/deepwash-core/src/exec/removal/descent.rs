@@ -27,9 +27,13 @@ pub struct Entry {
     pub is_folder: bool,
 }
 
+const FILES: &str = "files";
+const NOTES: &str = "info";
+
 struct Level {
     name: OsString,
     remaining_subfolders: Vec<OsString>,
+    last_files: Vec<OsString>,
 }
 
 type NameCheck<'a> = &'a dyn Fn(&OsStr) -> bool;
@@ -39,16 +43,31 @@ pub fn empty_folder(folders: OpenFolders, is_protected: NameCheck) -> Result<boo
         folders,
         is_protected,
         levels: Vec::new(),
+        is_a_trash: false,
         has_removed: false,
     };
     descent.empty()?;
     Ok(descent.has_removed)
 }
 
+fn is_a_trash(subfolders: &[OsString]) -> bool {
+    let holds = |wanted: &str| subfolders.iter().any(|name| name == wanted);
+    holds(FILES) && holds(NOTES)
+}
+
+fn order_in_a_trash(name: &OsStr) -> u8 {
+    if name == FILES {
+        2
+    } else {
+        u8::from(name == NOTES)
+    }
+}
+
 struct Descent<'a> {
     folders: OpenFolders,
     is_protected: NameCheck<'a>,
     levels: Vec<Level>,
+    is_a_trash: bool,
     has_removed: bool,
 }
 
@@ -58,6 +77,8 @@ impl Descent<'_> {
         while let Some(level) = self.levels.last_mut() {
             if let Some(name) = level.remaining_subfolders.pop() {
                 self.enter(name)?;
+            } else if let Some(name) = level.last_files.pop() {
+                self.remove_file(&name)?;
             } else {
                 self.leave()?;
             }
@@ -81,6 +102,7 @@ impl Descent<'_> {
         self.levels.push(Level {
             name: folder_name,
             remaining_subfolders: Vec::new(),
+            last_files: Vec::new(),
         });
         let entries = entries.map_err(|error| self.stop_at(OsStr::new(""), error))?;
         if let Some(entry) = entries
@@ -90,13 +112,41 @@ impl Descent<'_> {
             let reason = "it appeared during the removal and Deepwash never removes this name";
             return Err(self.stop_at(&entry.name, io::Error::other(reason)));
         }
+        self.check_notes_may_go()?;
         let (subfolders, files): (Vec<_>, Vec<_>) =
             entries.into_iter().partition(|entry| entry.is_folder);
+        let list_names = |entries: Vec<Entry>| entries.into_iter().map(|entry| entry.name);
+        let mut subfolders: Vec<OsString> = list_names(subfolders).collect();
+        let files: Vec<OsString> = list_names(files).collect();
+        if self.levels.len() == 1 && is_a_trash(&subfolders) {
+            self.is_a_trash = true;
+            subfolders.sort_by_key(|name| order_in_a_trash(name));
+            if let Some(level) = self.levels.last_mut() {
+                level.remaining_subfolders = subfolders;
+                level.last_files = files;
+            }
+            return Ok(());
+        }
         for file in files {
-            self.remove_file(&file.name)?;
+            self.remove_file(&file)?;
         }
         if let Some(level) = self.levels.last_mut() {
-            level.remaining_subfolders = subfolders.into_iter().map(|entry| entry.name).collect();
+            level.remaining_subfolders = subfolders;
+        }
+        Ok(())
+    }
+
+    fn check_notes_may_go(&self) -> Result<(), Obstacle> {
+        let is_in_the_notes = self.is_a_trash
+            && self.levels.len() == 2
+            && self.levels.last().is_some_and(|level| level.name == NOTES);
+        if is_in_the_notes && self.folders.may_hold_beside(FILES.as_ref()) {
+            let reason = "another program put something in the Trash meanwhile, and that stays with its note";
+            return Err(Obstacle {
+                place: FILES.into(),
+                source: io::Error::other(reason),
+                has_removed: self.has_removed,
+            });
         }
         Ok(())
     }

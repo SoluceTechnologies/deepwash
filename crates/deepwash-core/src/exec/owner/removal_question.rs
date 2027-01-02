@@ -57,7 +57,11 @@ impl OwnerTools {
         };
         let going = read_answer(question.reading, &answer, asked.wanted);
         let going = going.map_err(|problem| fail(problem.into()))?;
-        let going = going.into_iter().next().ok_or(NoRemoval::NotInstalled)?;
+        let going = going
+            .going
+            .into_iter()
+            .next()
+            .ok_or(NoRemoval::NotInstalled)?;
         if accepts_values(row, &going.values) {
             return Ok(going);
         }

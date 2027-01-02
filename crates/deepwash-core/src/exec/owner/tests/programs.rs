@@ -66,12 +66,12 @@ fn a_link_of_the_system_is_followed_and_one_that_leads_outside_is_not() {
 }
 
 #[test]
-fn a_command_without_its_folder_has_nothing_to_do() {
+fn a_command_without_its_folder_names_it() {
     let system = MadeUpSystem::new();
     system.add_system_program("apt-get", "exit 0");
     assert_eq!(
         system.offer(OwnerCommand::AptClean),
-        Err(NotOffered::NothingToDo)
+        Err(NotOffered::NoPlace(system.in_root(ARCHIVES)))
     );
 }
 
@@ -143,15 +143,11 @@ fn a_root_login_is_told_which_program_others_can_change() {
 fn a_computer_without_a_snap_is_asked_nothing() {
     let system = MadeUpSystem::new();
     system.add_system_program("snap", "true > asked");
-    for make in [
-        |_: &MadeUpSystem| {},
-        |system: &MadeUpSystem| {
-            make_folder(&system.in_root("var/lib/snapd/snaps/partial"));
-        },
-    ] {
-        make(&system);
-        let answer = system.offer(OwnerCommand::SnapOldRevisions);
-        assert_eq!(answer, Err(NotOffered::NothingToDo));
-        assert!(!system.root.join("asked").exists());
-    }
+    let snaps = system.in_root("var/lib/snapd/snaps");
+    let answer = system.offer(OwnerCommand::SnapOldRevisions);
+    assert_eq!(answer, Err(NotOffered::NoPlace(snaps.clone())));
+    make_folder(&snaps.join("partial"));
+    let answer = system.offer(OwnerCommand::SnapOldRevisions);
+    assert_eq!(answer, Err(NotOffered::NothingToDo));
+    assert!(!system.root.join("asked").exists());
 }

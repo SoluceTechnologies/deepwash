@@ -4,7 +4,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use super::answer::{Going, read_answer};
+use super::answer::{Answer, read_answer};
 use super::command_line::fill_all;
 use super::environment::clear_environment;
 use super::folders::{OwnerFolders, find_real_place};
@@ -44,19 +44,17 @@ impl OwnerTools {
         program: &Path,
         folders: &OwnerFolders,
         cancel: &CancelToken,
-    ) -> Result<Vec<Going>, NotOffered> {
+    ) -> Result<Answer, NotOffered> {
         let pattern = row.empties.write();
         let place = folders.locate(pattern, self.root(), &[]);
-        let place = place.ok_or(NotOffered::NothingToDo)?;
+        let place = place.ok_or_else(not_located)?;
         let (place, name) = match question.reading {
             Reading::OldPackages => (read_place(&place)?, Program::Paccache),
-            Reading::OldSnapRevisions if holds_no_snap(&place) => {
-                return Err(NotOffered::NothingToDo);
-            }
-            Reading::OldSnapRevisions => (Some(PathBuf::new()), Program::Snap),
+            Reading::OldSnapRevisions if holds_no_snap(&place)? => return Ok(Answer::default()),
+            Reading::OldSnapRevisions => (PathBuf::new(), Program::Snap),
             Reading::Removal(_) => return Err(NotOffered::NothingToDo),
         };
-        let place = write_as_text(&place.ok_or(NotOffered::NothingToDo)?)?;
+        let place = write_as_text(&place)?;
         let asked = Question {
             name,
             file: program,
@@ -71,25 +69,33 @@ impl OwnerTools {
     }
 }
 
-fn holds_no_snap(pattern_of_a_snap: &Path) -> bool {
-    let Some(folder) = pattern_of_a_snap.parent() else {
-        return true;
+fn holds_no_snap(pattern_of_a_snap: &Path) -> Result<bool, NotOffered> {
+    let folder = pattern_of_a_snap.parent().ok_or_else(not_located)?;
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Err(NotOffered::NoPlace(folder.to_path_buf()));
+        }
+        Err(_) => return Ok(false),
     };
-    match fs::read_dir(folder) {
-        Ok(entries) => !entries.into_iter().any(|entry| {
-            entry.is_ok_and(|entry| {
-                let path = entry.path();
-                path.extension().is_some_and(|end| end == SNAP_FILE)
-            })
-        }),
-        Err(error) => error.kind() == io::ErrorKind::NotFound,
-    }
+    let mut may_be_snaps = entries.into_iter().map(|entry| {
+        entry.map_or(true, |entry| {
+            let path = entry.path();
+            path.extension().is_some_and(|end| end == SNAP_FILE)
+        })
+    });
+    Ok(!may_be_snaps.any(|may_be_one| may_be_one))
 }
 
-pub(super) fn read_place(place: &Path) -> Result<Option<PathBuf>, NotOffered> {
-    find_real_place(place).map_err(|error| {
+pub(super) fn read_place(place: &Path) -> Result<PathBuf, NotOffered> {
+    let found = find_real_place(place).map_err(|error| {
         NotOffered::Unknown(format!("'{}' cannot be read: {error}", place.display()))
-    })
+    })?;
+    found.ok_or_else(|| NotOffered::NoPlace(place.to_path_buf()))
+}
+
+pub(super) fn not_located() -> NotOffered {
+    NotOffered::Unknown("its folder could not be located".into())
 }
 
 pub(super) fn write_as_text(path: &Path) -> Result<String, NotOffered> {

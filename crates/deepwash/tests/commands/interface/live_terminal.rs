@@ -73,7 +73,7 @@ impl LiveTerminal {
         let started = Instant::now();
         loop {
             let screen = self.look();
-            if screen.contains(wanted) || join_lines_of_the_panel(&screen).contains(wanted) {
+            if shows(&screen, wanted) {
                 return screen;
             }
             assert!(started.elapsed() < DEADLINE, "no '{wanted}' in\n{screen}");
@@ -122,10 +122,21 @@ impl LiveTerminal {
     }
 }
 
-fn join_lines_of_the_panel(screen: &str) -> String {
+pub fn shows(screen: &str, text: &str) -> bool {
+    let leave_out_spaces = |text: &str| text.split_whitespace().collect::<String>();
     let lines = screen.lines().map(|line| line.rsplit('│').next());
-    let lines: Vec<&str> = lines.map(|line| line.unwrap_or_default().trim()).collect();
-    lines.join(" ")
+    let panel: String = lines.flatten().map(leave_out_spaces).collect();
+    screen.contains(text) || panel.contains(&leave_out_spaces(text))
+}
+
+#[test]
+fn a_path_that_a_page_cuts_in_two_lines_is_found() {
+    let screen = "  3 Docker   │      sudo\n\
+                  \u{20} 4 Purge    │      /home/runner/work/system/usr\n\
+                  \u{20} 5 History  │      /bin/apt-get -o";
+    assert!(shows(screen, "system/usr/bin/apt-get -o"));
+    assert!(shows(screen, "3 Docker"));
+    assert!(!shows(screen, "usr/sbin/apt-get"));
 }
 
 impl Ended {

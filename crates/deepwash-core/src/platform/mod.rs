@@ -70,6 +70,8 @@ pub(crate) use served_mount::read_served_mounts;
 pub use system::read_dir_meta;
 #[cfg(target_os = "linux")]
 pub(crate) use system::read_served_mounts;
+#[cfg(target_os = "linux")]
+pub(crate) use system::write_local_time;
 pub(crate) use system::{
     GraphicsReader, SensorReader, can_be_a_socket_address, normalize_for_comparison, read_battery,
     read_disk_activity, read_disks, read_load, read_network_counters, resolve_path,
@@ -83,12 +85,12 @@ pub(crate) use without_registry::{is_root_on_a_server, read_registry, read_store
 #[cfg(unix)]
 pub use self::unix::{
     forget_typed_input, free_space, give_terminal_back, is_elevated, is_elevated_by_sudo,
-    is_root_user, is_terminal_gone, metadata, remember_terminal, total_space,
+    is_root_user, is_terminal_gone, metadata, read_elevation, remember_terminal, total_space,
 };
 #[cfg(windows)]
 pub use self::windows::{
     forget_typed_input, free_space, give_terminal_back, is_elevated, is_elevated_by_sudo,
-    is_root_user, is_terminal_gone, metadata, remember_terminal, total_space,
+    is_root_user, is_terminal_gone, metadata, read_elevation, remember_terminal, total_space,
 };
 
 #[cfg(unix)]
@@ -99,10 +101,10 @@ pub(crate) use self::unix::{
 };
 #[cfg(windows)]
 pub(crate) use self::windows::{
-    Job, can_hold_my_cache, decode_raw_path, describe_open_file, encode_raw_path,
-    find_windows_folder, has_administrator_rights, list_open_folder, make_path_literal,
-    open_inside, read_account_home, read_login_shells, reopen, restrict_file_to_owner,
-    restrict_folder_to_owner,
+    BinContents, Job, can_hold_my_cache, decode_raw_path, describe_open_file, encode_raw_path,
+    find_recycle_bin, find_windows_folder, has_administrator_rights, list_open_folder,
+    make_path_literal, measure_recycle_bin, open_inside, read_account_home, read_login_shells,
+    reopen, restrict_file_to_owner, restrict_folder_to_owner, run_with_the_shell,
 };
 
 #[cfg(test)]

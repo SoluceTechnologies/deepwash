@@ -93,19 +93,24 @@ fn check(holder: Method, held: (&str, Method), left: [bool; 3], is_refused: bool
 
 const ALL_STAYS: [bool; 3] = [true, true, true];
 const ONLY_THE_HELD_CONTENTS_GO: [bool; 3] = [true, false, true];
+const WHAT_IS_HELD_GOES_TO_THE_TRASH: [bool; 3] = if cfg!(target_os = "linux") {
+    [false, false, true]
+} else {
+    ALL_STAYS
+};
 
 #[test]
 fn what_must_go_to_the_trash_is_never_removed_by_what_holds_it() {
     for holder in [Delete, EmptyContents] {
-        for place in ["held", ""] {
-            check(holder, (place, Trash), ALL_STAYS, true);
-        }
+        let left = WHAT_IS_HELD_GOES_TO_THE_TRASH;
+        check(holder, ("held", Trash), left, true);
+        check(holder, ("", Trash), ALL_STAYS, true);
     }
 }
 
 #[test]
-fn a_folder_that_must_stay_is_never_removed_by_what_holds_it() {
-    for holder in [Delete, EmptyContents] {
+fn a_folder_that_must_stay_never_goes_with_what_holds_it() {
+    for holder in [Delete, EmptyContents, Trash] {
         check(
             holder,
             ("held", EmptyContents),
@@ -124,9 +129,22 @@ fn nothing_is_removed_for_good_at_a_place_with_two_methods() {
 }
 
 #[test]
-fn what_goes_to_the_trash_may_hold_any_other_item() {
-    for held in [Delete, EmptyContents, Trash] {
-        check(Trash, ("held", held), ALL_STAYS, false);
+fn what_goes_to_the_trash_takes_what_it_holds_along() {
+    for held in [Delete, Trash] {
+        let mut nested = Nested::new();
+        let target = nested.target.clone();
+        nested.add("held one", &target.join("held"), held);
+        nested.add("holder", &target, Trash);
+        let applied = nested.apply_as_if_every_item_could_be_ticked();
+        assert!(applied.explain_skip("held one").contains("it is inside"));
+        if cfg!(target_os = "linux") {
+            assert_eq!(*applied.outcome("holder"), Outcome::Trashed);
+            assert_eq!(nested.list_what_is_left(), [false; 3]);
+            let trash = nested.workshop.home.path(".local/share/Trash/files/target");
+            assert!(trash.join(INSIDE).exists() && trash.join(AROUND).exists());
+        } else {
+            assert_eq!(nested.list_what_is_left(), ALL_STAYS);
+        }
     }
 }
 
@@ -154,5 +172,5 @@ fn what_goes_to_the_trash_leaves_a_refused_item_where_it_is() {
     assert!(applied.explain_skip("middle").contains("'inner'"));
     let reason = applied.explain_skip("outer");
     assert!(reason.contains("'middle', which stays"), "{reason}");
-    assert_eq!(nested.list_what_is_left(), ALL_STAYS);
+    assert_eq!(nested.list_what_is_left(), WHAT_IS_HELD_GOES_TO_THE_TRASH);
 }

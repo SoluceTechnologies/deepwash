@@ -1,8 +1,8 @@
-use super::fixtures::{Workshop, list_reasons};
+use super::fixtures::{Workshop, find_detail, list_reasons};
 use super::removal::Removal;
 use crate::exec::owner_fixtures::{AGREEING_SUDO, MadeUpSystem, OLD_PACKAGE};
 use crate::journal::Outcome;
-use crate::model::{Item, Risk, Selection, Size, State, Target};
+use crate::model::{Risk, Selection, Size, State, Target};
 use crate::safety::System;
 
 pub const UV: (&str, &str) = ("uv-cache-clean", "owner = 'uv-cache-clean'");
@@ -38,12 +38,6 @@ pub fn prepare_uv() -> (Workshop, MadeUpSystem) {
     system.fill(&system.in_home(".cache/uv"), 20_000);
     system.add_user_program("uv", "true > ran");
     (workshop, system)
-}
-
-pub fn find_detail<'item>(item: &'item Item, name: &str) -> Option<&'item str> {
-    let mut details = item.details.iter();
-    let (_, value) = details.find(|(key, _)| key == name)?;
-    Some(value)
 }
 
 #[test]

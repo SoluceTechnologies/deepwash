@@ -227,6 +227,16 @@ pub(super) const TABLE: &[OwnerRow] = &[
         ],
         ..NO_ROW
     },
+    OwnerRow {
+        command: OwnerCommand::RecycleBin,
+        system: System::Windows,
+        empties: Emptied::Part("%SystemDrive%/$Recycle.Bin"),
+        sources: &[
+            "https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shemptyrecyclebinw",
+            "https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shqueryrecyclebinw",
+        ],
+        ..NO_ROW
+    },
 ];
 
 pub fn find_row(command: OwnerCommand, system: System) -> Option<&'static OwnerRow> {

@@ -6,6 +6,8 @@ mod interference;
 mod late_names;
 mod races;
 mod refusals;
+#[cfg(target_os = "linux")]
+mod trash_order;
 
 #[cfg(unix)]
 mod links;

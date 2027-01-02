@@ -23,8 +23,12 @@ pub struct Measured {
 
 impl Measured {
     fn unknown() -> Self {
+        Self::told(Size::Unknown)
+    }
+
+    pub(crate) fn told(size: Size) -> Self {
         Self {
-            size: Size::Unknown,
+            size,
             shared_bytes: 0,
             entries: 0,
             newest: None,

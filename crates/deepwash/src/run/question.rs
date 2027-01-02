@@ -1,7 +1,7 @@
-use deepwash_core::model::{DockerKind, Risk};
+use deepwash_core::model::{DockerKind, Item, Risk, add_sizes};
 use deepwash_core::sanitize::clean_text;
 
-use super::{EngineSummary, Findings, find_kind, is_at};
+use super::{EngineSummary, Fates, Findings, WHEN_THE_TRASH_FREES, find_kind, is_at};
 use crate::out::text::{Painter, describe_stakes, name_engine, say_what_else_changes};
 use crate::out::words::say_count;
 
@@ -60,8 +60,7 @@ pub fn describe_question(
     journal_problem: Option<&str>,
     painter: Painter,
 ) -> String {
-    let ticked = findings.count_ticked();
-    let size = painter.write_size(findings.selection.total(&findings.plan));
+    let fates = Fates::read(findings);
     let mut question = String::new();
     if let Some(problem) = journal_problem {
         question.push_str(&format!(
@@ -74,16 +73,39 @@ pub fn describe_question(
         question.push_str(&format!("{unique}\n"));
     }
     question.push_str(&describe_stakes(findings, painter));
-    let items = say_count(ticked, "item");
-    question.push_str(&format!("Permanently remove {items} ({size})?"));
+    if !fates.to_the_trash.is_empty() {
+        question.push_str(&format!("{WHEN_THE_TRASH_FREES}\n"));
+    }
+    question.push_str(&ask_what_may_happen(&fates, painter));
     question
+}
+
+fn ask_what_may_happen(fates: &Fates, painter: Painter) -> String {
+    let describe = |items: &[&Item]| {
+        let size = painter.write_size(add_sizes(items));
+        format!("{} ({size})", say_count(items.len(), "item"))
+    };
+    let for_good = describe(&fates.for_good);
+    let to_the_trash = describe(&fates.to_the_trash);
+    match (fates.for_good.is_empty(), fates.to_the_trash.is_empty()) {
+        (_, true) => format!("Permanently remove {for_good}?"),
+        (true, false) => format!("Move {to_the_trash} to the Trash?"),
+        (false, false) => {
+            format!("Permanently remove {for_good} and move {to_the_trash} to the Trash?")
+        }
+    }
 }
 
 fn list_commands(findings: &Findings) -> String {
     let ticked = findings.iterate_ticked();
     let commands = ticked.filter(|item| item.target.find_command_line().is_some());
     let lines = commands.flat_map(|item| {
-        let runs = format!("Runs: {}", item.label);
+        let starts_a_program = item
+            .target
+            .find_command_line()
+            .is_some_and(|words| !words.is_empty());
+        let verb = if starts_a_program { "Runs" } else { "Empties" };
+        let runs = format!("{verb}: {}", item.label);
         [Some(runs), say_what_else_changes(item)]
     });
     lines

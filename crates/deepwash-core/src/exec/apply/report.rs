@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use crate::journal::Outcome;
 use crate::model::Size;
 
@@ -11,6 +13,7 @@ pub struct Report {
     pub failed: u32,
     pub freed: Size,
     pub in_trash: Size,
+    pub in_trash_at: Option<PathBuf>,
     pub free_space_gain: Option<i64>,
     pub cancelled: bool,
     pub journal_failure: Option<String>,
@@ -26,6 +29,7 @@ impl Default for Report {
             failed: 0,
             freed: NOTHING_FREED,
             in_trash: NOTHING_FREED,
+            in_trash_at: None,
             free_space_gain: None,
             cancelled: false,
             journal_failure: None,

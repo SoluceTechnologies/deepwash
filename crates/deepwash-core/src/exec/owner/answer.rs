@@ -21,6 +21,11 @@ const MARK_OF_AN_ARCHITECTURE: char = ':';
 const START_OF_A_MARK: char = '{';
 
 const ANOTHER_FORM: &str = "its answer has another form than expected";
+const NOTHING_IN_USE: &str =
+    "no revision of this program is in use, so this one may hold its only data";
+const NEWER: &str = "it is newer than the one in use, so its data may be newer too";
+const FROM_A_FILE: &str =
+    "it was installed from a file, or the one in use was, so nothing tells which is older";
 const CUT: &str = "its answer is empty or was cut";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -30,20 +35,35 @@ pub(super) struct Going {
     pub told: Vec<String>,
 }
 
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(super) struct Answer {
+    pub going: Vec<Going>,
+    pub left_alone: Vec<String>,
+}
+
 pub(super) fn read_answer(
     reading: Reading,
     answer: &[u8],
     wanted: &str,
-) -> Result<Vec<Going>, &'static str> {
+) -> Result<Answer, &'static str> {
     let text = str::from_utf8(answer).map_err(|_| "its answer is not valid text")?;
     let is_checked_by_its_form = reading == Reading::Removal(RemovalForm::Dnf);
     if !text.ends_with('\n') && !is_checked_by_its_form {
         return Err(CUT);
     }
     match reading {
-        Reading::OldPackages => read_old_packages(text),
+        Reading::OldPackages => read_old_packages(text).map(Answer::of),
         Reading::OldSnapRevisions => read_old_snap_revisions(text),
-        Reading::Removal(form) => read_removal(form, text, wanted),
+        Reading::Removal(form) => read_removal(form, text, wanted).map(Answer::of),
+    }
+}
+
+impl Answer {
+    pub fn of(going: Vec<Going>) -> Self {
+        Self {
+            going,
+            left_alone: Vec::new(),
+        }
     }
 }
 
@@ -113,6 +133,7 @@ struct SnapRevision<'answer> {
     line: &'answer str,
     name: &'answer str,
     version: &'answer str,
+    written_revision: &'answer str,
     revision: Option<u32>,
     is_active: bool,
 }
@@ -142,24 +163,48 @@ fn read_snap_revisions(text: &str) -> Result<Vec<SnapRevision<'_>>, &'static str
     revisions.ok_or(ANOTHER_FORM)
 }
 
-fn read_old_snap_revisions(text: &str) -> Result<Vec<Going>, &'static str> {
+fn read_old_snap_revisions(text: &str) -> Result<Answer, &'static str> {
     let revisions = read_snap_revisions(text)?;
     let find_active = |name: &str| {
         let of_the_snap = |other: &&SnapRevision| other.is_active && other.name == name;
         let mut active = revisions.iter().filter(of_the_snap);
         active.next().filter(|_| active.next().is_none())
     };
-    let old = revisions.iter().filter(|revision| !revision.is_active);
-    let old = old.filter_map(|old| {
-        let active = find_active(old.name)?;
-        let revision = old.revision?;
-        (revision < active.revision?).then(|| Going {
-            values: vec![old.name.to_string(), revision.to_string()],
-            compared: format!("{}\n{}", old.line, active.line),
-            told: vec![format!("{} {}, revision {revision}", old.name, old.version)],
-        })
-    });
-    Ok(old.collect())
+    let mut answer = Answer::default();
+    for old in revisions.iter().filter(|revision| !revision.is_active) {
+        match compare_with_the_active_one(old, find_active(old.name)) {
+            Ok((revision, active)) => answer.going.push(Going {
+                values: vec![old.name.to_string(), revision.to_string()],
+                compared: format!("{}\n{}", old.line, active.line),
+                told: vec![old.describe()],
+            }),
+            Err(reason) => answer
+                .left_alone
+                .push(format!("{}: {reason}", old.describe())),
+        }
+    }
+    Ok(answer)
+}
+
+fn compare_with_the_active_one<'revisions, 'answer>(
+    old: &SnapRevision,
+    active: Option<&'revisions SnapRevision<'answer>>,
+) -> Result<(u32, &'revisions SnapRevision<'answer>), &'static str> {
+    let active = active.ok_or(NOTHING_IN_USE)?;
+    match (old.revision, active.revision) {
+        (Some(revision), Some(in_use)) if revision < in_use => Ok((revision, active)),
+        (Some(_), Some(_)) => Err(NEWER),
+        _ => Err(FROM_A_FILE),
+    }
+}
+
+impl SnapRevision<'_> {
+    fn describe(&self) -> String {
+        format!(
+            "{} {}, revision {}",
+            self.name, self.version, self.written_revision
+        )
+    }
 }
 
 fn read_snap_revision(line: &str) -> Option<SnapRevision<'_>> {
@@ -178,6 +223,7 @@ fn read_snap_revision(line: &str) -> Option<SnapRevision<'_>> {
         line,
         name,
         version,
+        written_revision: revision,
         revision: number,
         is_active: !notes.split(',').any(|note| note == NOT_ACTIVE),
     })

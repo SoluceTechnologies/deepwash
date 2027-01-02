@@ -31,7 +31,7 @@ mod mounted_system_folders;
 #[cfg(target_os = "linux")]
 mod moving_user_data;
 #[cfg(target_os = "linux")]
-mod namespace;
+pub(crate) mod namespace;
 mod order;
 mod overlaps;
 #[cfg(target_os = "linux")]
@@ -44,5 +44,7 @@ mod replaced_engine;
 mod report;
 #[cfg(target_os = "linux")]
 mod server_in_the_home;
+#[cfg(target_os = "linux")]
+mod trashing;
 mod unknown_sizes;
 mod uses;
