@@ -1,4 +1,4 @@
-use deepwash_core::model::{Item, Risk, Tool};
+use deepwash_core::model::{Item, Method, Risk, Target, Tool};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
@@ -40,7 +40,7 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
     let totals = removal.totals.iter();
     let totals = totals.flat_map(|line| wrap_styled(line, width, Style::new()));
     let blank = Line::raw("");
-    let title = Line::styled(format!(" {}", text::GOES), palette.title);
+    let title = Line::styled(format!(" {}", removal.what_happens), palette.title);
     let left = write_what_was_left(app, removal, width);
     left.into_iter()
         .chain(totals)
@@ -74,6 +74,11 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
             Going::Item(position) => {
                 rows.push(ReviewRow::Item(*position));
                 let item = items.get(*position);
+                let trashed = item.filter(|item| {
+                    removal.what_happens == text::GOES_IN_TWO_WAYS && goes_to_the_trash(item)
+                });
+                let trashed = trashed.map(|_| text::THIS_GOES_TO_THE_TRASH.to_string());
+                rows.extend(trashed.map(ReviewRow::Fact));
                 let facts =
                     item.map(|item| list_what_the_row_leaves_out(app, findings, item, area));
                 rows.extend(facts.into_iter().flatten().map(ReviewRow::Fact));
@@ -83,6 +88,16 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
         }
     }
     rows
+}
+
+fn goes_to_the_trash(item: &Item) -> bool {
+    matches!(
+        item.target,
+        Target::Path {
+            method: Method::Trash,
+            ..
+        }
+    )
 }
 
 fn say_why_it_was_left(item: &Item, width: usize) -> Vec<String> {

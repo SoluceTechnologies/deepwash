@@ -1,7 +1,7 @@
 use super::cache_names::find_database_beside;
 use super::{Family, PathPattern, Place};
 use crate::exec::{OwnerRow, find_owner_row};
-use crate::model::{OwnerCommand, Risk};
+use crate::model::{Method, OwnerCommand, Risk};
 use crate::safety::System;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,6 +29,13 @@ impl Rule {
 
     pub fn find_owner_row(&self, system: System) -> Option<&'static OwnerRow> {
         find_owner_row(self.owner?, system)
+    }
+
+    pub(crate) fn choose_method(&self, system: System) -> Method {
+        match (self.family, system) {
+            (Family::Trash, System::MacOs) => Method::EmptyContents,
+            _ => Method::Delete,
+        }
     }
 
     pub fn is_ticked_by_default(&self, system: System) -> bool {

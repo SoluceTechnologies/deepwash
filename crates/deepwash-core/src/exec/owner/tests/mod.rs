@@ -5,6 +5,8 @@ pub mod fixtures;
 mod outputs;
 #[cfg(target_os = "linux")]
 mod programs;
+#[cfg(windows)]
+mod recycle_bin;
 #[cfg(target_os = "linux")]
 mod rights;
 #[cfg(target_os = "linux")]

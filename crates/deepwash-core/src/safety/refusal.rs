@@ -108,11 +108,6 @@ pub enum Refusal {
     )]
     NotAFolder { path: PathBuf },
     #[error(
-        "'{}' was left alone, because this version of Deepwash cannot move it to the Trash. Move it there yourself",
-        show(.path)
-    )]
-    NoTrash { path: PathBuf },
-    #[error(
         "'{}' was left alone, because no check is registered for {tool:?}. This is a defect in Deepwash, please report it",
         show(.path)
     )]

@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use super::gone::Gone;
 use super::overlap::{locate_item, locate_path};
 use super::recorder::Recorder;
 use super::unfinished::Unfinished;
@@ -29,7 +30,9 @@ pub fn run_owner_items(
     for item in items {
         match find_what_stayed(item, &places, walker.mounts(), recorder) {
             Some(reason) => recorder.skip(&item.id, &reason),
-            None => recorder.process(item, || run_owner_item(item, gate, walker, tools)),
+            None => recorder.process(item, || {
+                run_owner_item(item, gate, walker, tools).map(Gone::ForGood)
+            }),
         }
     }
 }

@@ -60,5 +60,12 @@ fn what_waits_in_the_trash_is_never_counted_as_freed() {
     let expected =
         "Moved to the Trash: 1 item, 2 KB. That space is free when the Trash is emptied.";
     assert!(text.contains(expected), "{text}");
+    let report = Report {
+        in_trash_at: Some("/home/zoe/.local/share/Trash".into()),
+        ..report
+    };
+    let text = describe_report(&report, Painter::plain());
+    let expected = "Moved to the Trash at /home/zoe/.local/share/Trash: 1 item, 2 KB.";
+    assert!(text.contains(expected), "{text}");
     assert!(!describe_report(&Report::default(), Painter::plain()).contains("Trash"));
 }

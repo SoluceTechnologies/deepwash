@@ -1,3 +1,4 @@
+use super::gone::Gone;
 use super::live_states::LiveStates;
 use super::order::order_engine_items;
 use super::recorder::Recorder;
@@ -20,7 +21,9 @@ pub fn remove_engine_items(
         if let Some(engine) = engine.filter(|_| !recorder.is_held_back(item)) {
             live.prepare(engine, &item.target, cancel);
         }
-        recorder.process(item, || remove_engine_item(item, gate, engine, &live));
+        recorder.process(item, || {
+            remove_engine_item(item, gate, engine, &live).map(Gone::ForGood)
+        });
     }
 }
 

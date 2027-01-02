@@ -39,6 +39,7 @@ fn an_item_that_holds_one_with_another_method_is_never_ticked_or_promised() {
         (EmptyContents, Trash, "which must go to the Trash"),
         (Delete, EmptyContents, "a folder that must stay"),
         (EmptyContents, EmptyContents, "a folder that must stay"),
+        (Trash, EmptyContents, "a folder that must stay"),
     ] {
         let plan = nest(holder, &INNER, held);
         let expected =
@@ -64,8 +65,8 @@ fn two_methods_at_one_place_keep_each_other() {
 }
 
 #[test]
-fn what_goes_to_the_trash_may_hold_anything_and_the_same_method_twice_is_one() {
-    for held in [Delete, EmptyContents, Trash] {
+fn what_goes_to_the_trash_takes_what_it_holds_and_the_same_method_twice_is_one() {
+    for held in [Delete, Trash] {
         let selection = Selection::preselected(&nest(Trash, &INNER, held));
         assert_eq!(list_ticked_ids(&selection), ["held", "holder"]);
     }

@@ -24,6 +24,8 @@ pub enum Objection {
     CommandChanged,
     #[error("what its command would remove is not known: {0}. Scan again")]
     CommandUnknown(String),
+    #[error("something was put in the Trash or taken out of it since it was shown. Scan again")]
+    TrashChanged,
     #[error("no cleanup rule offers it any more. Scan again")]
     NotOffered,
     #[error(

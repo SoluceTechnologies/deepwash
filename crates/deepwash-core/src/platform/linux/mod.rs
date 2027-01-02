@@ -19,4 +19,4 @@ pub use state::{
     GraphicsReader, SensorReader, read_battery, read_disk_activity, read_network_counters,
 };
 
-pub use super::unix::{can_be_a_socket_address, read_load, resolve_path};
+pub use super::unix::{can_be_a_socket_address, read_load, resolve_path, write_local_time};

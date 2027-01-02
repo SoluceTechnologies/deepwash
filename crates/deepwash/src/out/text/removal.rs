@@ -65,8 +65,11 @@ pub fn describe_report(report: &Report, painter: Painter) -> String {
     );
     if report.trashed > 0 {
         let trashed = usize::try_from(report.trashed).unwrap_or(usize::MAX);
+        let place = report.in_trash_at.as_deref();
+        let place = place.map(|place| format!(" at {}", clean_text(place.as_os_str())));
         text.push_str(&format!(
-            "Moved to the Trash: {}, {}. That space is free when the Trash is emptied.\n",
+            "Moved to the Trash{}: {}, {}. That space is free when the Trash is emptied.\n",
+            place.unwrap_or_default(),
             say_count(trashed, "item"),
             painter.write_size(report.in_trash)
         ));

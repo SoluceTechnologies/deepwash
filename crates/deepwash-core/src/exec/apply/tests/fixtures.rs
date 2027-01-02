@@ -7,7 +7,7 @@ use std::sync::mpsc;
 use super::fake_engine::FakeEngine;
 use crate::config::{Config, Loaded};
 use crate::exec::apply::run::apply_through;
-use crate::exec::{ApplyContext, ApplyEvent, EngineOps, OwnerTools, Report};
+use crate::exec::{ApplyContext, ApplyEvent, EngineOps, OwnerTools, Report, Trash};
 use crate::journal::{Journal, Outcome};
 use crate::model::{CancelToken, Item, Plan, Selection, Size, Tool};
 use crate::run_lock::lock;
@@ -25,6 +25,7 @@ pub struct Workshop {
     pub sandbox: Option<PathBuf>,
     pub keep: Vec<PathBuf>,
     pub owner_tools: OwnerTools,
+    pub trash: Trash,
     guard: Option<(Tool, Arc<dyn Guard>)>,
 }
 
@@ -40,6 +41,7 @@ impl Workshop {
         Self {
             owner_tools: OwnerTools::in_folder(&home.outer_folder().join("system")),
             keep: Vec::new(),
+            trash: Trash::made_up_in(&home.dirs.home),
             home,
             plan: Plan::default(),
             cancel: CancelToken::new(),
@@ -159,7 +161,14 @@ impl Workshop {
             owner_tools: &self.owner_tools,
             events: sender,
         };
-        let report = apply_through(&self.open_gate(), &self.plan, selection, context).unwrap();
+        let report = apply_through(
+            &self.open_gate(),
+            &self.trash,
+            &self.plan,
+            selection,
+            context,
+        )
+        .unwrap();
         let events: Vec<ApplyEvent> = receiver.iter().collect();
         let outcomes = events.iter().filter_map(read_outcome).collect();
         Applied {

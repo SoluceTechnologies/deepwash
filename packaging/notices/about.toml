@@ -52,6 +52,14 @@ override-git-commit = "ee9a7ada2131f5944b8750428e265c15632f2a19"
 path = "LICENSE-MIT.txt"
 checksum = "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070"
 
+[objc2-foundation.clarify]
+license = "MIT"
+override-git-commit = "ee9a7ada2131f5944b8750428e265c15632f2a19"
+
+[[objc2-foundation.clarify.git]]
+path = "LICENSE-MIT.txt"
+checksum = "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070"
+
 [objc2-io-kit.clarify]
 license = "MIT"
 override-git-commit = "ee9a7ada2131f5944b8750428e265c15632f2a19"

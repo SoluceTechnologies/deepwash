@@ -67,6 +67,8 @@ pub struct RemovalTotals {
     #[serde(flatten)]
     pub freed: FreedEntry,
     pub free_space_gain: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub in_trash_at: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]

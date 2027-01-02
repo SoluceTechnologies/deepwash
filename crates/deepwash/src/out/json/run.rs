@@ -74,6 +74,7 @@ fn describe_item(item: &Item, findings: &Findings) -> ItemEntry {
 }
 
 fn describe_removal(report: &Report) -> RemovalTotals {
+    let trash = report.in_trash_at.as_deref();
     RemovalTotals {
         removed: report.removed,
         trashed: report.trashed,
@@ -81,6 +82,7 @@ fn describe_removal(report: &Report) -> RemovalTotals {
         failed: report.failed,
         freed: report.freed.into(),
         free_space_gain: report.free_space_gain,
+        in_trash_at: trash.and_then(Path::to_str).map(str::to_string),
     }
 }
 

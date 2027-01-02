@@ -84,6 +84,7 @@ impl Done {
             failed,
             freed,
             in_trash,
+            in_trash_at: _,
             free_space_gain: _,
             cancelled,
             journal_failure,

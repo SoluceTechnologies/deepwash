@@ -24,6 +24,10 @@ pub(super) const FILES: &[(&str, &str)] = &[
         include_str!("../../rules/system/commands.toml"),
     ),
     (
+        "rules/system/trash.toml",
+        include_str!("../../rules/system/trash.toml"),
+    ),
+    (
         "rules/templates.toml",
         include_str!("../../rules/templates.toml"),
     ),

@@ -2,10 +2,10 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::planting::plant_book;
+use super::planting::{Planted, plant_book};
 use super::{load_book, read_wrong_rule, write_for_every_system};
 use crate::journal::Outcome;
-use crate::model::{Item, Selection};
+use crate::model::{Item, Method, Selection};
 use crate::providers::caches::tests::removal::Removal;
 use crate::rules::RuleBook;
 use crate::safety::System;
@@ -53,7 +53,15 @@ fn remove_everything(book: &'static RuleBook) -> Vec<String> {
             found.push(format!("{id}: {reason}"));
         }
     }
-    let left = planted.iter().filter(|place| place.path.exists());
+    let method = |place: &Planted| {
+        let rule = book.find(&place.rule).unwrap();
+        rule.choose_method(System::CURRENT)
+    };
+    let is_left = |place: &&Planted| match method(place) {
+        Method::EmptyContents => fs::read_dir(&place.path).unwrap().count() > 0,
+        Method::Delete | Method::Trash => place.path.exists(),
+    };
+    let left = planted.iter().filter(is_left);
     found.extend(left.map(|place| format!("{} is still there", place.path.display())));
     let removed: Vec<&Path> = removal
         .plan

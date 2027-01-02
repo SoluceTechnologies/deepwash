@@ -29,6 +29,8 @@ libc.workspace = true
 rustix = { workspace = true, features = ["event", "fs", "process", "termios"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { workspace = true, features = ["std"] }
+objc2-foundation = { workspace = true, features = ["NSError", "NSFileManager", "NSString", "NSURL", "std"] }
 sysinfo = { workspace = true, features = ["component", "network"] }
 
 [target.'cfg(windows)'.dependencies]
@@ -38,6 +40,7 @@ windows = { workspace = true, features = [
     "Wdk_Storage_FileSystem",
     "Win32_Security_Authorization",
     "Win32_Storage_FileSystem",
+    "Win32_System_Com",
     "Win32_System_Console",
     "Win32_System_Diagnostics_Debug",
     "Win32_System_Diagnostics_ToolHelp",

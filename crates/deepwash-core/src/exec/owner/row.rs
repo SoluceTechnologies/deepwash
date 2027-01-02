@@ -58,8 +58,12 @@ impl OwnerRow {
         matches!(self.empties, Emptied::Whole(_)) && self.also_changes.is_empty()
     }
 
+    pub fn starts_a_program(&self) -> bool {
+        !self.program.is_empty()
+    }
+
     pub fn shows_what_goes(&self) -> bool {
-        self.question.is_some() || self.empties_its_whole_place()
+        self.question.is_some() || self.empties_its_whole_place() || !self.starts_a_program()
     }
 
     pub fn may_be_preselected(&self) -> bool {
@@ -78,6 +82,9 @@ impl OwnerRow {
     }
 
     pub fn list_words(&self) -> Vec<String> {
+        if !self.starts_a_program() {
+            return Vec::new();
+        }
         let variables = self.variables.iter();
         let variables =
             variables.map(|(name, value)| format!("{name}={}", self.write_for_a_reader(value)));

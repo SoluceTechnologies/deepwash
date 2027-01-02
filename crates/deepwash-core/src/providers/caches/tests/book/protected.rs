@@ -21,7 +21,7 @@ pub fn find_protected_places(book: &RuleBook) -> Vec<String> {
                     rows.chain([fill(&parts, name)]).collect::<Vec<_>>()
                 });
                 for sample in samples.collect::<BTreeSet<_>>() {
-                    if let Some(reason) = explain(&sample) {
+                    if let Some(reason) = explain(&sample, rule.choose_method(system)) {
                         found.push(format!("{system:?} {}: {sample}: {reason}", rule.id));
                     }
                 }

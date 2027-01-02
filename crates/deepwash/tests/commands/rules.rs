@@ -27,7 +27,10 @@ fn rules_list_names_every_rule_of_this_system() {
             .iterate_for(System::CURRENT)
             .any(|own| own.id == rule.id);
         assert_eq!(ids.contains(&rule.id.as_str()), is_of_this_system);
-        assert_eq!(list.results.contains(&rule.name), is_of_this_system);
+        let row = format!("] {} ", rule.id);
+        let is_its_row = |line: &str| line.contains(&row) && line.ends_with(&rule.name);
+        let is_listed = list.results.lines().any(is_its_row);
+        assert_eq!(is_listed, is_of_this_system, "{}", rule.id);
     }
     let others = book.iterate_for(System::MacOs).count();
     let expected = format!("{others} for macOS");
@@ -223,4 +226,37 @@ fn a_rule_with_a_command_shows_it_on_every_system() {
         }])
     );
     assert_eq!(document["rules"][0]["paths"], serde_json::json!([]));
+}
+
+#[test]
+fn what_is_selected_by_default_is_said_in_the_same_way_on_every_system() {
+    let home = MadeUpHome::new();
+    for (id, sentence) in [
+        (
+            "apt-clean",
+            "Not selected by default: its command needs the rights of the administrator\n",
+        ),
+        (
+            "component-store",
+            "Not selected by default: the previous version of an update goes at once",
+        ),
+        (
+            "uv-cache-clean",
+            "Not selected by default: packages are downloaded again",
+        ),
+        ("npm-cache", "Selected by default"),
+        ("trash", "Not selected by default: "),
+    ] {
+        let ran = home.run(&["rules", "explain", id]);
+        let mut lines = ran.results.lines().skip(2);
+        let line = format!("{}\n", lines.next().unwrap());
+        assert!(line.starts_with(sentence), "{id}: {}", ran.results);
+        assert_eq!(
+            ran.results
+                .to_lowercase()
+                .matches("selected by default")
+                .count(),
+            1
+        );
+    }
 }

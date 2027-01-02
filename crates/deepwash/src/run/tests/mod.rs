@@ -5,6 +5,7 @@ mod fixtures;
 mod lock;
 mod order;
 mod question;
+mod trash_question;
 mod trashed;
 mod verdict;
 mod waiting;
