@@ -19,6 +19,7 @@ pub struct ResultPrinter<'run, 'console> {
     cancel: &'run CancelToken,
     labels: HashMap<&'run str, &'run str>,
     is_gate_open: bool,
+    waits_for_an_engine: bool,
     commands: HashSet<&'run str>,
     at_work: Vec<String>,
     started: HashSet<String>,
@@ -34,7 +35,8 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
         let is_command = |item: &&Item| item.target.find_command_line().is_some();
         let commands = plan.items.iter().filter(is_command);
         let objects = plan.items.iter();
-        let objects = objects.filter(|item| item.tool == Tool::Docker || is_command(item));
+        let objects = objects
+            .filter(|item| matches!(item.tool, Tool::Docker | Tool::Uninstall) || is_command(item));
         Self {
             console,
             cancel,
@@ -42,6 +44,7 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
                 .map(|item| (item.id.as_str(), item.label.as_str()))
                 .collect(),
             is_gate_open: false,
+            waits_for_an_engine: plan.items.iter().any(|item| item.tool == Tool::Docker),
             commands: commands.map(|item| item.id.as_str()).collect(),
             at_work: Vec::new(),
             started: HashSet::new(),
@@ -103,7 +106,7 @@ impl<'run, 'console> ResultPrinter<'run, 'console> {
         let label = at_work.map(|id| self.labels.get(id).copied().unwrap_or(id));
         let message = match (at_work, label) {
             (Some(id), Some(label)) if self.commands.contains(id) => say_what_still_runs(label),
-            _ if self.labels.len() == self.commands.len() => return,
+            _ if !self.waits_for_an_engine => return,
             _ => say_what_is_awaited(label),
         };
         self.console.tell(&format!("{message}\n"));

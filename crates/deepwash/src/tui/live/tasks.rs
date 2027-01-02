@@ -36,10 +36,7 @@ impl Tasks {
     ) -> Result<Scanned, Failure> {
         let tool = reporter.tool;
         let choice = if is_first {
-            self.arguments
-                .find_choice(tool)
-                .cloned()
-                .unwrap_or_default()
+            self.arguments.read_choice(tool)
         } else {
             ItemChoice::default()
         };

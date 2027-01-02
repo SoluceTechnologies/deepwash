@@ -6,13 +6,14 @@ use deepwash_core::providers::read_rule_id;
 use deepwash_core::sanitize::clean_text;
 
 use super::Painter;
+use super::applications::describe_applications;
 use super::engines::describe_engines;
 use super::mark::Mark;
 use super::painter::Colour;
 use super::stakes::describe_stakes;
 use super::table::Table;
 use crate::out::words::{find_width, name_family, say_count, say_size};
-use crate::run::{Age, Findings, find_rule, goes_to_the_trash};
+use crate::run::{Age, Findings, find_rule, goes_to_the_trash, hold_applications};
 
 pub(super) const LEGEND: &str = "[x] selected   [ ] not selected   [-] not available\n";
 pub const NOTHING_FOUND: &str = "Nothing that can be removed was found.\n";
@@ -22,6 +23,9 @@ pub fn describe_plan(findings: &Findings, painter: Painter) -> String {
         return describe_engines(findings, painter);
     }
     let items = &findings.plan.items;
+    if hold_applications(items) {
+        return describe_applications(findings, painter);
+    }
     let mut text = String::new();
     if items.is_empty() {
         text.push_str(NOTHING_FOUND);
@@ -148,6 +152,9 @@ pub fn say_hidden(findings: &Findings) -> Option<String> {
     let hidden = findings.plan.hidden.len();
     let count = say_count(hidden, "item");
     let explain = || {
+        if findings.is_about_named_ones {
+            return format!("Not shown, because you named others: {count}");
+        }
         let reasons = explain_hidden(findings);
         format!("Hidden by the filters: {count}{reasons}")
     };

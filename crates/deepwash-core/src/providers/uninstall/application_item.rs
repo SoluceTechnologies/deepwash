@@ -2,7 +2,7 @@ use super::services::Service;
 use super::verdict::{Verdict, find_name};
 use crate::applications::{Application, Identifier, Source};
 use crate::exec::{write_an_uninstaller, write_with_variables};
-use crate::model::{Item, OwnerCommand, State, Target, Tool};
+use crate::model::{Item, OwnerCommand, State, Target, Tool, WhyNotAvailable};
 use crate::providers::WHAT_GOES;
 use crate::providers::folder_reasons::{describe_reasons, identify};
 use crate::sanitize::escape_text;
@@ -41,7 +41,10 @@ pub(super) fn identify_application(application: &Application) -> Option<String> 
 pub(super) fn describe_verdict(verdict: Verdict) -> Option<Item> {
     let application = verdict.application;
     let state = match &verdict.objection {
-        Some(objection) => State::Skipped(objection.to_string().into()),
+        Some(objection) => State::Skipped(WhyNotAvailable::new(
+            objection.to_string(),
+            objection.say_in_short(),
+        )),
         None => State::Available,
     };
     Some(Item {

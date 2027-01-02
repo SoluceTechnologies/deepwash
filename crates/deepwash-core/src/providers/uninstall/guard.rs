@@ -4,7 +4,7 @@ use super::application_item::{VERSION, identify_application, list_items};
 use super::computer::{Computer, look_at_this_computer};
 use super::objection::Objection;
 use super::verdict::Verdict;
-use crate::applications::{PackageName, Source};
+use crate::applications::{PackageName, Source, Times};
 use crate::exec::{OwnerTools, fits_what_was_shown};
 use crate::model::{CancelToken, Item, Target};
 use crate::platform::Dirs;
@@ -27,7 +27,8 @@ impl Guard for UninstallGuard {
             tools,
             cancel,
         } = self;
-        look_at_this_computer(dirs, walker, tools, cancel, |_, computer| {
+        let asked = (cancel, &Times::default());
+        look_at_this_computer(dirs, walker, tools, asked, |_, computer| {
             check_again(item, computer?).map_err(|objection| objection.to_string())
         })
     }

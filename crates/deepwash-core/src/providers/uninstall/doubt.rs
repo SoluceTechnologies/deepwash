@@ -3,8 +3,6 @@ use crate::providers::folder_reasons::Reason;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub(super) enum Doubt {
-    #[error("an application goes only when you choose it")]
-    OnlyWhenChosen,
     #[error("it is stopped only when its application goes")]
     StopsWithItsApplication,
     #[error("it needs the rights of the administrator")]
@@ -19,8 +17,6 @@ pub(super) enum Doubt {
     LosesItsDataForGood,
     #[error("Deepwash does not know what its uninstaller deletes")]
     UnknownToDeepwash,
-    #[error("it stays when its application goes, unless you choose it too")]
-    IsLeftBehind,
     #[error("it holds settings, such as accounts and licences")]
     HoldsSettings,
     #[error("it may hold files that exist nowhere else")]
@@ -52,10 +48,8 @@ impl Doubt {
             | Self::MayBeUnique
             | Self::MaybeWrittenByHand
             | Self::HasACaution(_) => Risk::Data,
-            Self::OnlyWhenChosen
-            | Self::StopsWithItsApplication
+            Self::StopsWithItsApplication
             | Self::NeedsAdministrator
-            | Self::IsLeftBehind
             | Self::WaitsForAll(_)
             | Self::PartlyUnreadable => Risk::Costly,
         }
@@ -66,12 +60,10 @@ impl Reason for Doubt {
     fn weigh(&self) -> Weight {
         match self {
             Self::LosesItsData | Self::LosesItsDataForGood | Self::MayBeUnique => Weight::OnlyCopy,
-            Self::OnlyWhenChosen
-            | Self::StopsWithItsApplication
+            Self::StopsWithItsApplication
             | Self::NeedsAdministrator
             | Self::UnknownToDeepwash
             | Self::TakesApplications(_)
-            | Self::IsLeftBehind
             | Self::HoldsSettings
             | Self::MaybeWrittenByHand
             | Self::WaitsForAll(_)

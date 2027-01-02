@@ -16,6 +16,7 @@ mod search;
 mod start;
 mod status;
 mod trashing;
+mod uninstall;
 mod walker;
 
 pub use analyze::{AnalysedEntry, AnalysedFolder, Analysis, start_exploration};

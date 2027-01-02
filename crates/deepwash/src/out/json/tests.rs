@@ -54,6 +54,7 @@ fn an_exact_removal_reads_as_it_always_did() {
         free_space_gain: Some(5),
         in_trash_at: None,
         restart_needed_by: Vec::new(),
+        still_there: Vec::new(),
     };
     let expected =
         r#"{"removed":1,"skipped":2,"failed":3,"trashed":6,"bytes":4,"free_space_gain":5}"#;

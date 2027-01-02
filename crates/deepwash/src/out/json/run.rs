@@ -1,16 +1,18 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use deepwash_core::exec::Report;
+use deepwash_core::exec::{Report, StillThere};
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::{Item, State};
 
-use super::document::{Document, ErrorEntry, RemovalTotals, Totals};
+use deepwash_core::sanitize::escape_text;
+
+use super::document::{Document, ErrorEntry, RemovalTotals, StillThereEntry, Totals};
 use super::engine::EngineEntry;
 use super::entries::{Identity, ItemEntry, ResultEntry, SkippedEntry, count_seconds, name_risk};
 use crate::cli::Global;
 use crate::exit::{Exit, Failure};
-use crate::run::Findings;
+use crate::run::{Findings, is_an_application};
 
 pub fn describe_run(
     command: &str,
@@ -61,7 +63,7 @@ fn describe_engines(findings: &Findings) -> Option<Vec<EngineEntry>> {
 
 fn describe_item(item: &Item, findings: &Findings) -> ItemEntry {
     let date = item.last_used.map(count_seconds);
-    let is_folder = item.find_path().is_some();
+    let is_folder = item.find_path().is_some() && !is_an_application(item);
     ItemEntry {
         identity: Identity::describe(item, &findings.engines),
         size: item.size.into(),
@@ -85,7 +87,24 @@ fn describe_removal(report: &Report) -> RemovalTotals {
         free_space_gain: report.free_space_gain,
         in_trash_at: trash.and_then(Path::to_str).map(str::to_string),
         restart_needed_by: report.restart_needed_by.clone(),
+        still_there: report
+            .still_there
+            .iter()
+            .filter_map(name_what_is_still_there)
+            .collect(),
     }
+}
+
+fn name_what_is_still_there(still_there: &StillThere) -> Option<StillThereEntry> {
+    let (path, was_shown) = match still_there {
+        StillThere::NotSelected(path) => (path, true),
+        StillThere::NotShown(path) => (path, false),
+        StillThere::NotLookedAt(_) => return None,
+    };
+    Some(StillThereEntry {
+        path: escape_text(path.as_os_str()),
+        was_shown,
+    })
 }
 
 fn list_errors(findings: &Findings, failure: Option<Failure>) -> Vec<ErrorEntry> {

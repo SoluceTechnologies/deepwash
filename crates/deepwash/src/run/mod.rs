@@ -1,5 +1,6 @@
 mod advice;
 mod ages;
+mod applications;
 mod cache_rule;
 mod choice;
 mod end_requests;
@@ -28,6 +29,7 @@ mod waiting;
 
 pub use advice::{NOT_RUNNING, advise_to_start_any};
 pub use ages::Age;
+pub use applications::{hold_applications, is_an_application, is_left_behind};
 pub use cache_rule::find_rule;
 pub use engine_summary::EngineSummary;
 pub use engines::EngineSearch;

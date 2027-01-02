@@ -67,7 +67,6 @@ fn a_tool_without_a_search_is_never_answered_by_another_one() {
     let arguments = SearchArguments::default();
     let tool = Tool::Analyze;
     assert!(!Tool::OFFERED.contains(&tool));
-    assert!(arguments.find_choice(tool).is_none());
     let choice = ItemChoice::default();
     let found = arguments.search(tool, &choice, &mut Deaf, &CancelToken::new());
     let failure = found.map(|_| ()).unwrap_err();

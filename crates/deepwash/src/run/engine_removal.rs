@@ -90,6 +90,7 @@ impl Done {
             free_space_gain: _,
             cancelled,
             restart_needed_by,
+            still_there,
             journal_failure,
             journal_turned_off,
         } = next.report;
@@ -104,6 +105,7 @@ impl Done {
         report.not_looked_at_again.extend(not_looked_at_again);
         report.cancelled |= cancelled;
         report.restart_needed_by.extend(restart_needed_by);
+        report.still_there.extend(still_there);
         report.journal_failure = report.journal_failure.take().or(journal_failure);
         report.journal_turned_off = report.journal_turned_off.take().or(journal_turned_off);
         self.results.extend(next.results);

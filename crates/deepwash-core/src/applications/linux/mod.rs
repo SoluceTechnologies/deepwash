@@ -16,13 +16,12 @@ mod snap;
 use self::packages::Survey;
 use super::machine::Machine;
 use super::sources::gather;
+use super::times::NEEDED;
 use super::{Installed, Source};
 use crate::safety::System;
 
 pub(super) fn list(machine: &Machine) -> Installed {
-    let survey = machine
-        .times
-        .measure("what the system needs", || Survey::read(machine));
+    let survey = machine.times.measure(NEEDED, || Survey::read(machine));
     let mut installed = gather(
         &[
             ("debian", &|| debian::list(machine, &survey)),
@@ -40,7 +39,7 @@ pub(super) fn list(machine: &Machine) -> Installed {
         installed.add_problem(None, why);
     }
     let images = || appimage::list(machine, &survey);
-    installed.merge(machine.times.measure("appimage", images));
+    installed.merge(machine.times.measure_source("appimage", images));
     if container::surrounds(machine) {
         installed.tell_nothing(container::WHY_NOTHING_IS_TOLD);
     }

@@ -7,8 +7,8 @@ use deepwash_core::providers::read_rule_id;
 use serde::Serialize;
 
 use super::engine::ObjectEntry;
-use crate::out::text::find_compose_project;
-use crate::run::{EngineSummary, ItemResult, find_rule};
+use crate::out::text::{VERSION, find_compose_project, find_fact};
+use crate::run::{EngineSummary, ItemResult, find_rule, is_left_behind};
 
 #[derive(Debug, Serialize)]
 pub struct ItemEntry {
@@ -45,7 +45,16 @@ pub struct Identity {
     pub command: Option<Vec<String>>,
     pub variables_from_environment: Option<Vec<String>>,
     pub name: String,
+    #[serde(flatten)]
+    pub application: Option<ApplicationEntry>,
     pub details: Vec<DetailEntry>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ApplicationEntry {
+    pub source: String,
+    pub version: Option<String>,
+    pub leftover_of: Option<Vec<String>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -106,6 +115,7 @@ impl Identity {
                     item.label.clone()
                 }
             },
+            application: ApplicationEntry::describe(item),
             details: item
                 .details
                 .iter()
@@ -115,6 +125,17 @@ impl Identity {
                 })
                 .collect(),
         }
+    }
+}
+
+impl ApplicationEntry {
+    fn describe(item: &Item) -> Option<Self> {
+        let is_known = item.tool == Tool::Uninstall;
+        is_known.then(|| Self {
+            source: item.group.clone(),
+            version: find_fact(item, VERSION).map(str::to_string),
+            leftover_of: is_left_behind(item).then(|| item.blocked_by.clone()),
+        })
     }
 }
 

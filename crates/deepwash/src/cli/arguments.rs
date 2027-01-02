@@ -5,14 +5,16 @@ use clap_complete::Shell;
 use deepwash_core::model::Filters;
 
 use super::values::{read_folder_name, read_size};
-use super::{AnalyzeArgs, CleanArgs, DockerArgs, InstallerArgs, RulesAction, StatusArgs};
+use super::{
+    AnalyzeArgs, CleanArgs, DockerArgs, InstallerArgs, RulesAction, StatusArgs, UninstallArgs,
+};
 
 #[derive(Debug, Parser)]
 #[command(
     name = "deepwash",
     version,
     about = "Free disk space by removing what can be rebuilt",
-    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'installer', 'analyze' and 'status' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document."
+    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'installer', 'uninstall', 'analyze' and 'status' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -37,6 +39,10 @@ pub enum Command {
         about = "List the old installers in your download folders, or move them to the Trash with --apply"
     )]
     Installer(InstallerArgs),
+    #[command(
+        about = "List your applications and what they leave behind, or uninstall the ones you name with --apply"
+    )]
+    Uninstall(UninstallArgs),
     #[command(about = "Show where the space of a folder goes")]
     Analyze(AnalyzeArgs),
     #[command(about = "Show the state of the computer and what costs it points")]
@@ -74,6 +80,7 @@ impl Command {
             Self::Purge(_) => "purge",
             Self::Docker(_) => "docker",
             Self::Installer(_) => "installer",
+            Self::Uninstall(_) => "uninstall",
             Self::Analyze(_) => "analyze",
             Self::Status(_) => "status",
             Self::Rules { .. } => "rules",
@@ -132,6 +139,8 @@ pub struct ItemChoice {
         help = "Leave out items changed more recently than this"
     )]
     pub older_than: Option<u32>,
+    #[arg(skip)]
+    pub only: Vec<String>,
 }
 
 impl ItemChoice {

@@ -22,7 +22,7 @@ impl Computer<'_> {
             return Ok(None);
         };
         if let Some(locked) = application.locked {
-            return Err(Objection::Locked(explain_lock(locked).into()));
+            return Err(explain_lock(locked));
         }
         let target = (self.offer_through_windows)(application);
         let target = target.map_err(Objection::NoUninstaller)?;
@@ -39,7 +39,7 @@ impl Computer<'_> {
                 Source::Registered => application.size,
                 _ => Size::Unknown,
             },
-            doubts: vec![Doubt::OnlyWhenChosen, find_doubt(&target)],
+            doubts: vec![find_doubt(&target)],
             target,
             services: Vec::new(),
             files_that_stay: Vec::new(),
@@ -99,10 +99,10 @@ fn find_folder(target: &Target) -> Option<PathBuf> {
     (!is_of_windows).then_some(folder)
 }
 
-fn explain_lock(locked: Locked) -> &'static str {
+fn explain_lock(locked: Locked) -> Objection {
     match locked {
-        Locked::System(reason) => reason,
-        Locked::OtherOwner => ANOTHER_ACCOUNT,
-        Locked::NoUninstaller => NO_UNINSTALLER,
+        Locked::System(reason) => Objection::PartOfTheSystem(reason),
+        Locked::OtherOwner => Objection::Locked(ANOTHER_ACCOUNT),
+        Locked::NoUninstaller => Objection::Locked(NO_UNINSTALLER),
     }
 }

@@ -5,12 +5,14 @@ use crate::out::words::name_family;
 use crate::run::find_rule;
 
 pub(super) const KIND: &str = "Kind";
+pub const VERSION: &str = "Version";
+const STARTS: &str = "Starts";
 const NAME: &str = "Name";
 const FAMILY: &str = "Family";
 const STATE: &str = "State";
 pub const COMPOSE_PROJECT: &str = "Compose project";
 
-pub(super) fn find_fact<'item>(item: &'item Item, wanted: &str) -> Option<&'item str> {
+pub fn find_fact<'item>(item: &'item Item, wanted: &str) -> Option<&'item str> {
     let mut details = item.details.iter();
     let (_, value) = details.find(|(name, _)| name == wanted)?;
     Some(value)
@@ -30,7 +32,8 @@ pub fn say_what_runs(item: &Item) -> Option<String> {
 }
 
 pub fn find_command(item: &Item) -> &str {
-    find_fact(item, COMMAND).unwrap_or(&item.label)
+    let starts = find_fact(item, COMMAND).or_else(|| find_fact(item, STARTS));
+    starts.unwrap_or(&item.label)
 }
 
 pub fn say_what_else_changes(item: &Item) -> Option<String> {

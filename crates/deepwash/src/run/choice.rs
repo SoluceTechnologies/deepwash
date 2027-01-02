@@ -18,13 +18,20 @@ pub fn choose(
     takes_everything: bool,
 ) -> Result<(), Failure> {
     let names = ItemNames::read(&findings.plan.items);
-    let selected = names.find_ids(&choice.select)?;
+    let named = names.find_ids(&choice.only)?;
+    let selected: Vec<String> = names.find_ids(&choice.select)?;
+    let selected: Vec<String> = named.iter().cloned().chain(selected).collect();
     let excluded = names.find_ids(&choice.exclude)?;
     findings.filters = filters;
     findings.takes_everything = takes_everything;
     let plan = &mut findings.plan;
     let engines = &findings.engines;
     plan.hide_items(|item| !passes(&filters, item, engines));
+    findings.is_about_named_ones = !named.is_empty();
+    if findings.is_about_named_ones {
+        let is_shown = |id: &String| selected.contains(id);
+        plan.hide_items(|item| !is_shown(&item.id) && !item.blocked_by.iter().any(is_shown));
+    }
     let visible = list_ids(plan);
     let mut selection = Selection::preselected(plan);
     selection

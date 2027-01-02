@@ -19,6 +19,14 @@ pub fn list_installed(dirs: &Dirs, cancel: &CancelToken) -> Installed {
     list_installed_with_times(dirs, cancel).0
 }
 
+pub(crate) fn list_installed_and_tell(
+    dirs: &Dirs,
+    cancel: &CancelToken,
+    times: &Times,
+) -> Installed {
+    list(dirs, cancel, times)
+}
+
 pub fn list_installed_with_times(dirs: &Dirs, cancel: &CancelToken) -> (Installed, Vec<TimeSpent>) {
     let times = Times::default();
     let installed = list(dirs, cancel, &times);
@@ -73,7 +81,7 @@ pub(super) fn gather(lists: &[List], times: &Times) -> Installed {
     thread::scope(|scope| {
         let searches: Vec<_> = lists
             .iter()
-            .map(|(name, list)| scope.spawn(move || times.measure(name, list)))
+            .map(|(name, list)| scope.spawn(move || times.measure_source(name, list)))
             .collect();
         for search in searches {
             all.merge(search.join().unwrap_or_else(|_| {

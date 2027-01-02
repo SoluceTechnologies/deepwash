@@ -1,6 +1,7 @@
 #[cfg(unix)]
 mod agents;
 mod applications_inside;
+mod awaiting;
 mod doubts;
 mod findings;
 mod fixtures;

@@ -1,4 +1,5 @@
 mod advice;
+mod applications;
 mod choice;
 mod commands;
 mod fixtures;

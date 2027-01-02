@@ -9,6 +9,7 @@ use deepwash_core::providers::docker::Engine;
 use deepwash_core::safety::Guard;
 use deepwash_core::scan::forget_total;
 
+use super::applications::list_what_is_still_there;
 use super::engine_removal::remove_from_engines;
 use super::results::Results;
 use super::{Findings, MakeGuard, Observer, Work};
@@ -40,7 +41,9 @@ pub fn remove(
 ) -> Result<Done, Failure> {
     match work {
         Work::Folders { provider, guards } => {
-            remove_folders(provider.tool(), *guards, findings, removal)
+            let mut done = remove_folders(provider.tool(), *guards, findings, removal)?;
+            list_what_is_still_there(*provider, findings, &done.results, &mut done.report);
+            Ok(done)
         }
         Work::Engines(_) => {
             let dirs = &removal.session.dirs;

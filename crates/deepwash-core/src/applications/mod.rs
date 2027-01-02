@@ -21,8 +21,10 @@ pub(crate) use macos::{
 pub(crate) use names::{
     is_package_name, is_product_code, is_service_label, is_store_package, leave_out_architecture,
 };
+pub(crate) use sources::list_installed_and_tell;
 pub use sources::{list_installed, list_installed_with_times};
 pub use times::TimeSpent;
+pub(crate) use times::Times;
 #[cfg(windows)]
 pub(crate) use windows::{find_registered, is_registered};
 

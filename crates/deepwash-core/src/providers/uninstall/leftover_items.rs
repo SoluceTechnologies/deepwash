@@ -7,7 +7,7 @@ use super::doubt::Doubt;
 use super::shared::read_trace;
 use super::{Leftover, LeftoverKind, Leftovers, Tie, WhenItGoes};
 use crate::applications::{Application, Identifier};
-use crate::model::{Item, Size, State, Tool};
+use crate::model::{Item, Risk, Size, State, Tool};
 use crate::platform::metadata;
 use crate::providers::PATH;
 use crate::providers::folder_reasons::{describe_reasons, identify};
@@ -91,7 +91,7 @@ fn describe_leftover(leftover: &Leftover, owners: &[&Application]) -> Option<Ite
         label: format!("{} of {}", name_kind(leftover.kind), names.join(" and ")),
         details: list_facts(leftover, application.identifiers.iter())?,
         reasons_not_ticked: describe_reasons(&doubts),
-        risk: risks.max()?,
+        risk: risks.max().unwrap_or(Risk::Costly),
         target: describe_bundle(&leftover.path, metadata(&leftover.path).ok()?.identity),
         size: Size::Unknown,
         preselected: false,
@@ -140,9 +140,9 @@ fn list_doubts(leftover: &Leftover, owners: &[&str]) -> Vec<Doubt> {
     let is_maybe_by_hand = leftover.agent.as_ref().is_some_and(bears_another_name);
     let caution = leftover.caution.map(Doubt::HasACaution);
     let is_shared = owners.len() > 1;
-    [Doubt::IsLeftBehind]
+    (leftover.kind == LeftoverKind::Settings)
+        .then_some(Doubt::HoldsSettings)
         .into_iter()
-        .chain((leftover.kind == LeftoverKind::Settings).then_some(Doubt::HoldsSettings))
         .chain((leftover.kind == LeftoverKind::Data).then_some(Doubt::MayBeUnique))
         .chain(is_maybe_by_hand.then_some(Doubt::MaybeWrittenByHand))
         .chain(is_shared.then(|| Doubt::WaitsForAll(list_names(owners))))

@@ -5,7 +5,6 @@ use std::time::{Duration, Instant};
 
 use super::application_item::name_source;
 use super::computer::Computer;
-use super::doubt::Doubt;
 use super::objection::Objection;
 use super::services::Service;
 use super::verdict::{Verdict, find_name};
@@ -29,7 +28,7 @@ impl Computer<'_> {
         application: &'a Application,
     ) -> Result<Option<Verdict<'a>>, Objection> {
         match application.locked {
-            Some(Locked::System(reason)) => return Err(Objection::Locked(reason.to_string())),
+            Some(Locked::System(reason)) => return Err(Objection::PartOfTheSystem(reason)),
             Some(_) => return Err(Objection::BundleOfAnotherAccount),
             None => {}
         }
@@ -64,7 +63,7 @@ impl Computer<'_> {
             target: describe_bundle(place, found.identity),
             what_goes: vec![format!("{}, to the Trash", clean_text(place.as_os_str()))],
             size: Size::Unknown,
-            doubts: vec![Doubt::OnlyWhenChosen],
+            doubts: Vec::new(),
             services,
             files_that_stay: self.list_files_that_start_it(place),
             objection: None,

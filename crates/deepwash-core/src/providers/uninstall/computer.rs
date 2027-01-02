@@ -3,7 +3,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use super::Search;
-use crate::applications::{Application, Installed, Source, list_installed};
+use crate::applications::{Application, Installed, Source, Times, list_installed_and_tell};
 use crate::config;
 use crate::exec::{DEBIAN_FILES, OwnerTools, PACMAN_FILES, RPM_FILES, ask, read_other_programs};
 use crate::model::{CancelToken, Target};
@@ -42,13 +42,13 @@ pub(super) fn look_at_this_computer<Answer>(
     dirs: &Dirs,
     walker: &Walker,
     tools: &OwnerTools,
-    cancel: &CancelToken,
+    (cancel, times): (&CancelToken, &Times),
     act: impl FnOnce(&Installed, Result<&Computer, String>) -> Answer,
 ) -> Answer {
     if has_nothing_for_root(tools) {
         return act(&Installed::default(), Err(ONLY_OF_THE_SYSTEM.into()));
     }
-    let installed = list_installed(dirs, cancel);
+    let installed = list_installed_and_tell(dirs, cancel, times);
     let gate = match Gate::new(dirs, &config::load(dirs)) {
         Ok(gate) => gate,
         Err(error) => return act(&installed, Err(error.to_string())),

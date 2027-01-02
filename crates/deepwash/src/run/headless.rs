@@ -153,7 +153,11 @@ fn remove_what_is_ticked(
     let owner_tools = if is_somebody_there && needs_a_password(findings) {
         ask_for_rights_in_text(findings, job.cancel, console)
     } else {
-        OwnerTools::of_this_computer()
+        let mut tools = OwnerTools::of_this_computer();
+        if !is_somebody_there {
+            tools.expect_nobody();
+        }
+        tools
     };
     let removal = Removal {
         session,

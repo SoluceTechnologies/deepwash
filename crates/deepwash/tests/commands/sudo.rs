@@ -47,6 +47,10 @@ fn sudo_is_refused_for_folders_and_not_for_reading_the_history() {
             &["clean", "--apply", "--yes"],
             "the caches of your own account",
         ),
+        (
+            &["uninstall", "draw", "--apply", "--yes"],
+            "'uninstall' does not run with sudo",
+        ),
     ] {
         let (code, messages) = run_with_sudo(&home, program, arguments);
         assert_eq!(code, 3, "{messages}");

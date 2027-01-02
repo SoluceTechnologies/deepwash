@@ -160,3 +160,18 @@ fn the_sandbox_refuses_the_objects_of_an_engine_so_their_tests_run_without_it() 
     let reached = fs::canonicalize(paths[0]).unwrap();
     assert_eq!(reached, fs::canonicalize(cache).unwrap());
 }
+
+#[test]
+fn the_applications_of_this_computer_are_in_no_list_of_a_test() {
+    let home = MadeUpHome::new();
+    let (code, document) = home.run_json(&["uninstall"]);
+    assert_eq!(code, 0, "{document:#}");
+    for list in ["items", "skipped"] {
+        assert!(
+            document[list].as_array().unwrap().is_empty(),
+            "{document:#}"
+        );
+    }
+    assert_eq!(document["command"], "uninstall");
+    assert_eq!(home.run(&["uninstall", "draw", "--apply", "--yes"]).code, 2);
+}

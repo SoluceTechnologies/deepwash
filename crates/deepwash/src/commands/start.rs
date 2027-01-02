@@ -19,6 +19,7 @@ use super::parsing::{explain_parsing, make_error_safe_to_show, parse};
 use super::purge::purge;
 use super::rules::show_rules;
 use super::status::show_status;
+use super::uninstall::uninstall;
 use crate::cli::{
     Cli, Command, explain_misplaced_option, explain_missing_verb, find_command, find_conflict,
     has_option, legacy_hint,
@@ -31,7 +32,7 @@ use crate::out::text::{ColourClues, Painter};
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const COMMANDS: [&str; 11] = [
+const COMMANDS: [&str; 12] = [
     "analyze",
     "clean",
     "completion",
@@ -43,6 +44,7 @@ const COMMANDS: [&str; 11] = [
     "purge",
     "rules",
     "status",
+    "uninstall",
 ];
 
 pub fn start(arguments: &[OsString]) -> Exit {
@@ -129,6 +131,10 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
         Command::Installer(arguments) => {
             interrupt.listen();
             installer(arguments, global, &interrupt.cancel, console)
+        }
+        Command::Uninstall(arguments) => {
+            interrupt.listen();
+            uninstall(arguments, global, &interrupt.cancel, console)
         }
         Command::Analyze(arguments) => {
             interrupt.listen();

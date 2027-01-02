@@ -390,6 +390,7 @@ What could not be checked costs nothing, and is named beside the score. Good to 
 | `deepwash clean` | Caches of your applications and developer tools |
 | `deepwash purge [PATH]` | Build output of projects |
 | `deepwash installer` | Old installers in your download folder and on your desktop, moved to the Trash |
+| `deepwash uninstall NAME` | Your applications, and what they leave behind |
 | `deepwash docker` | Containers, images, networks, volumes and build cache |
 | `deepwash analyze [PATH]` | Where the space of a folder goes |
 | `deepwash status` | State of the computer, with a score and its reasons |

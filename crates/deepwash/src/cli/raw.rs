@@ -65,7 +65,7 @@ pub fn explain_misplaced_option(arguments: &[OsString]) -> Option<String> {
     let command = match command.as_deref() {
         _ if option == "--depth" => "analyze",
         _ if option == "--interval" => "status",
-        Some(name @ ("clean" | "docker" | "installer")) => name,
+        Some(name @ ("clean" | "docker" | "installer" | "uninstall")) => name,
         _ => "purge",
     };
     Some(format!(

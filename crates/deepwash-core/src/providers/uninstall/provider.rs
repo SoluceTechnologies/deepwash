@@ -3,11 +3,12 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use super::application_item::describe_verdict;
+use super::awaiting::{tell_what_is_awaited, tell_what_is_seen};
 use super::computer::{Computer, ONLY_OF_THE_SYSTEM, look_at_this_computer};
 use super::doubt::Doubt;
 use super::objection::Objection;
 use super::verdict::Verdict;
-use crate::applications::{Application, Installed};
+use crate::applications::{Application, Installed, Times};
 use crate::exec::OwnerTools;
 use crate::model::{CancelToken, Item, Plan, Provider, ProviderError, ScanEvent, Tool};
 use crate::parallel::share_between_threads;
@@ -24,24 +25,6 @@ pub struct Uninstall {
     pub tools: OwnerTools,
 }
 
-impl Uninstall {
-    pub fn list_what_was_not_shown(
-        &self,
-        plan: &Plan,
-        gone: &[String],
-        cancel: &CancelToken,
-    ) -> Result<Vec<PathBuf>, String> {
-        let Self {
-            dirs,
-            walker,
-            tools,
-        } = self;
-        look_at_this_computer(dirs, walker, tools, cancel, |_, computer| {
-            Ok(computer?.list_what_was_not_shown(plan, gone))
-        })
-    }
-}
-
 impl Provider for Uninstall {
     fn tool(&self) -> Tool {
         Tool::Uninstall
@@ -53,7 +36,9 @@ impl Provider for Uninstall {
             walker,
             tools,
         } = self;
-        look_at_this_computer(dirs, walker, tools, cancel, |installed, computer| {
+        let times = tell_what_is_seen(events.clone(), tools.acts_as_root());
+        let asked = (cancel, &times);
+        let scan = |installed: &Installed, computer: Result<&Computer, String>| {
             stop_if_cancelled(cancel)?;
             tell_what_root_does_not_see(tools, events);
             tell_what_is_missing(installed, events);
@@ -62,6 +47,26 @@ impl Provider for Uninstall {
                 Err(why) => list_as_not_available(installed, &why, events),
             }
             stop_if_cancelled(cancel)
+        };
+        tell_what_is_awaited(&times, events, || {
+            look_at_this_computer(dirs, walker, tools, asked, scan)
+        })
+    }
+
+    fn list_what_was_not_shown(
+        &self,
+        plan: &Plan,
+        gone: &[String],
+        cancel: &CancelToken,
+    ) -> Result<Vec<PathBuf>, String> {
+        let Self {
+            dirs,
+            walker,
+            tools,
+        } = self;
+        let asked = (cancel, &Times::default());
+        look_at_this_computer(dirs, walker, tools, asked, |_, computer| {
+            Ok(computer?.list_what_was_not_shown(plan, gone))
         })
     }
 }

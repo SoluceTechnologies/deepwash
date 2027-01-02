@@ -153,7 +153,7 @@ pub fn merge(events: impl Iterator<Item = ScanEvent>) -> Found {
                 found.notes.push(note);
                 found.is_incomplete = true;
             }
-            ScanEvent::Progress { .. } => {}
+            ScanEvent::Progress { .. } | ScanEvent::Seen(_) | ScanEvent::Waits(_) => {}
         }
     }
     found

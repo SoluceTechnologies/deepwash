@@ -152,16 +152,16 @@ impl Computer<'_> {
         let others: Vec<String> = others.map(|other| other.name.clone()).collect();
         let others = (!others.is_empty()).then_some(Doubt::TakesApplications(others));
         let loses_data = application.source == Source::Snap;
-        [Doubt::OnlyWhenChosen]
+        needs_administrator
+            .then_some(Doubt::NeedsAdministrator)
             .into_iter()
-            .chain(needs_administrator.then_some(Doubt::NeedsAdministrator))
             .chain(others)
             .chain(loses_data.then_some(Doubt::LosesItsData))
             .collect()
     }
 }
 
-fn is_held_by_the_system(source: Source) -> bool {
+pub(super) fn is_held_by_the_system(source: Source) -> bool {
     match source {
         Source::Apt
         | Source::Dnf
@@ -180,11 +180,11 @@ fn is_held_by_the_system(source: Source) -> bool {
 }
 
 fn explain_lock(locked: Locked) -> Objection {
-    Objection::Locked(match locked {
-        Locked::System(reason) => reason.to_string(),
-        Locked::OtherOwner => "it belongs to another account".into(),
+    match locked {
+        Locked::System(reason) => Objection::PartOfTheSystem(reason),
+        Locked::OtherOwner => Objection::Locked("it belongs to another account"),
         Locked::NoUninstaller => {
-            "its package manager does not use the place where it is installed".into()
+            Objection::Locked("its package manager does not use the place where it is installed")
         }
-    })
+    }
 }

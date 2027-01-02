@@ -2,7 +2,8 @@ use deepwash_core::model::{DockerKind, Item, Risk, Tool, add_sizes};
 use deepwash_core::sanitize::clean_text;
 
 use super::{
-    EngineSummary, Fates, Findings, Stakes, WHEN_THE_TRASH_FREES, WayOut, find_kind, is_at,
+    EngineSummary, Fates, Findings, Stakes, WHEN_THE_TRASH_FREES, WayOut, find_kind,
+    is_an_application, is_at, is_left_behind,
 };
 use crate::out::text::{
     Painter, describe_stakes, list_facts, name_engine, removes_one_path, say_own_files,
@@ -116,6 +117,10 @@ fn ask_what_may_happen(fates: &Fates, painter: Painter) -> String {
         let size = painter.write_size(add_sizes(items));
         format!("{} ({size})", say_count(items.len(), "item"))
     };
+    let mut all = fates.for_good.iter().chain(&fates.to_the_trash);
+    if all.any(|item| is_an_application(item)) {
+        return ask_to_uninstall(fates, painter);
+    }
     let for_good = describe(&fates.for_good);
     let to_the_trash = describe(&fates.to_the_trash);
     match (fates.for_good.is_empty(), fates.to_the_trash.is_empty()) {
@@ -127,6 +132,34 @@ fn ask_what_may_happen(fates: &Fates, painter: Painter) -> String {
     }
 }
 
+fn ask_to_uninstall(fates: &Fates, painter: Painter) -> String {
+    let describe = |items: &[&Item]| {
+        let (applications, leftovers): (Vec<&Item>, Vec<&Item>) =
+            items.iter().partition(|item| is_an_application(item));
+        let counts = [
+            (applications.len(), "application"),
+            (leftovers.len(), "item left behind"),
+        ];
+        let counts = counts.into_iter().filter(|(count, _)| *count > 0);
+        let counts = counts.map(|(count, name)| match (count, name) {
+            (2.., "item left behind") => format!("{count} items left behind"),
+            _ => say_count(count, name),
+        });
+        let counts: Vec<String> = counts.collect();
+        let size = painter.write_size(add_sizes(items));
+        format!("{} ({size})", counts.join(" and "))
+    };
+    let for_good = describe(&fates.for_good);
+    let to_the_trash = describe(&fates.to_the_trash);
+    match fates.choose_way_out() {
+        WayOut::ForGood => format!("Uninstall {for_good} for good?"),
+        WayOut::ToTheTrash => format!("Move {to_the_trash} to the Trash?"),
+        WayOut::InTwoWays => {
+            format!("Uninstall {for_good} for good, and move {to_the_trash} to the Trash?")
+        }
+    }
+}
+
 fn list_commands(findings: &Findings) -> String {
     let ticked = findings.iterate_ticked();
     let (applications, others): (Vec<&Item>, Vec<&Item>) =
@@ -134,7 +167,12 @@ fn list_commands(findings: &Findings) -> String {
     let applications = applications.into_iter().flat_map(|item| {
         let facts = list_facts(item).into_iter();
         let facts = facts.map(|fact| Some(format!("  {fact}")));
-        [Some(format!("Uninstall: {}", item.label))]
+        let verb = if is_left_behind(item) {
+            "Move to the Trash"
+        } else {
+            "Uninstall"
+        };
+        [Some(format!("{verb}: {}", item.label))]
             .into_iter()
             .chain(facts)
     });

@@ -2,8 +2,12 @@ use super::advice::Advice;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub(super) enum Objection {
+    #[error("Deepwash still looks at it")]
+    StillLookedAt,
     #[error("{0}")]
-    Locked(String),
+    PartOfTheSystem(&'static str),
+    #[error("{0}")]
+    Locked(&'static str),
     #[error(
         "it belongs to another account, such as the administrator. To remove it yourself, move it to the Trash in the Finder, which asks for the rights"
     )]
@@ -65,4 +69,28 @@ pub(super) enum Objection {
     Updated,
     #[error("the run was stopped before this could be checked")]
     Stopped,
+}
+
+impl Objection {
+    pub fn say_in_short(&self) -> &'static str {
+        match self {
+            Self::PartOfTheSystem(_) => "needed by the system",
+            Self::BundleOfAnotherAccount | Self::WorksOutside(_) => "use the Finder",
+            Self::NoUninstaller(_) => "use the settings",
+            Self::InstructionsOfACask(_) => "use brew",
+            Self::TakesWhatMustStay { .. } => "takes what must stay",
+            Self::Stays(_) | Self::Kept(_) => "holds what must stay",
+            Self::Running(_) | Self::BundleIsRunning(_) | Self::ServiceStillRuns(_) => "running",
+            Self::NoProgram { .. } | Self::CannotRun(_) => "only by hand",
+            Self::NothingCanBeTold(_) | Self::Unknown(_) | Self::ProgramsUnknown => "not clear",
+            Self::StillLookedAt
+            | Self::Locked(_)
+            | Self::AnotherInstallation
+            | Self::ApplicationStillThere(_)
+            | Self::NotInstalled
+            | Self::Changed
+            | Self::Updated
+            | Self::Stopped => "not available",
+        }
+    }
 }

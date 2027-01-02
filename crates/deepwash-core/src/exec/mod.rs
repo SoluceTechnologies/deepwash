@@ -13,7 +13,7 @@ pub(crate) use apply::tests::analyzed as analyzed_fixtures;
 pub(crate) use apply::tests::fixtures as apply_fixtures;
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) use apply::tests::namespace;
-pub use apply::{ApplyContext, ApplyError, ApplyEvent, Report, apply};
+pub use apply::{ApplyContext, ApplyError, ApplyEvent, Report, StillThere, apply};
 pub use engine::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
 pub use own_files::OwnFileError;
 pub(crate) use own_files::{number_file, replace_file, replace_private_file, rotate_files};

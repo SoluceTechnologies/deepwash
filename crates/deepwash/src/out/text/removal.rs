@@ -1,4 +1,4 @@
-use deepwash_core::exec::Report;
+use deepwash_core::exec::{Report, StillThere};
 use deepwash_core::journal::Outcome;
 use deepwash_core::model::Size;
 use deepwash_core::sanitize::clean_text;
@@ -114,6 +114,7 @@ pub fn describe_report(report: &Report, is_only_to_the_trash: bool, painter: Pai
             "Restart the computer to finish the removal of '{application}'.\n"
         ));
     }
+    text.extend(report.still_there.iter().map(say_what_is_still_there));
     if report.cancelled {
         text.push_str("Cancelled: the items that had not started were left alone.\n");
     }
@@ -124,6 +125,25 @@ pub fn describe_report(report: &Report, is_only_to_the_trash: bool, painter: Pai
         ));
     }
     text
+}
+
+fn say_what_is_still_there(still_there: &StillThere) -> String {
+    match still_there {
+        StillThere::NotSelected(path) => {
+            let path = clean_text(path.as_os_str());
+            format!("Still there, because you did not select it: {path}\n")
+        }
+        StillThere::NotShown(path) => {
+            let path = clean_text(path.as_os_str());
+            format!(
+                "Still there, and not in the list before: {path}. Look at it before you remove it\n"
+            )
+        }
+        StillThere::NotLookedAt(problem) => {
+            let problem = clean_text(problem.as_ref());
+            format!("What the application left behind could not be looked at again: {problem}\n")
+        }
+    }
 }
 
 #[cfg(test)]

@@ -14,7 +14,7 @@ use crate::safety::System;
 
 pub(super) fn list(machine: &Machine) -> Installed {
     let times = machine.times;
-    let mut installed = times.measure("bundles", || bundles::list(machine));
+    let mut installed = times.measure_source("bundles", || bundles::list(machine));
     times.measure("casks", || casks::name_casks(machine, &mut installed));
     let mut installed = installed.tell_when_whole(TraceKind::BundleIdentifier);
     times.measure("last uses", || {

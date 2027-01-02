@@ -26,7 +26,7 @@ pub use context::{ApplyContext, ApplyEvent};
 pub use error::ApplyError;
 #[cfg(test)]
 pub(super) use owner_items::explain as explain_owner_error;
-pub use report::Report;
+pub use report::{Report, StillThere};
 pub use run::apply;
 
 #[cfg(test)]
