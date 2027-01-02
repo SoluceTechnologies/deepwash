@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::PathBuf;
 
 use deepwash_core::model::{Item, Size, State, Target, Tool};
 use ratatui::crossterm::event::KeyCode;
@@ -11,7 +11,8 @@ use super::plans::build_folder;
 use crate::tui::message::Screen;
 
 fn offer(folder: &str, state: State) -> Item {
-    let place = Path::new(ROOT).join(folder);
+    let names = folder.split('/');
+    let place = names.fold(PathBuf::from(ROOT), |place, name| place.join(name));
     let mut item = build_folder("app", folder, "build", Size::Exact(700 * MB), 30);
     item.id = place.to_str().unwrap().into();
     item.state = state;
