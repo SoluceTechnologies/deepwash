@@ -8,6 +8,7 @@ use super::explorations::{
     see_home, select, tell,
 };
 use super::removing::read_approved;
+use crate::commands::Allowed;
 use crate::tui::explorer::ExplorerNews;
 use crate::tui::message::Stage;
 
@@ -89,6 +90,49 @@ fn an_answer_counts_only_for_the_very_mark_that_was_asked_about() {
     assert_eq!(person.app.explorer.marks.count(), 0);
     judge(&mut person, changed, None);
     assert_eq!(person.app.explorer.marks.count(), 1);
+}
+
+#[test]
+fn the_same_mark_is_never_asked_about_twice_at_once() {
+    let mut person = see_home();
+    let mark = read_question(&person.type_key(' '));
+    for _ in 0..4 {
+        assert!(person.type_key(' ').is_empty());
+    }
+    assert!(person.look().contains("[?]"), "{}", person.look());
+    person.type_key('n');
+    assert!(person.type_key(' ').is_empty());
+    judge(&mut person, mark.clone(), None);
+    assert_eq!(person.app.explorer.marks.count(), 1);
+    person.type_key('n');
+    assert_eq!(read_question(&person.type_key(' ')), mark);
+}
+
+#[test]
+fn a_gate_that_waits_says_for_what() {
+    let mut person = see_home();
+    person.type_key(' ');
+    tell(&mut person, ExplorerNews::GateWaits);
+    let notice = person.read_notice();
+    assert!(
+        notice.contains("Waiting for the protected folders"),
+        "{notice}"
+    );
+    assert!(person.look().contains("[?]"), "{}", person.look());
+}
+
+#[test]
+fn the_review_says_what_goes_along_with_a_repository() {
+    for holds_a_repository in [true, false] {
+        let mut person = see_home();
+        let mark = Box::new(read_question(&person.type_key(' ')));
+        let answer = Ok(Allowed { holds_a_repository });
+        tell(&mut person, ExplorerNews::Judged { mark, answer });
+        person.type_key('d');
+        let screen = person.look();
+        let is_told = screen.contains("Commits that were never pushed, stashes and files");
+        assert_eq!(is_told, holds_a_repository, "{screen}");
+    }
 }
 
 #[test]

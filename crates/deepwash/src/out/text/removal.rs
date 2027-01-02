@@ -9,6 +9,8 @@ use crate::out::words::say_count;
 use crate::run::ItemResult;
 
 const INDENT: &str = "         ";
+const AFTER_THE_TRASH: &str =
+    "That space is free when the Trash is emptied. Until then, your file manager can put it back.";
 const IN_THE_TRASH: &str = "in the Trash";
 
 pub fn describe_result(
@@ -54,11 +56,11 @@ pub fn name_outcome(outcome: &Outcome) -> (&'static str, Option<&str>) {
     }
 }
 
-pub fn describe_report(report: &Report, painter: Painter) -> String {
+pub fn describe_report(report: &Report, is_only_to_the_trash: bool, painter: Painter) -> String {
     let count = |items: u32| say_count(usize::try_from(items).unwrap_or(usize::MAX), "item");
-    let has_freed_something = report.removed > 0 || report.trashed == 0;
+    let names_the_removal = report.removed > 0 || !is_only_to_the_trash;
     let mut sentences = Vec::new();
-    if has_freed_something {
+    if names_the_removal {
         let freed = painter.write_size(report.freed);
         sentences.push(format!("Removed {}, {freed}.", count(report.removed)));
     }
@@ -66,14 +68,21 @@ pub fn describe_report(report: &Report, painter: Painter) -> String {
         let place = report.in_trash_at.as_deref();
         let place = place.map(|place| format!(" at {}", clean_text(place.as_os_str())));
         sentences.push(format!(
-            "Moved to the Trash{}: {}, {}. That space is free when the Trash is emptied.",
+            "Moved to the Trash{}: {}, {}. {AFTER_THE_TRASH}",
             place.unwrap_or_default(),
             count(report.trashed),
             painter.write_size(report.in_trash)
         ));
+    } else if !names_the_removal {
+        let is_certain = report.freed == Size::Exact(0);
+        let sentence = if is_certain {
+            "Nothing was moved to the Trash."
+        } else {
+            "It is not certain what was moved to the Trash. Look there."
+        };
+        sentences.push(sentence.into());
     }
-    let first = sentences.first_mut();
-    if let Some(first) = first {
+    if let Some(first) = sentences.first_mut() {
         first.push_str(&format!(
             " Skipped: {}. Failed: {}.",
             report.skipped, report.failed
@@ -86,7 +95,7 @@ pub fn describe_report(report: &Report, painter: Painter) -> String {
             "Something in '{label}' changed while it was moved. It is whole in the Trash: look at it there before you empty the Trash.\n"
         ));
     }
-    if let Some(gain) = report.free_space_gain.filter(|_| has_freed_something) {
+    if let Some(gain) = report.free_space_gain.filter(|_| names_the_removal) {
         let direction = if gain < 0 { "less" } else { "more" };
         let bytes = painter.write_size(Size::Exact(gain.unsigned_abs()));
         text.push_str(&format!(

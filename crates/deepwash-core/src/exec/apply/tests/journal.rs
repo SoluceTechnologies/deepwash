@@ -6,9 +6,10 @@ use super::fixtures::Workshop;
 use crate::exec::apply::gone::Gone;
 use crate::exec::apply::recorder::Recorder;
 use crate::journal::{Journal, Outcome, history};
-use crate::model::{Item, Size, Target};
+use crate::model::{Item, Method, Size, Target};
 use crate::run_lock::lock;
 use crate::safety::Guard;
+use crate::safety::tests::fixtures::with_method;
 
 fn replace_by_a_folder(file: &Path) {
     while !file.is_dir() {
@@ -56,6 +57,21 @@ fn journal_has_begin_before_removal() {
     }
     assert_eq!(applied.report.failed, 2);
     assert_eq!(applied.report.freed, Size::Exact(0));
+}
+
+#[test]
+fn what_goes_to_the_trash_is_never_told_to_go_without_a_journal() {
+    let mut workshop = Workshop::with_projects(&["app"]);
+    let item = workshop.plan.items.remove(0);
+    workshop.add_item(with_method(item, Method::Trash));
+    let applied = workshop.apply(None, |workshop| {
+        replace_by_a_folder(&workshop.journal_file());
+    });
+    let reason = applied.explain_failure("app");
+    assert!(reason.starts_with("nothing was moved"), "{reason}");
+    assert!(reason.contains("free some space first"), "{reason}");
+    assert!(!reason.contains("--no-journal"), "{reason}");
+    assert!(workshop.target("app").join("debug/app").exists());
 }
 
 #[test]

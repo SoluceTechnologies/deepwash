@@ -88,8 +88,9 @@ impl Exploring {
     pub fn ask_the_gate(&self, root: PathBuf, mark: Box<Marked>) -> io::Result<()> {
         let own = self.clone();
         let ask = move || {
-            let objection = ask_whether_it_may_go(&root, &mark).err();
-            own.send(ExplorerNews::Judged { mark, objection });
+            let say_that_it_waits = || own.send(ExplorerNews::GateWaits);
+            let answer = ask_whether_it_may_go(&root, &mark, say_that_it_waits);
+            own.send(ExplorerNews::Judged { mark, answer });
         };
         start_task(GATE_THREAD, self.sender.clone(), ask).map(|_| ())
     }

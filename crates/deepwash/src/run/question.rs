@@ -63,9 +63,12 @@ pub fn describe_question(
     let fates = Fates::read(findings);
     let mut question = String::new();
     if let Some(problem) = journal_problem {
-        question.push_str(&format!(
-            "What is removed will not be written down: {problem}.\n"
-        ));
+        let what = if fates.are_only_the_trash() {
+            "What goes to the Trash"
+        } else {
+            "What is removed"
+        };
+        question.push_str(&format!("{what} will not be written down: {problem}.\n"));
     }
     question.push_str(&count_from_each_engine(findings, painter));
     question.push_str(&list_commands(findings));

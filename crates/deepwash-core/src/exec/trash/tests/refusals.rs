@@ -164,7 +164,7 @@ fn another_filesystem_is_refused_and_the_file_stays() {
             matches!(error, TrashError::OtherFilesystem { .. }),
             "{error}"
         );
-        assert!(error.to_string().contains("in your file manager"));
+        assert!(error.to_string().contains("Use your file manager for it"));
         let forecast = trash.explain_why_it_stays(&scene.file, &identity);
         assert_eq!(forecast, Some(error.to_string()));
         assert_eq!(place.exists(), is_made);

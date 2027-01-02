@@ -1,7 +1,7 @@
  ≈ deepwash VERSION     │ Analyze › result
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  1 Overview            │ Moved to the Trash at ~/.local/share/Trash: 1 item, 212 GB. That space is free when the Trash is emptied.
-  2 Clean               │ Skipped: 1. Failed: 0.
+  1 Overview            │ Moved to the Trash at ~/.local/share/Trash: 1 item, 212 GB. That space is free when the Trash is emptied. Until
+  2 Clean               │ then, your file manager can put it back. Skipped: 1. Failed: 0.
   3 Docker              │
   4 Purge               │ skipped old-laptop.img  ~
 › 5 Analyze             │         'old-laptop.img' was left alone: it changed since you saw it. Read the folders again, and look at it

@@ -15,7 +15,7 @@ use super::unsaved_work_error::UnsavedWork;
 use super::version_control::{
     WorkingCopy, find_bare_repository, find_repository, find_working_copy, find_working_copy_above,
 };
-use crate::exec::{Program, REPOSITORY_MARK, probe};
+use crate::exec::{ProbeError, Program, REPOSITORY_MARK, probe};
 use crate::model::CancelToken;
 use crate::platform::{DirEntryMeta, Kind, metadata, read_path_from_output};
 use crate::sanitize::escape_text;
@@ -30,7 +30,7 @@ pub fn refuse_unsaved_work(
     path: &Path,
     walker: &Walker,
     cancel: &CancelToken,
-) -> Result<(), UnsavedWork> {
+) -> Result<Vec<PathBuf>, UnsavedWork> {
     if path.iter().any(is_history) {
         return Err(UnsavedWork::History);
     }
@@ -47,12 +47,13 @@ pub fn refuse_unsaved_work(
     }
     let found = metadata(path).map_err(|_| UnsavedWork::NotRead)?;
     if found.kind != Kind::Dir {
-        return Ok(());
+        return Ok(Vec::new());
     }
-    for repository in question.list_repositories_inside(path)? {
-        question.ask_about_all(&repository)?;
+    let repositories = question.list_repositories_inside(path)?;
+    for repository in &repositories {
+        question.ask_about_all(repository)?;
     }
-    Ok(())
+    Ok(repositories)
 }
 
 struct Question<'run> {
@@ -148,7 +149,12 @@ impl Question<'_> {
         if is_history_remote(repository, self.walker.mounts()) {
             return Err(GitSilence::HistoryIsRemote);
         }
-        let index = check_index_describes(repository, self.cancel)?;
+        let index = match check_index_describes(repository, self.cancel) {
+            Err(silence @ GitSilence::NoIndex) => {
+                return Err(self.explain_missing_commit(repository, silence));
+            }
+            index => index?,
+        };
         let index_written = metadata(&index).map_err(|_| GitSilence::NoIndex)?.modified;
         let answer = self.ask(repository, &["ls-files", "-z", "--stage", "--debug"])?;
         let entries = read_index_entries(&answer).ok_or(GitSilence::Unclear)?;
@@ -159,7 +165,8 @@ impl Question<'_> {
         if entries.is_empty() {
             return Ok(None);
         }
-        let answer = self.ask(repository, &["ls-tree", "-r", "-z", "HEAD"])?;
+        let answer = self.ask(repository, &["ls-tree", "-r", "-z", "HEAD"]);
+        let answer = answer.map_err(|silence| self.explain_missing_commit(repository, silence))?;
         let committed = read_committed_versions(&answer).ok_or(GitSilence::Unclear)?;
         for entry in entries {
             let is_committed = committed
@@ -175,6 +182,13 @@ impl Question<'_> {
             }
         }
         Ok(None)
+    }
+
+    fn explain_missing_commit(&self, repository: &Path, silence: GitSilence) -> GitSilence {
+        match self.ask(repository, &["rev-parse", "HEAD"]) {
+            Err(GitSilence::Probe(ProbeError::Failed { .. })) => GitSilence::NothingCommitted,
+            _ => silence,
+        }
     }
 
     fn ask(&self, repository: &Path, arguments: &[&str]) -> Result<Vec<u8>, GitSilence> {

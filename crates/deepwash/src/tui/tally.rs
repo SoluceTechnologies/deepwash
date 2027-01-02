@@ -1,4 +1,5 @@
 use super::removal::Removal;
+use super::text::Way;
 use crate::exit::{Exit, Failure};
 use crate::out::text::{Painter, describe_report};
 use crate::run::{Findings, judge};
@@ -16,6 +17,7 @@ impl Tally {
     }
 
     pub fn note_removal(&mut self, removal: &Removal) {
+        let is_only_to_the_trash = removal.way == Way::ToTheTrash;
         let (exit, farewell) = match &removal.outcome {
             Some(Ok(report)) => {
                 let findings = Findings {
@@ -23,7 +25,10 @@ impl Tally {
                     ..Findings::default()
                 };
                 let exit = judge(&findings, removal.is_stopping);
-                (exit, describe_report(report, Painter::plain()))
+                (
+                    exit,
+                    describe_report(report, is_only_to_the_trash, Painter::plain()),
+                )
             }
             Some(Err(failure)) => (failure.exit, failure.message.clone()),
             None => return,

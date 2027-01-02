@@ -17,6 +17,7 @@ pub const INSIDE_A_MARK: &str = "[+]";
 pub const BEING_CHECKED: &str = "[?]";
 pub const IS_BEING_CHECKED: &str =
     "Deepwash checks whether it may go to the Trash. It is selected when it may.";
+pub const WHAT_A_REPOSITORY_TAKES_ALONG: &str = "Commits that were never pushed, stashes and files that Git ignores, such as .env, go along with a Git repository.";
 pub const WAIT_FOR_THE_CHECK: &str =
     "Deepwash still checks whether what you selected may go to the Trash. Try again in a moment.";
 pub const LARGEST_FILES: &str = "largest files";

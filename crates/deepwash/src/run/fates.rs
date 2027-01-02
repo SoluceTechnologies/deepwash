@@ -30,6 +30,10 @@ impl<'findings> Fates<'findings> {
             to_the_trash,
         }
     }
+
+    pub fn are_only_the_trash(&self) -> bool {
+        self.for_good.is_empty() && !self.to_the_trash.is_empty()
+    }
 }
 
 fn find_trashed(item: &Item) -> Option<&Path> {

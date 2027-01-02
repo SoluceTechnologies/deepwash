@@ -18,6 +18,7 @@ use super::samples::{
     describe_computer_that_tells_little, describe_first_second, describe_full_computer,
     describe_laptop, judge,
 };
+use crate::commands::Allowed;
 use crate::exit::{Exit, Failure};
 use crate::tui::explorer::{ExplorerNews, Walked};
 use crate::tui::history::ReadHistory;
@@ -118,10 +119,15 @@ fn choose_explorer_news(random: &mut RandomNumbers, person: &Person) -> Explorer
     let walk = find_walk(person);
     let chosen = person.app.explorer.marks.list_with_the_awaited();
     if let Some(mark) = chosen.first().filter(|_| random.draw_below(3) != 0) {
-        let objection = random.choose(&[None, None, Some("it is kept")]);
+        let refused = random.draw_below(3) == 0;
+        let holds_a_repository = random.draw_below(2) == 0;
         return ExplorerNews::Judged {
             mark: Box::new(mark.clone()),
-            objection: objection.map(str::to_string),
+            answer: if refused {
+                Err("it is kept".into())
+            } else {
+                Ok(Allowed { holds_a_repository })
+            },
         };
     }
     let folder = random.choose(&[ROOT, "/home/zoe/Videos", "/home/zoe/Projects"]);

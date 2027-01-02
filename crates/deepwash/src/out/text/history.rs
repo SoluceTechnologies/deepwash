@@ -62,7 +62,9 @@ pub fn list_results_of_run(run: &RunRecord, painter: Painter) -> Vec<String> {
     let removed = count(|item| matches!(item.outcome, Some(Outcome::Removed)));
     let freed = run.items.iter().map(|item| item.freed);
     let freed = freed.fold(Size::Exact(0), Size::add);
-    let mut totals = vec![match (removed, freed) {
+    let trashed = count(|item| matches!(item.outcome, Some(Outcome::Trashed)));
+    let is_about_the_removed = removed > 0 || trashed == 0 || freed != Size::Exact(0);
+    let removed = match (removed, freed) {
         (0, Size::Exact(0)) => "removed nothing".into(),
         (0, unsure) if unsure.known_bytes() == 0 => "removed: not known".into(),
         _ => format!(
@@ -70,12 +72,10 @@ pub fn list_results_of_run(run: &RunRecord, painter: Painter) -> Vec<String> {
             say_count(removed, "item"),
             painter.write_size(freed)
         ),
-    }];
+    };
+    let mut totals = Vec::from_iter(is_about_the_removed.then_some(removed));
     for (count, word) in [
-        (
-            count(|item| matches!(item.outcome, Some(Outcome::Trashed))),
-            "trashed",
-        ),
+        (trashed, "trashed"),
         (
             count(|item| matches!(item.outcome, Some(Outcome::Skipped(_)))),
             "skipped",

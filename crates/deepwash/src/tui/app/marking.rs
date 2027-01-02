@@ -3,6 +3,7 @@ use deepwash_core::sanitize::clean_text;
 
 use super::keys::Action;
 use super::{App, Focus};
+use crate::commands::Allowed;
 use crate::tui::explorer::{Walk, name_folder};
 use crate::tui::message::Effect;
 use crate::tui::{text, view};
@@ -46,10 +47,10 @@ impl App {
         Some(text::say_inside_a_mark(&around))
     }
 
-    pub(super) fn take_answer_about(&mut self, mark: &Marked, objection: Option<String>) {
+    pub(super) fn take_answer_about(&mut self, mark: &Marked, answer: Result<Allowed, String>) {
         let root = self.explorer.root.clone();
-        let refusal = objection.clone();
-        if self.explorer.marks.settle(&root, mark, objection)
+        let refusal = answer.clone().err();
+        if self.explorer.marks.settle(&root, mark, answer)
             && let Some(refusal) = refusal
         {
             let name = name_folder(&mark.path);

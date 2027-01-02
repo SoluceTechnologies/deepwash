@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use deepwash_core::providers::analyze::Marked;
 
 use super::Listing;
+use crate::commands::Allowed;
 use crate::exit::Failure;
 
 #[derive(Debug)]
@@ -25,8 +26,9 @@ pub enum ExplorerNews {
     },
     Judged {
         mark: Box<Marked>,
-        objection: Option<String>,
+        answer: Result<Allowed, String>,
     },
+    GateWaits,
     Revealed(Result<(), String>),
 }
 

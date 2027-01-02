@@ -5,12 +5,17 @@ use std::sync::{Mutex, OnceLock};
 use super::blockers::Blockers;
 use super::gone::Gone;
 use super::panics::turn_panic_into_failure;
+use super::path_items::goes_to_the_trash;
 use super::report::NOTHING_FREED;
 use super::unfinished::Unfinished;
 use super::{ApplyEvent, Report};
 use crate::journal::{Journal, Outcome};
 use crate::model::{CancelToken, Item, Plan, Size};
 use crate::scan::locking::lock;
+
+const GO_ON_WITHOUT_JOURNAL: &str =
+    "To remove all the same, without writing what was removed, add --no-journal";
+const FREE_SPACE_FIRST: &str = "If the disk is full, free some space first, then try again";
 
 pub struct Recorder<'run, 'lock> {
     journal: Mutex<&'run mut Journal<'lock>>,
@@ -79,7 +84,7 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
     fn write_begin(&self, item: &Item) -> Result<(), String> {
         let mut journal = lock(&self.journal);
         if let Some(failure) = self.journal_failure.get() {
-            return self.accept_loss(&format!("it was not started, because {failure}"));
+            return self.accept_loss(item, &format!("it was not started, because {failure}"));
         }
         let Err(error) = journal.begin(item) else {
             return Ok(());
@@ -87,16 +92,24 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         if self.goes_on_without_journal {
             let _ = self.journal_failure.set(error.to_string());
         }
-        self.accept_loss(&format!("nothing was removed, because {error}"))
+        let what = if goes_to_the_trash(item) {
+            "moved"
+        } else {
+            "removed"
+        };
+        self.accept_loss(item, &format!("nothing was {what}, because {error}"))
     }
 
-    fn accept_loss(&self, reason: &str) -> Result<(), String> {
+    fn accept_loss(&self, item: &Item, reason: &str) -> Result<(), String> {
         if self.goes_on_without_journal {
             return Ok(());
         }
-        Err(format!(
-            "{reason}. To remove all the same, without writing what was removed, add --no-journal"
-        ))
+        let advice = if goes_to_the_trash(item) {
+            FREE_SPACE_FIRST
+        } else {
+            GO_ON_WITHOUT_JOURNAL
+        };
+        Err(format!("{reason}. {advice}"))
     }
 
     fn write_end(&self, item: &Item, outcome: &Outcome, freed: Size) {

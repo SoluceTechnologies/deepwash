@@ -6,7 +6,9 @@ use crate::sanitize::escape_text;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum UnsavedWork {
-    #[error("it is a part of the history of a Git repository, whose files would stay without it")]
+    #[error(
+        "it is a part of the history of a Git repository, whose files would stay without it. Use your file manager for it"
+    )]
     History,
     #[error(
         "'{}' is the history of a Git repository, kept apart from its files, and nobody can say here what still uses it. Use your file manager for it",
@@ -19,12 +21,12 @@ pub enum UnsavedWork {
     )]
     UsedByOthers(PathBuf),
     #[error(
-        "a change of '{file}' may not be committed in '{}'. Commit it, or run 'git status' there when nothing changed, then select it again",
+        "a change of '{file}' may not be committed in '{}'. Commit it, or run 'git status' there when nothing changed, then select it again. Otherwise, use your file manager for it",
         show(.repository)
     )]
     NotCommitted { repository: PathBuf, file: String },
     #[error(
-        "'{file}' was never added to Git in '{}', so it is saved nowhere else. Commit it or move it first, then select it again",
+        "'{file}' was never added to Git in '{}', so it is saved nowhere else. Commit it first, then select it again. Otherwise, use your file manager for it",
         show(.repository)
     )]
     NeverAdded { repository: PathBuf, file: String },
@@ -36,7 +38,12 @@ pub enum UnsavedWork {
         folder: PathBuf,
         system: &'static str,
     },
-    #[error("Git could not say whether everything in '{}' was saved: {reason}", show(.repository))]
+    #[error(
+        "nothing was committed yet in '{}'. Commit its files first, then select it again. Otherwise, use your file manager for it",
+        show(.0)
+    )]
+    NothingCommitted(PathBuf),
+    #[error("Git could not say whether everything in '{}' was saved: {reason}. Use your file manager for it", show(.repository))]
     GitSilent { repository: PathBuf, reason: String },
     #[error("a part of it could not be read, so it may hold work that was saved nowhere")]
     NotRead,
@@ -44,6 +51,9 @@ pub enum UnsavedWork {
 
 impl UnsavedWork {
     pub fn silent(repository: &Path, silence: &GitSilence) -> Self {
+        if matches!(silence, GitSilence::NothingCommitted) {
+            return Self::NothingCommitted(repository.to_path_buf());
+        }
         Self::GitSilent {
             repository: repository.to_path_buf(),
             reason: silence.to_string(),

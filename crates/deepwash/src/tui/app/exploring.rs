@@ -5,6 +5,7 @@ use deepwash_core::scan::{EntryKind, FolderState};
 
 use super::keys::Action;
 use super::{App, Notice, OverlayKind};
+use crate::run::PROTECTED_FOLDERS_AWAITED;
 use crate::tui::explorer::{Arrival, ExplorerNews, ExplorerTask, Place, Walk};
 use crate::tui::message::{Effect, Screen, Stage};
 use crate::tui::{text, view};
@@ -61,7 +62,10 @@ impl App {
                     self.explorer.walk = Walk::Failed(failure);
                 }
             }
-            ExplorerNews::Judged { mark, objection } => self.take_answer_about(&mark, objection),
+            ExplorerNews::Judged { mark, answer } => self.take_answer_about(&mark, answer),
+            ExplorerNews::GateWaits => {
+                self.tell_in_the_explorer(PROTECTED_FOLDERS_AWAITED.into(), false);
+            }
             ExplorerNews::Revealed(Ok(())) => {
                 self.tell_in_the_explorer(text::SHOWN_IN_THE_FILE_MANAGER.into(), false);
             }

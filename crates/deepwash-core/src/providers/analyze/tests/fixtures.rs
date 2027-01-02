@@ -79,7 +79,8 @@ pub fn check_with(
     read_programs: &dyn Fn() -> Option<RunningPrograms>,
 ) -> Result<(), String> {
     let guard = scene.guard(std::slice::from_ref(mark));
-    guard.check(&scene.describe(mark), read_programs)
+    let checked = guard.check(&scene.describe(mark), read_programs);
+    checked.map(|_| ())
 }
 
 fn start_walker() -> Arc<Walker> {

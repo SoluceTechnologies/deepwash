@@ -31,7 +31,10 @@ impl App {
         }
         let painter = self.theme.symbols.choose_painter();
         let findings = Arc::new(findings);
-        let removal = Removal::review(Tool::Analyze, findings, marked.into(), painter);
+        let holds_a_repository = self.explorer.marks.hold_a_repository();
+        let mut removal = Removal::review(Tool::Analyze, findings, marked.into(), painter);
+        let along = holds_a_repository.then(|| text::WHAT_A_REPOSITORY_TAKES_ALONG.to_string());
+        removal.warnings.extend(along);
         self.removal = Some(removal);
         self.go_to_stage(Stage::Review);
     }

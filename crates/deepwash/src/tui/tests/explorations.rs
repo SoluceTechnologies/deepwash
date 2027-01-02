@@ -9,6 +9,7 @@ use ratatui::crossterm::event::KeyCode;
 
 use super::person::Person;
 use super::plans::{ONE_DAY, tell_opening};
+use crate::commands::Allowed;
 use crate::exit::Failure;
 use crate::tui::explorer::{ExplorerNews, ExplorerTask, Listing, Walked};
 use crate::tui::message::{Effect, Message, Screen};
@@ -135,8 +136,9 @@ pub fn read_question(effects: &[Effect]) -> Marked {
 }
 
 pub fn judge(person: &mut Person, mark: Marked, objection: Option<&str>) {
-    let (mark, objection) = (Box::new(mark), objection.map(str::to_string));
-    assert!(tell(person, ExplorerNews::Judged { mark, objection }).is_empty());
+    let refusal = objection.map(|reason| Err(reason.to_string()));
+    let (mark, answer) = (Box::new(mark), refusal.unwrap_or(Ok(Allowed::default())));
+    assert!(tell(person, ExplorerNews::Judged { mark, answer }).is_empty());
 }
 
 pub fn select(person: &mut Person) {

@@ -121,11 +121,23 @@ fn the_analysed_folder_itself_cannot_be_marked() {
 }
 
 #[test]
+fn a_name_and_a_number_read_as_on_the_other_pages() {
+    let path = format!("{ROOT}/100 %");
+    let plan = plan(&[Marked {
+        files: 18_000,
+        ..mark(&path, Kind::Dir, Size::Exact(1))
+    }]);
+    assert_eq!(plan.items[0].label, "100 %");
+    let files = ("Files".to_string(), "18,000".to_string());
+    assert!(plan.items[0].details.contains(&files));
+}
+
+#[test]
 fn a_name_that_acts_on_a_terminal_is_escaped() {
     let hostile = "/home/zoe/videos/\u{1b}[2J.mkv";
     let plan = plan(&[mark(hostile, Kind::File, Size::Exact(1))]);
     assert_eq!(plan.items[0].id, "/home/zoe/videos/%1B[2J.mkv");
-    assert!(!plan.items[0].label.contains('\u{1b}'));
+    assert_eq!(plan.items[0].label, "\u{fffd}[2J.mkv");
     assert_eq!(plan.items[0].find_path(), Some(Path::new(hostile)));
 }
 

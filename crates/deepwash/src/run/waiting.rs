@@ -16,11 +16,15 @@ pub fn tell_when_slow<Answer>(
     message: &str,
     work: impl FnOnce() -> Answer,
 ) -> Answer {
+    act_when_slow(|| observer.note_waiting(message), work)
+}
+
+pub fn act_when_slow<Answer>(act: impl FnOnce() + Send, work: impl FnOnce() -> Answer) -> Answer {
     let (is_working, is_done) = mpsc::channel::<()>();
     thread::scope(|scope| {
         let watch = move || {
             if is_done.recv_timeout(PATIENCE) == Err(RecvTimeoutError::Timeout) {
-                observer.note_waiting(message);
+                act();
             }
         };
         let watcher = thread::Builder::new().name(WATCHER_THREAD.into());

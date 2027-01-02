@@ -1,5 +1,5 @@
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::Marked;
@@ -26,7 +26,7 @@ pub struct AnalyzeGuard {
 
 impl Guard for AnalyzeGuard {
     fn still_ok(&self, item: &Item) -> Result<(), String> {
-        self.check(item, &read_other_programs)
+        self.find_repositories(item).map(|_| ())
     }
 
     fn has_changed_on_the_way(&self, item: &Item, place: &Path) -> bool {
@@ -40,16 +40,20 @@ impl Guard for AnalyzeGuard {
 }
 
 impl AnalyzeGuard {
+    pub fn find_repositories(&self, item: &Item) -> Result<Vec<PathBuf>, String> {
+        self.check(item, &read_other_programs)
+    }
+
     pub(super) fn check(
         &self,
         item: &Item,
         read_programs: &dyn Fn() -> Option<RunningPrograms>,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<PathBuf>, String> {
         let mark = self.find_mark(item).ok_or(NOT_SELECTED)?;
         metadata(&mark.path).map_err(say_not_found_again)?;
         let unsaved = refuse_unsaved_work(&mark.path, &self.walker, &self.cancel);
         self.refuse_when_stopped()?;
-        unsaved.map_err(|work| work.to_string())?;
+        let repositories = unsaved.map_err(|work| work.to_string())?;
         let programs = read_programs().ok_or(PROGRAMS_UNKNOWN)?;
         if let Some(program) = programs.find_inside(&mark.path) {
             return Err(say_who_runs_in_it(program));
@@ -66,7 +70,7 @@ impl AnalyzeGuard {
         if !latest.is_ok_and(|latest| mark.is_unchanged(&latest)) {
             return Err(CHANGED.into());
         }
-        Ok(())
+        Ok(repositories)
     }
 
     fn find_mark(&self, item: &Item) -> Option<&Marked> {

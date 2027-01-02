@@ -3,8 +3,9 @@ use std::time::SystemTime;
 
 use crate::model::{Item, Method, Plan, Risk, Size, State, Target, Tool, Weight, WhyNotTicked};
 use crate::platform::{Kind, Meta};
-use crate::sanitize::escape_text;
+use crate::sanitize::{clean_text, escape_text};
 use crate::scan::{EntryKind, FolderEntry, FolderState};
+use crate::units::group_digits;
 
 const NOT_LOOKED_AT: &str = "It could not be looked at just now";
 const CHOSEN_BY_HAND: &str = "you chose it yourself";
@@ -111,7 +112,7 @@ fn describe(root: &Path, mark: &Marked) -> Item {
         id: escape_text(path.as_os_str()),
         tool: Tool::Analyze,
         group: escape_text(root.as_os_str()),
-        label: escape_text(inside_the_root.as_os_str()),
+        label: clean_text(inside_the_root.as_os_str()),
         details: list_details(mark),
         reasons_not_ticked: vec![WhyNotTicked::new(CHOSEN_BY_HAND, Weight::Decided)],
         target: Target::Path {
@@ -132,7 +133,7 @@ fn describe(root: &Path, mark: &Marked) -> Item {
 }
 
 fn list_details(mark: &Marked) -> Vec<(String, String)> {
-    let files = (mark.shown.kind == Kind::Dir).then(|| ("Files".into(), mark.files.to_string()));
+    let files = (mark.shown.kind == Kind::Dir).then(|| ("Files".into(), group_digits(mark.files)));
     let kind = ("Kind".into(), name_kind(mark.shown.kind).into());
     [kind].into_iter().chain(files).collect()
 }

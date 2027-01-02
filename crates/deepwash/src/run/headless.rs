@@ -14,7 +14,7 @@ use super::question::write_question;
 use super::removal::{Removal, remove};
 use super::rights::{ask_for_rights_in_text, needs_a_password};
 use super::verdict::judge;
-use super::{Agreement, Findings};
+use super::{Agreement, Fates, Findings};
 use crate::cli::{Global, ItemChoice};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -59,7 +59,9 @@ pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut
     let exit = match (&outcome, &findings.report) {
         (Err(failure), _) => failure.exit,
         (Ok(()), Some(report)) if !console.writes_json => {
-            console.deliver(&describe_report(report, console.painter), judged)
+            let is_only_to_the_trash = Fates::read(&findings).are_only_the_trash();
+            let text = describe_report(report, is_only_to_the_trash, console.painter);
+            console.deliver(&text, judged)
         }
         (Ok(()), _) => judged,
     };

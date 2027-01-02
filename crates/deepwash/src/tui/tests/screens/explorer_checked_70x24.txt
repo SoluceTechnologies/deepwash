@@ -16,8 +16,8 @@
 
 
 ─ Documents/ ─────────────────────────────────────────────────────────
- '/home/zoe/Documents' is '/home/zoe/Documents', which Deepwash
- never removes. If it must go, remove it yourself
+ this is '/home/zoe/Documents', which Deepwash never removes. If it
+ must go, use your file manager for it
  3.2 GB; 3,200 files; Last change: 1 day ago
  /home/zoe/Documents
 ──────────────────────────────────────────────────────────────────────

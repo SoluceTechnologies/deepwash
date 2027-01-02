@@ -11,7 +11,7 @@ use deepwash_core::safety::{Guard, mark_refused_items};
 
 use super::walker::start_walker;
 use crate::exit::Failure;
-use crate::run::MakeGuard;
+use crate::run::{MakeGuard, act_when_slow};
 use crate::session::Session;
 
 const NOT_WITH_SUDO: &str = "'analyze' moves only the files of your own account to the Trash, and administrator rights would let it take those of others. Run the same command without sudo";
@@ -21,11 +21,23 @@ pub fn explain_why_nothing_may_go(dirs: &Dirs) -> Option<String> {
     refusal.or_else(|| explain_missing_trash(dirs))
 }
 
-pub fn ask_whether_it_may_go(root: &Path, mark: &Marked) -> Result<(), String> {
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Allowed {
+    pub holds_a_repository: bool,
+}
+
+pub fn ask_whether_it_may_go(
+    root: &Path,
+    mark: &Marked,
+    say_that_the_gate_waits: impl FnOnce() + Send,
+) -> Result<Allowed, String> {
     let session = Session::open().map_err(|failure| failure.message)?;
     let mut plan = plan_removal(root, slice::from_ref(mark));
-    mark_refused_items(&mut plan, &session.dirs, &session.loaded)
-        .map_err(|error| error.to_string())?;
+    let asked = act_when_slow(say_that_the_gate_waits, || {
+        mark_refused_items(&mut plan, &session.dirs, &session.loaded)
+    });
+    asked.map_err(|error| error.to_string())?;
+    let mut allowed = Allowed::default();
     let marked = Arc::from([mark.clone()]);
     for item in plan.items {
         if let State::Protected(reason) | State::Skipped(reason) = item.state {
@@ -33,9 +45,10 @@ pub fn ask_whether_it_may_go(root: &Path, mark: &Marked) -> Result<(), String> {
         }
         let opened = open_trashing(&marked, &CancelToken::new());
         let (_, guard) = opened.map_err(|failure| failure.message)?;
-        guard.still_ok(&item)?;
+        let repositories = guard.find_repositories(&item)?;
+        allowed.holds_a_repository |= !repositories.is_empty();
     }
-    Ok(())
+    Ok(allowed)
 }
 
 pub fn open_trashing(

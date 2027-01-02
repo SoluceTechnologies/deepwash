@@ -10,7 +10,7 @@ pub enum TrashError {
     #[error(transparent)]
     Refused(#[from] Refusal),
     #[error(
-        "'{}' is on another disk or filesystem than your Trash at '{}', so it was left alone. Move it to the Trash in your file manager, or remove it yourself",
+        "'{}' is on another disk or filesystem than your Trash at '{}', so it was left alone. Use your file manager for it",
         show(.item),
         show(.trash)
     )]

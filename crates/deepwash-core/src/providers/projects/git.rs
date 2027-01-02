@@ -39,6 +39,8 @@ pub enum GitSilence {
     NoIndex,
     #[error("its history is on a network, or given by another program, so it may never answer")]
     HistoryIsRemote,
+    #[error("nothing was committed yet")]
+    NothingCommitted,
     #[error("its answer could not be read")]
     Unclear,
     #[error(transparent)]

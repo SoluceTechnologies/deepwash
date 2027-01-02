@@ -19,17 +19,17 @@ It shows what it found, how much space each item takes and how old it is, and re
 
 ## What it never does
 
-Deepwash deletes files, and **what it removes is gone for good: it does not use the Trash**. Only [`deepwash analyze`](#where-the-space-goes) works the other way: it moves what you choose to the Trash, and never removes anything for good. These rules hold everywhere:
+Deepwash deletes files, and **what it removes is gone for good: it does not use the Trash**. Only [`deepwash analyze`](#where-the-space-goes) works the other way: it moves what you choose to the Trash, and never removes anything for good. These rules hold everywhere, and some of them name the commands that they are about:
 
 - Nothing is removed until you ask for it. The interface shows a review and asks for a confirmation. The text commands only list, until you add `--apply`: then they show the list and ask in a terminal. In a script, `--apply` is your agreement.
-- A folder is offered only when the files beside or inside it show what it is. One that holds files tracked by Git, or that is a repository itself, is refused.
+- `clean`, `purge` and `docker` offer something only when it is known what it is: a folder by the files beside or inside it. One that holds files tracked by Git, or that is a repository itself, is refused. In `analyze`, you choose yourself, also a whole repository.
 - Build output is selected only in a project that you have not changed for 7 days: see [What is selected](#what-is-selected). What may be the only copy of your work is never selected for you. While a program works in a project, its build output is left alone.
 - System folders, SSH, GPG and AWS keys, password stores, the profiles of the usual browsers, except the folders in them that hold only a cache, and the storage of container engines are refused, whatever you ask.
 - A cache of the system, such as the packages that apt keeps, goes only through the command of the program that owns it. Deepwash shows the whole command, never selects one that needs the administrator, and leaves the password to `sudo`.
 - A cache is offered only when a rule inside Deepwash names its folder, with the page or the observation that the rule comes from. While the program of a cache runs, its cache is left alone.
 - Inside the folders that it searches, it does not follow links, and does not enter another disk or a mounted folder. It names the mounted folders that it left out: give one to `deepwash purge` to search it.
 - Running containers, named images and volumes are never selected for you. The one command that takes them all asks you to type the name of the engine.
-- Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. **A folder that you selected yourself goes with what it holds at that moment**, also files written after you saw the list. There is one exception: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
+- Each item is checked again right before it goes. When another folder took its place, or when a check refuses it, it stays, and Deepwash says why. In `clean` and `purge`, **a folder that you selected yourself goes with what it holds at that moment**, also files written after you saw the list. In `analyze`, it stays when anything in it changed. There is one exception in `purge`: it stays when it now holds something that may be saved nowhere else and that the list did not show, such as a Git repository, changed packages, or files that Git no longer ignores.
 - What cannot be read stays. What is not certain is never selected for you.
 - It sends nothing anywhere. It uses the network only for a container engine that you name yourself. A command of another program does what that program does.
 
@@ -302,7 +302,9 @@ Without a path, it reads your home folder. The largest folders and files come fi
 Good to know:
 
 - Nothing can be selected while the folders are read. `[+]` stands inside a folder that is selected. What changes is no longer selected, and is named.
-- What is selected is read once more right before it goes to the Trash. It stays when anything in it changed since you saw it, when a program runs in it, or when it holds a Git repository with files that are not committed. So do the folders directly in your home, such as `~/Documents`, and what you keep.
+- What is selected is read once more right before it goes to the Trash. It stays when anything in it changed since you saw it, when a program runs in it, or when it holds a Git repository with files that Git neither tracks nor ignores, or with changes that are not committed. So do the folders directly in your home, such as `~/Documents`, and what you keep.
+- With a Git repository go its commits that were never pushed, its stashes and the files that Git ignores, such as `.env`. A program counts as running in a folder only when it stands in it or was started from it: one that only has a file open there is not seen.
+- Until you empty the Trash, your file manager can put back what went there.
 - Nothing can be selected on Windows, because the Recycle Bin may destroy a large file, nor with `sudo`. The page says so at its top. On Linux and macOS, what is on another disk than your Trash stays too: use the file manager for it.
 - A size is the space taken on the disk. `≥` means that it is at least this much: a part is still being read, or cannot be read.
 - Another disk or a network folder inside the folder is named, and not counted. Give its path to look at it.
@@ -477,7 +479,7 @@ To remove Deepwash, delete the program, these three folders, and the completion 
 - `deepwash clean` and `deepwash rules` are newer than `2.0.0-beta.1`, which refuses them: they come with the next beta. `clean` knows few applications yet.
 - `deepwash analyze` is newer than `2.0.0-beta.1` as well. Nothing can be selected in it on Windows: see [Where the space goes](#where-the-space-goes).
 - Not in it yet: old installers.
-- A server that does not answer any more can hold up `clean`, `purge` and `docker`, because Deepwash first looks at the folders that it must never remove. On Linux this happens when a link in your home, or a folder in `keep`, leads to a folder *inside* the server, such as `~/Music` to `/mnt/nas/Music`. On macOS and Windows, a server mounted directly in your home is enough. Deepwash then says what it waits for: connect the server, or unmount it.
+- A server that does not answer any more can hold up `clean`, `purge`, `docker` and the selection in `analyze`, because Deepwash first looks at the folders that it must never remove. On Linux this happens when a link in your home, or a folder in `keep`, leads to a folder *inside* the server, such as `~/Music` to `/mnt/nas/Music`. On macOS and Windows, a server mounted directly in your home is enough. Deepwash then says what it waits for: connect the server, or unmount it.
 - A folder in `keep` that the system mounts only when it is needed is known by its path alone until then. Deepwash does not recognise it under another name, such as the same folder on a second mount.
 
 The [release notes](docs-public/release-notes/2.0.0-beta.1.md) list the known limits and say how to go back to 1.4.

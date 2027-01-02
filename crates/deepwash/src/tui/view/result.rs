@@ -11,6 +11,7 @@ use crate::out::text::{describe_report, name_outcome, name_section, say_what_it_
 use crate::run::say_history_is_incomplete;
 use crate::tui::app::App;
 use crate::tui::removal::{DoneItem, INDENT, Removal, ResultRow};
+use crate::tui::text::Way;
 
 const LEAST_ROOM_FOR_A_GROUP: usize = 24;
 
@@ -52,7 +53,11 @@ fn write_head_of_result(app: &App, removal: &Removal, width: usize) -> Vec<Line<
                 in_trash_at: trash,
                 ..report.clone()
             };
-            let described = describe_report(&shown, app.theme.symbols.choose_painter());
+            let described = describe_report(
+                &shown,
+                removal.way == Way::ToTheTrash,
+                app.theme.symbols.choose_painter(),
+            );
             let mut sentences = described.trim().lines();
             let first = sentences.next().unwrap_or_default();
             let mut lines = wrap_styled(first, width, palette.title);

@@ -18,17 +18,20 @@ fn throw_away(place: &str) -> Item {
     item
 }
 
-fn ask(items: Vec<Item>) -> String {
+fn choose(items: Vec<Item>) -> Findings {
     let plan = Plan {
         items,
         ..Plan::default()
     };
-    let findings = Findings {
+    Findings {
         selection: Selection::preselected(&plan),
         plan,
         ..Findings::default()
-    };
-    describe_question(&findings, None, Painter::plain())
+    }
+}
+
+fn ask(items: Vec<Item>) -> String {
+    describe_question(&choose(items), None, Painter::plain())
 }
 
 #[test]
@@ -36,6 +39,22 @@ fn what_goes_to_the_trash_is_never_asked_as_a_permanent_removal() {
     let question = ask(vec![throw_away("/downloads/a"), throw_away("/downloads/b")]);
     let expected = format!("{WHEN_IT_IS_FREE}\nMove 2 items (20 B) to the Trash?");
     assert_eq!(question, expected);
+}
+
+#[test]
+fn what_will_not_be_written_down_is_named_as_it_goes() {
+    for (item, expected) in [
+        (
+            throw_away("/downloads/a"),
+            "What goes to the Trash will not",
+        ),
+        (describe_item("/caches/a"), "What is removed will not"),
+    ] {
+        let findings = choose(vec![item]);
+        let question = describe_question(&findings, Some("the disk is full"), Painter::plain());
+        let expected = format!("{expected} be written down: the disk is full.\n");
+        assert!(question.starts_with(&expected), "{question}");
+    }
 }
 
 #[test]

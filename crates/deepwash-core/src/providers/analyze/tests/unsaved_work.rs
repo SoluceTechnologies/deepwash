@@ -22,6 +22,23 @@ fn a_repository_with_everything_committed_may_go() {
 }
 
 #[test]
+fn the_repositories_that_go_along_are_known() {
+    let scene = commit_a_project();
+    let repository = scene.home.path("code/app");
+    for (place, expected) in [
+        ("code", vec![repository.clone()]),
+        ("code/app", vec![repository]),
+        ("code/app/src", Vec::new()),
+        ("code/app/src/main.rs", Vec::new()),
+    ] {
+        let mark = scene.mark(place);
+        let guard = scene.guard(std::slice::from_ref(&mark));
+        let found = guard.find_repositories(&scene.describe(&mark));
+        assert_eq!(found, Ok(expected), "{place}");
+    }
+}
+
+#[test]
 fn a_repository_with_uncommitted_changes_stays() {
     type Change = fn(&Scene);
     let changes: [(&str, Change); 4] = [
@@ -103,9 +120,9 @@ fn a_repository_that_cannot_answer_stays() {
     let scene = Scene::new();
     scene.write("code/new/a.txt", "a", 30);
     scene.git("code/new", &["init", "-q", "--template="]);
-    scene.assert_refused(&scene.mark("code/new"), "has no index");
+    scene.assert_refused(&scene.mark("code/new"), "nothing was committed yet");
     scene.git("code/new", &["add", "--all"]);
-    scene.assert_refused(&scene.mark("code/new"), "Git could not say");
+    scene.assert_refused(&scene.mark("code/new"), "nothing was committed yet");
 }
 
 #[test]

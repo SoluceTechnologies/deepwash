@@ -6,6 +6,7 @@ use deepwash_core::providers::analyze::{Marked, plan_removal};
 use deepwash_core::scan::{EntryKind, FolderEntry, FolderState};
 
 use super::{Listing, name_folder};
+use crate::commands::Allowed;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer {
@@ -18,12 +19,14 @@ pub enum Answer {
 struct Choice {
     mark: Marked,
     answer: Answer,
+    holds_a_repository: bool,
 }
 
 #[derive(Debug)]
 pub struct Marks {
     pub total: Size,
     by_path: BTreeMap<PathBuf, Choice>,
+    asked_about: Vec<Marked>,
 }
 
 impl Default for Marks {
@@ -31,6 +34,7 @@ impl Default for Marks {
         Self {
             total: Size::Exact(0),
             by_path: BTreeMap::new(),
+            asked_about: Vec::new(),
         }
     }
 }
@@ -48,6 +52,11 @@ impl Choice {
 impl Marks {
     pub fn count(&self) -> usize {
         self.iterate_paths().count()
+    }
+
+    pub fn hold_a_repository(&self) -> bool {
+        let mut choices = self.by_path.values();
+        choices.any(|choice| choice.may_go() && choice.holds_a_repository)
     }
 
     pub fn is_waiting(&self) -> bool {
@@ -103,20 +112,30 @@ impl Marks {
                 Choice {
                     mark: mark.clone(),
                     answer: Answer::Awaited,
+                    holds_a_repository: false,
                 },
             ),
         };
         self.add_up(root);
-        mark
+        let mark = mark.filter(|mark| !self.asked_about.contains(mark))?;
+        self.asked_about.push(mark.clone());
+        Some(mark)
     }
 
-    pub fn settle(&mut self, root: &Path, mark: &Marked, objection: Option<String>) -> bool {
+    pub fn settle(&mut self, root: &Path, mark: &Marked, answer: Result<Allowed, String>) -> bool {
+        self.asked_about.retain(|asked| asked != mark);
         let choice = self.by_path.get_mut(&mark.path);
         let waits = |choice: &&mut Choice| choice.answer == Answer::Awaited && choice.mark == *mark;
         let Some(choice) = choice.filter(waits) else {
             return false;
         };
-        choice.answer = objection.map_or(Answer::MayGo, Answer::Refused);
+        choice.holds_a_repository = answer
+            .as_ref()
+            .is_ok_and(|allowed| allowed.holds_a_repository);
+        choice.answer = match answer {
+            Ok(_) => Answer::MayGo,
+            Err(reason) => Answer::Refused(reason),
+        };
         self.add_up(root);
         true
     }
@@ -129,7 +148,10 @@ impl Marks {
 
     pub fn clear(&mut self) -> usize {
         let count = self.list_with_the_awaited().len();
-        *self = Self::default();
+        *self = Self {
+            asked_about: std::mem::take(&mut self.asked_about),
+            ..Self::default()
+        };
         count
     }
 

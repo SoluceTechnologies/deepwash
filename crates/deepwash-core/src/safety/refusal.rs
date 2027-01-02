@@ -41,9 +41,8 @@ pub enum Refusal {
     )]
     UnlistedLink { path: PathBuf },
     #[error(
-        "'{}' {overlap} '{}', which Deepwash never removes. {}",
-        show(.path),
-        show(.folder),
+        "{}, which Deepwash never removes. {}",
+        place(.path, .folder, *.overlap),
         advise(*.overlap)
     )]
     Protected {
@@ -120,9 +119,8 @@ pub enum Refusal {
     #[error("'{}' was left alone: {}", clean(.label), clean(.reason))]
     Guard { label: String, reason: String },
     #[error(
-        "'{}' {overlap} '{}', which is in your keep list. {}",
-        show(.path),
-        show(.folder),
+        "{}, which is in your keep list. {}",
+        place(.path, .folder, *.overlap),
         advise_about_a_kept_folder(*.overlap)
     )]
     Kept {
@@ -204,7 +202,7 @@ fn advise(overlap: Overlap) -> &'static str {
             "Nobody can tell while that folder does not answer. Try again when it does"
         }
         Overlap::Same | Overlap::Inside | Overlap::DirectlyInside => {
-            "If it must go, remove it yourself"
+            "If it must go, use your file manager for it"
         }
     }
 }
@@ -216,6 +214,13 @@ fn advise_about_a_kept_folder(overlap: Overlap) -> &'static str {
             "Remove it from 'keep' in the config file if it may go"
         }
     }
+}
+
+fn place(path: &Path, folder: &Path, overlap: Overlap) -> String {
+    if path == folder && overlap == Overlap::Same {
+        return format!("this is '{}'", show(path));
+    }
+    format!("'{}' {overlap} '{}'", show(path), show(folder))
 }
 
 fn show(path: &Path) -> String {

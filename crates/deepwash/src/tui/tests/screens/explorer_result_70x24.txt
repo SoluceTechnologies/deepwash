@@ -2,13 +2,13 @@
  Analyze › result
 ──────────────────────────────────────────────────────────────────────
  Moved to the Trash at ~/.local/share/Trash: 1 item, 212 GB. That
- space is free when the Trash is emptied. Skipped: 1. Failed: 0.
+ space is free when the Trash is emptied. Until then, your file
+ manager can put it back. Skipped: 1. Failed: 0.
 
  skipped old-laptop.img  ~
          'old-laptop.img' was left alone: it changed since you saw
          it. Read the folders again, and look at it
  trashed Music  in the Trash  ~
-
 
 
 

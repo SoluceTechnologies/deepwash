@@ -4,10 +4,12 @@ use deepwash_core::exec::ApplyEvent;
 use deepwash_core::journal::Outcome;
 use ratatui::crossterm::event::KeyCode;
 
-use super::explorations::{ROOT, go_to, judge, read_question, see_home, select};
+use super::explorations::{ROOT, go_to, judge, read_question, see_home, select, tell};
 use super::explorer_after_the_trash::{confirm, finish};
 use super::person::Person;
 use super::recorded::compare;
+use crate::commands::Allowed;
+use crate::tui::explorer::ExplorerNews;
 use crate::tui::message::Message;
 
 const SIZES: [(u16, u16); 4] = [(140, 40), (100, 30), (70, 24), (60, 16)];
@@ -21,10 +23,14 @@ fn compare_every_size(person: &mut Person, name: &str) {
 
 fn see_two_marks() -> Person {
     let mut person = see_home();
-    for name in ["Music", "old-laptop.img"] {
-        go_to(&mut person, name);
-        select(&mut person);
-    }
+    go_to(&mut person, "Music");
+    select(&mut person);
+    go_to(&mut person, "old-laptop.img");
+    let mark = Box::new(read_question(&person.type_key(' ')));
+    let answer = Ok(Allowed {
+        holds_a_repository: true,
+    });
+    tell(&mut person, ExplorerNews::Judged { mark, answer });
     person
 }
 
@@ -35,7 +41,7 @@ fn what_is_selected_what_is_checked_and_what_was_refused() {
     person.type_key(' ');
     go_to(&mut person, "Documents");
     let mark = read_question(&person.type_key(' '));
-    let refusal = "'/home/zoe/Documents' is '/home/zoe/Documents', which Deepwash never removes. If it must go, remove it yourself";
+    let refusal = "this is '/home/zoe/Documents', which Deepwash never removes. If it must go, use your file manager for it";
     judge(&mut person, mark, Some(refusal));
     person.press(KeyCode::Up);
     person.press(KeyCode::Down);
