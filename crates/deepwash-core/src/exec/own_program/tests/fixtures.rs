@@ -55,7 +55,7 @@ impl Installed {
             "own/state/deepwash/journal.4.jsonl",
             "own/state/deepwash/config.lock",
             "own/state/deepwash/run.lock",
-            "own/state/deepwash/sudo_local.new.12.0.tmp",
+            "own/cache/deepwash/last_totals.json.12.0.tmp",
         ] {
             installed.home.create_file(file);
         }

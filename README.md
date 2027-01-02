@@ -334,17 +334,13 @@ What could not be checked costs nothing, and is named beside the score. Good to 
 ## Touch ID for sudo
 
 ```bash
-deepwash touchid status
-deepwash touchid enable           # shows the new file
-deepwash touchid enable --apply   # writes it, after a question
-deepwash touchid disable --apply
+deepwash touchid
 ```
 
-On macOS 14 or newer, `sudo` can ask for your fingerprint before your password. Apple keeps a file for that, `/etc/pam.d/sudo_local`, which an update of macOS leaves alone. `enable` adds one line to it, and `disable` takes out that line only. Your other lines stay as they are. On other systems, the command ends with the exit code 4.
+On macOS 14 or newer, `sudo` can ask for your fingerprint before your password, when one line of `/etc/pam.d/sudo_local` is active. This command says whether it is, and lists the steps to switch it yourself. **It only looks: nothing is changed**, because one wrong line in that file stops `sudo` for everybody. On other systems, it ends with the exit code 4.
 
-- The preview shows the whole new file and the two commands that write it. `sudo` asks for your password, and Deepwash never sees it.
-- The new file is first written beside the old one and read again. It takes its place only when every byte is right, so a power cut leaves the old file or the new one, never a part. Then `sudo` is tried. When it does not work, Deepwash puts the old file back, or says how to do that without `sudo`.
-- A file that is a link, that another account can change, or that holds a line that Deepwash does not understand, is refused. So is turning off a line that you wrote yourself.
+- The steps begin with a root shell in a second terminal. Keep it open until `sudo` has accepted you in the first one.
+- It warns when `/etc/pam.d/sudo` holds rules that Apple did not write, such as a second factor, because an accepted finger skips them. It also warns when an organisation manages these files.
 - **The password is still asked** over ssh and everywhere else outside the session of the desktop, because [the module of Apple](https://github.com/apple-oss-distributions/pam_modules/blob/main/modules/pam_tid/pam_tid.c) checks that. Terminal multiplexers leave that session, [as the authors of another module explain](https://github.com/fabianishere/pam_reattach).
 
 ## Options
@@ -358,7 +354,7 @@ On macOS 14 or newer, `sudo` can ask for your fingerprint before your password. 
 | `deepwash analyze [PATH]` | Where the space of a folder goes |
 | `deepwash status` | State of the computer, with a score and its reasons |
 | `deepwash rules`, `deepwash rules explain ID` | The caches that `clean` knows, and why |
-| `deepwash touchid status`, `enable` or `disable` | Touch ID for `sudo`, on macOS 14 or newer |
+| `deepwash touchid` | Whether `sudo` asks for Touch ID on macOS, and how to switch it yourself |
 | `deepwash history` | What the previous runs removed |
 | `deepwash config` | Settings in use, and what is wrong with them |
 | `deepwash remove` | Remove Deepwash itself, with its settings and its history |
@@ -366,7 +362,7 @@ On macOS 14 or newer, `sudo` can ask for your fingerprint before your password. 
 
 | For `clean`, `purge` and `docker` | What it does |
 |---|---|
-| `--apply` | Remove the selected items. In a terminal, it asks first. `touchid` and `remove` take it too, with `--yes` and `--dry-run` |
+| `--apply` | Remove the selected items. In a terminal, it asks first. `remove` takes it too, with `--yes` and `--dry-run` |
 | `--yes`, `-y` | Do not ask. Only with `--apply` |
 | `--dry-run` | Only show, even with `--apply` |
 | `--select ID,...` | Select these items too. What is selected without it goes as well |

@@ -1,47 +1,28 @@
-use deepwash_core::exec::TouchId;
+use deepwash_core::touch_id::{Managed, TouchId, TouchIdState};
 use serde::Serialize;
-
-use super::Document;
-use crate::cli::Global;
-use crate::commands::TouchIdReport;
 
 #[derive(Debug, Serialize)]
 pub struct TouchIdEntry {
     pub state: &'static str,
-    pub change: Option<PolicyEntry>,
-    pub changed: bool,
+    pub skips_other_rules: bool,
+    pub managed: Option<bool>,
 }
 
-#[derive(Debug, Serialize)]
-pub struct PolicyEntry {
-    pub file: String,
-    pub contents: String,
-    pub commands: Vec<String>,
-}
-
-pub fn describe_touch_id_as_document(report: &TouchIdReport, global: &Global) -> Document {
-    let change = report.change.as_ref().map(|change| PolicyEntry {
-        file: change.file.to_string_lossy().into_owned(),
-        contents: change.contents.clone(),
-        commands: change.commands.clone(),
-    });
-    let entry = TouchIdEntry {
-        state: name_state(report.state),
-        change,
-        changed: report.is_changed,
-    };
-    Document {
-        dry_run: Some(!global.may_remove()),
-        touch_id: Some(entry),
-        ..Document::new(Some("touchid"))
-    }
-}
-
-fn name_state(state: TouchId) -> &'static str {
-    match state {
-        TouchId::Off => "off",
-        TouchId::On => "on",
-        TouchId::OnByHand => "on_by_hand",
-        TouchId::OnInSudoItself => "on_in_sudo",
+impl From<&TouchId> for TouchIdEntry {
+    fn from(found: &TouchId) -> Self {
+        Self {
+            state: match found.state {
+                TouchIdState::Off => "off",
+                TouchIdState::On => "on",
+                TouchIdState::OnByAnotherLine(_) => "on_by_another_line",
+                TouchIdState::OnInSudoItself => "on_in_sudo",
+            },
+            skips_other_rules: found.skips_other_rules,
+            managed: match found.managed {
+                Managed::Yes => Some(true),
+                Managed::No => Some(false),
+                Managed::NotKnown => None,
+            },
+        }
     }
 }

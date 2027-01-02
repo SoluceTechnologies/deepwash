@@ -1,7 +1,6 @@
 use deepwash_core::config::load;
 use deepwash_core::exec::{
-    OwnProgram, OwnRemoval, OwnRemovalError, OwnerTools, Step, TouchId, plan_own_removal,
-    read_touch_id, remove_deepwash,
+    OwnProgram, OwnRemoval, OwnRemovalError, OwnerTools, Step, plan_own_removal, remove_deepwash,
 };
 use deepwash_core::model::CancelToken;
 use deepwash_core::platform::{Dirs, is_elevated_by_sudo, is_root_user};
@@ -25,7 +24,6 @@ const NOT_REMOVED: &str = "Nothing was removed.\n";
 
 pub struct RemoveReport {
     pub shown: OwnRemoval,
-    pub leaves_touch_id_on: bool,
     pub is_root: bool,
     pub steps: Option<Vec<Step>>,
 }
@@ -48,7 +46,6 @@ pub fn remove(
         let shown = plan_own_removal(&dirs, &gate, &tools, arguments.keep_settings, cancel);
         shown.map_err(explain).map(|shown| RemoveReport {
             shown,
-            leaves_touch_id_on: matches!(read_touch_id(&tools), Ok(TouchId::On)),
             is_root: is_root_user(),
             steps: None,
         })

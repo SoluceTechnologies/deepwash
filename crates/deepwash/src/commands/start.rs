@@ -18,10 +18,10 @@ use super::purge::purge;
 use super::remove::remove;
 use super::rules::show_rules;
 use super::status::show_status;
-use super::touch_id::touch_id;
+use super::touch_id::show_touch_id;
 use crate::cli::{
-    Cli, Command, explain_misplaced_option, explain_missing_verb, find_command, find_conflict,
-    has_option, legacy_hint,
+    Cli, Command, explain_misplaced_option, explain_missing_verb, explain_word_after_touchid,
+    find_command, find_conflict, has_option, legacy_hint,
 };
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -31,7 +31,6 @@ use crate::out::text::{ColourClues, Painter};
 use crate::terminal::{TerminalClues, understands_codes};
 use crate::tui::{Opening, open};
 
-const TOUCH_ID: &str = "touchid";
 const COMMANDS: [&str; 11] = [
     "analyze",
     "clean",
@@ -43,7 +42,7 @@ const COMMANDS: [&str; 11] = [
     "remove",
     "rules",
     "status",
-    TOUCH_ID,
+    "touchid",
 ];
 
 pub fn start(arguments: &[OsString]) -> Exit {
@@ -77,7 +76,8 @@ pub fn start(arguments: &[OsString]) -> Exit {
     let command = command.as_deref();
     let refusal = legacy_hint(arguments)
         .or_else(|| explain_misplaced_option(arguments))
-        .or_else(|| explain_missing_verb(arguments));
+        .or_else(|| explain_missing_verb(arguments))
+        .or_else(|| explain_word_after_touchid(arguments));
     if let Some(hint) = refusal {
         return fail(&mut console, command, true, &Failure::usage(hint));
     }
@@ -136,10 +136,7 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
             show_status(arguments, &interrupt.cancel, console)
         }
         Command::Rules { action } => show_rules(action.as_ref(), console),
-        Command::TouchId { action } => {
-            interrupt.listen();
-            touch_id(*action, global, &interrupt.cancel, console)
-        }
+        Command::TouchId => show_touch_id(console),
         Command::History => show_history(console),
         Command::Remove(arguments) => {
             interrupt.listen();
@@ -153,11 +150,7 @@ fn run(cli: &Cli, started: Instant, interrupt: &Interrupt, console: &mut Console
 }
 
 fn fail(console: &mut Console, command: Option<&str>, dry_run: bool, failure: &Failure) -> Exit {
-    if command == Some(TOUCH_ID) {
-        console.report_problem(failure);
-    } else {
-        console.report(failure);
-    }
+    console.report(failure);
     if !console.writes_json {
         return failure.exit;
     }

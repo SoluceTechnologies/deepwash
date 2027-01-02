@@ -17,7 +17,7 @@ use super::touch_id::TouchIdEntry;
 use crate::exit::{Exit, Failure};
 
 const SCHEMA_VERSION: u32 = 1;
-const WITHOUT_A_DRY_RUN: [&str; 3] = ["config", "history", "rules"];
+const WITHOUT_A_DRY_RUN: [&str; 4] = ["config", "history", "rules", "touchid"];
 
 #[derive(Debug, Serialize)]
 pub struct Document {

@@ -22,10 +22,7 @@ pub use at_work::list_commands_at_work;
 pub use command_line::write_with_variables;
 pub(super) use error::OwnerError;
 pub use error::RightsError;
-pub(super) use fixed::{
-    DROP_PREPARED_POLICY, FixedCommand, PREPARE_POLICY, PUT_POLICY, REMOVE_CARGO_PACKAGE,
-    REMOVE_DEBIAN_PACKAGE,
-};
+pub(super) use fixed::{FixedCommand, REMOVE_CARGO_PACKAGE, REMOVE_DEBIAN_PACKAGE};
 pub(crate) use folders::{OwnerFolders, opens_system_folder};
 #[cfg(all(test, target_os = "linux"))]
 pub(super) use last_words::LastWords;

@@ -19,7 +19,6 @@ const GROUPS: [(&str, &[OwnFileKind]); 4] = [
         &[OwnFileKind::History],
     ),
 ];
-const TOUCH_ID_STAYS: &str = "Touch ID for sudo stays on, and works without Deepwash. To turn it off, run 'deepwash touchid disable --apply' first.\n";
 const WHAT_ELSE_STAYS: &str = "The folders of Deepwash go when they are empty. A completion script that you made yourself stays.\n";
 const FOR_EVERY_ACCOUNT: &str = "This removes the program for every account of this computer.\n";
 const QUESTION: &str = "Permanently remove what is listed above? [y/N] ";
@@ -56,9 +55,6 @@ pub fn describe_own_removal(report: &RemoveReport, painter: Painter) -> String {
         text.push_str(&format!(
             "If you ran 'sudo deepwash docker', its history and its lock stay. To remove them, run: sudo rm -r {STATE_OF_ROOT}\n"
         ));
-    }
-    if report.leaves_touch_id_on {
-        text.push_str(TOUCH_ID_STAYS);
     }
     text.push_str(&describe_what_is_left(report));
     text.push('\n');

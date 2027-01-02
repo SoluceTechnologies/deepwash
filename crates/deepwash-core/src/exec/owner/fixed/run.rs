@@ -1,5 +1,5 @@
 use std::ffi::{OsStr, OsString};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use super::FixedCommand;
@@ -21,7 +21,7 @@ impl OwnerTools {
             .find_fixed(fixed)
             .unwrap_or_else(|| PathBuf::from(fixed.program));
         let sudo = self.needs_sudo_for(fixed).then(|| SUDO.to_string());
-        let arguments = self.fill_fixed(fixed, given).into_iter();
+        let arguments = fill_fixed(fixed, given).into_iter();
         let words = [program.into_os_string()].into_iter().chain(arguments);
         let words = words.map(|word| word.to_string_lossy().into_owned());
         write_for_a_person(&sudo.into_iter().chain(words).collect::<Vec<_>>())
@@ -57,7 +57,7 @@ impl OwnerTools {
             command
         };
         command
-            .args(self.fill_fixed(fixed, given))
+            .args(fill_fixed(fixed, given))
             .current_dir(self.root());
         let at_work = Some(AtWork::note(text));
         let ended = run_to_its_end(&mut command, fixed.program, LONGEST_TIME, at_work)?;
@@ -82,13 +82,12 @@ impl OwnerTools {
     pub(in crate::exec) fn needs_sudo_for(&self, fixed: &FixedCommand) -> bool {
         fixed.needs_administrator && !self.is_administrator
     }
+}
 
-    fn fill_fixed(&self, fixed: &FixedCommand, given: &OsStr) -> Vec<OsString> {
-        let fill = |argument: &&str| match argument.strip_prefix('/') {
-            _ if *argument == GIVEN => given.to_os_string(),
-            Some(below) => self.root().join(Path::new(below)).into_os_string(),
-            None => argument.into(),
-        };
-        fixed.arguments.iter().map(fill).collect()
-    }
+fn fill_fixed(fixed: &FixedCommand, given: &OsStr) -> Vec<OsString> {
+    let fill = |argument: &&str| match *argument {
+        GIVEN => given.to_os_string(),
+        word => word.into(),
+    };
+    fixed.arguments.iter().map(fill).collect()
 }

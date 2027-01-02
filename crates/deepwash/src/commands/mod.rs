@@ -25,7 +25,6 @@ pub use rules::RulesReport;
 pub use search::SearchArguments;
 pub use start::start;
 pub use status::{Sample, Watcher};
-pub use touch_id::TouchIdReport;
 
 #[cfg(test)]
 #[allow(

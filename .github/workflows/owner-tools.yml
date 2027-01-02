@@ -2,7 +2,7 @@ name: Owner tools
 
 on:
   push:
-    branches: [ v2, stage-2, stage-5 ]
+    branches: [ v2, stage-2 ]
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -218,55 +218,3 @@ jobs:
             sh -ec 'touch /this-machine-may-lose-everything; eval "$PREPARE"; "$TEST" --nocapture --test-threads=1' \
             | tee "$RUNNER_TEMP/output.txt"
           grep --fixed-strings --line-regexp "$LAST_LINE" "$RUNNER_TEMP/output.txt"
-
-  touch-id:
-    name: touchid (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ macos-15, macos-latest ]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.ref }}
-          persist-credentials: false
-      - name: Install Rust
-        run: |
-          rustup toolchain install stable --profile minimal --no-self-update
-          rustup default stable
-      - name: Build the test
-        run: cargo test --locked -p deepwash --test touch_id_real --no-run
-      - name: Show the files of this system
-        run: |
-          sw_vers
-          ls -l /etc/pam.d /usr/lib/pam
-          cat /etc/pam.d/sudo /etc/pam.d/sudo_local.template
-      - name: Mark this machine as a throwaway one and add an account that needs a password
-        run: |
-          sudo touch /private/var/db/this-machine-may-lose-everything
-          PASSWORD="throwaway-$RANDOM-$RANDOM"
-          sudo sysadminctl -addUser throwaway -password "$PASSWORD" -admin
-          echo "DEEPWASH_REAL_TOUCH_ID_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
-      - name: See that one wrong line stops sudo, from a root shell that takes it back
-        run: |
-          sudo /bin/sh -c '
-            printf "auth suffi\n" > /etc/pam.d/sudo_local
-            su "$1" -c "/usr/bin/sudo -n true" && WORKS=yes || WORKS=no
-            rm /etc/pam.d/sudo_local
-            echo "sudo with a wrong line: $WORKS"
-            test "$WORKS" = no
-          ' sh "$USER"
-          sudo -k
-          sudo -n true
-      - name: Switch the real file
-        run: |
-          cargo test --locked -p deepwash --test touch_id_real -- --nocapture --test-threads=1 \
-            | tee "$RUNNER_TEMP/output.txt"
-          grep --fixed-strings --line-regexp "$LAST_LINE" "$RUNNER_TEMP/output.txt"
-      - name: sudo works, whatever happened before
-        if: always()
-        run: |
-          sudo -k
-          sudo -n true

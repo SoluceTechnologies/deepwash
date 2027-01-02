@@ -103,6 +103,9 @@ jobs:
           DEEPWASH_TEST_REAL_UPKEEP: "1"
           DEEPWASH_TEST_KNOWN_UPKEEP: ${{ matrix.known_upkeep }}
         run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            cargo run --locked -p deepwash -- touchid
+          fi
           cargo test --locked -p deepwash-core --test real_upkeep -- --nocapture | tee "$RUNNER_TEMP/needs.txt"
           grep "^checked " "$RUNNER_TEMP/needs.txt"
       - run: cargo run --release --locked -p deepwash-bench -- speedup --files 200000

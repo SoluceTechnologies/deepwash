@@ -11,6 +11,7 @@ pub mod run_lock;
 pub mod safety;
 pub mod sanitize;
 pub mod scan;
+pub mod touch_id;
 pub mod units;
 pub mod upkeep;
 

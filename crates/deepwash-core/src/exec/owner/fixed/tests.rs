@@ -1,4 +1,4 @@
-use super::table::{GIVEN, TABLE};
+use super::table::TABLE;
 
 const SHELLS_AND_WRITERS: [&str; 9] = [
     "sh",
@@ -23,14 +23,12 @@ fn every_fixed_command_names_one_program_and_its_source() {
 }
 
 #[test]
-fn what_the_administrator_runs_on_the_policy_names_only_two_files() {
-    for fixed in TABLE.iter().filter(|fixed| fixed.needs_administrator) {
-        let paths = fixed.arguments.iter().filter(|word| word.starts_with('/'));
-        for path in paths {
-            let known = ["/etc/pam.d/sudo_local", "/etc/pam.d/sudo_local.deepwash"];
-            assert!(known.contains(path), "{fixed:?}");
-        }
-        let given = fixed.arguments.iter().filter(|word| **word == GIVEN);
-        assert!(given.count() <= 1, "{fixed:?}");
-    }
+fn the_administrator_runs_one_command_that_names_one_package() {
+    let mut commands = TABLE.iter().filter(|fixed| fixed.needs_administrator);
+    let only = commands.next().unwrap();
+    assert_eq!(
+        (only.program, only.arguments),
+        ("dpkg", &["--remove", "deepwash"][..])
+    );
+    assert!(commands.next().is_none());
 }

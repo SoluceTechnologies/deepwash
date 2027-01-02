@@ -61,17 +61,12 @@ impl OwnerTools {
         }
     }
 
-    pub(in crate::exec) fn root(&self) -> &Path {
+    pub(crate) fn root(&self) -> &Path {
         &self.system_programs.root
     }
 
-    pub(in crate::exec) fn is_on_a_mac(&self) -> bool {
+    pub(crate) fn is_on_a_mac(&self) -> bool {
         self.is_made_up || cfg!(target_os = "macos")
-    }
-
-    pub(in crate::exec) fn is_changed_only_by_the_administrator(&self, file: &Path) -> bool {
-        self.system_programs
-            .is_changed_only_by_the_administrator(file)
     }
 
     pub(super) fn find_program(&self, row: &OwnerRow) -> Option<PathBuf> {
@@ -105,7 +100,8 @@ impl OwnerTools {
     }
 
     pub(super) fn is_trusted(&self, program: &Path) -> bool {
-        !self.is_administrator || self.is_changed_only_by_the_administrator(program)
+        !self.is_administrator
+            || (self.system_programs).is_changed_only_by_the_administrator(program)
     }
 
     pub(super) fn list_passed_on(&self, row: &OwnerRow) -> Vec<PassedOn> {

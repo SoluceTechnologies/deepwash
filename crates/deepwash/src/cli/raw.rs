@@ -89,6 +89,14 @@ pub fn explain_missing_verb(arguments: &[OsString]) -> Option<String> {
     ))
 }
 
+pub fn explain_word_after_touchid(arguments: &[OsString]) -> Option<String> {
+    let positional = list_positional(arguments);
+    let is_followed = positional.len() > 1 && positional[0] == "touchid";
+    is_followed.then(|| {
+        "'deepwash touchid' changes nothing: it says whether sudo asks for Touch ID, and how to switch it yourself. Run it without another word".into()
+    })
+}
+
 pub fn is_option(text: &str, name: &str) -> bool {
     let rest = text.strip_prefix(name);
     rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('='))

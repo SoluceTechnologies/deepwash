@@ -5,9 +5,7 @@ use clap_complete::Shell;
 use deepwash_core::model::Filters;
 
 use super::values::{read_folder_name, read_size};
-use super::{
-    AnalyzeArgs, CleanArgs, DockerArgs, RemoveArgs, RulesAction, StatusArgs, TouchIdAction,
-};
+use super::{AnalyzeArgs, CleanArgs, DockerArgs, RemoveArgs, RulesAction, StatusArgs};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -46,13 +44,10 @@ pub enum Command {
     },
     #[command(
         name = "touchid",
-        about = "Let sudo ask for Touch ID on macOS 14 or newer, through /etc/pam.d/sudo_local",
-        after_help = "Nothing is changed without --apply. Touch ID is asked only in a session of the desktop: over ssh, for example, sudo asks for the password as before, and it always does when Touch ID fails."
+        about = "Say whether sudo asks for Touch ID on macOS, and how to switch it yourself",
+        after_help = "It only looks: nothing is changed. It needs macOS 14 or newer."
     )]
-    TouchId {
-        #[command(subcommand)]
-        action: TouchIdAction,
-    },
+    TouchId,
     #[command(about = "Show what the previous runs removed")]
     History,
     #[command(about = "List the files of Deepwash and the program, or remove them with --apply")]
@@ -75,7 +70,7 @@ impl Command {
             Self::Analyze(_) => "analyze",
             Self::Status(_) => "status",
             Self::Rules { .. } => "rules",
-            Self::TouchId { .. } => "touchid",
+            Self::TouchId => "touchid",
             Self::History => "history",
             Self::Remove(_) => "remove",
             Self::Completion { .. } => "completion",
@@ -86,8 +81,8 @@ impl Command {
     pub fn can_be_applied(&self) -> bool {
         match self {
             Self::Clean(_) | Self::Docker(_) | Self::Purge(_) | Self::Remove(_) => true,
-            Self::TouchId { action } => *action != TouchIdAction::Status,
             Self::Analyze(_)
+            | Self::TouchId
             | Self::Status(_)
             | Self::Rules { .. }
             | Self::History
@@ -176,16 +171,21 @@ pub struct Global {
     #[arg(
         long,
         global = true,
-        help = "Only show what would be removed or changed, even with --apply"
+        help = "Only show what would be removed, even with --apply"
     )]
     pub dry_run: bool,
     #[arg(
         long,
         global = true,
-        help = "Remove the selected items, or make the change that was shown. It asks first in a terminal, and goes on without a question where no terminal can ask, such as in a script"
+        help = "Remove the selected items. It asks first in a terminal, and removes without a question where no terminal can ask, such as in a script"
     )]
     pub apply: bool,
-    #[arg(short, long, global = true, help = "Do not ask, only with --apply")]
+    #[arg(
+        short,
+        long,
+        global = true,
+        help = "Do not ask before removing, only with --apply"
+    )]
     pub yes: bool,
     #[arg(
         long,

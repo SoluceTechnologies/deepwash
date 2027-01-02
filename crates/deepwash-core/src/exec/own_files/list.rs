@@ -4,7 +4,6 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::config::{locate_config_file, locate_lock_of_the_settings};
-use crate::exec::touch_id::locate_private_copy;
 use crate::journal::list_journal_files;
 use crate::model::FileIdentity;
 use crate::platform::{Dirs, Kind, OWN_FOLDER_NAME, metadata, resolve_path};
@@ -178,7 +177,6 @@ fn list_known_files(dirs: &Dirs) -> Vec<(PathBuf, OwnFileKind)> {
         (locate_config_file(dirs), OwnFileKind::Settings),
         (locate_totals(dirs), OwnFileKind::LastTotals),
         (locate_lock_of_the_settings(dirs), OwnFileKind::Working),
-        (locate_private_copy(dirs), OwnFileKind::Working),
         (locate_lock(dirs), OwnFileKind::Lock),
     ];
     journal

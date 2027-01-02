@@ -20,7 +20,7 @@ pub use remove::describe_own_removal_as_document;
 pub use rules::RuleEntry;
 pub use run::describe_run;
 pub use status::describe_status_as_document;
-pub use touch_id::describe_touch_id_as_document;
+pub use touch_id::TouchIdEntry;
 
 #[cfg(test)]
 mod tests;

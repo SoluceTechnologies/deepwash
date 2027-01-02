@@ -4,34 +4,33 @@ use crate::support::{MadeUpHome, is_there};
 #[cfg_attr(target_os = "macos", ignore = "Touch ID exists there")]
 fn a_system_without_touch_id_says_so_and_writes_nothing() {
     let home = MadeUpHome::new();
-    for arguments in [
-        &["touchid", "status"][..],
-        &["touchid", "enable"],
-        &["touchid", "enable", "--apply", "--yes"],
-        &["touchid", "disable", "--apply"],
-    ] {
-        let ran = home.run(arguments);
-        assert_eq!(ran.code, 4, "{ran:?}");
-        assert!(ran.messages.contains("macOS only"), "{ran:?}");
-        assert!(!ran.messages.contains("removed"), "{ran:?}");
-    }
-    let (code, document) = home.run_json(&["touchid", "status"]);
+    let ran = home.run(&["touchid"]);
+    assert_eq!(ran.code, 4, "{ran:?}");
+    assert!(ran.messages.contains("macOS only"), "{ran:?}");
+    let (code, document) = home.run_json(&["touchid"]);
     assert_eq!((code, &document["command"]), (4, &"touchid".into()));
     assert_eq!(document["errors"].as_array().unwrap().len(), 1);
     assert!(!is_there(&home.locate_dirs().state));
 }
 
 #[test]
-fn an_option_or_a_word_that_has_no_effect_is_refused() {
+fn nothing_switches_it() {
     let home = MadeUpHome::new();
-    for arguments in [
-        &["touchid"][..],
-        &["touchid", "on"],
-        &["touchid", "status", "--apply"],
-        &["touchid", "enable", "--yes"],
-        &["touchid", "enable", "--apply", "--no-journal"],
+    for (arguments, told) in [
+        (
+            &["touchid", "enable"][..],
+            "'deepwash touchid' changes nothing",
+        ),
+        (
+            &["touchid", "disable", "--apply"],
+            "'deepwash touchid' changes nothing",
+        ),
+        (&["touchid", "status"], "'deepwash touchid' changes nothing"),
+        (&["touchid", "--apply"], "--apply has no effect"),
+        (&["touchid", "--yes"], "--yes has no effect"),
     ] {
         let ran = home.run(arguments);
         assert_eq!(ran.code, 2, "{arguments:?} {ran:?}");
+        assert!(ran.messages.contains(told), "{arguments:?} {ran:?}");
     }
 }
