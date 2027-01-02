@@ -13,7 +13,7 @@ use crate::providers::uninstall::guard::check_again;
 use crate::providers::uninstall::provider::{scan_in, tell_what_root_does_not_see};
 use crate::providers::uninstall::search::Surroundings;
 use crate::safety::tests::fixtures::{GateOptions, build_gate_in, create_mount_table};
-use crate::safety::{Guard, System};
+use crate::safety::{Guard, Reach, System};
 use crate::scan::Walker;
 
 pub const APT: &str = "name=; for name; do :; done; name=${name%:native}
@@ -187,7 +187,7 @@ impl View {
         let mounts = create_mount_table(&[]);
         let surroundings = Surroundings {
             system: self.system,
-            root: &self.root,
+            reach: Reach::everywhere_from(&self.root),
             dirs: &self.dirs,
             mounts: Mounts::clone(&mounts),
             find_variable: &|name| {

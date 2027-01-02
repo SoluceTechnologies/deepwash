@@ -10,6 +10,7 @@ use crate::applications::times::Times;
 use crate::applications::{Application, Installed};
 use crate::exec::{ProbeError, Program, Question, RPM_PACKAGES};
 use crate::platform::{Mount, Mounts, resolve_path};
+use crate::safety::Reach;
 
 type Answer = Box<dyn Fn(&[&OsStr]) -> Result<Vec<u8>, ProbeError> + Sync>;
 
@@ -128,6 +129,7 @@ impl TestMachine {
             local: LocalPaths::new(
                 Mounts::from_entries(self.mounts.clone()).unwrap(),
                 &self.home,
+                Reach::everywhere_from(&self.root),
             ),
             ask: &ask,
             times: &Times::default(),

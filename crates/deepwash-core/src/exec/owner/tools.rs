@@ -9,11 +9,10 @@ use super::table::TABLE;
 use crate::exec::probe::{ProgramSurroundings, find_program};
 use crate::model::PassedOn;
 use crate::platform::{AccountEntry, is_elevated};
-use crate::safety::System;
+use crate::safety::{System, find_made_up_system};
 
 const NO_PROGRAMS: &str = "DEEPWASH_NO_OWNER_PROGRAMS";
 const SANDBOX: &str = "DEEPWASH_SANDBOX";
-const MADE_UP_SYSTEM: &str = "DEEPWASH_TEST_SYSTEM";
 pub(super) const PROGRAMS_OF_THE_USER: &str = "user-bin";
 pub(super) const SUDO_PROGRAM: &str = "sudo";
 const ROOT: &str = "root";
@@ -153,13 +152,6 @@ impl OwnerTools {
         let folders = env::split_paths(&self.search_path).filter(|folder| folder.is_absolute());
         env::join_paths(folders).unwrap_or_default()
     }
-}
-
-fn find_made_up_system() -> Option<PathBuf> {
-    if !cfg!(debug_assertions) {
-        return None;
-    }
-    env::var_os(MADE_UP_SYSTEM).map(PathBuf::from)
 }
 
 #[cfg(unix)]

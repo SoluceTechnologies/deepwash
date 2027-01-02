@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 use std::env;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use super::disk::Disk;
 use super::findings::Findings;
@@ -10,15 +10,14 @@ use super::shared::{Claim, judge, read_trace};
 use super::{LeftAlone, Leftovers, Tie};
 use crate::applications::{Application, Identifier, Installed, TraceKind};
 use crate::platform::{Dirs, Mounts, VariableLookup};
-use crate::safety::{ProtectionForecast, System, find_protection};
+use crate::safety::{ProtectionForecast, Reach, System, find_protection};
 
 const VARIABLE_OF_LOCAL_DATA: &str = "LOCALAPPDATA";
-const ROOT_OF_THE_SYSTEM: &str = "/";
 const STILL_THERE: &str = "the application is still there";
 
 pub(super) struct Surroundings<'a> {
     pub system: System,
-    pub root: &'a Path,
+    pub reach: Reach,
     pub dirs: &'a Dirs,
     pub mounts: Mounts,
     pub find_variable: VariableLookup<'a>,
@@ -49,7 +48,7 @@ impl<'a> Search<'a> {
         })?;
         let surroundings = Surroundings {
             system: System::CURRENT,
-            root: Path::new(ROOT_OF_THE_SYSTEM),
+            reach: Reach::of_this_run(),
             dirs,
             mounts,
             find_variable: &|name| env::var_os(name),
@@ -63,12 +62,12 @@ impl<'a> Search<'a> {
     ) -> Result<Self, LeftAlone> {
         let Surroundings {
             system,
-            root,
+            reach,
             dirs,
             mounts,
             find_variable,
         } = surroundings;
-        let disk = Disk::new(mounts, &dirs.home);
+        let disk = Disk::new(mounts, &dirs.home, reach.clone());
         let home = disk.resolve(&dirs.home)?;
         let local_data = find_variable(VARIABLE_OF_LOCAL_DATA).map(PathBuf::from);
         let dirs = Dirs {
@@ -78,7 +77,7 @@ impl<'a> Search<'a> {
         let mut search = Self {
             system,
             disk,
-            root: root.to_path_buf(),
+            root: reach.root,
             home,
             local_data: local_data.filter(|folder| folder.is_absolute()),
             protection: ProtectionForecast::new(system, &dirs, find_variable),

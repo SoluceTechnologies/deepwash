@@ -8,6 +8,7 @@ use super::LeftAlone;
 use crate::applications::{LocalPaths, NotLocal};
 use crate::model::FileIdentity;
 use crate::platform::{Kind, Meta, Mounts, metadata, normalize_for_comparison, resolve_path};
+use crate::safety::Reach;
 use crate::scan::locking::lock;
 
 const ANOTHER_DISK: &str = "another disk is mounted there";
@@ -29,9 +30,9 @@ pub(super) struct Disk {
 }
 
 impl Disk {
-    pub fn new(mounts: Mounts, home: &Path) -> Self {
+    pub fn new(mounts: Mounts, home: &Path, reach: Reach) -> Self {
         Self {
-            local: LocalPaths::new(mounts.clone(), home),
+            local: LocalPaths::new(mounts.clone(), home, reach),
             mounts,
             listings: Mutex::default(),
         }

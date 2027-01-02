@@ -22,6 +22,7 @@ mod other_uninstaller;
 mod owner;
 mod protected;
 mod protection_forecast;
+mod reach;
 mod refusal;
 mod sandbox;
 mod spelling;
@@ -44,6 +45,7 @@ pub(crate) use protected::package_rows::{COMPULSORY_PART, Lock, NEEDED_FILES, Ne
 pub use protected::packages::{find_protected_package, find_protection};
 pub(crate) use protected::packages::{fits, is_of_macos, mark_what_holds_deepwash};
 pub(crate) use protection_forecast::ProtectionForecast;
+pub(crate) use reach::{Reach, find_made_up_system};
 pub use refusal::Refusal;
 pub use system::System;
 

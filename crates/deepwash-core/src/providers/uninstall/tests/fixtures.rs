@@ -5,8 +5,8 @@ use crate::applications::{Application, Identifier, Installed, Source, TraceKind}
 use crate::platform::{Mount, Mounts};
 use crate::providers::uninstall::search::Surroundings;
 use crate::providers::uninstall::{LeftAlone, LeftoverKind, Leftovers, Search};
-use crate::safety::System;
 use crate::safety::tests::fixtures::{TemporaryHome, create_mount_table};
+use crate::safety::{Reach, System};
 
 pub const COMPUTER: &str = "computer";
 pub const LOCAL_DATA: &str = "AppData/Local";
@@ -72,7 +72,7 @@ impl TestHome {
     ) -> Result<Search<'a>, LeftAlone> {
         let surroundings = Surroundings {
             system,
-            root: &self.home.path(COMPUTER),
+            reach: Reach::everywhere_from(&self.home.path(COMPUTER)),
             dirs: &self.home.dirs,
             mounts: Mounts::clone(&self.mounts),
             find_variable: &|name| {
