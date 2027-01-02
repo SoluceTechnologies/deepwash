@@ -4,10 +4,10 @@
   2 Clean               │›[x]   1.2 GB    41 days ago  node_modules        npm packages
   3 Docker              │ [x]   310 MB    41 days ago  .next               Next.js build output
 › 4 Purge      ≥ 2.2 GB │ ~/Projects/shop-api
-  5 Analyze             │ [ ]   980 MB          today  target              Rust build output
-  6 Status              │ ~/Projects/old-game
-  7 History             │ [x] ≥ 640 MB   400 days ago  target              Rust build output
-                        │ [-]    52 MB   380 days ago  assets/node_modules            not available
+  5 Installer           │ [ ]   980 MB          today  target              Rust build output
+  6 Analyze             │ ~/Projects/old-game
+  7 Status              │ [x] ≥ 640 MB   400 days ago  target              Rust build output
+  8 History             │ [-]    52 MB   380 days ago  assets/node_modules  npm packages       kept
                         │ ~/Projects/data-lab
                         │ [ ]   410 MB    90 days ago  .venv     Python environment slow to rebuild
                         │ [ ]    12 MB    90 days ago  .terragrunt-cache              may be unique

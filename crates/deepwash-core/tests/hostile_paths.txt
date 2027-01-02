@@ -471,7 +471,8 @@ linux   | protected    | ~/.zen                                                 
 linux   | protected    | ~/.config/zen                                                        | ~/.config/zen/{firefox-caches}
 linux   | protected    | ~/.librewolf                                                         | ~/.librewolf/{firefox-caches}
 linux   | protected    | ~/.thunderbird                                                       | ~/.thunderbird/{firefox-caches}
-linux   | protected    | ~/.var/app/io.gitlab.librewolf-community                             | ~/.var/app/io.gitlab.librewolf-community/cache/librewolf/{firefox-caches}
+linux   | protected    | ~/.var/app/io.gitlab.librewolf-community                             | ~/.var/app/io.gitlab.librewolf-community/cache/librewolf/{firefox-data}
+linux   | protected    | ~/.var/app/io.gitlab.librewolf-community                             | ~/.var/app/io.gitlab.librewolf-community/.librewolf/{firefox-caches}
 linux   | protected    | ~/.var/app/app.zen_browser.zen                                       | ~/.var/app/app.zen_browser.zen/cache/zen/{firefox-caches}
 macos   | protected    | ~/Library/Application Support/Chromium                               | ~/Library/Application Support/Chromium/{chromium-data}
 macos   | protected    | ~/Library/Application Support/Google/Chrome                          | ~/Library/Application Support/Google/Chrome/{chromium-data}
@@ -545,3 +546,24 @@ windows | protected    | ~/AppData/Local/BraveSoftware                          
 linux   | protected    | ~/.config/BraveSoftware                                              | ~/.config/BraveSoftware/Brave-Origin-Dev/{chromium-data}
 macos   | protected    | ~/Library/Application Support/BraveSoftware                          | ~/Library/Application Support/BraveSoftware/Brave-Origin-Dev/{chromium-data}
 windows | protected    | ~/AppData/Local/BraveSoftware                                        | ~\AppData\Local\BraveSoftware\Brave-Origin-Dev\User Data\{chromium-data}
+linux   | protected    | ~/.config/librewolf                                                  | ~/.config/librewolf/librewolf/{firefox-caches}
+linux   | protected    | ~/.config/microsoft-edge-canary                                      | ~/.config/microsoft-edge-canary/{chromium-data}
+linux   | protected    | ~/.local/share/epiphany                                              | ~/.local/share/epiphany/ephy-history.db
+linux   | protected    | ~/.var/app/com.vivaldi.Vivaldi                                       | ~/.var/app/com.vivaldi.Vivaldi/config/vivaldi/{chromium-data}
+linux   | protected    | ~/.var/app/com.vivaldi.Vivaldi                                       | ~/.var/app/com.vivaldi.Vivaldi/cache/vivaldi/{chromium-data}
+linux   | protected    | ~/.var/app/com.vivaldi.Vivaldi                                       | ~/.var/app/com.vivaldi.Vivaldi/data/{chromium-caches}
+linux   | protected    | ~/.var/app/org.gnome.Epiphany                                        | ~/.var/app/org.gnome.Epiphany/data/epiphany/ephy-history.db
+linux   | protected    | ~/.var/app/org.gnome.Epiphany                                        | ~/.var/app/org.gnome.Epiphany/cache/epiphany/CacheStorage
+linux   | protected    | ~/.config/librewolf                                                  | ~/.config/librewolf
+linux   | protected    | ~/.config/librewolf                                                  | ~/.config/librewolf/inside/deep
+linux   | protected    | ~/.config/microsoft-edge-canary                                      | ~/.config/microsoft-edge-canary
+linux   | protected    | ~/.config/microsoft-edge-canary                                      | ~/.config/microsoft-edge-canary/inside/deep
+linux   | protected    | ~/.local/share/epiphany                                              | ~/.local/share/epiphany
+linux   | protected    | ~/.local/share/epiphany                                              | ~/.local/share/epiphany/inside/deep
+linux   | protected    | ~/.var/app/com.vivaldi.Vivaldi                                       | ~/.var/app/com.vivaldi.Vivaldi
+linux   | protected    | ~/.var/app/com.vivaldi.Vivaldi                                       | ~/.var/app/com.vivaldi.Vivaldi/inside/deep
+linux   | protected    | ~/.var/app/org.gnome.Epiphany                                        | ~/.var/app/org.gnome.Epiphany
+linux   | protected    | ~/.var/app/org.gnome.Epiphany                                        | ~/.var/app/org.gnome.Epiphany/inside/deep
+macos   | protected    | ~/Library/Application Support/Vivaldi Snapshot                       | ~/Library/Application Support/Vivaldi Snapshot
+macos   | protected    | ~/Library/Application Support/Vivaldi Snapshot                       | ~/Library/Application Support/Vivaldi Snapshot/inside/deep
+macos   | protected    | ~/Library/Application Support/Vivaldi Snapshot                       | ~/Library/Application Support/Vivaldi Snapshot/{chromium-data}

@@ -29,8 +29,6 @@ pub(super) struct WrittenRule {
     #[serde(default)]
     pub unless_it_holds: Vec<String>,
     pub versions: Option<WrittenVersions>,
-    #[serde(default)]
-    pub elevated: bool,
 }
 
 impl WrittenRule {

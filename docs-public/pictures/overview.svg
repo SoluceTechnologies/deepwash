@@ -107,60 +107,64 @@
 <path d="M843.6 42.6L852.0 42.6" stroke="#4fd1c5"/>
 <text x="12.0" y="66.3" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="100.8">› 1 Overview</text>
 <path d="M217.8 52.8L217.8 73.2" stroke="#4fd1c5"/>
-<text x="222.0" y="66.3" fill="#d7dee0" xml:space="preserve" textLength="378.0"> Free space on the disk of your home folder: </text>
-<text x="600.0" y="66.3" fill="#f2c14e" xml:space="preserve" textLength="50.4">118 GB</text>
+<text x="222.0" y="66.3" fill="#d7dee0" xml:space="preserve" textLength="75.6"> Disk    </text>
+<text x="297.6" y="66.3" fill="#4fd1c5" xml:space="preserve" textLength="126.0">███████████████</text>
+<text x="423.6" y="66.3" fill="#9aa5a8" xml:space="preserve" textLength="42.0">░░░░░</text>
+<text x="465.6" y="66.3" fill="#d7dee0" xml:space="preserve" textLength="109.2">  76 % used, </text>
+<text x="574.8" y="66.3" fill="#f2c14e" xml:space="preserve" textLength="50.4">118 GB</text>
+<text x="625.2" y="66.3" fill="#d7dee0" xml:space="preserve" textLength="226.8"> free                      </text>
 <text x="12.0" y="86.7" fill="#d7dee0" xml:space="preserve" textLength="75.6">  2 Clean</text>
 <text x="87.6" y="86.7" fill="#f2c14e" xml:space="preserve" textLength="126.0">       ~3.4 GB </text>
 <path d="M217.8 73.2L217.8 93.6" stroke="#4fd1c5"/>
+<text x="222.0" y="86.7" fill="#d7dee0" xml:space="preserve" textLength="75.6"> Total   </text>
+<text x="297.6" y="86.7" fill="#f2c14e" xml:space="preserve" textLength="75.6">≥ 10.5 GB</text>
+<text x="373.2" y="86.7" fill="#d7dee0" xml:space="preserve" textLength="142.8"> could be freed, </text>
+<text x="516.0" y="86.7" fill="#f2c14e" xml:space="preserve" textLength="67.2">≥ 7.5 GB</text>
+<text x="583.2" y="86.7" fill="#d7dee0" xml:space="preserve" textLength="268.8"> selected                       </text>
 <text x="12.0" y="107.1" fill="#d7dee0" xml:space="preserve" textLength="84.0">  3 Docker</text>
 <text x="96.0" y="107.1" fill="#f2c14e" xml:space="preserve" textLength="117.6">      ~1.8 GB </text>
 <path d="M217.8 93.6L217.8 114.0" stroke="#4fd1c5"/>
-<rect x="222.0" y="93.6" width="58.8" height="20.4" fill="#0b4f5c"/>
-<text x="222.0" y="107.1" fill="#ffffff" font-weight="bold" xml:space="preserve" textLength="58.8">› Clean</text>
-<rect x="280.8" y="93.6" width="571.2" height="20.4" fill="#0b4f5c"/>
-<text x="280.8" y="107.1" fill="#ffffff" xml:space="preserve" textLength="571.2">  caches of your applications and developer tools                   </text>
 <text x="12.0" y="127.5" fill="#d7dee0" xml:space="preserve" textLength="75.6">  4 Purge</text>
 <text x="87.6" y="127.5" fill="#f2c14e" xml:space="preserve" textLength="126.0">      ≥ 2.2 GB </text>
 <path d="M217.8 114.0L217.8 134.4" stroke="#4fd1c5"/>
-<text x="222.0" y="127.5" fill="#d7dee0" xml:space="preserve" textLength="159.6">   could be freed  </text>
-<text x="381.6" y="127.5" fill="#f2c14e" xml:space="preserve" textLength="67.2"> ~4.5 GB</text>
-<text x="448.8" y="127.5" fill="#d7dee0" xml:space="preserve" textLength="403.2">  6 items                                       </text>
-<text x="12.0" y="147.9" fill="#d7dee0" xml:space="preserve" textLength="92.4">  5 Analyze</text>
+<text x="222.0" y="127.5" fill="#9aa5a8" xml:space="preserve" textLength="453.6">                             could be freed   selected</text>
+<text x="12.0" y="147.9" fill="#d7dee0" xml:space="preserve" textLength="109.2">  5 Installer</text>
+<text x="121.2" y="147.9" fill="#f2c14e" xml:space="preserve" textLength="92.4">       0 B </text>
 <path d="M217.8 134.4L217.8 154.8" stroke="#4fd1c5"/>
-<text x="222.0" y="147.9" fill="#d7dee0" xml:space="preserve" textLength="159.6">   selected        </text>
-<text x="381.6" y="147.9" fill="#f2c14e" xml:space="preserve" textLength="67.2"> ~3.4 GB</text>
-<text x="448.8" y="147.9" fill="#d7dee0" xml:space="preserve" textLength="403.2">  5 items                                       </text>
-<text x="12.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="84.0">  6 Status</text>
+<rect x="222.0" y="134.4" width="100.8" height="20.4" fill="#0b4f5c"/>
+<text x="222.0" y="147.9" fill="#ffffff" font-weight="bold" xml:space="preserve" textLength="100.8">› Clean     </text>
+<rect x="322.8" y="134.4" width="529.2" height="20.4" fill="#0b4f5c"/>
+<text x="322.8" y="147.9" fill="#ffffff" xml:space="preserve" textLength="529.2">█████████████████████   ~4.5 GB    ~3.4 GB  5 of 6 items       </text>
+<text x="12.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="92.4">  6 Analyze</text>
 <path d="M217.8 154.8L217.8 175.2" stroke="#4fd1c5"/>
-<text x="12.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="92.4">  7 History</text>
+<text x="222.0" y="168.3" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="100.8">  Docker    </text>
+<text x="322.8" y="168.3" fill="#4fd1c5" xml:space="preserve" textLength="176.4">███████████          </text>
+<text x="499.2" y="168.3" fill="#f2c14e" xml:space="preserve" textLength="176.4">   ~2.4 GB    ~1.8 GB</text>
+<text x="675.6" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="176.4">  3 of 5 items       </text>
+<text x="12.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="84.0">  7 Status</text>
 <path d="M217.8 175.2L217.8 195.6" stroke="#4fd1c5"/>
-<text x="222.0" y="188.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="67.2">  Docker</text>
-<text x="289.2" y="188.7" fill="#9aa5a8" xml:space="preserve" textLength="260.4">  containers, images and caches</text>
+<text x="222.0" y="188.7" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="100.8">  Purge     </text>
+<text x="322.8" y="188.7" fill="#4fd1c5" xml:space="preserve" textLength="176.4">████████████████     </text>
+<text x="499.2" y="188.7" fill="#f2c14e" xml:space="preserve" textLength="176.4">  ≥ 3.6 GB   ≥ 2.2 GB</text>
+<text x="675.6" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="176.4">  3 of 6 items       </text>
+<text x="12.0" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="92.4">  8 History</text>
 <path d="M217.8 195.6L217.8 216.0" stroke="#4fd1c5"/>
-<text x="222.0" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="159.6">   could be freed  </text>
-<text x="381.6" y="209.1" fill="#f2c14e" xml:space="preserve" textLength="67.2"> ~2.4 GB</text>
-<text x="448.8" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="403.2">  5 items                                       </text>
+<text x="222.0" y="209.1" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="100.8">  Installer </text>
+<text x="322.8" y="209.1" fill="#9aa5a8" xml:space="preserve" textLength="176.4">to the Trash         </text>
+<text x="499.2" y="209.1" fill="#f2c14e" xml:space="preserve" textLength="176.4">    3.4 GB        0 B</text>
+<text x="675.6" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="176.4">  0 of 3 items       </text>
 <path d="M217.8 216.0L217.8 236.4" stroke="#4fd1c5"/>
-<text x="222.0" y="229.5" fill="#d7dee0" xml:space="preserve" textLength="159.6">   selected        </text>
-<text x="381.6" y="229.5" fill="#f2c14e" xml:space="preserve" textLength="67.2"> ~1.8 GB</text>
-<text x="448.8" y="229.5" fill="#d7dee0" xml:space="preserve" textLength="403.2">  3 items                                       </text>
 <path d="M217.8 236.4L217.8 256.8" stroke="#4fd1c5"/>
+<text x="222.0" y="249.9" fill="#9aa5a8" xml:space="preserve" textLength="462.0"> Clean: caches of your applications and developer tools</text>
 <path d="M217.8 256.8L217.8 277.2" stroke="#4fd1c5"/>
-<text x="222.0" y="270.3" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="58.8">  Purge</text>
-<text x="280.8" y="270.3" fill="#9aa5a8" xml:space="preserve" textLength="260.4">  build output of your projects</text>
+<text x="222.0" y="270.3" fill="#9aa5a8" xml:space="preserve" textLength="596.4"> What goes to the Trash frees its space only when the Trash is emptied.</text>
 <path d="M217.8 277.2L217.8 297.6" stroke="#4fd1c5"/>
-<text x="222.0" y="290.7" fill="#d7dee0" xml:space="preserve" textLength="159.6">   could be freed  </text>
-<text x="381.6" y="290.7" fill="#f2c14e" xml:space="preserve" textLength="67.2">≥ 3.6 GB</text>
-<text x="448.8" y="290.7" fill="#d7dee0" xml:space="preserve" textLength="403.2">  6 items                                       </text>
 <path d="M217.8 297.6L217.8 318.0" stroke="#4fd1c5"/>
-<text x="222.0" y="311.1" fill="#d7dee0" xml:space="preserve" textLength="159.6">   selected        </text>
-<text x="381.6" y="311.1" fill="#f2c14e" xml:space="preserve" textLength="67.2">≥ 2.2 GB</text>
-<text x="448.8" y="311.1" fill="#d7dee0" xml:space="preserve" textLength="403.2">  3 items                                       </text>
+<text x="222.0" y="311.1" fill="#9aa5a8" xml:space="preserve" textLength="445.2"> Nothing is removed before you review and confirm it.</text>
 <path d="M217.8 318.0L217.8 338.4" stroke="#4fd1c5"/>
+<text x="222.0" y="331.5" fill="#9aa5a8" xml:space="preserve" textLength="562.8"> Enter opens the list of a tool, where you change what is selected.</text>
 <path d="M217.8 338.4L217.8 358.8" stroke="#4fd1c5"/>
-<text x="222.0" y="351.9" fill="#9aa5a8" xml:space="preserve" textLength="445.2"> Nothing is removed before you review and confirm it.</text>
 <path d="M217.8 358.8L217.8 379.2" stroke="#4fd1c5"/>
-<text x="222.0" y="372.3" fill="#9aa5a8" xml:space="preserve" textLength="562.8"> Enter opens the list of a tool, where you change what is selected.</text>
 <path d="M217.8 379.2L217.8 399.6" stroke="#4fd1c5"/>
 <path d="M217.8 399.6L217.8 420.0" stroke="#4fd1c5"/>
 <path d="M217.8 420.0L217.8 440.4" stroke="#4fd1c5"/>

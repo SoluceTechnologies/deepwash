@@ -34,11 +34,14 @@ mod version_control;
 mod workspace;
 
 pub use default_roots::{DefaultRoots, find_default_roots};
+pub(super) use folder_listing::list_folder;
 pub use guard::ProjectGuard;
+pub(super) use project_files::{find_unread_project_file, is_project};
 pub use provider::Projects;
 #[cfg(test)]
 pub(crate) use rule_table::RULES;
 pub(super) use unsaved_work::refuse_unsaved_work;
+pub(super) use version_control::{find_working_copy, is_repository};
 
 #[cfg(test)]
 #[allow(

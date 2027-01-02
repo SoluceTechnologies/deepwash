@@ -141,6 +141,10 @@ impl Gate {
         self.protected.check(location, Method::Delete).map(|_| ())
     }
 
+    pub(super) fn check_names(&self, path: &Path) -> Result<(), Refusal> {
+        self.protected.check_names(path)
+    }
+
     pub(super) fn check_protected_path(&self, path: &Path) -> Result<(), Refusal> {
         self.protected.check_path(path)
     }

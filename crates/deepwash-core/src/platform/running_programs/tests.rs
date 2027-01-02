@@ -5,6 +5,8 @@ use std::fs;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use tempfile::TempDir;
 
@@ -23,6 +25,7 @@ const NAME_OF_TEST_STARTED_INSIDE: &str =
     "platform::running_programs::tests::deepwash_and_the_programs_that_wait_for_it_do_not_count";
 const NOTHING_MORE_TO_START: &str = "nothing";
 const NAME_OF_THE_COPY: &str = "waiting";
+const LONGEST_WAIT: Duration = Duration::from_secs(30);
 const WAITS_FOR_INPUT: &str = "DEEPWASH_TEST_WAITS_FOR_INPUT";
 const NAME_OF_TEST_THAT_WAITS: &str =
     "platform::running_programs::tests::a_copy_of_the_tests_waits_for_its_input_to_end";
@@ -112,9 +115,15 @@ fn start_copy_that_waits(file: &Path, working_folder: &Path) -> (Child, BufReade
 }
 
 fn start_when_written(command: &mut Command) -> Child {
+    let begun = Instant::now();
     loop {
         match command.spawn() {
-            Err(error) if error.kind() == io::ErrorKind::ExecutableFileBusy => {}
+            Err(error)
+                if error.kind() == io::ErrorKind::ExecutableFileBusy
+                    && begun.elapsed() < LONGEST_WAIT =>
+            {
+                thread::sleep(Duration::from_millis(1));
+            }
             started => return started.unwrap(),
         }
     }

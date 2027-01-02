@@ -62,9 +62,7 @@ fn the_age_is_drawn_again_each_second_without_any_news() {
     assert_eq!(drawings, 3);
     let mut elsewhere = see_state(describe_laptop());
     elsewhere.open_page(Screen::Overview);
-    elsewhere.finish_scan(Tool::Docker, list_objects());
-    elsewhere.finish_scan(Tool::Purge, Vec::new());
-    elsewhere.finish_scan(Tool::Clean, Vec::new());
+    elsewhere.finish_every_scan();
     elsewhere.wait(Duration::from_secs(10));
     elsewhere.now += Duration::from_millis(400);
     elsewhere.app.update(Message::Tick(elsewhere.now));

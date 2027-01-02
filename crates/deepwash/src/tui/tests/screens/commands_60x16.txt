@@ -1,14 +1,14 @@
- ≈  1 [2 Clean] 3  4  5  6  7
+ ≈  1 [2 Clean] 3  4  5  6  7  8
  Clean                              1 item selected, 2.3 GB
 ────────────────────────────────────────────────────────────
+ Developer tools                    ≥ 2.3 GB could be freed
  npm cache
 ›[x]   2.3 GB  ~/.npm/_cacache
- apt packages
- [ ] ≥ 730 MB  sudo -H /usr/bin/apt-…he/apt/archives clean
  pnpm store
  [ ]  unknown  ~/.local/bin/p…e store prune slow to rebuild
-
-
+ System                             ≥ 730 MB could be freed
+ apt packages
+ [ ] ≥ 730 MB  sudo -H /usr/bin/apt-…he/apt/archives clean
 
 
 

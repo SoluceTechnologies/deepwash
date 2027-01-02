@@ -1,3 +1,4 @@
+mod administrator;
 mod checks;
 mod cleared;
 mod comparable_path;

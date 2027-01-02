@@ -21,7 +21,6 @@ pub struct Rule {
     pub keep: Vec<String>,
     pub unless_it_holds: Vec<String>,
     pub versions: Option<Versions>,
-    pub is_elevated: bool,
 }
 
 impl Rule {

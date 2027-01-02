@@ -1,4 +1,4 @@
- ≈  1  2 [3 Docker] 4  5  6  7
+ ≈  1  2 [3 Docker] 4  5  6  7  8
  Docker                           3 items selected, ~1.8 GB
 ────────────────────────────────────────────────────────────
  Docker engine 'engine-0' at unix:///var/run/made-up.sock
@@ -8,7 +8,7 @@
  Hidden by the filters: 6 items, 6 of them because their s…
  / e   6 of 6 shown
  Containers (default)
-›[-]     3 MB  shop-api-1          running    not available
+›[-]     3 MB  shop-api-1                           running
  ! '/x' stays until you quit, but it is not in the keep
    list, so later runs may offer it again: a problem that
  …

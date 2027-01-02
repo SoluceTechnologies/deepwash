@@ -55,7 +55,10 @@ fn no_row_starts_a_shell_or_holds_an_argument_that_takes_more_than_a_cache() {
     for row in TABLE {
         assert!(!SHELLS.contains(&row.program), "{row:?}");
         let is_plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
-        let needs_no_program = row.command == OwnerCommand::RecycleBin;
+        let needs_no_program = matches!(
+            row.command,
+            OwnerCommand::RecycleBin | OwnerCommand::WindowsTemp
+        );
         assert_eq!(row.starts_a_program(), !needs_no_program, "{row:?}");
         assert!(row.program.chars().all(is_plain));
         let question = row.question.iter().flat_map(|question| question.arguments);
@@ -121,6 +124,8 @@ fn every_command_names_its_folder_but_those_that_cannot() {
         OwnerCommand::RpmOstreeClean,
         OwnerCommand::ComponentStore,
         OwnerCommand::RecycleBin,
+        OwnerCommand::SystemCaches,
+        OwnerCommand::WindowsTemp,
     ];
     for row in TABLE {
         let variables = row.variables.iter().map(|(_, value)| value);

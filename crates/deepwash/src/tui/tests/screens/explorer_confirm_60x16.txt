@@ -1,14 +1,14 @@
- ≈  1  2  3  4 [5 Analyze] 6  7
+ ≈  1  2  3  4  5 [6 Analyze] 7  8
  Analyze › confirm                  2 items selected, 30 GB
 ────────────────────────────────────────────────────────────
  ! 2 items may hold something that exists nowhere else.
- ! What goes to the Trash frees its space only when the
-   Trash is emptied.
 
  Move 2 items (30 GB) to the Trash?
  Press y to move to the Trash, Esc to go back. Enter does
  not count here, because a selected item may exist nowhere
  else.
+
+
 
 
 

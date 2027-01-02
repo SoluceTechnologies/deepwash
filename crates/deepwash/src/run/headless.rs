@@ -6,6 +6,7 @@ use deepwash_core::model::{CancelToken, Filters, Provider};
 use deepwash_core::providers::docker::Engine;
 
 use super::engines::EngineSearch;
+use super::fates::advise_to_apply;
 use super::journal::open_journal;
 use super::lock::take_lock;
 use super::make_guard::MakeGuard;
@@ -14,7 +15,7 @@ use super::question::write_question;
 use super::removal::{Removal, remove};
 use super::rights::{ask_for_rights_in_text, needs_a_password};
 use super::verdict::judge;
-use super::{Agreement, Fates, Findings};
+use super::{Agreement, Fates, Findings, WayOut};
 use crate::cli::{Global, ItemChoice};
 use crate::console::Console;
 use crate::exit::{Exit, Failure};
@@ -59,8 +60,8 @@ pub fn run_headless(job: &Job, session: &Session, global: &Global, console: &mut
     let exit = match (&outcome, &findings.report) {
         (Err(failure), _) => failure.exit,
         (Ok(()), Some(report)) if !console.writes_json => {
-            let is_only_to_the_trash = Fates::read(&findings).are_only_the_trash();
-            let text = describe_report(report, is_only_to_the_trash, console.painter);
+            let way_out = Fates::read(&findings).choose_way_out();
+            let text = describe_report(report, way_out == WayOut::ToTheTrash, console.painter);
             console.deliver(&text, judged)
         }
         (Ok(()), _) => judged,
@@ -96,7 +97,7 @@ fn show_what_would_go(
     } else if findings.count_ticked() == 0 {
         NOTHING_TICKED
     } else {
-        "Nothing was removed. Use --apply to remove.\n"
+        advise_to_apply(findings)
     });
     match console.show(&text) {
         Err(error) if error.kind() != io::ErrorKind::BrokenPipe => Err(Failure::new(

@@ -185,7 +185,7 @@ impl Found {
 
     pub fn explain_skip(&self, workshop: &Workshop, relative: &str) -> &str {
         match &self.get(workshop, relative).state {
-            State::Skipped(reason) => reason,
+            State::Skipped(reason) => &reason.text,
             state => panic!("{relative} is {state:?}"),
         }
     }

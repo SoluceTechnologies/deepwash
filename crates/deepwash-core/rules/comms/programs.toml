@@ -1,0 +1,72 @@
+[[rule]]
+id = "teams-cache"
+name = "Microsoft Teams"
+family = "comms"
+risk = "safe"
+source = [
+  "https://learn.microsoft.com/en-us/microsoftteams/new-teams-vdi-requirements-deploy",
+  "https://learn.microsoft.com/en-us/troubleshoot/microsoftteams/teams-administration/clear-teams-cache",
+  "https://learn.microsoft.com/en-us/troubleshoot/microsoftteams/teams-administration/include-exclude-teams-from-antivirus-dlp",
+]
+skip_if_running = ["ms-teams", "ms-teamsupdate", "msteams_autostarter"]
+paths.windows = [
+  "%LOCALAPPDATA%/Packages/MSTeams_8wekyb3d8bbwe/LocalCache/Microsoft/MSTeams/EBWebView/WV2Profile_tfw/Cache",
+  "%LOCALAPPDATA%/Packages/MSTeams_8wekyb3d8bbwe/LocalCache/Microsoft/MSTeams/EBWebView/WV2Profile_tfw/Code Cache",
+  "%LOCALAPPDATA%/Packages/MSTeams_8wekyb3d8bbwe/LocalCache/Microsoft/MSTeams/EBWebView/WV2Profile_tfw/GPUCache",
+]
+
+[[rule]]
+id = "thunderbird-cache"
+name = "Thunderbird"
+family = "comms"
+risk = "data"
+caution = "it holds messages that were read from the server and are in no folder of this computer"
+source = [
+  "https://raw.githubusercontent.com/thunderbird/thunderbird-desktop/main/mail/moz.configure",
+  "https://raw.githubusercontent.com/thunderbird/thunderbird-desktop/main/mailnews/mailnews.js",
+  "https://raw.githubusercontent.com/mozilla-firefox/firefox/main/toolkit/xre/nsXREDirProvider.cpp",
+  "https://firefox-source-docs.mozilla.org/toolkit/profile/index.html",
+]
+skip_if_running = ["thunderbird", "thunderbird-bin"]
+paths.linux = [
+  "~/.cache/thunderbird/*/cache2",
+  "~/.cache/thunderbird/*/startupCache",
+]
+paths.macos = [
+  "~/Library/Caches/Thunderbird/Profiles/*/cache2",
+  "~/Library/Caches/Thunderbird/Profiles/*/startupCache",
+]
+paths.windows = [
+  "%LOCALAPPDATA%/Thunderbird/Profiles/*/cache2",
+  "%LOCALAPPDATA%/Thunderbird/Profiles/*/startupCache",
+]
+
+[[rule]]
+id = "telegram-cache"
+name = "Telegram"
+family = "comms"
+risk = "data"
+caution = "pictures and files that left the server do not come back"
+source = [
+  "https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/Telegram/SourceFiles/storage/storage_account.cpp",
+  "https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/Telegram/SourceFiles/main/main_account.cpp",
+  "https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/Telegram/SourceFiles/core/launcher.cpp",
+  "https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/Telegram/SourceFiles/platform/linux/specific_linux.cpp",
+  "https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/Telegram/SourceFiles/platform/mac/specific_mac_p.mm",
+  "https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/Telegram/SourceFiles/platform/win/specific_win.cpp",
+]
+skip_if_running = ["Telegram", "telegram-desktop"]
+paths.linux = [
+  "~/.local/share/TelegramDesktop/tdata/*/cache",
+  "~/.local/share/TelegramDesktop/tdata/*/media_cache",
+  "~/.TelegramDesktop/tdata/*/cache",
+  "~/.TelegramDesktop/tdata/*/media_cache",
+]
+paths.macos = [
+  "~/Library/Application Support/Telegram Desktop/tdata/*/cache",
+  "~/Library/Application Support/Telegram Desktop/tdata/*/media_cache",
+]
+paths.windows = [
+  "%APPDATA%/Telegram Desktop/tdata/*/cache",
+  "%APPDATA%/Telegram Desktop/tdata/*/media_cache",
+]

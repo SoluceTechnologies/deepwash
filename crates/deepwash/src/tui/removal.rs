@@ -14,12 +14,12 @@ pub use going::Going;
 use going::list_what_goes;
 
 use super::message::Approved;
-use super::text::Way;
 use super::view::wrap;
 use crate::exit::Failure;
 use crate::out::text::{Painter, count_what_goes_and_stays, describe_stakes, name_outcome};
 use crate::run::{
-    Fates, Findings, ItemResult, WHEN_THE_TRASH_FREES, describe_question, say_what_may_be_unique,
+    Fates, Findings, ItemResult, WHEN_THE_TRASH_FREES, WayOut, describe_last_question,
+    say_what_may_be_unique,
 };
 
 pub const INDENT: usize = 9;
@@ -51,7 +51,7 @@ pub struct Removal {
     pub totals: Vec<String>,
     pub warnings: Vec<String>,
     pub question: Vec<String>,
-    pub way: Way,
+    pub way_out: WayOut,
     pub going: Vec<Going>,
     pub review_rows: Vec<ReviewRow>,
     pub width_of_the_review: usize,
@@ -85,11 +85,7 @@ impl Removal {
         let stakes = describe_stakes(&findings, painter);
         let mut totals = count_what_goes_and_stays(&findings, painter);
         let fates = Fates::read(&findings);
-        let way = match (fates.for_good.is_empty(), fates.to_the_trash.is_empty()) {
-            (_, true) => Way::ForGood,
-            (true, false) => Way::ToTheTrash,
-            (false, false) => Way::InBothWays,
-        };
+        let way_out = fates.choose_way_out();
         if !fates.to_the_trash.is_empty() {
             totals = format!("{}\n{WHEN_THE_TRASH_FREES}", totals.trim_end());
         }
@@ -108,7 +104,7 @@ impl Removal {
             totals: totals.lines().map(Into::into).collect(),
             warnings: warnings.collect(),
             question: Vec::new(),
-            way,
+            way_out,
             going: list_what_goes(&findings, &ticks),
             review_rows: Vec::new(),
             width_of_the_review: 0,
@@ -151,7 +147,7 @@ impl Removal {
     }
 
     pub fn prepare_question(&mut self) {
-        self.question = ask(&self.approved.findings, None, self.painter);
+        self.question = describe_last_question(&self.approved.findings, None, self.painter);
         self.approved.goes_on_without_journal = false;
         self.first_row = 0;
     }
@@ -172,7 +168,8 @@ impl Removal {
     }
 
     pub fn ask_again_without_journal(&mut self, problem: String) {
-        self.question = ask(&self.approved.findings, Some(&problem), self.painter);
+        self.question =
+            describe_last_question(&self.approved.findings, Some(&problem), self.painter);
         self.approved.goes_on_without_journal = true;
         self.first_row = 0;
     }
@@ -235,9 +232,4 @@ impl Removal {
         let position = self.ticks.find(id)?;
         self.approved.findings.plan.items.get(position)
     }
-}
-
-fn ask(findings: &Findings, journal_problem: Option<&str>, painter: Painter) -> Vec<String> {
-    let question = describe_question(findings, journal_problem, painter);
-    question.lines().map(Into::into).collect()
 }

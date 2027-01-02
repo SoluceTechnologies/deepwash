@@ -21,7 +21,7 @@ fn choose_all(refuse: impl Fn(usize) -> bool) -> Findings {
         item.risk = Risk::Data;
         item.preselected = false;
         if refuse(index) {
-            item.state = State::Skipped(format!("reason {index}"));
+            item.state = State::Skipped(format!("reason {index}").into());
         }
         findings.plan.items.push(item);
     }

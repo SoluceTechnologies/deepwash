@@ -5,7 +5,7 @@ use super::identity::{identify, name_group};
 use super::reason::Reason;
 use crate::model::{
     CacheLimit, ContainerConsent, DockerKind, InUse, Item, Risk, Size, State, Target, Tool,
-    WhyNotTicked,
+    WhyNotAvailable, WhyNotTicked,
 };
 use crate::providers::docker::Snapshot;
 use crate::sanitize::escape_text;
@@ -63,9 +63,11 @@ impl Draft {
         let is_refused = snapshot.objection.is_some();
         let preselected = !is_refused && (takes_everything || self.may_be_ticked());
         let (state, overruled) = match self.protection {
-            _ if is_refused => (State::Skipped(clean(objection)), None),
+            _ if is_refused => (State::Skipped(clean(objection).into()), None),
             Some(reason) if !takes_everything => {
-                (State::Protected(clean(&reason.to_string())), None)
+                let text = clean(&reason.to_string());
+                let why = WhyNotAvailable::new(text, reason.say_in_short());
+                (State::Protected(why), None)
             }
             protection => (State::Available, protection),
         };

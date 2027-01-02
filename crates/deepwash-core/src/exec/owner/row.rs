@@ -17,6 +17,7 @@ pub enum Emptied {
 pub enum Reading {
     OldSnapRevisions,
     OldPackages,
+    EntriesOfTheAdministrator,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -34,6 +35,7 @@ pub struct OwnerRow {
     pub arguments: &'static [&'static str],
     pub needs_administrator: bool,
     pub empties: Emptied,
+    pub moved_by: &'static [&'static str],
     pub also_changes: &'static [&'static str],
     pub question: Option<OwnerQuestion>,
     pub kept_variables: &'static [&'static str],
@@ -66,6 +68,15 @@ impl OwnerRow {
 
     pub fn starts_a_program(&self) -> bool {
         !self.program.is_empty()
+    }
+
+    pub fn removes_entries(&self) -> bool {
+        let reading = self.question.as_ref().map(|question| question.reading);
+        reading == Some(Reading::EntriesOfTheAdministrator)
+    }
+
+    pub fn starts_deepwash(&self) -> bool {
+        self.removes_entries() && self.starts_a_program()
     }
 
     pub fn shows_what_goes(&self) -> bool {
@@ -103,8 +114,13 @@ impl OwnerRow {
     }
 
     fn write_for_a_reader(&self, text: &str) -> String {
+        let second = if self.removes_entries() {
+            "FINGERPRINT"
+        } else {
+            "REVISION"
+        };
         text.replace(PLACE, self.empties.write())
             .replace(FIRST_VALUE, "NAME")
-            .replace(SECOND_VALUE, "REVISION")
+            .replace(SECOND_VALUE, second)
     }
 }

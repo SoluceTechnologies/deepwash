@@ -32,6 +32,10 @@ pub enum OwnerError {
     LeftToItsAccount,
     #[error("{cause}. To do it yourself, run: {command}")]
     NoRights { cause: String, command: String },
+    #[error("{0}")]
+    EntryLeftWhole(String),
+    #[error("{0}")]
+    EntryPartlyGone(String),
     #[error("{program} could not be started: {cause}")]
     NotStarted { program: String, cause: String },
     #[error("{program} failed{}{last_words}", describe_code(*.code))]

@@ -167,6 +167,7 @@ pub fn choose_msg(random: &mut RandomNumbers, person: &Person) -> Message {
         22..=24 => Message::Explorer(choose_explorer_news(random, person)),
         20 => Message::DiskRead(DiskNews {
             free_space: random.choose(&[None, Some(0), Some(118_000_000_000)]),
+            total_space: random.choose(&[None, Some(0), Some(u64::MAX)]),
             last_totals: vec![LastTotals {
                 tool,
                 size: random.choose(&[Size::Exact(0), Size::AtLeast(u64::MAX)]),

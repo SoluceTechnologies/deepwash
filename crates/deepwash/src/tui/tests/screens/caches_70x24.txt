@@ -1,24 +1,24 @@
- ≈  1 [2 Clean] 3  4  5  6  7
+ ≈  1 [2 Clean] 3  4  5  6  7  8
  Clean                                      5 items selected, ~3.4 GB
 ──────────────────────────────────────────────────────────────────────
+ Developer tools                               ~3.8 GB could be freed
  npm cache
 ›[x]   2.3 GB  ~/.npm/_cacache
  Puppeteer browsers
  [ ]   1.1 GB  ~/.cache/puppeteer                     slow to rebuild
  pnpm cache
  [x]  ~410 MB  ~/.cache/pnpm
+ Browsers                                       712 MB could be freed
  Google Chrome
  [x]   620 MB  ~/.cache/google-chrome/Default/Cache
  [x]    88 MB  ~/.cache/google-chrome/Profile 1/Code Cache
  [x]     4 MB  ~/.var/app/com.google.Chro…rofile 1/DawnGraphiteCache
- Slack
- [-]  unknown  ~/.config/Slack/Cache                    not available
-
+ Communication                                     0 B could be freed
 ─ ~/.npm/_cacache ────────────────────────────────────────────────────
  2.3 GB; Last change: 3 days ago; Rule: npm-cache; Family: Developer
  tools
  /home/zoe/.npm/_cacache
  Sources:
  https://docs.npmjs.com/cli/v11/commands/npm-cache
-──────────────────────────────────────────────────────────────────────
+─────────────────────────────────────────────────────── 2 more below ─
  Space select  Enter review  / filter  s sort  ? help  q quit

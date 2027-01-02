@@ -55,6 +55,17 @@ fn a_folder_that_purge_offers_says_so() {
 }
 
 #[test]
+fn a_file_that_installer_offers_says_so() {
+    let mut person = see_home();
+    let installer = offer("notes.txt", State::Available);
+    scan(&mut person, Tool::Installer, installer);
+    assert!(find_row(&person, " notes.txt").contains("in Installer"));
+    go_to(&mut person, "notes.txt");
+    let sentence = "It is also in the list of Installer: 5 opens it.";
+    assert!(person.look().contains(sentence), "{}", person.look());
+}
+
+#[test]
 fn what_is_inside_an_offered_folder_names_it() {
     let mut person = see_home();
     scan(

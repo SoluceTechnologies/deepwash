@@ -2,7 +2,9 @@ use deepwash_core::model::{DockerKind, Item, Risk, Size, Tool, Weight, WhyNotTic
 use ratatui::crossterm::event::KeyCode;
 use ratatui::style::Color;
 
-use super::objects::build_object;
+use super::caches::list_caches;
+use super::installers::list_installers;
+use super::objects::{build_object, list_objects};
 use super::person::{Person, choose_theme};
 use super::plans::{build_folder, leave_unticked, list_folders};
 use crate::tui::message::Screen;
@@ -37,6 +39,28 @@ fn a_row_says_in_plain_words_what_stands_against_its_item() {
         "{environment}"
     );
     assert!(find_row(&person, ".terragrunt-cache").ends_with("may be unique"));
+}
+
+#[test]
+fn a_row_says_why_its_item_is_not_available() {
+    for (tool, items, label, expected) in [
+        (Tool::Purge, list_folders(), "assets/node_modules", "kept"),
+        (Tool::Clean, list_caches(), "Slack/Cache", "in use"),
+        (Tool::Installer, list_installers(), "Painter", "in use"),
+        (Tool::Docker, list_objects(), "shop-api-1", "running"),
+    ] {
+        let mut person = Person::see(tool, items);
+        for (width, height) in [(140, 40), (100, 30), (60, 16)] {
+            person.resize(width, height);
+            person.go_to(label);
+            let row = find_row(&person, label);
+            assert!(row.ends_with(expected), "{row}");
+            assert_eq!(row.matches(expected).count(), 1, "{row}");
+            assert!(!row.contains("not available"), "{row}");
+        }
+        person.press(KeyCode::Right);
+        assert!(person.look().contains("not available: "));
+    }
 }
 
 fn find_colour_of_the_hint(person: &mut Person, hint: &str) -> Color {

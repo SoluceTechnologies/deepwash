@@ -16,7 +16,7 @@ pub use view::View;
 
 use super::message::Scanned;
 use crate::exit::Failure;
-use crate::run::{Counted, Findings};
+use crate::run::{Findings, Reclaimable};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Phase {
@@ -44,7 +44,7 @@ pub struct ToolList {
     pub findings: Arc<Findings>,
     pub ticks: Ticks,
     pub total: Size,
-    pub could_be_freed: Counted,
+    pub could_be_freed: Reclaimable,
     pub view: View,
     touches: Vec<Touch>,
     earlier: Option<Earlier>,
@@ -60,7 +60,7 @@ impl ToolList {
             findings: Arc::default(),
             ticks: Ticks::default(),
             total: Size::Exact(0),
-            could_be_freed: Counted::default(),
+            could_be_freed: Reclaimable::default(),
             view: View::default(),
             touches: Vec::new(),
             earlier: None,
@@ -151,7 +151,7 @@ impl ToolList {
         self.ticks = scanned.ticks;
         self.total = self.ticks.total(&self.findings.plan);
         self.could_be_freed = if self.findings.selection.has_exclusions() {
-            Counted::count_what_could_be_freed(&self.findings, &self.ticks)
+            Reclaimable::read(&self.findings, &self.ticks)
         } else {
             scanned.could_be_freed
         };

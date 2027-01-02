@@ -1,7 +1,7 @@
 #[cfg(target_os = "linux")]
 use std::path::Path;
 
-use super::fixtures::{GateOptions, link_to_folder};
+use super::fixtures::{GateOptions, TemporaryHome, link_to_folder};
 use super::owner::Command;
 #[cfg(target_os = "linux")]
 use crate::exec::opens_system_folder;
@@ -99,6 +99,19 @@ fn a_system_folder_is_open_to_its_own_command_only_and_never_through_a_link() {
     link_to_folder(folder, &linked.also);
     let refusal = gate.check_owner(&linked.describe()).unwrap_err();
     assert!(matches!(refusal, Refusal::Protected { .. }), "{refusal}");
+}
+
+#[test]
+fn a_protected_name_stays_closed_to_the_command_that_opens_its_folder() {
+    let home = TemporaryHome::new();
+    let gate = home.build_gate(GateOptions::default());
+    gate.check_real_folder(&home.create_file("system/cache.index"), true)
+        .unwrap();
+    for name in [".ssh", "passwords.kdbx"] {
+        let path = home.create_file(&format!("system/{name}"));
+        let refusal = gate.check_real_folder(&path, true).unwrap_err();
+        assert!(matches!(refusal, Refusal::Protected { .. }), "{refusal}");
+    }
 }
 
 #[cfg(target_os = "linux")]

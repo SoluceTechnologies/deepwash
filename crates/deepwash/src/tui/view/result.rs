@@ -8,10 +8,10 @@ use ratatui::text::{Line, Span};
 use super::fitting::{cut_middle, measure};
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use crate::out::text::{describe_report, name_outcome, name_section, say_what_it_freed};
-use crate::run::say_history_is_incomplete;
+use crate::run::{WayOut, say_history_is_incomplete};
 use crate::tui::app::App;
 use crate::tui::removal::{DoneItem, INDENT, Removal, ResultRow};
-use crate::tui::text::Way;
+use crate::tui::text;
 
 const LEAST_ROOM_FOR_A_GROUP: usize = 24;
 
@@ -43,7 +43,11 @@ fn write_head_of_result(app: &App, removal: &Removal, width: usize) -> Vec<Line<
             let message = failure.message.lines();
             let message =
                 message.flat_map(|line| wrap_with_mark(" ! ", line, width, palette.danger));
-            let end = wrap_styled(removal.way.words().nothing_went, width, palette.title);
+            let end = wrap_styled(
+                text::say_that_nothing_went(removal.way_out),
+                width,
+                palette.title,
+            );
             message.chain(end).collect()
         }
         Some(Ok(report)) => {
@@ -55,7 +59,7 @@ fn write_head_of_result(app: &App, removal: &Removal, width: usize) -> Vec<Line<
             };
             let described = describe_report(
                 &shown,
-                removal.way == Way::ToTheTrash,
+                removal.way_out == WayOut::ToTheTrash,
                 app.theme.symbols.choose_painter(),
             );
             let mut sentences = described.trim().lines();

@@ -28,6 +28,7 @@ pub const VARIABLES_THAT_A_PROGRAM_NEEDS: [&str; 13] = [
     "DEEPWASH_TEST_RUN_ALL",
 ];
 pub const NOTHING_REMOVED: &str = "Nothing was removed. Use --apply to remove.";
+pub const TAKES_NEW_INSTALLERS: &str = "DEEPWASH_TEST_NEW_INSTALLERS";
 pub const NO_ENGINE: &str = "tcp://a-test-forgot-its-engine.invalid:1";
 pub const FILE_BEHIND_FULL_DISK_ACCESS: [&str; 4] =
     ["Library", "Application Support", "com.apple.TCC", "TCC.db"];
@@ -147,7 +148,7 @@ impl MadeUpHome {
         fs::write(folder.join("config.toml"), text).unwrap();
     }
 
-    pub fn list_variables(&self) -> [(&'static str, PathBuf); 17] {
+    pub fn list_variables(&self) -> [(&'static str, PathBuf); 18] {
         [
             (SANDBOX, self.sandbox.clone()),
             ("HOME", self.home.clone()),
@@ -160,6 +161,7 @@ impl MadeUpHome {
             ("XDG_DATA_HOME", self.locate(&[".own", "data"])),
             ("DEEPWASH_NO_USUAL_ENGINES", "1".into()),
             ("DEEPWASH_NO_OWNER_PROGRAMS", "1".into()),
+            (TAKES_NEW_INSTALLERS, "1".into()),
             ("DOCKER_HOST", NO_ENGINE.into()),
             ("DOCKER_CONFIG", self.locate(&[".own", "docker"])),
             ("DOCKER_CONTEXT", PathBuf::new()),

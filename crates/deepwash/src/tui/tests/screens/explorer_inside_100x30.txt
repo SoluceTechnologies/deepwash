@@ -4,10 +4,10 @@
   2 Clean               │ '~/Videos' is selected, with everything inside it.
   3 Docker              │›[+] ████████████  71 %    150 GB  2019/                     2000 days ago
   4 Purge               │ [+] █████░░░░░░░  29 %     62 GB  2024/                        3 days ago
-› 5 Analyze             │
-  6 Status              │
-  7 History             │
-                        │
+  5 Installer           │
+› 6 Analyze             │
+  7 Status              │
+  8 History             │
                         │
                         │
                         │

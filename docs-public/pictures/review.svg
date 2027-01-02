@@ -118,19 +118,20 @@
 <text x="12.0" y="127.5" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="75.6">› 4 Purge</text>
 <text x="87.6" y="127.5" fill="#f2c14e" xml:space="preserve" textLength="126.0">      ≥ 2.2 GB </text>
 <path d="M217.8 114.0L217.8 134.4" stroke="#4fd1c5"/>
-<text x="12.0" y="147.9" fill="#d7dee0" xml:space="preserve" textLength="92.4">  5 Analyze</text>
+<text x="12.0" y="147.9" fill="#d7dee0" xml:space="preserve" textLength="109.2">  5 Installer</text>
 <path d="M217.8 134.4L217.8 154.8" stroke="#4fd1c5"/>
 <text x="222.0" y="147.9" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="235.2"> Will be removed permanently</text>
-<text x="12.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="84.0">  6 Status</text>
+<text x="12.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="92.4">  6 Analyze</text>
 <path d="M217.8 154.8L217.8 175.2" stroke="#4fd1c5"/>
 <text x="222.0" y="168.3" fill="#4fd1c5" xml:space="preserve" textLength="184.8"> ~/Projects/shop-front</text>
-<text x="12.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="92.4">  7 History</text>
+<text x="12.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="84.0">  7 Status</text>
 <path d="M217.8 175.2L217.8 195.6" stroke="#4fd1c5"/>
 <text x="230.4" y="188.7" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="188.7" fill="#f2c14e" xml:space="preserve" textLength="92.4">   1.2 GB  </text>
 <text x="348.0" y="188.7" fill="#9aa5a8" xml:space="preserve" textLength="126.0">  41 days ago  </text>
 <text x="474.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="168.0">node_modules        </text>
 <text x="642.0" y="188.7" fill="#9aa5a8" xml:space="preserve" textLength="100.8">npm packages</text>
+<text x="12.0" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="92.4">  8 History</text>
 <path d="M217.8 195.6L217.8 216.0" stroke="#4fd1c5"/>
 <text x="230.4" y="209.1" fill="#7bd88f" xml:space="preserve" textLength="25.2">[x]</text>
 <text x="255.6" y="209.1" fill="#f2c14e" xml:space="preserve" textLength="92.4">   310 MB  </text>

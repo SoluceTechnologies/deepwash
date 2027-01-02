@@ -1,24 +1,37 @@
+mod ai;
 mod credentials;
+mod editors;
+mod languages;
 mod logs;
 mod neighbours;
 mod programs;
 mod running;
+mod tools;
 mod variables;
 
 use crate::providers::caches::tests::fixtures::Workshop;
 use crate::rules::RuleBook;
 use crate::safety::System;
 
-const SYSTEMS: [System; 3] = [System::Linux, System::MacOs, System::Windows];
+pub const SYSTEMS: [System; 3] = [System::Linux, System::MacOs, System::Windows];
+const LINUX_AND_MACOS: [System; 2] = [System::Linux, System::MacOs];
 
-struct Folder {
-    caches: &'static [&'static str],
-    stays: &'static [&'static str],
+pub struct Folder {
+    pub caches: &'static [&'static str],
+    pub stays: &'static [&'static str],
 }
 
-fn open_home(system: System) -> Workshop {
+pub fn open_home(system: System) -> Workshop {
     let book = RuleBook::load().unwrap_or_else(|error| panic!("{error}"));
     Workshop::with_book(book, system)
+}
+
+pub fn check_each(systems: &[System], folders: &[Folder]) {
+    for system in systems {
+        for folder in folders {
+            check_that_only_the_caches_go(*system, folder);
+        }
+    }
 }
 
 fn check_that_only_the_caches_go(system: System, folder: &Folder) {

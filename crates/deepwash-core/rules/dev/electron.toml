@@ -13,3 +13,18 @@ skip_if_running = ["code", "Code", "VSCode", "Electron"]
 user_data.linux = ["~/.config/Code"]
 user_data.macos = ["~/Library/Application Support/Code"]
 user_data.windows = ["%APPDATA%/Code"]
+
+[[application]]
+template = "electron"
+id = "vscodium-cache"
+name = "VSCodium"
+family = "dev"
+source = [
+  "https://raw.githubusercontent.com/VSCodium/vscodium/master/docs/migration.md",
+  "https://raw.githubusercontent.com/VSCodium/vscodium/master/prepare_vscode.sh",
+  "https://raw.githubusercontent.com/microsoft/vscode/main/build/lib/electron.ts",
+]
+skip_if_running = ["codium", "VSCodium", "Electron"]
+user_data.linux = ["~/.config/VSCodium"]
+user_data.macos = ["~/Library/Application Support/VSCodium"]
+user_data.windows = ["%APPDATA%/VSCodium"]

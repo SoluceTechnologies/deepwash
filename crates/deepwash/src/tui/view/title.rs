@@ -51,7 +51,7 @@ fn write_place(app: &App, room: usize) -> Line<'static> {
         (None, Stage::Confirm) => Some("confirm".into()),
         (None, Stage::Progress) => {
             let removal = app.removal.as_ref();
-            removal.map(|removal| removal.way.words().crumb.into())
+            removal.map(|removal| text::name_the_removal(removal.way_out).into())
         }
         (None, Stage::Result) => Some("result".into()),
     };
@@ -121,9 +121,11 @@ fn describe_screen(screen: Screen) -> &'static str {
             Screen::Analyze => text::ABOUT_THE_EXPLORER,
             Screen::Status => text::ABOUT_THE_STATE,
             Screen::History => text::ABOUT_HISTORY,
-            Screen::Overview | Screen::Clean | Screen::Docker | Screen::Purge => {
-                text::ABOUT_THE_OVERVIEW
-            }
+            Screen::Overview
+            | Screen::Clean
+            | Screen::Docker
+            | Screen::Purge
+            | Screen::Installer => text::ABOUT_THE_OVERVIEW,
         },
     }
 }

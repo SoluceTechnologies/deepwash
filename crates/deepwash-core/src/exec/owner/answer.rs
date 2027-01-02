@@ -1,3 +1,4 @@
+use super::entries::{is_fingerprint, is_plain_name};
 use super::row::{OwnerQuestion, Reading};
 
 const COLUMNS_OF_SNAPS: [&str; 6] = ["Name", "Version", "Rev", "Tracking", "Publisher", "Notes"];
@@ -44,6 +45,7 @@ pub(super) fn read_answer(reading: Reading, answer: &[u8]) -> Result<Answer, &'s
             left_alone: Vec::new(),
         }),
         Reading::OldSnapRevisions => read_old_snap_revisions(text),
+        Reading::EntriesOfTheAdministrator => Err(ANOTHER_FORM),
     }
 }
 
@@ -52,7 +54,10 @@ pub(super) fn accepts_values(question: Option<&OwnerQuestion>, values: &[String]
         (Some(Reading::OldSnapRevisions), [name, revision]) => {
             is_snap_name(name) && read_revision(revision).is_some()
         }
-        (Some(Reading::OldSnapRevisions), _) => false,
+        (Some(Reading::EntriesOfTheAdministrator), [name, fingerprint]) => {
+            is_plain_name(name) && is_fingerprint(fingerprint)
+        }
+        (Some(Reading::OldSnapRevisions | Reading::EntriesOfTheAdministrator), _) => false,
         (Some(Reading::OldPackages) | None, values) => values.is_empty(),
     }
 }

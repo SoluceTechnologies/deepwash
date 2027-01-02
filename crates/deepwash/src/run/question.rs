@@ -1,8 +1,13 @@
 use deepwash_core::model::{DockerKind, Item, Risk, add_sizes};
 use deepwash_core::sanitize::clean_text;
 
-use super::{EngineSummary, Fates, Findings, WHEN_THE_TRASH_FREES, find_kind, is_at};
-use crate::out::text::{Painter, describe_stakes, name_engine, say_what_else_changes};
+use super::{
+    EngineSummary, Fates, Findings, Stakes, WHEN_THE_TRASH_FREES, WayOut, find_kind, is_at,
+};
+use crate::out::text::{
+    Painter, describe_stakes, name_engine, removes_one_path, say_own_files, say_volumes,
+    say_what_else_changes, say_what_runs,
+};
 use crate::out::words::say_count;
 
 const NAMED_KINDS: [(DockerKind, &str); 5] = [
@@ -63,12 +68,10 @@ pub fn describe_question(
     let fates = Fates::read(findings);
     let mut question = String::new();
     if let Some(problem) = journal_problem {
-        let what = if fates.are_only_the_trash() {
-            "What goes to the Trash"
-        } else {
-            "What is removed"
-        };
-        question.push_str(&format!("{what} will not be written down: {problem}.\n"));
+        question.push_str(&format!(
+            "{}\n",
+            say_what_is_not_written_down(&fates, problem)
+        ));
     }
     question.push_str(&count_from_each_engine(findings, painter));
     question.push_str(&list_commands(findings));
@@ -81,6 +84,31 @@ pub fn describe_question(
     }
     question.push_str(&ask_what_may_happen(&fates, painter));
     question
+}
+
+pub fn describe_last_question(
+    findings: &Findings,
+    journal_problem: Option<&str>,
+    painter: Painter,
+) -> Vec<String> {
+    let fates = Fates::read(findings);
+    let stakes = Stakes::read(findings);
+    let warnings = [
+        journal_problem.map(|problem| say_what_is_not_written_down(&fates, problem)),
+        say_what_may_be_unique(findings),
+        say_volumes(&stakes),
+        say_own_files(&stakes, painter),
+    ];
+    let question = ask_what_may_happen(&fates, painter);
+    warnings.into_iter().flatten().chain([question]).collect()
+}
+
+fn say_what_is_not_written_down(fates: &Fates, problem: &str) -> String {
+    let what = match fates.choose_way_out() {
+        WayOut::ToTheTrash => "What goes to the Trash",
+        WayOut::ForGood | WayOut::InTwoWays => "What is removed",
+    };
+    format!("{what} will not be written down: {problem}.")
 }
 
 fn ask_what_may_happen(fates: &Fates, painter: Painter) -> String {
@@ -101,20 +129,29 @@ fn ask_what_may_happen(fates: &Fates, painter: Painter) -> String {
 
 fn list_commands(findings: &Findings) -> String {
     let ticked = findings.iterate_ticked();
-    let commands = ticked.filter(|item| item.target.find_command_line().is_some());
+    let commands = ticked.filter(|item| is_told_in_the_question(item));
     let lines = commands.flat_map(|item| {
         let starts_a_program = item
             .target
             .find_command_line()
             .is_some_and(|words| !words.is_empty());
-        let verb = if starts_a_program { "Runs" } else { "Empties" };
-        let runs = format!("{verb}: {}", item.label);
-        [Some(runs), say_what_else_changes(item)]
+        let verb = match starts_a_program {
+            true if removes_one_path(item) => "Removes",
+            true => "Runs",
+            false => "Empties",
+        };
+        let does = format!("{verb}: {}", item.label);
+        [Some(does), say_what_runs(item), say_what_else_changes(item)]
     });
     lines
         .flatten()
         .map(|line| format!("{}\n", clean_text(line.as_ref())))
         .collect()
+}
+
+fn is_told_in_the_question(item: &Item) -> bool {
+    let words = item.target.find_command_line();
+    words.is_some_and(|words| !words.is_empty() || !removes_one_path(item))
 }
 
 pub fn say_what_may_be_unique(findings: &Findings) -> Option<String> {

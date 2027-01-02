@@ -71,6 +71,7 @@ fn a_review_with_data() {
 fn a_confirmation_with_data() {
     let mut person = tick_data();
     person.press(KeyCode::Enter);
+    compare(&mut person, "confirm", (60, 16));
     compare_every_size(person, "confirm");
 }
 

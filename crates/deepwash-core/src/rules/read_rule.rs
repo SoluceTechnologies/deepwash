@@ -10,9 +10,6 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
     check_texts(&written)?;
     check_names(&written)?;
     let owner = written.owner.as_deref().map(read_owner).transpose()?;
-    if owner.is_some() && written.elevated {
-        return Err(RuleProblem::ElevatedOwner);
-    }
     let places = if owner.is_some() && written.names_no_place() {
         Vec::new()
     } else {
@@ -24,7 +21,7 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
         check_every_path_has_one_wildcard(&places)?;
     }
     let versions = written.versions.as_ref();
-    let versions = versions.map(|versions| read_versions(versions, &places, written.elevated));
+    let versions = versions.map(|versions| read_versions(versions, &places));
     Ok(Rule {
         versions: versions.transpose()?,
         places,
@@ -39,7 +36,6 @@ pub(super) fn read_rule(written: WrittenRule) -> Result<Rule, RuleProblem> {
         min_age_days: written.min_age_days,
         keep: written.keep,
         unless_it_holds: written.unless_it_holds,
-        is_elevated: written.elevated,
     })
 }
 
@@ -129,18 +125,14 @@ fn check_every_path_has_one_wildcard(places: &[Place]) -> Result<(), RuleProblem
     Ok(())
 }
 
-fn read_versions(
-    written: &WrittenVersions,
-    places: &[Place],
-    is_elevated: bool,
-) -> Result<Versions, RuleProblem> {
+fn read_versions(written: &WrittenVersions, places: &[Place]) -> Result<Versions, RuleProblem> {
     check_every_path_has_matches("versions", places)?;
     let Some(links) = &written.current else {
         return Ok(Versions {
             current: Vec::new(),
         });
     };
-    let current = read_single_places("versions.current", links, is_elevated)?;
+    let current = read_single_places("versions.current", links)?;
     for (system, link) in &current {
         if places.iter().all(|place| place.system != *system) {
             return Err(RuleProblem::CurrentWithoutPath(link.to_string()));

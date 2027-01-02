@@ -1,8 +1,10 @@
 use ratatui::text::{Line, Span};
 
+use crate::run::WayOut;
 use crate::tui::app::{App, Focus, OverlayKind};
 use crate::tui::list::Phase;
 use crate::tui::message::{Screen, Stage};
+use crate::tui::text;
 
 type Hint = (&'static str, &'static str);
 
@@ -59,8 +61,9 @@ fn list_hints(app: &App, shows_details: bool) -> (Vec<Hint>, Vec<Hint>) {
             let removal = app.removal.as_ref();
             let is_enter_enough = removal.is_some_and(|removal| removal.is_enter_enough());
             let key = if is_enter_enough { "Enter" } else { "y" };
-            let verb = removal.map_or("remove", |removal| removal.way.words().key);
-            (vec![(key, verb), ("Esc", "back"), scroll], vec![HELP, QUIT])
+            let way_out = removal.map_or(WayOut::ForGood, |removal| removal.way_out);
+            let does = text::name_the_act(way_out);
+            (vec![(key, does), ("Esc", "back"), scroll], vec![HELP, QUIT])
         }
         Stage::Progress => {
             let removal = app.removal.as_ref();

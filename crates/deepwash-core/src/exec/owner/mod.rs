@@ -2,6 +2,7 @@ mod answer;
 mod ask;
 mod at_work;
 mod command_line;
+mod entries;
 mod environment;
 mod error;
 mod folders;
@@ -23,6 +24,9 @@ mod wait;
 
 pub use at_work::list_commands_at_work;
 pub use command_line::write_with_variables;
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) use entries::tests::workshop as entries_fixtures;
+pub use entries::{EntryAnswer, remove_as_the_administrator};
 pub(super) use error::OwnerError;
 pub use error::RightsError;
 pub(crate) use folders::{OwnerFolders, opens_system_folder};

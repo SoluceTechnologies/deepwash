@@ -17,11 +17,8 @@ pub fn describe_stakes(findings: &Findings, painter: Painter) -> String {
             stakes.running
         ));
     }
-    if stakes.volumes > 0 {
-        text.push_str(&format!(
-            "Volumes, which hold data that may exist nowhere else: {}\n",
-            stakes.volumes
-        ));
+    if let Some(volumes) = say_volumes(&stakes) {
+        text.push_str(&format!("{volumes}\n"));
     }
     if stakes.with_a_password > 0 {
         text.push_str(&format!(
@@ -29,11 +26,21 @@ pub fn describe_stakes(findings: &Findings, painter: Painter) -> String {
             stakes.with_a_password
         ));
     }
-    if let Some(own_files) = stakes.own_files {
-        text.push_str(&format!(
-            "Own files of the selected containers, lost for good: {}\n",
-            painter.write_size(own_files)
-        ));
+    if let Some(own_files) = say_own_files(&stakes, painter) {
+        text.push_str(&format!("{own_files}\n"));
     }
     text
+}
+
+pub fn say_volumes(stakes: &Stakes) -> Option<String> {
+    let count = stakes.volumes;
+    let sentence = format!("Volumes, which hold data that may exist nowhere else: {count}");
+    (count > 0).then_some(sentence)
+}
+
+pub fn say_own_files(stakes: &Stakes, painter: Painter) -> Option<String> {
+    let size = painter.write_size(stakes.own_files?);
+    Some(format!(
+        "Own files of the selected containers, lost for good: {size}"
+    ))
 }

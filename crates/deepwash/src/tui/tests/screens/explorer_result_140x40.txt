@@ -4,10 +4,10 @@
   2 Clean               │ then, your file manager can put it back. Skipped: 1. Failed: 0.
   3 Docker              │
   4 Purge               │ skipped old-laptop.img  ~
-› 5 Analyze             │         'old-laptop.img' was left alone: it changed since you saw it. Read the folders again, and look at it
-  6 Status              │ trashed Music  in the Trash  ~
-  7 History             │
-                        │
+  5 Installer           │         'old-laptop.img' was left alone: it changed since you saw it. Read the folders again, and look at it
+› 6 Analyze             │ trashed Music  in the Trash  ~
+  7 Status              │
+  8 History             │
                         │
                         │
                         │

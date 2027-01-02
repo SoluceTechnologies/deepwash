@@ -1,0 +1,35 @@
+[[rule]]
+id = "godot-cache"
+name = "Godot"
+family = "dev"
+risk = "safe"
+source = [
+  "https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html",
+  "https://raw.githubusercontent.com/godotengine/godot/master/editor/file_system/editor_paths.cpp",
+]
+skip_if_running = ["Godot"]
+paths.macos = ["~/Library/Caches/Godot"]
+
+[[rule]]
+id = "unity-cache"
+name = "Unity packages"
+family = "dev"
+risk = "costly"
+caution = "projects download their packages again, up to 10 GB, and do not open without a network until then"
+source = [
+  "https://docs.unity3d.com/Manual/upm-cache.html",
+  "https://docs.unity3d.com/Manual/upm-config-cache.html",
+  "https://docs.unity3d.com/Manual/EditorCommandLineArguments.html",
+]
+skip_if_running = ["Unity", "UnityPackageManager"]
+paths.linux = ["~/.cache/Unity/upm/db", "~/.cache/Unity/upm/git-lfs", "~/.cache/Unity/upm/packages"]
+paths.macos = [
+  "~/Library/Caches/Unity/upm/db",
+  "~/Library/Caches/Unity/upm/git-lfs",
+  "~/Library/Caches/Unity/upm/packages",
+]
+paths.windows = [
+  "%LOCALAPPDATA%/Unity/cache/upm/db",
+  "%LOCALAPPDATA%/Unity/cache/upm/git-lfs",
+  "%LOCALAPPDATA%/Unity/cache/upm/packages",
+]

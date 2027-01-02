@@ -1,0 +1,24 @@
+ ≈  1 [2 Clean] 3  4  5  6  7  8
+ Clean › details                              1 item selected, 2.3 GB
+──────────────────────────────────────────────────────────────────────
+ sudo -H /usr/bin/apt-get -o
+ Dir::Cache::Archives=/var/cache/apt/archives clean
+ not selected: it needs the rights of the administrator
+ ≥ 730 MB; Rule: apt-clean; Family: System; Folder:
+ /var/cache/apt/archives; Rights: administrator
+ owner:apt-clean
+ Sources:
+ https://manpages.debian.org/unstable/apt/apt-get.8.en.html
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Esc close  ↑↓ scroll  ? help  q quit

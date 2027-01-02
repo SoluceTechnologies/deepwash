@@ -1,14 +1,15 @@
 use std::time::Duration;
 
+use super::entries::{SYSTEM_CACHES, WINDOWS_TEMP};
 use super::row::{Emptied, OwnerQuestion, OwnerRow, Reading};
 use crate::model::OwnerCommand;
 use crate::safety::System;
 
 const USUAL_TIME: Duration = Duration::from_secs(300);
-const TIME_WITH_A_LOCK: Duration = Duration::from_secs(600);
+pub(super) const TIME_WITH_A_LOCK: Duration = Duration::from_secs(600);
 const LONG_TIME: Duration = Duration::from_secs(1_800);
 
-const NO_ROW: OwnerRow = OwnerRow {
+pub(super) const NO_ROW: OwnerRow = OwnerRow {
     command: OwnerCommand::AptClean,
     system: System::Linux,
     program: "",
@@ -16,6 +17,7 @@ const NO_ROW: OwnerRow = OwnerRow {
     arguments: &[],
     needs_administrator: false,
     empties: Emptied::Part(""),
+    moved_by: &[],
     also_changes: &[],
     question: None,
     kept_variables: &[],
@@ -28,6 +30,7 @@ const UV: OwnerRow = OwnerRow {
     program: "uv",
     arguments: &["cache", "clean", "--cache-dir", "{place}"],
     empties: Emptied::Whole("~/.cache/uv"),
+    moved_by: &["UV_CACHE_DIR", "XDG_CACHE_HOME"],
     longest_time: TIME_WITH_A_LOCK,
     sources: &["https://docs.astral.sh/uv/reference/cli/"],
     ..NO_ROW
@@ -38,6 +41,12 @@ const PNPM: OwnerRow = OwnerRow {
     program: "pnpm",
     arguments: &["--config.store-dir={place}", "store", "prune"],
     empties: Emptied::Part("~/.local/share/pnpm/store"),
+    moved_by: &[
+        "PNPM_HOME",
+        "XDG_DATA_HOME",
+        "npm_config_store_dir",
+        "pnpm_config_store_dir",
+    ],
     also_changes: &["~/.cache/pnpm", "~/.local/share/pnpm/package-manager-store"],
     longest_time: TIME_WITH_A_LOCK,
     sources: &["https://pnpm.io/cli/store"],
@@ -158,6 +167,7 @@ pub(super) const TABLE: &[OwnerRow] = &[
         arguments: &["uninstall", "--unused", "--noninteractive", "--user"],
         needs_administrator: false,
         empties: Emptied::Part("~/.local/share/flatpak"),
+        moved_by: &["FLATPAK_USER_DIR", "XDG_DATA_HOME"],
         ..FLATPAK
     },
     OwnerRow {
@@ -226,6 +236,8 @@ pub(super) const TABLE: &[OwnerRow] = &[
         ],
         ..NO_ROW
     },
+    SYSTEM_CACHES,
+    WINDOWS_TEMP,
 ];
 
 pub fn find_row(command: OwnerCommand, system: System) -> Option<&'static OwnerRow> {

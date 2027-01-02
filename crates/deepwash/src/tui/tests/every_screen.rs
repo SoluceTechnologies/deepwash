@@ -7,7 +7,7 @@ use crate::out::words::name_tool;
 use crate::tui::message::Screen;
 
 #[test]
-fn six_screens_fit_at_60_by_16() {
+fn every_screen_fits_at_60_by_16() {
     let mut person = Person::open(Screen::Overview);
     tell_last_time(&mut person);
     person.finish_every_scan_with_a_warning();
@@ -15,20 +15,18 @@ fn six_screens_fit_at_60_by_16() {
     for _ in Tool::OFFERED {
         let page = person.look();
         let pointed = name_tool(person.app.overview.pointed);
-        let rows = page
-            .lines()
-            .skip_while(|line| !line.contains(&format!("› {pointed}")));
-        let facts = rows.take(3).collect::<Vec<_>>().join("\n");
-        assert!(
-            facts.contains("could be freed") && facts.contains("selected"),
-            "{page}"
-        );
+        for tool in Tool::OFFERED {
+            let mut lines = page.lines().map(|line| line.trim_start_matches(['›', ' ']));
+            let row = lines.find(|line| line.starts_with(name_tool(*tool)));
+            assert!(row.is_some_and(|row| row.ends_with("items")), "{page}");
+        }
+        assert!(page.contains(&format!("› {pointed}")), "{page}");
         person.press(KeyCode::Down);
     }
     let screens = Screen::ALL
         .into_iter()
         .filter(|screen| *screen != Screen::Overview);
-    assert_eq!(screens.clone().count(), 6);
+    assert_eq!(screens.clone().count(), 7);
     for screen in screens {
         person.open_page(screen);
         let page = person.look();

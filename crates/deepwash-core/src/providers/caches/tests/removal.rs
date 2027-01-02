@@ -33,6 +33,7 @@ impl GuardInAMadeUpHome {
             mounts: self.guard.walker.mounts(),
             read_programs: &|| Some(RunningPrograms::make_up(&[], &[])),
             owner_tools: self.owner_tools.clone(),
+            smallest_unknown_folder: u64::MAX,
         })
     }
 }

@@ -4,10 +4,10 @@
   2 Clean               │›[ ] ████████████████████  71 %    150 GB  2019/                                                     2000 days ago
   3 Docker              │ [ ] ████████░░░░░░░░░░░░  29 %     62 GB  from-the-old-camera-of-grand…made between 1974 and 1991/  2900 days ago
   4 Purge               │
-› 5 Analyze             │
-  6 Status              │
-  7 History             │
-                        │
+  5 Installer           │
+› 6 Analyze             │
+  7 Status              │
+  8 History             │
                         │
                         │
                         │

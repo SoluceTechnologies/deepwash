@@ -26,7 +26,8 @@ pub fn describe_run(
             State::Available => items.push(describe_item(item, findings)),
             State::Protected(reason) | State::Skipped(reason) => skipped.push(SkippedEntry {
                 identity: Identity::describe(item, &findings.engines),
-                reason: reason.clone(),
+                size: item.size.into(),
+                reason: reason.text.clone(),
             }),
         }
     }

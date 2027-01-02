@@ -5,12 +5,15 @@ use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
 use super::fitting::cut_end;
+use super::gauge::write_gauge;
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use super::result::write_done;
-use crate::run::{PATIENCE, PROTECTED_FOLDERS_AWAITED, say_what_is_awaited, say_what_still_runs};
+use crate::run::{
+    PATIENCE, PROTECTED_FOLDERS_AWAITED, WayOut, say_what_is_awaited, say_what_still_runs,
+};
 use crate::tui::app::App;
 use crate::tui::removal::Removal;
-use crate::tui::text::{self, Way};
+use crate::tui::text;
 
 const WIDTH_OF_THE_GAUGE: usize = 24;
 
@@ -45,12 +48,12 @@ pub fn draw(app: &App, page: &mut Page, area: Rect) {
 
 fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
     let palette = &app.theme.palette;
-    let mut lines = vec![write_gauge(app, removal)];
+    let mut lines = vec![write_progress(app, removal)];
     lines.push(name_what_is_being_removed(app, removal, width));
     if removal.is_stopping {
         lines.extend(wrap_with_mark(
             " ! ",
-            removal.way.words().stopping,
+            text::say_how_it_stops(removal.way_out),
             width,
             palette.danger,
         ));
@@ -77,21 +80,20 @@ fn say_what_takes_long(removal: &Removal) -> Option<String> {
     is_about_an_engine.then(|| format!("{} {}", say_what_is_awaited(label), text::LONGEST_WAITS))
 }
 
-fn write_gauge(app: &App, removal: &Removal) -> Line<'static> {
+fn write_progress(app: &App, removal: &Removal) -> Line<'static> {
     let palette = &app.theme.palette;
     let symbols = &app.theme.symbols;
     let done = removal.done.len();
     let full = WIDTH_OF_THE_GAUGE * done.min(removal.count) / removal.count.max(1);
     let seconds = app.now.saturating_sub(removal.started_at).as_secs();
+    let [done_part, rest] = write_gauge(app, full, WIDTH_OF_THE_GAUGE);
     let mut spans = vec![
-        Span::styled(format!(" {}", symbols.full.repeat(full)), palette.accent),
-        Span::styled(
-            symbols.empty.repeat(WIDTH_OF_THE_GAUGE - full),
-            palette.faint,
-        ),
+        Span::raw(" "),
+        done_part,
+        rest,
         Span::raw(format!(" {done} of {} done, ", removal.count)),
     ];
-    if removal.way != Way::ToTheTrash {
+    if removal.way_out != WayOut::ToTheTrash {
         let freed = symbols.write_size(removal.freed);
         spans.push(Span::styled(freed, palette.size));
         spans.push(Span::raw(" freed, "));
@@ -106,7 +108,8 @@ fn name_what_is_being_removed(app: &App, removal: &Removal, width: usize) -> Lin
     let now = if labels.is_empty() {
         text::CHECKING.to_string()
     } else {
-        format!("{} {}", removal.way.words().now, labels.join(", "))
+        let happens = text::say_what_happens_now(removal.way_out);
+        format!("{happens} {}", labels.join(", "))
     };
     let room = width.saturating_sub(15);
     Line::from(vec![

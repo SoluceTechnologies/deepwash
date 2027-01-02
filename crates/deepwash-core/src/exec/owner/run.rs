@@ -6,6 +6,7 @@ use std::time::Duration;
 use super::answer::accepts_values;
 use super::at_work::AtWork;
 use super::command_line::{CommandLine, HOME_OF_ROOT, write_for_a_person, write_with_variables};
+use super::entries::EntryAnswer;
 use super::environment::Environment;
 use super::last_words::{self, LastWords};
 use super::row::OwnerRow;
@@ -26,6 +27,10 @@ pub fn run_owner_command(
     let shown = Shown::read(cleared.target())?;
     let row = shown.row;
     #[cfg(windows)]
+    if row.removes_entries() {
+        return super::entries::remove_here(tools, shown.place, shown.values);
+    }
+    #[cfg(windows)]
     if !row.starts_a_program() {
         return super::recycle_bin::empty_the_recycle_bin(tools, cleared.target());
     }
@@ -39,7 +44,9 @@ pub fn run_owner_command(
     }
     let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
     let ended = run_to_its_end(&mut command, row.program, row.longest_time, Some(at_work))?;
-    if !ended.status.success() {
+    if row.removes_entries() {
+        EntryAnswer::read(ended.output.as_deref(), ended.message.as_deref())?;
+    } else if !ended.status.success() {
         let (message, output) = (ended.message.as_deref(), ended.output.as_deref());
         return Err(OwnerError::Failed {
             program: row.program.to_string(),

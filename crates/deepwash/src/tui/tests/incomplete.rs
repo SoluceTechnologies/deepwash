@@ -53,7 +53,7 @@ fn the_overview_counts_the_messages_and_m_shows_them_all() {
         person.resize(size.0, size.1);
         let screen = person.look();
         assert!(
-            screen.contains("! 3 messages, m to read: one engine"),
+            screen.contains("! Purge: 3 messages, m to read: one engine"),
             "{screen}"
         );
     }

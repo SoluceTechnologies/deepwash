@@ -5,14 +5,14 @@ use clap_complete::Shell;
 use deepwash_core::model::Filters;
 
 use super::values::{read_folder_name, read_size};
-use super::{AnalyzeArgs, CleanArgs, DockerArgs, RulesAction, StatusArgs};
+use super::{AnalyzeArgs, CleanArgs, DockerArgs, InstallerArgs, RulesAction, StatusArgs};
 
 #[derive(Debug, Parser)]
 #[command(
     name = "deepwash",
     version,
     about = "Free disk space by removing what can be rebuilt",
-    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'analyze' and 'status' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document."
+    after_help = "Without a command, deepwash shows an overview of what each tool could free. In a terminal, it opens an interface, as 'clean', 'docker', 'purge', 'installer', 'analyze' and 'status' do. The interface removes only what was reviewed and confirmed there. As text, nothing is ever removed without --apply. Ctrl-C stops after the items being removed, and a second one leaves at once, without the JSON document."
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -33,6 +33,10 @@ pub enum Command {
         about = "List the unused containers, images and build cache of Docker and Podman, or remove them with --apply"
     )]
     Docker(DockerArgs),
+    #[command(
+        about = "List the old installers in your download folders, or move them to the Trash with --apply"
+    )]
+    Installer(InstallerArgs),
     #[command(about = "Show where the space of a folder goes")]
     Analyze(AnalyzeArgs),
     #[command(about = "Show the state of the computer and what costs it points")]
@@ -51,6 +55,16 @@ pub enum Command {
     },
     #[command(about = "Show the config file, its problems and the values in use")]
     Config,
+    #[command(
+        hide = true,
+        about = "Remove one thing as the administrator. 'deepwash clean' starts this itself"
+    )]
+    Elevated {
+        #[arg(value_name = "RULE")]
+        rule: String,
+        #[arg(long, value_name = "FINGERPRINT")]
+        expect: String,
+    },
 }
 
 impl Command {
@@ -59,12 +73,14 @@ impl Command {
             Self::Clean(_) => "clean",
             Self::Purge(_) => "purge",
             Self::Docker(_) => "docker",
+            Self::Installer(_) => "installer",
             Self::Analyze(_) => "analyze",
             Self::Status(_) => "status",
             Self::Rules { .. } => "rules",
             Self::History => "history",
             Self::Completion { .. } => "completion",
             Self::Config => "config",
+            Self::Elevated { .. } => "elevated",
         }
     }
 }

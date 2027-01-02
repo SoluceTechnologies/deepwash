@@ -21,6 +21,7 @@ pub fn put_biggest_groups_first(items: &mut [Item]) {
     items.sort_by_cached_key(|item| {
         let (family, group) = (find_family(item), name_group(item));
         (
+            family.is_none(),
             Reverse(family_bytes.get(&family).copied()),
             family,
             Reverse(group_bytes.get(&group).copied()),

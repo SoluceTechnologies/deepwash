@@ -1,8 +1,7 @@
 use super::removal::Removal;
-use super::text::Way;
 use crate::exit::{Exit, Failure};
 use crate::out::text::{Painter, describe_report};
-use crate::run::{Findings, judge};
+use crate::run::{Findings, WayOut, judge};
 
 #[derive(Debug, Default)]
 pub struct Tally {
@@ -17,7 +16,7 @@ impl Tally {
     }
 
     pub fn note_removal(&mut self, removal: &Removal) {
-        let is_only_to_the_trash = removal.way == Way::ToTheTrash;
+        let is_only_to_the_trash = removal.way_out == WayOut::ToTheTrash;
         let (exit, farewell) = match &removal.outcome {
             Some(Ok(report)) => {
                 let findings = Findings {

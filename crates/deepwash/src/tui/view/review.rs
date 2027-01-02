@@ -1,4 +1,4 @@
-use deepwash_core::model::{Item, Method, Risk, Target, Tool};
+use deepwash_core::model::{Item, Risk, Tool};
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
@@ -10,10 +10,10 @@ use super::item_row::{ItemRow, shows_an_age};
 use super::list::clean_title;
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use crate::out::text::Mark;
-use crate::run::Findings;
+use crate::run::{Findings, WayOut, goes_to_the_trash};
 use crate::tui::app::App;
 use crate::tui::removal::{Going, Removal, ReviewRow};
-use crate::tui::text::{self, Way};
+use crate::tui::text;
 
 const INDENT: usize = 6;
 
@@ -41,7 +41,7 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
     let totals = totals.flat_map(|line| wrap_styled(line, width, Style::new()));
     let blank = Line::raw("");
     let title = Line::styled(
-        format!(" {}", removal.way.words().what_happens),
+        format!(" {}", text::say_what_will_happen(removal.way_out)),
         palette.title,
     );
     let left = write_what_was_left(app, removal, width);
@@ -52,7 +52,7 @@ fn write_head(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> 
         .collect()
 }
 
-pub fn write_what_was_left(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
+fn write_what_was_left(app: &App, removal: &Removal, width: usize) -> Vec<Line<'static>> {
     if removal.left_by_the_scan == 0 {
         return Vec::new();
     }
@@ -77,8 +77,8 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
             Going::Item(position) => {
                 rows.push(ReviewRow::Item(*position));
                 let item = items.get(*position);
-                let trashed =
-                    item.filter(|item| removal.way == Way::InBothWays && goes_to_the_trash(item));
+                let trashed = item
+                    .filter(|item| removal.way_out == WayOut::InTwoWays && goes_to_the_trash(item));
                 let trashed = trashed.map(|_| text::THIS_GOES_TO_THE_TRASH.to_string());
                 rows.extend(trashed.map(ReviewRow::Fact));
                 let facts =
@@ -90,16 +90,6 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
         }
     }
     rows
-}
-
-fn goes_to_the_trash(item: &Item) -> bool {
-    matches!(
-        item.target,
-        Target::Path {
-            method: Method::Trash,
-            ..
-        }
-    )
 }
 
 fn say_why_it_was_left(item: &Item, width: usize) -> Vec<String> {

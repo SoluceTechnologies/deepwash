@@ -64,7 +64,7 @@ fn docker_down_does_not_hide_purge() {
     let Some(terminal) = open(&home, "", DEEPWASH) else {
         return;
     };
-    terminal.wait_for("Docker: not running");
+    terminal.wait_for("Docker    not running");
     terminal.wait_for("1 item");
     quit(terminal);
 }
@@ -91,7 +91,7 @@ fn full_flow_in_pseudo_terminal() {
     assert!(is_there(&target) && !is_there(&recent));
     terminal.read_then_type("Removed 1 item", "\r");
     terminal.wait_for("selected, ");
-    terminal.type_text("7");
+    terminal.type_text("8");
     terminal.wait_for("removed 1 item, ");
     terminal.type_text("\r");
     terminal.wait_for("removed  ");

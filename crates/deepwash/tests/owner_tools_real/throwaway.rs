@@ -7,8 +7,11 @@ const RULE: &str = "DEEPWASH_REAL_OWNER_RULE";
 const ONLY_PREVIEW: &str = "DEEPWASH_REAL_OWNER_PREVIEW_ONLY";
 const LIST_OF_WHAT_MUST_GO: &str = "DEEPWASH_REAL_OWNER_LIST_OF_WHAT_MUST_GO";
 const LIST_OF_WHAT_MUST_STAY: &str = "DEEPWASH_REAL_OWNER_LIST_OF_WHAT_MUST_STAY";
+const INSTALLED_PROGRAM: &str = "DEEPWASH_REAL_OWNER_INSTALLED_PROGRAM";
 const MARK: &str = if cfg!(windows) {
     r"C:\this-machine-may-lose-everything"
+} else if cfg!(target_os = "macos") {
+    "/private/var/db/this-machine-may-lose-everything"
 } else {
     "/this-machine-may-lose-everything"
 };
@@ -16,6 +19,7 @@ const MARK: &str = if cfg!(windows) {
 pub struct Role {
     pub rule: String,
     pub only_previews: bool,
+    pub installed_program: Option<PathBuf>,
     pub must_go: Vec<PathBuf>,
     pub must_stay: Vec<PathBuf>,
 }
@@ -30,6 +34,7 @@ pub fn find_role() -> Result<Option<Role>, String> {
     Ok(Some(Role {
         rule,
         only_previews: env::var_os(ONLY_PREVIEW).is_some(),
+        installed_program: env::var_os(INSTALLED_PROGRAM).map(PathBuf::from),
         must_go: read_list_named_by(LIST_OF_WHAT_MUST_GO)?,
         must_stay: read_list_named_by(LIST_OF_WHAT_MUST_STAY)?,
     }))
@@ -120,22 +125,5 @@ fn the_workflow_puts_no_planted_path_into_the_environment() {
     for line in named {
         let (_, value) = line.split_once('=').unwrap();
         assert!(value.starts_with("$RUNNER_TEMP/must-"), "{line}");
-    }
-}
-
-#[test]
-fn the_workflow_starts_dism_only_on_a_machine_with_the_mark() {
-    let workflow = include_str!("../../../../.github/workflows/owner-tools.yml");
-    let (before, after) = workflow.split_once("Start-Process").unwrap();
-    assert!(!after.contains("Start-Process"));
-    let (_, step) = before.rsplit_once("- name: ").unwrap();
-    let refusal = step.find("-not (Test-Path -PathType Leaf $mark)").unwrap();
-    assert!(step[refusal..].contains("throw "), "{step}");
-    for condition in [
-        "if: matrix.rule == 'component-store'",
-        "$mark = 'C:\\this-machine-may-lose-everything'",
-        "$env:DEEPWASH_REAL_OWNER_TOOLS -ne '1'",
-    ] {
-        assert!(step.contains(condition), "{condition}: {step}");
     }
 }

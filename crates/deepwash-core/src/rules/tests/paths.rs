@@ -1,27 +1,5 @@
-use super::{LEFT_OUT, SYSTEMS, accept, accept_path, refuse, refuse_path};
-use crate::rules::{Component, PathPattern, Start};
-
-fn refuse_elevated_path(system: &str, path: &str, expected: &str) {
-    let (key, paths) = (format!("paths.{system}"), format!("['{path}']"));
-    let changes = [
-        ("elevated", "true"),
-        ("paths.linux", LEFT_OUT),
-        (&key, &paths),
-    ];
-    refuse(&changes, expected);
-}
-
-fn accept_elevated_path(system: &str, path: &str) -> PathPattern {
-    let (key, paths) = (format!("paths.{system}"), format!("['{path}']"));
-    let changes = [
-        ("elevated", "true"),
-        ("paths.linux", LEFT_OUT),
-        (&key, &paths),
-    ];
-    let rule = accept(&changes);
-    assert!(rule.is_elevated);
-    rule.places[0].pattern.clone()
-}
+use super::{SYSTEMS, accept_path, refuse_path};
+use crate::rules::{Component, Start};
 
 #[test]
 fn a_path_starts_at_a_known_place() {
@@ -52,75 +30,6 @@ fn a_path_starts_at_a_known_place() {
         ("%APPDATA%/tool", Start::RoamingAppData),
     ] {
         assert_eq!(accept_path("windows", path).start(), start);
-    }
-}
-
-#[test]
-fn an_elevated_path_is_strictly_inside_one_of_five_places() {
-    for path in [
-        "/Library/Caches/*",
-        "/Library/Caches/tool",
-        "/Library/Logs/tool/*",
-        "/private/var/log/tool",
-    ] {
-        let pattern = accept_elevated_path("macos", path);
-        assert_eq!(pattern.start(), Start::FilesystemRoot);
-        refuse_elevated_path("linux", path, "no elevated rule on Linux");
-        refuse_elevated_path("windows", path, "strictly inside '%SystemRoot%/Temp'");
-    }
-    for path in [
-        "%SystemRoot%/Temp/*",
-        "%SystemRoot%/SoftwareDistribution/Download/*",
-    ] {
-        let pattern = accept_elevated_path("windows", path);
-        assert_eq!(pattern.start(), Start::SystemRoot);
-        refuse_elevated_path("macos", path, "strictly inside '/Library/Caches'");
-    }
-    for path in [
-        "/",
-        "/*",
-        "/Library",
-        "/Library/*",
-        "/Library/*/tool",
-        "/Library/Caches",
-        "/Library/CachesOfSomebody/tool",
-        "/library/caches/tool",
-        "//Library/Caches/tool",
-        "/private/var/*",
-        "/var/log/tool",
-        "/System/Library",
-        "/Users/alice/Library/Caches/*",
-        "~/.cache/tool",
-        "~/Library/Caches/tool",
-    ] {
-        refuse_elevated_path("macos", path, "strictly inside '/Library/Caches'");
-    }
-    for path in [
-        "%SystemRoot%/*",
-        "%SystemRoot%/Temp",
-        "%SystemRoot%/System32/*",
-        "%SystemRoot%/SoftwareDistribution/*",
-        "%LOCALAPPDATA%/tool",
-        "%APPDATA%/tool",
-        "~/.tool/cache",
-        "C:/Windows/Temp/*",
-    ] {
-        refuse_elevated_path("windows", path, "strictly inside '%SystemRoot%/Temp'");
-    }
-    for path in [
-        "/home/alice/.cache/*",
-        "/etc/ssh",
-        "/var/cache/tool",
-        "~/.cache/tool",
-    ] {
-        refuse_elevated_path("linux", path, "no elevated rule on Linux");
-    }
-    for path in [
-        "/Library/Caches/",
-        "/Library/Caches/../Keychains",
-        "/Library/Caches//tool",
-    ] {
-        refuse_elevated_path("macos", path, "is not a plain name");
     }
 }
 

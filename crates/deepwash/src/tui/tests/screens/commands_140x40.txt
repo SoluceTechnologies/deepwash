@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Clean  caches of your applications and developer tools                                    1 item selected, 2.3 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Developer tools                                                                           ≥ 2.3 GB could be freed
+› 2 Clean        2.3 GB │ npm cache
+  3 Docker              │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
+  4 Purge               │ pnpm store
+  5 Installer           │ [ ]  unknown    unknown age  ~/.local/bin/pnpm --config.store-d…ocal/share/pnpm/store store prune slow to rebuild
+  6 Analyze             │ System                                                                                    ≥ 730 MB could be freed
+  7 Status              │ apt packages
+  8 History             │ [ ] ≥ 730 MB    unknown age  sudo -H /usr/bin/apt-get -o Dir::Cache::Archives=/var/cache/apt/archives clean
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ ~/.npm/_cacache ─────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ 2.3 GB; Last change: 3 days ago; Rule: npm-cache; Family: Developer tools
+                        │ /home/zoe/.npm/_cacache
+                        │ Sources:
+                        │ https://docs.npmjs.com/cli/v11/commands/npm-cache
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Space select  Enter review  / filter  s sort  a/n all/none  → details  K keep  r scan again  ? help  q quit

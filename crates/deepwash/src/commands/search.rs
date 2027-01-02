@@ -3,8 +3,9 @@ use deepwash_core::providers::docker::Engine;
 
 use super::clean::open_cache_search;
 use super::docker::open_engine_search;
+use super::installer::open_installer_search;
 use super::purge::open_project_search;
-use crate::cli::{CleanArgs, DockerArgs, ItemChoice, PurgeArgs};
+use crate::cli::{CleanArgs, DockerArgs, InstallerArgs, ItemChoice, PurgeArgs};
 use crate::exit::Failure;
 use crate::run::{Findings, Observer, Work, find_items};
 use crate::session::Session;
@@ -13,6 +14,7 @@ use crate::session::Session;
 pub struct SearchArguments {
     pub clean: CleanArgs,
     pub docker: DockerArgs,
+    pub installer: InstallerArgs,
     pub purge: PurgeArgs,
 }
 
@@ -22,7 +24,8 @@ impl SearchArguments {
             Tool::Clean => Some(&self.clean.choice),
             Tool::Docker => Some(&self.docker.choice),
             Tool::Purge => Some(&self.purge.choice),
-            Tool::Installer | Tool::Analyze => None,
+            Tool::Installer => Some(&self.installer.choice),
+            Tool::Analyze => None,
         }
     }
 
@@ -59,13 +62,13 @@ impl SearchArguments {
                 let (session, search) = open_project_search(&self.purge, cancel)?;
                 Ok(act(&session, &search.describe_work()))
             }
+            Tool::Installer => {
+                let (session, search) = open_installer_search(&self.installer, cancel)?;
+                Ok(act(&session, &search.describe_work()))
+            }
             Tool::Analyze => Err(Failure::refused(
                 "'analyze' finds nothing to remove by itself. Run 'deepwash analyze' to see where the space of a folder goes",
             )),
-            Tool::Installer => Err(Failure::refused(format!(
-                "this version of Deepwash has no '{}' yet. 'deepwash --help' lists what it can do",
-                tool.name()
-            ))),
         }
     }
 }

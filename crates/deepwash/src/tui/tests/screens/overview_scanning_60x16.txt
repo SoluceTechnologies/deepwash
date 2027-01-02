@@ -1,16 +1,16 @@
- ≈ [1 Overview] 2  3  4  5  6  7
+ ≈ [1 Overview] 2  3  4  5  6  7  8
  Overview  what each tool could free
 ────────────────────────────────────────────────────────────
- Free space on the disk of your home folder: 118 GB
-› Clean  caches of your applications and developer tools
-   ⠋ looking, 0 items
-   last time         3.3 GB  1 day ago
-  Docker  containers, images and caches
-   ⠋ looking, 0 items  Waiting for the Docker engine 'defa…
-   last time        ~7.1 GB  3 days ago
-  Purge  build output of your projects
-   ⠋ looking, 7 items
-   last time       ≥ 5.1 GB  today
+ Disk    ███████████████░░░░░  76 % used, 118 GB free
+ Total   ...
+                    could be freed   selected
+› Clean     ⠋ looking, 0 items    last time 3.3 GB
+  Docker    ⠋ looking, 0 items    last time ~7.1 GB
+  Purge     ⠋ looking, 7 items    last time ≥ 5.1 GB, today
+  Installer ⠋ looking, 0 items    last time 640 MB
+ Clean: caches of your applications and developer tools
+ Docker: Waiting for the Docker engine 'default' at unix:/…
  Nothing is removed before you review and confirm it.
+
 ────────────────────────────────────────────────────────────
  Enter open  ↑↓ choose  r scan again  ? help  q quit

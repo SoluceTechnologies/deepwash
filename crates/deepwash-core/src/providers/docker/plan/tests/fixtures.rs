@@ -193,7 +193,7 @@ pub fn find<'plan>(plan: &'plan Plan, id: &str) -> &'plan Item {
 
 pub fn read_protection(item: &Item) -> &str {
     match &item.state {
-        State::Protected(reason) => reason,
+        State::Protected(reason) => &reason.text,
         other => panic!("{} is not protected: {other:?}", item.id),
     }
 }

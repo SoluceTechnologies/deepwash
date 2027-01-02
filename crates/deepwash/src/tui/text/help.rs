@@ -1,4 +1,6 @@
-use super::{COSTLY, HOW_TO_EMPTY_AN_ENGINE, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE};
+use super::{
+    COSTLY, DOWNLOADED_AGAIN, HOW_TO_EMPTY_AN_ENGINE, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE,
+};
 use crate::tui::message::Screen;
 use crate::tui::theme::Symbols;
 
@@ -152,6 +154,10 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                     LOSES_SETTINGS,
                     "a network: its settings may be saved nowhere else",
                 ),
+                (
+                    DOWNLOADED_AGAIN,
+                    "an installer: when you need it again, it has to be downloaded",
+                ),
                 (MAY_BE_UNIQUE, "may exist nowhere else"),
             ]),
         ),
@@ -169,7 +175,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
     ];
     let shown_first = match screen {
         Screen::Overview | Screen::History => 0,
-        Screen::Clean | Screen::Docker | Screen::Purge => 1,
+        Screen::Clean | Screen::Docker | Screen::Purge | Screen::Installer => 1,
         Screen::Analyze => 2,
         Screen::Status => 3,
     };

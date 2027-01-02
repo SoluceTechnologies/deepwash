@@ -22,11 +22,13 @@ const ROOT: &str = "root";
 pub struct OwnerTools {
     pub(super) system_programs: SystemPrograms,
     pub(super) search_path: OsString,
+    pub(super) own_program: Option<PathBuf>,
     pub(super) is_administrator: bool,
     pub(super) entry_of_root: Option<AccountEntry>,
     pub(super) kept: Variables,
     pub(super) refused_rights: Option<String>,
     pub(super) variables: Vec<PassedOn>,
+    pub(super) moving: Variables,
     pub(super) asks_the_system: bool,
     pub(super) is_closed: bool,
 }
@@ -36,6 +38,7 @@ impl OwnerTools {
         if let Some(root) = find_made_up_system() {
             return Self {
                 variables: read_kept_variables(),
+                moving: read_moving_variables(),
                 ..Self::in_folder(&root)
             };
         }
@@ -45,11 +48,13 @@ impl OwnerTools {
         Self {
             system_programs: SystemPrograms::of_this_computer(),
             search_path: env::var_os("PATH").unwrap_or_default(),
+            own_program: env::current_exe().ok(),
             is_administrator: is_elevated(),
             entry_of_root: read_entry_of_root(),
             kept: read_kept(),
             refused_rights: None,
             variables: read_kept_variables(),
+            moving: read_moving_variables(),
             asks_the_system: cfg!(windows) && !is_closed,
             is_closed,
         }
@@ -65,12 +70,24 @@ impl OwnerTools {
             kept: read_kept(),
             system_programs,
             search_path: root.join(PROGRAMS_OF_THE_USER).into(),
+            own_program: env::current_exe().ok(),
             is_administrator: false,
             refused_rights: None,
             variables: Vec::new(),
+            moving: Vec::new(),
             asks_the_system: false,
             is_closed: false,
         }
+    }
+
+    pub(crate) fn find_root_of_the_disk(&self) -> Option<PathBuf> {
+        let system_folder = (!self.is_closed).then(|| self.root())?;
+        let root = if cfg!(windows) {
+            system_folder.parent()?
+        } else {
+            system_folder
+        };
+        Some(root.to_path_buf())
     }
 
     pub(super) fn root(&self) -> &Path {
@@ -80,6 +97,9 @@ impl OwnerTools {
     pub(super) fn find_program(&self, row: &OwnerRow) -> Option<PathBuf> {
         if self.is_closed || !row.starts_a_program() {
             return None;
+        }
+        if row.starts_deepwash() {
+            return self.find_own_program(row);
         }
         if row.needs_administrator {
             return self.system_programs.find(row.program);
@@ -98,6 +118,13 @@ impl OwnerTools {
         kept.filter(|variable| row.kept_variables.contains(&variable.name()))
             .cloned()
             .collect()
+    }
+
+    pub(super) fn is_moved_elsewhere(&self, row: &OwnerRow, usual: &Path) -> bool {
+        let mut moving = self.moving.iter();
+        moving.any(|(name, value)| {
+            row.moved_by.contains(name) && !value.is_empty() && !usual.starts_with(value)
+        })
     }
 
     pub(super) fn find_sudo(&self) -> Option<PathBuf> {
@@ -149,15 +176,21 @@ fn read_entry_of_root() -> Option<AccountEntry> {
 }
 
 fn read_kept_variables() -> Vec<PassedOn> {
-    let mut names: Vec<&str> = TABLE
-        .iter()
-        .flat_map(|row| row.kept_variables)
-        .copied()
-        .collect();
+    let kept = read_variables(|row| row.kept_variables).into_iter();
+    kept.map(|(name, value)| PassedOn::new(name, value))
+        .collect()
+}
+
+fn read_moving_variables() -> Variables {
+    read_variables(|row| row.moved_by)
+}
+
+fn read_variables(list: fn(&OwnerRow) -> &'static [&'static str]) -> Variables {
+    let mut names: Vec<&str> = TABLE.iter().flat_map(list).copied().collect();
     names.sort_unstable();
     names.dedup();
     let names = names.into_iter();
     names
-        .filter_map(|name| Some(PassedOn::new(name, env::var_os(name)?)))
+        .filter_map(|name| Some((name, env::var_os(name)?)))
         .collect()
 }

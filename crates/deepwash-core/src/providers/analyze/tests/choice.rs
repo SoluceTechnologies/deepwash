@@ -43,7 +43,7 @@ fn plan(marks: &[Marked]) -> Plan {
 
 fn read_reason(plan: &Plan) -> &str {
     match &plan.items[0].state {
-        State::Skipped(reason) => reason,
+        State::Skipped(reason) => &reason.text,
         other => panic!("a refusal was expected, not {other:?}"),
     }
 }

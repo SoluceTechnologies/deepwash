@@ -1,0 +1,24 @@
+ ≈  1 [2 Clean] 3  4  5  6  7  8
+ Clean › confirm                             3 items selected, ≥ 3 GB
+──────────────────────────────────────────────────────────────────────
+
+ Permanently remove 3 items (≥ 3 GB)?
+ Press Enter or y to remove, Esc to go back.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────
+ Enter remove  Esc back  ↑↓ scroll  ? help  q quit

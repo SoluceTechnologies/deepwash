@@ -41,7 +41,7 @@ pub fn ask_whether_it_may_go(
     let marked = Arc::from([mark.clone()]);
     for item in plan.items {
         if let State::Protected(reason) | State::Skipped(reason) = item.state {
-            return Err(reason);
+            return Err(reason.text);
         }
         let opened = open_trashing(&marked, &CancelToken::new());
         let (_, guard) = opened.map_err(|failure| failure.message)?;

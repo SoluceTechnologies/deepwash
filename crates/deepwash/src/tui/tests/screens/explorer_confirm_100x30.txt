@@ -1,13 +1,13 @@
  ≈ deepwash VERSION     │ Analyze › confirm                                 2 items selected, 30 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
   1 Overview            │ ! 2 items may hold something that exists nowhere else.
-  2 Clean               │ ! What goes to the Trash frees its space only when the Trash is emptied.
-  3 Docker              │
-  4 Purge               │ Move 2 items (30 GB) to the Trash?
-› 5 Analyze             │ Press y to move to the Trash, Esc to go back. Enter does not count here,
-  6 Status              │ because a selected item may exist nowhere else.
-  7 History             │
-                        │
+  2 Clean               │
+  3 Docker              │ Move 2 items (30 GB) to the Trash?
+  4 Purge               │ Press y to move to the Trash, Esc to go back. Enter does not count here,
+  5 Installer           │ because a selected item may exist nowhere else.
+› 6 Analyze             │
+  7 Status              │
+  8 History             │
                         │
                         │
                         │

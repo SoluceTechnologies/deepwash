@@ -89,7 +89,9 @@ impl Gate {
         self.check_sandbox(real)?;
         let location = self.locate(real)?;
         self.check_keep_list(&location)?;
-        if !is_opened {
+        if is_opened {
+            self.check_names(real)?;
+        } else {
             self.check_protected(&location)?;
         }
         let mounts = self.load_mounts_for(real)?;

@@ -96,10 +96,11 @@ impl Survey<'_> {
         })
     }
 
-    fn with_folders<Answer>(&self, ask: impl FnOnce(&OwnerFolders) -> Answer) -> Answer {
+    pub(super) fn with_folders<Answer>(&self, ask: impl FnOnce(&OwnerFolders) -> Answer) -> Answer {
         ask(&OwnerFolders {
             home: self.home(),
             local_data: &self.find_local_data(),
+            only_entry: self.find_wanted_name(),
         })
     }
 

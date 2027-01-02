@@ -31,6 +31,11 @@ pub fn can_hold_my_cache(folder: &Path) -> bool {
     })
 }
 
+pub fn is_a_file_of_the_system(path: &Path) -> bool {
+    let opened = open_without_following(path, FILE_READ_ATTRIBUTES | READ_CONTROL);
+    opened.is_ok_and(|file| is_owned_by_the_system(&file) == Some(true))
+}
+
 pub fn describe_open_file(file: &File) -> io::Result<Meta> {
     let basic = read_basic_information(file)?;
     let standard = read_standard_information(file)?;

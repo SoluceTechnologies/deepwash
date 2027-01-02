@@ -1,6 +1,6 @@
 use deepwash_core::model::Plan;
 
-use super::rows::{Grouping, Row, Sort, is_matched, put_titles_between};
+use super::rows::{Grouping, Row, Sort, is_matched, put_families_above, put_titles_between};
 use crate::tui::home::Home;
 
 #[derive(Debug, Default)]
@@ -22,14 +22,14 @@ impl View {
     pub fn iterate_positions(&self) -> impl Iterator<Item = usize> {
         self.rows.iter().filter_map(|row| match row {
             Row::Item(position) => Some(*position),
-            Row::Title(_) => None,
+            Row::Title(_) | Row::Family(_) => None,
         })
     }
 
     pub fn find_position(&self) -> Option<usize> {
         match self.rows.get(self.cursor) {
             Some(Row::Item(position)) => Some(*position),
-            Some(Row::Title(_)) | None => None,
+            Some(Row::Title(_) | Row::Family(_)) | None => None,
         }
     }
 
@@ -98,7 +98,7 @@ impl View {
         let mut positions: Vec<usize> = matched.map(|(position, _)| position).collect();
         self.sort.order(plan, &mut positions);
         self.rows = if self.sort == Sort::Grouped {
-            put_titles_between(plan, &positions, self.grouping)
+            put_families_above(plan, put_titles_between(plan, &positions, self.grouping))
         } else {
             positions.into_iter().map(Row::Item).collect()
         };
@@ -143,9 +143,10 @@ impl View {
 
     pub fn keep_cursor_in_sight(&mut self, height: usize) {
         let highest_first_row = self.rows.len().saturating_sub(height);
-        let is_title_above = self.cursor > 0 && !self.is_item(self.cursor - 1);
-        let needed = if is_title_above && height > 1 && !self.is_pointed_at {
-            self.cursor - 1
+        let above = (0..self.cursor).rev();
+        let titles = above.take_while(|row| !self.is_item(*row)).count();
+        let needed = if titles < height && !self.is_pointed_at {
+            self.cursor - titles
         } else {
             self.cursor
         };

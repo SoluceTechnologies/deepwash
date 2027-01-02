@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 use std::path::Path;
 use std::time::SystemTime;
 
-use super::{Size, Target, WhyNotTicked};
+use super::{Size, Target, WhyNotAvailable, WhyNotTicked};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tool {
@@ -21,7 +21,7 @@ impl Tool {
         Self::Installer,
         Self::Analyze,
     ];
-    pub const OFFERED: &'static [Self] = &[Self::Clean, Self::Docker, Self::Purge];
+    pub const OFFERED: &'static [Self] = &[Self::Clean, Self::Docker, Self::Purge, Self::Installer];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -44,8 +44,8 @@ pub enum Risk {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum State {
     Available,
-    Protected(String),
-    Skipped(String),
+    Protected(WhyNotAvailable),
+    Skipped(WhyNotAvailable),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -4,10 +4,10 @@
   2 Clean               │ failed 1, not finished 1
   3 Docker              │ removed  /home/zoe/Projects/shop-front/node_modules  1.2 GB
   4 Purge               │ skipped  /home/zoe/Projects/shop-api/target
-  5 Analyze             │          a program runs in this project
-  6 Status              │ removed  /home/zoe/Projects/a/very/long/way/down/to/the/folder/of/an/old/
-› 7 History             │          game/that/nobody/plays/any/more/target  ≥ 640 MB
-                        │ failed   /home/zoe/Projects/old-game/target
+  5 Installer           │          a program runs in this project
+  6 Analyze             │ removed  /home/zoe/Projects/a/very/long/way/down/to/the/folder/of/an/old/
+  7 Status              │          game/that/nobody/plays/any/more/target  ≥ 640 MB
+› 8 History             │ failed   /home/zoe/Projects/old-game/target
                         │          'app' cannot be removed: permission denied. Check who owns it,
                         │          then try again
                         │ not finished  /home/zoe/Projects/data-lab/.venv

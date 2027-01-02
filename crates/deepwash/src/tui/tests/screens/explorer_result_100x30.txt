@@ -4,10 +4,10 @@
   2 Clean               │ is free when the Trash is emptied. Until then, your file manager can put
   3 Docker              │ it back. Skipped: 1. Failed: 0.
   4 Purge               │
-› 5 Analyze             │ skipped old-laptop.img  ~
-  6 Status              │         'old-laptop.img' was left alone: it changed since you saw it.
-  7 History             │         Read the folders again, and look at it
-                        │ trashed Music  in the Trash  ~
+  5 Installer           │ skipped old-laptop.img  ~
+› 6 Analyze             │         'old-laptop.img' was left alone: it changed since you saw it.
+  7 Status              │         Read the folders again, and look at it
+  8 History             │ trashed Music  in the Trash  ~
                         │
                         │
                         │

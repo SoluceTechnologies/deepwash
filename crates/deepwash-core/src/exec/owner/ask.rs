@@ -30,6 +30,7 @@ impl OwnerTools {
             Reading::OldPackages => (read_place(&place)?, Program::Paccache),
             Reading::OldSnapRevisions if holds_no_snap(&place)? => return Ok(Answer::default()),
             Reading::OldSnapRevisions => (PathBuf::new(), Program::Snap),
+            Reading::EntriesOfTheAdministrator => return Ok(Answer::default()),
         };
         let place = write_as_text(&place)?;
         let arguments = fill_all(question.arguments, &place, &[]);

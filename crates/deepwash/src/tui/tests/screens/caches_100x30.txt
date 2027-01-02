@@ -1,20 +1,20 @@
  ≈ deepwash VERSION     │ Clean                                           5 items selected, ~3.4 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
-  1 Overview            │ npm cache
-› 2 Clean       ~3.4 GB │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
-  3 Docker              │ Puppeteer browsers
-  4 Purge               │ [ ]   1.1 GB    60 days ago  ~/.cache/puppeteer           slow to rebuild
-  5 Analyze             │ pnpm cache
-  6 Status              │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
-  7 History             │ Google Chrome
+  1 Overview            │ Developer tools                                    ~3.8 GB could be freed
+› 2 Clean       ~3.4 GB │ npm cache
+  3 Docker              │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
+  4 Purge               │ Puppeteer browsers
+  5 Installer           │ [ ]   1.1 GB    60 days ago  ~/.cache/puppeteer           slow to rebuild
+  6 Analyze             │ pnpm cache
+  7 Status              │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
+  8 History             │ Browsers                                            712 MB could be freed
+                        │ Google Chrome
                         │ [x]   620 MB          today  ~/.cache/google-chrome/Default/Cache
                         │ [x]    88 MB          today  ~/.cache/google-chrome/Profile 1/Code Cache
                         │ [x]     4 MB          today  ~/.var/app/com.google…e 1/DawnGraphiteCache
+                        │ Communication                                          0 B could be freed
                         │ Slack
-                        │ [-]  unknown          today  ~/.config/Slack/Cache          not available
-                        │
-                        │
-                        │
+                        │ [-]  unknown          today  ~/.config/Slack/Cache                 in use
                         │
                         │
                         │─ ~/.npm/_cacache ─────────────────────────────────────────────────────────

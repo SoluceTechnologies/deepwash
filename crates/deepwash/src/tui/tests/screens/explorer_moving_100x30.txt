@@ -4,10 +4,10 @@
   2 Clean               │ ⠋ Moving to the Trash: Music
   3 Docker              │
   4 Purge               │
-› 5 Analyze             │
-  6 Status              │
-  7 History             │
-                        │
+  5 Installer           │
+› 6 Analyze             │
+  7 Status              │
+  8 History             │
                         │
                         │
                         │

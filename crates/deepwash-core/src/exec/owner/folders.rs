@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use super::answer::accepts_values;
 use super::command_line::fill;
+use super::row::OwnerRow;
 use super::system_program::SystemPrograms;
 use super::table::find_row;
 use crate::model::OwnerCommand;
@@ -16,6 +17,7 @@ const STARTS_IN_THE_SYSTEM: [&str; 2] = ["%SystemRoot%/", "/"];
 pub(crate) struct OwnerFolders<'a> {
     pub home: &'a Path,
     pub local_data: &'a Path,
+    pub only_entry: Option<&'a str>,
 }
 
 impl OwnerFolders<'_> {
@@ -25,6 +27,15 @@ impl OwnerFolders<'_> {
             .map(|names| join(self.home, names, values))
             .or_else(|| Some(join(self.local_data, below(START_IN_LOCAL_DATA)?, values)))
             .or_else(|| locate_in_the_system(pattern, root, values))
+    }
+
+    pub(crate) fn list_in_the_home(&self, row: &OwnerRow) -> Vec<PathBuf> {
+        let patterns = row.also_changes.iter().copied();
+        let patterns = patterns.chain([row.empties.write()]);
+        let patterns = patterns.filter(|pattern| is_in_the_home(pattern));
+        patterns
+            .filter_map(|pattern| self.locate(pattern, Path::new(""), &[]))
+            .collect()
     }
 }
 

@@ -18,7 +18,7 @@ pub fn list_what_goes(findings: &Findings, ticks: &Ticks) -> Vec<Going> {
     let group = |positions: &[usize]| {
         let rows = put_titles_between(plan, positions, Grouping::ByKind).into_iter();
         rows.map(|row| match row {
-            Row::Title(position) => Going::Group(position),
+            Row::Title(position) | Row::Family(position) => Going::Group(position),
             Row::Item(position) => Going::Item(position),
         })
     };

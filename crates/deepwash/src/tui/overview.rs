@@ -8,6 +8,7 @@ const FIRST_TOOL: Tool = Tool::OFFERED[0];
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DiskNews {
     pub free_space: Option<u64>,
+    pub total_space: Option<u64>,
     pub last_totals: Vec<LastTotals>,
 }
 
@@ -15,7 +16,7 @@ pub struct DiskNews {
 pub enum FreeSpace {
     NotAskedYet,
     NotKnown,
-    Known(u64),
+    Known { bytes: u64, of: Option<u64> },
 }
 
 #[derive(Debug)]
@@ -47,7 +48,10 @@ impl Overview {
     pub fn take_news(&mut self, news: DiskNews) {
         self.free_space = news
             .free_space
-            .map_or(FreeSpace::NotKnown, FreeSpace::Known);
+            .map_or(FreeSpace::NotKnown, |bytes| FreeSpace::Known {
+                bytes,
+                of: news.total_space,
+            });
         for total in news.last_totals {
             if self.find_last_total(total.tool).is_none() {
                 self.last_totals.push(total);

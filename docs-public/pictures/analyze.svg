@@ -136,13 +136,13 @@
 <text x="415.2" y="127.5" fill="#f2c14e" xml:space="preserve" textLength="100.8">     41 GB  </text>
 <text x="516.0" y="127.5" fill="#4fd1c5" xml:space="preserve" textLength="75.6">Pictures/</text>
 <text x="751.2" y="127.5" fill="#9aa5a8" xml:space="preserve" textLength="92.4">12 days ago</text>
-<text x="12.0" y="147.9" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="92.4">› 5 Analyze</text>
+<text x="12.0" y="147.9" fill="#d7dee0" xml:space="preserve" textLength="109.2">  5 Installer</text>
 <path d="M217.8 134.4L217.8 154.8" stroke="#4fd1c5"/>
 <rect x="222.0" y="134.4" width="8.4" height="20.4" fill="#0b4f5c"/>
 <text x="222.0" y="147.9" fill="#ffffff" font-weight="bold" xml:space="preserve" textLength="8.4">›</text>
 <rect x="230.4" y="134.4" width="621.6" height="20.4" fill="#0b4f5c"/>
 <text x="230.4" y="147.9" fill="#ffffff" xml:space="preserve" textLength="621.6">[x] █░░░░░░░░░░░   5 %     18 GB  Music/                     410 days ago </text>
-<text x="12.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="84.0">  6 Status</text>
+<text x="12.0" y="168.3" fill="#4fd1c5" font-weight="bold" xml:space="preserve" textLength="92.4">› 6 Analyze</text>
 <path d="M217.8 154.8L217.8 175.2" stroke="#4fd1c5"/>
 <text x="230.4" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="33.6">[ ] </text>
 <text x="264.0" y="168.3" fill="#4fd1c5" xml:space="preserve" textLength="8.4">█</text>
@@ -151,7 +151,7 @@
 <text x="415.2" y="168.3" fill="#f2c14e" xml:space="preserve" textLength="100.8">     12 GB  </text>
 <text x="516.0" y="168.3" fill="#d7dee0" xml:space="preserve" textLength="218.4">old-laptop.img            </text>
 <text x="734.4" y="168.3" fill="#9aa5a8" xml:space="preserve" textLength="109.2">1204 days ago</text>
-<text x="12.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="92.4">  7 History</text>
+<text x="12.0" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="84.0">  7 Status</text>
 <path d="M217.8 175.2L217.8 195.6" stroke="#4fd1c5"/>
 <text x="230.4" y="188.7" fill="#d7dee0" xml:space="preserve" textLength="33.6">[ ] </text>
 <text x="264.0" y="188.7" fill="#9aa5a8" xml:space="preserve" textLength="100.8">░░░░░░░░░░░░</text>
@@ -159,6 +159,7 @@
 <text x="415.2" y="188.7" fill="#f2c14e" xml:space="preserve" textLength="100.8">    3.2 GB  </text>
 <text x="516.0" y="188.7" fill="#4fd1c5" xml:space="preserve" textLength="84.0">Documents/</text>
 <text x="768.0" y="188.7" fill="#9aa5a8" xml:space="preserve" textLength="75.6">1 day ago</text>
+<text x="12.0" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="92.4">  8 History</text>
 <path d="M217.8 195.6L217.8 216.0" stroke="#4fd1c5"/>
 <text x="230.4" y="209.1" fill="#d7dee0" xml:space="preserve" textLength="33.6">[ ] </text>
 <text x="264.0" y="209.1" fill="#9aa5a8" xml:space="preserve" textLength="100.8">░░░░░░░░░░░░</text>

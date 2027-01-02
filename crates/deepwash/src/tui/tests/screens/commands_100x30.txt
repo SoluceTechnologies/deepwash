@@ -1,13 +1,13 @@
  ≈ deepwash VERSION     │ Clean                                             1 item selected, 2.3 GB
 ────────────────────────┼───────────────────────────────────────────────────────────────────────────
-  1 Overview            │ npm cache
-› 2 Clean        2.3 GB │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
-  3 Docker              │ apt packages
-  4 Purge               │ [ ] ≥ 730 MB    unknown age  sudo -H /usr/bin/apt-…he/apt/archives clean
-  5 Analyze             │ pnpm store
-  6 Status              │ [ ]  unknown    unknown age  ~/.local/bin/p…e store prune slow to rebuild
-  7 History             │
-                        │
+  1 Overview            │ Developer tools                                   ≥ 2.3 GB could be freed
+› 2 Clean        2.3 GB │ npm cache
+  3 Docker              │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
+  4 Purge               │ pnpm store
+  5 Installer           │ [ ]  unknown    unknown age  ~/.local/bin/p…e store prune slow to rebuild
+  6 Analyze             │ System                                            ≥ 730 MB could be freed
+  7 Status              │ apt packages
+  8 History             │ [ ] ≥ 730 MB    unknown age  sudo -H /usr/bin/apt-…he/apt/archives clean
                         │
                         │
                         │

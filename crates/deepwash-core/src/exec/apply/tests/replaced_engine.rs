@@ -118,6 +118,7 @@ fn an_engine_without_an_identity_offers_nothing_even_with_all() {
             let State::Skipped(reason) = &item.state else {
                 panic!("{item:?}");
             };
+            let reason = &reason.text;
             assert!(reason.contains("which one it is"), "{reason}");
         }
     }

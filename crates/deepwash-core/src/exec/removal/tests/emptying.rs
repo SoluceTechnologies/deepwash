@@ -6,6 +6,7 @@ use super::interference::replace_by_link;
 #[cfg(unix)]
 use super::permissions::permissions_do_not_apply_to_me;
 use crate::exec::removal::race::{Step, interfere};
+use crate::exec::removal::system::OpenItem;
 use crate::exec::removal::{RemovalError, remove_path};
 use crate::model::Method;
 use crate::platform::metadata;
@@ -111,4 +112,32 @@ fn a_folder_is_emptied_when_the_one_that_holds_it_cannot_be_changed() {
     set_mode(0o755);
     outcome.unwrap();
     assert!(is_empty(&project.target));
+}
+
+#[test]
+fn an_emptied_folder_is_listed_again_through_the_same_handle() {
+    let project = Project::new();
+    let folder = project.home.path("projects/app/target/twice");
+    for name in ["first", "second"] {
+        project
+            .home
+            .create_file(&format!("projects/app/target/twice/{name}"));
+    }
+    let item = OpenItem::open(&folder).unwrap();
+    let folders = item.open_folders().unwrap();
+    let list = || {
+        let mut names: Vec<_> = folders.list().unwrap().into_iter().collect();
+        names.sort_by(|one, other| one.name.cmp(&other.name));
+        names
+            .into_iter()
+            .map(|entry| entry.name)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(list(), ["first", "second"]);
+    for name in list() {
+        folders.remove_file(&name).unwrap();
+    }
+    assert!(list().is_empty() && list().is_empty());
+    fs::write(folder.join("late"), "content").unwrap();
+    assert_eq!(list(), ["late"]);
 }
