@@ -1,8 +1,8 @@
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use super::checks::{check_is_available, is_strictly_inside, refuse_target};
-use super::location::{Location, explain_read_error, locate};
+use super::checks::{check_is_available, refuse_target};
+use super::location::{Location, explain_read_error, locate, resolve_existing_part};
 use super::{Cleared, Gate, Refusal};
 use crate::exec::opens_system_folder;
 use crate::model::{Item, Target};
@@ -29,14 +29,7 @@ impl Gate {
             return Err(refuse_target(item));
         };
         let label = item.label.clone();
-        if let Some(sandbox) = self.sandbox()
-            && !stays_inside(sandbox, &item.target)
-        {
-            return Err(Refusal::OutsideSandbox {
-                label,
-                sandbox: sandbox.to_path_buf(),
-            });
-        }
+        self.check_sandbox_of_a_command(item, place.iter().chain(also_changes))?;
         let place = place.as_deref().ok_or(Refusal::NoFolder { label })?;
         let real = resolve_path(place).map_err(|source| explain_read_error(place, source))?;
         if real != place {
@@ -50,6 +43,26 @@ impl Gate {
             self.check_folder_and_its_end(folder, opens(folder))?;
         }
         Ok(())
+    }
+
+    fn check_sandbox_of_a_command<'a>(
+        &self,
+        item: &Item,
+        mut folders: impl Iterator<Item = &'a PathBuf>,
+    ) -> Result<(), Refusal> {
+        if self.sandbox().is_none() {
+            return Ok(());
+        }
+        let words = item.target.find_command_line().unwrap_or_default();
+        let program = words.iter().map(Path::new).find(|word| word.is_absolute());
+        let program = program.ok_or_else(|| refuse_target(item))?;
+        self.check_sandbox(program)?;
+        let real = resolve_path(program).map_err(|source| explain_read_error(program, source))?;
+        self.check_sandbox(&real)?;
+        folders.try_for_each(|folder| {
+            self.check_sandbox(folder)?;
+            self.check_sandbox(&resolve_existing_part(folder))
+        })
     }
 
     fn check_folder_and_its_end(&self, folder: &Path, is_opened: bool) -> Result<(), Refusal> {
@@ -66,6 +79,7 @@ impl Gate {
     }
 
     pub(super) fn check_real_folder(&self, real: &Path, is_opened: bool) -> Result<(), Refusal> {
+        self.check_sandbox(real)?;
         let location = self.locate(real)?;
         self.check_keep_list(&location)?;
         if !is_opened {
@@ -94,14 +108,6 @@ impl Gate {
     fn locate(&self, folder: &Path) -> Result<Location, Refusal> {
         locate(folder, self.link_names())
     }
-}
-
-fn stays_inside(sandbox: &Path, command: &Target) -> bool {
-    let words = command.find_command_line().unwrap_or_default();
-    let mut words = words.iter().map(Path::new);
-    let program = words.find(|word| word.is_absolute());
-    let is_inside = |path: &Path| is_strictly_inside(path, sandbox);
-    program.is_some_and(is_inside) && command.list_changed_folders().all(is_inside)
 }
 
 fn is_missing(error: &io::Error) -> bool {

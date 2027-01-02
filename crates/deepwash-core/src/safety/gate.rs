@@ -153,7 +153,7 @@ impl Gate {
         &self.link_names
     }
 
-    fn check_sandbox(&self, path: &Path) -> Result<(), Refusal> {
+    pub(super) fn check_sandbox(&self, path: &Path) -> Result<(), Refusal> {
         match &self.sandbox {
             Some(sandbox) if !is_strictly_inside(path, sandbox) => Err(Refusal::OutsideSandbox {
                 label: path.display().to_string(),

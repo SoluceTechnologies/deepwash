@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use super::fixtures::{
     AgreeingGuard, GateOptions, TemporaryHome, describe_command, describe_engine_object,
+    link_to_folder,
 };
 use crate::model::{DockerKind, Item, OwnerCommand, State, Target, Tool};
 use crate::safety::{Gate, Refusal};
@@ -100,12 +101,11 @@ fn a_command_goes_in_the_sandbox_only_with_its_program_and_all_its_folders() {
     }
     let outside = std::env::temp_dir();
     let elsewhere = outside.join("uv").display().to_string();
-    for words in [
-        &[elsewhere.as_str(), &inside][..],
-        &["sudo", &elsewhere],
-        &["uv"],
-        &[],
-    ] {
+    for words in [&["uv"][..], &[]] {
+        let refusal = gate.check_owner(&with(words)).unwrap_err();
+        assert!(matches!(refusal, Refusal::WrongTarget { .. }), "{refusal}");
+    }
+    for words in [&[elsewhere.as_str(), &inside][..], &["sudo", &elsewhere]] {
         let refusal = gate.check_owner(&with(words)).unwrap_err();
         assert!(
             matches!(refusal, Refusal::OutsideSandbox { .. }),
@@ -126,6 +126,46 @@ fn a_command_goes_in_the_sandbox_only_with_its_program_and_all_its_folders() {
                 also_changes.push(outside.clone());
             }
         }
+        let refusal = gate.check_owner(&item).unwrap_err();
+        assert!(
+            matches!(refusal, Refusal::OutsideSandbox { .. }),
+            "{refusal}"
+        );
+    }
+}
+
+#[test]
+fn a_link_in_the_sandbox_to_a_program_or_a_folder_outside_is_refused() {
+    let (command, computer) = (Command::new(), TemporaryHome::new());
+    let sandbox = command.home.outer_folder().to_path_buf();
+    let gate = command.open_gate(GateOptions {
+        sandbox: Some(sandbox.as_os_str()),
+        ..GateOptions::default()
+    });
+    computer.create_file("bin/uv");
+    let inside = command.home.create_file("own/uv");
+    let link = command.home.path("linked");
+    link_to_folder(&computer.path("bin"), &link);
+    let describe = |program: &Path, changed: &Path| {
+        let mut item = command.describe();
+        if let Target::Owner {
+            command_line,
+            also_changes,
+            ..
+        } = &mut item.target
+        {
+            *command_line = vec![program.display().to_string()];
+            *also_changes = vec![changed.to_path_buf()];
+        }
+        item
+    };
+    let accepted = gate.check_owner(&describe(&inside, &command.also));
+    accepted.map(|_| ()).unwrap();
+    for item in [
+        describe(&link.join("uv"), &command.also),
+        describe(&inside, &link),
+        describe(&inside, &link.join("missing")),
+    ] {
         let refusal = gate.check_owner(&item).unwrap_err();
         assert!(
             matches!(refusal, Refusal::OutsideSandbox { .. }),
