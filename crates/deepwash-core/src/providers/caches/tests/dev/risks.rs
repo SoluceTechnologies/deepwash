@@ -2,13 +2,20 @@ use super::find_alone;
 use crate::model::Risk;
 use crate::safety::System;
 
-const SAFE: [&str; 4] = [
+const SAFE: [&str; 9] = [
+    ".cache/ccache/0",
+    ".cache/go-build",
+    ".cargo/registry/cache",
+    ".rustup/downloads",
+    "go/pkg/mod",
     ".cache/node-gyp",
     ".cache/pip",
     ".cache/pypoetry/artifacts",
     ".npm/_cacache",
 ];
-const COSTLY: [&str; 6] = [
+const COSTLY: [&str; 8] = [
+    ".cache/bazel",
+    ".cache/vcpkg/archives",
     ".bun/install/cache",
     ".cache/Cypress",
     ".cache/electron",

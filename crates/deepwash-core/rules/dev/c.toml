@@ -1,0 +1,55 @@
+[[rule]]
+id = "sccache-cache"
+name = "sccache"
+family = "dev"
+risk = "safe"
+source = ["https://raw.githubusercontent.com/mozilla/sccache/main/docs/Local.md", "https://raw.githubusercontent.com/mozilla/sccache/main/src/config.rs"]
+skip_if_running = ["sccache"]
+paths.linux = ["~/.cache/sccache"]
+paths.macos = ["~/Library/Caches/Mozilla.sccache"]
+
+[[rule]]
+id = "ccache-cache"
+name = "ccache"
+family = "dev"
+risk = "safe"
+source = "https://ccache.dev/manual/latest.html"
+skip_if_running = ["ccache"]
+paths.linux = ["~/.ccache/*", "~/.cache/ccache/*"]
+paths.macos = ["~/.ccache/*", "~/Library/Caches/ccache/*"]
+paths.windows = ["~/.ccache/*", "%LOCALAPPDATA%/ccache/*"]
+keep = ["ccache.conf"]
+
+[[rule]]
+id = "bazel-cache"
+name = "Bazel output"
+family = "dev"
+risk = "costly"
+caution = "the links 'bazel-bin' and 'bazel-out' of your projects lead here, so what was built is gone until the next build, which starts from nothing"
+source = "https://bazel.build/remote/output-directories"
+skip_if_running = ["bazel"]
+paths.linux = ["~/.cache/bazel"]
+paths.macos = ["~/Library/Caches/bazel"]
+
+[[rule]]
+id = "vcpkg-cache"
+name = "vcpkg packages"
+family = "dev"
+risk = "costly"
+caution = "these packages are built again from their sources when you need them, which can take long"
+source = "https://learn.microsoft.com/en-us/vcpkg/consume/binary-caching-default"
+skip_if_running = ["vcpkg"]
+paths.linux = ["~/.cache/vcpkg/archives"]
+paths.macos = ["~/.cache/vcpkg/archives"]
+paths.windows = ["%LOCALAPPDATA%/vcpkg/archives", "%APPDATA%/vcpkg/archives"]
+
+[[rule]]
+id = "arduino-cache"
+name = "Arduino downloads and builds"
+family = "dev"
+risk = "safe"
+source = "https://docs.arduino.cc/arduino-cli/configuration"
+skip_if_running = ["arduino-cli"]
+paths.linux = ["~/.arduino15/staging", "~/.cache/arduino"]
+paths.macos = ["~/Library/Caches/arduino"]
+paths.windows = ["%LOCALAPPDATA%/Arduino15/staging", "%LOCALAPPDATA%/arduino"]

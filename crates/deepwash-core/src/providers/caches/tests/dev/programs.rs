@@ -1,14 +1,43 @@
 use super::{Folder, SYSTEMS, check_that_only_the_caches_go};
 use crate::safety::System;
 
-const ON_EVERY_SYSTEM: [Folder; 1] = [Folder {
-    caches: &[".bun/install/cache"],
-    stays: &[
-        ".bun/bin/bun",
-        ".bun/install/global/node_modules/tool/index.js",
-        ".deno/bin/deno",
-    ],
-}];
+const ON_EVERY_SYSTEM: [Folder; 5] = [
+    Folder {
+        caches: &[".bun/install/cache"],
+        stays: &[
+            ".bun/bin/bun",
+            ".bun/install/global/node_modules/tool/index.js",
+            ".deno/bin/deno",
+        ],
+    },
+    Folder {
+        caches: &[".cargo/registry/cache"],
+        stays: &[
+            ".cargo/.crates.toml",
+            ".cargo/.crates2.json",
+            ".cargo/bin/tool",
+        ],
+    },
+    Folder {
+        caches: &[".rustup/downloads"],
+        stays: &[
+            ".rustup/settings.toml",
+            ".rustup/toolchains/stable/bin/rustc",
+        ],
+    },
+    Folder {
+        caches: &["go/pkg/mod"],
+        stays: &[
+            "go/bin/tool",
+            "go/pkg/sumdb/sum.golang.org/latest",
+            "go/src/work/main.go",
+        ],
+    },
+    Folder {
+        caches: &[".ccache/0", ".ccache/f"],
+        stays: &[".ccache/ccache.conf"],
+    },
+];
 const ON_LINUX_AND_MACOS: [Folder; 2] = [
     Folder {
         caches: &[
@@ -31,7 +60,7 @@ const ON_LINUX_AND_MACOS: [Folder; 2] = [
         ],
     },
 ];
-const ON_LINUX: [Folder; 4] = [
+const ON_LINUX: [Folder; 5] = [
     Folder {
         caches: &[".npm/_cacache"],
         stays: &[
@@ -62,6 +91,14 @@ const ON_LINUX: [Folder; 4] = [
             ".cache/pypoetry/cache/repositories",
         ],
         stays: &[".cache/pypoetry/virtualenvs/work/bin/python"],
+    },
+    Folder {
+        caches: &[".arduino15/staging", ".cache/arduino"],
+        stays: &[
+            ".arduino15/arduino-cli.yaml",
+            ".arduino15/packages/arduino/hardware/core",
+            "Arduino/Blink/Blink.ino",
+        ],
     },
 ];
 const ON_WINDOWS: Folder = Folder {

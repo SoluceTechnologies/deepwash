@@ -7,10 +7,12 @@ pub(super) const FILES: &[(&str, &str)] = &[
         "rules/comms/electron.toml",
         include_str!("../../rules/comms/electron.toml"),
     ),
+    ("rules/dev/c.toml", include_str!("../../rules/dev/c.toml")),
     (
         "rules/dev/electron.toml",
         include_str!("../../rules/dev/electron.toml"),
     ),
+    ("rules/dev/go.toml", include_str!("../../rules/dev/go.toml")),
     (
         "rules/dev/javascript.toml",
         include_str!("../../rules/dev/javascript.toml"),
@@ -18,6 +20,10 @@ pub(super) const FILES: &[(&str, &str)] = &[
     (
         "rules/dev/python.toml",
         include_str!("../../rules/dev/python.toml"),
+    ),
+    (
+        "rules/dev/rust.toml",
+        include_str!("../../rules/dev/rust.toml"),
     ),
     (
         "rules/system/commands.toml",

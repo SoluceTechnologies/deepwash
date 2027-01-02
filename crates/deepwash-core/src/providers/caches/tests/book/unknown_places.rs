@@ -2,7 +2,7 @@ use super::places::{Part, list_places, split_below_home};
 use super::{SYSTEMS, load_book, read_wrong_rule};
 use crate::rules::RuleBook;
 
-const PLACES_CHECKED_BY_HAND: [(&str, &str); 11] = [
+const PLACES_CHECKED_BY_HAND: [(&str, &str); 23] = [
     (
         "%LOCALAPPDATA%/ms-playwright",
         "the browsers that Playwright downloads, one folder for each, and its list of links to them",
@@ -38,6 +38,54 @@ const PLACES_CHECKED_BY_HAND: [(&str, &str); 11] = [
     (
         "%LOCALAPPDATA%/pypoetry/Cache/artifacts",
         "the packages that Poetry downloads. The environments are in 'virtualenvs', beside it",
+    ),
+    (
+        "~/.cargo/registry/src",
+        "the sources that Cargo unpacks from registry/cache, which Cargo.lock names with their checksums",
+    ),
+    (
+        "~/.cargo/git/checkouts",
+        "the sources that Cargo takes out of git/db, one folder for each commit",
+    ),
+    (
+        "~/.cargo/git/db",
+        "the copies of the Git repositories that projects depend on, which Cargo fetches again",
+    ),
+    (
+        "~/.rustup/downloads",
+        "the archives of toolchains during an installation, named by their hash. The installed ones are in 'toolchains'",
+    ),
+    (
+        "%LOCALAPPDATA%/go-build",
+        "what the go command compiled, and the values that its fuzzing found, which its page calls a temporary loss",
+    ),
+    (
+        "~/go/pkg/mod",
+        "the modules that the go command downloads and makes read-only. The installed programs are in ~/go/bin",
+    ),
+    (
+        "%LOCALAPPDATA%/golangci-lint",
+        "the results of golangci-lint for each package",
+    ),
+    (
+        "%LOCALAPPDATA%/vcpkg/archives",
+        "the packages that vcpkg built, as archives",
+    ),
+    (
+        "%APPDATA%/vcpkg/archives",
+        "the packages that vcpkg built, as archives, when the other place cannot be used",
+    ),
+    (
+        "~/.arduino15/staging",
+        "the archives that the Arduino tools download. The installed platforms are in 'packages', beside it",
+    ),
+    (
+        "%LOCALAPPDATA%/Arduino15/staging",
+        "the archives that the Arduino tools download. The installed platforms are in 'packages', beside it",
+    ),
+    (
+        "%LOCALAPPDATA%/arduino",
+        "the compiled cores and sketches of arduino-cli. The sketches themselves are in the folder of documents",
     ),
     (
         "~/.local/share/Trash",
