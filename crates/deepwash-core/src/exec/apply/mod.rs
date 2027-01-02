@@ -15,6 +15,7 @@ mod panics;
 mod path_items;
 mod recorder;
 mod report;
+mod rounds;
 mod run;
 mod unfinished;
 mod unticked;

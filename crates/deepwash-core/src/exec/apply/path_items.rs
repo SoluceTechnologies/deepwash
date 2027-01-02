@@ -15,13 +15,15 @@ const THREAD_NAME: &str = "deepwash-remove";
 
 pub fn remove_path_items(
     items: &[&Item],
-    gate: &Gate,
-    walker: &Walker,
-    trash: &Trash,
+    items_of_the_other_round: &[&Item],
+    (gate, walker, trash): (&Gate, &Walker, &Trash),
     recorder: &Recorder,
 ) {
+    if items.is_empty() {
+        return;
+    }
     let waves = split_into_waves(items);
-    let ordered = waves.concat();
+    let ordered = [waves.concat().as_slice(), items_of_the_other_round].concat();
     let places = SelectedPlaces::locate(&ordered, walker.mounts());
     let remove_at = |index: usize, item: &Item| match places.explain_overlap(index) {
         Some(reason) => recorder.skip(&item.id, &reason),

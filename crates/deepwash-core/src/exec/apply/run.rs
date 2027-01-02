@@ -8,6 +8,7 @@ use super::free_space::TouchedVolumes;
 use super::owner_items::run_owner_items;
 use super::path_items::remove_path_items;
 use super::recorder::Recorder;
+use super::rounds::Rounds;
 use super::unticked::refuse_holders_of_what_stays;
 use super::{ApplyContext, ApplyError, ApplyEvent, Report};
 use crate::exec::Trash;
@@ -72,7 +73,9 @@ pub(super) fn apply_through(
     for (id, reason) in refused.chain(&folder_items.refused) {
         recorder.skip(id, reason);
     }
-    remove_path_items(&path_items, gate, &walker, trash, &recorder);
+    let rounds = Rounds::split(&path_items, &owner_items);
+    let (early, late) = (&rounds.before_the_commands, &rounds.after_the_commands);
+    remove_path_items(early, late, (gate, &walker, trash), &recorder);
     run_owner_items(
         &owner_items,
         &ticked_paths,
@@ -81,6 +84,7 @@ pub(super) fn apply_through(
         context.owner_tools,
         &recorder,
     );
+    remove_path_items(late, early, (gate, &walker, trash), &recorder);
     remove_engine_items(
         &engine_items,
         gate,
