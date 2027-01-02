@@ -60,6 +60,23 @@ fn a_program_without_its_usual_folder_says_so() {
 }
 
 #[test]
+fn a_program_that_never_filled_its_folder_in_the_home_is_not_mentioned() {
+    for (rule, program) in [
+        (UV, "uv"),
+        (("pnpm", "owner = 'pnpm-store-prune'"), "pnpm"),
+        (("flatpak", "owner = 'flatpak-unused-user'"), "flatpak"),
+    ] {
+        let (workshop, system) = prepare(&[rule]);
+        system.add_user_program(program, "true > ran");
+        expect_silence(&workshop);
+        fs::create_dir_all(system.in_home(".local/share")).unwrap();
+        fs::create_dir_all(system.in_home(".cache")).unwrap();
+        expect_silence(&workshop);
+        assert!(!system.root.join("ran").exists());
+    }
+}
+
+#[test]
 fn a_program_that_is_not_installed_is_not_mentioned() {
     let (workshop, system) = prepare(&[NIX, APT, UV, PACMAN, SNAP]);
     expect_silence(&workshop);
@@ -150,6 +167,14 @@ fn clear_answers_that_nothing_goes_are_silent() {
         "echo '==> no candidate packages found for pruning'",
     );
     expect_silence(&workshop);
+}
+
+#[test]
+fn a_folder_above_that_leads_nowhere_says_so() {
+    let (workshop, system) = prepare(&[UV]);
+    system.add_user_program("uv", "exit 0");
+    symlink(system.in_home("gone"), system.in_home(".cache")).unwrap();
+    expect_a_note(&workshop, &[".cache/uv' does not exist"]);
 }
 
 #[test]

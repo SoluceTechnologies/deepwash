@@ -4,7 +4,7 @@ use super::OwnerTools;
 use super::answer::{Answer, Going};
 use super::ask::{not_located, read_place, write_as_text};
 use super::command_line::{CommandLine, write_for_a_person};
-use super::folders::{OwnerFolders, add_its_end};
+use super::folders::{OwnerFolders, add_its_end, is_in_the_home, was_never_made};
 use super::row::OwnerRow;
 use super::table::find_row;
 use crate::model::{CancelToken, OwnerCommand, Size, Target};
@@ -91,6 +91,8 @@ impl OwnerTools {
                     what_goes: going.told,
                     known_size: None,
                 }),
+                Err(NotOffered::NoPlace(folder))
+                    if is_in_the_home(row.empties.write()) && was_never_made(&folder) => {}
                 Err(NotOffered::NoPlace(file)) if !row.empties_a_folder() => {
                     let told = going.told.join(", ");
                     let file = file.display();
