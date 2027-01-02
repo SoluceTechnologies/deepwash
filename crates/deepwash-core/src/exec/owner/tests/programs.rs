@@ -117,7 +117,7 @@ fn a_question_has_fixed_arguments_and_a_clean_environment() {
 
 #[test]
 fn a_root_login_is_told_which_program_others_can_change() {
-    let system = MadeUpSystem::new();
+    let system = MadeUpSystem::of_the_administrator();
     system.fill(&system.in_home(".cache/uv"), 10);
     let program = system.add_user_program("uv", "exit 0");
     let mut tools = system.tools();

@@ -58,6 +58,12 @@ impl OwnerRow {
         matches!(self.empties, Emptied::Whole(_)) && self.also_changes.is_empty()
     }
 
+    pub fn names_its_place(&self) -> bool {
+        let variables = self.variables.iter().map(|(_, value)| value);
+        let mut given = self.arguments.iter().chain(variables);
+        given.any(|text| text.contains(PLACE))
+    }
+
     pub fn starts_a_program(&self) -> bool {
         !self.program.is_empty()
     }

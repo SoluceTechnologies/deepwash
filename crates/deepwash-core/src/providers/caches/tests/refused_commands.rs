@@ -1,3 +1,6 @@
+use std::fs::{self, Permissions};
+use std::os::unix::fs::{PermissionsExt, symlink};
+
 use super::commands::{APT, SNAP, SNAPS, open_system, prepare, prepare_uv};
 use super::fixtures::{Workshop, explain_skip, find_detail};
 use crate::exec::owner_fixtures::plant_snap;
@@ -103,6 +106,30 @@ fn a_command_that_needs_rights_nobody_can_give_is_not_available() {
     let reason = explain_skip(&item);
     assert!(reason.contains("As the administrator, run: /"), "{reason}");
     assert!(reason.contains(program.to_str().unwrap()), "{reason}");
+}
+
+#[test]
+fn a_cache_of_the_system_whose_way_changes_after_the_scan_is_refused() {
+    let (workshop, system) = prepare(&[APT]);
+    system.add_system_program("apt-get", "true > ran");
+    let (trusted, of_a_home) = (system.in_root("srv/apt"), system.in_home("apt"));
+    for folder in [&trusted, &of_a_home] {
+        system.fill(&folder.join("archives"), 20_000);
+    }
+    let cache = system.in_root("var/cache/apt");
+    system.make_way(cache.parent().unwrap());
+    symlink(&trusted, &cache).unwrap();
+    let item = workshop.find_only();
+    workshop.ask_guard(&item).unwrap();
+    fs::set_permissions(&trusted, Permissions::from_mode(0o775)).unwrap();
+    workshop.refuse(&item, "another account than the one of the administrator");
+    fs::set_permissions(&trusted, Permissions::from_mode(0o755)).unwrap();
+    fs::remove_file(&cache).unwrap();
+    symlink(&of_a_home, &cache).unwrap();
+    workshop.refuse(&item, "no longer what was shown");
+    let item = workshop.find_only();
+    let reason = explain_skip(&item);
+    assert!(reason.contains("move the cache to a place"), "{reason}");
 }
 
 #[test]

@@ -51,7 +51,15 @@ impl MadeUpSystem {
         system.add_program("usr/bin/sudo", SUDO);
         system.add_program("usr/bin/apt-get", APT);
         create_file(&system.package(), 30, 50_000);
+        system.close_the_way_to(&system.package());
         system
+    }
+
+    fn close_the_way_to(&self, file: &Path) {
+        let way = file.ancestors().skip(1);
+        for folder in way.take_while(|folder| *folder != self.root) {
+            fs::set_permissions(folder, Permissions::from_mode(0o755)).unwrap();
+        }
     }
 
     pub fn add_nix(&self) -> PathBuf {

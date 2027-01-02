@@ -71,9 +71,14 @@ impl OwnerTools {
             });
         }
         let program = self.find_program(row).ok_or(NotOffered::NoProgram)?;
+        let place = folders.locate(row.empties.write(), self.root(), &[]);
+        let why_it_cannot_run = self
+            .explain_untrusted_program(&program)
+            .or_else(|| place.and_then(|place| self.explain_untrusted_place(row, &place)));
+        let may_ask = !self.is_administrator || why_it_cannot_run.is_none();
         let answer = match &row.question {
-            Some(question) => self.ask(row, question, &program, folders, cancel)?,
-            None => Answer {
+            Some(question) if may_ask => self.ask(row, question, &program, folders, cancel)?,
+            _ => Answer {
                 going: vec![Going::default()],
                 left_alone: Vec::new(),
             },
@@ -86,7 +91,9 @@ impl OwnerTools {
             match self.describe(row, &program, folders, &going) {
                 Ok(target) => offers.found.push(OwnerOffer {
                     row,
-                    why_it_cannot_run: self.explain_why_it_cannot_run(row, &program, &target),
+                    why_it_cannot_run: why_it_cannot_run
+                        .clone()
+                        .or_else(|| self.explain_missing_rights(row, &target)),
                     target,
                     what_goes: going.told,
                     known_size: None,
@@ -132,18 +139,7 @@ impl OwnerTools {
         })
     }
 
-    fn explain_why_it_cannot_run(
-        &self,
-        row: &OwnerRow,
-        program: &Path,
-        target: &Target,
-    ) -> Option<String> {
-        if !self.is_trusted(program) {
-            return Some(format!(
-                "another account than the one of the administrator can change {}, or a folder or a link on its way, so Deepwash does not start it as the administrator. Run it from your own account",
-                program.display()
-            ));
-        }
+    fn explain_missing_rights(&self, row: &OwnerRow, target: &Target) -> Option<String> {
         if !row.needs_administrator || self.is_administrator {
             return None;
         }

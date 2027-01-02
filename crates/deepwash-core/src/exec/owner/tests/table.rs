@@ -131,6 +131,29 @@ fn every_command_names_its_folder_but_those_that_cannot() {
 }
 
 #[test]
+fn the_administrator_never_reads_or_writes_what_the_account_can_change() {
+    const OF_THE_ACCOUNT: [&str; 6] =
+        ["~", "%LOCALAPPDATA%", "/tmp", "/var/tmp", "/home", "/Users"];
+    for row in TABLE.iter().filter(|row| row.needs_administrator) {
+        let question = row.question.iter().flat_map(|question| question.arguments);
+        let given = row.arguments.iter().chain(question).copied();
+        let mut given = given.chain([row.empties.write()]);
+        let of_the_account = |text: &&str| OF_THE_ACCOUNT.iter().any(|place| text.contains(place));
+        assert_eq!(given.find(of_the_account), None, "{row:?}");
+    }
+}
+
+#[test]
+fn a_command_as_the_administrator_names_its_folder_only_where_its_way_is_checked() {
+    for row in TABLE.iter().filter(|row| row.needs_administrator) {
+        assert!(
+            row.system == System::Linux || !row.names_its_place(),
+            "{row:?}"
+        );
+    }
+}
+
+#[test]
 fn a_row_reads_as_a_command_in_the_list_of_rules() {
     let row = find_row(OwnerCommand::AptClean, System::Linux).unwrap();
     let words = [

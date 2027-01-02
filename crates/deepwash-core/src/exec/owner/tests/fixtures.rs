@@ -51,6 +51,13 @@ impl MadeUpSystem {
         }
     }
 
+    pub fn of_the_administrator() -> Self {
+        let system = Self::new();
+        let home = system.in_root("root");
+        make_folder(&home);
+        Self { home, ..system }
+    }
+
     pub fn tools(&self) -> OwnerTools {
         OwnerTools::in_folder(&self.root)
     }
@@ -69,8 +76,7 @@ impl MadeUpSystem {
 
     pub fn add_script(&self, folder: &str, name: &str, script: &str) -> PathBuf {
         let program = self.root.join(folder).join(name);
-        make_folder(&self.root.join("usr"));
-        make_folder(program.parent().unwrap());
+        self.make_way(program.parent().unwrap());
         let text = program.with_extension("text");
         fs::write(&text, script).unwrap();
         for (tool, first) in [("/bin/cp", &text), ("/bin/chmod", &PathBuf::from("755"))] {
@@ -80,8 +86,19 @@ impl MadeUpSystem {
         program
     }
 
+    pub fn make_way(&self, folder: &Path) {
+        fs::create_dir_all(folder).unwrap();
+        let way = folder.ancestors();
+        for folder in
+            way.take_while(|folder| *folder != self.root && folder.starts_with(&self.root))
+        {
+            make_folder(folder);
+        }
+    }
+
     pub fn fill(&self, place: &Path, bytes: usize) {
         fs::create_dir_all(place).unwrap();
+        self.make_way(place);
         fs::write(place.join("package"), vec![1; bytes]).unwrap();
     }
 

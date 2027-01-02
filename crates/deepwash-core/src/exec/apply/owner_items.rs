@@ -75,6 +75,7 @@ pub fn explain(error: OwnerError) -> Unfinished {
         OwnerError::WrongTarget(_)
         | OwnerError::Changed
         | OwnerError::NotTrusted(_)
+        | OwnerError::PlaceNotTrusted(_)
         | OwnerError::NoRights { .. } => Unfinished::left_whole(Outcome::Skipped(reason)),
         OwnerError::NotStarted { .. } => Unfinished::left_whole(Outcome::Failed(reason)),
         OwnerError::Failed { .. } | OwnerError::Lost { .. } | OwnerError::TooSlow { .. } => {

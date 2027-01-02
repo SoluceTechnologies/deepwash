@@ -24,6 +24,8 @@ pub enum OwnerError {
         "another account can change {0} or a folder on its way, so it was not started as the administrator"
     )]
     NotTrusted(String),
+    #[error("{0}")]
+    PlaceNotTrusted(String),
     #[error("{cause}. To do it yourself, run: {command}")]
     NoRights { cause: String, command: String },
     #[error("{program} could not be started: {cause}")]

@@ -2,6 +2,8 @@ mod answers;
 #[cfg(target_os = "linux")]
 pub mod fixtures;
 #[cfg(target_os = "linux")]
+mod hostile_places;
+#[cfg(target_os = "linux")]
 mod outputs;
 #[cfg(target_os = "linux")]
 mod programs;

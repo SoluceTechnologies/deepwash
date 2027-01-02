@@ -81,11 +81,6 @@ impl OwnerTools {
         find_program(&file_name, &self.search_path, &surroundings)
     }
 
-    pub(super) fn is_trusted(&self, program: &Path) -> bool {
-        !self.is_administrator
-            || (self.system_programs).is_changed_only_by_the_administrator(program)
-    }
-
     pub(super) fn list_passed_on(&self, row: &OwnerRow) -> Vec<PassedOn> {
         let kept = self.variables.iter();
         kept.filter(|variable| row.kept_variables.contains(&variable.name()))

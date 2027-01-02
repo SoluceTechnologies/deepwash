@@ -162,7 +162,7 @@ fn a_root_login_starts_only_what_root_alone_can_change() {
     use std::fs::{self, Permissions};
     use std::os::unix::fs::PermissionsExt;
 
-    let system = MadeUpSystem::new();
+    let system = MadeUpSystem::of_the_administrator();
     system.fill(&system.in_home(".cache/uv"), 10);
     let program = system.add_user_program("uv", "true > started");
     let mut tools = system.tools();
@@ -185,7 +185,7 @@ fn a_root_login_gives_a_program_only_the_folders_that_root_alone_can_change() {
     use std::fs::{self, Permissions};
     use std::os::unix::fs::PermissionsExt;
 
-    let system = MadeUpSystem::new();
+    let system = MadeUpSystem::of_the_administrator();
     system.fill(&system.in_home(".cache/uv"), 10);
     system.add_script("user-bin", "uv", "#!/usr/bin/env made-up-interpreter\n");
     let mut tools = system.tools();

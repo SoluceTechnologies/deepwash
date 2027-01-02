@@ -17,6 +17,7 @@ mod run;
 mod system_program;
 mod table;
 mod tools;
+mod trust;
 mod unusable;
 mod wait;
 

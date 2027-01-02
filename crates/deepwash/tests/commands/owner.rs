@@ -130,6 +130,37 @@ fn without_a_terminal_a_refused_sudo_skips_its_item_and_the_rest_goes_on() {
     not(debug_assertions),
     ignore = "only a debug build takes its programs from a made-up system"
 )]
+fn a_cache_of_the_system_that_others_can_change_is_not_available_and_stays() {
+    use std::fs::{Permissions, set_permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    let system = MadeUpSystem::new();
+    let cache = system.root.join("var/cache/apt");
+    set_permissions(&cache, Permissions::from_mode(0o775)).unwrap();
+    let document = run_json(&system, &["clean"]).1;
+    let skipped = &document["skipped"];
+    let reason = format!(
+        "another account than the one of the administrator can change '{}'",
+        write(&cache)
+    );
+    assert_eq!(
+        (skipped[0]["id"].as_str(), &skipped[1]),
+        (Some(APT), &Value::Null)
+    );
+    let told = skipped[0]["reason"].as_str().unwrap();
+    assert!(told.contains(&reason), "{told}");
+    let ran = run(&system, &["clean", "--apply", "--select", APT]);
+    assert_eq!(ran.code, 3, "{ran:?}");
+    assert!(ran.results.contains(&reason), "{ran:?}");
+    assert!(is_there(&system.package()));
+    assert!(!system.has("sudo.log") && !system.has("apt.log"));
+}
+
+#[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
 fn an_excluded_folder_keeps_its_command() {
     let system = MadeUpSystem::new();
     let dead = system.add_nix();

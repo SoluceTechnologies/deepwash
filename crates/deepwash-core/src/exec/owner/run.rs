@@ -34,6 +34,9 @@ pub fn run_owner_command(
     if tools.uses_sudo_for(row) {
         tools.check_the_right(&shown)?;
     }
+    if let Some(reason) = tools.explain_untrusted_place(row, shown.place) {
+        return Err(OwnerError::PlaceNotTrusted(reason));
+    }
     let at_work = AtWork::note(write_with_variables(shown.words, shown.passed_on));
     let ended = run_to_its_end(&mut command, row.program, row.longest_time, Some(at_work))?;
     if !ended.status.success() {
