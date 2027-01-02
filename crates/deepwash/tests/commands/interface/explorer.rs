@@ -5,6 +5,13 @@ const HAS_A_TRASH: bool = cfg!(target_os = "linux");
 const ANALYZE: &str = "\"$DEEPWASH\" analyze videos";
 
 fn open(command: &str) -> Option<(MadeUpHome, LiveTerminal)> {
+    open_after(command, |_| {})
+}
+
+fn open_after(
+    command: &str,
+    prepare: impl FnOnce(&MadeUpHome),
+) -> Option<(MadeUpHome, LiveTerminal)> {
     let home = MadeUpHome::new();
     let videos = home.locate(&["videos"]);
     create_file(
@@ -14,6 +21,7 @@ fn open(command: &str) -> Option<(MadeUpHome, LiveTerminal)> {
     );
     create_file(&videos.join("2020").join("trip.mkv"), 30, 300_000);
     create_file(&videos.join("notes.txt"), 3, 10);
+    prepare(&home);
     let command = format!("cd \"$HOME\" && {command}");
     let terminal = LiveTerminal::open(&home, &command)?;
     Some((home, terminal))
@@ -120,6 +128,48 @@ fn what_is_marked_goes_to_the_trash_only_after_the_review_and_the_letter_y() {
     let history = home.run_json(&["history"]).1;
     let item = &history["runs"][0]["items"][0];
     assert_eq!(item["outcome"], "trashed", "{item:#}");
+}
+
+#[cfg(target_os = "linux")]
+fn assert_refused_at_the_mark(mut terminal: LiveTerminal, reason: &str) {
+    terminal.wait_for("2019/");
+    terminal.wait_for("3 files");
+    terminal.type_text(" ");
+    terminal.wait_for("'2019' cannot be selected");
+    let screen = terminal.wait_for(reason);
+    assert!(!screen.contains("selected, "), "{screen}");
+    terminal.type_text("d");
+    let screen = terminal.wait_for("Nothing is selected");
+    assert!(
+        screen.contains("[-]") && !screen.contains("[x]"),
+        "{screen}"
+    );
+    terminal.type_text("q");
+    assert_eq!(terminal.end().code, 0);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_kept_folder_is_refused_as_soon_as_it_is_marked() {
+    let Some((home, terminal)) = open_after(ANALYZE, |home| {
+        let kept = home.locate(&["videos", "2019"]);
+        home.write_config(&format!("keep = ['{}']\n", kept.display()));
+    }) else {
+        return;
+    };
+    assert_refused_at_the_mark(terminal, "keep list");
+    assert!(is_there(&home.locate(&["videos", "2019", "may"])));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_folder_in_which_the_shell_stands_is_refused_as_soon_as_it_is_marked() {
+    let standing = "cd videos/2019 && \"$DEEPWASH\" analyze ..";
+    let Some((home, terminal)) = open(standing) else {
+        return;
+    };
+    assert_refused_at_the_mark(terminal, "works in it");
+    assert!(is_there(&home.locate(&["videos", "2019", "may"])));
 }
 
 #[cfg(target_os = "linux")]

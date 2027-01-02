@@ -26,6 +26,7 @@ fn mark(path: &str, kind: Kind, size: Size) -> Marked {
             len: size.known_bytes(),
             links: Some(1),
             modified: SystemTime::UNIX_EPOCH,
+            status_changed: None,
             owner_is_me: Some(true),
         },
         size,

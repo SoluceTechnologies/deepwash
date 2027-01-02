@@ -2,9 +2,10 @@ use std::fs::{self, File};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use super::fixtures::Scene;
+use super::fixtures::{Scene, check_with};
+use crate::exec::read_other_programs;
 use crate::model::{Method, Size};
-use crate::platform::metadata;
+use crate::platform::{MadeUpProgram, RunningPrograms, metadata};
 use crate::safety::Guard;
 use crate::safety::tests::fixtures::{link_to_folder, with_method};
 
@@ -143,10 +144,94 @@ fn a_folder_in_which_a_program_runs_stays() {
 }
 
 #[test]
+fn what_is_written_during_the_last_questions_stays() {
+    let scene = see_old_films();
+    let mark = scene.mark("videos/2019");
+    let answer = check_with(&scene, &mark, &|| {
+        scene.write("videos/2019/deep/only-copy.txt", "unique", 0);
+        read_other_programs()
+    });
+    let reason = answer.unwrap_err();
+    assert!(reason.contains("changed since you saw it"), "{reason}");
+}
+
+#[test]
+fn a_folder_in_which_deepwash_or_its_shell_works_stays() {
+    let scene = see_old_films();
+    for place in ["videos/2019", "videos/2019/deep"] {
+        let shell = MadeUpProgram {
+            working_folder: Some(scene.home.path("videos/2019/deep")),
+            ..MadeUpProgram::named("bash")
+        };
+        let programs = || Some(RunningPrograms::make_up(&[], std::slice::from_ref(&shell)));
+        let reason = check_with(&scene, &scene.mark(place), &programs).unwrap_err();
+        assert!(reason.contains("bash works in it"), "{reason}");
+        let beside = check_with(&scene, &scene.mark("videos/2020"), &programs);
+        assert_eq!(beside, Ok(()));
+    }
+}
+
+#[test]
+fn git_that_tidies_up_after_a_commit_is_told_as_such() {
+    let scene = see_old_films();
+    for (name, expected) in [("git", "Try again in a moment"), ("vlc", "Close it")] {
+        let program = MadeUpProgram {
+            working_folder: Some(scene.home.path("videos/2019")),
+            ..MadeUpProgram::named(name)
+        };
+        let programs = || {
+            Some(RunningPrograms::make_up(
+                std::slice::from_ref(&program),
+                &[],
+            ))
+        };
+        let reason = check_with(&scene, &scene.mark("videos/2019"), &programs).unwrap_err();
+        assert!(reason.contains(expected), "{reason}");
+    }
+}
+
+#[test]
+fn a_file_that_got_its_old_length_and_date_back_is_noticed() {
+    let scene = see_old_films();
+    for place in ["videos/2019", "videos/2019/a.mkv"] {
+        let mark = scene.mark(place);
+        write_with_the_date_of(&scene.home.path("videos/2019/a.mkv"), "FIRST");
+        scene.assert_refused(&mark, "changed since you saw it");
+    }
+}
+
+#[test]
+fn what_changed_on_the_way_is_known_after_the_move() {
+    let scene = see_old_films();
+    for place in ["videos/2019", "videos/2020/d.mkv"] {
+        let mark = scene.mark(place);
+        let guard = scene.guard(std::slice::from_ref(&mark));
+        let item = scene.describe(&mark);
+        let arrived = scene.home.create_folder("trash").join("arrived");
+        fs::rename(&mark.path, &arrived).unwrap();
+        assert!(!guard.has_changed_on_the_way(&item, &arrived), "{place}");
+        if arrived.is_dir() {
+            fs::write(arrived.join("deep/late.txt"), "").unwrap();
+        } else {
+            fs::write(&arrived, "edited").unwrap();
+        }
+        assert!(guard.has_changed_on_the_way(&item, &arrived), "{place}");
+        fs::rename(
+            &arrived,
+            scene
+                .home
+                .create_folder("done")
+                .join(place.len().to_string()),
+        )
+        .unwrap();
+    }
+}
+
+#[test]
 fn nothing_goes_when_the_running_programs_are_not_known() {
     let scene = see_old_films();
     let mark = scene.mark("videos/2019");
-    let reason = scene.ask_without_programs(&mark).unwrap_err();
+    let reason = check_with(&scene, &mark, &|| None).unwrap_err();
     assert!(reason.contains("programs could not be listed"), "{reason}");
 }
 

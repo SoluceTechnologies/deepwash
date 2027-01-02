@@ -61,6 +61,30 @@ fn a_marked_folder_goes_to_the_trash_and_its_sibling_stays() {
     assert!(end.contains("\"outcome\":\"trashed\",\"bytes\":0"), "{end}");
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn what_is_written_at_the_very_last_moment_goes_whole_and_is_told() {
+    use crate::exec::removal::race::{Step, interfere};
+
+    for is_written in [true, false] {
+        let (mut workshop, [film, _]) = see_films();
+        choose(&mut workshop, &["videos/2019"]);
+        let late = workshop.home.path("videos/2019/only-copy.txt");
+        let change = move |step| {
+            if step == Step::MovingToTrash && is_written {
+                fs::write(&late, "unique").unwrap();
+            }
+        };
+        let (applied, _) = interfere(change, || send(&workshop));
+        assert!(!film.exists());
+        let waiting = workshop.home.path(".local/share/Trash/files/2019");
+        assert_eq!(waiting.join("only-copy.txt").exists(), is_written);
+        let told = &applied.report.changed_on_the_way;
+        assert_eq!(told.len(), usize::from(is_written));
+        assert!(told.iter().all(|label| label == "videos/2019"));
+    }
+}
+
 #[test]
 fn what_changed_after_the_last_question_stays() {
     let (mut workshop, [film, sibling]) = see_films();

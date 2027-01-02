@@ -127,6 +127,7 @@ fn describe_entry(entry: ListedEntry, volume: u64) -> io::Result<DirEntryMeta> {
             len: details.EndOfFile.cast_unsigned(),
             links: None,
             modified: to_system_time(details.LastWriteTime),
+            status_changed: None,
             owner_is_me: None,
         },
     })

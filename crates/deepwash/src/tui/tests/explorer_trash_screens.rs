@@ -1,8 +1,10 @@
+use std::path::Path;
+
 use deepwash_core::exec::ApplyEvent;
 use deepwash_core::journal::Outcome;
 use ratatui::crossterm::event::KeyCode;
 
-use super::explorations::{go_to, judge, read_question, see_home, select};
+use super::explorations::{ROOT, go_to, judge, read_question, see_home, select};
 use super::explorer_after_the_trash::{confirm, finish};
 use super::person::Person;
 use super::recorded::compare;
@@ -50,7 +52,7 @@ fn the_pages_from_the_review_to_the_result() {
     person.press(KeyCode::Esc);
     person.press(KeyCode::Esc);
     confirm(&mut person);
-    let id = "/home/zoe/Music".to_string();
+    let id = Path::new(ROOT).join("Music").to_str().unwrap().to_string();
     person.app.update(Message::Apply(ApplyEvent::GateOpened));
     person.app.update(Message::Apply(ApplyEvent::Started(id)));
     compare_every_size(&mut person, "explorer_moving");

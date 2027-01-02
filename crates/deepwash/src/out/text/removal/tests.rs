@@ -40,6 +40,18 @@ fn the_total_shows_its_certainty() {
 }
 
 #[test]
+fn what_changed_while_it_was_moved_is_named() {
+    let report = Report {
+        trashed: 2,
+        changed_on_the_way: vec!["videos/\u{1b}2019".into()],
+        ..Report::default()
+    };
+    let text = describe_report(&report, Painter::plain());
+    let expected = "Something in 'videos/\u{fffd}2019' changed while it was moved.";
+    assert!(text.contains(expected), "{text}");
+}
+
+#[test]
 fn what_waits_in_the_trash_is_never_counted_as_freed() {
     let outcome = Outcome::Trashed;
     let freed = Size::Exact(0);

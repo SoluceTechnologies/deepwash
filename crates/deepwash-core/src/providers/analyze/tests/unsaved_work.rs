@@ -128,6 +128,46 @@ fn the_history_of_a_repository_never_goes_alone() {
 }
 
 #[test]
+fn a_history_without_the_usual_name_stays() {
+    let scene = commit_a_project();
+    scene.git("code", &["clone", "-q", "--bare", "app", "backup"]);
+    scene.write("code/notes/a.txt", "a", 30);
+    scene.git(
+        "code",
+        &["init", "-q", "--separate-git-dir", "history", "notes"],
+    );
+    for (place, history) in [
+        ("code/backup", "backup"),
+        ("code/backup/objects", "backup"),
+        ("code/history", "history"),
+        ("code/history/refs", "history"),
+    ] {
+        let expected = format!("{history}' is the history of a Git repository");
+        scene.assert_refused(&scene.mark(place), &expected);
+    }
+    scene.assert_refused(&scene.mark("code"), "is the history of a Git repository");
+    assert_eq!(scene.ask(&scene.mark("code/app")), Ok(()));
+}
+
+#[test]
+fn a_repository_that_other_working_folders_use_stays() {
+    let scene = commit_a_project();
+    scene.home.create_folder("elsewhere");
+    let add = [
+        "worktree",
+        "add",
+        "-q",
+        "--detach",
+        "../../elsewhere/second",
+    ];
+    scene.git("code/app", &add);
+    for place in ["code/app", "code"] {
+        scene.assert_refused(&scene.mark(place), "other working folders");
+    }
+    assert_eq!(scene.ask(&scene.mark("code/app/notes")), Ok(()));
+}
+
+#[test]
 fn work_in_another_version_control_stays() {
     for mark in [".svn", ".hg"] {
         let scene = Scene::new();

@@ -2,6 +2,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::open_cache::{BARE_REPOSITORY_FILE, BARE_REPOSITORY_FOLDERS};
 use crate::exec::REPOSITORY_MARK;
 use crate::platform::{DirEntryMeta, Kind, Mounts, metadata};
 use crate::providers::remote_way::leads_to_a_remote_mount;
@@ -93,6 +94,17 @@ pub fn find_repository(start: &Path, mounts: &Mounts) -> Option<PathBuf> {
     let holds_mark =
         |folder: &&Path| is_mounted_or_exists(&folder.join(REPOSITORY_MARK), start, mounts);
     folders.find(holds_mark).map(Path::to_path_buf)
+}
+
+pub fn find_bare_repository(start: &Path, mounts: &Mounts) -> Option<PathBuf> {
+    let is_there = |path: &Path| is_mounted_or_exists(path, start, mounts);
+    let is_bare = |folder: &&Path| {
+        let mut names = BARE_REPOSITORY_FOLDERS
+            .iter()
+            .chain([&BARE_REPOSITORY_FILE]);
+        names.all(|name| is_there(&folder.join(name)))
+    };
+    start.ancestors().find(is_bare).map(Path::to_path_buf)
 }
 
 pub fn name_system_with_history(name: &OsStr) -> Option<&'static str> {

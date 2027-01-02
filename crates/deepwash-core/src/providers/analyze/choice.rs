@@ -48,11 +48,25 @@ impl Marked {
                 mark.files,
                 mark.newest,
                 mark.imprint,
-                (!is_folder).then_some(mark.shown.len),
+                (!is_folder).then_some((mark.shown.len, mark.shown.status_changed)),
                 (!may_count_elsewhere).then_some(mark.size),
             )
         };
         read(self) == read(latest)
+    }
+
+    pub(super) fn has_arrived_unchanged(&self, arrived: &Self) -> bool {
+        let is_folder = self.shown.kind == Kind::Dir;
+        let read = |mark: &Self| {
+            (
+                mark.shown.identity,
+                mark.files,
+                mark.newest,
+                mark.imprint,
+                (!is_folder).then_some((mark.shown.len, mark.shown.modified)),
+            )
+        };
+        read(self) == read(arrived)
     }
 }
 

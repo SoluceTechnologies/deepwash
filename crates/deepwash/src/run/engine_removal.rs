@@ -85,6 +85,7 @@ impl Done {
             freed,
             in_trash,
             in_trash_at: _,
+            changed_on_the_way,
             free_space_gain: _,
             cancelled,
             journal_failure,
@@ -97,6 +98,7 @@ impl Done {
         report.failed += failed;
         report.freed = report.freed + freed;
         report.in_trash = report.in_trash + in_trash;
+        report.changed_on_the_way.extend(changed_on_the_way);
         report.cancelled |= cancelled;
         report.journal_failure = report.journal_failure.take().or(journal_failure);
         report.journal_turned_off = report.journal_turned_off.take().or(journal_turned_off);

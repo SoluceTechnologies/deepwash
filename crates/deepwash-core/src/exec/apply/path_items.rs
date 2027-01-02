@@ -46,8 +46,11 @@ fn remove_path_item(
     let cleared = gate.check(item).map_err(skip)?;
     let measured = gate.check_contents(&cleared, walker).map_err(skip)?;
     if goes_to_the_trash(item) {
-        trash.take(&cleared).map_err(explain_trash)?;
-        return Ok(Gone::ToTheTrash(measured.size));
+        let place = trash.take(&cleared).map_err(explain_trash)?;
+        return Ok(Gone::ToTheTrash {
+            size: measured.size,
+            has_changed_on_the_way: gate.has_changed_on_the_way(item, &place),
+        });
     }
     remove_path(cleared).map_err(explain)?;
     Ok(Gone::ForGood(measured.size))

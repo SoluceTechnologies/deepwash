@@ -20,7 +20,7 @@ pub(crate) struct RunningPrograms {
     own_id: u32,
     own_start_time: u64,
     programs: Vec<RunningProgram>,
-    programs_that_wait_for_us: Vec<ProgramNames>,
+    programs_that_wait_for_us: Vec<RunningProgram>,
     mounts: ProgramMounts,
 }
 
@@ -56,10 +56,8 @@ impl RunningPrograms {
             resolve_once(&mut known_paths, path, |path| resolve_path(path).ok())
         };
         let mut mounts = ProgramMounts::read();
-        let programs = system
-            .processes()
-            .iter()
-            .filter(|(id, _)| !waiting_for_us.contains(id))
+        let processes = system.processes().iter();
+        let (programs_that_wait_for_us, programs) = processes
             .map(|(id, process)| {
                 let mut normalized_places = list_places(process.cwd(), process.exe(), &mut resolve);
                 let real_file = find_real_file(id.as_u32());
@@ -76,11 +74,7 @@ impl RunningPrograms {
                     places_on_devices: places_on_devices.collect(),
                 }
             })
-            .collect();
-        let waiting = waiting_for_us.iter().filter_map(|id| system.process(*id));
-        let programs_that_wait_for_us = waiting
-            .map(|process| ProgramNames::read(process.name(), process.exe()))
-            .collect();
+            .partition(|program| waiting_for_us.contains(&Pid::from_u32(program.id)));
         Some(Self {
             own_id: own_id.as_u32(),
             own_start_time: own_process.start_time(),
@@ -133,9 +127,22 @@ impl RunningPrograms {
     }
 
     pub fn find_inside(&self, folder: &Path) -> Option<&str> {
+        self.find_one_inside(&self.programs, folder)
+    }
+
+    pub fn find_inside_with_those_that_wait_for_us(&self, folder: &Path) -> Option<&str> {
+        let waiting = self.find_one_inside(&self.programs_that_wait_for_us, folder);
+        waiting.or_else(|| self.find_inside(folder))
+    }
+
+    fn find_one_inside<'run>(
+        &self,
+        programs: &'run [RunningProgram],
+        folder: &Path,
+    ) -> Option<&'run str> {
         let normalized = normalize_for_comparison(folder);
         let on_device = self.mounts.locate(folder);
-        self.programs
+        programs
             .iter()
             .find(|program| {
                 let mut places = program.normalized_places.iter();
@@ -148,10 +155,8 @@ impl RunningPrograms {
     }
 
     pub fn find_named(&self, wanted: &[String]) -> Option<&str> {
-        let others = self.programs.iter().map(|program| &program.names);
-        others
-            .chain(&self.programs_that_wait_for_us)
-            .find_map(|names| names.find_one_of(wanted))
+        let mut programs = self.programs.iter().chain(&self.programs_that_wait_for_us);
+        programs.find_map(|program| program.names.find_one_of(wanted))
     }
 }
 

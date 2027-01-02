@@ -26,12 +26,16 @@ pub fn ask_whether_it_may_go(root: &Path, mark: &Marked) -> Result<(), String> {
     let mut plan = plan_removal(root, slice::from_ref(mark));
     mark_refused_items(&mut plan, &session.dirs, &session.loaded)
         .map_err(|error| error.to_string())?;
-    plan.items
-        .into_iter()
-        .try_for_each(|item| match item.state {
-            State::Available => Ok(()),
-            State::Protected(reason) | State::Skipped(reason) => Err(reason),
-        })
+    let marked = Arc::from([mark.clone()]);
+    for item in plan.items {
+        if let State::Protected(reason) | State::Skipped(reason) = item.state {
+            return Err(reason);
+        }
+        let opened = open_trashing(&marked, &CancelToken::new());
+        let (_, guard) = opened.map_err(|failure| failure.message)?;
+        guard.still_ok(&item)?;
+    }
+    Ok(())
 }
 
 pub fn open_trashing(

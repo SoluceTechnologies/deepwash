@@ -19,6 +19,7 @@ pub struct Meta {
     pub len: u64,
     pub links: Option<u64>,
     pub modified: SystemTime,
+    pub status_changed: Option<SystemTime>,
     pub owner_is_me: Option<bool>,
 }
 
@@ -37,6 +38,7 @@ impl Meta {
             len: 0,
             links: None,
             modified: SystemTime::UNIX_EPOCH,
+            status_changed: None,
             owner_is_me: None,
         }
     }

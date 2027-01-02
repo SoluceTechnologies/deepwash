@@ -9,6 +9,16 @@ pub enum UnsavedWork {
     #[error("it is a part of the history of a Git repository, whose files would stay without it")]
     History,
     #[error(
+        "'{}' is the history of a Git repository, kept apart from its files, and nobody can say here what still uses it. Use your file manager for it",
+        show(.0)
+    )]
+    HistoryApart(PathBuf),
+    #[error(
+        "other working folders use the history of '{}', and 'git worktree list' names them there. Use your file manager for it",
+        show(.0)
+    )]
+    UsedByOthers(PathBuf),
+    #[error(
         "a change of '{file}' may not be committed in '{}'. Commit it, or run 'git status' there when nothing changed, then select it again",
         show(.repository)
     )]

@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::ffi::OsStr;
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -9,9 +10,10 @@ use super::git::{
 };
 use super::git_work_tree::check_index_describes;
 use super::index_entries::{IndexEntry, read_index_entries, split_at_first};
+use super::open_cache::is_bare_repository;
 use super::unsaved_work_error::UnsavedWork;
 use super::version_control::{
-    WorkingCopy, find_repository, find_working_copy, find_working_copy_above,
+    WorkingCopy, find_bare_repository, find_repository, find_working_copy, find_working_copy_above,
 };
 use crate::exec::{Program, REPOSITORY_MARK, probe};
 use crate::model::CancelToken;
@@ -20,6 +22,7 @@ use crate::sanitize::escape_text;
 use crate::scan::locking::lock;
 use crate::scan::{NextFolders, Walker};
 
+const WORKING_FOLDERS: &str = "worktrees";
 const KINDS: [&[u8]; 2] = [b"blob", b"commit"];
 const NO_CONFLICT: &[u8] = b"0";
 
@@ -30,6 +33,9 @@ pub fn refuse_unsaved_work(
 ) -> Result<(), UnsavedWork> {
     if path.iter().any(is_history) {
         return Err(UnsavedWork::History);
+    }
+    if let Some(history) = find_bare_repository(path, walker.mounts()) {
+        return Err(UnsavedWork::HistoryApart(history));
     }
     let folder = path.parent().unwrap_or(path);
     if let Some(copy) = find_working_copy_above(folder, walker.mounts()) {
@@ -58,10 +64,14 @@ impl Question<'_> {
     fn list_repositories_inside(&self, folder: &Path) -> Result<Vec<PathBuf>, UnsavedWork> {
         let found = Mutex::new(Vec::new());
         let other_system = OnceLock::new();
+        let history_apart = OnceLock::new();
         let roots = vec![(folder.to_path_buf(), ())];
         let choose = |folder: &Path, listing: &[DirEntryMeta], (): &()| {
             if listing.iter().any(|entry| is_history(&entry.name)) {
                 lock(&found).push(folder.to_path_buf());
+            }
+            if is_bare_repository(listing) {
+                let _ = history_apart.set(folder.to_path_buf());
             }
             if let Some(copy) = find_working_copy(folder, listing) {
                 let _ = other_system.set(copy);
@@ -77,6 +87,9 @@ impl Question<'_> {
         let discovery = self.walker.discover(roots, self.cancel, &choose);
         if let Some(copy) = other_system.into_inner() {
             return Err(WorkingCopy::into(copy));
+        }
+        if let Some(history) = history_apart.into_inner() {
+            return Err(UnsavedWork::HistoryApart(history));
         }
         if discovery.unreadable_folders > 0 || self.cancel.is_cancelled() {
             return Err(UnsavedWork::NotRead);
@@ -95,6 +108,9 @@ impl Question<'_> {
 
     fn ask_about_all(&self, repository: &Path) -> Result<(), UnsavedWork> {
         self.ask_about_tracked_files(repository, &|_| true)?;
+        if has_other_working_folders(repository)? {
+            return Err(UnsavedWork::UsedByOthers(repository.to_path_buf()));
+        }
         let arguments = ["ls-files", "-z", "--others", "--exclude-standard"];
         let others = self.ask(repository, &arguments);
         let others = others.map_err(|silence| UnsavedWork::silent(repository, &silence))?;
@@ -172,6 +188,17 @@ impl Question<'_> {
             self.cancel,
         );
         Ok(answer?)
+    }
+}
+
+fn has_other_working_folders(repository: &Path) -> Result<bool, UnsavedWork> {
+    let listed = fs::read_dir(repository.join(REPOSITORY_MARK).join(WORKING_FOLDERS));
+    match listed {
+        Ok(mut working_folders) => Ok(working_folders.next().is_some()),
+        Err(error) => match error.kind() {
+            io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => Ok(false),
+            _ => Err(UnsavedWork::NotRead),
+        },
     }
 }
 

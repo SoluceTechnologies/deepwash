@@ -46,6 +46,7 @@ pub fn describe_open_file(file: &File) -> io::Result<Meta> {
         len: standard.EndOfFile.cast_unsigned(),
         links: Some(standard.NumberOfLinks.into()),
         modified: to_system_time(basic.LastWriteTime),
+        status_changed: None,
         owner_is_me: None,
     })
 }

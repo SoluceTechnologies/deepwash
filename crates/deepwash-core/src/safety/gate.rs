@@ -217,6 +217,11 @@ impl Gate {
         Ok(())
     }
 
+    pub fn has_changed_on_the_way(&self, item: &Item, place: &Path) -> bool {
+        let mut guards = self.guards.iter().filter(|(tool, _)| *tool == item.tool);
+        guards.any(|(_, guard)| guard.has_changed_on_the_way(item, place))
+    }
+
     pub(super) fn check_keep_list(&self, location: &Location) -> Result<(), Refusal> {
         let compare = |path: &PathBuf| ComparablePath::new(System::CURRENT, path);
         let item = compare(&location.path);

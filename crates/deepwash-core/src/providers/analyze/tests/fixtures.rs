@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use crate::exec::read_other_programs;
 use crate::model::{CancelToken, Item};
+use crate::platform::RunningPrograms;
 use crate::providers::analyze::{AnalyzeGuard, Marked, plan_removal};
 use crate::safety::Guard;
 use crate::safety::tests::fixtures::{TemporaryHome, create_mount_table};
@@ -67,15 +67,19 @@ impl Scene {
             .still_ok(&self.describe(mark))
     }
 
-    pub fn ask_without_programs(&self, mark: &Marked) -> Result<(), String> {
-        self.guard(std::slice::from_ref(mark))
-            .check(&self.describe(mark), &|| read_other_programs().and(None))
-    }
-
     pub fn assert_refused(&self, mark: &Marked, expected: &str) {
         let reason = self.ask(mark).unwrap_err();
         assert!(reason.contains(expected), "{reason}");
     }
+}
+
+pub fn check_with(
+    scene: &Scene,
+    mark: &Marked,
+    read_programs: &dyn Fn() -> Option<RunningPrograms>,
+) -> Result<(), String> {
+    let guard = scene.guard(std::slice::from_ref(mark));
+    guard.check(&scene.describe(mark), read_programs)
 }
 
 fn start_walker() -> Arc<Walker> {

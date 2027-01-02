@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rustix::process::geteuid;
 
+use super::moments::to_system_time;
 use crate::model::FileIdentity;
 use crate::platform::paths::remove_trailing_separator;
 use crate::platform::{Kind, Meta};
@@ -41,6 +42,7 @@ pub fn describe(metadata: &fs::Metadata) -> io::Result<Meta> {
         len: metadata.len(),
         links: Some(metadata.nlink()),
         modified: metadata.modified()?,
+        status_changed: to_system_time(metadata.ctime(), metadata.ctime_nsec()),
         owner_is_me: Some(is_my_identifier(metadata.uid())),
     })
 }

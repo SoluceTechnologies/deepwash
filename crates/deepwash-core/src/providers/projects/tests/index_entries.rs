@@ -48,7 +48,7 @@ fn a_file_is_unchanged_only_when_its_date_its_size_and_the_index_say_so() {
     let is_unchanged = |meta: Meta, index| entries[0].is_surely_unchanged(&meta, index);
     let later = at(1_001, 0);
     assert!(is_unchanged(build(1_000, 500, 7), later));
-    assert!(!is_unchanged(build(1_000, 501, 7), later));
+    assert!(!is_unchanged(build(1_000, 600, 7), later));
     assert!(!is_unchanged(build(1_001, 500, 7), later));
     assert!(!is_unchanged(build(1_000, 500, 8), later));
     for too_early in [at(1_000, 500), at(1_000, 0), at(999, 0)] {

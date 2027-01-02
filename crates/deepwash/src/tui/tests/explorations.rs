@@ -47,6 +47,7 @@ pub fn build_entry(name: &str, kind: EntryKind, size: Size, days: u32) -> Folder
             len: size.known_bytes(),
             links: Some(1),
             modified: newest,
+            status_changed: None,
             owner_is_me: Some(true),
         }),
     }

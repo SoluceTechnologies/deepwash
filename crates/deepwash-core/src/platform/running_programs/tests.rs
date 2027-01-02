@@ -168,8 +168,13 @@ fn look_for_the_program_that_waits() {
     let wanted = [NAME_OF_THE_COPY.to_string()];
     let is_found = waiting
         .iter()
-        .any(|names| names.find_one_of(&wanted).is_some());
-    assert!(is_found, "{NAME_OF_THE_COPY} is not among {waiting:?}");
+        .any(|program| program.names.find_one_of(&wanted).is_some());
+    assert!(
+        is_found,
+        "{NAME_OF_THE_COPY} does not wait for this program"
+    );
+    let found = programs.find_inside_with_those_that_wait_for_us(&own_folder);
+    assert!(found.is_some());
 }
 
 fn wait_for_the_tests(program: &Path, next: impl AsRef<OsStr>) {

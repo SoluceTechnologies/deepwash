@@ -64,6 +64,10 @@ impl<'run, 'lock> Recorder<'run, 'lock> {
         let (outcome, size) = match turn_panic_into_failure(remove) {
             Ok(gone) => {
                 self.blockers.note_removed(&item.id);
+                if gone.has_changed_on_the_way() {
+                    let mut report = lock(&self.report);
+                    report.changed_on_the_way.push(item.label.clone());
+                }
                 gone.describe()
             }
             Err(unfinished) => (unfinished.outcome, unfinished.freed),
