@@ -1,0 +1,138 @@
+[[rule]]
+id = "bundler-cache"
+name = "Bundler cache"
+family = "dev"
+risk = "safe"
+source = ["https://blog.rubygems.org/2018/10/25/announcing-bundler-1-17-0", "https://raw.githubusercontent.com/ruby/rubygems/master/lib/bundler.rb", "https://raw.githubusercontent.com/ruby/rubygems/master/lib/bundler/source/git.rb", "https://raw.githubusercontent.com/ruby/rubygems/master/lib/bundler/source/git/git_proxy.rb"]
+paths.linux = ["~/.bundle/cache"]
+paths.macos = ["~/.bundle/cache"]
+paths.windows = ["~/.bundle/cache"]
+
+[[rule]]
+id = "rubygems-cache"
+name = "RubyGems lists"
+family = "dev"
+risk = "safe"
+source = ["https://guides.rubygems.org/environment-variables/", "https://raw.githubusercontent.com/ruby/rubygems/master/lib/rubygems/defaults.rb"]
+paths.linux = ["~/.gem/specs", "~/.cache/gem/specs"]
+paths.macos = ["~/.gem/specs", "~/.cache/gem/specs"]
+paths.windows = ["~/.gem/specs", "~/.cache/gem/specs"]
+
+[[rule]]
+id = "rbenv-cache"
+name = "rbenv downloads"
+family = "dev"
+risk = "safe"
+source = ["https://raw.githubusercontent.com/rbenv/ruby-build/master/README.md", "https://raw.githubusercontent.com/rbenv/ruby-build/master/bin/rbenv-install", "https://raw.githubusercontent.com/rbenv/ruby-build/master/bin/ruby-build"]
+paths.linux = ["~/.rbenv/cache/*"]
+paths.macos = ["~/.rbenv/cache/*"]
+
+[[rule]]
+id = "composer-cache"
+name = "Composer cache"
+family = "dev"
+risk = "safe"
+source = ["https://getcomposer.org/doc/06-config.md", "https://raw.githubusercontent.com/composer/composer/main/src/Composer/Factory.php", "https://raw.githubusercontent.com/composer/composer/main/src/Composer/Downloader/GitDownloader.php"]
+paths.linux = ["~/.cache/composer", "~/.composer/cache"]
+paths.macos = ["~/Library/Caches/composer"]
+paths.windows = ["%LOCALAPPDATA%/Composer/files", "%LOCALAPPDATA%/Composer/repo", "%LOCALAPPDATA%/Composer/vcs"]
+
+[[rule]]
+id = "nuget-http-cache"
+name = "NuGet cache"
+family = "dev"
+risk = "safe"
+source = ["https://learn.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders", "https://raw.githubusercontent.com/NuGet/NuGet.Client/dev/src/NuGet.Core/NuGet.Common/PathUtil/NuGetEnvironment.cs"]
+paths.linux = ["~/.local/share/NuGet/v3-cache", "~/.local/share/NuGet/http-cache", "~/.local/share/NuGet/plugins-cache", "~/.local/share/NuGet/plugin-cache"]
+paths.macos = ["~/.local/share/NuGet/v3-cache", "~/.local/share/NuGet/http-cache", "~/.local/share/NuGet/plugins-cache", "~/.local/share/NuGet/plugin-cache"]
+paths.windows = ["%LOCALAPPDATA%/NuGet/v3-cache", "%LOCALAPPDATA%/NuGet/plugins-cache"]
+
+[[rule]]
+id = "nuget-packages"
+name = "NuGet packages"
+family = "dev"
+risk = "costly"
+caution = "projects use their packages from here, so each one needs 'dotnet restore' before it builds again, and a package that came from a folder of yours comes back only while it is still there"
+source = "https://learn.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders"
+skip_if_running = ["dotnet", "devenv", "MSBuild", "nuget"]
+paths.linux = ["~/.nuget/packages"]
+paths.macos = ["~/.nuget/packages"]
+paths.windows = ["~/.nuget/packages"]
+
+[[rule]]
+id = "hex-cache"
+name = "Hex packages"
+family = "dev"
+risk = "safe"
+source = ["https://hexdocs.pm/hex/Mix.Tasks.Hex.Config.html", "https://raw.githubusercontent.com/hexpm/hex/main/lib/hex/scm.ex", "https://raw.githubusercontent.com/hexpm/hex/main/lib/hex/config.ex"]
+paths.linux = ["~/.hex/packages"]
+paths.macos = ["~/.hex/packages"]
+paths.windows = ["~/.hex/packages"]
+
+[[rule]]
+id = "opam-cache"
+name = "opam downloads"
+family = "dev"
+risk = "safe"
+source = ["https://opam.ocaml.org/doc/Manual.html", "https://raw.githubusercontent.com/ocaml/opam/master/src/state/opamStateConfig.ml", "https://raw.githubusercontent.com/ocaml/opam/master/src/repository/opamRepository.ml", "https://raw.githubusercontent.com/ocaml/opam/master/src/core/opamHash.ml", "https://raw.githubusercontent.com/ocaml/opam/master/src/repository/opamGit.ml"]
+skip_if_running = ["opam"]
+paths.linux = ["~/.opam/download-cache/md5", "~/.opam/download-cache/sha256", "~/.opam/download-cache/sha512"]
+paths.macos = ["~/.opam/download-cache/md5", "~/.opam/download-cache/sha256", "~/.opam/download-cache/sha512"]
+paths.windows = ["~/.opam/download-cache/md5", "~/.opam/download-cache/sha256", "~/.opam/download-cache/sha512", "%LOCALAPPDATA%/opam/download-cache/md5", "%LOCALAPPDATA%/opam/download-cache/sha256", "%LOCALAPPDATA%/opam/download-cache/sha512"]
+
+[[rule]]
+id = "cabal-cache"
+name = "Cabal packages"
+family = "dev"
+risk = "costly"
+caution = "Cabal finds no package until you run 'cabal update', and then your projects download their packages again"
+source = ["https://cabal.readthedocs.io/en/latest/config.html", "https://raw.githubusercontent.com/haskell/cabal/master/cabal-install/src/Distribution/Client/Config.hs", "https://raw.githubusercontent.com/haskell/cabal/master/cabal-install/src/Distribution/Client/IndexUtils.hs"]
+skip_if_running = ["cabal"]
+paths.linux = ["~/.cache/cabal", "~/.cabal/packages"]
+paths.macos = ["~/.cache/cabal", "~/.cabal/packages"]
+
+[[rule]]
+id = "stack-cache"
+name = "Stack package index"
+family = "dev"
+risk = "costly"
+caution = "the next build downloads the whole index of packages and the packages of your projects again"
+source = "https://docs.haskellstack.org/en/stable/topics/stack_root/"
+skip_if_running = ["stack"]
+paths.linux = ["~/.stack/pantry"]
+paths.macos = ["~/.stack/pantry"]
+paths.windows = ["%APPDATA%/stack/pantry"]
+
+[[rule]]
+id = "cpan-sources"
+name = "CPAN downloads"
+family = "dev"
+risk = "safe"
+source = ["https://perldoc.perl.org/CPAN", "https://raw.githubusercontent.com/andk/cpanpm/master/lib/CPAN/FirstTime.pm", "https://raw.githubusercontent.com/andk/cpanpm/master/lib/CPAN/HandleConfig.pm"]
+skip_if_running = ["cpan"]
+paths.linux = ["~/.cpan/sources"]
+paths.macos = ["~/.cpan/sources"]
+
+[[rule]]
+id = "julia-compiled"
+name = "compiled Julia packages"
+family = "dev"
+risk = "costly"
+caution = "each package is compiled again when you use it, which takes minutes and more for a large one"
+source = ["https://pkgdocs.julialang.org/dev/depots/", "https://docs.julialang.org/en/v1/base/constants/", "https://docs.julialang.org/en/v1/manual/modules/"]
+skip_if_running = ["julia"]
+paths.linux = ["~/.julia/compiled"]
+paths.macos = ["~/.julia/compiled"]
+paths.windows = ["~/.julia/compiled"]
+
+[[rule]]
+id = "renv-cache"
+name = "R packages of renv"
+family = "dev"
+risk = "data"
+caution = "your projects link to these packages and stop working until 'renv::restore()' runs in each one, and an old package that can no longer be downloaded or built does not come back"
+source = ["https://rstudio.github.io/renv/reference/paths.html", "https://rstudio.github.io/renv/articles/package-install.html", "https://rstudio.github.io/renv/articles/renv.html", "https://raw.githubusercontent.com/rstudio/renv/main/R/paths.R"]
+skip_if_running = ["R", "Rgui", "Rterm", "rsession"]
+paths.linux = ["~/.cache/R/renv/cache"]
+paths.macos = ["~/Library/Caches/org.R-project.R/R/renv/cache"]
+paths.windows = ["%LOCALAPPDATA%/R/cache/R/renv/cache"]

@@ -1,0 +1,126 @@
+pub const RULES_WITHOUT_A_PROGRAM: &[(&str, &str)] = &[
+    (
+        "yarn-cache",
+        "Yarn runs as node, and it downloads a package that is missing. The rule is not ticked",
+    ),
+    (
+        "yarn-berry-cache",
+        "Yarn runs as node, and it downloads a package that is missing. The rule is not ticked",
+    ),
+    (
+        "corepack-cache",
+        "Corepack runs as node, and it downloads a version that is missing",
+    ),
+    (
+        "node-gyp-cache",
+        "node-gyp runs as node, and a build that loses the headers fails and passes the next time",
+    ),
+    (
+        "nvm-cache",
+        "nvm is a function of the shell, and an installation that loses its archive is started again",
+    ),
+    (
+        "electron-downloads",
+        "the installation runs as node, and it downloads an archive that is missing",
+    ),
+    (
+        "prisma-engines",
+        "Prisma runs as node, from the copy of the engine in the project",
+    ),
+    (
+        "playwright-browsers",
+        "any program of a project may start these browsers, and they run from the cache itself, so \
+         a running one is found there",
+    ),
+    (
+        "puppeteer-browsers",
+        "any script may start these browsers, and they run from the cache itself, so a running one \
+         is found there",
+    ),
+    (
+        "cypress-browsers",
+        "Cypress runs from the cache itself, so a running one is found there",
+    ),
+    (
+        "gradle-cache",
+        "Gradle runs as java, as many other programs do. Its caution says to stop it first",
+    ),
+    (
+        "maven-repository",
+        "Maven runs as java, as many other programs do. The rule is data and never ticked",
+    ),
+    (
+        "coursier-cache",
+        "sbt and the build servers run as java. Its caution says to close them first",
+    ),
+    (
+        "bundler-cache",
+        "Bundler runs as ruby, and it downloads a gem that is missing",
+    ),
+    (
+        "rubygems-cache",
+        "RubyGems runs as ruby, and it reads the lists again when they are missing",
+    ),
+    (
+        "rbenv-cache",
+        "rbenv is a script of the shell, and an installation that loses its archive is started again",
+    ),
+    (
+        "composer-cache",
+        "Composer runs as php, and it downloads a package that is missing",
+    ),
+    (
+        "nuget-http-cache",
+        "NuGet asks the server again for an answer that is missing",
+    ),
+    (
+        "hex-cache",
+        "Hex runs inside the Erlang machine, as every Elixir program does, and it downloads a package that is missing",
+    ),
+    (
+        "android-build-cache",
+        "no version of the Android plugin since 2020 uses it, and the older ones run as java",
+    ),
+    (
+        "android-studio-logs",
+        "a running Android Studio changes its log every day, so that one is not ticked",
+    ),
+    (
+        "cocoapods-cache",
+        "CocoaPods runs as ruby, and it downloads a pod that is missing",
+    ),
+    (
+        "expo-cache",
+        "Expo runs as node, and it downloads what is missing",
+    ),
+    (
+        "pyenv-cache",
+        "pyenv is a script of the shell, and an installation that loses its archive is started again",
+    ),
+    (
+        "journal-vacuum",
+        "the service of the journal always runs, and the command leaves its active files",
+    ),
+    (
+        "snap-old-revisions",
+        "a program named snap runs in every session of a desktop, and the service does one change \
+         at a time",
+    ),
+    (
+        "nix-garbage",
+        "programs run from the store itself, and the command keeps what a root reaches",
+    ),
+    (
+        "rpm-ostree-clean",
+        "the service has the name of the program and stays for a while, and the command asks it",
+    ),
+    (
+        "component-store",
+        "its page names no program that must be closed",
+    ),
+    ("trash", "the Trash belongs to no program"),
+    (
+        "recycle-bin",
+        "Windows empties its Recycle Bin itself, whatever runs",
+    ),
+];

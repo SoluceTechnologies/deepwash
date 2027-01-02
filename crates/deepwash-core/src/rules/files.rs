@@ -22,6 +22,10 @@ pub(super) const FILES: &[(&str, &str)] = &[
         include_str!("../../rules/dev/jvm.toml"),
     ),
     (
+        "rules/dev/languages.toml",
+        include_str!("../../rules/dev/languages.toml"),
+    ),
+    (
         "rules/dev/mobile.toml",
         include_str!("../../rules/dev/mobile.toml"),
     ),
