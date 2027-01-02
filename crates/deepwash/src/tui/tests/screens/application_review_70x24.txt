@@ -1,0 +1,24 @@
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer [6 Uninstall]
+ 7 Analyze 8 Status 9 History
+ Uninstall › review                           4 items selected, ~6 GB
+──────────────────────────────────────────────────────────────────────
+ Selected: 4 items, ~6 GB
+ Not selected: 2 items, ~688 MB
+ Not available: 2 items
+ What goes to the Trash frees its space only when the Trash is
+ emptied.
+ ! 1 application may take more than itself: read what goes with it.
+   1 item may hold something that exists nowhere else.
+ ! Commands that run as the administrator, after sudo asks for your
+   password: 1
+
+ Will be removed permanently, except what goes to the Trash
+ Uninstall for good
+ [x]  ~1.9 GB  Video Studio
+      Package: org.acme.VideoStudio/x86_64/stable
+      What goes: org.acme.VideoStudio/x86_64/stable
+      Starts: /usr/bin/flatpak uninstall --noninteractive
+      --no-related --user app/org.acme.VideoStudio/x86_64/stable
+      May go too: a runtime that is out of support, when nothing
+────────────────────────────────────────────────────── 26 more below ─
+ Enter go on  Esc back  ↑↓ scroll  ? help  q quit

@@ -1,5 +1,6 @@
 use deepwash_core::exec::Report;
 use deepwash_core::journal::Outcome;
+use deepwash_core::model::Tool;
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
@@ -8,6 +9,7 @@ use ratatui::text::{Line, Span};
 use super::fitting::{cut_middle, measure};
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use crate::out::text::{describe_report, name_outcome, name_section, say_what_it_freed};
+use crate::out::words::name_source_of_applications;
 use crate::run::{WayOut, say_history_is_incomplete};
 use crate::tui::app::App;
 use crate::tui::removal::{DoneItem, INDENT, Removal, ResultRow};
@@ -91,7 +93,10 @@ pub fn write_done(app: &App, removal: &Removal, done: &DoneItem, width: usize) -
         .position
         .and_then(|position| findings.plan.items.get(position));
     let label = app.write_label(removal.find_label(&done.id));
-    let group = item.map_or("", |item| item.group.as_str());
+    let group = item.map_or("", |item| match item.tool {
+        Tool::Uninstall => name_source_of_applications(&item.group),
+        _ => item.group.as_str(),
+    });
     let engine = findings.find_only_engine();
     let group = engine.map_or(group, |engine| name_section(group, engine));
     let group = clean_text(app.shorten_home(group).as_ref());

@@ -1,4 +1,5 @@
- ≈  1 [2 Clean] 3  4  5  6  7  8
+ 1 Overview [2 Clean] 3 Docker 4 Purge 5 Installer 6 Uninstall
+ 7 Analyze 8 Status 9 History
  Clean › review                              3 items selected, ≥ 3 GB
 ──────────────────────────────────────────────────────────────────────
  ! 2 of these items were not selected by default.
@@ -19,6 +20,5 @@
       /home/zoe/.local/share/pnpm/store; The folder holds: 1.2 GB;
       May also change: /home/zoe/.cache/pnpm
       although pnpm decides what goes, and Deepwash cannot list it
-      before
-─────────────────────────────────────────────────────── 7 more below ─
+─────────────────────────────────────────────────────── 8 more below ─
  Enter go on  Esc back  ↑↓ scroll  ? help  q quit

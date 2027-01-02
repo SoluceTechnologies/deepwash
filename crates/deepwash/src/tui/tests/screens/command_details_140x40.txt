@@ -5,10 +5,10 @@
   3 Docker              │ ≥ 730 MB; Rule: apt-clean; Family: System; Folder: /var/cache/apt/archives; Rights: administrator
   4 Purge               │ owner:apt-clean
   5 Installer           │ Sources:
-  6 Analyze             │ https://manpages.debian.org/unstable/apt/apt-get.8.en.html
-  7 Status              │
-  8 History             │
-                        │
+  6 Uninstall           │ https://manpages.debian.org/unstable/apt/apt-get.8.en.html
+  7 Analyze             │
+  8 Status              │
+  9 History             │
                         │
                         │
                         │

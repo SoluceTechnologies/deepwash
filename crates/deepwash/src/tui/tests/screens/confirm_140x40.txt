@@ -5,10 +5,10 @@
 › 3 Docker      ~2.3 GB │ ! Volumes, which hold data that may exist nowhere else: 1
   4 Purge               │ ! Own files of the selected containers, lost for good: 2.1 MB
   5 Installer           │
-  6 Analyze             │ Permanently remove 4 items (~2.3 GB)?
-  7 Status              │ Press y to remove, Esc to go back. Enter does not count here, because a selected item may exist nowhere else.
-  8 History             │
-                        │
+  6 Uninstall           │ Permanently remove 4 items (~2.3 GB)?
+  7 Analyze             │ Press y to remove, Esc to go back. Enter does not count here, because a selected item may exist nowhere else.
+  8 Status              │
+  9 History             │
                         │
                         │
                         │

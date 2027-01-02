@@ -8,11 +8,11 @@ use super::facts::list_facts;
 use super::mark::Mark;
 use super::painter::Colour;
 use super::plan::{LEGEND, describe_mark, describe_notes, describe_totals, explain_mark};
-use crate::out::words::{find_width, say_age, say_size};
+use crate::out::words::{find_width, name_source_of_applications, say_age, say_size};
 use crate::run::{Findings, is_left_behind};
 
-const CAN_GO: &str = "Can be uninstalled";
-const CANNOT_GO: &str = "Cannot be uninstalled from here";
+pub const CAN_GO: &str = "Can be uninstalled";
+pub const CANNOT_GO: &str = "Cannot be uninstalled from here";
 const INDENT: &str = "        ";
 const HOW_TO_NAME_ONE: &str = "To uninstall an application, give its name, such as 'deepwash uninstall NAME'. The list then says what goes with it, or why it cannot go.\n";
 const HOW_TO_TAKE_MORE: &str =
@@ -76,7 +76,7 @@ impl Table<'_> {
             ("    ", age.unwrap_or_default())
         } else {
             let age = age.map(|age| format!(", last used {age}"));
-            let source = clean_text(item.group.as_ref());
+            let source = clean_text(name_source_of_applications(&item.group).as_ref());
             ("", format!(" ({source}{})", age.unwrap_or_default()))
         };
         let why = match &item.state {

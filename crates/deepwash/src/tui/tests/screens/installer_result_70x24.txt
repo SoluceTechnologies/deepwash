@@ -1,4 +1,5 @@
- ≈  1  2  3  4 [5 Installer] 6  7  8
+ 1 Overview 2 Clean 3 Docker 4 Purge [5 Installer] 6 Uninstall
+ 7 Analyze 8 Status 9 History
  Installer › result
 ──────────────────────────────────────────────────────────────────────
  Moved to the Trash at ~/.local/share/Trash: 1 item, 412 MB. That
@@ -6,7 +7,6 @@
  manager can put it back. Skipped: 0. Failed: 0.
 
  trashed Editor-4.2.msi  in the Trash  ~/Downloads
-
 
 
 

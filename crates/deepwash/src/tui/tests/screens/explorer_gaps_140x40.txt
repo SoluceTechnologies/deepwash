@@ -5,10 +5,10 @@
   3 Docker              │ [ ] ██████████████░░░░░░  42 %     44 GB  photos/                                                     90 days ago
   4 Purge               │ [-] ░░░░░░░░░░░░░░░░░░░░  <1 % ≥ 16.4 KB  lost+found/                                              cannot be read
   5 Installer           │ [-] ░░░░░░░░░░░░░░░░░░░░   0 %       0 B  agent.sock                                                 special file
-› 6 Analyze             │ [ ] ░░░░░░░░░░░░░░░░░░░░   0 %       0 B  latest                                                             link
-  7 Status              │ [-]                                       backup/                                                    another disk
-  8 History             │ [-]                                       new folder/                                                not read yet
-                        │›[-]                                       office/                                                  network folder
+  6 Uninstall           │ [ ] ░░░░░░░░░░░░░░░░░░░░   0 %       0 B  latest                                                             link
+› 7 Analyze             │ [-]                                       backup/                                                    another disk
+  8 Status              │ [-]                                       new folder/                                                not read yet
+  9 History             │›[-]                                       office/                                                  network folder
                         │
                         │
                         │

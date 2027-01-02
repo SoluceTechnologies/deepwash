@@ -1,4 +1,5 @@
- ≈  1 [2 Clean] 3  4  5  6  7  8
+ 1 Overview [2 Clean] 3 Docker 4 Purge 5 Installer 6 Uninstall
+ 7 Analyze 8 Status 9 History
  Clean                                        1 item selected, 2.3 GB
 ──────────────────────────────────────────────────────────────────────
  Developer tools                              ≥ 2.3 GB could be freed
@@ -9,7 +10,6 @@
  System                                       ≥ 730 MB could be freed
  apt packages
  [ ] ≥ 730 MB  sudo -H /usr/bin/apt-get -…r/cache/apt/archives clean
-
 
 
 

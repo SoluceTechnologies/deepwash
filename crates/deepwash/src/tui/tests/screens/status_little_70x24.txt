@@ -1,4 +1,5 @@
- ≈  1  2  3  4  5  6 [7 Status] 8
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall 7 Analyze
+ [8 Status] 9 History
  Status  100 of 100  nothing costs points      started 4 days 1 h ago
 ──────────────────────────────────────────────────────────────────────
  Not checked: temperatures
@@ -18,7 +19,6 @@
  music (10)                                             2 %    1.4 GB
  mail (9)                                               1 %      1 GB
  terminal (8)                                          <1 %    820 MB
- compiler (7)                                          <1 %    683 MB
  Not available: load average, swap use, disk activity, graphics, tem…
 ──────────────────────────────────────────────────────────────────────
  → details  ↑↓ scroll  ? help  q quit

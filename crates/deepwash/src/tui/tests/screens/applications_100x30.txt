@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Uninstall  applications and what they leave behind  0 items selected, 0 B
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Can be uninstalled
+  2 Clean               │›[ ]  ~1.9 GB                 Video Studio        Flatpak, your account
+  3 Docker              │ [ ]   210 MB     2 days ago    Cache of Video Studio  ~/.var/ap…io/cache
+  4 Purge               │ [ ]   3.4 GB     2 days ago    Data of Video Studio         may be unique
+  5 Installer           │ [ ]  ~720 MB                 Office Suite        apt        may take more
+› 6 Uninstall       0 B │ [ ]  ~640 MB                 Photo Desk          Snap      loses its data
+  7 Analyze             │ [ ]   ~48 MB                 Notes               apt
+  8 Status              │ Cannot be uninstalled from here
+  9 History             │ [-]  ~310 MB                 Chat                Snap             running
+                        │ [-]    ~9 MB                 Files               apt needed by the system
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │─ Video Studio ────────────────────────────────────────────────────────────
+                        │ ~1.9 GB; Package: org.acme.VideoStudio/x86_64/stable; What goes:
+                        │ org.acme.VideoStudio/x86_64/stable; Starts: /usr/bin/flatpak uninstall
+                        │ --noninteractive --no-related --user
+                        │ app/org.acme.VideoStudio/x86_64/stable; May go too: a runtime that is
+                        │ out of support, when nothing needs it any more
+                        │ application:flatpak-user:org.acme.VideoStudio/x86_64/stable
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ Space select  Enter review  / filter  s sort  n none  ? help  q quit

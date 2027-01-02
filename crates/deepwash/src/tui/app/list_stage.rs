@@ -37,7 +37,8 @@ impl App {
                 | Screen::Clean
                 | Screen::Docker
                 | Screen::Purge
-                | Screen::Installer => self.look_at_every_tool(),
+                | Screen::Installer
+                | Screen::Uninstall => self.look_at_every_tool(),
             },
         }
     }
@@ -122,6 +123,9 @@ impl App {
         }
         match action {
             Action::Tick => self.toggle_at_cursor(),
+            Action::TickAll if list.tool == Tool::Uninstall => {
+                self.tell(text::NO_SELECT_ALL_FOR_APPLICATIONS.into());
+            }
             Action::TickAll => {
                 let ticked = self.find_list_mut().map(|list| list.tick_what_is_shown());
                 self.tell(ticked.map_or(String::new(), text::say_ticked_many));
@@ -162,8 +166,13 @@ impl App {
         let Some((position, _)) = list.find_item_at_cursor() else {
             return Vec::new();
         };
+        let is_about_applications = list.tool == Tool::Uninstall;
         let Some((path, others)) = list.keep(position) else {
-            self.warn(text::NO_KEEP_LIST_FOR_OBJECTS.into());
+            self.warn(if is_about_applications {
+                text::NO_KEEP_LIST_FOR_APPLICATIONS.into()
+            } else {
+                text::NO_KEEP_LIST_FOR_OBJECTS.into()
+            });
             return Vec::new();
         };
         let keeping = text::say_keeping(&clean_text(path.as_os_str()));

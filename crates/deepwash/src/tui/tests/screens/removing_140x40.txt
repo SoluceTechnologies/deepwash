@@ -5,10 +5,10 @@
 › 3 Docker     removing │ ⠴ Removing records unused for 7 days or more
   4 Purge               │ Waiting for the engine: still removing records unused for 7 days or more. An engine can take up to 5 minutes for
   5 Installer           │ one object, and up to 30 minutes for its build cache.
-  6 Analyze             │
-  7 Status              │ removed image without a name, 0ld0ld0ld0ld  ~640 MB  Images
-  8 History             │ removed shop-web-1  2.1 MB  Containers
-                        │
+  6 Uninstall           │
+  7 Analyze             │ removed image without a name, 0ld0ld0ld0ld  ~640 MB  Images
+  8 Status              │ removed shop-web-1  2.1 MB  Containers
+  9 History             │
                         │
                         │
                         │

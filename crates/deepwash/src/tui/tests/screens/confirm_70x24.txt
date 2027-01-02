@@ -1,4 +1,5 @@
- ≈  1  2 [3 Docker] 4  5  6  7  8
+ 1 Overview 2 Clean [3 Docker] 4 Purge 5 Installer 6 Uninstall
+ 7 Analyze 8 Status 9 History
  Docker › confirm                           4 items selected, ~2.3 GB
 ──────────────────────────────────────────────────────────────────────
  Docker engine 'default' at unix:///var/run/made-up.sock
@@ -9,7 +10,6 @@
  Permanently remove 4 items (~2.3 GB)?
  Press y to remove, Esc to go back. Enter does not count here,
  because a selected item may exist nowhere else.
-
 
 
 

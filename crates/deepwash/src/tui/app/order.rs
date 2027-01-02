@@ -10,7 +10,7 @@ impl App {
         let Some(list) = self.find_list_mut().filter(|list| !list.is_scanning()) else {
             return;
         };
-        list.view.sort = list.view.sort.choose_next();
+        list.view.sort = list.view.sort.choose_next(list.tool);
         list.view.change_order(&list.findings.plan);
         let order = list.view.sort;
         self.tell(text::name_order(order).into());
@@ -25,7 +25,8 @@ impl App {
             Tool::Purge => return self.tell(text::GROUPED_BY_PROJECT_ALREADY.into()),
             Tool::Clean => return self.tell(text::GROUPED_BY_APPLICATION_ALREADY.into()),
             Tool::Installer => return self.tell(text::GROUPED_BY_FOLDER_ALREADY.into()),
-            Tool::Analyze | Tool::Uninstall => return,
+            Tool::Uninstall => return self.tell(text::APPLICATIONS_ARE_ONE_LIST.into()),
+            Tool::Analyze => return,
         }
         let is_by_project = list.view.sort == Sort::Grouped && list.view.grouping == ByProject;
         list.view.grouping = if is_by_project { ByKind } else { ByProject };

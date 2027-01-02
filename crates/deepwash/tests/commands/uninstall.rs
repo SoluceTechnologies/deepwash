@@ -76,6 +76,10 @@ impl Applications {
 }
 
 #[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
 fn the_list_names_applications_and_selects_nothing() {
     let applications = Applications::new();
     let data = applications.leave_behind("org.acme.Draw");
@@ -96,6 +100,10 @@ fn the_list_names_applications_and_selects_nothing() {
 }
 
 #[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
 fn a_named_application_shows_everything_and_goes_only_with_apply() {
     let applications = Applications::new();
     let data = applications.leave_behind("org.acme.Draw");
@@ -121,6 +129,10 @@ fn a_named_application_shows_everything_and_goes_only_with_apply() {
 }
 
 #[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
 fn an_application_goes_with_what_was_chosen_and_the_result_names_the_rest() {
     let applications = Applications::new();
     let data = applications.leave_behind("org.acme.Draw");
@@ -155,6 +167,10 @@ fn an_application_goes_with_what_was_chosen_and_the_result_names_the_rest() {
 }
 
 #[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
 fn what_appears_during_the_removal_stays_and_is_named() {
     let applications = Applications::new();
     let words = ["uninstall", "org.acme.Draw", "--apply", "--json"];
@@ -170,6 +186,10 @@ fn what_appears_during_the_removal_stays_and_is_named() {
 }
 
 #[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
 fn an_application_that_stays_keeps_its_data() {
     let applications = Applications::new();
     let data = applications.leave_behind("org.acme.Draw");
@@ -191,6 +211,10 @@ fn an_application_that_stays_keeps_its_data() {
 }
 
 #[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
 fn a_leftover_without_its_application_is_refused() {
     let applications = Applications::new();
     let data = applications.leave_behind("org.acme.Draw");
@@ -201,6 +225,10 @@ fn a_leftover_without_its_application_is_refused() {
 }
 
 #[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
 fn a_name_that_fits_several_applications_or_none_removes_nothing() {
     let applications = Applications::new();
     let place = ["app", "org.acme.Draw", "x86_64", "beta"];
@@ -225,6 +253,10 @@ fn a_name_that_fits_several_applications_or_none_removes_nothing() {
 }
 
 #[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
 fn an_excluded_application_stays_although_it_is_named() {
     let applications = Applications::new();
     let words = ["uninstall", "org.acme.Draw", "--exclude", DRAW, "--apply"];
@@ -234,6 +266,10 @@ fn an_excluded_application_stays_although_it_is_named() {
 }
 
 #[test]
+#[cfg_attr(
+    not(debug_assertions),
+    ignore = "only a debug build takes its programs from a made-up system"
+)]
 fn options_that_make_no_sense_here_are_unknown() {
     let applications = Applications::new();
     for option in [

@@ -1,3 +1,4 @@
+mod applications;
 mod caches;
 mod choosing;
 mod clicking;

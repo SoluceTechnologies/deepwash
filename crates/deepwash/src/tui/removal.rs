@@ -93,10 +93,8 @@ impl Removal {
         let warnings = unique.into_iter().chain(stakes.lines().map(Into::into));
         let left = findings.iterate_ticked().filter(|item| {
             let chosen_by_the_scan = match item.tool {
-                Tool::Analyze => true,
-                Tool::Clean | Tool::Docker | Tool::Purge | Tool::Installer | Tool::Uninstall => {
-                    item.preselected
-                }
+                Tool::Analyze | Tool::Uninstall => true,
+                Tool::Clean | Tool::Docker | Tool::Purge | Tool::Installer => item.preselected,
             };
             !chosen_by_the_scan
         });

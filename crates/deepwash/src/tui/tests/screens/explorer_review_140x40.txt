@@ -5,10 +5,10 @@
   3 Docker              │ ! 2 items may hold something that exists nowhere else.
   4 Purge               │ ! Commits that were never pushed, stashes and files that Git ignores, such as .env, go along with a Git
   5 Installer           │   repository.
-› 6 Analyze             │
-  7 Status              │ Will be moved to the Trash
-  8 History             │ ~
-                        │ [x]    18 GB   410 days ago  Music                               folder                             may be unique
+  6 Uninstall           │
+› 7 Analyze             │ Will be moved to the Trash
+  8 Status              │ ~
+  9 History             │ [x]    18 GB   410 days ago  Music                               folder                             may be unique
                         │      Kind: folder; Files: 18,000
                         │ [x]    12 GB  1204 days ago  old-laptop.img                      file                               may be unique
                         │      Kind: file

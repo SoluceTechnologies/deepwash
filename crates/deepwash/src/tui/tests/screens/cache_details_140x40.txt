@@ -5,10 +5,10 @@
   3 Docker              │ 1.1 GB; Last change: 60 days ago; Rule: puppeteer-browsers; Family: Developer tools
   4 Purge               │ /home/zoe/.cache/puppeteer
   5 Installer           │ Sources:
-  6 Analyze             │ https://pptr.dev/guides/configuration
-  7 Status              │ https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/puppeteer/src/getConfiguration.ts
-  8 History             │ https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/browsers/src/Cache.ts
-                        │
+  6 Uninstall           │ https://pptr.dev/guides/configuration
+  7 Analyze             │ https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/puppeteer/src/getConfiguration.ts
+  8 Status              │ https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/browsers/src/Cache.ts
+  9 History             │
                         │
                         │
                         │

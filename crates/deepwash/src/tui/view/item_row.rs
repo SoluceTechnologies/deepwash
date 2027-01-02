@@ -1,13 +1,16 @@
-use deepwash_core::model::{DockerKind, Item, Risk, State, Tool, Weight};
+use deepwash_core::model::{DockerKind, Item, Risk, State, Tool};
+use deepwash_core::providers::PATH;
 use deepwash_core::sanitize::clean_text;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 
 use super::fitting::{cut_end, cut_middle, measure};
 use super::line_writer::LineWriter;
-use crate::out::text::{Mark, find_short_fact, has_a_size, name_section};
-use crate::out::words::say_age;
-use crate::run::{Age, Findings, find_kind};
+use crate::out::text::{Mark, find_fact, find_short_fact, has_a_size, name_section};
+use crate::out::words::{name_source_of_applications, say_age};
+use crate::run::{
+    Age, Findings, find_kind, is_an_application, is_left_behind, may_be_the_only_copy,
+};
 use crate::tui::app::App;
 use crate::tui::text;
 
@@ -103,7 +106,17 @@ impl ItemRow<'_> {
         if self.findings.selection.excludes(self.item) {
             return Span::styled(text::STAYS, palette.accent);
         }
+        if is_an_application(self.item) {
+            return match self.item.risk {
+                Risk::Data if may_be_the_only_copy(self.item) => {
+                    Span::styled(text::LOSES_DATA, palette.danger)
+                }
+                Risk::Data => Span::styled(text::MAY_TAKE_MORE, palette.size),
+                Risk::Costly | Risk::Safe => Span::raw(""),
+            };
+        }
         match self.item.risk {
+            Risk::Costly if is_left_behind(self.item) => Span::raw(""),
             Risk::Data if may_be_the_only_copy(self.item) => {
                 Span::styled(text::MAY_BE_UNIQUE, palette.danger)
             }
@@ -122,14 +135,28 @@ impl ItemRow<'_> {
 
     fn write_name(&self, app: &App, room: usize, has_a_hint: bool, line: &mut LineWriter) {
         let label = app.write_label(&self.item.label);
+        let is_below = is_left_behind(self.item) && self.mark.is_some();
+        let label = if is_below {
+            format!("  {label}")
+        } else {
+            label
+        };
         let fact = find_short_fact(self.item)
             .filter(|fact| self.mark.is_none() || self.say_why_not_available() != Some(*fact));
         let fact = fact.map(|fact| clean_text(fact.as_ref()));
         let beside = if self.names_its_group {
             let group = self.item.group.as_str();
+            let group = if is_an_application(self.item) {
+                name_source_of_applications(group)
+            } else {
+                group
+            };
             let engine = self.findings.find_only_engine();
             let group = engine.map_or(group, |engine| name_section(group, engine));
             Some(clean_text(app.shorten_home(group).as_ref()))
+        } else if is_left_behind(self.item) {
+            let path = find_fact(self.item, PATH).unwrap_or_default();
+            Some(clean_text(app.shorten_home(path).as_ref()))
         } else {
             fact
         };
@@ -157,7 +184,7 @@ impl ItemRow<'_> {
         let gap = column
             .saturating_sub(measure(&label))
             .min(beside_room - needed);
-        let beside = if self.names_its_group {
+        let beside = if self.names_its_group || is_left_behind(self.item) {
             cut_middle(&beside, beside_room - gap, symbols)
         } else {
             cut_end(&beside, beside_room - gap, symbols)
@@ -165,11 +192,6 @@ impl ItemRow<'_> {
         line.push(Span::raw(format!("{label}{}  ", " ".repeat(gap))));
         line.push(Span::styled(beside, app.theme.palette.faint));
     }
-}
-
-fn may_be_the_only_copy(item: &Item) -> bool {
-    let mut reasons = item.reasons_not_ticked.iter();
-    reasons.any(|reason| reason.weight == Weight::OnlyCopy)
 }
 
 fn say_what_it_costs(item: &Item) -> &'static str {
@@ -182,6 +204,9 @@ fn say_what_it_costs(item: &Item) -> &'static str {
 }
 
 pub fn say_item_age(app: &App, item: &Item, findings: &Findings) -> String {
+    if is_an_application(item) && item.last_used.is_none() {
+        return String::new();
+    }
     if findings.engines.is_empty() {
         return say_age(item.last_used, app.tell_time());
     }

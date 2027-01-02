@@ -49,6 +49,14 @@ pub const GROUPED_BY_KIND: &str = "Grouped by kind.";
 pub const GROUPED_BY_PROJECT_ALREADY: &str = "Folders are grouped by project already.";
 pub const GROUPED_BY_APPLICATION_ALREADY: &str = "Caches are grouped by application already.";
 pub const GROUPED_BY_FOLDER_ALREADY: &str = "Installers are grouped by folder already.";
+pub const APPLICATIONS_ARE_ONE_LIST: &str =
+    "Applications are one list, and what each one leaves behind stands below it.";
+pub const NO_SELECT_ALL_FOR_APPLICATIONS: &str = "Nothing was selected: here you choose each application yourself. Space selects the one at the cursor.";
+pub const NO_KEEP_LIST_FOR_APPLICATIONS: &str = "The keep list holds folders and files only. Leave the application unselected: nothing goes that you did not select.";
+pub const LOSES_DATA: &str = "loses its data";
+pub const MAY_TAKE_MORE: &str = "may take more";
+pub const GO_FOR_GOOD: &str = "Uninstall for good";
+pub const GO_TO_THE_TRASH: &str = "Move to the Trash";
 pub const SOURCES: &str = "Sources:";
 pub const NOTHING_MATCHES: &str = "Nothing matches the filter. Esc clears it.";
 pub const THIS_GOES_TO_THE_TRASH: &str = "Goes to the Trash";

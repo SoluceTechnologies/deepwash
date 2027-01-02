@@ -21,6 +21,7 @@ pub enum Screen {
     Docker,
     Purge,
     Installer,
+    Uninstall,
     Analyze,
     Status,
     History,
@@ -115,12 +116,13 @@ impl From<Failure> for NotStarted {
 }
 
 impl Screen {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Overview,
         Self::Clean,
         Self::Docker,
         Self::Purge,
         Self::Installer,
+        Self::Uninstall,
         Self::Analyze,
         Self::Status,
         Self::History,
@@ -138,6 +140,7 @@ impl Screen {
             Self::Docker => "Docker",
             Self::Purge => "Purge",
             Self::Installer => "Installer",
+            Self::Uninstall => "Uninstall",
             Self::Analyze => "Analyze",
             Self::Status => "Status",
             Self::History => "History",
@@ -150,7 +153,8 @@ impl Screen {
             Tool::Docker => Some(Self::Docker),
             Tool::Purge => Some(Self::Purge),
             Tool::Installer => Some(Self::Installer),
-            Tool::Analyze | Tool::Uninstall => None,
+            Tool::Uninstall => Some(Self::Uninstall),
+            Tool::Analyze => None,
         }
     }
 
@@ -160,6 +164,7 @@ impl Screen {
             Self::Docker => Some(Tool::Docker),
             Self::Purge => Some(Tool::Purge),
             Self::Installer => Some(Tool::Installer),
+            Self::Uninstall => Some(Tool::Uninstall),
             Self::Overview | Self::Analyze | Self::Status | Self::History => None,
         }
     }

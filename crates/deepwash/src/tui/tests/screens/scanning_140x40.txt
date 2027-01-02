@@ -5,10 +5,10 @@
   3 Docker              │      unknown    unknown age  target                              ~/Projects/shop-api
 › 4 Purge      scanning │      unknown    unknown age  target                              ~/Projects/old-game
   5 Installer           │
-  6 Analyze             │
-  7 Status              │
-  8 History             │
-                        │
+  6 Uninstall           │
+  7 Analyze             │
+  8 Status              │
+  9 History             │
                         │
                         │
                         │

@@ -1,0 +1,30 @@
+ ≈ deepwash VERSION     │ Uninstall › confirm                               4 items selected, ~6 GB
+────────────────────────┼───────────────────────────────────────────────────────────────────────────
+  1 Overview            │ ! 1 application may take more than itself: read what goes with it. 1
+  2 Clean               │   item may hold something that exists nowhere else.
+  3 Docker              │
+  4 Purge               │ Uninstall 2 applications (~2.6 GB) for good, and move 2 items left
+  5 Installer           │ behind (3.4 GB) to the Trash?
+› 6 Uninstall     ~6 GB │ Press y to go on, Esc to go back. Enter does not count here, because a
+  7 Analyze             │ selected item may exist nowhere else.
+  8 Status              │
+  9 History             │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────
+                        │ y go on  Esc back  ↑↓ scroll  ? help  q quit

@@ -5,10 +5,10 @@
   3 Docker              │› 2027-01-15 08:00  purge      skipped 1, failed 1, not finished 1, remov…
   4 Purge               │  2027-01-03 08:00  docker     removed 1 item, 2.1 MB
   5 Installer           │  2026-10-17 08:00  purge      removed 1 item, 310 MB
-  6 Analyze             │
-  7 Status              │
-› 8 History             │
-                        │
+  6 Uninstall           │
+  7 Analyze             │
+  8 Status              │
+› 9 History             │
                         │
                         │
                         │

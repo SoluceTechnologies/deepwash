@@ -5,10 +5,10 @@
   3 Docker      problem │
   4 Purge      ≥ 2.2 GB │                             could be freed   selected
   5 Installer  scanning │› Clean     █████████████████████   ~4.5 GB    ~3.4 GB  5 of 6 items
-  6 Analyze             │  Docker    not running
-  7 Status              │  Purge     ████████████████       ≥ 3.6 GB   ≥ 2.2 GB  3 of 6 items
-  8 History             │  Installer ⠴ looking, 0 items    last time 3.4 GB, today
-                        │
+  6 Uninstall           │  Docker    not running
+  7 Analyze             │  Purge     ████████████████       ≥ 3.6 GB   ≥ 2.2 GB  3 of 6 items
+  8 Status              │  Installer ⠴ looking, 0 items    last time 3.4 GB, today
+  9 History             │
                         │ Clean: caches of your applications and developer tools
                         │ ! Docker: no container engine was found. Start Docker or Podman, or give
                         │   its address with 'deepwash docker --host ADDRESS'. Deepwash never

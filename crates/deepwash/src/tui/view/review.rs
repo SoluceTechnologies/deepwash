@@ -12,6 +12,7 @@ use super::page::{Page, wrap_styled, wrap_with_mark};
 use crate::out::text::Mark;
 use crate::run::{Findings, WayOut, goes_to_the_trash};
 use crate::tui::app::App;
+use crate::tui::list::{Grouping, name_group};
 use crate::tui::removal::{Going, Removal, ReviewRow};
 use crate::tui::text;
 
@@ -69,16 +70,21 @@ pub fn lay_out(app: &App, removal: &Removal, area: Rect) -> Vec<ReviewRow> {
         match going {
             Going::Along => rows.push(ReviewRow::Title(text::GOES_ALONG.into())),
             Going::Group(position) => {
-                let title = items.get(*position).map_or("", |item| &item.group);
-                let title = clean_title(app, findings, title);
+                let title = items.get(*position).map_or(String::new(), |item| {
+                    name_group(item, Grouping::ByKind, &findings.engines)
+                });
+                let title = clean_title(app, findings, &title);
                 let lines = wrap(&title, width.saturating_sub(2)).into_iter();
                 rows.extend(lines.map(ReviewRow::Group));
             }
             Going::Item(position) => {
                 rows.push(ReviewRow::Item(*position));
                 let item = items.get(*position);
-                let trashed = item
-                    .filter(|item| removal.way_out == WayOut::InTwoWays && goes_to_the_trash(item));
+                let trashed = item.filter(|item| {
+                    item.tool != Tool::Uninstall
+                        && removal.way_out == WayOut::InTwoWays
+                        && goes_to_the_trash(item)
+                });
                 let trashed = trashed.map(|_| text::THIS_GOES_TO_THE_TRASH.to_string());
                 rows.extend(trashed.map(ReviewRow::Fact));
                 let facts =

@@ -37,7 +37,7 @@ impl App {
         let earlier = self.now;
         self.now = self.now.max(now);
         let is_working = self.is_removing()
-            || Tool::OFFERED
+            || Tool::ALL
                 .iter()
                 .any(|tool| self.list_of(*tool).is_scanning())
             || self.history.is_reading

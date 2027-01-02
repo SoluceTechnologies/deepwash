@@ -16,3 +16,5 @@ mod saved_nowhere;
 mod screen;
 mod state;
 mod sudden_ends;
+#[cfg(target_os = "linux")]
+mod uninstall;

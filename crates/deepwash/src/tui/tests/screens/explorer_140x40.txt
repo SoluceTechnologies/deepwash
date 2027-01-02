@@ -5,10 +5,10 @@
   3 Docker              │ [ ] █████████░░░░░░░░░░░  25 %     96 GB  Projects/                                                         today
   4 Purge               │ [ ] ████░░░░░░░░░░░░░░░░  11 %     41 GB  Pictures/                                                   12 days ago
   5 Installer           │ [ ] ██░░░░░░░░░░░░░░░░░░   5 %     18 GB  Music/                                                     410 days ago
-› 6 Analyze             │ [ ] █░░░░░░░░░░░░░░░░░░░   3 %     12 GB  old-laptop.img                                            1204 days ago
-  7 Status              │ [ ] ░░░░░░░░░░░░░░░░░░░░  <1 %    3.2 GB  Documents/                                                    1 day ago
-  8 History             │ [ ] ░░░░░░░░░░░░░░░░░░░░  <1 %    4.1 KB  notes.txt                                                    2 days ago
-                        │
+  6 Uninstall           │ [ ] █░░░░░░░░░░░░░░░░░░░   3 %     12 GB  old-laptop.img                                            1204 days ago
+› 7 Analyze             │ [ ] ░░░░░░░░░░░░░░░░░░░░  <1 %    3.2 GB  Documents/                                                    1 day ago
+  8 Status              │ [ ] ░░░░░░░░░░░░░░░░░░░░  <1 %    4.1 KB  notes.txt                                                    2 days ago
+  9 History             │
                         │
                         │
                         │

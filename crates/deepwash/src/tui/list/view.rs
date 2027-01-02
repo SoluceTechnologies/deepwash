@@ -1,6 +1,10 @@
 use deepwash_core::model::Plan;
 
-use super::rows::{Grouping, Row, Sort, is_matched, put_families_above, put_titles_between};
+use super::rows::{
+    Grouping, Row, Sort, is_matched, put_applications_in_rows, put_families_above,
+    put_titles_between,
+};
+use crate::run::hold_applications;
 use crate::tui::home::Home;
 
 #[derive(Debug, Default)]
@@ -19,6 +23,13 @@ pub struct View {
 }
 
 impl View {
+    pub fn sorted_by(sort: Sort) -> Self {
+        Self {
+            sort,
+            ..Self::default()
+        }
+    }
+
     pub fn iterate_positions(&self) -> impl Iterator<Item = usize> {
         self.rows.iter().filter_map(|row| match row {
             Row::Item(position) => Some(*position),
@@ -96,6 +107,10 @@ impl View {
         let items = plan.items.iter().enumerate();
         let matched = items.filter(|(_, item)| is_matched(item, &wanted));
         let mut positions: Vec<usize> = matched.map(|(position, _)| position).collect();
+        if hold_applications(&plan.items) {
+            self.rows = put_applications_in_rows(plan, &positions, self.sort);
+            return;
+        }
         self.sort.order(plan, &mut positions);
         self.rows = if self.sort == Sort::Grouped {
             put_families_above(plan, put_titles_between(plan, &positions, self.grouping))

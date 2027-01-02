@@ -1,4 +1,5 @@
- ≈  1 [2 Clean] 3  4  5  6  7  8
+ 1 Overview [2 Clean] 3 Docker 4 Purge 5 Installer 6 Uninstall
+ 7 Analyze 8 Status 9 History
  Clean                                      5 items selected, ~3.4 GB
 ──────────────────────────────────────────────────────────────────────
  Developer tools                               ~3.8 GB could be freed
@@ -13,12 +14,11 @@
  [x]   620 MB  ~/.cache/google-chrome/Default/Cache
  [x]    88 MB  ~/.cache/google-chrome/Profile 1/Code Cache
  [x]     4 MB  ~/.var/app/com.google.Chro…rofile 1/DawnGraphiteCache
- Communication                                     0 B could be freed
 ─ ~/.npm/_cacache ────────────────────────────────────────────────────
  2.3 GB; Last change: 3 days ago; Rule: npm-cache; Family: Developer
  tools
  /home/zoe/.npm/_cacache
  Sources:
  https://docs.npmjs.com/cli/v11/commands/npm-cache
-─────────────────────────────────────────────────────── 2 more below ─
+─────────────────────────────────────────────────────── 3 more below ─
  Space select  Enter review  / filter  s sort  ? help  q quit

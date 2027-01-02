@@ -1,11 +1,11 @@
- ≈  1  2  3  4  5 [6 Analyze] 7  8
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall
+ [7 Analyze] 8 Status 9 History
  Analyze › ~/Videos                           1 item selected, 212 GB
 ──────────────────────────────────────────────────────────────────────
  212 GB in 212,000 files
  '~/Videos' is selected, with everything inside it.
 ›[+] ████████  71 %    150 GB  2019/
  [+] ███░░░░░  29 %     62 GB  2024/
-
 
 
 

@@ -5,10 +5,10 @@
   3 Docker              │ Not available: 1 item
   4 Purge               │
   5 Installer           │ Will be removed permanently
-  6 Analyze             │ npm cache
-  7 Status              │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
-  8 History             │ Puppeteer browsers
-                        │ [x]   1.1 GB    60 days ago  ~/.cache/puppeteer                                                   slow to rebuild
+  6 Uninstall           │ npm cache
+  7 Analyze             │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
+  8 Status              │ Puppeteer browsers
+  9 History             │ [x]   1.1 GB    60 days ago  ~/.cache/puppeteer                                                   slow to rebuild
                         │      although these browsers run the scripts and tests of your projects, and each project needs 'npx puppeteer
                         │      browsers install' to download them again
                         │ pnpm cache

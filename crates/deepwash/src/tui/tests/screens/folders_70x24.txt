@@ -1,4 +1,5 @@
- ≈  1  2  3 [4 Purge] 5  6  7  8
+ 1 Overview 2 Clean 3 Docker [4 Purge] 5 Installer 6 Uninstall
+ 7 Analyze 8 Status 9 History
  Purge  build output of your projects      3 items selected, ≥ 2.2 GB
 ──────────────────────────────────────────────────────────────────────
  ~/Projects/shop-front
@@ -12,7 +13,6 @@
  ~/Projects/data-lab
  [ ]   410 MB  .venv               Python environment slow to rebuild
  [ ]    12 MB  .terragrunt-cache       Terragrunt cache may be unique
-
 
 ─ node_modules ───────────────────────────────────────────────────────
  1.2 GB; Last change: 41 days ago; Kind: npm packages

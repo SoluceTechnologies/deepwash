@@ -74,7 +74,7 @@ impl Workshop {
             let found = found.filter(|scanned| !scanned.findings.is_nothing_removable);
             let found = found.map(|scanned| scanned.could_be_freed.size);
             reporter.send(Message::ScanDone(tool, result));
-            if let Some(found) = found {
+            if let Some(found) = found.filter(|_| Tool::OFFERED.contains(&tool)) {
                 tasks.save_total(tool, found);
             }
         };

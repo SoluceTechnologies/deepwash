@@ -5,10 +5,10 @@
   3 Docker              │ it back. Skipped: 1. Failed: 0.
   4 Purge               │
   5 Installer           │ skipped old-laptop.img  ~
-› 6 Analyze             │         'old-laptop.img' was left alone: it changed since you saw it.
-  7 Status              │         Read the folders again, and look at it
-  8 History             │ trashed Music  in the Trash  ~
-                        │
+  6 Uninstall           │         'old-laptop.img' was left alone: it changed since you saw it.
+› 7 Analyze             │         Read the folders again, and look at it
+  8 Status              │ trashed Music  in the Trash  ~
+  9 History             │
                         │
                         │
                         │

@@ -1,3 +1,4 @@
+use deepwash_core::model::Tool;
 use ratatui::text::{Line, Span};
 
 use crate::run::WayOut;
@@ -133,7 +134,11 @@ fn list_hints_of_the_list(app: &App, shows_details: bool) -> Vec<Hint> {
         return vec![("r", "scan again")];
     }
     let details = (app.theme.symbols.right, "details");
-    let find_and_sort = [("/", "filter"), ("s", "sort"), ("a/n", "all/none")];
+    let all_or_none = match list.tool {
+        Tool::Uninstall => ("n", "none"),
+        _ => ("a/n", "all/none"),
+    };
+    let find_and_sort = [("/", "filter"), ("s", "sort"), all_or_none];
     let mut hints = vec![("Space", "select"), ("Enter", "review")];
     if shows_details {
         hints.extend(find_and_sort);

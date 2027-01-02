@@ -1,4 +1,5 @@
- ≈  1  2  3  4  5  6  7 [8 History]
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall 7 Analyze
+ 8 Status [9 History]
  History  what the previous runs did, in UTC
 ──────────────────────────────────────────────────────────────────────
  2027-01-15 08:00 UTC, purge: removed 2 items, ≥ 1.9 GB, skipped 1,
@@ -14,7 +15,6 @@
  not finished  /home/zoe/Projects/data-lab/.venv
           Deepwash was stopped, is still at work or could not write
           the journal any more, so part or all of it may be gone
-
 
 
 

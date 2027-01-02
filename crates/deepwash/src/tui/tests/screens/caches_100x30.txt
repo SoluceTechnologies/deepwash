@@ -5,10 +5,10 @@
   3 Docker              │›[x]   2.3 GB     3 days ago  ~/.npm/_cacache
   4 Purge               │ Puppeteer browsers
   5 Installer           │ [ ]   1.1 GB    60 days ago  ~/.cache/puppeteer           slow to rebuild
-  6 Analyze             │ pnpm cache
-  7 Status              │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
-  8 History             │ Browsers                                            712 MB could be freed
-                        │ Google Chrome
+  6 Uninstall           │ pnpm cache
+  7 Analyze             │ [x]  ~410 MB    12 days ago  ~/.cache/pnpm
+  8 Status              │ Browsers                                            712 MB could be freed
+  9 History             │ Google Chrome
                         │ [x]   620 MB          today  ~/.cache/google-chrome/Default/Cache
                         │ [x]    88 MB          today  ~/.cache/google-chrome/Profile 1/Code Cache
                         │ [x]     4 MB          today  ~/.var/app/com.google…e 1/DawnGraphiteCache

@@ -5,10 +5,10 @@
   3 Docker              │ Move 2 items (30 GB) to the Trash?
   4 Purge               │ Press y to move to the Trash, Esc to go back. Enter does not count here,
   5 Installer           │ because a selected item may exist nowhere else.
-› 6 Analyze             │
-  7 Status              │
-  8 History             │
-                        │
+  6 Uninstall           │
+› 7 Analyze             │
+  8 Status              │
+  9 History             │
                         │
                         │
                         │

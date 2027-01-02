@@ -11,7 +11,7 @@ use deepwash_core::model::{Item, PlanRecorder, ScanEvent, Size, Ticks, Tool};
 pub use carry::ChangedTicks;
 use carry::{ChoicesOfAbsentItems, Earlier};
 pub use choices::TickedMany;
-pub use rows::{Grouping, Row, Sort, name_group, put_titles_between};
+pub use rows::{Grouping, Row, Sort, name_group, name_state_of_an_application, put_titles_between};
 pub use view::View;
 
 use super::message::Scanned;
@@ -61,11 +61,11 @@ impl ToolList {
             ticks: Ticks::default(),
             total: Size::Exact(0),
             could_be_freed: Reclaimable::default(),
-            view: View::default(),
+            view: View::sorted_by(Sort::choose_first(tool)),
             touches: Vec::new(),
             earlier: None,
             absent: ChoicesOfAbsentItems::default(),
-            recorder: PlanRecorder::default(),
+            recorder: PlanRecorder::for_a_page(),
         }
     }
 
@@ -93,7 +93,7 @@ impl ToolList {
             });
         }
         self.view.remember_item(&self.findings.plan);
-        self.recorder = PlanRecorder::default();
+        self.recorder = PlanRecorder::for_a_page();
         self.findings = Arc::default();
         self.ticks = Ticks::default();
         self.total = Size::Exact(0);
@@ -121,10 +121,10 @@ impl ToolList {
         if !self.is_scanning() {
             return;
         }
-        let is_item = matches!(event, ScanEvent::Item(_));
         let plan = &mut Arc::make_mut(&mut self.findings).plan;
+        let count = plan.items.len();
         self.recorder.record(plan, event);
-        if is_item {
+        if plan.items.len() > count {
             self.view.append_last(plan);
         }
     }

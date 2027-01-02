@@ -5,10 +5,10 @@
 › 3 Docker     removing │ ⠋ Removing records unused for 7 days or more
   4 Purge               │ ! Stopping: what is being removed is finished first, the rest stays.
   5 Installer           │   Ctrl-C leaves at once, and may leave an item half removed.
-  6 Analyze             │ Waiting for the engine: still removing records unused for 7 days or
-  7 Status              │ more. An engine can take up to 5 minutes for one object, and up to 30
-  8 History             │ minutes for its build cache.
-                        │
+  6 Uninstall           │ Waiting for the engine: still removing records unused for 7 days or
+  7 Analyze             │ more. An engine can take up to 5 minutes for one object, and up to 30
+  8 Status              │ minutes for its build cache.
+  9 History             │
                         │ removed image without a name, 0ld0ld0ld0ld  ~640 MB  Images
                         │ removed shop-web-1  2.1 MB  Containers
                         │

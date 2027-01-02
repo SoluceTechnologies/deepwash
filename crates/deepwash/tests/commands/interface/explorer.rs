@@ -34,7 +34,7 @@ fn the_explorer_opens_folders_goes_back_and_changes_nothing() {
     };
     terminal.wait_for("3 files");
     let screen = terminal.wait_for("2019/");
-    assert!(screen.contains("› 6 Analyze"), "{screen}");
+    assert!(screen.contains("› 7 Analyze"), "{screen}");
     terminal.type_text("\r");
     terminal.wait_for("~/videos/2019");
     terminal.wait_for("may/");

@@ -84,7 +84,9 @@ fn news_of_a_tool_that_is_not_offered_change_no_page_and_no_other_list() {
 #[test]
 fn every_offered_tool_has_one_page_and_every_page_its_tool() {
     let with_a_page = Screen::ALL.into_iter().filter_map(Screen::find_tool);
-    assert_eq!(with_a_page.collect::<Vec<_>>(), Tool::OFFERED);
+    let in_the_menu_only = [Tool::Uninstall];
+    let expected_tools = [Tool::OFFERED, &in_the_menu_only].concat();
+    assert_eq!(with_a_page.collect::<Vec<_>>(), expected_tools);
     let without_a_tool = Screen::ALL.into_iter();
     let without_a_tool = without_a_tool.filter(|screen| screen.find_tool().is_none());
     let expected = [
@@ -95,7 +97,7 @@ fn every_offered_tool_has_one_page_and_every_page_its_tool() {
     ];
     assert_eq!(without_a_tool.collect::<Vec<_>>(), expected);
     for tool in Tool::ALL {
-        let is_offered = Tool::OFFERED.contains(&tool);
+        let is_offered = expected_tools.contains(&tool);
         assert_eq!(Screen::of(tool).is_some(), is_offered);
         assert!(Screen::of(tool).is_none_or(|screen| screen.find_tool() == Some(tool)));
     }

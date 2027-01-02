@@ -125,7 +125,8 @@ fn describe_screen(screen: Screen) -> &'static str {
             | Screen::Clean
             | Screen::Docker
             | Screen::Purge
-            | Screen::Installer => text::ABOUT_THE_OVERVIEW,
+            | Screen::Installer
+            | Screen::Uninstall => text::ABOUT_THE_OVERVIEW,
         },
     }
 }

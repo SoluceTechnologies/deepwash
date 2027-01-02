@@ -8,9 +8,9 @@ use super::item_row::ItemRow;
 use super::page::{Page, wrap_styled, wrap_with_mark};
 use crate::out::text::{COULD_BE_FREED, Mark, NOTHING_FOUND, NOTHING_PASSES, name_section};
 use crate::out::words::name_family;
-use crate::run::{Findings, find_rule};
+use crate::run::{Findings, find_rule, is_left_behind};
 use crate::tui::app::{App, Focus};
-use crate::tui::list::{Phase, Row, Sort, ToolList, name_group};
+use crate::tui::list::{Phase, Row, Sort, ToolList, name_group, name_state_of_an_application};
 use crate::tui::text;
 
 pub fn draw(app: &App, page: &mut Page, area: Rect) {
@@ -102,9 +102,12 @@ fn write_row(
         }),
         Row::Title(position) => {
             let engines = &list.findings.engines;
-            let title = items.get(position).map_or(String::new(), |item| {
-                name_group(item, list.view.grouping, engines)
-            });
+            let title = items
+                .get(position)
+                .map_or(String::new(), |item| match item.tool {
+                    Tool::Uninstall => name_state_of_an_application(item).into(),
+                    _ => name_group(item, list.view.grouping, engines),
+                });
             write_title(app, list, &title, area.width.into())
         }
         Row::Item(position) => {
@@ -118,7 +121,8 @@ fn write_row(
                 findings: &list.findings,
                 mark: is_ready.then_some(mark),
                 is_at_cursor: is_at_cursor && app.focus == Focus::Panel,
-                names_its_group: !is_ready || list.view.sort != Sort::Grouped,
+                names_its_group: !is_left_behind(item)
+                    && (!is_ready || list.view.sort != Sort::Grouped),
             };
             row.write(app, area)
         }

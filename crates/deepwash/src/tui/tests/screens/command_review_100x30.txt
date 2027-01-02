@@ -5,10 +5,10 @@
   3 Docker              │ ! Commands that run as the administrator, after sudo asks for your
   4 Purge               │   password: 1
   5 Installer           │
-  6 Analyze             │ Will be removed permanently
-  7 Status              │ npm cache
-  8 History             │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
-                        │ pnpm store
+  6 Uninstall           │ Will be removed permanently
+  7 Analyze             │ npm cache
+  8 Status              │ [x]   2.3 GB     3 days ago  ~/.npm/_cacache
+  9 History             │ pnpm store
                         │ [x]  unknown    unknown age  ~/.local/bin/p…e store prune slow to rebuild
                         │      ~/.local/bin/pnpm
                         │      --config.store-dir=/home/zoe/.local/share/pnpm/store store prune

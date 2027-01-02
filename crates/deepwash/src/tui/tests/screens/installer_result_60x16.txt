@@ -1,4 +1,4 @@
- ≈  1  2  3  4 [5 Installer] 6  7  8
+ ≈  1  2  3  4 [5 Installer] 6  7  8  9
  Installer › result
 ────────────────────────────────────────────────────────────
  Moved to the Trash at ~/.local/share/Trash: 1 item, 412

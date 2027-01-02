@@ -51,6 +51,10 @@ impl Opening {
                 arguments.installer = installer.clone();
                 Screen::Installer
             }
+            Some(Command::Uninstall(uninstall)) => {
+                arguments.uninstall = uninstall.clone();
+                Screen::Uninstall
+            }
             Some(Command::Analyze(analyze)) if analyze.depth.is_none() => {
                 explored_folder.clone_from(&analyze.path);
                 Screen::Analyze

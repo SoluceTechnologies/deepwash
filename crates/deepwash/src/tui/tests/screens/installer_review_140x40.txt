@@ -5,10 +5,10 @@
   3 Docker              │ Not selected: 1 item, 38 MB
   4 Purge               │ Not available: 1 item
 › 5 Installer    3.3 GB │ What goes to the Trash frees its space only when the Trash is emptied.
-  6 Analyze             │ ! 1 item may hold something that exists nowhere else.
-  7 Status              │
-  8 History             │ Will be moved to the Trash
-                        │ ~/Desktop
+  6 Uninstall           │ ! 1 item may hold something that exists nowhere else.
+  7 Analyze             │
+  8 Status              │ Will be moved to the Trash
+  9 History             │ ~/Desktop
                         │ [x]   2.9 GB   400 days ago  rescue.iso                          ISO image                          may be unique
                         │      although a disk image may be one that you made yourself, or the only copy that you have
                         │ ~/Downloads

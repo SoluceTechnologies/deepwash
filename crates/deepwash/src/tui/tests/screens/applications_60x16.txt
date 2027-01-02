@@ -1,0 +1,16 @@
+ ≈  1  2  3  4  5 [6 Uninstall] 7  8  9
+ Uninstall                            0 items selected, 0 B
+────────────────────────────────────────────────────────────
+ Can be uninstalled
+›[ ]  ~1.9 GB  Video Studio        Flatpak, your account
+ [ ]   210 MB    Cache of Video Studio  ~/.var/ap…io/cache
+ [ ]   3.4 GB    Data of Video Studio         may be unique
+ [ ]  ~720 MB  Office Suite        apt        may take more
+ [ ]  ~640 MB  Photo Desk          Snap      loses its data
+ [ ]   ~48 MB  Notes               apt
+ Cannot be uninstalled from here
+ [-]  ~310 MB  Chat                Snap             running
+ [-]    ~9 MB  Files               apt needed by the system
+
+────────────────────────────────────────────────────────────
+ Space select  Enter review  → details  ? help  q quit

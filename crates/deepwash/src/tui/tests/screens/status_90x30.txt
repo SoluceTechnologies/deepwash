@@ -5,10 +5,10 @@
   3 Docker              │   8 cores, the busiest at 87 %   Sent                   90 KB/s
   4 Purge               │   load 1.18, 2.82, 4.07         ─ Sensors and battery ──────────
   5 Installer           │ Graphics    █░░░░░░░░░░░  12 %   Hottest             62 degrees
-  6 Analyze             │   made-up card                     processor
-› 7 Status              │   1.2 GB used of 8 GB              its limit is 100 degrees
-  8 History             │─ Memory ───────────────────────  Fans      2,400 turns a minute
-                        │ In use      ███████░░░░░  62 %     the fastest of 2
+  6 Uninstall           │   made-up card                     processor
+  7 Analyze             │   1.2 GB used of 8 GB              its limit is 100 degrees
+› 8 Status              │─ Memory ───────────────────────  Fans      2,400 turns a minute
+  9 History             │ In use      ███████░░░░░  62 %     the fastest of 2
                         │   12.4 GB available of 32 GB     Battery     ██████████░░  81 %
                         │ Swap        ██░░░░░░░░░░  15 %     discharging
                         │   1.2 GB used of 8 GB              92 % of its first capacity

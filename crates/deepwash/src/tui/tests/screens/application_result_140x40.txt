@@ -1,0 +1,40 @@
+ ≈ deepwash VERSION     │ Uninstall › result
+────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  1 Overview            │ Removed 1 item, ~1.9 GB. Skipped: 0. Failed: 1.
+  2 Clean               │ Moved to the Trash at ~/.local/share/Trash: 1 item, 3.4 GB. That space is free when the Trash is emptied. Until
+  3 Docker              │ then, your file manager can put it back.
+  4 Purge               │ Still there, because you did not select it: /home/zoe/.config/made-up
+  5 Installer           │ Still there, and not in the list before: /home/zoe/.var/app/org.acme.New. Look at it before you remove it
+› 6 Uninstall     ended │
+  7 Analyze             │ failed  Office Suite  apt
+  8 Status              │         apt-get also removed what was not shown: office-fonts. To install it again, type 'sudo apt-get install
+  9 History             │         office-fonts'
+                        │ removed Video Studio  ~1.9 GB  Flatpak, your account
+                        │ trashed Data of Video Studio  in the Trash  Flatpak, your account
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        │
+                        ├───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │ Enter back to the list, scanned again  ↑↓ scroll  ? help  q quit

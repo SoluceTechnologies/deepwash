@@ -98,6 +98,20 @@ pub fn name_family(family: Family) -> &'static str {
     }
 }
 
+pub fn name_source_of_applications(source: &str) -> &str {
+    match source {
+        "bundle" => "Applications folder",
+        "cask" => "Homebrew",
+        "flatpak" => "Flatpak",
+        "flatpak-user" => "Flatpak, your account",
+        "registered" => "Windows",
+        "snap" => "Snap",
+        "store" => "Microsoft Store",
+        "appimage" => "AppImage",
+        other => other,
+    }
+}
+
 pub fn say_source(source: &str) -> String {
     match source.strip_prefix(OBSERVED) {
         Some(program) => format!("observed with {program}"),

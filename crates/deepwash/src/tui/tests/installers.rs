@@ -155,8 +155,14 @@ fn the_menu_of_a_narrow_terminal_names_every_page() {
     let mut person = Person::see(Tool::Installer, list_installers());
     person.resize(80, 24);
     let screen = person.look();
+    let menu: Vec<&str> = screen.lines().take(2).collect();
+    let menu = menu.join(" ");
+    for name in ["1 Overview", "[5 Installer]", "6 Uninstall", "7 Analyze"] {
+        assert!(menu.contains(name), "{menu}");
+    }
+    assert!(menu.ends_with("9 History"), "{menu}");
+    person.resize(80, 19);
+    let screen = person.look();
     let menu = screen.lines().next().unwrap();
-    assert!(menu.contains("1 Overview"), "{menu}");
-    assert!(menu.contains("[5 Installer]"), "{menu}");
-    assert!(menu.ends_with("8 History"), "{menu}");
+    assert!(menu.contains(" 4 [5 Installer] 6  7  8  9"), "{menu}");
 }

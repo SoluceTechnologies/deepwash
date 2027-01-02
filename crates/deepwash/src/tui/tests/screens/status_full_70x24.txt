@@ -1,4 +1,5 @@
- ≈  1  2  3  4  5  6 [7 Status] 8
+ 1 Overview 2 Clean 3 Docker 4 Purge 5 Installer 6 Uninstall 7 Analyze
+ [8 Status] 9 History
  Status  25 of 100  the disk '~/Videos' has only 700 MB free
 ──────────────────────────────────────────────────────────────────────
  2 more reasons, → tells all
@@ -19,6 +20,5 @@
  Sent                                                         90 KB/s
 ─ Sensors and battery ────────────────────────────────────────────────
  Hottest  processor; its limit is 100 degrees             104 degrees
-   ! costs 25 points
-─────────────────────────────────────────────────────── 8 more below ─
+─────────────────────────────────────────────────────── 9 more below ─
  → details  ↑↓ scroll  ? help  q quit

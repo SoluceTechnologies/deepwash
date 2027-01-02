@@ -29,7 +29,10 @@ mod waiting;
 
 pub use advice::{NOT_RUNNING, advise_to_start_any};
 pub use ages::Age;
-pub use applications::{hold_applications, is_an_application, is_left_behind};
+pub use applications::{
+    compare_names, compare_sizes, hold_applications, is_an_application, is_left_behind,
+    put_leftovers_below,
+};
 pub use cache_rule::find_rule;
 pub use engine_summary::EngineSummary;
 pub use engines::EngineSearch;
@@ -42,7 +45,9 @@ pub use lock::take_lock;
 pub use make_guard::MakeGuard;
 pub use observer::Observer;
 pub use preparation::find_items;
-pub use question::{Agreement, describe_last_question, say_what_may_be_unique};
+pub use question::{
+    Agreement, describe_last_question, may_be_the_only_copy, say_what_may_be_unique,
+};
 pub use removal::{Done, Removal, remove, remove_folders};
 pub use results::Results;
 pub use rights::{ask_for_rights, needs_a_password, say_why_a_password_is_asked};

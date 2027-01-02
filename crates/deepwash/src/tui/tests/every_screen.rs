@@ -26,7 +26,7 @@ fn every_screen_fits_at_60_by_16() {
     let screens = Screen::ALL
         .into_iter()
         .filter(|screen| *screen != Screen::Overview);
-    assert_eq!(screens.clone().count(), 7);
+    assert_eq!(screens.clone().count(), 8);
     for screen in screens {
         person.open_page(screen);
         let page = person.look();

@@ -5,10 +5,10 @@
   3 Docker              │ not selected: it needs the rights of the administrator
   4 Purge               │ ≥ 730 MB; Rule: apt-clean; Family: System; Folder:
   5 Installer           │ /var/cache/apt/archives; Rights: administrator
-  6 Analyze             │ owner:apt-clean
-  7 Status              │ Sources:
-  8 History             │ https://manpages.debian.org/unstable/apt/apt-get.8.en.html
-                        │
+  6 Uninstall           │ owner:apt-clean
+  7 Analyze             │ Sources:
+  8 Status              │ https://manpages.debian.org/unstable/apt/apt-get.8.en.html
+  9 History             │
                         │
                         │
                         │

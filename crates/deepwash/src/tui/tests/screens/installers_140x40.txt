@@ -5,10 +5,10 @@
   3 Docker              │ ~/Downloads
   4 Purge               │ [ ]   412 MB    48 days ago  Editor-4.2.msi                      Windows Installer package      to download again
 › 5 Installer       0 B │ [-]    97 MB    90 days ago  Painter.AppImage                    AppImage                                  in use
-  6 Analyze             │ [ ]    38 MB   210 days ago  printer_2.1_amd64.deb               Debian package                 to download again
-  7 Status              │
-  8 History             │
-                        │
+  6 Uninstall           │ [ ]    38 MB   210 days ago  printer_2.1_amd64.deb               Debian package                 to download again
+  7 Analyze             │
+  8 Status              │
+  9 History             │
                         │
                         │
                         │

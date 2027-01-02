@@ -1,4 +1,4 @@
- ≈  1  2  3  4  5 [6 Analyze] 7  8
+ ≈  1  2  3  4  5  6 [7 Analyze] 8  9
  Analyze › ~
 ────────────────────────────────────────────────────────────
  ≥ 140 GB in 140,000 files   ⠋ still reading, the sizes grow

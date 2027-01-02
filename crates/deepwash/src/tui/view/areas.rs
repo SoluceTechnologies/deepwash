@@ -1,6 +1,7 @@
 use ratatui::layout::Rect;
 
 use super::banners::list_banners;
+use super::menu::write_menu;
 use super::notice::wrap_notice;
 use crate::tui::app::App;
 use crate::tui::message::{Screen, Stage};
@@ -89,7 +90,10 @@ pub fn arrange(app: &App, whole: Rect) -> Areas {
         width: sidebar_width,
         ..whole
     });
-    let menu = (!has_sidebar).then(|| panel.take_top(1));
+    let menu = (!has_sidebar).then(|| {
+        let lines = write_menu(app).len();
+        panel.take_top(u16::try_from(lines).unwrap_or(1))
+    });
     let title = panel.take_top(2);
     let footer = panel.take_bottom(LINES_OF_THE_FOOTER);
     let width = usize::from(panel.left.width);

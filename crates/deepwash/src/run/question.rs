@@ -1,4 +1,4 @@
-use deepwash_core::model::{DockerKind, Item, Risk, Tool, add_sizes};
+use deepwash_core::model::{DockerKind, Item, Risk, Tool, Weight, add_sizes};
 use deepwash_core::sanitize::clean_text;
 
 use super::{
@@ -206,9 +206,23 @@ fn is_told_in_the_question(item: &Item) -> bool {
 pub fn say_what_may_be_unique(findings: &Findings) -> Option<String> {
     let items = findings.plan.items.iter();
     let unique = items.filter(|item| item.risk == Risk::Data);
-    let unique = unique.filter(|item| findings.selection.holds(item)).count();
-    let items = say_count(unique, "item");
-    (unique > 0).then(|| format!("{items} may hold something that exists nowhere else."))
+    let unique = unique.filter(|item| findings.selection.holds(item));
+    let takes_more = |item: &&Item| is_an_application(item) && !may_be_the_only_copy(item);
+    let (greedy, unique): (Vec<&Item>, Vec<&Item>) = unique.partition(takes_more);
+    let (greedy, unique) = (greedy.len(), unique.len());
+    let unique_items = say_count(unique, "item");
+    let unique = (unique > 0)
+        .then(|| format!("{unique_items} may hold something that exists nowhere else."));
+    let applications = say_count(greedy, "application");
+    let greedy = (greedy > 0)
+        .then(|| format!("{applications} may take more than itself: read what goes with it."));
+    let sentences: Vec<String> = greedy.into_iter().chain(unique).collect();
+    (!sentences.is_empty()).then(|| sentences.join(" "))
+}
+
+pub fn may_be_the_only_copy(item: &Item) -> bool {
+    let mut reasons = item.reasons_not_ticked.iter();
+    reasons.any(|reason| reason.weight == Weight::OnlyCopy)
 }
 
 fn count_from_each_engine(findings: &Findings, painter: Painter) -> String {

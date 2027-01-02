@@ -9,7 +9,7 @@ use super::item_row::say_item_age;
 use super::page::{Page, wrap_styled};
 use crate::out::text::{explain_mark, has_a_size, list_facts};
 use crate::out::words::say_source;
-use crate::run::{Findings, find_rule};
+use crate::run::{Findings, find_rule, is_an_application};
 use crate::tui::app::App;
 use crate::tui::text;
 
@@ -55,6 +55,7 @@ pub fn list_facts_and_age(app: &App, item: &Item, findings: &Findings) -> Vec<St
     };
     let date = match item.tool {
         Tool::Docker => text::LAST_USE,
+        Tool::Uninstall if is_an_application(item) => text::LAST_USE,
         Tool::Clean | Tool::Purge | Tool::Installer | Tool::Analyze | Tool::Uninstall => {
             text::LAST_CHANGE
         }

@@ -5,10 +5,10 @@
   3 Docker     scanning |
   4 Purge     >= 2.2 GB |                             could be freed   selected
   5 Installer  scanning |> Clean     ... looking, 0 items  last time 3.3 GB, 1 day ago
-  6 Analyze             |  Docker    ... looking, 0 items  last time ~7.1 GB, 3 days ago
-  7 Status              |  Purge     ##################### >= 3.6 GB  >= 2.2 GB  3 of 6 items
-  8 History             |  Installer ... looking, 0 items  last time 640 MB, 2 days ago
-                        |
+  6 Uninstall           |  Docker    ... looking, 0 items  last time ~7.1 GB, 3 days ago
+  7 Analyze             |  Purge     ##################### >= 3.6 GB  >= 2.2 GB  3 of 6 items
+  8 Status              |  Installer ... looking, 0 items  last time 640 MB, 2 days ago
+  9 History             |
                         | Clean: caches of your applications and developer tools
                         |
                         | Nothing is removed before you review and confirm it.

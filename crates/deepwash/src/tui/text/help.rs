@@ -1,5 +1,6 @@
 use super::{
-    COSTLY, DOWNLOADED_AGAIN, HOW_TO_EMPTY_AN_ENGINE, LOSES_FILES, LOSES_SETTINGS, MAY_BE_UNIQUE,
+    COSTLY, DOWNLOADED_AGAIN, HOW_TO_EMPTY_AN_ENGINE, LOSES_DATA, LOSES_FILES, LOSES_SETTINGS,
+    MAY_BE_UNIQUE, MAY_TAKE_MORE,
 };
 use crate::tui::message::Screen;
 use crate::tui::theme::Symbols;
@@ -39,7 +40,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                 ),
                 (
                     "a",
-                    "select everything shown, except what may hold data that exists nowhere else",
+                    "select everything shown, except what may hold data that exists nowhere else. Not in Uninstall, where you choose each application yourself",
                 ),
                 ("n", "unselect everything shown"),
                 (right, "all details of the item, also with l"),
@@ -47,7 +48,10 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                     "/",
                     "show only the names that hold a text. Hidden items stay as they were, selected or not",
                 ),
-                ("s", "sort by group, size, age or name"),
+                (
+                    "s",
+                    "sort by group, size, age or name, and applications by size or name",
+                ),
                 ("g", "group containers by Compose project, or by kind again"),
                 (
                     "K",
@@ -159,6 +163,14 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
                     "an installer: when you need it again, it has to be downloaded",
                 ),
                 (MAY_BE_UNIQUE, "may exist nowhere else"),
+                (
+                    LOSES_DATA,
+                    "an application: its own uninstaller deletes its data too",
+                ),
+                (
+                    MAY_TAKE_MORE,
+                    "an application: another one goes with it, or nobody knows what its uninstaller deletes",
+                ),
             ]),
         ),
         (
@@ -175,7 +187,7 @@ pub fn list_help(symbols: &Symbols, screen: Screen) -> Vec<HelpSection> {
     ];
     let shown_first = match screen {
         Screen::Overview | Screen::History => 0,
-        Screen::Clean | Screen::Docker | Screen::Purge | Screen::Installer => 1,
+        Screen::Clean | Screen::Docker | Screen::Purge | Screen::Installer | Screen::Uninstall => 1,
         Screen::Analyze => 2,
         Screen::Status => 3,
     };
