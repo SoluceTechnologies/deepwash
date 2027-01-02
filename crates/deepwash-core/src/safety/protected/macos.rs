@@ -59,6 +59,7 @@ pub(super) const MACOS: Tables = Tables {
         "Library/Application Support/Microsoft Edge Dev",
         "Library/Application Support/MobileSync/Backup",
         "Library/Application Support/Vivaldi",
+        "Library/Application Support/Vivaldi Snapshot",
         "Library/Application Support/com.operasoftware.Opera",
         "Library/Application Support/com.operasoftware.OperaDeveloper",
         "Library/Application Support/com.operasoftware.OperaGX",
