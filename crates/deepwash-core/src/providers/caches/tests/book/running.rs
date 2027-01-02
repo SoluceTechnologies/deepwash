@@ -11,7 +11,7 @@ use crate::providers::caches::tests::fixtures::Workshop;
 use crate::rules::RuleBook;
 use crate::safety::System;
 
-const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 17] = [
+const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 18] = [
     (
         "yarn-cache",
         "Yarn runs as node, and it downloads a package that is missing. The rule is not ticked",
@@ -53,6 +53,10 @@ const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 17] = [
     (
         "cypress-browsers",
         "Cypress runs from the cache itself, so a running one is found there",
+    ),
+    (
+        "pyenv-cache",
+        "pyenv is a script of the shell, and an installation that loses its archive is started again",
     ),
     (
         "journal-vacuum",

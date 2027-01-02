@@ -9,19 +9,29 @@ const ON_EVERY_SYSTEM: [Folder; 1] = [Folder {
         ".deno/bin/deno",
     ],
 }];
-const ON_LINUX_AND_MACOS: [Folder; 1] = [Folder {
-    caches: &[
-        ".nvm/.cache/bin/node-v22.0.0",
-        ".nvm/.cache/src/node-v20.0.0",
-    ],
-    stays: &[
-        ".nvm/.cache/locks/v22.0.0",
-        ".nvm/alias/default",
-        ".nvm/versions/node/v22.0.0/bin/node",
-        ".nvm/versions/node/v22.0.0/lib/node_modules/tool/index.js",
-    ],
-}];
-const ON_LINUX: [Folder; 2] = [
+const ON_LINUX_AND_MACOS: [Folder; 2] = [
+    Folder {
+        caches: &[
+            ".nvm/.cache/bin/node-v22.0.0",
+            ".nvm/.cache/src/node-v20.0.0",
+        ],
+        stays: &[
+            ".nvm/.cache/locks/v22.0.0",
+            ".nvm/alias/default",
+            ".nvm/versions/node/v22.0.0/bin/node",
+            ".nvm/versions/node/v22.0.0/lib/node_modules/tool/index.js",
+        ],
+    },
+    Folder {
+        caches: &[".pyenv/cache/Python-3.13.0.tar.xz"],
+        stays: &[
+            ".pyenv/plugins/mine/run",
+            ".pyenv/shims/python",
+            ".pyenv/versions/3.13.0/bin/python",
+        ],
+    },
+];
+const ON_LINUX: [Folder; 4] = [
     Folder {
         caches: &[".npm/_cacache"],
         stays: &[
@@ -36,6 +46,22 @@ const ON_LINUX: [Folder; 2] = [
             ".yarn/berry/index/1a/2b",
             ".yarn/bin/yarn",
         ],
+    },
+    Folder {
+        caches: &[".cache/pip"],
+        stays: &[
+            ".cache/pipx/1a2b/bin/tool",
+            ".local/pipx/venvs/tool/bin/tool",
+            ".local/share/pipx/venvs/tool/bin/tool",
+            ".local/share/virtualenvs/work/bin/python",
+        ],
+    },
+    Folder {
+        caches: &[
+            ".cache/pypoetry/artifacts",
+            ".cache/pypoetry/cache/repositories",
+        ],
+        stays: &[".cache/pypoetry/virtualenvs/work/bin/python"],
     },
 ];
 const ON_WINDOWS: Folder = Folder {

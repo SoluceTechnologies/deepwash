@@ -2,7 +2,7 @@ use super::places::{Part, list_places, split_below_home};
 use super::{SYSTEMS, load_book, read_wrong_rule};
 use crate::rules::RuleBook;
 
-const PLACES_CHECKED_BY_HAND: [(&str, &str); 9] = [
+const PLACES_CHECKED_BY_HAND: [(&str, &str); 11] = [
     (
         "%LOCALAPPDATA%/ms-playwright",
         "the browsers that Playwright downloads, one folder for each, and its list of links to them",
@@ -30,6 +30,14 @@ const PLACES_CHECKED_BY_HAND: [(&str, &str); 9] = [
     (
         "~/.nvm/.cache/src/*",
         "the sources of Node.js that nvm downloads. The installed versions are in ~/.nvm/versions",
+    ),
+    (
+        "%LOCALAPPDATA%/pypoetry/Cache/cache/repositories",
+        "what Poetry read from the indexes of packages. The environments are in 'virtualenvs', beside 'cache'",
+    ),
+    (
+        "%LOCALAPPDATA%/pypoetry/Cache/artifacts",
+        "the packages that Poetry downloads. The environments are in 'virtualenvs', beside it",
     ),
     (
         "~/.local/share/Trash",

@@ -2,7 +2,12 @@ use super::find_alone;
 use crate::model::Risk;
 use crate::safety::System;
 
-const SAFE: [&str; 2] = [".cache/node-gyp", ".npm/_cacache"];
+const SAFE: [&str; 4] = [
+    ".cache/node-gyp",
+    ".cache/pip",
+    ".cache/pypoetry/artifacts",
+    ".npm/_cacache",
+];
 const COSTLY: [&str; 6] = [
     ".bun/install/cache",
     ".cache/Cypress",
@@ -11,7 +16,7 @@ const COSTLY: [&str; 6] = [
     ".cache/yarn/v6",
     ".yarn/berry/cache",
 ];
-const DATA: [&str; 1] = [".cache/ms-playwright"];
+const DATA: [&str; 2] = [".cache/ms-playwright", ".cache/pre-commit"];
 
 #[test]
 fn what_a_checksum_brings_back_is_ticked() {

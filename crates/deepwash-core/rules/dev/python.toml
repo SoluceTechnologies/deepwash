@@ -7,3 +7,50 @@ caution = "packages are downloaded again, environments of scripts stand in this 
 source = ["https://docs.astral.sh/uv/reference/cli/", "https://docs.astral.sh/uv/concepts/cache/", "https://docs.astral.sh/uv/reference/settings/"]
 owner = "uv-cache-clean"
 skip_if_running = ["uv", "uvx"]
+
+[[rule]]
+id = "pip-cache"
+name = "pip cache"
+family = "dev"
+risk = "safe"
+source = "https://pip.pypa.io/en/stable/topics/caching/"
+skip_if_running = ["pip", "pip3"]
+paths.linux = ["~/.cache/pip"]
+paths.macos = ["~/Library/Caches/pip"]
+paths.windows = ["%LOCALAPPDATA%/pip/Cache"]
+
+[[rule]]
+id = "poetry-cache"
+name = "Poetry cache"
+family = "dev"
+risk = "safe"
+source = ["https://python-poetry.org/docs/configuration/", "https://raw.githubusercontent.com/python-poetry/poetry/main/src/poetry/config/config.py", "https://raw.githubusercontent.com/python-poetry/poetry/main/src/poetry/locations.py"]
+skip_if_running = ["poetry"]
+paths.linux = ["~/.cache/pypoetry/cache/repositories", "~/.cache/pypoetry/artifacts"]
+paths.macos = ["~/Library/Caches/pypoetry/cache/repositories", "~/Library/Caches/pypoetry/artifacts"]
+paths.windows = ["%LOCALAPPDATA%/pypoetry/Cache/cache/repositories", "%LOCALAPPDATA%/pypoetry/Cache/artifacts"]
+
+[[rule]]
+id = "pyenv-cache"
+name = "pyenv downloads"
+family = "dev"
+risk = "safe"
+source = ["https://raw.githubusercontent.com/pyenv/pyenv/master/plugins/python-build/README.md", "https://raw.githubusercontent.com/pyenv/pyenv/master/plugins/python-build/bin/pyenv-install", "https://raw.githubusercontent.com/pyenv/pyenv/master/plugins/python-build/bin/python-build"]
+paths.linux = ["~/.pyenv/cache/*"]
+paths.macos = ["~/.pyenv/cache/*"]
+moved_by = { variable = "PYENV_ROOT", replaces = { linux = "~/.pyenv", macos = "~/.pyenv" } }
+proof = ["shims", "versions"]
+
+[[rule]]
+id = "pre-commit-cache"
+name = "pre-commit cache"
+family = "dev"
+risk = "data"
+caution = "pre-commit sets the changes that you did not stage aside in this folder while its hooks run, and after a crash they may exist nowhere else, while the hooks are installed again at the next commit"
+source = ["https://pre-commit.com/", "https://raw.githubusercontent.com/pre-commit/pre-commit/main/pre_commit/store.py", "https://raw.githubusercontent.com/pre-commit/pre-commit/main/pre_commit/staged_files_only.py"]
+skip_if_running = ["pre-commit"]
+paths.linux = ["~/.cache/pre-commit"]
+paths.macos = ["~/.cache/pre-commit"]
+paths.windows = ["~/.cache/pre-commit"]
+moved_by = { variable = "PRE_COMMIT_HOME", replaces = { linux = "~/.cache/pre-commit", macos = "~/.cache/pre-commit", windows = "~/.cache/pre-commit" } }
+proof = [".lock", "README", "db.db"]
