@@ -1,12 +1,13 @@
 use super::objection::Objection;
 use super::offer::Offer;
-use crate::model::{Item, Method, Size, State, Target, Tool};
+use crate::model::{Item, Size, State, Target, Tool};
 use crate::providers::folder_reasons::{describe_reasons, identify};
+use crate::safety::System;
 
 pub(super) const RULE: &str = "Rule";
 pub(super) const FAMILY: &str = "Family";
 
-pub fn describe(offer: &Offer) -> Item {
+pub fn describe(offer: &Offer, system: System) -> Item {
     let details = [
         (RULE, offer.rule.id.as_str()),
         (FAMILY, offer.rule.family.name()),
@@ -24,7 +25,7 @@ pub fn describe(offer: &Offer) -> Item {
             path: offer.path.clone(),
             root: offer.root.clone(),
             identity: offer.identity,
-            method: Method::Delete,
+            method: offer.rule.choose_method(system),
         },
         size: Size::Unknown,
         risk: offer.rule.risk,

@@ -2,6 +2,7 @@ use std::path::Path;
 
 use super::fixtures::{choose_home, plan_protection};
 use super::random_paths::RandomNumbers;
+use crate::model::Method;
 use crate::safety::protected::ProtectedPaths;
 use crate::safety::protected::profile_caches::{ANY_PROFILE, ProfileCaches, list_profile_caches};
 use crate::safety::protected::tables::Tables;
@@ -89,11 +90,11 @@ pub fn choose_profiles(opening: &str) -> &'static [&'static str] {
     }
 }
 
-pub fn protect_made_up_home(system: System) -> impl Fn(&str) -> Option<String> {
+pub fn protect_made_up_home(system: System) -> impl Fn(&str, Method) -> Option<String> {
     let protection = plan_protection(system, choose_home(system));
-    move |below_home| {
+    move |below_home, method| {
         let path = format!("{}/{below_home}", choose_home(system));
-        let refusal = protection.check_path(Path::new(&path)).err()?;
+        let refusal = protection.check_path_for(Path::new(&path), method).err()?;
         Some(refusal.to_string())
     }
 }

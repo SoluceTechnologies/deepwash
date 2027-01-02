@@ -61,12 +61,15 @@ impl Gate {
         item: &Item,
         mut folders: impl Iterator<Item = &'a PathBuf>,
     ) -> Result<(), Refusal> {
-        if self.sandbox().is_none() {
+        let Some(sandbox) = self.sandbox() else {
             return Ok(());
-        }
+        };
         let words = item.target.find_command_line().unwrap_or_default();
         let program = words.iter().map(Path::new).find(|word| word.is_absolute());
-        let program = program.ok_or_else(|| refuse_target(item))?;
+        let program = program.ok_or_else(|| Refusal::OutsideSandbox {
+            label: item.label.clone(),
+            sandbox: sandbox.to_path_buf(),
+        })?;
         self.check_sandbox(program)?;
         let real = resolve_path(program).map_err(|source| explain_read_error(program, source))?;
         self.check_sandbox(&real)?;

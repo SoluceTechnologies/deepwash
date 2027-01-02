@@ -10,6 +10,8 @@ mod last_words;
 mod offer;
 mod output;
 mod private_file;
+#[cfg(windows)]
+mod recycle_bin;
 mod rights;
 mod row;
 mod run;
@@ -17,6 +19,7 @@ mod system_program;
 mod table;
 mod table_of_tasks;
 mod tools;
+mod unusable;
 mod wait;
 
 pub use at_work::list_commands_at_work;

@@ -89,7 +89,9 @@ fn describe_state(why_it_cannot_run: Option<String>) -> State {
 fn explain(problem: NotOffered) -> String {
     match problem {
         NotOffered::NoProgram => "the program that does it is not installed".into(),
-        NotOffered::NothingToDo => "the folder that it is about is not there".into(),
+        NotOffered::NothingToDo | NotOffered::NoPlace(_) => {
+            "the folder that it is about is not there".into()
+        }
         NotOffered::Unknown(reason) => reason,
     }
 }

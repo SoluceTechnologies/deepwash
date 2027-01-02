@@ -6,9 +6,12 @@ mod owner;
 mod probe;
 mod removal;
 mod reveal;
+mod trash;
 
 #[cfg(test)]
 pub(crate) use apply::tests::fixtures as apply_fixtures;
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) use apply::tests::namespace;
 pub use apply::{ApplyContext, ApplyError, ApplyEvent, Report, apply};
 pub use engine::{CurrentUses, EngineError, EngineOps, FoundImage, FoundVolume, ImageRemoval};
 pub use own_files::{OwnFile, OwnFileError, OwnFileKind, Staying};
@@ -39,3 +42,5 @@ pub use probe::{
 pub(crate) use probe::{REPOSITORY_MARK, read_other_programs};
 use removal::{RemovalError, remove_path};
 pub use reveal::{RevealError, can_reveal, reveal};
+pub(crate) use trash::Trash;
+use trash::TrashError;

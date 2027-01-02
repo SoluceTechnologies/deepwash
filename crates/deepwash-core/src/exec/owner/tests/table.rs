@@ -1,3 +1,4 @@
+use crate::exec::owner::OwnerTools;
 use crate::exec::owner::row::{Emptied, PLACE};
 use crate::exec::owner::table::{find_row, list_rows};
 use crate::model::{OwnerCommand, Tool};
@@ -54,7 +55,9 @@ fn no_row_starts_a_shell_or_holds_an_argument_that_takes_more_than_a_cache() {
     for row in list_rows() {
         assert!(!SHELLS.contains(&row.program), "{row:?}");
         let is_plain = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
-        assert!(!row.program.is_empty() && row.program.chars().all(is_plain));
+        let needs_no_program = row.command == OwnerCommand::RecycleBin;
+        assert_eq!(row.starts_a_program(), !needs_no_program, "{row:?}");
+        assert!(row.program.chars().all(is_plain));
         let question = row.question.iter().flat_map(|question| question.arguments);
         for argument in row.arguments {
             assert!(!NEVER.contains(argument), "{row:?}");
@@ -118,6 +121,7 @@ fn every_command_names_its_folder_but_those_that_cannot() {
         OwnerCommand::NixGarbage,
         OwnerCommand::RpmOstreeClean,
         OwnerCommand::ComponentStore,
+        OwnerCommand::RecycleBin,
         OwnerCommand::ForgetNames,
         OwnerCommand::OptimizeDrives,
     ];
@@ -155,6 +159,19 @@ fn a_row_reads_as_a_command_in_the_list_of_rules() {
     let words = ["snap", "remove", "--revision=REVISION", "NAME"];
     assert_eq!(row.list_words(), words);
     assert!(matches!(row.empties, Emptied::Whole(_)));
+}
+
+#[test]
+fn a_row_without_a_program_writes_no_command_and_is_offered_by_windows_alone() {
+    let row = find_row(OwnerCommand::RecycleBin, System::Windows).unwrap();
+    assert!(row.list_words().is_empty() && !row.needs_administrator);
+    assert!(row.shows_what_goes());
+    let system = tempfile::TempDir::new().unwrap();
+    let tools = OwnerTools::in_folder(system.path());
+    assert!(!tools.has_program(OwnerCommand::RecycleBin, System::Windows));
+    let tools = OwnerTools::of_this_computer();
+    let is_there = tools.has_program(OwnerCommand::RecycleBin, System::Windows);
+    assert_eq!(is_there, cfg!(windows));
 }
 
 #[test]

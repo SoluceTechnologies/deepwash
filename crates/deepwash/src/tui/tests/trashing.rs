@@ -1,0 +1,79 @@
+use deepwash_core::exec::Report;
+use deepwash_core::model::{Item, Method, Size, Target, Tool};
+use ratatui::crossterm::event::KeyCode;
+
+use super::person::Person;
+use super::plans::build_folder;
+use crate::tui::message::Message;
+
+const WHEN_IT_IS_FREE: &str =
+    "What goes to the Trash frees its space only when the Trash is emptied.";
+
+fn build(name: &str, chosen: Method) -> Item {
+    let mut item = build_folder("app", name, "folder", Size::Exact(1_000_000), 30);
+    if let Target::Path { method, .. } = &mut item.target {
+        *method = chosen;
+    }
+    item
+}
+
+fn review(items: Vec<Item>) -> (Person, String) {
+    let mut person = Person::see(Tool::Purge, items);
+    person.resize(140, 40);
+    person.press(KeyCode::Enter);
+    let page = person.look();
+    (person, page)
+}
+
+#[test]
+fn a_review_says_that_everything_goes_to_the_trash() {
+    let (mut person, page) = review(vec![build("old", Method::Trash)]);
+    assert!(page.contains("Will be moved to the Trash"), "{page}");
+    assert!(page.contains(WHEN_IT_IS_FREE), "{page}");
+    assert!(!page.contains("permanently"), "{page}");
+    person.press(KeyCode::Enter);
+    let page = person.look();
+    assert!(page.contains("Move 1 item (1 MB) to the Trash?"), "{page}");
+    assert!(page.contains(WHEN_IT_IS_FREE), "{page}");
+}
+
+#[test]
+fn a_review_of_both_says_it_at_each_item_of_the_trash() {
+    let items = vec![build("old", Method::Trash), build("target", Method::Delete)];
+    let (_, page) = review(items);
+    let title = "Will be removed permanently, except what goes to the Trash";
+    assert!(page.contains(title), "{page}");
+    assert_eq!(page.matches("Goes to the Trash").count(), 1, "{page}");
+    let (old, mark) = (
+        page.find(" old ").unwrap(),
+        page.find("Goes to the Trash").unwrap(),
+    );
+    let after = page.find(" target ").unwrap();
+    assert!(old < mark && (mark < after || after < old), "{page}");
+}
+
+#[test]
+fn a_review_without_the_trash_reads_as_before() {
+    let (_, page) = review(vec![build("target", Method::Delete)]);
+    assert!(page.contains("Will be removed permanently"), "{page}");
+    assert!(!page.contains("Trash"), "{page}");
+}
+
+#[test]
+fn the_result_names_the_trash_that_was_used() {
+    let (mut person, _) = review(vec![build("old", Method::Trash)]);
+    person.press(KeyCode::Enter);
+    person.press(KeyCode::Enter);
+    let report = Report {
+        trashed: 1,
+        in_trash: Size::Exact(1_000_000),
+        in_trash_at: Some("/home/zoe/.local/share/Trash".into()),
+        ..Report::default()
+    };
+    person.app.update(Message::Applied(Ok(report)));
+    let page = person.look();
+    assert!(
+        page.contains("Moved to the Trash at ~/.local/share/Trash: 1 item"),
+        "{page}"
+    );
+}

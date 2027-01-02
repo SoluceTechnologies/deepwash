@@ -1,13 +1,13 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::OwnerTools;
-use super::answer::Going;
-use super::ask::{read_place, write_as_text};
+use super::answer::{Answer, Going};
+use super::ask::{not_located, read_place, write_as_text};
 use super::command_line::{CommandLine, write_for_a_person};
-use super::folders::{OwnerFolders, add_its_end};
+use super::folders::{OwnerFolders, add_its_end, is_in_the_home, was_never_made};
 use super::row::{Emptied, OwnerRow};
 use super::table::find_row;
-use crate::model::{CancelToken, OwnerCommand, Target};
+use crate::model::{CancelToken, OwnerCommand, Size, Target};
 use crate::safety::System;
 
 pub(crate) struct OwnerOffer {
@@ -15,20 +15,32 @@ pub(crate) struct OwnerOffer {
     pub target: Target,
     pub what_goes: Vec<String>,
     pub why_it_cannot_run: Option<String>,
+    pub known_size: Option<Size>,
+}
+
+#[derive(Default)]
+pub(crate) struct Offers {
+    pub found: Vec<OwnerOffer>,
+    pub left_alone: Vec<String>,
+    pub missing: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum NotOffered {
     NoProgram,
     NothingToDo,
+    NoPlace(PathBuf),
     Unknown(String),
 }
 
 impl OwnerTools {
     pub(crate) fn has_program(&self, command: OwnerCommand, system: System) -> bool {
-        find_row(command, system).is_some_and(|row| self.find_program(row).is_some())
+        find_row(command, system).is_some_and(|row| {
+            self.find_program(row).is_some() || self.asks_the_system && !row.starts_a_program()
+        })
     }
 
+    #[cfg(all(test, any(target_os = "linux", windows)))]
     pub(crate) fn offer(
         &self,
         command: OwnerCommand,
@@ -36,24 +48,61 @@ impl OwnerTools {
         folders: &OwnerFolders,
         cancel: &CancelToken,
     ) -> Result<Vec<OwnerOffer>, NotOffered> {
+        let offers = self.search(command, system, folders, cancel)?;
+        if offers.found.is_empty() {
+            return Err(NotOffered::NothingToDo);
+        }
+        Ok(offers.found)
+    }
+
+    pub(crate) fn search(
+        &self,
+        command: OwnerCommand,
+        system: System,
+        folders: &OwnerFolders,
+        cancel: &CancelToken,
+    ) -> Result<Offers, NotOffered> {
         let row = find_row(command, system).ok_or(NotOffered::NoProgram)?;
+        #[cfg(windows)]
+        if self.asks_the_system && !row.starts_a_program() {
+            return Ok(Offers {
+                found: self.offer_the_recycle_bin(row, folders)?,
+                ..Offers::default()
+            });
+        }
         let program = self.find_program(row).ok_or(NotOffered::NoProgram)?;
-        let going = match &row.question {
+        let answer = match &row.question {
             Some(question) => self.ask(row, question, &program, folders, cancel)?,
-            None => vec![Going::default()],
+            None => Answer {
+                going: vec![Going::default()],
+                left_alone: Vec::new(),
+            },
         };
-        let mut offers = Vec::new();
-        for going in going {
-            if let Some(target) = self.describe(row, &program, folders, &going)? {
-                offers.push(OwnerOffer {
+        let mut offers = Offers {
+            left_alone: answer.left_alone,
+            ..Offers::default()
+        };
+        for going in answer.going {
+            match self.describe(row, &program, folders, &going) {
+                Ok(target) => offers.found.push(OwnerOffer {
                     row,
                     why_it_cannot_run: self.explain_why_it_cannot_run(row, &program, &target),
                     target,
                     what_goes: going.told,
-                });
+                    known_size: None,
+                }),
+                Err(NotOffered::NoPlace(folder))
+                    if is_in_the_home(row.empties.write()) && was_never_made(&folder) => {}
+                Err(NotOffered::NoPlace(file)) if !row.empties_a_folder() => {
+                    let told = going.told.join(", ");
+                    let file = file.display();
+                    let reason = format!("{told}: its file '{file}' does not exist");
+                    offers.missing.push(reason);
+                }
+                Err(reason) => return Err(reason),
             }
         }
-        if offers.is_empty() {
+        if offers.found.is_empty() && offers.left_alone.is_empty() && offers.missing.is_empty() {
             return Err(NotOffered::NothingToDo);
         }
         Ok(offers)
@@ -65,22 +114,19 @@ impl OwnerTools {
         program: &Path,
         folders: &OwnerFolders,
         going: &Going,
-    ) -> Result<Option<Target>, NotOffered> {
+    ) -> Result<Target, NotOffered> {
         let locate = |pattern: &str| folders.locate(pattern, self.root(), &going.values);
         let place = if row.empties == Emptied::Nothing {
             None
         } else {
-            let place = locate(row.empties.write());
-            let Some(place) = place.map(|place| read_place(&place)).transpose()?.flatten() else {
-                return Ok(None);
-            };
-            Some(place)
+            let place = locate(row.empties.write()).ok_or_else(not_located)?;
+            Some(read_place(&place)?)
         };
         let written = place.as_deref().map(write_as_text).transpose()?;
         let also_changes = row.also_changes.iter().filter_map(|folder| locate(folder));
         let program = write_as_text(program)?;
         let command_line = CommandLine::fill(row, &written.unwrap_or_default(), &going.values);
-        Ok(Some(Target::Owner {
+        Ok(Target::Owner {
             command: row.command,
             command_line: command_line.list_words(&program, self.uses_sudo_for(row)),
             passed_on: self.list_passed_on(row),
@@ -88,7 +134,7 @@ impl OwnerTools {
             also_changes: also_changes.flat_map(add_its_end).collect(),
             place,
             shown: row.question.as_ref().map(|_| going.compared.clone()),
-        }))
+        })
     }
 
     fn explain_why_it_cannot_run(
@@ -103,10 +149,10 @@ impl OwnerTools {
                 program.display()
             ));
         }
-        if !self.uses_sudo_for(row) {
+        if !row.needs_administrator || self.is_administrator {
             return None;
         }
-        if cfg!(windows) {
+        if row.system == System::Windows {
             return Some("it needs the rights of the administrator. Open a terminal as administrator, then start Deepwash there".into());
         }
         if self.find_sudo().is_some() {

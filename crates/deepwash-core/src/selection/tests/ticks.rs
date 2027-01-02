@@ -103,7 +103,8 @@ fn assert_nothing_goes_in_another_way(plan: &Plan, selection: &Selection) {
             let is_allowed = match method {
                 _ if path == holder => method == holder_method,
                 Method::Delete => true,
-                Method::EmptyContents | Method::Trash => *holder_method == Method::Trash,
+                Method::EmptyContents => false,
+                Method::Trash => *holder_method == Method::Trash,
             };
             assert!(is_allowed, "{plan:#?}");
         }

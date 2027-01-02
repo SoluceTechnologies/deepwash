@@ -4,10 +4,10 @@ use super::doubt::{Doubt, find_caution};
 use super::objection::Objection;
 use super::survey::Survey;
 use crate::exec::{NotOffered, OwnerFolders, OwnerOffer};
-use crate::model::{Risk, Size};
+use crate::model::{CancelToken, Risk, Size};
 use crate::providers::folder_reasons::find_unreadable_part;
 use crate::rules::Rule;
-use crate::scan::Measured;
+use crate::scan::{Measured, Walker};
 
 const LOCAL_DATA: &str = "LOCALAPPDATA";
 
@@ -19,16 +19,32 @@ pub struct CommandOffer<'rules> {
     pub doubts: Vec<Doubt>,
 }
 
+pub struct FoundCommands<'rules> {
+    pub offers: Vec<CommandOffer<'rules>>,
+    pub left_alone: Vec<String>,
+    pub missing: Vec<String>,
+}
+
 impl CommandOffer<'_> {
     pub fn choose_size(&self, folder_holds: Size) -> Size {
         let row = self.offer.row;
-        if row.empties_its_whole_place() {
+        if let Some(size) = self.offer.known_size {
+            size
+        } else if row.empties_its_whole_place() {
             folder_holds
         } else if row.empties_a_folder() {
             Size::Unknown
         } else {
             folder_holds.as_lower_bound()
         }
+    }
+
+    pub fn measure(&self, walker: &Walker, cancel: &CancelToken) -> Option<Measured> {
+        let place = self.offer.target.find_path()?;
+        if let Some(size) = self.offer.known_size {
+            return Some(Measured::told(size));
+        }
+        Some(walker.measure(place, cancel))
     }
 
     pub fn list_doubts_from_contents(&self, measured: &Measured) -> Vec<Doubt> {
@@ -49,20 +65,42 @@ impl Survey<'_> {
             .is_some_and(|command| tools.has_program(command, self.system()))
     }
 
+    pub fn explain_unusable_program(&self, rule: &Rule) -> Option<String> {
+        if rule
+            .places
+            .iter()
+            .any(|place| place.system == self.system())
+        {
+            return None;
+        }
+        let tools = &self.surroundings.owner_tools;
+        self.with_folders(|folders| {
+            tools.explain_unusable_program(rule.owner?, self.system(), folders)
+        })
+    }
+
     pub fn find_commands<'rules>(
         &self,
         rule: &'rules Rule,
-    ) -> Result<Vec<CommandOffer<'rules>>, NotOffered> {
+    ) -> Result<FoundCommands<'rules>, NotOffered> {
         let command = rule.owner.ok_or(NotOffered::NoProgram)?;
-        let folders = OwnerFolders {
+        let tools = &self.surroundings.owner_tools;
+        let offers = self
+            .with_folders(|folders| tools.search(command, self.system(), folders, self.cancel))?;
+        let running = self.find_running_owner(rule);
+        let judge = |offer| self.judge(rule, offer, running.clone());
+        Ok(FoundCommands {
+            offers: offers.found.into_iter().map(judge).collect(),
+            left_alone: offers.left_alone,
+            missing: offers.missing,
+        })
+    }
+
+    fn with_folders<Answer>(&self, ask: impl FnOnce(&OwnerFolders) -> Answer) -> Answer {
+        ask(&OwnerFolders {
             home: self.home(),
             local_data: &self.find_local_data(),
-        };
-        let offers =
-            (self.surroundings.owner_tools).offer(command, self.system(), &folders, self.cancel)?;
-        let running = self.find_running_owner(rule);
-        let describe = |offer| self.judge(rule, offer, running.clone());
-        Ok(offers.into_iter().map(describe).collect())
+        })
     }
 
     fn find_local_data(&self) -> PathBuf {

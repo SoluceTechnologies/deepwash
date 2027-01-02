@@ -1,6 +1,6 @@
 use deepwash_core::exec::write_with_variables;
 use deepwash_core::model::Item;
-use deepwash_core::providers::{ALSO_CHANGES, WHAT_GOES};
+use deepwash_core::providers::{ALSO_CHANGES, HELD_ELSEWHERE, WHAT_GOES};
 
 use crate::out::words::name_family;
 use crate::run::find_rule;
@@ -18,12 +18,15 @@ pub(super) fn find_fact<'item>(item: &'item Item, wanted: &str) -> Option<&'item
 }
 
 pub fn list_facts_of_a_command(item: &Item) -> impl Iterator<Item = String> {
-    let facts = [WHAT_GOES, ALSO_CHANGES].into_iter();
+    let facts = [WHAT_GOES, HELD_ELSEWHERE, ALSO_CHANGES].into_iter();
     facts.filter_map(|name| Some(format!("{name}: {}", find_fact(item, name)?)))
 }
 
 pub fn write_command(item: &Item) -> Option<String> {
     let words = item.target.find_command_line()?;
+    if words.is_empty() {
+        return None;
+    }
     let passed_on = item.target.list_variables_passed_on();
     Some(write_with_variables(words, passed_on))
 }

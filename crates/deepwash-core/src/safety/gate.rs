@@ -115,7 +115,7 @@ impl Gate {
         method: Method,
     ) -> Result<Cleared, Refusal> {
         self.check_sandbox(&location.path)?;
-        let opened_row = self.protected.check(location)?;
+        let opened_row = self.protected.check(location, method)?;
         let cleared = self.clear_what_is_not_protected(location, root, identity, method)?;
         if let Some(opened_row) = opened_row {
             self.check_mounts(&location.path, opened_row)?;
@@ -167,7 +167,7 @@ impl Gate {
     }
 
     pub(super) fn check_protected(&self, location: &Location) -> Result<(), Refusal> {
-        self.protected.check(location).map(|_| ())
+        self.protected.check(location, Method::Delete).map(|_| ())
     }
 
     pub(super) fn check_protected_path(&self, path: &Path) -> Result<(), Refusal> {

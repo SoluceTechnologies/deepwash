@@ -1,4 +1,4 @@
-use super::live_terminal::{LiveTerminal, Settings};
+use super::live_terminal::{LiveTerminal, Settings, shows};
 use crate::made_up_system::{MadeUpSystem, PASSWORD, QUESTION_OF_SUDO};
 use crate::owner_secrets::{
     NAMES_THE_VARIABLE, SETTINGS, TOKEN, add_nix_that_repeats_its_settings, find_the_token_in_files,
@@ -23,11 +23,11 @@ fn go_to_the_question_of_sudo(terminal: &mut LiveTerminal) {
     terminal.type_text("a");
     terminal.read_then_type("2 items selected", "\r");
     let review = terminal.wait_for("Will be removed permanently");
-    assert!(review.contains("usr/bin/apt-get"), "{review}");
+    assert!(shows(&review, "usr/bin/apt-get -o"), "{review}");
     terminal.wait_for("after sudo asks for your password: 1");
     terminal.read_then_type("Will be removed permanently", "\r");
     let question = terminal.wait_for("Press Enter or y to remove");
-    assert!(question.contains("Runs: sudo"), "{question}");
+    assert!(shows(&question, "Runs: sudo /"), "{question}");
     assert!(!question.contains(QUESTION_OF_SUDO));
     terminal.read_then_type("Press Enter or y to remove", "\r");
     terminal.wait_for(QUESTION_OF_SUDO);
@@ -72,7 +72,7 @@ fn a_refused_password_removes_nothing_that_needs_it_and_the_rest_goes_on() {
     go_to_the_question_of_sudo(&mut terminal);
     terminal.type_text("wrong\n");
     let screen = terminal.wait_for("Removed 1 item");
-    assert!(screen.contains("To do it yourself, run:"), "{screen}");
+    assert!(shows(&screen, "To do it yourself, run:"), "{screen}");
     assert!(is_there(&system.package()) && !is_there(&dead));
     terminal.type_text("q");
     let ended = terminal.end();
@@ -211,8 +211,7 @@ fn a_secret_in_the_settings_of_nix_is_on_no_page() {
     let ended = terminal.end();
     screens.push(ended.text);
     for screen in &screens {
-        let words: String = screen.split_whitespace().collect();
-        assert!(!words.contains(TOKEN), "{screen}");
+        assert!(!shows(screen, TOKEN), "{screen}");
     }
     assert!(screens[2].contains(NAMES_THE_VARIABLE), "{}", screens[2]);
     assert!(system.has("was-given"));

@@ -217,6 +217,16 @@ const ROWS_OF_CACHES: &[OwnerRow] = &[
         ],
         ..NO_ROW
     },
+    OwnerRow {
+        command: OwnerCommand::RecycleBin,
+        system: System::Windows,
+        empties: Emptied::Part("%SystemDrive%/$Recycle.Bin"),
+        sources: &[
+            "https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shemptyrecyclebinw",
+            "https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shqueryrecyclebinw",
+        ],
+        ..NO_ROW
+    },
 ];
 
 pub(super) fn list_rows() -> impl Iterator<Item = &'static OwnerRow> {

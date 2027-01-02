@@ -25,7 +25,8 @@ pub struct OwnerTools {
     pub(super) is_administrator: bool,
     pub(super) refused_rights: Option<String>,
     pub(super) variables: Vec<PassedOn>,
-    is_closed: bool,
+    pub(super) asks_the_system: bool,
+    pub(super) is_closed: bool,
     is_made_up: bool,
 }
 
@@ -46,6 +47,7 @@ impl OwnerTools {
             is_administrator: is_elevated(),
             refused_rights: None,
             variables: read_kept_variables(),
+            asks_the_system: cfg!(windows) && !is_closed,
             is_closed,
             is_made_up: false,
         }
@@ -58,6 +60,7 @@ impl OwnerTools {
             is_administrator: false,
             refused_rights: None,
             variables: Vec::new(),
+            asks_the_system: false,
             is_closed: false,
             is_made_up: true,
         }
@@ -96,6 +99,9 @@ impl OwnerTools {
     }
 
     pub(super) fn find_program(&self, row: &OwnerRow) -> Option<PathBuf> {
+        if !row.starts_a_program() {
+            return None;
+        }
         self.find_named_program(row.program, row.needs_administrator)
     }
 
@@ -155,7 +161,7 @@ impl OwnerTools {
     }
 
     pub(super) fn uses_sudo_for(&self, row: &OwnerRow) -> bool {
-        row.needs_administrator && !self.is_administrator
+        row.needs_administrator && !self.is_administrator && row.system != System::Windows
     }
 
     pub(super) fn choose_search_path(&self, row: &OwnerRow) -> OsString {
@@ -163,10 +169,11 @@ impl OwnerTools {
     }
 
     pub(super) fn choose_search_path_for(&self, needs_administrator: bool) -> OsString {
-        if needs_administrator || self.is_administrator {
+        if needs_administrator || (cfg!(windows) && self.is_administrator) {
             return self.system_programs.write_search_path();
         }
-        let folders = env::split_paths(&self.search_path).filter(|folder| folder.is_absolute());
+        let folders = env::split_paths(&self.search_path)
+            .filter(|folder| folder.is_absolute() && self.is_trusted(folder));
         env::join_paths(folders).unwrap_or_default()
     }
 }

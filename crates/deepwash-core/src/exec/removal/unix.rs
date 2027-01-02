@@ -67,6 +67,16 @@ impl OpenItem {
         })
     }
 
+    #[cfg(target_os = "linux")]
+    pub fn holder(&self) -> &File {
+        &self.holder
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn name(&self) -> &OsStr {
+        &self.name
+    }
+
     pub fn remove(self) -> io::Result<()> {
         let is_folder = self.meta.kind == Kind::Dir;
         Ok(unlink(&self.holder, &self.name, is_folder)?)
@@ -120,6 +130,12 @@ impl OpenFolders {
         Ok(true)
     }
 
+    pub fn may_hold_beside(&self, name: &OsStr) -> bool {
+        let beside = Path::new(FOLDER_ABOVE).join(name);
+        let found = statat(&self.current, &beside, AtFlags::SYMLINK_NOFOLLOW);
+        !matches!(found, Err(Errno::NOENT))
+    }
+
     pub fn remove_file(&self, name: &OsStr) -> io::Result<()> {
         self.remove_entry(name, false)
     }
@@ -163,6 +179,12 @@ impl OpenFolders {
 }
 
 #[cfg(target_os = "linux")]
+pub fn identify_in(folder: &File, name: &OsStr) -> io::Result<FileIdentity> {
+    let found = open_on_same_mount(folder, name, ANY_ENTRY)?;
+    Ok(describe_open_file(&found)?.identity)
+}
+
+#[cfg(target_os = "linux")]
 fn open_on_same_mount(folder: &File, name: &OsStr, flags: OFlags) -> Result<File, Errno> {
     openat2(folder, name, flags, Mode::empty(), ResolveFlags::NO_XDEV).map(File::from)
 }
@@ -172,7 +194,7 @@ fn open_on_same_mount(folder: &File, name: &OsStr, flags: OFlags) -> Result<File
     openat(folder, name, flags, Mode::empty()).map(File::from)
 }
 
-fn check_may_be_changed(folder: &File) -> io::Result<()> {
+pub fn check_may_be_changed(folder: &File) -> io::Result<()> {
     let needed = Access::WRITE_OK | Access::EXEC_OK;
     Ok(accessat(folder, THIS_FOLDER, needed, AtFlags::empty())?)
 }

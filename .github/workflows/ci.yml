@@ -76,6 +76,7 @@ jobs:
     env:
       MACOSX_DEPLOYMENT_TARGET: "13.0"
       DEEPWASH_TEST_RUN_ALL: "1"
+      DEEPWASH_TEST_REAL_TRASH: "1"
     steps:
       - uses: actions/checkout@v4
         with:

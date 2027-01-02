@@ -109,6 +109,10 @@ impl ForbiddenFolder {
         self.unasked = Some(way.mount);
     }
 
+    pub fn reach(&self) -> Reach {
+        self.reach
+    }
+
     pub fn learn_from_disk(&mut self) {
         let real_path = resolve_existing_part(&self.path);
         self.places

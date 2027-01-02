@@ -40,6 +40,7 @@ mod speed;
 mod state_screens;
 mod strange_names;
 mod tasks;
+mod trashing;
 mod unoffered;
 mod watching;
 mod watching_sensors;

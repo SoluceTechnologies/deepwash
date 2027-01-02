@@ -16,6 +16,7 @@ pub enum OwnerCommand {
     UvCacheClean,
     PnpmStorePrune,
     ComponentStore,
+    RecycleBin,
     ForgetNames,
     UpdateFileTypes,
     UpdateApplicationsOfFileTypes,
@@ -23,7 +24,7 @@ pub enum OwnerCommand {
 }
 
 impl OwnerCommand {
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::AptClean,
         Self::DnfClean,
         Self::ZypperClean,
@@ -38,6 +39,7 @@ impl OwnerCommand {
         Self::UvCacheClean,
         Self::PnpmStorePrune,
         Self::ComponentStore,
+        Self::RecycleBin,
         Self::ForgetNames,
         Self::UpdateFileTypes,
         Self::UpdateApplicationsOfFileTypes,
@@ -60,6 +62,7 @@ impl OwnerCommand {
             Self::UvCacheClean => "uv-cache-clean",
             Self::PnpmStorePrune => "pnpm-store-prune",
             Self::ComponentStore => "component-store",
+            Self::RecycleBin => "recycle-bin",
             Self::ForgetNames => "forget-names",
             Self::UpdateFileTypes => "update-file-types",
             Self::UpdateApplicationsOfFileTypes => "update-applications-of-file-types",
@@ -82,7 +85,8 @@ impl OwnerCommand {
             | Self::RpmOstreeClean
             | Self::UvCacheClean
             | Self::PnpmStorePrune
-            | Self::ComponentStore => Tool::Clean,
+            | Self::ComponentStore
+            | Self::RecycleBin => Tool::Clean,
             Self::ForgetNames
             | Self::UpdateFileTypes
             | Self::UpdateApplicationsOfFileTypes

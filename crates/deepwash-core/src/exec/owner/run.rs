@@ -26,6 +26,10 @@ pub fn run_owner_command(
 ) -> Result<Size, OwnerError> {
     let shown = Shown::read(cleared.target())?;
     let row = shown.row;
+    #[cfg(windows)]
+    if !row.starts_a_program() {
+        return super::recycle_bin::empty_the_recycle_bin(tools, cleared.target());
+    }
     let mut command = tools.prepare_command(&shown)?;
     let measured = shown.place.filter(|_| row.empties.frees_space());
     let before = measured.map(|place| measure(walker, place));

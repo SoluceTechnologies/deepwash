@@ -14,7 +14,7 @@ use crate::model::{CancelToken, Filters, Item, Target};
 use crate::platform::Dirs;
 use crate::providers::folder_reasons::Reason;
 use crate::rules::RuleBook;
-use crate::safety::Guard;
+use crate::safety::{Guard, System};
 use crate::scan::Walker;
 
 #[derive(Clone)]
@@ -56,13 +56,16 @@ impl CacheGuard {
             in_use.extend(found.in_use);
         }
         let mut offers = survey.join(reached, &in_use).into_iter();
-        let offer = offers.find(|offer| is_same(item, offer));
+        let offer = offers.find(|offer| is_same(item, offer, survey.system()));
         if self.cancel.is_cancelled() {
             return Err(Objection::Stopped);
         }
         let offer = offer.ok_or(cause)?;
         if let Some(objection) = offer.objection {
             return Err(objection);
+        }
+        if !survey.is_trash_as_shown(item, offer.rule, &offer.path) {
+            return Err(Objection::TrashChanged);
         }
         if survey.find_programs().is_none() {
             return Err(Objection::ProgramsUnknown);
@@ -81,13 +84,13 @@ impl CacheGuard {
         let rule = rule.ok_or(Objection::NotOffered)?;
         let offers = survey.find_commands(rule).map_err(|cause| match cause {
             NotOffered::NoProgram => Objection::NotOffered,
-            NotOffered::NothingToDo => Objection::CommandChanged,
+            NotOffered::NothingToDo | NotOffered::NoPlace(_) => Objection::CommandChanged,
             NotOffered::Unknown(reason) => Objection::CommandUnknown(reason),
         })?;
         if self.cancel.is_cancelled() {
             return Err(Objection::Stopped);
         }
-        let mut offers = offers.into_iter();
+        let mut offers = offers.offers.into_iter();
         let command = offers.find(|command| command.offer.target == item.target);
         let command = command.ok_or(Objection::CommandChanged)?;
         if let Some(objection) = command.objection {
@@ -99,8 +102,8 @@ impl CacheGuard {
         if !item.preselected && !self.filters.are_given() {
             return Ok(());
         }
-        let place = item.find_path().ok_or(Objection::NotOffered)?;
-        let measured = self.walker.measure(place, &self.cancel);
+        let measured = command.measure(&self.walker, &self.cancel);
+        let measured = measured.ok_or(Objection::NotOffered)?;
         let from_contents = command.list_doubts_from_contents(&measured);
         let mut doubts = command.doubts.iter().chain(&from_contents);
         if let Some(doubt) = doubts.next().filter(|_| item.preselected) {
@@ -133,12 +136,12 @@ impl CacheGuard {
     }
 }
 
-fn is_same(item: &Item, offer: &Offer) -> bool {
+fn is_same(item: &Item, offer: &Offer, system: System) -> bool {
     let Target::Path {
         path,
         root,
         identity,
-        ..
+        method,
     } = &item.target
     else {
         return false;
@@ -147,6 +150,7 @@ fn is_same(item: &Item, offer: &Offer) -> bool {
         && offer.path == *path
         && offer.root == *root
         && offer.identity == *identity
+        && offer.rule.choose_method(system) == *method
 }
 
 fn explain_absence(found: &Found, path: &Path) -> Objection {

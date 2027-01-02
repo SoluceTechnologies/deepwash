@@ -1,19 +1,29 @@
 use std::path::{Path, PathBuf};
 
-use super::fixtures::{GateOptions, TemporaryHome, describe_engine_object};
-use crate::model::{DockerKind, Item, Plan, Selection, Size, State};
+use super::fixtures::{GateOptions, TemporaryHome, describe_engine_object, with_method};
+use crate::exec::Trash;
+use crate::model::{DockerKind, Item, Method, Plan, Selection, Size, State};
 use crate::platform::metadata;
 use crate::providers::analyze::{Marked, plan_removal};
 use crate::safety::Refusal;
 use crate::safety::forecast::mark_items_refused_by;
 
 fn forecast(home: &TemporaryHome, options: GateOptions, items: Vec<Item>) -> Plan {
+    forecast_with(&Trash::made_up_in(&home.dirs.home), home, options, items)
+}
+
+fn forecast_with(
+    trash: &Trash,
+    home: &TemporaryHome,
+    options: GateOptions,
+    items: Vec<Item>,
+) -> Plan {
     let gate = home.build_unguarded_gate(options).ok().unwrap();
     let mut plan = Plan {
         items,
         ..Plan::default()
     };
-    mark_items_refused_by(gate, &mut plan);
+    mark_items_refused_by(gate, trash, &mut plan);
     plan
 }
 
@@ -112,4 +122,25 @@ fn what_was_marked_by_hand_has_no_guard_yet_so_the_gate_refuses_it() {
     let marked = mark_by_hand(&home.dirs.home, &[free]);
     let refusal = home.open_gate().check(&marked[0]).err().unwrap();
     assert!(matches!(refusal, Refusal::NoGuard { .. }), "{refusal}");
+}
+
+#[test]
+fn what_the_trash_cannot_take_is_not_available_and_says_why() {
+    let home = TemporaryHome::new();
+    let file = home.create_file("Downloads/setup.pkg");
+    let item = |method| vec![with_method(home.describe(&file), method)];
+    let trash = Trash::closed();
+    let plan = forecast_with(&trash, &home, GateOptions::default(), item(Method::Trash));
+    let State::Skipped(reason) = &plan.items[0].state else {
+        panic!("{:?}", plan.items[0].state);
+    };
+    assert!(reason.contains("cannot go to the Trash"), "{reason}");
+    assert!(!Selection::preselected(&plan).holds(&plan.items[0]));
+    let plan = forecast_with(&trash, &home, GateOptions::default(), item(Method::Delete));
+    assert_eq!(plan.items[0].state, State::Available);
+    if cfg!(target_os = "linux") {
+        let plan = forecast(&home, GateOptions::default(), item(Method::Trash));
+        assert_eq!(plan.items[0].state, State::Available);
+        assert!(!home.path(".local").exists());
+    }
 }

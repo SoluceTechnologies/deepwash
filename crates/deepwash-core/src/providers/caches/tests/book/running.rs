@@ -11,7 +11,7 @@ use crate::providers::caches::tests::fixtures::Workshop;
 use crate::rules::RuleBook;
 use crate::safety::System;
 
-const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 6] = [
+const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 8] = [
     (
         "playwright-browsers",
         "any program of a project may start these browsers, and they run from the cache itself, so \
@@ -37,6 +37,11 @@ const RULES_WITHOUT_A_PROGRAM: [(&str, &str); 6] = [
     (
         "component-store",
         "its page names no program that must be closed",
+    ),
+    ("trash", "the Trash belongs to no program"),
+    (
+        "recycle-bin",
+        "Windows empties its Recycle Bin itself, whatever runs",
     ),
 ];
 

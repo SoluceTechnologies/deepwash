@@ -6,10 +6,11 @@ use crate::safety::System;
 
 pub type PathResolver<'a> = &'a dyn Fn(&Path) -> PathBuf;
 
+const DATA_FOLDER: &str = "XDG_DATA_HOME";
 const ON_LINUX: [(&str, &str); 4] = [
     ("XDG_CACHE_HOME", ".cache"),
     ("XDG_CONFIG_HOME", ".config"),
-    ("XDG_DATA_HOME", ".local/share"),
+    (DATA_FOLDER, ".local/share"),
     ("XDG_STATE_HOME", ".local/state"),
 ];
 const ON_WINDOWS: [(&str, &str); 2] = [
@@ -84,6 +85,18 @@ pub fn read_folder_variables(
         shared: list_shared_folders(&given, &moved),
         moved,
     }
+}
+
+#[cfg(target_os = "linux")]
+pub fn find_moved_data_folder(home: &Path, variables: VariableLookup) -> Option<MovedFolder> {
+    let found = read_folder_variables(
+        System::Linux,
+        home,
+        variables,
+        &crate::safety::resolve_existing_part,
+    );
+    let mut moved = found.moved.into_iter();
+    moved.find(|moved| moved.variable == DATA_FOLDER && moved.folder.is_absolute())
 }
 
 fn list_shared_folders(given: &[Given], moved: &[MovedFolder]) -> Vec<SharedFolder> {

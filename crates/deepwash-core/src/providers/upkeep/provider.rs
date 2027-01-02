@@ -66,6 +66,10 @@ pub(super) fn offer_command(
         home: &dirs.home,
         local_data: &dirs.home,
     };
-    let offers = tools.offer(command, System::CURRENT, &folders, cancel)?;
-    offers.into_iter().next().ok_or(NotOffered::NothingToDo)
+    let offers = tools.search(command, System::CURRENT, &folders, cancel)?;
+    offers
+        .found
+        .into_iter()
+        .next()
+        .ok_or(NotOffered::NothingToDo)
 }

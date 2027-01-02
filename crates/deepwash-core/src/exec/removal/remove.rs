@@ -29,7 +29,12 @@ pub fn remove_path(cleared: Cleared) -> Result<(), RemovalError> {
             let remove = match method {
                 Method::Delete => remove_open_item,
                 Method::EmptyContents => empty_open_item,
-                Method::Trash => return Err(Refusal::NoTrash { path: path.clone() }.into()),
+                Method::Trash => {
+                    return Err(Refusal::WrongTarget {
+                        label: path.display().to_string(),
+                    }
+                    .into());
+                }
             };
             let item = open_same_item(path, identity)?;
             remove(item, &cleared).map_err(|obstacle| RemovalError::from_obstacle(path, obstacle))
@@ -37,7 +42,7 @@ pub fn remove_path(cleared: Cleared) -> Result<(), RemovalError> {
     }
 }
 
-fn open_same_item(path: &Path, identity: &FileIdentity) -> Result<OpenItem, Refusal> {
+pub fn open_same_item(path: &Path, identity: &FileIdentity) -> Result<OpenItem, Refusal> {
     #[cfg(test)]
     reach(Step::OpeningItem);
     let item = OpenItem::open(path)?;

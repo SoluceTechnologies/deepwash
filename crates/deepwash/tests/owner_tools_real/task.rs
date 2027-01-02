@@ -66,7 +66,8 @@ pub fn is_about_a_task(role: &Role) -> bool {
 
 #[test]
 fn a_real_task_runs_only_after_it_was_chosen() {
-    let Some(role) = throwaway::find_role().filter(is_about_a_task) else {
+    let role = throwaway::find_role().unwrap_or_else(|reason| panic!("{reason}"));
+    let Some(role) = role.filter(is_about_a_task) else {
         return;
     };
     let id = role.rule.trim_start_matches(START_OF_A_TASK);
@@ -75,6 +76,7 @@ fn a_real_task_runs_only_after_it_was_chosen() {
     let expected = expected.unwrap_or_else(|| panic!("'{id}' is not in the list"));
     let preview = run("optimize", &[]);
     let task = find_item(&preview, "items", id);
+    let task = task.unwrap_or_else(|| panic!("'{id}' cannot be chosen: {preview:#}"));
     assert_eq!(task["need"], expected.need);
     assert_eq!(task["ticked"], expected.need == "needed");
     let words = task["command"].as_array().unwrap();
@@ -94,7 +96,7 @@ fn a_real_task_runs_only_after_it_was_chosen() {
         .into_iter()
         .chain(others);
     let document = run("optimize", &options.collect::<Vec<_>>());
-    let result = &find_item(&document, "items", id)["result"];
+    let result = find_item(&document, "items", id).unwrap()["result"].clone();
     assert_eq!(result["outcome"], "done", "{document:#}");
     assert_eq!(document["errors"], Value::Array(Vec::new()));
     println!("\n{LAST_LINE}");
